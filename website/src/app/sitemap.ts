@@ -31,6 +31,9 @@ const PUBLIC_PATHS = [
   "/remboursement",
   // v531 — SEO : blog + pages villes (contenu statique indexable).
   "/blog",
+  // 2026-W48 (marketing hebdo) — rotation des 4 pôles : Paris (transports) + New York (licence de chien).
+  "/blog/chien-transports-paris",
+  "/blog/dog-license-nyc",
   // 2026-W47 (marketing hebdo) — rotation des 4 pôles : Paris (ski) + New York (été).
   "/blog/partir-au-ski-avec-ou-sans-son-chien",
   "/blog/summer-in-nyc-with-a-dog",

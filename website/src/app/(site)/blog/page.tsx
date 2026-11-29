@@ -15,6 +15,22 @@ export const metadata: Metadata = {
 };
 
 const POSTS = [
+  // 2026-W48 (marketing hebdo, dimanche) — rotation des 4 pôles (sujets_4poles.md) :
+  // Paris (transports) + New York (licence de chien, propriétaires).
+  {
+    slug: "chien-transports-paris",
+    lang: "🇫🇷",
+    title: "Chien et transports à Paris : métro, bus, taxi, ce qu'il faut savoir",
+    excerpt:
+      "Métro, bus, taxi : les règles générales à connaître pour voyager avec son chien à Paris, et quand préférer un promeneur ou un pet sitter de son quartier.",
+  },
+  {
+    slug: "dog-license-nyc",
+    lang: "🇺🇸",
+    title: "Getting a Dog License in New York City: What Owners Should Know",
+    excerpt:
+      "Which dogs need a license in NYC, what you'll need before you apply, how renewal works, and why it matters even for a dog that never leaves the apartment.",
+  },
   // 2026-W47 (marketing hebdo, dimanche) — rotation des 4 pôles (sujets_4poles.md) :
   // Paris (ski) + New York (été, publié en avance pour être indexé avant la saison).
   {

@@ -20,7 +20,8 @@ uniques et locaux, reliés à la page pilier de la ville et à « Publier ma dem
 - [x] Chat d'appartement à Paris : visites à domicile ou garde chez le gardien ? (2026-W45 — /blog/chat-dappartement-paris)
 - [x] Les jardins parisiens ouverts aux chiens : règles et bonnes pratiques (2026-W46 — /blog/jardins-parisiens-ouverts-aux-chiens)
 - [x] Partir au ski avec ou sans son chien : organiser la garde depuis Paris (2026-W47 — /blog/partir-au-ski-avec-ou-sans-son-chien)
-- [ ] Chien et transports à Paris : métro, bus, taxi — ce qu'il faut savoir
+- [x] Chien et transports à Paris : métro, bus, taxi — ce qu'il faut savoir (2026-W48 — /blog/chien-transports-paris)
+- [ ] Chien et travaux/bruit dans l'immeuble à Paris : gérer l'anxiété de son animal
 
 ## New York (en) — page pilier `/pet-sitting/new-york#districts`
 - [x] Pet sitting in New York over Thanksgiving & the holidays (31/10/2026, GUS)
@@ -28,7 +29,8 @@ uniques et locaux, reliés à la page pilier de la ville et à « Publier ma dem
 - [x] Cat sitting in a New York apartment: drop-ins, keys and doormen (2026-W45 — /blog/cat-sitting-nyc-apartment)
 - [x] Walking your dog in a NYC winter: salt, cold and short walks (2026-W46 — /blog/nyc-winter-dog-walks)
 - [x] Summer in NYC with a dog: heat, hot pavement and midday walks (2026-W47 — /blog/summer-in-nyc-with-a-dog — published ahead of the season on purpose, to let it rank before summer)
-- [ ] Getting a dog license in New York City: what owners should know
+- [x] Getting a dog license in New York City: what owners should know (2026-W48 — /blog/dog-license-nyc)
+- [ ] NYC apartment buildings and dog weight/breed rules: what to check before you move
 
 ## Séoul (ko) — page pilier `/pet-sitting-korea/seoul#districts`
 - [x] 서울 반려견 산책·펫시터 가이드 (31/10/2026, GUS)
