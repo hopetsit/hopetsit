@@ -179,6 +179,10 @@
             "comment": "v603 \u2014 Application candidates (owner, e-mail)"
           },
           {
+            "/": "/app/demande",
+            "comment": "647 \u2014 Lead owner e-mail link: opens the app signed in on the request or the candidate (web fallback: /posts/confirmer)"
+          },
+          {
             "/": "/identity",
             "comment": "v603 \u2014 Identity verification screen (e-mail)"
           },

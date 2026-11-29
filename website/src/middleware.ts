@@ -14,6 +14,8 @@ const NOINDEX = [
   "/dashboard", "/chat", "/bookings", "/invoices", "/profile", "/pets",
   // 16/10/2026 (LEO) — /application/<id> : lien e-mail « candidature reçue » du propriétaire (privé).
   "/application",
+  // 27/11/2026 (BOB, build 647) — /app/demande : lien e-mail qui ouvre l'app (ou renvoie vers /posts/confirmer). Privé.
+  "/app",
   // 03/11/2026 — formulaire « Signaler un bug » : utile, pas une page à indexer (règle SEO du 20/09).
   "/bug-report",
   // 22/09/2026 — /p/<role>/<id> : lien de profil qu'un prestataire partage

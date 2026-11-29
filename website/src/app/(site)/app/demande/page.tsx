@@ -1,0 +1,23 @@
+"use client";
+
+// 27/11/2026 (BOB, ordre de Daniel : « je veux que les propriétaires passent par l'app ») — build 647.
+// https://www.hopetsit.com/app/demande?l=<contact>&next=<cible> est un LIEN UNIVERSEL : sur un téléphone où
+// l'app 647 est installée, c'est l'app qui s'ouvre, déjà connectée, sur la demande ou la candidature.
+// Cette page n'est donc vue que SANS l'app (ou sur ordinateur) : elle renvoie tout de suite vers la page du
+// site qui ouvre la session sans mot de passe (/posts/confirmer), avec exactement les mêmes paramètres.
+// Aucun contenu propre, aucun hook après un retour anticipé.
+import { useEffect } from "react";
+
+export default function AppDemandeRedirect647() {
+  useEffect(() => {
+    let qs = "";
+    try { qs = window.location.search || ""; } catch { qs = ""; }
+    window.location.replace(`/posts/confirmer${qs}`);
+  }, []);
+  return (
+    <main className="min-h-[60vh] bg-[#FFF7F4] px-4 py-16 text-center" data-testid="app-demande-647">
+      <div className="text-5xl" aria-hidden>🐾</div>
+      <p className="mt-4 text-base font-semibold text-[#6E4F48]">…</p>
+    </main>
+  );
+}

@@ -277,7 +277,7 @@ const leadOwnerEmailLink = async (role, userId, link, siteBase) => {
     if (/\/application\/[a-f0-9]{24}(\?|$)/i.test(link)) {
       try { link = await require('../utils/applicationLink3110').withSignedApplicationLink(role, userId, link); } catch (_) { /* lien inchangé */ }
     }
-    if (!link.startsWith(siteBase) || link.indexOf('/posts/confirmer') >= 0) return link;
+    if (!link.startsWith(siteBase) || link.indexOf('/posts/confirmer') >= 0 || link.indexOf('/app/demande') >= 0) return link;
     const AdLead = require('../models/AdLead2210');
     // Sans connexion à la base (bancs de test à modèles simulés), Mongoose mettrait la requête
     // en attente 10 s : on ne réécrit pas le lien. En production la connexion est ouverte.
@@ -285,7 +285,19 @@ const leadOwnerEmailLink = async (role, userId, link, siteBase) => {
     const lead = await AdLead.findOne({ ownerId: userId, confirmedAt: { $ne: null } }).select('_id').lean();
     if (!lead || !/^[a-f0-9]{32}$/.test(String(lead._id))) return link;
     const next = link.slice(siteBase.length) || '/';
-    return `${siteBase}/posts/confirmer?l=${lead._id}&next=${encodeURIComponent(next)}`;
+    // 27/11/2026 (BOB, ordre de Daniel « je veux que les propriétaires passent par l'app », build 647) — même lien, mais
+    // sous un chemin que l'app 647 ouvre elle-même (lien universel) : app installée → elle s'ouvre DÉJÀ CONNECTÉE sur la
+    // demande ou la candidature ; sans app → la page /app/demande du site renvoie vers /posts/confirmer (inchangé).
+    // ÉTEINT par défaut : à allumer (APP_DEMANDE_LINK_647=on) seulement quand la 647 est en vente sur les deux stores,
+    // sinon une app plus ancienne s'ouvrirait sans savoir quoi faire du lien.
+    // 29/11 (ZOE, contrôle avant bascule) — l'app 647 ne sait ouvrir que 4 familles de cibles (deep_link_service.dart,
+    // safeNext647 : /application/<id>, /posts…, /chat…, /bookings…) ; toute autre cible (/pay?bookingId=…, /post/<id>,
+    // /wallet, /identity…) finissait sur « Mes demandes » au lieu du bon écran. Ces cibles-là gardent le lien d'aujourd'hui.
+    const appKnows647 = next.length <= 600 && (/^\/application\/[a-f0-9]{24}(\?|$)/i.test(next)
+      || (/^\/posts(\/|\?|$)/.test(next) && !/^\/posts\/confirmer(\/|\?|$)/.test(next))
+      || /^\/(chat|bookings)(\/|\?|$)/.test(next));
+    const page647 = appKnows647 && String(process.env.APP_DEMANDE_LINK_647 || '').trim().toLowerCase() === 'on' ? '/app/demande' : '/posts/confirmer';
+    return `${siteBase}${page647}?l=${lead._id}&next=${encodeURIComponent(next)}`;
   } catch (e) {
     logger.warn(`[notif.email.lead] lien non réécrit : ${e?.message || e}`);
     return link;

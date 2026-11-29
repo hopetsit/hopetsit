@@ -80,4 +80,62 @@ describe('e-mail de candidature pour un propriétaire issu de la pub', () => {
     expect(mockFindOne).not.toHaveBeenCalled();
     expect(lastLink().indexOf('/posts/confirmer')).toBe(-1);
   });
+
+  // 27/11 (ZOE, contrôle du build 647) — drapeau APP_DEMANDE_LINK_647 : éteint (défaut, ou toute autre valeur) = lien
+  // d'aujourd'hui ; « on » = même identifiant et même cible, sous /app/demande (que l'app 647 ouvre elle-même).
+  test('APP_DEMANDE_LINK_647 : éteint → /posts/confirmer ; « on » → /app/demande avec les mêmes paramètres', async () => {
+    const { leadOwnerEmailLink } = require('../src/services/notificationSender');
+    leadFound = { _id: 'fdf72ce42f0a0580e128388e13149050' };
+    const cible = `${BASE_URL}/posts?from=email`;
+    const avant = process.env.APP_DEMANDE_LINK_647;
+    try {
+      delete process.env.APP_DEMANDE_LINK_647;
+      const eteint = await leadOwnerEmailLink('owner', mockUser._id, cible, BASE_URL);
+      expect(eteint).toBe(`${BASE_URL}/posts/confirmer?l=fdf72ce42f0a0580e128388e13149050&next=${encodeURIComponent('/posts?from=email')}`);
+      process.env.APP_DEMANDE_LINK_647 = 'off';
+      expect(await leadOwnerEmailLink('owner', mockUser._id, cible, BASE_URL)).toBe(eteint);
+      process.env.APP_DEMANDE_LINK_647 = 'oui';
+      expect(await leadOwnerEmailLink('owner', mockUser._id, cible, BASE_URL)).toBe(eteint);
+      process.env.APP_DEMANDE_LINK_647 = ' ON ';
+      const allume = await leadOwnerEmailLink('owner', mockUser._id, cible, BASE_URL);
+      expect(allume).toBe(eteint.replace('/posts/confirmer?', '/app/demande?'));
+      // un lien déjà réécrit n'est jamais réécrit une 2e fois
+      expect(await leadOwnerEmailLink('owner', mockUser._id, allume, BASE_URL)).toBe(allume);
+      expect(await leadOwnerEmailLink('owner', mockUser._id, eteint, BASE_URL)).toBe(eteint);
+    } finally {
+      if (avant === undefined) delete process.env.APP_DEMANDE_LINK_647; else process.env.APP_DEMANDE_LINK_647 = avant;
+    }
+  });
+
+  // 29/11 (ZOE) — allumé : seules les cibles que l'app 647 sait ouvrir passent par /app/demande ; les autres
+  // (paiement, fiche d'une demande, wallet…) gardent /posts/confirmer, sinon l'app les ouvrait sur « Mes demandes ».
+  test('APP_DEMANDE_LINK_647 allumé : /app/demande seulement pour les cibles connues de l’app', async () => {
+    const { leadOwnerEmailLink } = require('../src/services/notificationSender');
+    leadFound = { _id: 'fdf72ce42f0a0580e128388e13149050' };
+    const avant = process.env.APP_DEMANDE_LINK_647;
+    const page = async (chemin) => {
+      const l = await leadOwnerEmailLink('owner', mockUser._id, `${BASE_URL}${chemin}`, BASE_URL);
+      const u = new URL(l);
+      // la cible revient toujours intacte dans next, quel que soit le chemin choisi
+      expect(u.searchParams.get('l')).toBe('fdf72ce42f0a0580e128388e13149050');
+      return { path: u.pathname, next: u.searchParams.get('next') };
+    };
+    try {
+      process.env.APP_DEMANDE_LINK_647 = 'on';
+      for (const c of ['/posts', '/posts?from=email', '/chat', '/chat/65f000000000000000000001', '/bookings', '/bookings/65f000000000000000000001']) {
+        // eslint-disable-next-line no-await-in-loop
+        expect(await page(c)).toEqual({ path: '/app/demande', next: c });
+      }
+      const cand = await page('/application/65f000000000000000000001?from=email&choose=1');
+      expect(cand.path).toBe('/app/demande');
+      expect(cand.next.startsWith('/application/65f000000000000000000001?from=email&choose=1')).toBe(true);
+      expect(cand.next.length).toBeLessThanOrEqual(600);
+      for (const c of ['/pay?bookingId=65f000000000000000000001', '/post/65f000000000000000000001', '/wallet', '/identity', '/reviews', '/notifications', '/postscriptum', '/walk/65f000000000000000000001', '/application/pas-un-id', '']) {
+        // eslint-disable-next-line no-await-in-loop
+        expect(await page(c)).toEqual({ path: '/posts/confirmer', next: c || '/' });
+      }
+    } finally {
+      if (avant === undefined) delete process.env.APP_DEMANDE_LINK_647; else process.env.APP_DEMANDE_LINK_647 = avant;
+    }
+  });
 });
