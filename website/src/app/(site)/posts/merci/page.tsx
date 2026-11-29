@@ -223,9 +223,13 @@ export default function MerciLeadPage() {
         <p className="mt-1 text-center text-xs text-[#6E4F48]">
           {t.terms} <Link href="/terms" className="font-semibold text-owner-dark underline">{t.termsLink}</Link>{t.termsAfter}
         </p>
-        <p className="mt-4 text-center text-xs">
-          <Link href={t.backHref} className="font-semibold text-owner-dark underline">{t.back}</Link>
-        </p>
+        {/* 2911 (SAM) — la pub USA vise Seattle et Dallas, plus New York : le lien de retour
+            « See sitters in New York » n'a plus de sens pour ces contacts → masqué côté formulaire anglais. */}
+        {lang !== "en" && (
+          <p className="mt-4 text-center text-xs">
+            <Link href={t.backHref} className="font-semibold text-owner-dark underline">{t.back}</Link>
+          </p>
+        )}
       </div>
     </main>
   );
