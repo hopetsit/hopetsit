@@ -42,7 +42,7 @@ const Map<String, Map<String, String>> pawpoints607I18n = <String, Map<String, S
     'help607_plush_names_4': 'Chiot',
     'help607_plush_names_5': 'Renard',
     'help607_plush_gold': 'Peluche dorée',
-    'help607_plush_bonus': '• Chaque peluche : +20 PawPoints (deux par jour).\n• La peluche dorée, rare (une par ville et par semaine) : +200 PawPoints et 24 h de PawBoost offert.\n• La collection complète des 5 : +500 PawPoints et le badge « Collectionneur ».\n• 7 jours de suite avec une peluche : +200 PawPoints.',
+    'help607_plush_bonus': '• Chaque peluche : +20 PawPoints (deux par jour).\n• La peluche dorée, rare (deux par ville et par semaine) : +200 PawPoints et 24 h de PawBoost offert.\n• La collection complète des 5 : +500 PawPoints et le badge « Collectionneur ».\n• 7 jours de suite avec une peluche : +200 PawPoints.',
   },
   'en': <String, String>{
     'pp607_limit_each': 'each time',
@@ -81,7 +81,7 @@ const Map<String, Map<String, String>> pawpoints607I18n = <String, Map<String, S
     'help607_plush_names_4': 'Puppy',
     'help607_plush_names_5': 'Fox',
     'help607_plush_gold': 'Golden plushie',
-    'help607_plush_bonus': '• Each plushie: +20 PawPoints (two a day).\n• The golden plushie, rare (one per city per week): +200 PawPoints and 24 h of free PawBoost.\n• The full collection of 5: +500 PawPoints and the “Collector” badge.\n• 7 days in a row with a plushie: +200 PawPoints.',
+    'help607_plush_bonus': '• Each plushie: +20 PawPoints (two a day).\n• The golden plushie, rare (two per city per week): +200 PawPoints and 24 h of free PawBoost.\n• The full collection of 5: +500 PawPoints and the “Collector” badge.\n• 7 days in a row with a plushie: +200 PawPoints.',
   },
   'es': <String, String>{
     'pp607_limit_each': 'cada vez',
@@ -120,7 +120,7 @@ const Map<String, Map<String, String>> pawpoints607I18n = <String, Map<String, S
     'help607_plush_names_4': 'Cachorro',
     'help607_plush_names_5': 'Zorro',
     'help607_plush_gold': 'Peluche dorado',
-    'help607_plush_bonus': '• Cada peluche: +20 PawPoints (dos al día).\n• El peluche dorado, raro (uno por ciudad y por semana): +200 PawPoints y 24 h de PawBoost gratis.\n• La colección completa de los 5: +500 PawPoints y la insignia «Coleccionista».\n• 7 días seguidos con un peluche: +200 PawPoints.',
+    'help607_plush_bonus': '• Cada peluche: +20 PawPoints (dos al día).\n• El peluche dorado, raro (dos por ciudad y por semana): +200 PawPoints y 24 h de PawBoost gratis.\n• La colección completa de los 5: +500 PawPoints y la insignia «Coleccionista».\n• 7 días seguidos con un peluche: +200 PawPoints.',
   },
   'de': <String, String>{
     'pp607_limit_each': 'jedes Mal',
@@ -159,7 +159,7 @@ const Map<String, Map<String, String>> pawpoints607I18n = <String, Map<String, S
     'help607_plush_names_4': 'Welpe',
     'help607_plush_names_5': 'Fuchs',
     'help607_plush_gold': 'Goldenes Plüschtier',
-    'help607_plush_bonus': '• Jedes Plüschtier: +20 PawPoints (zwei pro Tag).\n• Das goldene Plüschtier, selten (eins pro Stadt und Woche): +200 PawPoints und 24 Std. PawBoost geschenkt.\n• Die komplette Sammlung der 5: +500 PawPoints und das Abzeichen „Sammler“.\n• 7 Tage in Folge mit einem Plüschtier: +200 PawPoints.',
+    'help607_plush_bonus': '• Jedes Plüschtier: +20 PawPoints (zwei pro Tag).\n• Das goldene Plüschtier, selten (zwei pro Stadt und Woche): +200 PawPoints und 24 Std. PawBoost geschenkt.\n• Die komplette Sammlung der 5: +500 PawPoints und das Abzeichen „Sammler“.\n• 7 Tage in Folge mit einem Plüschtier: +200 PawPoints.',
   },
   'it': <String, String>{
     'pp607_limit_each': 'ogni volta',
@@ -198,7 +198,7 @@ const Map<String, Map<String, String>> pawpoints607I18n = <String, Map<String, S
     'help607_plush_names_4': 'Cucciolo',
     'help607_plush_names_5': 'Volpe',
     'help607_plush_gold': 'Peluche dorato',
-    'help607_plush_bonus': '• Ogni peluche: +20 PawPoints (due al giorno).\n• Il peluche dorato, raro (uno per città a settimana): +200 PawPoints e 24 h di PawBoost in regalo.\n• La collezione completa dei 5: +500 PawPoints e il badge «Collezionista».\n• 7 giorni di fila con un peluche: +200 PawPoints.',
+    'help607_plush_bonus': '• Ogni peluche: +20 PawPoints (due al giorno).\n• Il peluche dorato, raro (due per città a settimana): +200 PawPoints e 24 h di PawBoost in regalo.\n• La collezione completa dei 5: +500 PawPoints e il badge «Collezionista».\n• 7 giorni di fila con un peluche: +200 PawPoints.',
   },
   'pt': <String, String>{
     'pp607_limit_each': 'de cada vez',
@@ -237,7 +237,7 @@ const Map<String, Map<String, String>> pawpoints607I18n = <String, Map<String, S
     'help607_plush_names_4': 'Cachorrinho',
     'help607_plush_names_5': 'Raposa',
     'help607_plush_gold': 'Peluche dourado',
-    'help607_plush_bonus': '• Cada peluche: +20 PawPoints (dois por dia).\n• O peluche dourado, raro (um por cidade e por semana): +200 PawPoints e 24 h de PawBoost grátis.\n• A coleção completa dos 5: +500 PawPoints e o selo «Colecionador».\n• 7 dias seguidos com um peluche: +200 PawPoints.',
+    'help607_plush_bonus': '• Cada peluche: +20 PawPoints (dois por dia).\n• O peluche dourado, raro (dois por cidade e por semana): +200 PawPoints e 24 h de PawBoost grátis.\n• A coleção completa dos 5: +500 PawPoints e o selo «Colecionador».\n• 7 dias seguidos com um peluche: +200 PawPoints.',
   },
   'ko': <String, String>{
     'pp607_limit_each': '매번',
@@ -276,7 +276,7 @@ const Map<String, Map<String, String>> pawpoints607I18n = <String, Map<String, S
     'help607_plush_names_4': '강아지',
     'help607_plush_names_5': '여우',
     'help607_plush_gold': '황금 인형',
-    'help607_plush_bonus': '• 인형 하나: +20 PawPoints (하루 2개).\n• 희귀한 황금 인형 (도시마다 주 1개): +200 PawPoints와 PawBoost 24시간 무료.\n• 5종 컬렉션 완성: +500 PawPoints와 ‘컬렉터’ 배지.\n• 7일 연속 인형 잡기: +200 PawPoints.',
+    'help607_plush_bonus': '• 인형 하나: +20 PawPoints (하루 2개).\n• 희귀한 황금 인형 (도시마다 주 2개): +200 PawPoints와 PawBoost 24시간 무료.\n• 5종 컬렉션 완성: +500 PawPoints와 ‘컬렉터’ 배지.\n• 7일 연속 인형 잡기: +200 PawPoints.',
   },
   'ja': <String, String>{
     'pp607_limit_each': '毎回',
@@ -315,7 +315,7 @@ const Map<String, Map<String, String>> pawpoints607I18n = <String, Map<String, S
     'help607_plush_names_4': 'こいぬ',
     'help607_plush_names_5': 'きつね',
     'help607_plush_gold': '金色のぬいぐるみ',
-    'help607_plush_bonus': '• ぬいぐるみ1つ：+20 PawPoints（1日2つ）。\n• 金色のぬいぐるみ（レア、各都市で週1つ）：+200 PawPointsとPawBoost 24時間無料。\n• 5種類コンプリート：+500 PawPointsと「コレクター」バッジ。\n• 7日連続でつかまえる：+200 PawPoints。',
+    'help607_plush_bonus': '• ぬいぐるみ1つ：+20 PawPoints（1日2つ）。\n• 金色のぬいぐるみ（レア、各都市で週2つ）：+200 PawPointsとPawBoost 24時間無料。\n• 5種類コンプリート：+500 PawPointsと「コレクター」バッジ。\n• 7日連続でつかまえる：+200 PawPoints。',
   },
   'pl': <String, String>{
     'pp607_limit_each': 'za każdym razem',
@@ -354,6 +354,6 @@ const Map<String, Map<String, String>> pawpoints607I18n = <String, Map<String, S
     'help607_plush_names_4': 'Szczeniak',
     'help607_plush_names_5': 'Lisek',
     'help607_plush_gold': 'Złoty pluszak',
-    'help607_plush_bonus': '• Każdy pluszak: +20 PawPoints (dwa dziennie).\n• Złoty pluszak, rzadki (jeden na miasto na tydzień): +200 PawPoints i 24 h PawBoost gratis.\n• Pełna kolekcja 5: +500 PawPoints i odznaka „Kolekcjoner”.\n• 7 dni z rzędu z pluszakiem: +200 PawPoints.',
+    'help607_plush_bonus': '• Każdy pluszak: +20 PawPoints (dwa dziennie).\n• Złoty pluszak, rzadki (dwa na miasto na tydzień): +200 PawPoints i 24 h PawBoost gratis.\n• Pełna kolekcja 5: +500 PawPoints i odznaka „Kolekcjoner”.\n• 7 dni z rzędu z pluszakiem: +200 PawPoints.',
   },
 };

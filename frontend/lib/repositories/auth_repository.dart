@@ -104,10 +104,17 @@ class AuthRepository {
   Future<Map<String, dynamic>> emailFirstSend({
     required String email,
     required String lang,
+    // 649 — « publier d'abord » : un compte déjà vérifié reçoit quand même
+    // son code (il prouve sa boîte et publie sur son compte).
+    bool allowExisting = false,
   }) async {
     final response = await _apiClient.post(
       ApiEndpoints.authEmailFirstSend,
-      body: {'email': email, 'lang': lang},
+      body: {
+        'email': email,
+        'lang': lang,
+        if (allowExisting) 'allowExisting': true,
+      },
     );
     if (response is Map) return Map<String, dynamic>.from(response);
     throw ApiException('Unexpected email-first send response.', details: response);

@@ -121,6 +121,17 @@ import 'package:hopetsit/views/map/widgets/pawmap_announcement.dart';
 import 'package:hopetsit/views/map/pawmap_camera605.dart';
 import 'package:hopetsit/views/map/widgets/pawmap_live_sheet.dart';
 
+/// 649 — le point bleu natif de Google : seulement tant que « Moi » n'est pas
+/// posé (612), jamais dans les sondes (625), et jamais pendant l'écran
+/// « Demande publiée » (il ouvre la fenêtre système « position », qui passait
+/// devant la question des notifications).
+bool pawNativeDotEnabled649({
+  required bool hasMe,
+  required bool debugOff,
+  required bool deferred,
+}) =>
+    !hasMe && !debugOff && !deferred;
+
 /// PawMap — Phase 2 Couche 1 (POIs) + Phase 3 Couche 2 (reports 48h).
 ///
 /// - Chips at the top filter by layer (POIs / Reports / all) and by category.
@@ -1474,6 +1485,7 @@ class _PawMapScreenState extends State<PawMapScreen>
     // Paris fallback is the initial value — the map renders immediately
     // and _bootstrap() upgrades to real location in the background.
     _bootstrap();
+    LocationService.deferPrompt649Listenable.addListener(_onDeferPrompt649);
 
     // v23.1.190 — pre-warm le cache emoji markers en background. Quand
     // pret, setState force le rebuild des markers map.
@@ -2978,6 +2990,7 @@ class _PawMapScreenState extends State<PawMapScreen>
     if (_followUserId != null) {
       unawaited(_liveMap.followPresence(_followUserId!, false));
     }
+    LocationService.deferPrompt649Listenable.removeListener(_onDeferPrompt649);
     WidgetsBinding.instance.removeObserver(this);
     for (final w in _prefWorkers) {
       w.dispose();
@@ -3180,6 +3193,24 @@ class _PawMapScreenState extends State<PawMapScreen>
       await Get.find<ApiClient>().post('/users/me/home-position',
           body: {'lat': p.latitude, 'lng': p.longitude}, requiresAuth: true);
     } catch (_) {/* jamais bloquant */}
+  }
+
+  /// 649 — le drapeau « pas de fenêtre position » change : la carte se
+  /// reconstruit (point bleu natif éteint / rallumé). Quand il retombe et que
+  /// ma position n'est toujours pas connue (elle a été refusée sans question
+  /// pendant « Demande publiée »), on la redemande : c'est là, sur l'accueil,
+  /// que la fenêtre système a le droit de se poser.
+  /// Hors du cycle en cours : le drapeau retombe dans un `dispose`, moment où
+  /// l'arbre est verrouillé (setState interdit).
+  void _onDeferPrompt649() {
+    final bool deferred = LocationService.deferPrompt649;
+    Future<void>.microtask(() {
+      if (!mounted) return;
+      setState(() {});
+      if (!deferred && !LocationService.deferPrompt649 && _userPosition == null) {
+        _bootstrap();
+      }
+    });
   }
 
   Future<void> _bootstrap() async {
@@ -9479,7 +9510,12 @@ class _PawMapScreenState extends State<PawMapScreen>
         // 612 — UNE position par personne : le point bleu natif de Google
         // doublait « Moi » (et restait seul quand « Moi » s'écarte de la
         // personne suivie). Gardé seulement tant que « Moi » n'est pas posé.
-        myLocationEnabled: _userPosition == null && !PawMapScreen.debugNoNativeDot625,
+        // 649 — et jamais pendant l'écran « Demande publiée » : ce point
+        // bleu ouvre la fenêtre système « position » avant les notifications.
+        myLocationEnabled: pawNativeDotEnabled649(
+            hasMe: _userPosition != null,
+            debugOff: PawMapScreen.debugNoNativeDot625,
+            deferred: LocationService.deferPrompt649),
         // v23.1 part 68 — nos propres commandes (capsule droite).
         myLocationButtonEnabled: false,
         zoomControlsEnabled: false,

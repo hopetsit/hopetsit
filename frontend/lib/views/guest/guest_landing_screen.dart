@@ -14,7 +14,7 @@ import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/services/firebase_analytics_service.dart';
 import 'package:hopetsit/views/auth/login_screen.dart';
 import 'package:hopetsit/views/auth/signup_wizard_screen.dart';
-import 'package:hopetsit/views/guest/guest_discovery_screen.dart';
+import 'package:hopetsit/views/guest/need649_screen.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/micro_anims.dart';
 import 'package:hopetsit/widgets/paw_button_kit.dart';
@@ -39,11 +39,6 @@ import 'package:hopetsit/widgets/rounded_text_button.dart';
 ///     + `AppColors.cardShadow`.
 class GuestLandingScreen extends StatelessWidget {
   const GuestLandingScreen({super.key});
-
-  /// Rose de la tuile « Invité » — seule couleur de marque propre à cet écran.
-  /// Elle n'est JAMAIS utilisée telle quelle : `AppColors.accentOn` l'éclaircit
-  /// sur fond sombre pour rester lisible.
-  static const Color _guestPink = Color(0xFFDB2777);
 
   /// Dégradé de fond « crème » (clair) / « nuit » (sombre), construit à partir
   /// des helpers : `scaffold()` vaut #FFF1EC en clair (orange pâle du rôle
@@ -284,37 +279,22 @@ class GuestLandingScreen extends StatelessWidget {
                         Expanded(
                           child: GuestRoleTile(
                             photo: 'assets/images/guest/souris2.png',
-                            // Pas de dégradé : tuile posée sur la carte du
-                            // thème, avec l'accent rose « Invité ».
-                            accent: _guestPink,
-                            title: 'guest_role_guest'.tr,
-                            subtitle: 'guest_role_guest_sub'.tr,
+                            // 649 (ordre de Daniel du 29/11) — la tuile
+                            // « Invité » ne menait nulle part : elle devient
+                            // « Publier ma demande » et ouvre le formulaire
+                            // court sans compte. Pas de dégradé : tuile posée
+                            // sur la carte du thème, accent de la marque.
+                            accent: AppColors.primaryColor,
+                            title: 'need649_publish'.tr,
+                            subtitle: 'need649_tile_sub'.tr,
                             onTap: () {
                               FirebaseAnalyticsService.instance
-                                  .logFunnel('guest_browse_from_tile');
-                              Get.to(() => const GuestDiscoveryScreen());
+                                  .logFunnel('need649_from_landing_tile');
+                              Get.to(() => const QuickRequest649Screen());
                             },
                           ),
                         ),
                       ],
-                    ),
-                  ),
-                  SizedBox(height: 16.h),
-                  // ── Découvrir les gardiens ───────────────────────────
-                  FadeSlideIn(
-                    delay: const Duration(milliseconds: 420),
-                    child: CustomButton(
-                      // `bgColor` transparent + `borderColor` = variante
-                      // « contour » de CustomButton (cf. rounded_text_button).
-                      bgColor: Colors.transparent,
-                      borderColor: brand,
-                      textColor: brand,
-                      title: 'guest_discover_btn'.tr,
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w800,
-                      radius: 16.r,
-                      height: 48.h,
-                      onTap: () => Get.to(() => const GuestDiscoveryScreen()),
                     ),
                   ),
                   SizedBox(height: 16.h),

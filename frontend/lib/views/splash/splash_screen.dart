@@ -8,6 +8,7 @@ import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:hopetsit/views/guest/guest_landing_screen.dart';
+import 'package:hopetsit/views/guest/need649_screen.dart';
 import 'package:hopetsit/data/network/secure_token_store.dart';
 import 'package:hopetsit/services/deep_link_service.dart';
 import 'package:hopetsit/utils/storage_keys.dart';
@@ -208,7 +209,9 @@ class _SplashScreenState extends State<SplashScreen>
       // l'entonnoir à ~2 % d'inscriptions.
       debugPrint('[HOPETSIT] No token found, navigating to GuestLanding');
       await _holdForIntro();
-      Get.offAll(() => const GuestLandingScreen());
+      // 649 — « publier d'abord » : sans compte, on ouvre sur « De quoi
+      // as-tu besoin ? » (l'atterrissage d'avant reste à un appui).
+      Get.offAll(() => guestHome649());
       return;
     }
 

@@ -374,8 +374,17 @@ class PushNotificationService extends GetxService {
   /// « Plus tard » ne consomme pas la fenêtre système : elle sera posée au
   /// lancement suivant (compte connecté → comportement d'avant).
   /// Plusieurs appelants attendent le MÊME Future (connexion + assistant).
-  Future<void> askAfterEntryIfUndecided({String? role}) =>
-      _entryAsk ??= _askAfterEntryTracked(role);
+  Future<void> askAfterEntryIfUndecided({String? role}) {
+    // 649 — après une demande publiée, c'est l'écran « Demande publiée » qui
+    // pose la question (au bon moment, avec la bonne raison) : la question
+    // générale de l'entrée attend le prochain passage.
+    if (deferEntryAsk649) return Future<void>.value();
+    return _entryAsk ??= _askAfterEntryTracked(role);
+  }
+
+  /// 649 — vrai pendant que l'écran « Demande publiée » se charge de la
+  /// question « notifications ».
+  static bool deferEntryAsk649 = false;
 
   /// 606 — marque la question « notifications » comme en cours dès l'appel
   /// (délai d'affichage compris) : la fenêtre ATT passe toujours APRÈS.

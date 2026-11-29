@@ -47,7 +47,12 @@ class EmailFirstEmailStep extends StatelessWidget {
     required this.ef,
     required this.accent,
     required this.onLogin,
+    this.showHeader = true,
   });
+
+  /// 649 — faux quand l'écran appelant porte déjà son titre (« publier
+  /// d'abord » : « Où t'envoyer les réponses ? »).
+  final bool showHeader;
 
   final EmailFirst1711 ef;
   final Color accent;
@@ -63,19 +68,21 @@ class EmailFirstEmailStep extends StatelessWidget {
       key: const Key('ef_email_step'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        PoppinsText(
-          text: 'ef_email_title'.tr,
-          fontSize: 18.sp,
-          fontWeight: FontWeight.w700,
-          color: primary,
-        ),
-        SizedBox(height: 6.h),
-        InterText(
-          text: 'ef_email_sub'.tr,
-          fontSize: 13.sp,
-          color: secondary,
-        ),
-        SizedBox(height: 16.h),
+        if (showHeader) ...[
+          PoppinsText(
+            text: 'ef_email_title'.tr,
+            fontSize: 18.sp,
+            fontWeight: FontWeight.w700,
+            color: primary,
+          ),
+          SizedBox(height: 6.h),
+          InterText(
+            text: 'ef_email_sub'.tr,
+            fontSize: 13.sp,
+            color: secondary,
+          ),
+          SizedBox(height: 16.h),
+        ],
         TextField(
           key: const Key('ef_email_field'),
           controller: ef.emailController,

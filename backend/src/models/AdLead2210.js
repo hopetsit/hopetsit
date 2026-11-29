@@ -30,6 +30,9 @@ const adLeadSchema = new mongoose.Schema(
     lng: { type: Number },
     country: { type: String, default: '' },
     lang: { type: String, enum: ['fr', 'en'], default: 'fr' },
+    // 29/11/2026 (BOB, build 649, demande de Daniel) — vraie langue de l'app (9 langues) : le compte créé la prend,
+    // donc ses notifications et ses e-mails suivants partent dans la langue du téléphone. `lang` reste fr|en (textes de la route).
+    appLocale: { type: String, default: '' },
     service: { type: String, enum: SERVICES, default: 'garde' },
     animal: { type: String, enum: ANIMALS, default: 'autre' },
     quand: { type: String, enum: WHENS, default: 'plus_tard' },

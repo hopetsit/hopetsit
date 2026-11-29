@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io' show Platform;
 
-import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter/foundation.dart' show kDebugMode, ValueNotifier;
 import 'package:geolocator/geolocator.dart';
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
@@ -27,6 +27,18 @@ class LocationService {
   /// position (elle couvre les captures et ne peut pas être touchée par un
   /// test). Jamais vrai dans une app de store.
   static bool skipPromptForTests = false;
+
+  /// 649 — vrai pendant l'écran « Demande publiée » : la fenêtre « utiliser
+  /// votre position » ne se pose pas avant la question des notifications
+  /// (l'accueil monté dessous la demandera au passage suivant).
+  static bool get deferPrompt649 => deferPrompt649Listenable.value;
+  static set deferPrompt649(bool v) => deferPrompt649Listenable.value = v;
+
+  /// 649 — la PawMap montée sous l'écran « Demande publiée » écoute ce
+  /// drapeau : son point bleu natif (qui ouvre lui aussi la fenêtre système)
+  /// reste éteint tant qu'il est vrai, et la carte se reconstruit dès qu'il
+  /// retombe.
+  static final ValueNotifier<bool> deferPrompt649Listenable = ValueNotifier<bool>(false);
 
   /// 625 — (tests, mode debug) déroulé horodaté de chaque demande de
   /// position : sert à mesurer ce qui se passe sur un téléphone donné.
@@ -75,7 +87,7 @@ class LocationService {
       });
       _t('permission=$permission');
       if (permission == LocationPermission.denied) {
-        if (skipPromptForTests) {
+        if (skipPromptForTests || deferPrompt649) {
           lastFailure = 'denied';
           return null;
         }

@@ -17,6 +17,9 @@ import 'package:hopetsit/repositories/pet_repository.dart';
 import 'package:hopetsit/repositories/post_repository.dart';
 import 'package:hopetsit/services/location_service.dart';
 import 'package:hopetsit/services/meta_events_636.dart';
+import 'package:hopetsit/controllers/quick_request649.dart' show Published649;
+import 'package:hopetsit/services/push_notification_service.dart';
+import 'package:hopetsit/views/guest/published649_screen.dart';
 import 'package:hopetsit/utils/conclure1011.dart';
 import 'package:hopetsit/utils/currency_helper.dart';
 import 'package:hopetsit/utils/logger.dart';
@@ -1541,15 +1544,31 @@ class PublishReservationRequestController extends GetxController {
       // already visible. Used to require a full logout/login to show up.
       await _refreshFeedsAfterPublish();
 
-      CustomSnackbar.showSuccess(
-        title: 'common_success'.tr,
-        message: publishedMessage613(created, sentRole613),
-      );
+      // 649 — des gardiens sont prévenus : l'écran « Demande publiée » le dit
+      // et pose la question des notifications à ce moment-là. Personne de
+      // prévenu : message + feuille de partage du 617, comme avant.
+      final bool nobody617 = nobodyNotified617(created);
+      final bool doneScreen649 = !nobody617 && publishedScreenEnabled649();
+      if (!doneScreen649) {
+        CustomSnackbar.showSuccess(
+          title: 'common_success'.tr,
+          message: publishedMessage613(created, sentRole613),
+        );
+      }
       // v600 NEO — l'accueil lit ce résultat pour rester sur « Mes demandes ».
       Get.back(result: kPublishedResult600);
       // 617 (§D.2) — personne prévenu : on le dit et on propose de partager.
-      if (nobodyNotified617(created)) {
+      if (nobody617) {
         unawaited(showNobodyNearby617(createdPostId617(created)));
+      } else if (doneScreen649) {
+        unawaited(Get.to<void>(() => Published649Screen(
+              done: Published649(
+                postId: createdPostId617(created),
+                notified: notifiedCount636(created),
+                service: selectedServiceType.value ?? '',
+                accountCreated: false,
+              ),
+            )));
       }
     } on ApiException catch (error) {
       CustomSnackbar.showError(
@@ -1571,6 +1590,12 @@ class PublishReservationRequestController extends GetxController {
 
   /// v600 NEO — valeur rendue par `Get.back` après une publication réussie.
   static const String kPublishedResult600 = 'published600';
+
+  /// 649 — l'écran « Demande publiée » suit la publication dans l'app réelle
+  /// (service de notifications présent). Forçable en test.
+  static bool? publishedScreenOverride649;
+  static bool publishedScreenEnabled649() =>
+      publishedScreenOverride649 ?? Get.isRegistered<PushNotificationService>();
 
   /// v600 NEO — nombre de prestataires prévenus si le serveur le renvoie
   /// (`notified`, `notifiedCount`, ou dans `post`) ; null sinon.

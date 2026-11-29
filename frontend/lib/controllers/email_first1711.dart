@@ -32,7 +32,12 @@ class EmailFirst1711 {
   EmailFirst1711({
     required AuthRepository repo,
     required this.emailController,
+    this.allowExisting = false,
   }) : _repo = repo;
+
+  /// 649 — « publier d'abord » : le code part aussi vers un compte déjà
+  /// vérifié (la demande est publiée sur ce compte). Faux pour l'inscription.
+  final bool allowExisting;
 
   static const String storageKey = 'email_first_1711';
   static const int codeLength = 6;
@@ -245,6 +250,7 @@ class EmailFirst1711 {
       final res = await _repo.emailFirstSend(
         email: email,
         lang: LocalizationService.getCurrentLanguageCode(),
+        allowExisting: allowExisting,
       );
       final sug = _norm((res['suggestion'] ?? '').toString());
       if (sug.isNotEmpty && res['ok'] != true) {

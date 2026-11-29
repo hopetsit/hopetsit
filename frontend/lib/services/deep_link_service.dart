@@ -943,6 +943,29 @@ class DeepLinkService {
   static const String kPublishSegment648 = 'new';
   static const String kPublishRoute648 = '/posts/$kPublishSegment648';
 
+  /// 649 — « publier d'abord », chemin Google / Apple : la demande saisie
+  /// sans compte est gardée en brouillon et le formulaire se rouvre dès que
+  /// la session existe (même mémoire que les liens reçus sans session).
+  static void rememberPublishAfterLogin649() {
+    try {
+      GetStorage().write(_pendingRouteKey, kPublishRoute648);
+    } catch (_) {/* best-effort */}
+  }
+
+  /// 649 (ZOE) — la demande vient d'être publiée par e-mail + code : le
+  /// rendez-vous « rouvrir le formulaire après la connexion » posé par un
+  /// appui Google / Apple abandonné ne doit plus jouer (sinon le formulaire
+  /// complet, vide, recouvre « Demande publiée »). Ne touche à aucune autre
+  /// route en attente.
+  static void forgetPublishAfterLogin649() {
+    try {
+      final box = GetStorage();
+      if (box.read(_pendingRouteKey) == kPublishRoute648) {
+        box.remove(_pendingRouteKey);
+      }
+    } catch (_) {/* best-effort */}
+  }
+
   /// 648 — ouverture du formulaire, remplaçable en test (le vrai écran est
   /// aussi monté dans `test/nudge648_test.dart`).
   @visibleForTesting

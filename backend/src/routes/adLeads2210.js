@@ -268,8 +268,8 @@ async function ensureLeadOwner(lead) {
       city: lead.city,
       country: lead.country || '',
       currency: countryToCurrency(lead.country),
-      appLocale: lead.lang,
-      language: lead.lang,
+      appLocale: lead.appLocale || lead.lang, // 649 — langue réelle de l'app si elle l'a envoyée
+      language: lead.appLocale || lead.lang,
       acceptedTerms: true, termsAcceptedAt: new Date(), termsVersion: TERMS_VERSION,
       // 27/10/2026 (SAM, décision de Daniel) — NON vérifié tant que la personne n'a pas
       // cliqué un lien de nos e-mails (ou validé un code) : l'adresse tapée dans le formulaire

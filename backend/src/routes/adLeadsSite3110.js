@@ -61,7 +61,10 @@ function emailAllowed(email, now = Date.now()) {
 
 /** Position au code postal (Nominatim, 2,5 s), cache mémoire ; null si inconnu ou réseau coupé. */
 const geoCache = new Map();
-async function geocodePostal(code, country) {
+async function geocodePostal(code, country, info) {
+  // 29/11 (ZOE, contrôle final 649) — `info.failed = true` quand Nominatim n'a PAS répondu (HTTP 429 / 5xx, délai, réseau) :
+  // ce n'est pas « code postal inconnu », et ce résultat n'est JAMAIS gardé en mémoire (avant : un seul 429 sur « 75011 »
+  // rendait ce code « introuvable » jusqu'au prochain redémarrage du serveur).
   const key = `${country}:${code}`;
   if (geoCache.has(key)) return geoCache.get(key);
   if (String(process.env.POSTAL_GEOCODE || '').toLowerCase() === 'off' || typeof fetch !== 'function') return null;
@@ -71,7 +74,8 @@ async function geocodePostal(code, country) {
     const t = setTimeout(() => ctl.abort(), 2500);
     const r = await fetch(`https://nominatim.openstreetmap.org/search?${q}`, { headers: { 'User-Agent': 'HoPetSit/1.0 (contact@hopetsit.com)' }, signal: ctl.signal });
     clearTimeout(t);
-    const arr = r.ok ? await r.json() : [];
+    if (!r.ok) { if (info) info.failed = true; return null; }
+    const arr = await r.json();
     const a = Array.isArray(arr) && arr[0];
     const ad = (a && a.address) || {};
     const city = ad.city || ad.town || ad.village || ad.municipality || ad.county || '';
@@ -79,6 +83,59 @@ async function geocodePostal(code, country) {
     geoCache.set(key, out);
     return out;
   } catch (_) {
+    if (info) info.failed = true;
+    return null;
+  }
+}
+
+// 29/11/2026 (BOB, build 649, demande de Daniel) — un téléphone réglé France utilisé à Seattle envoie country FR : son code
+// postal américain était refusé. Quand le code n'existe PAS dans le pays du téléphone, on le cherche en UN appel dans les
+// pays où l'app est proposée ; trouvé → la demande est placée là, avec ce pays. Le pays du téléphone garde la priorité
+// (75011 existe à Paris et près de Dallas : un téléphone français reste à Paris).
+const APP_LOCALES_649 = ['fr', 'en', 'es', 'de', 'it', 'pt', 'pl', 'ko', 'ja'];
+const ABROAD_COUNTRIES_649 = ['US', 'FR', 'CA', 'GB', 'DE', 'ES', 'IT', 'NL', 'BE', 'CH', 'PT', 'PL', 'KR', 'JP'];
+// 30/11/2026 (ZOE, 3e contrôle du build 649) — MESURÉ sur le vrai Nominatim : un code postal français MAL TAPÉ existe
+// presque toujours ailleurs (75025 → Plano, 75211 → Dallas, 76011 → Arlington, 75111 → Pologne, 57011 → Corée…). La
+// recherche « autres pays » plaçait donc la demande d'un Parisien au Texas (pays US, devise USD, « Demande publiée »),
+// et « tu as déjà une demande en ligne » l'empêchait de recommencer. Règle : on ne cherche ailleurs QUE si le code ne
+// PEUT PAS être un code du pays du téléphone (forme, et pour la France / l'Espagne le département). Téléphone France +
+// 98101 (aucun département 98) → Seattle ; téléphone France + 75025 → refus « on ne trouve pas ce code postal ».
+// APP_POSTAL_ABROAD_649=wide remet la recherche large d'origine (BOB) ; =off coupe toute recherche à l'étranger.
+const HOME_POSTAL_649 = {
+  FR: /^(0[1-9]|[1-8]\d|9[0-5]|97)\d{3}$/, ES: /^(0[1-9]|[1-4]\d|5[0-2])\d{3}$/,
+  US: /^\d{5}(\d{4})?$/, DE: /^\d{5}$/, IT: /^\d{5}$/, KR: /^\d{5}$/, PL: /^\d{5}$/,
+  BE: /^\d{4}$/, CH: /^\d{4}$/, PT: /^\d{4}(\d{3})?$/, NL: /^\d{4}[A-Z]{2}$/, JP: /^\d{7}$/,
+  CA: /^[A-Z]\d[A-Z]\d[A-Z]\d$/, GB: /^[A-Z]{1,2}\d[A-Z\d]?\d[A-Z]{2}$/,
+};
+/** Faut-il chercher ce code dans les autres pays ? Non s'il a la forme d'un code du pays du téléphone (= faute de frappe). */
+function abroadAllowed649(code, country, env = process.env) {
+  const mode = String(env.APP_POSTAL_ABROAD_649 || '').trim().toLowerCase();
+  if (mode === 'off') return false;
+  if (mode === 'wide') return true;
+  const re = HOME_POSTAL_649[country];
+  return !(re && re.test(String(code || '').toUpperCase().replace(/[\s-]/g, '')));
+}
+async function geocodePostalAbroad649(code, exceptCountry, info) {
+  const key = `*:${exceptCountry}:${code}`;
+  if (geoCache.has(key)) return geoCache.get(key);
+  try {
+    const list = ABROAD_COUNTRIES_649.filter((c) => c !== exceptCountry).map((c) => c.toLowerCase()).join(',');
+    const q = new URLSearchParams({ postalcode: code, countrycodes: list, format: 'json', limit: '1', addressdetails: '1' });
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 2500);
+    const r = await fetch(`https://nominatim.openstreetmap.org/search?${q}`, { headers: { 'User-Agent': 'HoPetSit/1.0 (contact@hopetsit.com)' }, signal: ctl.signal });
+    clearTimeout(t);
+    if (!r.ok) { if (info) info.failed = true; return null; }
+    const arr = await r.json();
+    const a = Array.isArray(arr) && arr[0];
+    const ad = (a && a.address) || {};
+    const city = ad.city || ad.town || ad.village || ad.municipality || ad.county || '';
+    const cc = String(ad.country_code || '').toUpperCase();
+    const out = a && a.lat && city && ABROAD_COUNTRIES_649.includes(cc) ? { city, lat: Number(a.lat), lng: Number(a.lon), country: cc } : null;
+    geoCache.set(key, out);
+    return out;
+  } catch (_) {
+    if (info) info.failed = true;
     return null;
   }
 }
@@ -142,8 +199,10 @@ router.post('/site', async (req, res) => {
     if (b.emailProof && !proofOk) return res.status(400).json({ error: 'EMAIL_PROOF_INVALID', code: 'EMAIL_PROOF_INVALID' });
     const service = AdLead.SERVICES.includes(b.service) ? b.service : '';
     if (!service) return res.status(400).json({ error: 'SERVICE_REQUIRED', code: 'SERVICE_REQUIRED' });
-    const country = String(b.country || 'FR').trim().toUpperCase().slice(0, 2);
+    let country = String(b.country || 'FR').trim().toUpperCase().slice(0, 2);
     const lang = b.lang === 'en' ? 'en' : 'fr';
+    // 649 — vraie langue de l'app (9 langues), gardée sur le contact puis sur le compte créé. Inconnue → vide (= `lang`).
+    const appLocale649 = (() => { const l = String(b.appLocale || '').trim().toLowerCase().slice(0, 2); return APP_LOCALES_649.includes(l) ? l : ''; })();
     // 0811 (NEO, ordre de Daniel 08/11) — page /demande : la preuve de la boîte est un CODE tapé sur la page même
     // (e-mail « ton code » avec, en filet, le même bouton « Confirmer et publier » qu'aujourd'hui).
     const codeFlow = b.codeFlow === true || b.codeFlow === 'true';
@@ -218,7 +277,31 @@ router.post('/site', async (req, res) => {
       if (!ok) return res.status(400).json({ error: 'POSITION_INVALID', code: 'POSITION_INVALID' });
       picked = { lat, lng, source: 'map' };
     }
-    const geo = !picked && postalCode ? await geocodePostal(postalCode, country) : null;
+    const geoInfo649 = {};
+    let geo = !picked && postalCode ? await geocodePostal(postalCode, country, geoInfo649) : null;
+    // 29/11/2026 (BOB, contrôle ZOE du build 649) — demande venue de l'APP (page 'app') : elle n'envoie ni ville ni position.
+    // Un code postal introuvable plaçait la demande au centre de Paris (ou de New York pour un téléphone réglé États-Unis,
+    // alors que la pub tourne sur Seattle et Dallas) et prévenait les mauvais gardiens. On réessaie une fois (Nominatim
+    // coupe à 2,5 s), puis on REFUSE avec le même code que « lieu manquant », que l'app sait déjà afficher sur le champ.
+    // Le site n'est pas concerné. Coupe-circuit : APP_POSTAL_STRICT_649=off.
+    const fromApp649 = String(b.page || '').trim() === 'app';
+    // Si la recherche de code postal est elle-même coupée (POSTAL_GEOCODE=off), on ne peut rien vérifier : pas de refus.
+    const geocodeOn649 = String(process.env.POSTAL_GEOCODE || '').toLowerCase() !== 'off' && typeof fetch === 'function';
+    if (fromApp649 && geocodeOn649 && !picked && !cityIn && postalCode && String(process.env.APP_POSTAL_STRICT_649 || '').toLowerCase() !== 'off') {
+      // ZOE 29/11 — on ne REFUSE que si Nominatim a répondu « rien à ce code ». S'il est en panne (429, 5xx, délai),
+      // un 2e essai, puis on laisse passer comme avant (ville d'ancrage) : une panne d'OpenStreetMap ne doit jamais
+      // empêcher toute l'app de publier.
+      if (!geo && geoInfo649.failed) { geoInfo649.failed = false; geo = await geocodePostal(postalCode, country, geoInfo649); }
+      if (!geo && !geoInfo649.failed) {
+        // Inconnu dans le pays du téléphone : cherché dans les autres pays (un appel). Trouvé → placé là, pays corrigé.
+        const abroadInfo = {};
+        const abroad = abroadAllowed649(postalCode, country) ? await geocodePostalAbroad649(postalCode, country, abroadInfo) : null;
+        if (abroad) { geo = { city: abroad.city, lat: abroad.lat, lng: abroad.lng }; country = abroad.country; }
+        // Recherche à l'étranger en panne : on ne peut pas trancher → refus comme avant (le code est inconnu chez lui).
+        if (!geo) return res.status(400).json({ error: 'PLACE_REQUIRED', code: 'PLACE_REQUIRED', reason: 'POSTAL_UNKNOWN' });
+      }
+      if (!geo) logger.warn(`[adLeadsSite3110] recherche du code postal en panne (${country}) : demande de l'app acceptée sans vérification`);
+    }
     const place = (picked ? { city: cityIn || (geo && geo.city) || (anchor ? anchor.city : ''), lat: picked.lat, lng: picked.lng } : null)
       || geo
       || (cityIn ? { city: cityIn, ...(anchor ? { lat: anchor.lat, lng: anchor.lng } : {}) } : null)
@@ -241,7 +324,7 @@ router.post('/site', async (req, res) => {
         ...extras1011,
         email, firstName: String(b.firstName || '').trim().slice(0, 60) || String((existingOwner && existingOwner.name) || '').split(' ')[0] || '',
         city: place.city, ...(Number.isFinite(place.lat) && Number.isFinite(place.lng) ? { lat: place.lat, lng: place.lng } : {}),
-        country, lang, service, animal: AdLead.ANIMALS.includes(b.animal) ? b.animal : 'autre', quand: 'plus_tard',
+        country, lang, appLocale: appLocale649, service, animal: AdLead.ANIMALS.includes(b.animal) ? b.animal : 'autre', quand: 'plus_tard',
         startText: textDate(b.startDate, lang), endText: textDate(b.endDate || b.startDate, lang),
         ...([1, 2].includes(Number(b.visitsPerDay)) ? { visitsPerDay: Number(b.visitsPerDay) } : {}),
         ...(() => { const tp = b.targetProvider && typeof b.targetProvider === 'object' ? b.targetProvider : null; const role = tp && String(tp.role || '').toLowerCase(); const id = tp && String(tp.id || ''); return role && ['sitter', 'walker'].includes(role) && /^[a-f0-9]{24}$/i.test(id) ? { targetRole: role, targetId: id } : {}; })(),
@@ -254,7 +337,7 @@ router.post('/site', async (req, res) => {
         try { await require('../controllers/authController').markVerifiedAcrossRoles(email, 'email_first'); } catch (_) { /* jamais bloquant */ }
         return res.status(out.status).json(out.body);
       }
-      return res.status(200).json({ id: lead._id, existing: false, pending: false, accountCreated: !existingOwner, ...out.body });
+      return res.status(200).json({ id: lead._id, existing: false, pending: false, accountCreated: !existingOwner, country, ...out.body });
     }
     if (existingOwner) {
       const draft = await AdLead.create({
@@ -265,7 +348,7 @@ router.post('/site', async (req, res) => {
         ...extras1011,
         email, firstName: String(b.firstName || '').trim().slice(0, 60) || String(existingOwner.name || '').split(' ')[0] || '',
         city: place.city, ...(Number.isFinite(place.lat) && Number.isFinite(place.lng) ? { lat: place.lat, lng: place.lng } : {}),
-        country, lang, service, animal: AdLead.ANIMALS.includes(b.animal) ? b.animal : 'autre', quand: 'plus_tard',
+        country, lang, appLocale: appLocale649, service, animal: AdLead.ANIMALS.includes(b.animal) ? b.animal : 'autre', quand: 'plus_tard',
         startText: textDate(b.startDate, lang), endText: textDate(b.endDate || b.startDate, lang),
         ...([1, 2].includes(Number(b.visitsPerDay)) ? { visitsPerDay: Number(b.visitsPerDay) } : {}),
         ...(() => { const tp = b.targetProvider && typeof b.targetProvider === 'object' ? b.targetProvider : null; const role = tp && String(tp.role || '').toLowerCase(); const id = tp && String(tp.id || ''); return role && ['sitter', 'walker'].includes(role) && /^[a-f0-9]{24}$/i.test(id) ? { targetRole: role, targetId: id } : {}; })(),
@@ -302,6 +385,7 @@ router.post('/site', async (req, res) => {
       ...(Number.isFinite(place.lat) && Number.isFinite(place.lng) ? { lat: place.lat, lng: place.lng } : {}),
       country,
       lang,
+      appLocale: appLocale649,
       service,
       ...extras1011,
       animal: AdLead.ANIMALS.includes(b.animal) ? b.animal : 'autre',
@@ -336,4 +420,5 @@ router.post('/site', async (req, res) => {
 
 module.exports = router;
 module.exports._resetForTest = () => { recent.clear(); geoCache.clear(); };
+module.exports._abroadAllowed649 = abroadAllowed649;
 module.exports.datesRequired0611 = datesRequired0611; // 0611 — testable à part

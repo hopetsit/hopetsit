@@ -15,6 +15,9 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/services/deep_link_service.dart';
+import 'package:hopetsit/controllers/quick_request649.dart';
+import 'package:hopetsit/localization/app_translations.dart';
+import 'package:hopetsit/views/guest/published649_screen.dart';
 import 'package:path_provider/path_provider.dart';
 
 int _pointer = 9000;
@@ -75,6 +78,36 @@ Offset? _findText(String needle) {
   return found;
 }
 
+/// 649 — remplace le texte du champ actif (comme une saisie au clavier).
+bool _typeFocused(String text) {
+  final ctx = FocusManager.instance.primaryFocus?.context;
+  if (ctx == null) return false;
+  EditableTextState? state;
+  if (ctx is StatefulElement && ctx.state is EditableTextState) {
+    state = ctx.state as EditableTextState;
+  }
+  state ??= ctx.findAncestorStateOfType<EditableTextState>();
+  if (state == null) {
+    void visit(Element e) {
+      if (state != null) return;
+      if (e is StatefulElement && e.state is EditableTextState) {
+        state = e.state as EditableTextState;
+        return;
+      }
+      e.visitChildren(visit);
+    }
+
+    ctx.visitChildElements(visit);
+  }
+  final st = state;
+  if (st == null) return false;
+  st.userUpdateTextEditingValue(
+    TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length)),
+    SelectionChangedCause.keyboard,
+  );
+  return true;
+}
+
 void startDevRemote607() {
   var last = -1;
   var busy = false;
@@ -112,6 +145,26 @@ void startDevRemote607() {
         await DeepLinkService.instance.openRoute(c['route'] as String);
       } else if (op == 'back') {
         Get.back();
+      } else if (op == 'text') {
+        // 649 — écrit dans le champ qui a le focus (après un `tap` dessus).
+        res = _typeFocused(c['text'] as String) ? 'ok' : 'aucun champ actif';
+      } else if (op == 'info649') {
+        // 649 — langue affichée, puis `lang` et `country` envoyés au serveur.
+        final l = LocalizationService.getCurrentLanguageCode();
+        res = 'langue=$l lang=${serverLang649(l)} appLocale=${appLocale649(l)} country=${country649(Get.deviceLocale, l)} '
+            'telephone=${Get.deviceLocale}';
+      } else if (op == 'preview649') {
+        // 649 — écran « Demande publiée » avec des valeurs d'exemple (il ne
+        // s'atteint sinon qu'après une vraie publication sur le serveur).
+        unawaited(Get.to<void>(() => Published649Screen(
+              done: Published649(
+                postId: 'apercu',
+                notified: (c['n'] as num?)?.toInt() ?? 7,
+                service: (c['service'] as String?) ?? 'garde',
+                accountCreated: true,
+                alreadyOnline: c['existing'] == true,
+              ),
+            )));
       }
       File('${dir.path}/hps_ack.txt').writeAsStringSync('$seq $res');
     } catch (e) {
