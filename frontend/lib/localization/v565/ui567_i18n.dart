@@ -23,13 +23,13 @@ const Map<String, Map<String, String>> ui567I18n = <String, Map<String, String>>
     'ui567_rating_3': 'Correct',
     'ui567_rating_4': 'Très bien',
     'ui567_rating_5': 'Excellent',
-    'ui567_rating_hint': 'Touchez une étoile pour noter',
+    'ui567_rating_hint': 'Touche une étoile pour noter',
     'ui567_role_sitter': 'Pet sitter',
     'ui567_role_walker': 'Promeneur',
-    'ui567_load_error': 'Impossible de charger votre avis.',
+    'ui567_load_error': 'Impossible de charger ton avis.',
     'ui567_submit_hint':
-        'Ajoutez une note et un commentaire pour envoyer votre avis.',
-    'ui567_comment_label': 'Votre commentaire',
+        'Ajoute une note et un commentaire pour envoyer ton avis.',
+    'ui567_comment_label': 'Ton commentaire',
   },
   'es': <String, String>{
     'ui567_rating_1': 'Decepcionante',

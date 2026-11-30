@@ -98,6 +98,15 @@ const toIsoFromApplicationDate = (value) => {
 const mergeScheduleFromApplication = ({ bookingPlain, applicationLean }) => {
   const fromBookingType = normalizeServiceType(bookingPlain.serviceType);
   const fromBookingDates = normalizeAgreementDates(bookingPlain.date);
+  // 30/11/2026 (build 650) — jour du calendrier : `serviceDay` de la réservation, sinon de la candidature ; il remplace
+  // le jour UTC de l'instant (une garde à 19 h à Dallas le 15 donnait « le 16 »). Inconnu → comme avant.
+  const sd650 = require('./serviceDay650');
+  const app650 = applicationLean || {};
+  const serviceDay650 = sd650.cleanDay(bookingPlain.serviceDay) || sd650.cleanDay(app650.serviceDay);
+  const endDay650 = sd650.cleanDay(bookingPlain.endDay) || sd650.cleanDay(app650.endDay);
+  const dayOnly650 = typeof bookingPlain.dayOnly === 'boolean' ? bookingPlain.dayOnly
+    : (typeof app650.dayOnly === 'boolean' ? app650.dayOnly : null);
+  const days650 = { endDay: endDay650, dayOnly: dayOnly650 };
   const bookingTypeOk = Boolean(fromBookingType && ALLOWED_SERVICE_TYPES.has(fromBookingType));
   const bookingDateOk = Boolean(fromBookingDates.date);
   const bookingTimeOk = Boolean(bookingPlain.timeSlot && String(bookingPlain.timeSlot).trim());
@@ -107,7 +116,8 @@ const mergeScheduleFromApplication = ({ bookingPlain, applicationLean }) => {
       serviceType: fromBookingType,
       date: fromBookingDates.date,
       serviceDate: fromBookingDates.serviceDate,
-      serviceDateCalendar: fromBookingDates.serviceDateCalendar,
+      serviceDateCalendar: serviceDay650 || fromBookingDates.serviceDateCalendar,
+      ...days650,
       timeSlot: bookingPlain.timeSlot || '',
       scheduleSource: 'booking',
       applicationRequest: null,
@@ -139,10 +149,11 @@ const mergeScheduleFromApplication = ({ bookingPlain, applicationLean }) => {
     serviceType,
     date: dateBlock.date || fromBookingDates.date,
     serviceDate: dateBlock.serviceDate || fromBookingDates.serviceDate,
-    serviceDateCalendar:
+    serviceDateCalendar: serviceDay650 || (
       dateBlock.serviceDateCalendar != null
         ? dateBlock.serviceDateCalendar
-        : fromBookingDates.serviceDateCalendar,
+        : fromBookingDates.serviceDateCalendar),
+    ...days650,
     timeSlot,
     scheduleSource,
     applicationRequest: {

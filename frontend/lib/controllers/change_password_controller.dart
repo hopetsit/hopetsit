@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:hopetsit/data/network/api_exception.dart';
 import 'package:hopetsit/repositories/auth_repository.dart';
 import 'package:hopetsit/repositories/sitter_repository.dart';
+import 'package:hopetsit/views/guest/password_card650.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 
 class ChangePasswordController extends GetxController {
@@ -16,12 +17,18 @@ class ChangePasswordController extends GetxController {
 
   final RxBool isLoading = false.obs;
 
+  /// 650d — compte né du parcours court (e-mail + code) : il n'a AUCUN mot de
+  /// passe, la personne en CRÉE un. Lu une fois à l'ouverture (le drapeau
+  /// tombe à l'enregistrement, le titre ne doit pas changer sous les yeux).
+  late final bool creating;
+
   late final AuthRepository _authRepository;
   late final SitterRepository? _sitterRepository;
 
   @override
   void onInit() {
     super.onInit();
+    creating = PasswordTodo650.pendingForCurrentUser();
     _authRepository = Get.find<AuthRepository>();
     if (userType == 'pet_sitter') {
       _sitterRepository = Get.find<SitterRepository>();
@@ -107,9 +114,12 @@ class ChangePasswordController extends GetxController {
       newPasswordController.clear();
       confirmPasswordController.clear();
 
+      // 650 — le compte né du parcours court a maintenant un mot de passe.
+      PasswordTodo650.done();
+
       CustomSnackbar.showSuccess(
         title: 'common_success'.tr,
-        message: 'change_password_success'.tr,
+        message: (creating ? 'pwd650_create_success' : 'change_password_success').tr,
       );
 
       // Navigate back after a short delay to ensure snackbar is visible

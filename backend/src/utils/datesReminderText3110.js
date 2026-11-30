@@ -1,7 +1,7 @@
 /**
  * 3110 (ADA, ordre de Daniel via BOB du 31/10 soir « règle tout, que les propriétaires revenus
  * PAIENT ») — TEXTES, 9 langues (fr en es de it pt ko ja pl) :
- *   · l'e-mail « N gardiens sont prêts — posez vos dates » (services/datesReminder3110) ;
+ *   · l'e-mail « N gardiens sont prêts — pose tes dates » (services/datesReminder3110) ;
  *   · la mention « fêtes » (dates qui touchent le 15/12 → 06/01), reprise aussi par l'e-mail
  *     « candidats reçus » 2610 et donc par la relance 2810.
  * Même registre que l'e-mail 2610 (vouvoiement, mêmes mots pour l'animal et le service).
@@ -52,8 +52,8 @@ const D = {
       const who = fam === 'walk' ? (k > 1 ? 'promeneurs' : 'promeneur') : (k > 1 ? 'gardiens' : 'gardien');
       return `${k} ${who} ${k > 1 ? 'sont prêts' : 'est prêt'} à ${v} ${p}${c ? ` à ${c}` : ''}`;
     },
-    lead: 'Posez vos dates : vous verrez leur prix total et vous pourrez choisir et payer — annulation gratuite jusqu’à 72 h avant.',
-    note: 'Tarifs indicatifs : le prix total s’affiche dès que vos dates sont posées.',
+    lead: 'Pose tes dates : tu verras leur prix total et tu pourras choisir et payer — annulation gratuite jusqu’à 72 h avant.',
+    note: 'Tarifs indicatifs : le prix total s’affiche dès que tes dates sont posées.',
     cta: 'Poser mes dates',
   },
   en: {
@@ -123,7 +123,7 @@ const D = {
   },
 };
 
-/** Phrase « 3 gardiens sont prêts à garder votre chat à Clamart ». */
+/** Phrase « 3 gardiens sont prêts à garder ton chat à Clamart ». */
 function readyPhrase(lang, { count, service, post }) {
   const l = base.lang2(lang);
   const L = base.T[l];
@@ -136,7 +136,7 @@ function readyPhrase(lang, { count, service, post }) {
 
 /**
  * Données du gabarit `application_new_2610` (objet + HTML serveur + libellé du bouton) pour la
- * relance « posez vos dates ». Cartes SANS bouton propre : le seul bouton est « Poser mes dates ».
+ * relance « pose tes dates ». Cartes SANS bouton propre : le seul bouton est « Poser mes dates ».
  */
 function buildEmailData({ lang, post, cards, totalPending }) {
   const l = base.lang2(lang);

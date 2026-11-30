@@ -611,7 +611,7 @@ class _SitterApplicationScreenState extends State<SitterApplicationScreen> {
 
   PetSitterApplication _convertBookingToApplication(BookingModel booking) {
     // v18.9.5 — date + heure localisées (était 'MMM dd, yyyy' anglais).
-    final formattedDate = BookingDateFormat.localizedDate(booking.date);
+    final formattedDate = BookingDateFormat.localizedDate(booking.date, day: booking.serviceDay, dayOnly: booking.dayOnly);
     final formattedTime = BookingDateFormat.localizedTime(booking.timeSlot);
 
     return PetSitterApplication(

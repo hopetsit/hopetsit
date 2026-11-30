@@ -96,7 +96,7 @@ router.post('/validate', requireAuth, async (req, res) => {
     });
   } catch (e) {
     logger.error('[apple-iap/validate] erreur', e);
-    return res.status(500).json({ ok: false, error: 'Validation Apple impossible. Réessayez.' });
+    return res.status(500).json({ ok: false, error: 'Validation Apple impossible. Réessaie.' });
   }
 });
 

@@ -5,6 +5,7 @@
 // formulaire complet l'exigeait (publish_reservation_request_controller).
 // PATCH /posts/:id { dateMode, startDate, endDate } : le serveur recalcule les
 // candidatures en attente (totaux frais compris) et prévient les candidats.
+import 'package:hopetsit/utils/service_day650.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -15,6 +16,7 @@ import '../../../../models/post_model.dart';
 import '../../../../repositories/post_repository.dart';
 import '../../../../utils/app_colors.dart';
 import '../../../../utils/bottom_inset.dart';
+import '../../../../utils/post_date_label.dart';
 import '../../../../widgets/action_banner_kit.dart';
 import '../../../../widgets/app_text.dart';
 
@@ -86,9 +88,12 @@ class _DatesSheetState extends State<_DatesSheet> {
     super.initState();
     final p = widget.post;
     if (p.dateMode != 'tbd') {
-      _start = p.startDate?.toLocal();
-      _end = p.endDate?.toLocal();
-      final s = p.startDate?.toLocal();
+      // 650e (ZOE) — demande « jour seul » (minuit UTC) : le jour écrit par
+      // le serveur (un jour de moins à Dallas sinon) et PAS d'heure inventée
+      // (« 01:00 » à Paris).
+      _start = PostDateLabel.shown650(p, p.startDate);
+      _end = PostDateLabel.shown650(p, p.endDate);
+      final s = PostDateLabel.hasRealTime(p) ? p.startDate?.toLocal() : null;
       if (s != null && (s.hour != 0 || s.minute != 0)) {
         _time = TimeOfDay(hour: s.hour, minute: s.minute);
       }
@@ -159,6 +164,11 @@ class _DatesSheetState extends State<_DatesSheet> {
         endDate: _walk
             ? pl.end.toUtc()
             : DateTime.utc(pl.end.year, pl.end.month, pl.end.day),
+        // 650f (30/11/2026) — jours choisis sur place, et garde = jour seul
+        // (dates à minuit UTC sans heure), balade = vraie heure.
+        startDay: ServiceDay650.format(pl.start),
+        endDay: ServiceDay650.format(pl.end),
+        dayOnly: !_walk,
       );
       // Les totaux recalculés par le serveur s'affichent tout de suite.
       if (Get.isRegistered<ApplicationsController>()) {

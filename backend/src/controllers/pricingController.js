@@ -321,7 +321,7 @@ const estimatePricing620 = async (req, res) => {
     let post = body.post && typeof body.post === 'object' ? body.post : null;
     if (!post && typeof body.postId === 'string' && /^[0-9a-fA-F]{24}$/.test(body.postId)) {
       post = await require('../models/Post').findById(body.postId)
-        .select('dateMode startDate endDate visitsPerDay houseSittingVenue serviceLocation serviceTypes walkDurationMinutes location').lean();
+        .select('dateMode startDate endDate startDay endDay dayOnly visitsPerDay houseSittingVenue serviceLocation serviceTypes walkDurationMinutes location').lean(); // 650 : + jours locaux
       if (!post) return res.status(404).json({ error: 'Post not found.' });
     }
     post = post || {};
@@ -420,13 +420,18 @@ const estimatePublic620 = async (req, res) => {
       : (Object.values(COUNTRY_CURRENCY).includes(bodyCurrency) ? bodyCurrency : DEFAULT_CURRENCY);
     const dates = engine.resolveDates({ startDate: body.startDate, endDate: body.endDate, visitsPerDay: body.visitsPerDay });
     const d = dates.ok ? dates : { dateMode: 'tbd', startDate: null, endDate: null, visitsPerDay: null };
+    // 30/11/2026 (build 650) — jours LOCAUX facultatifs (« YYYY-MM-DD ») : le compte des jours les préfère aux jours UTC
+    // quand ils sont valides et proches de leurs dates (pricingEngine620.dayCount) ; absents → calcul d'avant.
+    const sd650 = require('../utils/serviceDay650');
+    const startDay650 = d.startDate ? sd650.dayFor(body.startDay, d.startDate) : '';
+    const endDay650 = d.endDate ? sd650.dayFor(body.endDay, d.endDate) : '';
     const durationRaw = Number(body.walkDurationMinutes != null ? body.walkDurationMinutes : body.durationMinutes);
     const duration = durationRaw > 0 ? durationRaw : undefined;
 
     const key = [serviceType, country, currency, postalCode, city.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''),
       hasCoords ? `${lat.toFixed(2)},${lng.toFixed(2)}` : '', d.dateMode,
       d.startDate ? d.startDate.toISOString().slice(0, 10) : '', d.endDate ? d.endDate.toISOString().slice(0, 10) : '',
-      d.visitsPerDay || '', duration || ''].join('|');
+      d.visitsPerDay || '', duration || '', startDay650, endDay650].join('|');
     const now = Date.now();
     const hit = publicCache.get(key);
     if (hit && now - hit.at < PUBLIC_CACHE_TTL_MS) return res.json({ ...hit.value, cached: true });
@@ -441,7 +446,7 @@ const estimatePublic620 = async (req, res) => {
     }
     if (!location && city) { location = { city }; positionSource = 'city'; }
 
-    const post = { dateMode: d.dateMode, startDate: d.startDate, endDate: d.endDate, visitsPerDay: d.visitsPerDay, walkDurationMinutes: duration, location };
+    const post = { dateMode: d.dateMode, startDate: d.startDate, endDate: d.endDate, startDay: startDay650, endDay: endDay650, visitsPerDay: d.visitsPerDay, walkDurationMinutes: duration, location };
     const out = await openEstimate620({
       req: {}, body: {}, post, serviceType, unit: undefined, duration, currency, commissionRate: PLATFORM_COMMISSION_RATE,
     });

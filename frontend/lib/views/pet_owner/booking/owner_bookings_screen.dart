@@ -340,7 +340,7 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
                 ),
                 BookingMetaChip(
                   icon: Icons.calendar_today_rounded,
-                  value: BookingDateFormat.localizedDate(booking.date),
+                  value: BookingDateFormat.localizedDate(booking.date, day: booking.serviceDay, dayOnly: booking.dayOnly),
                   semanticsLabel: 'sitter_bookings_date_label'.tr,
                 ),
                 BookingMetaChip(

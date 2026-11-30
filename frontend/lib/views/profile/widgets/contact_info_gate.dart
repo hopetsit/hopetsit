@@ -145,6 +145,19 @@ class _ContactInfoSheetState extends State<_ContactInfoSheet> {
   bool _locating = false;
   final LocationService _locationService = LocationService();
 
+  /// 650d — erreur du téléphone affichée SOUS la rangée, sur toute la largeur
+  /// de la feuille (dans le champ étroit, à côté de l'indicatif, elle sortait
+  /// coupée : « Veuillez entrer un numéro de t… »).
+  String? _phoneError;
+
+  String? _phoneProblem(String? v) {
+    final n = PhonePrefix.nationalNumber(v ?? '', _dial);
+    if (n.isEmpty) return 'error_phone_required'.tr;
+    final full = _dial.replaceAll(RegExp(r'\D'), '') + n.replaceAll(RegExp(r'\D'), '');
+    if (!RegExp(r'^\d{7,15}$').hasMatch(full)) return 'error_phone_invalid'.tr;
+    return null;
+  }
+
   Future<void> _detectCity() async {
     if (_locating) return;
     setState(() => _locating = true);
@@ -207,7 +220,10 @@ class _ContactInfoSheetState extends State<_ContactInfoSheet> {
 
   Future<void> _save() async {
     FocusScope.of(context).unfocus();
-    if (!(_formKey.currentState?.validate() ?? false)) return;
+    final phoneError = _phoneProblem(_phone.text);
+    setState(() => _phoneError = phoneError);
+    final fieldsOk = _formKey.currentState?.validate() ?? false;
+    if (!fieldsOk || phoneError != null) return;
     setState(() => _saving = true);
     try {
       final api = Get.isRegistered<ApiClient>() ? Get.find<ApiClient>() : ApiClient();
@@ -312,15 +328,12 @@ class _ContactInfoSheetState extends State<_ContactInfoSheet> {
                           fontSize: 17.sp,
                           fontWeight: FontWeight.w700,
                           color: AppColors.textPrimary(context),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                          // 650d — plus aucun texte coupé sur cette feuille.
                         ),
                         InterText(
                           text: isProvider ? 'contact_gate_body_provider'.tr : 'contact_gate_body_owner'.tr,
                           fontSize: 12.sp,
                           color: AppColors.textSecondary(context),
-                          maxLines: 3,
-                          overflow: TextOverflow.ellipsis,
                         ),
                       ],
                     ),
@@ -371,23 +384,33 @@ class _ContactInfoSheetState extends State<_ContactInfoSheet> {
                   Expanded(
                     child: ProfileInput(
                       label: '',
-                      hint: 'hint_phone'.tr,
+                      // 650d — un exemple de numéro, pas une phrase : « Entrez
+                      // votre numéro de téléphone » sortait coupé dans ce champ
+                      // étroit (le titre « Numéro de mobile » est au-dessus).
+                      hint: (_iso == 'US' || _iso == 'CA') ? '201 555 0123' : '6 12 34 56 78',
                       controller: _phone,
                       accent: accent,
                       keyboardType: TextInputType.phone,
                       textInputAction: TextInputAction.next,
                       enabled: !_saving,
-                      validator: (v) {
-                        final n = PhonePrefix.nationalNumber(v ?? '', _dial);
-                        if (n.isEmpty) return 'error_phone_required'.tr;
-                        final full = _dial.replaceAll(RegExp(r'\D'), '') + n.replaceAll(RegExp(r'\D'), '');
-                        if (!RegExp(r'^\d{7,15}$').hasMatch(full)) return 'error_phone_invalid'.tr;
-                        return null;
+                      onChanged: (_) {
+                        if (_phoneError != null) setState(() => _phoneError = null);
                       },
                     ),
                   ),
                 ],
               ),
+              if (_phoneError != null)
+                Padding(
+                  padding: EdgeInsets.only(top: 6.h, left: 4.w),
+                  child: InterText(
+                    key: const Key('contact_gate_phone_error'),
+                    text: _phoneError!,
+                    fontSize: 12.sp,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.errorColor,
+                  ),
+                ),
               SizedBox(height: 14.h),
               ProfileInput(
                 label: 'label_address'.tr,
@@ -420,7 +443,6 @@ class _ContactInfoSheetState extends State<_ContactInfoSheet> {
                 text: 'contact_gate_privacy'.tr,
                 fontSize: 11.5.sp,
                 color: AppColors.textSecondary(context),
-                maxLines: 3,
                 height: 1.35,
               ),
               SizedBox(height: 16.h),

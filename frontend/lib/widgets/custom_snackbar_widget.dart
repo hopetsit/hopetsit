@@ -540,7 +540,9 @@ class _BannerCardState extends State<_BannerCard>
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
                   color: titleColor,
-                  maxLines: 1,
+                  // 650d — 2 lignes : sur un petit écran le titre finissait
+                  // en « … » (« Palavra-passe demasiado curta. »).
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   height: 1.25,
                 ),
@@ -551,7 +553,7 @@ class _BannerCardState extends State<_BannerCard>
                     fontSize: 13,
                     fontWeight: FontWeight.w400,
                     color: messageColor,
-                    maxLines: 2,
+                    maxLines: 4, // 650d — message d'erreur lisible en entier
                     overflow: TextOverflow.ellipsis,
                     height: 1.3,
                   ),

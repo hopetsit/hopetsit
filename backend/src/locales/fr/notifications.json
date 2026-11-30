@@ -448,10 +448,10 @@
     "emailBody": "<p>{{reminderBody}}</p>"
   },
   "sitter_invite_1610": {
-    "title": "Vous n'avez pas encore de client ?",
-    "body": "Partagez votre fiche HoPetSit aux propriétaires que vous connaissez et à vos voisins : {{profileUrl}}",
-    "emailSubject": "Vous n'avez pas encore de client ?",
-    "emailBody": "<p>Partagez votre fiche HoPetSit aux propriétaires que vous connaissez et à vos voisins : <a href=\"{{profileUrl}}\">{{profileUrl}}</a></p>"
+    "title": "Tu n'as pas encore de client ?",
+    "body": "Partage ta fiche HoPetSit aux propriétaires que tu connais et à tes voisins : {{profileUrl}}",
+    "emailSubject": "Tu n'as pas encore de client ?",
+    "emailBody": "<p>Partage ta fiche HoPetSit aux propriétaires que tu connais et à tes voisins : <a href=\"{{profileUrl}}\">{{profileUrl}}</a></p>"
   },
   "application_reminder_provider_617": {
     "title": "{{ownerName}} n’a pas encore répondu",

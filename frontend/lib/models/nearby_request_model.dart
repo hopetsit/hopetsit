@@ -8,6 +8,7 @@
 /// richer PostModel separately.
 import 'package:hopetsit/utils/conclure1011.dart';
 import 'package:hopetsit/utils/currency_helper.dart';
+import 'package:hopetsit/utils/service_day650.dart';
 
 class NearbyRequestPost {
   final String id;
@@ -51,6 +52,11 @@ class NearbyRequestPost {
   /// « à partir de » calculé par le serveur pour « Ma demande ».
   final String dateMode;
   final int? visitsPerDay;
+  /// 650f — jour seul (true) / vraie heure (false) / inconnu (null), et jours
+  /// du calendrier « AAAA-MM-JJ » au lieu de la garde ('' = inconnu).
+  final bool? dayOnly;
+  final String startDay;
+  final String endDay;
 
   const NearbyRequestPost({
     required this.id,
@@ -79,6 +85,9 @@ class NearbyRequestPost {
     this.approx = false,
     this.dateMode = '',
     this.visitsPerDay,
+    this.dayOnly,
+    this.startDay = '',
+    this.endDay = '',
   });
 
   /// 621 — « dates à prévoir » : aucune date, candidatures indicatives.
@@ -127,6 +136,9 @@ class NearbyRequestPost {
           .toString(),
       currencyKnown: (j['budgetCurrency'] ?? '').toString().isNotEmpty ||
           (j['currency'] ?? '').toString().isNotEmpty,
+      dayOnly: ServiceDay650.flag(j['dayOnly']),
+      startDay: ServiceDay650.clean(j['startDay']),
+      endDay: ServiceDay650.clean(j['endDay']),
       timeFrom: cleanHm1011(j['timeFrom']),
       timeTo: cleanHm1011(j['timeTo']),
       ownerNoCar: parseBool1011(j['ownerNoCar']),

@@ -487,6 +487,9 @@ class _CityLocationPickerState extends State<CityLocationPicker> {
           decoration: InputDecoration(
             isDense: true,
             constraints: BoxConstraints(minHeight: 52.h),
+            // 650d — l'exemple passe à la ligne au lieu de finir en « … »
+            // (petit écran : « Introduce tu ciudad » sortait coupé).
+            hintMaxLines: 2,
             hintText: widget.detectedCity.isNotEmpty
                 ? 'location_detected'.tr.replaceAll('@city', widget.detectedCity)
                 : 'location_enter_city'.tr,

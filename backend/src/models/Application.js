@@ -22,6 +22,12 @@ const applicationSchema = new mongoose.Schema(
     startDate: { type: Date, default: null },
     endDate: { type: Date, default: null },
     timeSlot: { type: String, trim: true, default: '' },
+    // 30/11/2026 (build 650) — JOUR DU CALENDRIER au lieu de la garde (« YYYY-MM-DD », utils/serviceDay650.js) :
+    // `serviceDay` = jour du début, `endDay` = jour de fin ; '' = inconnu (app ≤ 649, site). `dayOnly` = demande
+    // « jour seul » (true), vraie heure (false), inconnu (null). Les instants startDate / endDate ne changent pas.
+    serviceDay: { type: String, default: '' },
+    endDay: { type: String, default: '' },
+    dayOnly: { type: Boolean, default: null },
     serviceType: {
       type: mongoose.Schema.Types.Mixed,
       default: null,

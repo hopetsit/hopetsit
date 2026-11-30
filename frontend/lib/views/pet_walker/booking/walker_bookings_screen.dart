@@ -320,7 +320,7 @@ class _WalkerBookingsScreenState extends State<WalkerBookingsScreen> {
               // "2026-04-24T00:00:00.000Z" ni "11:24 PM" en FR).
               BookingMetaChip(
                 icon: Icons.calendar_today_rounded,
-                value: BookingDateFormat.localizedDate(booking.date),
+                value: BookingDateFormat.localizedDate(booking.date, day: booking.serviceDay, dayOnly: booking.dayOnly),
                 semanticsLabel: 'sitter_bookings_date_label'.tr,
               ),
               BookingMetaChip(

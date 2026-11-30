@@ -13,6 +13,7 @@ import 'dart:async';
 
 import '../data/network/api_client.dart';
 import 'services620.dart';
+import 'service_day650.dart';
 
 enum DateMode620 { exact, approx, tbd }
 
@@ -179,6 +180,11 @@ Map<String, dynamic> estimateBody620({
     'dateMode': dateMode620Wire(dateMode),
     'startDate': withDates && startDate != null ? startDate.toUtc().toIso8601String() : null,
     'endDate': withDates && endDate != null ? endDate.toUtc().toIso8601String() : null,
+    // 650 — jours LOCAUX (même règle que la publication, owner_repository) :
+    // le serveur compte les jours sur eux, sinon une visite à Dallas qui
+    // finit le soir était comptée un jour de trop (108 $ au lieu de 72 $).
+    if (withDates && startDate != null) 'startDay': ServiceDay650.dayOfPicked(startDate),
+    if (withDates && endDate != null) 'endDay': ServiceDay650.dayOfPicked(endDate),
     if (unit == ServiceUnit620.visit) 'visitsPerDay': clampVisitsPerDay620(visitsPerDay),
     if (unit == ServiceUnit620.visit && visitDurationMinutes != null)
       'visitDurationMinutes': visitDurationMinutes,

@@ -6,6 +6,8 @@ import 'package:get_storage/get_storage.dart';
 import 'package:hopetsit/utils/storage_keys.dart';
 import 'package:hopetsit/data/network/api_client.dart';
 import 'package:hopetsit/data/network/api_exception.dart';
+import 'package:hopetsit/controllers/posts_controller.dart';
+import 'package:hopetsit/models/post_model.dart';
 import 'package:hopetsit/models/sitter_model.dart';
 import 'package:hopetsit/models/walker_model.dart';
 import 'package:hopetsit/repositories/owner_repository.dart';
@@ -111,7 +113,50 @@ class HomeController extends GetxController {
         return (lat: lat, lng: lng);
       }
     } catch (_) {/* profil illisible */}
+    // 650 (PAM) — compte créé par le parcours court : ni position accordée,
+    // ni coordonnées de profil. Dernier repli : la position de SA demande la
+    // plus récente (c'est là qu'il cherche un gardien), sinon les onglets
+    // « Gardiens » / « Promeneurs » restaient vides.
+    var fromPost = anchorFromPosts650();
+    // Les demandes se chargent en même temps que l'accueil : on leur laisse
+    // jusqu'à 4 s avant de conclure qu'il n'y a pas de position.
+    for (var i = 0; fromPost == null && i < 8; i++) {
+      if (!Get.isRegistered<PostsController>() ||
+          !Get.find<PostsController>().isLoading.value) {
+        break;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+      fromPost = anchorFromPosts650();
+    }
+    if (fromPost != null) {
+      anchoredOnGps.value = false;
+      return fromPost;
+    }
     return null;
+  }
+
+  /// Position de la demande la plus récente du propriétaire (null si aucune).
+  static ({double lat, double lng})? anchorFromPosts650([List<PostModel>? given]) {
+    try {
+      var list = given;
+      if (list == null) {
+        if (!Get.isRegistered<PostsController>()) return null;
+        final pc = Get.find<PostsController>();
+        list = <PostModel>[...pc.reservationRequests, ...pc.postsWithoutMedia, ...pc.posts];
+      }
+      final withPlace = list
+          .where((p) =>
+              p.location?.lat != null &&
+              p.location?.lng != null &&
+              !(p.location!.lat!.abs() < 0.01 && p.location!.lng!.abs() < 0.01))
+          .toList()
+        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      if (withPlace.isEmpty) return null;
+      final l = withPlace.first.location!;
+      return (lat: l.lat!, lng: l.lng!);
+    } catch (_) {
+      return null;
+    }
   }
 
   /// Fixe une ville de recherche manuelle (depuis le picker "Autour de moi")

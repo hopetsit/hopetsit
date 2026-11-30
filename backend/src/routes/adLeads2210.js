@@ -65,7 +65,8 @@ function postInputFor(lead, lieu) {
     animalTypes: [{ chien: 'dog', chat: 'cat' }[lead.animal] || 'other'],
     // 23/10 (BOB, demande de Daniel) — les dates : réponses du formulaire, sinon déduites du choix « quand ».
     // 30/11 (ZOE) — ces dates sont des JOURS (minuit UTC), sans heure : marqueur `dayOnly` pour l'affichage.
-    ...(() => { const d = require('../utils/adLeadDates2310').datesFor(lead); return d ? { startDate: d.startDate.toISOString(), endDate: d.endDate.toISOString(), dayOnly: true } : {}; })(),
+    // 30/11/2026 (build 650) — et leurs jours « YYYY-MM-DD » (startDay / endDay) = le jour UTC, le même que l'app lit.
+    ...(() => { const d = require('../utils/adLeadDates2310').datesFor(lead); return d ? { startDate: d.startDate.toISOString(), endDate: d.endDate.toISOString(), dayOnly: true, startDay: d.startDate.toISOString().slice(0, 10), endDay: d.endDate.toISOString().slice(0, 10) } : {}; })(),
     // 1011 — le code postal suit la demande (43 demandes sur 46 n'en avaient pas). Posé dans `location`, pas en
     // `postalCode` de requête : la position du contact (carte ou code postal déjà géocodé) n'est pas recalculée.
     location: Number.isFinite(lead.lat) && Number.isFinite(lead.lng)

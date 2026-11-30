@@ -1,3 +1,4 @@
+import 'package:hopetsit/utils/service_day650.dart';
 import 'dart:convert';
 
 import 'package:hopetsit/models/pet_model.dart';
@@ -36,6 +37,15 @@ class PostModel {
   final String timeFrom;
   final String timeTo;
   final bool ownerNoCar;
+  /// 650c — marqueur du serveur « date seule » : `true` = `startDate` /
+  /// `endDate` sont des JOURS écrits à minuit UTC (parcours court, site, pub) ;
+  /// `false` = elles portent une vraie heure ; `null` = inconnu (ancien
+  /// serveur, ancienne demande) → l'app déduit comme avant.
+  final bool? dayOnly;
+  /// 650f — jours du calendrier « AAAA-MM-JJ » au lieu de la garde, rendus
+  /// par le serveur ('' = inconnu) : ils priment sur toute déduction.
+  final String startDay;
+  final String endDay;
   /// 639 — « Je fournis la nourriture » : `true`, `false`, ou `null` quand le
   /// propriétaire n'a rien précisé (ou ancien serveur) → rien à afficher.
   final bool? foodProvided;
@@ -113,6 +123,9 @@ class PostModel {
     this.timeFrom = '',
     this.timeTo = '',
     this.ownerNoCar = false,
+    this.dayOnly,
+    this.startDay = '',
+    this.endDay = '',
     this.foodProvided,
     this.petId,
     this.petIds = const <String>[],
@@ -224,6 +237,9 @@ class PostModel {
       timeFrom: cleanHm1011(json['timeFrom']),
       timeTo: cleanHm1011(json['timeTo']),
       ownerNoCar: parseBool1011(json['ownerNoCar']),
+      dayOnly: json['dayOnly'] is bool ? json['dayOnly'] as bool : null,
+      startDay: ServiceDay650.clean(json['startDay']),
+      endDay: ServiceDay650.clean(json['endDay']),
       foodProvided: parseTriBool1011(json['foodProvided']),
       petId: json['petId'] as String?,
       petIds: (json['petIds'] as List<dynamic>?)
@@ -328,6 +344,9 @@ class PostModel {
       timeFrom: timeFrom,
       timeTo: timeTo,
       ownerNoCar: ownerNoCar,
+      dayOnly: dayOnly,
+      startDay: startDay,
+      endDay: endDay,
       foodProvided: foodProvided,
       petId: petId,
       petIds: petIds,

@@ -1047,14 +1047,12 @@ class PushNotificationService extends GetxService {
     }
     // v566 — badge de l'icône remis à 0 (déconnexion).
     await AppBadgeService.clear();
-    // Reset badge counter (iOS principalement).
-    try {
-      final iosPlugin = _localNotifications.resolvePlatformSpecificImplementation<
-          IOSFlutterLocalNotificationsPlugin>();
-      if (iosPlugin != null) {
-        await iosPlugin.requestPermissions(badge: true);
-      }
-    } catch (_) {/* ignore */}
+    // 650c (ZOE, vu à l'écran le 30/11) — `requestPermissions(badge: true)`
+    // retiré : appelé à la DÉCONNEXION, il posait la fenêtre système
+    // « Autoriser les notifications ? » à toute personne qui n'avait pas
+    // encore répondu (« Plus tard » du parcours court) et retenait la
+    // déconnexion tant qu'elle ne répondait pas. Le badge est déjà remis à
+    // zéro par `AppBadgeService.clear()` ci-dessus.
   }
 }
 

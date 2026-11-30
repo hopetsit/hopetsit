@@ -2,11 +2,11 @@
  * 2610 (ZOE, 26/10/2026 — décision de Daniel, proposition A de SAM) — TEXTE de l'e-mail
  * « candidats reçus » au propriétaire, 9 langues (fr en es de it pt ko ja pl).
  *
- *   · objet = la demande : « Hanene peut garder votre chat à Clamart · 18 €/jour » (prix du
+ *   · objet = la demande : « Hanene peut garder ton chat à Clamart · 18 €/jour » (prix du
  *     moteur unique : tarif unitaire si « dates à prévoir », total sinon) ; plusieurs nouveaux
- *     candidats : « 3 nouveaux candidats pour garder votre chat à Clamart » ;
+ *     candidats : « 3 nouveaux candidats pour garder ton chat à Clamart » ;
  *   · 1 à 3 cartes : photo (ou initiale), prénom, rôle, prix, ~km, note et avis ;
- *   · « + N autres candidats » ; ligne « posez vos dates » pour une demande sans dates ;
+ *   · « + N autres candidats » ; ligne « pose tes dates » pour une demande sans dates ;
  *   · bouton « Voir mes candidats ». Jamais « payez en 2 minutes ».
  * Toute valeur venue d'un utilisateur (prénom, ville, URL de photo) est ÉCHAPPÉE ici :
  * `candidatesHtml2610` est le seul champ HTML brut accepté par le notificationSender.
@@ -46,25 +46,25 @@ const petKey = (post) => {
 const T = {
   fr: {
     choose: (n) => `Choisir ${n}`, // 2710 (SAM) — bouton direct de chaque carte
-    rateSoon: 'Tarif à venir', rateNote: (n) => `${n} n'a pas encore indiqué son tarif. Vous pourrez choisir dès qu'il sera ajouté : nous vous prévenons.`, // 2511b (BOB) — candidat en « tarif à venir » : pas de bouton « Choisir », on dit pourquoi
+    rateSoon: 'Tarif à venir', rateNote: (n) => `${n} n'a pas encore indiqué son tarif. Tu pourras choisir dès qu'il sera ajouté : on te prévient.`, // 2511b (BOB) — candidat en « tarif à venir » : pas de bouton « Choisir », on dit pourquoi
     cheapest: 'Le moins cher', // 2411 (BOB) — repère sur la carte quand ce candidat est le moins cher de tous ceux en attente
     ask: (n) => `Écrire à ${n} avant de réserver`, // 2411 (BOB) — écrire au gardien depuis l'e-mail (une propriétaire a répondu à l'e-mail en croyant lui écrire)
     verb: { sit: 'garder', visit: 'rendre visite à', walk: 'promener' },
-    pet: { dog: 'votre chien', dogs: 'vos chiens', cat: 'votre chat', cats: 'vos chats', pet: 'votre animal', pets: 'vos animaux' },
+    pet: { dog: 'ton chien', dogs: 'tes chiens', cat: 'ton chat', cats: 'tes chats', pet: 'ton animal', pets: 'tes animaux' },
     one: (n, v, p, c) => `${n} peut ${v} ${p}${c ? ` à ${c}` : ''}`,
     many: (k, v, p, c) => `${k} nouveaux candidats pour ${v} ${p}${c ? ` à ${c}` : ''}`,
     role: { sitter: 'Pet-sitter', walker: 'Promeneur' },
     reviews: (k) => `${k} avis`, noReviews: 'Pas encore d’avis',
-    others: (k) => (k > 1 ? `+ ${k} autres candidats sur votre demande` : '+ 1 autre candidat sur votre demande'),
-    dates: 'Posez vos dates pour voir le prix total de chaque candidat.',
+    others: (k) => (k > 1 ? `+ ${k} autres candidats sur ta demande` : '+ 1 autre candidat sur ta demande'),
+    dates: 'Pose tes dates pour voir le prix total de chaque candidat.',
     cta: 'Voir mes candidats',
     weekly: 'tarif semaine appliqué',
-    guar: ['Annulation gratuite jusqu\'à 72 h avant, remboursement intégral', 'Votre argent n\'est versé qu\'une fois le service terminé'],
+    guar: ['Annulation gratuite jusqu\'à 72 h avant, remboursement intégral', 'Ton argent n\'est versé qu\'une fois le service terminé'],
     // 0511 (BOB, ordre de Daniel) — pas à pas en langage simple (cas Jeanne V. : « je ne sais pas faire »)
     badges: { identity: 'Identité vérifiée', iban: 'IBAN vérifié' }, // 0511 (BOB) — confiance réelle sur la carte
-    how: ['Comment faire, pas à pas :', 'Appuyez sur « Choisir » sous la personne qui vous plaît (vous pouvez d\'abord regarder son profil et ses avis).', 'Une page s\'ouvre avec les dates et le prix.', 'Entrez votre carte bancaire sur cette page et validez : pas de mot de passe, pas d\'application à installer.', 'C\'est réservé : la personne est prévenue et vous pouvez vous écrire pour organiser la garde.', 'Si quelque chose vous bloque, répondez à cet e-mail en disant ce que vous voyez à l\'écran : on vous aide.'],
+    how: ['Comment faire, pas à pas :', 'Appuie sur « Choisir » sous la personne qui te plaît (tu peux d\'abord regarder son profil et ses avis).', 'Une page s\'ouvre avec les dates et le prix.', 'Entre ta carte bancaire sur cette page et valide : pas de mot de passe, pas d\'application à installer.', 'C\'est réservé : la personne est prévenue et vous pouvez vous écrire tous les deux pour organiser la garde.', 'Si quelque chose te bloque, réponds à cet e-mail en disant ce que tu vois à l\'écran : on t\'aide.'],
     // 2411 (BOB) — une propriétaire a répondu à l'e-mail pour interroger la gardienne : c'est HoPetSit qui reçoit.
-    who: 'Une question pour la personne qui garde (santé de votre animal, expérience, horaires) ? Utilisez le bouton « Écrire à… » sous son nom : elle vous répond directement. Si vous répondez à cet e-mail, c\'est l\'équipe HoPetSit qui vous lit, pas elle.',
+    who: 'Une question pour la personne qui garde (santé de ton animal, expérience, horaires) ? Utilise le bouton « Écrire à… » sous son nom : elle te répond directement. Si tu réponds à cet e-mail, c\'est l\'équipe HoPetSit qui te lit, pas elle.',
   },
   en: {
     choose: (n) => `Choose ${n}`, // 2710 (SAM) — bouton direct de chaque carte
@@ -206,7 +206,7 @@ const T = {
 
 const cityOfPost = (post) => String((post && post.location && post.location.city) || (post && post.city) || '').trim();
 
-/** Phrase « <Prénom> peut garder votre chat à Clamart » (sans prix). */
+/** Phrase « <Prénom> peut garder ton chat à Clamart » (sans prix). */
 function onePhrase(lang, { name, service, post }) {
   const L = T[lang2(lang)];
   const fam = serviceFamily(service);
@@ -251,8 +251,10 @@ function priceDetail(lang, pricing) {
 // comme les autres e-mails). '' pour une demande sans dates.
 const INTL_2411 = { fr: 'fr-FR', en: 'en-US', es: 'es-ES', de: 'de-DE', it: 'it-IT', pt: 'pt-PT', ko: 'ko-KR', ja: 'ja-JP', pl: 'pl-PL' };
 function datesLine(lang, post) {
-  const s = post && post.startDate ? new Date(post.startDate) : null;
-  const e = post && post.endDate ? new Date(post.endDate) : null;
+  // 30/11/2026 (build 650) — jours locaux de la demande (startDay / endDay) quand ils sont connus.
+  const shown = require('./serviceDay650').postDisplayDates(post);
+  const s = shown.start ? new Date(shown.start) : null;
+  const e = shown.end ? new Date(shown.end) : null;
   if (!s || Number.isNaN(s.getTime())) return '';
   try {
     const f = new Intl.DateTimeFormat(INTL_2411[lang2(lang)], { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -317,7 +319,7 @@ function freeCancel72(post, now = Date.now()) {
 // 0311 (Daniel : « oui, ajoute-la ») — relance « J-10 » : la date approche, il faut choisir.
 // Objet préfixé + bandeau en tête des cartes, 9 langues. N = jours restants (1 à 10).
 const J10 = {
-  fr: { subject: (n) => (n > 1 ? `Votre garde commence dans ${n} jours` : 'Votre garde commence demain'), line: 'Les gardiens se réservent vite : choisissez le vôtre maintenant pour être sûr d’être couvert.' },
+  fr: { subject: (n) => (n > 1 ? `Ta garde commence dans ${n} jours` : 'Ta garde commence demain'), line: 'Les gardiens se réservent vite : choisis le tien maintenant pour être sûr d’être couvert.' },
   en: { subject: (n) => (n > 1 ? `Your pet care starts in ${n} days` : 'Your pet care starts tomorrow'), line: 'Sitters get booked fast: choose yours now to be sure you are covered.' },
   es: { subject: (n) => (n > 1 ? `Tu cuidado empieza en ${n} días` : 'Tu cuidado empieza mañana'), line: 'Los cuidadores se reservan rápido: elige el tuyo ahora para asegurarte.' },
   de: { subject: (n) => (n > 1 ? `Deine Betreuung beginnt in ${n} Tagen` : 'Deine Betreuung beginnt morgen'), line: 'Sitter sind schnell ausgebucht: Wähle jetzt deinen, damit du sicher versorgt bist.' },
@@ -331,7 +333,7 @@ const J10 = {
 // 2511c (BOB, ordre de Daniel « la communication, ce n'est pas à nous : entre eux ») — quand la réponse à cet e-mail est
 // branchée sur la conversation avec le candidat (applicationEmail2610 pose alors un Reply-To signé), on le dit en clair.
 const WHO_REPLY = {
-  fr: (n) => `Une question pour ${n} (santé de votre animal, expérience, se rencontrer avant) ? Répondez simplement à cet e-mail : votre message arrive directement à ${n}, pas à l'équipe HoPetSit.`,
+  fr: (n) => `Une question pour ${n} (santé de ton animal, expérience, se rencontrer avant) ? Réponds simplement à cet e-mail : ton message arrive directement à ${n}, pas à l'équipe HoPetSit.`,
   en: (n) => `A question for ${n} (your pet's health, experience, meeting first)? Just reply to this email: your message goes straight to ${n}, not to the HoPetSit team.`,
   es: (n) => `¿Una pregunta para ${n} (salud de tu mascota, experiencia, conoceros antes)? Responde a este correo: tu mensaje llega directamente a ${n}, no al equipo de HoPetSit.`,
   de: (n) => `Eine Frage an ${n} (Gesundheit deines Tieres, Erfahrung, vorher kennenlernen)? Antworte einfach auf diese E-Mail: Deine Nachricht geht direkt an ${n}, nicht an das HoPetSit-Team.`,

@@ -95,7 +95,7 @@ const offer = async (appId, amount, who = S.ownerUs) => {
 // on cherche toujours NOS e-mails par destinataire ET par objet, jamais « le dernier reçu ».
 const mailsTo = (email, subject = /./) => MAILS.filter((m) => m.to === email && subject.test(m.subject));
 const OFFER_MAIL = /^(Price offer|Proposition de prix)/;
-const ANSWER_MAIL = /(accepted your price|prefers to keep their price|a accepté votre prix|préfère garder son prix)/;
+const ANSWER_MAIL = /(accepted your price|prefers to keep their price|a accepté ton prix|préfère garder son prix)/;
 const ours = () => MAILS.filter((m) => OFFER_MAIL.test(m.subject) || ANSWER_MAIL.test(m.subject)).length;
 const tokenIn = (html) => { const m = String(html).match(/\/price-offer\/([A-Za-z0-9_.%-]+)/); return m ? decodeURIComponent(m[1]) : ''; };
 const page = (token) => `${API}/price-offer/${token}`;
@@ -463,12 +463,12 @@ describe('5. Garde-fous de prix : le prix négocié est respecté, les autres ca
     const mailA = mailsTo('prix2211.hanene@example.org', OFFER_MAIL).pop();
     expect(mailA.subject).toMatch(/^Proposition de prix : 50/);
     const pageA = await request(app).get(page(tokenIn(mailA.html)));
-    expect(pageA.text).toContain('Vous toucherez');
+    expect(pageA.text).toContain('Tu toucheras');
     const ok = await request(app).post(formActions(pageA.text)[0]).set('Origin', 'null').type('form').send('');
     await settle();
     expect(ok.status).toBe(200);
     expect((await fresh(a)).pricing).toMatchObject({ totalPrice: 50, basePrice: 41.67, commission: 8.33, netPayout: 41.67, commissionRate: 0.2, negotiated2211: true });
-    expect(mailsTo('prix2211.karine@example.org', ANSWER_MAIL).pop().subject).toMatch(/^Hanene a accepté votre prix : 50/);
+    expect(mailsTo('prix2211.karine@example.org', ANSWER_MAIL).pop().subject).toMatch(/^Hanene a accepté ton prix : 50/);
     expect((await offer(b, 150, S.owner)).status).toBe(201);
     const tokenB = tokenIn(mailsTo('prix2211.sohane@example.org', OFFER_MAIL).pop().html);
 
@@ -505,7 +505,7 @@ describe('6. Expiration et admin', () => {
     expect(r.body.delivery).toEqual({ chat: 'sent', email: 'sent', push: 'sent' });
     expect(deps.send).toHaveBeenCalledWith(expect.objectContaining({ role: 'walker', type: 'price_offer_2211', userId: String(S.imane._id) }));
     expect(deps.sendChat.mock.calls[0][0]).toMatchObject({ providerRole: 'walker', providerId: String(S.imane._id) });
-    expect(deps.sendChat.mock.calls[0][0].body).toMatch(/^Je vous propose 150/);
+    expect(deps.sendChat.mock.calls[0][0].body).toMatch(/^Je te propose 150/);
     const later = new Date(T.getTime() + 49 * 3600 * 1000);
     expect(svc().ownerView(await fresh(a), T.getTime() + 47 * 3600 * 1000)).toMatchObject({ status: 'pending', canOffer: false });
     expect(svc().ownerView(await fresh(a), later.getTime())).toMatchObject({ status: 'expired', canOffer: true, count: 1 });

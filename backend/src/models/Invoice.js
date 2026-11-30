@@ -64,6 +64,8 @@ const invoiceSchema = new mongoose.Schema(
     serviceDate: { type: Date, default: null },
     startDate: { type: Date, default: null },
     endDate: { type: Date, default: null },
+    // 30/11/2026 (build 650) — jour de fin local (« YYYY-MM-DD ») ; '' = inconnu (lu alors depuis endDate, comme avant).
+    endDay: { type: String, default: '' },
     petNames: { type: [String], default: [] },
 
     // Amounts (in major units, EUR by default).

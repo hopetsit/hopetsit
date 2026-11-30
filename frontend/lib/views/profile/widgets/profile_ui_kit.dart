@@ -640,6 +640,12 @@ class ProfileInput extends StatelessWidget {
           decoration: InputDecoration(
             hintText: hint,
             counterText: '',
+            // 650d (ZOE) — message d'erreur sur 1 ligne par défaut : il sortait
+            // coupé (« Veuillez entrer un numéro de t… ») dans un champ étroit.
+            errorMaxLines: 5,
+            // Même règle pour le texte d'exemple : il passe à la ligne au lieu
+            // de finir en « … » (petits écrans, champs étroits).
+            hintMaxLines: 3,
             hintStyle: TextStyle(
               fontSize: 14.sp,
               color: AppColors.textSecondary(context).withValues(alpha: 0.8),

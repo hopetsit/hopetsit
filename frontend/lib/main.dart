@@ -13,6 +13,7 @@ import 'package:flutter/material.dart';
 import 'package:hopetsit/widgets/net_image620.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter/services.dart';
+import 'package:hopetsit/controllers/quick_request649.dart' show Flags649;
 import 'package:hopetsit/data/network/secure_token_store.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -139,11 +140,15 @@ void main() async {
 
   await GetStorage.init();
   bootMark('GetStorage.init');
+  // 650 — iPhone : une app RÉINSTALLÉE ne rouvre plus l'ancien compte resté
+  // dans le trousseau (une mise à jour ne déconnecte personne).
+  await SecureTokenStore.instance.dropKeychainAfterReinstall650();
   // 607 (BOB) — DEBUG SEULEMENT : pilote de vérification interne (Mac verrouillé, aucun clic possible
   // dans le simulateur). Actif seulement si la clé locale `hps_dev_remote` est posée ; jamais en release.
   if (!kReleaseMode && GetStorage().read('hps_dev_remote') == true) {
     PushNotificationService.skipInitForIntegrationTests = true;
-    MetaEventsService.skipTrackingPromptForTests = true;
+    // 650 — `hps_dev_att` : laisser la vraie fenêtre « suivi » se poser (preuve à l'écran).
+    MetaEventsService.skipTrackingPromptForTests = GetStorage().read('hps_dev_att') != true;
   }
   await dotenv.load(fileName: ".env");
   bootMark('dotenv');
@@ -215,6 +220,18 @@ void main() async {
     // 636 — activation Meta de cette session (iOS seulement, si ATT autorisé ;
     // Android : journal automatique du SDK).
     unawaited(MetaEvents636.instance.logActivateApp());
+    // 650 — premier écran d'une personne SANS compte (« De quoi as-tu
+    // besoin ? ») : la fenêtre « suivi » d'Apple n'est plus posée dessus ;
+    // elle vient après 20 s, ou dès que la personne quitte le parcours court,
+    // se connecte ou a publié (voir MetaEventsService.guestHold650).
+    var guest650 = false;
+    try {
+      final t = SecureTokenStore.currentToken();
+      guest650 = Flags649.needFirst && (t == null || t.isEmpty);
+    } catch (_) {
+      guest650 = false;
+    }
+    if (guest650) MetaEventsService.instance.holdForGuest650();
     // ignore: discarded_futures
     MetaEventsService.instance.requestTrackingAfterEntry();
   });

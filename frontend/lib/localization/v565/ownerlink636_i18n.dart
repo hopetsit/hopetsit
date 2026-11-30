@@ -7,7 +7,7 @@ const Map<String, Map<String, String>> ownerlink636I18n =
   'en': <String, String>{
     'ownerlink636_title': 'No password? Get your link by e-mail',
     'ownerlink636_body':
-        'Your account was created from the website, without a password. Enter your e-mail: you will receive a link that opens your candidates directly in the app.',
+        'Your account has no password? Enter your e-mail: you will receive a link that opens your candidates directly in the app.',
     'ownerlink636_email_hint': 'Your e-mail address',
     'ownerlink636_send': 'Send me my link',
     'ownerlink636_sent':
@@ -18,7 +18,7 @@ const Map<String, Map<String, String>> ownerlink636I18n =
   'fr': <String, String>{
     'ownerlink636_title': 'Pas de mot de passe ? Reçois ton lien par e-mail',
     'ownerlink636_body':
-        'Ton compte a été créé depuis le site, sans mot de passe. Entre ton e-mail : tu reçois un lien qui ouvre directement tes candidats dans l\'app.',
+        'Ton compte n\'a pas de mot de passe ? Entre ton e-mail : tu reçois un lien qui ouvre directement tes candidats dans l\'app.',
     'ownerlink636_email_hint': 'Ton adresse e-mail',
     'ownerlink636_send': 'Recevoir mon lien',
     'ownerlink636_sent':
@@ -29,7 +29,7 @@ const Map<String, Map<String, String>> ownerlink636I18n =
   'es': <String, String>{
     'ownerlink636_title': '¿Sin contraseña? Recibe tu enlace por e-mail',
     'ownerlink636_body':
-        'Tu cuenta se creó desde la web, sin contraseña. Escribe tu e-mail: recibirás un enlace que abre tus candidatos directamente en la app.',
+        '¿Tu cuenta no tiene contraseña? Escribe tu e-mail: recibirás un enlace que abre tus candidatos directamente en la app.',
     'ownerlink636_email_hint': 'Tu dirección de e-mail',
     'ownerlink636_send': 'Recibir mi enlace',
     'ownerlink636_sent':
@@ -40,7 +40,7 @@ const Map<String, Map<String, String>> ownerlink636I18n =
   'de': <String, String>{
     'ownerlink636_title': 'Kein Passwort? Hol dir deinen Link per E-Mail',
     'ownerlink636_body':
-        'Dein Konto wurde über die Website ohne Passwort erstellt. Gib deine E-Mail ein: Du erhältst einen Link, der deine Bewerber direkt in der App öffnet.',
+        'Dein Konto hat kein Passwort? Gib deine E-Mail ein: Du erhältst einen Link, der deine Bewerber direkt in der App öffnet.',
     'ownerlink636_email_hint': 'Deine E-Mail-Adresse',
     'ownerlink636_send': 'Link anfordern',
     'ownerlink636_sent':
@@ -51,7 +51,7 @@ const Map<String, Map<String, String>> ownerlink636I18n =
   'it': <String, String>{
     'ownerlink636_title': 'Senza password? Ricevi il tuo link via e-mail',
     'ownerlink636_body':
-        'Il tuo account è stato creato dal sito, senza password. Inserisci la tua e-mail: riceverai un link che apre i tuoi candidati direttamente nell\'app.',
+        'Il tuo account non ha una password? Inserisci la tua e-mail: riceverai un link che apre i tuoi candidati direttamente nell\'app.',
     'ownerlink636_email_hint': 'Il tuo indirizzo e-mail',
     'ownerlink636_send': 'Ricevi il mio link',
     'ownerlink636_sent':
@@ -62,7 +62,7 @@ const Map<String, Map<String, String>> ownerlink636I18n =
   'pt': <String, String>{
     'ownerlink636_title': 'Sem palavra-passe? Recebe o teu link por e-mail',
     'ownerlink636_body':
-        'A tua conta foi criada a partir do site, sem palavra-passe. Introduz o teu e-mail: recebes um link que abre os teus candidatos diretamente na app.',
+        'A tua conta não tem palavra-passe? Introduz o teu e-mail: recebes um link que abre os teus candidatos diretamente na app.',
     'ownerlink636_email_hint': 'O teu endereço de e-mail',
     'ownerlink636_send': 'Receber o meu link',
     'ownerlink636_sent':
@@ -73,7 +73,7 @@ const Map<String, Map<String, String>> ownerlink636I18n =
   'ko': <String, String>{
     'ownerlink636_title': '비밀번호가 없나요? 이메일로 링크를 받으세요',
     'ownerlink636_body':
-        '계정이 웹사이트에서 비밀번호 없이 만들어졌습니다. 이메일을 입력하면 앱에서 지원자를 바로 여는 링크를 받게 됩니다.',
+        '계정에 비밀번호가 없나요? 이메일을 입력하면 앱에서 지원자를 바로 여는 링크를 받게 됩니다.',
     'ownerlink636_email_hint': '이메일 주소',
     'ownerlink636_send': '링크 받기',
     'ownerlink636_sent':
@@ -84,7 +84,7 @@ const Map<String, Map<String, String>> ownerlink636I18n =
   'ja': <String, String>{
     'ownerlink636_title': 'パスワードがない？メールでリンクを受け取る',
     'ownerlink636_body':
-        'あなたのアカウントはウェブサイトからパスワードなしで作成されました。メールアドレスを入力すると、アプリで応募者を直接開くリンクが届きます。',
+        'アカウントにパスワードがありませんか？メールアドレスを入力すると、アプリで応募者を直接開くリンクが届きます。',
     'ownerlink636_email_hint': 'メールアドレス',
     'ownerlink636_send': 'リンクを受け取る',
     'ownerlink636_sent':
@@ -95,7 +95,7 @@ const Map<String, Map<String, String>> ownerlink636I18n =
   'pl': <String, String>{
     'ownerlink636_title': 'Nie masz hasła? Odbierz link e-mailem',
     'ownerlink636_body':
-        'Twoje konto zostało utworzone na stronie, bez hasła. Wpisz swój e-mail: otrzymasz link, który otworzy Twoich kandydatów bezpośrednio w aplikacji.',
+        'Twoje konto nie ma hasła? Wpisz swój e-mail: otrzymasz link, który otworzy Twoich kandydatów bezpośrednio w aplikacji.',
     'ownerlink636_email_hint': 'Twój adres e-mail',
     'ownerlink636_send': 'Wyślij mi link',
     'ownerlink636_sent':

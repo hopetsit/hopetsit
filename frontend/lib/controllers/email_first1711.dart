@@ -417,6 +417,33 @@ class EmailFirst1711 {
     }
   }
 
+  /// 650 (PAM) — preuve apportée AUTREMENT que par le code (Google / Apple,
+  /// `POST /auth/email-first/social`) : l'adresse est confirmée, comme après
+  /// un bon code. Renvoie faux si l'adresse ou la preuve est illisible.
+  bool adoptProof({
+    required String email,
+    required String proof,
+    int ttlSeconds = 3600,
+  }) {
+    final e = _norm(email);
+    if (proof.isEmpty || !_emailRe.hasMatch(e)) return false;
+    _proof = proof;
+    _proofEmail = e;
+    _proofExp = DateTime.now().add(Duration(seconds: ttlSeconds));
+    pendingEmail.value = e;
+    emailController.text = e;
+    codeController.clear();
+    _timer?.cancel();
+    _timer = null;
+    error.value = '';
+    info.value = '';
+    suggestion.value = '';
+    exists.value = false;
+    phase.value = EmailGatePhase.done;
+    _persist();
+    return true;
+  }
+
   /// Extrait un code à 6 chiffres d'un texte collé (« 123 456 », « Ton code :
   /// 123456 »…). '' si aucun.
   static String extractCode(String text) {

@@ -9,7 +9,7 @@ const MESSAGES = {
   LIMIT_FILE_SIZE: {
     status: 413,
     code: 'FILE_TOO_LARGE',
-    fr: 'Cette photo est trop lourde. Choisissez une image plus légère et réessayez.',
+    fr: 'Cette photo est trop lourde. Choisis une image plus légère et réessaie.',
     en: 'This photo is too large. Please choose a smaller image and try again.',
   },
   LIMIT_FILE_COUNT: {

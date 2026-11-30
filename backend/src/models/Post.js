@@ -180,6 +180,11 @@ const postSchema = new mongoose.Schema(
     // portent une VRAIE heure (à envoyer par le formulaire complet dès le build 651) ; null = inconnu (demande ancienne,
     // ou dates modifiées sans le préciser) → l'app garde sa déduction.
     dayOnly: { type: Boolean, default: null },
+    // 30/11/2026 (build 650) — JOURS LOCAUX choisis par le propriétaire (« YYYY-MM-DD »), à côté des instants
+    // startDate / endDate : une garde à 19 h à Dallas le 15 tombe le 16 en UTC. '' = inconnu (demande ancienne, app
+    // ≤ 649, dates modifiées sans eux). Écrits par utils/postExtras1011.js (validation utils/serviceDay650.js).
+    startDay: { type: String, default: '' },
+    endDay: { type: String, default: '' },
     // 639 (BOB, validé par Daniel) — « Je fournis la nourriture » : true / false, null = non précisé
     // (rien à afficher). Écrit par utils/postExtras1011.js ; coupe-circuit POST_FOOD_PROVIDED=off.
     foodProvided: { type: Boolean, default: null },

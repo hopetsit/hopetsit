@@ -172,9 +172,9 @@ async function repriceApplicationsForPost(post, opts = {}) {
       app.pricing = pricing;
       // Une candidature posée sans dates n'a ni date ni créneau : la réservation les exige.
       if (!app.timeSlot) app.timeSlot = 'flexible';
-      app.serviceDate = post.startDate || app.serviceDate;
-      app.startDate = post.startDate || app.startDate;
-      app.endDate = post.endDate || app.endDate;
+      // 30/11/2026 (build 650) — instants comme avant + jours locaux de la demande ; serviceDate = minuit UTC du
+      // jour quand il est connu, sinon post.startDate (utils/serviceDay650.copyPostDatesTo).
+      require('../utils/serviceDay650').copyPostDatesTo(app, post);
       // eslint-disable-next-line no-await-in-loop
       await app.save();
       out.repriced.push(String(app._id));
@@ -410,9 +410,9 @@ async function repriceAfterServiceChange(post, opts = {}) {
         app.pricing = pricing;
         if (!isTbd) {
           if (!app.timeSlot) app.timeSlot = 'flexible';
-          app.serviceDate = post.startDate || app.serviceDate;
-          app.startDate = post.startDate || app.startDate;
-          app.endDate = post.endDate || app.endDate;
+          // 30/11/2026 (build 650) — instants comme avant + jours locaux de la demande ; serviceDate = minuit UTC du
+          // jour quand il est connu, sinon post.startDate (utils/serviceDay650.copyPostDatesTo).
+          require('../utils/serviceDay650').copyPostDatesTo(app, post);
         }
         out.repriced.push(String(app._id));
         changed.push({ app, providerId, providerRole, lang, kind: 'repriced', pricing });
@@ -551,9 +551,9 @@ async function repriceAfterRateChange({ providerId, providerRole } = {}, opts = 
       app.pricing = pricing;
       if (!isTbd) {
         if (!app.timeSlot) app.timeSlot = 'flexible';
-        app.serviceDate = post.startDate || app.serviceDate;
-        app.startDate = post.startDate || app.startDate;
-        app.endDate = post.endDate || app.endDate;
+        // 30/11/2026 (build 650) — instants comme avant + jours locaux de la demande ; serviceDate = minuit UTC du
+        // jour quand il est connu, sinon post.startDate (utils/serviceDay650.copyPostDatesTo).
+        require('../utils/serviceDay650').copyPostDatesTo(app, post);
       }
       // eslint-disable-next-line no-await-in-loop
       if (!opts.dryRun) await app.save();

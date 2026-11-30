@@ -52,6 +52,8 @@ import 'package:hopetsit/services/socket_service.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/app_constants.dart';
 import 'package:hopetsit/utils/booking_date_format.dart';
+import 'package:hopetsit/utils/service_day650.dart';
+import 'package:hopetsit/utils/agreement_qty650.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/utils/currency_helper.dart';
 import 'package:hopetsit/utils/logger.dart';
@@ -99,6 +101,11 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
   String? _currency;
   String? _agreementStartDate;
   String? _agreementEndDate;
+  // 650f (30/11/2026) — jours du calendrier au lieu de la garde rendus par le
+  // serveur (« AAAA-MM-JJ », '' = inconnu) et marqueur « jour seul ».
+  String _agreementStartDay = '';
+  String _agreementEndDay = '';
+  bool? _agreementDayOnly;
   String? _agreementHouseSittingVenue;
   bool? _serverCanPay;
 
@@ -204,6 +211,9 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
     _agreementHouseSittingVenue = _booking.houseSittingVenue;
     _agreementStartDate ??= _booking.date;
     _agreementEndDate ??= _booking.endDate;
+    if (_agreementStartDay.isEmpty) _agreementStartDay = _booking.serviceDay; // 650f
+    if (_agreementEndDay.isEmpty) _agreementEndDay = _booking.endDay;
+    _agreementDayOnly ??= _booking.dayOnly;
   }
 
   Future<void> _refreshAll({bool silent = false}) async {
@@ -299,6 +309,16 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
       _agreementEndDate = agreementData['endDate'] as String? ??
           agreementData['end_date'] as String? ??
           _booking.endDate;
+      // 650f — le jour rendu par le serveur prime (réservation, puis accord).
+      // `serviceDateCalendar` n'est pas lu : sans `serviceDay` c'est le jour
+      // UTC, faux le soir aux États-Unis.
+      _agreementStartDay = _booking.serviceDay.isNotEmpty
+          ? _booking.serviceDay
+          : ServiceDay650.clean(agreementData['serviceDay']);
+      _agreementEndDay = _booking.endDay.isNotEmpty
+          ? _booking.endDay
+          : ServiceDay650.clean(agreementData['endDay']);
+      _agreementDayOnly = ServiceDay650.flag(agreementData['dayOnly']) ?? _booking.dayOnly;
       _agreementHouseSittingVenue =
           agreementData['houseSittingVenue'] as String? ??
               agreementData['house_sitting_venue'] as String? ??
@@ -394,9 +414,14 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
     final okStatus = _statusLower == 'agreed' ||
         _statusLower == 'accepted' ||
         _statusLower == 'confirmed';
+    // 650c (ZOE, vu à l'écran) — 'cancelled' : la page de paiement ouverte
+    // puis quittée sans payer (le serveur annule alors l'intention). Sans ce
+    // cas, l'accord disait « Aucune action à faire » alors qu'il reste à payer.
     final okPayment = _paymentStatusLower.isEmpty ||
         _paymentStatusLower == 'pending' ||
-        _paymentStatusLower == 'failed';
+        _paymentStatusLower == 'failed' ||
+        _paymentStatusLower == 'cancelled' ||
+        _paymentStatusLower == 'canceled';
     return okStatus && okPayment && !_isPaid;
   }
 
@@ -448,11 +473,19 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
   }
 
   /// v569 — CORRECTION du « 4 Sep 2026 » : plus aucune table de mois en dur.
-  String _formatBookingDate(String rawDate) {
+  String _formatBookingDate(String rawDate, {String day = ''}) {
     final value = rawDate.trim();
+    // 650f — jour au lieu de la garde rendu par le serveur : il prime.
+    final known = ServiceDay650.parse(day);
+    if (known != null) return DateFormat.yMMMd(_localeTag()).format(known);
     if (value.isEmpty) return '';
     try {
-      final date = DateTime.parse(value).toLocal();
+      // 650c — jour « nu » (minuit UTC) lu tel quel, sinon heure locale ;
+      // 650f — le marqueur `dayOnly` du serveur tranche quand il existe.
+      final inst = DateTime.parse(value);
+      final date = _agreementDayOnly == null
+          ? BookingDateFormat.dayOrLocal650(inst)
+          : ServiceDay650.dayOf(inst, bare: _agreementDayOnly!)!;
       return DateFormat.yMMMd(_localeTag()).format(date);
     } catch (_) {
       return rawDate;
@@ -511,6 +544,12 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
         return 'agr569_tier_weekly'.tr;
       case 'monthly':
         return 'agr569_tier_monthly'.tr;
+      // 650c — « visit » s'affichait tel quel, en anglais, dans les 9 langues.
+      case 'visit':
+        return 'service_home_visit'.tr;
+      // 650f — « walk » s'affichait aussi tel quel.
+      case 'walk':
+        return 'service_dog_walking'.tr;
       default:
         return t.isEmpty ? null : t;
     }
@@ -522,6 +561,10 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
     final value = _formatPrice(rate);
     switch ((p?.pricingTier ?? '').toLowerCase()) {
       case 'daily':
+        // 650f — garde chez le gardien facturée à la nuit.
+        if (AgreementQty650.of(p)?.unit == 'night') {
+          return '$value / ${'dates620_unit_night'.tr}';
+        }
         return 'agr569_per_day'.trParams({'rate': value});
       case 'weekly':
         return 'agr569_per_week'.trParams({'rate': value});
@@ -529,6 +572,11 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
         return 'agr569_per_month'.trParams({'rate': value});
       case 'hourly':
         return 'agr569_per_hour'.trParams({'rate': value});
+      // 650f — « 12 € / visite », « 15 € / balade » (unités déjà traduites).
+      case 'visit':
+        return '$value / ${'dates620_unit_visit'.tr}';
+      case 'walk':
+        return '$value / ${'dates620_unit_walk'.tr}';
       default:
         return value;
     }
@@ -565,7 +613,12 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
         if (m == 0) return 'agr569_hours_count'.trParams({'n': '$h'});
         return 'agr569_hours_minutes'.trParams({'h': '$h', 'm': '$m'});
       }
-      final days = (d.inHours / 24).ceil();
+      // 650c (ZOE, vu à l'écran) — « Durée 3 jours » au-dessus de « Total
+      // jours 4 » sur le même écran : pour une réservation facturée au jour
+      // ou à la visite, la durée affichée est celle qui est FACTURÉE.
+      final p0 = _agreementPricing ?? _booking.pricing;
+      final billed = (p0?.pricingTier ?? '').toLowerCase() == 'hourly' ? null : p0?.totalDays;
+      final days = (billed != null && billed > 0) ? billed.round() : (d.inHours / 24).ceil();
       return days <= 1
           ? 'agr569_one_day'.tr
           : 'agr569_days_count'.trParams({'n': '$days'});
@@ -592,7 +645,8 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
 
   static DateTime? _parse(String? raw) {
     if (raw == null || raw.trim().isEmpty) return null;
-    return DateTime.tryParse(raw.trim())?.toLocal();
+    final inst = DateTime.tryParse(raw.trim());
+    return inst == null ? null : BookingDateFormat.dayOrLocal650(inst); // 650c
   }
 
   static String _trimNumber(double v) {
@@ -883,8 +937,8 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
 
   // ── bloc Dates ────────────────────────────────────────────────────
   Widget _buildDatesCard(Color accent) {
-    final start = _formatBookingDate(_agreementStartDate ?? '');
-    final end = _formatBookingDate(_agreementEndDate ?? '');
+    final start = _formatBookingDate(_agreementStartDate ?? '', day: _agreementStartDay);
+    final end = _formatBookingDate(_agreementEndDate ?? '', day: _agreementEndDay);
     final slot = BookingDateFormat.localizedTime(_booking.timeSlot);
     final duration = _durationLabel;
 
@@ -1060,11 +1114,19 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
     final tierLabel = _localizedTier(p?.pricingTier);
     final rateLabel = _formattedRate(p);
     final hours = p?.totalHours;
-    final days = p?.totalDays;
     // Une ligne n'a de sens que si elle correspond au palier facturé :
     // heures pour « à l'heure », jours pour journée / semaine / mois.
     final showHours = tier == 'hourly' && hours != null && hours > 0;
-    final showDays = tier != 'hourly' && days != null && days > 0;
+    // 650f (ZOE, vu à l'écran : visite affichée « Total jours 4 ») — la
+    // quantité facturée dans SA vraie unité : visites, balades, nuits, jours.
+    final qty = tier == 'hourly' ? null : AgreementQty650.of(p);
+    final showDays = qty != null;
+    final qtyLabel = switch (qty?.unit) {
+      'visit' => 'agr650_total_visits'.tr,
+      'walk' => 'agr650_total_walks'.tr,
+      'night' => 'agr650_total_nights'.tr,
+      _ => 'booking_agreement_total_days_label'.tr,
+    };
 
     final totalLabel =
         _isOwnerView ? 'agr569_you_pay'.tr : 'agr569_owner_pays'.tr;
@@ -1094,9 +1156,7 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
             _receiptRow('booking_agreement_total_hours_label'.tr,
                 _trimNumber(hours), muted: true),
           if (showDays)
-            _receiptRow('booking_agreement_total_days_label'.tr,
-                days.toStringAsFixed(0),
-                muted: true),
+            _receiptRow(qtyLabel, '${qty.count}', muted: true),
           if (tierLabel != null || rateLabel != null || showHours || showDays)
             Padding(
               padding: EdgeInsets.symmetric(vertical: 6.h),

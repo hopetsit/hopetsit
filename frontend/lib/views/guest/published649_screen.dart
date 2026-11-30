@@ -14,9 +14,11 @@ import 'package:hopetsit/controllers/posts_controller.dart';
 import 'package:hopetsit/controllers/quick_request649.dart';
 import 'package:hopetsit/services/firebase_analytics_service.dart';
 import 'package:hopetsit/services/location_service.dart';
+import 'package:hopetsit/services/meta_events_service.dart';
 import 'package:hopetsit/services/push_notification_service.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
+import 'package:hopetsit/views/guest/need649_screen.dart' show countryName650;
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/paw_button_kit.dart';
 import 'package:hopetsit/widgets/paw_pattern_background.dart';
@@ -31,6 +33,22 @@ String notifiedLine649(int? notified, String service) {
   return (walk ? 'need649_done_n_walk' : 'need649_done_n')
       .tr
       .replaceAll('{n}', notified.toString());
+}
+
+/// 650 — « Placée à Dallas (États-Unis) » : la ville où la demande est en
+/// ligne ; le pays en toutes lettres seulement s'il diffère de celui du
+/// téléphone. '' si le serveur n'a pas dit la ville. Pure (aux traductions près).
+String placeLine650(Published649 done) {
+  final city = done.city.trim();
+  if (city.isEmpty) return '';
+  final abroad = done.country.isNotEmpty &&
+      done.phoneCountry.isNotEmpty &&
+      done.country != done.phoneCountry;
+  if (!abroad) return 'need650_done_place'.tr.replaceAll('{city}', city);
+  return 'need650_done_place_country'
+      .tr
+      .replaceAll('{city}', city)
+      .replaceAll('{country}', countryName650(done.country));
 }
 
 class Published649Screen extends StatefulWidget {
@@ -70,6 +88,12 @@ class _Published649ScreenState extends State<Published649Screen> {
     // La question générale de l'entrée peut reprendre aux prochains passages.
     PushNotificationService.deferEntryAsk649 = false;
     LocationService.deferPrompt649 = false;
+    // 650 — la question des notifications a sa réponse (ou « Plus tard ») :
+    // c'est le tour de la fenêtre « suivi » d'Apple, si elle n'a pas encore
+    // été posée. Les événements Meta de cette publication partent si la
+    // personne autorise.
+    // ignore: discarded_futures
+    MetaEventsService.instance.requestTrackingAfterEntry();
     super.dispose();
   }
 
@@ -131,6 +155,7 @@ class _Published649ScreenState extends State<Published649Screen> {
     final ok = AppColors.accentOn(context, const Color(0xFF16A34A));
     final brand = AppColors.accentOn(context, AppColors.primaryColor);
     final mustAsk = _mustAsk == true;
+    final place = placeLine650(widget.done);
     return Scaffold(
       backgroundColor: AppColors.scaffold(context),
       body: PawPatternBackground(
@@ -178,6 +203,35 @@ class _Published649ScreenState extends State<Published649Screen> {
                         textAlign: TextAlign.center,
                         maxLines: 5,
                       ),
+                      if (place.isNotEmpty) ...[
+                        SizedBox(height: 10.h),
+                        Container(
+                          key: const Key('need650_done_place'),
+                          padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 7.h),
+                          decoration: BoxDecoration(
+                            color: brand.withValues(alpha: 0.10),
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(color: brand.withValues(alpha: 0.45)),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text('📍', style: TextStyle(fontSize: 14.sp)),
+                              SizedBox(width: 6.w),
+                              Flexible(
+                                child: InterText(
+                                  text: place,
+                                  fontSize: 13.sp,
+                                  fontWeight: FontWeight.w700,
+                                  color: ink,
+                                  textAlign: TextAlign.center,
+                                  maxLines: 3,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                       SizedBox(height: 22.h),
                       _card(
                         context,
@@ -210,7 +264,11 @@ class _Published649ScreenState extends State<Published649Screen> {
                                       child: InterText(
                                         // 0 gardien prévenu : on ne promet
                                         // pas une réponse « dans l'heure ».
+                                        // 650c — demande déjà en ligne : le
+                                        // serveur ne redit pas combien de
+                                        // gardiens ont été prévenus.
                                         text: (i == 1 &&
+                                                    !widget.done.alreadyOnline &&
                                                     (widget.done.notified ?? 0) <= 0
                                                 ? 'need649_done_step1_zero'
                                                 : 'need649_done_step$i')

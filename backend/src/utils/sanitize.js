@@ -234,6 +234,13 @@ const sanitizeUser = (userDoc, { includeCard = false, includeEmail = false, incl
 const sanitizeBooking = (bookingDoc) => {
   if (!bookingDoc) return null;
   const booking = sanitizeDoc(bookingDoc);
+  // 30/11/2026 (build 650) — jour du calendrier toujours présent ('' / null = inconnu : document ancien, app ≤ 649).
+  {
+    const sd650 = require('./serviceDay650');
+    booking.serviceDay = sd650.cleanDay(booking.serviceDay);
+    booking.endDay = sd650.cleanDay(booking.endDay);
+    booking.dayOnly = typeof booking.dayOnly === 'boolean' ? booking.dayOnly : null;
+  }
   if (booking.ownerId && typeof booking.ownerId === 'object' && booking.ownerId._id) {
     booking.owner = sanitizeUser(booking.ownerId);
     delete booking.ownerId;
@@ -466,6 +473,13 @@ const sanitizeApplication = (applicationDoc) => {
   } else if (!application.endDate) {
     application.endDate = null;
   }
+  // 30/11/2026 (build 650) — jour du calendrier toujours présent ('' / null = inconnu : document ancien, app ≤ 649).
+  {
+    const sd650 = require('./serviceDay650');
+    application.serviceDay = sd650.cleanDay(application.serviceDay);
+    application.endDay = sd650.cleanDay(application.endDay);
+    application.dayOnly = typeof application.dayOnly === 'boolean' ? application.dayOnly : null;
+  }
   if (application.pricing && typeof application.pricing === 'object') {
     application.pricing.pricingTier = application.pricing.pricingTier || 'hourly';
     application.pricing.appliedRate = application.pricing.appliedRate || 0;
@@ -543,6 +557,8 @@ const sanitizePost = (postDoc) => {
   // 30/11 (ZOE) — dates « jour seul » (minuit UTC, sans heure) : true → l'app lit le jour tel quel, sans conversion de
   // fuseau ; false → vraie heure ; null → inconnu (l'app déduit comme avant).
   post.dayOnly = typeof postDoc.dayOnly === 'boolean' ? postDoc.dayOnly : null;
+  // 30/11/2026 (build 650) — jours locaux « YYYY-MM-DD » ('' = inconnu ; demande jour seul → jour UTC de ses dates).
+  { const d650 = require('./serviceDay650').postDays(postDoc); post.startDay = d650.startDay; post.endDay = d650.endDay; }
   // 28/09 (NEO) — prestataire ciblé par « Demander à <prénom> » ({ role, id } ou null).
   post.targetProvider = require('./targetProvider2809').publicTargetProvider(postDoc);
   // v404 — Daniel : nombre d'animaux + types (chien/chat/NAC…) sur l'annonce.

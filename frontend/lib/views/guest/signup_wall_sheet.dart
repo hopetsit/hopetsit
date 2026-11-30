@@ -338,39 +338,38 @@ class _RoleCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Row(
+                    // 650b — le libellé du rôle reste ENTIER (« Garde
+                    // d'animaux » était rogné par la pastille) : `Wrap`, la
+                    // pastille « Recommandé » passe sous le titre dès qu'elle
+                    // ne tient plus à côté (9 langues, jusqu'à 320 px).
+                    Wrap(
+                      spacing: 8.w,
+                      runSpacing: 4.h,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        Flexible(
-                          child: PoppinsText(
-                            text: role.titleKey.tr,
-                            fontSize: 14.5.sp,
-                            fontWeight: FontWeight.w800,
-                            color: c,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
+                        PoppinsText(
+                          text: role.titleKey.tr,
+                          fontSize: 14.5.sp,
+                          fontWeight: FontWeight.w800,
+                          color: c,
+                          maxLines: 3,
                         ),
-                        if (recommended) ...[
-                          SizedBox(width: 8.w),
-                          Flexible(
-                            child: Container(
-                              padding: EdgeInsets.symmetric(
-                                  horizontal: 8.w, vertical: 2.h),
-                              decoration: BoxDecoration(
-                                color: role.color,
-                                borderRadius: BorderRadius.circular(999.r),
-                              ),
-                              child: InterText(
-                                text: 'guest_wall_recommended'.tr,
-                                fontSize: 10.sp,
-                                fontWeight: FontWeight.w800,
-                                color: Colors.white,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
+                        if (recommended)
+                          Container(
+                            padding: EdgeInsets.symmetric(
+                                horizontal: 8.w, vertical: 2.h),
+                            decoration: BoxDecoration(
+                              color: role.color,
+                              borderRadius: BorderRadius.circular(999.r),
+                            ),
+                            child: InterText(
+                              text: 'guest_wall_recommended'.tr,
+                              fontSize: 10.sp,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.white,
+                              maxLines: 1,
                             ),
                           ),
-                        ],
                       ],
                     ),
                     SizedBox(height: 2.h),

@@ -58,7 +58,7 @@ class _NotificationSitterApplicationCardViewScreenState
 
   PetSitterApplication _convertBookingToApplication(BookingModel booking) {
     // v18.9.5 — date + heure localisées (avant : 'MMM dd, yyyy' anglais).
-    final formattedDate = BookingDateFormat.localizedDate(booking.date);
+    final formattedDate = BookingDateFormat.localizedDate(booking.date, day: booking.serviceDay, dayOnly: booking.dayOnly);
     final formattedTime = BookingDateFormat.localizedTime(booking.timeSlot);
 
     // v18.5 — #20 : dérive le rôle du provider pour colorer l'écran

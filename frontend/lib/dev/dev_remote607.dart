@@ -18,6 +18,9 @@ import 'package:hopetsit/services/deep_link_service.dart';
 import 'package:hopetsit/controllers/quick_request649.dart';
 import 'package:hopetsit/localization/app_translations.dart';
 import 'package:hopetsit/views/guest/published649_screen.dart';
+import 'package:get_storage/get_storage.dart';
+import 'package:hopetsit/services/meta_events_636.dart';
+import 'package:hopetsit/services/meta_events_service.dart';
 import 'package:path_provider/path_provider.dart';
 
 int _pointer = 9000;
@@ -60,6 +63,32 @@ Offset? _findText(String needle) {
     if (w is Text) s = w.data ?? w.textSpan?.toPlainText();
     if (w is RichText) s = w.text.toPlainText();
     if (s != null && s.contains(needle)) {
+      final r = e.renderObject;
+      if (r is RenderBox && r.hasSize && r.attached) {
+        final c = r.localToGlobal(r.size.center(Offset.zero));
+        final view = WidgetsBinding.instance.platformDispatcher.views.first;
+        final size = view.physicalSize / view.devicePixelRatio;
+        if (c.dx >= 0 && c.dy >= 0 && c.dx <= size.width && c.dy <= size.height) {
+          found = c;
+          return;
+        }
+      }
+    }
+    e.visitChildren(visit);
+  }
+
+  WidgetsBinding.instance.rootElement?.visitChildren(visit);
+  return found;
+}
+
+/// 650 — centre du premier widget visible dont la clé vaut [key] (les
+/// parcours pilotés ne dépendent plus de la langue ni de la mise en page).
+Offset? _findKey(String key) {
+  Offset? found;
+  void visit(Element e) {
+    if (found != null) return;
+    final k = e.widget.key;
+    if (k is ValueKey && k.value.toString() == key) {
       final r = e.renderObject;
       if (r is RenderBox && r.hasSize && r.attached) {
         final c = r.localToGlobal(r.size.center(Offset.zero));
@@ -139,6 +168,16 @@ void startDevRemote607() {
           await _tap(o.dx, o.dy);
           res = 'ok ${o.dx.round()},${o.dy.round()}';
         }
+      } else if (op == 'tapKey') {
+        final o = _findKey(c['key'] as String);
+        if (o == null) {
+          res = 'introuvable';
+        } else {
+          await _tap(o.dx, o.dy);
+          res = 'ok ${o.dx.round()},${o.dy.round()}';
+        }
+      } else if (op == 'hasKey') {
+        res = _findKey(c['key'] as String) == null ? 'non' : 'oui';
       } else if (op == 'has') {
         res = _findText(c['text'] as String) == null ? 'non' : 'oui';
       } else if (op == 'route') {
@@ -152,7 +191,30 @@ void startDevRemote607() {
         // 649 — langue affichée, puis `lang` et `country` envoyés au serveur.
         final l = LocalizationService.getCurrentLanguageCode();
         res = 'langue=$l lang=${serverLang649(l)} appLocale=${appLocale649(l)} country=${country649(Get.deviceLocale, l)} '
-            'telephone=${Get.deviceLocale}';
+            'telephone=${Get.deviceLocale} '
+            // 650d — fuseau réellement vu par l'app (preuve « Dallas » / « Paris »).
+            'fuseau=${DateTime.now().timeZoneName} utc${DateTime.now().timeZoneOffset.inMinutes >= 0 ? '+' : ''}${DateTime.now().timeZoneOffset.inMinutes / 60}';
+      } else if (op == 'social650') {
+        // 650 — la feuille Google / Apple est une fenêtre du système (aucun
+        // clic possible ici) : le pilote fournit le jeton à sa place. Tout le
+        // reste est le vrai parcours (route serveur, preuve, publication).
+        final token = (c['token'] as String?) ?? '';
+        final name = (c['name'] as String?) ?? '';
+        QuickRequest649Controller.debugSocialProver650 = token.isEmpty
+            ? null
+            : (String p) async => (idToken: token, name: name);
+        res = token.isEmpty ? 'retiré' : 'posé';
+      } else if (op == 'att650') {
+        // 650 — état de la retenue de la fenêtre « suivi » et événements Meta en attente.
+        res = 'retenue=${MetaEventsService.guestHold650} formulaire=${MetaEventsService.shortPathOpen650} '
+            'en_attente=${MetaEvents636.instance.pendingCount650} '
+            'sur_disque=${MetaEvents636.instance.storedCount650}';
+      } else if (op == 'state650') {
+        // 650 — ce que le téléphone garde (brouillon, carte mot de passe, rôle).
+        final box = GetStorage();
+        res = 'brouillon=${QuickRequest649Controller.storedDraft650() != null} '
+            'mdp=${box.read('need650_pwd_todo') ?? ''} role=${box.read('user_role') ?? ''} '
+            'vu=${box.read('install_seen_v650') ?? ''}';
       } else if (op == 'preview649') {
         // 649 — écran « Demande publiée » avec des valeurs d'exemple (il ne
         // s'atteint sinon qu'après une vraie publication sur le serveur).
@@ -163,6 +225,9 @@ void startDevRemote607() {
                 service: (c['service'] as String?) ?? 'garde',
                 accountCreated: true,
                 alreadyOnline: c['existing'] == true,
+                city: (c['city'] as String?) ?? '',
+                country: (c['country'] as String?) ?? '',
+                phoneCountry: country649(Get.deviceLocale, LocalizationService.getCurrentLanguageCode()),
               ),
             )));
       }

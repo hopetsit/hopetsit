@@ -932,6 +932,102 @@ class AuthController extends GetxController with WidgetsBindingObserver {
     } catch (_) {/* non bloquant */}
   }
 
+  /// 650 (PAM, ordre de Daniel du 30/11/2026) — « publier d'abord » : Google /
+  /// Apple sert seulement de PREUVE DE LA BOÎTE. On ouvre la feuille du
+  /// fournisseur, on se connecte à Firebase, et on rend le jeton Firebase (le
+  /// même que celui envoyé à /auth/google et /auth/apple) avec le nom connu.
+  /// AUCUN appel à notre serveur ici, aucune session, aucune navigation.
+  /// Renvoie null si la personne a fermé la feuille ; lève en cas de vraie
+  /// panne (l'appelant affiche son message).
+  Future<({String idToken, String name})?> socialIdentity650(
+      String provider) async {
+    final isApple = provider == 'apple';
+    try {
+      if (isApple) {
+        isAppleLoginLoading.value = true;
+      } else {
+        isGoogleLoginLoading.value = true;
+      }
+      isSocialLoginLoading.value = true;
+      var name = '';
+      if (isApple) {
+        final String rawNonce = generateNonce();
+        final appleCredential = await SignInWithApple.getAppleIDCredential(
+          scopes: const [
+            AppleIDAuthorizationScopes.email,
+            AppleIDAuthorizationScopes.fullName,
+          ],
+          nonce: _sha256ofString(rawNonce),
+        );
+        final appleIdToken = appleCredential.identityToken;
+        if (appleIdToken == null || appleIdToken.isEmpty) {
+          throw StateError('apple identity token missing');
+        }
+        // Apple ne donne le nom qu'au PREMIER consentement : mémorisé.
+        final appleName = [appleCredential.givenName, appleCredential.familyName]
+            .where((p) => p != null && p.trim().isNotEmpty)
+            .join(' ')
+            .trim();
+        if (appleName.isNotEmpty) {
+          _lastAppleName = appleName;
+          try {
+            await _storage.write('apple_signin_name', appleName);
+          } catch (_) {/* non bloquant */}
+        }
+        name = (appleCredential.givenName ?? '').trim();
+        if (name.isEmpty) {
+          name = (_lastAppleName ??
+                  (_storage.read('apple_signin_name') ?? '').toString())
+              .trim();
+        }
+        await _auth.signInWithCredential(
+          OAuthProvider('apple.com').credential(
+            idToken: appleIdToken,
+            rawNonce: rawNonce,
+            accessToken: appleCredential.authorizationCode,
+          ),
+        );
+      } else {
+        if (!_googleSignIn.supportsAuthenticate()) {
+          throw StateError('google authenticate unsupported');
+        }
+        await _googleSignIn.authenticate(scopeHint: ['email']);
+        await Future.delayed(const Duration(milliseconds: 200));
+        final idToken = _user?.authentication.idToken;
+        if (idToken == null) throw StateError('google id token missing');
+        await _auth.signInWithCredential(
+            GoogleAuthProvider.credential(idToken: idToken));
+      }
+      final firebaseUser = _auth.currentUser;
+      final token = await firebaseUser?.getIdToken(true);
+      if (token == null || token.isEmpty) {
+        throw StateError('firebase id token missing');
+      }
+      if (name.isEmpty) name = (firebaseUser?.displayName ?? '').trim();
+      return (idToken: token, name: name);
+    } on SignInWithAppleAuthorizationException catch (e) {
+      if (e.code == AuthorizationErrorCode.canceled) return null;
+      rethrow;
+    } catch (e) {
+      final raw = e.toString().toLowerCase();
+      final isCanceled = raw.contains('cancel') ||
+          raw.contains('[16]') ||
+          raw.contains('code 16') ||
+          raw.contains('aborted') ||
+          raw.contains('1001');
+      if (isCanceled) return null;
+      rethrow;
+    } finally {
+      if (isApple) {
+        isAppleLoginLoading.value = false;
+      } else {
+        isGoogleLoginLoading.value = false;
+      }
+      isSocialLoginLoading.value =
+          isAppleLoginLoading.value || isGoogleLoginLoading.value;
+    }
+  }
+
   Future<void> loginWithApple({
     String? role,
     String? city,

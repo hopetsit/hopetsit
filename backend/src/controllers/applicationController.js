@@ -274,7 +274,7 @@ const createApplication = async (req, res) => {
     if (typeof postId === 'string' && /^[a-fA-F0-9]{24}$/.test(postId.trim())) {
       try {
         post620 = await require('../models/Post').findById(postId.trim())
-          .select('dateMode startDate endDate visitsPerDay houseSittingVenue serviceLocation serviceTypes walkDurationMinutes')
+          .select('dateMode startDate endDate startDay endDay dayOnly visitsPerDay houseSittingVenue serviceLocation serviceTypes walkDurationMinutes') // 650 : + jours locaux (prix)
           .lean();
       } catch (_) { post620 = null; }
     }
@@ -679,17 +679,39 @@ const createApplication = async (req, res) => {
     // suit la candidature puis la réservation. Lu côté serveur : aucune app
     // installée n'a besoin de l'envoyer. Best-effort : jamais bloquant.
     const locationFromPost = {};
+    let slotFromPost = null;
+    let srcPost650 = null; // 30/11/2026 (build 650) — demande liée, pour ses jours locaux (startDay / endDay / dayOnly)
     if (normalizedPostId) {
       try {
         const Post = require('../models/Post');
         const srcPost = await Post.findById(normalizedPostId)
-          .select('serviceLocation meetingPoint')
+          .select('serviceLocation meetingPoint dayOnly startDay endDay startDate endDate')
           .lean();
+        srcPost650 = srcPost;
         copyServiceLocation(srcPost, locationFromPost);
+        // 30/11/2026 (ZOE, contrôle du build 650, vu à l'écran) — demande « jour seul » (dates à minuit UTC, sans heure :
+        // parcours court de l'app, formulaire de la pub) : l'app du gardien déduisait un créneau de l'heure LOCALE de
+        // minuit UTC (« 1:00 AM » à Paris, « 6:00 PM » à Dallas) et le propriétaire lisait « Créneau horaire 01:00 » sur
+        // sa réservation. Aucune heure n'a été demandée : on écrit « All Day » (que toutes les apps savent traduire),
+        // quelle que soit la version de l'app du gardien. L'empreinte anti-doublon garde le créneau reçu.
+        if (srcPost && srcPost.dayOnly === true) slotFromPost = 'All Day';
       } catch (e) {
         logger.warn('[createApplication] lieu de l\'annonce illisible', e?.message || e);
       }
     }
+
+    // 30/11/2026 (build 650) — JOUR du calendrier de la garde (au lieu du jour UTC de l'instant) : corps valide de
+    // l'app 650 (serviceDay / endDay / dayOnly), sinon les jours de la demande, sinon (demande jour seul) le jour UTC
+    // de ses dates, sinon '' ; `dayOnly` de la demande en priorité. Jour connu → serviceDate = minuit UTC de ce jour
+    // (les apps 649 et le site lisent encore serviceDate). Rien de connu → serviceDate reçu, comme avant. L'empreinte
+    // anti-doublon et le prix restent calculés sur les valeurs reçues.
+    const sd650 = require('../utils/serviceDay650');
+    const days650 = sd650.resolveServiceDays(
+      body,
+      { startDate: parsedStartDate, serviceDate: parsedDate, endDate: parsedEndDate },
+      srcPost650,
+    );
+    const serviceDate650 = sd650.midnightOf(days650.serviceDay) || parsedDate;
 
     const application = await Application.create({
       // Session v16.3b - route to the correct provider field based on role.
@@ -700,10 +722,13 @@ const createApplication = async (req, res) => {
       petName: trimmedPetName,
       petIds: uniquePetIds,
       description: trimmedDescription,
-      serviceDate: parsedDate,
+      serviceDate: serviceDate650,
       startDate: parsedStartDate,
       endDate: parsedEndDate,
-      timeSlot: trimmedTimeSlot,
+      serviceDay: days650.serviceDay,
+      endDay: days650.endDay,
+      dayOnly: days650.dayOnly,
+      timeSlot: slotFromPost || trimmedTimeSlot,
       postBody: trimmedDescription,
       serviceType,
       houseSittingVenue: normalizedHouseSittingVenue || null,
@@ -1066,7 +1091,18 @@ const respondToApplication = async (req, res) => {
               logger.info(`[respondToApplication] prix recalculé avant réservation (candidature ${id}) : ${cur620.totalPrice} → ${priced.totalPrice}`);
               application.pricing = { ...priced, stale: false };
               if (!application.timeSlot) application.timeSlot = 'flexible';
-              if (!application.serviceDate) application.serviceDate = p620.startDate || application.serviceDate;
+              // 30/11/2026 (build 650) — candidature sans date : jours de la demande recopiés avec ses instants ;
+              // serviceDate = minuit UTC du jour local quand il est connu (utils/serviceDay650).
+              if (!application.serviceDate) {
+                const sd650 = require('../utils/serviceDay650');
+                const d650 = sd650.postDays(p620);
+                application.serviceDate = sd650.midnightOf(d650.startDay) || p620.startDate || application.serviceDate;
+                if (!application.serviceDay) {
+                  application.serviceDay = d650.startDay;
+                  application.endDay = d650.endDay;
+                  application.dayOnly = d650.dayOnly;
+                }
+              }
               if (!application.startDate) application.startDate = p620.startDate || application.startDate;
               if (!application.endDate) application.endDate = p620.endDate || application.endDate;
             }
@@ -1184,6 +1220,10 @@ const respondToApplication = async (req, res) => {
           startDate: application.startDate instanceof Date ? application.startDate.toISOString() : null,
           endDate: application.endDate instanceof Date ? application.endDate.toISOString() : null,
           timeSlot: application.timeSlot || '',
+          // 30/11/2026 (build 650) — jour du calendrier recopié de la candidature ('' / null = inconnu, comme avant).
+          serviceDay: application.serviceDay || '',
+          endDay: application.endDay || '',
+          dayOnly: typeof application.dayOnly === 'boolean' ? application.dayOnly : null,
           serviceType: application.serviceType,
           houseSittingVenue: application.houseSittingVenue || null,
           // v587 (point 8) — lieu du service recopié de la candidature.

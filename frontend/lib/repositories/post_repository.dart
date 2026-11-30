@@ -1,3 +1,4 @@
+import 'package:hopetsit/utils/service_day650.dart';
 import 'dart:io';
 
 import 'package:hopetsit/data/network/api_client.dart';
@@ -207,6 +208,12 @@ class PostRepository {
     String? body,
     DateTime? startDate,
     DateTime? endDate,
+    // 650f (30/11/2026) — jours du calendrier « AAAA-MM-JJ » au lieu de la
+    // garde (null = déduits des dates, voir plus bas) et marqueur « jour
+    // seul » (null = non envoyé).
+    String? startDay,
+    String? endDay,
+    bool? dayOnly,
     List<String>? serviceTypes,
     String? petId,
     List<String>? petIds,
@@ -269,8 +276,24 @@ class PostRepository {
       }
     }
     if (body != null) payload['body'] = body;
-    if (startDate != null) payload['startDate'] = startDate.toIso8601String();
-    if (endDate != null) payload['endDate'] = endDate.toIso8601String();
+    // 650f (30/11/2026) — `toUtc()` : une date LOCALE partait sans « Z » et
+    // le serveur (en UTC) la lisait comme une heure UTC (19 h à Dallas
+    // enregistrée 13 h). Une date déjà en UTC est envoyée telle quelle.
+    if (startDate != null) payload['startDate'] = startDate.toUtc().toIso8601String();
+    if (endDate != null) payload['endDate'] = endDate.toUtc().toIso8601String();
+    // 650f — jours du calendrier choisis sur place (voir
+    // OwnerRepository.createPost) ; sans eux le serveur vide les anciens.
+    final sDay = ServiceDay650.clean(startDay).isNotEmpty
+        ? ServiceDay650.clean(startDay)
+        : (startDate == null ? '' : ServiceDay650.dayOfPicked(startDate));
+    final eDay = ServiceDay650.clean(endDay).isNotEmpty
+        ? ServiceDay650.clean(endDay)
+        : (endDate == null ? '' : ServiceDay650.dayOfPicked(endDate));
+    if (sDay.isNotEmpty) payload['startDay'] = sDay;
+    if (eDay.isNotEmpty) payload['endDay'] = eDay;
+    if (dayOnly != null && (startDate != null || endDate != null)) {
+      payload['dayOnly'] = dayOnly;
+    }
     if (serviceTypes != null) payload['serviceTypes'] = serviceTypes;
     if (petIds != null) payload['petIds'] = petIds;
     if (petId != null) payload['petId'] = petId;

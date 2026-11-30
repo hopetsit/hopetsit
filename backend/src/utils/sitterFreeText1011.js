@@ -17,37 +17,37 @@ const { esc, lang2, serviceFamily, petKey } = base;
 
 const T = {
   fr: {
-    still: 'Êtes-vous toujours libre ?',
+    still: 'Es-tu toujours libre ?',
     svc: { sit: 'Garde', visit: 'Visite à domicile', walk: 'Promenade' },
     verb: { sit: 'garder', visit: 'rendre visite à', walk: 'promener' },
     pet: { dog: 'un chien', dogs: 'des chiens', cat: 'un chat', cats: 'des chats', pet: 'un animal', pets: 'des animaux' },
     and: 'et',
     when: (a, b) => (a && b && a !== b ? ` du ${a} au ${b}` : a ? ` le ${a}` : ''),
-    ask: (v, p, w, c) => `Êtes-vous toujours libre pour ${v} ${p}${w}${c ? ` à ${c}` : ''} ?`,
-    intro: 'Vous avez répondu à cette demande. Le propriétaire n’a pas encore choisi : dites-nous en un clic si vous êtes toujours disponible.',
+    ask: (v, p, w, c) => `Es-tu toujours libre pour ${v} ${p}${w}${c ? ` à ${c}` : ''} ?`,
+    intro: 'Tu as répondu à cette demande. Le propriétaire n’a pas encore choisi : dis-nous en un clic si tu es toujours disponible.',
     labels: { service: 'Service', dates: 'Dates', city: 'Ville', breed: 'Race', note: 'Message du propriétaire' },
     yes: 'Oui, je suis libre',
     no: 'Non, plus disponible',
-    noLine: 'Vous n’êtes plus disponible ? Votre candidature sera retirée :',
-    pushBody: 'Répondez oui ou non dans l’e-mail que nous venons de vous envoyer.',
-    ownerSubject: (n) => `${n} est libre et vous attend`,
-    ownerLine: (n, w) => `${n} vient de confirmer sa disponibilité pour votre demande${w}.`,
+    noLine: 'Tu n’es plus disponible ? Ta candidature sera retirée :',
+    pushBody: 'Réponds oui ou non dans l’e-mail qu’on vient de t’envoyer.',
+    ownerSubject: (n) => `${n} est libre et t’attend`,
+    ownerLine: (n, w) => `${n} vient de confirmer sa disponibilité pour ta demande${w}.`,
     pay: 'Payer et réserver',
     profile: 'Voir son profil',
-    ownerPush: 'Ouvrez pour payer et réserver.',
+    ownerPush: 'Ouvre pour payer et réserver.',
     page: {
-      yesTitle: 'Vous êtes toujours libre ?',
-      yesText: 'Confirmez que vous êtes disponible pour cette demande.',
-      noTitle: 'Vous n’êtes plus disponible ?',
-      noText: 'Votre candidature pour cette demande sera retirée.',
+      yesTitle: 'Tu es toujours libre ?',
+      yesText: 'Confirme que tu es disponible pour cette demande.',
+      noTitle: 'Tu n’es plus disponible ?',
+      noText: 'Ta candidature pour cette demande sera retirée.',
       noBtn: 'Confirmer : plus disponible',
-      thanksYes: 'Merci, c’est noté : vous êtes libre pour cette demande.',
+      thanksYes: 'Merci, c’est noté : tu es libre pour cette demande.',
       ownerTold: 'Nous prévenons le propriétaire.',
-      thanksNo: 'C’est noté : votre candidature a été retirée. Merci de nous avoir prévenus.',
+      thanksNo: 'C’est noté : ta candidature a été retirée. Merci de nous avoir prévenus.',
       invalid: 'Ce lien n’est pas valable.',
       expired: 'Ce lien a expiré.',
       gone: 'Cette demande n’est plus ouverte : il n’y a rien à faire.',
-      error: 'Un problème est survenu. Réessayez dans quelques minutes.',
+      error: 'Un problème est survenu. Réessaie dans quelques minutes.',
     },
   },
   en: {
@@ -294,7 +294,9 @@ const L = (lang) => T[lang2(lang)] || T.en;
 const day = (d, lang) => (d ? formatDates(d, d, lang2(lang)) : '');
 
 /** Dates de la demande, déjà formatées dans la langue (« 12 novembre – 15 novembre »). */
-const datesOf = (post, lang) => formatDates(post && post.startDate, post && post.endDate, lang2(lang));
+// 30/11/2026 (build 650) — jours locaux de la demande (startDay / endDay) quand ils sont connus, sinon ses dates.
+const shown650 = (post) => require('./serviceDay650').postDisplayDates(post);
+const datesOf = (post, lang) => formatDates(shown650(post).start, shown650(post).end, lang2(lang));
 
 /** Nom(s) de l'animal (1 ou 2), sinon « un chien / un chat / un animal » — fr et en seulement. */
 const petPhrase = (lang, post, petNames) => {
@@ -315,7 +317,7 @@ function questionLine({ lang, post, serviceType, petNames }) {
   const fam = serviceFamily(serviceType || (post && Array.isArray(post.serviceTypes) ? post.serviceTypes[0] : ''));
   const city = base.cityOfPost(post);
   if (t.ask) {
-    const w = t.when(day(post && post.startDate, l), day(post && (post.endDate || post.startDate), l));
+    const w = t.when(day(shown650(post).start, l), day(shown650(post).end || shown650(post).start, l));
     return t.ask(t.verb[fam], petPhrase(l, post, petNames), w, city);
   }
   return [t.still, [t.svc[fam], datesOf(post, l), city].filter(Boolean).join(' · ')].filter(Boolean).join(' ');
@@ -394,7 +396,7 @@ function ownerEmailData({ lang, post, card, payLink, now = Date.now() }) {
   const B = base.T[l] || base.T.en;
   const name = String((card && card.name) || 'HoPetSit');
   const price = base.priceLabel(l, card && card.pricing);
-  const w = t.when ? t.when(day(post && post.startDate, l), day(post && (post.endDate || post.startDate), l)) : '';
+  const w = t.when ? t.when(day(shown650(post).start, l), day(shown650(post).end || shown650(post).start, l)) : '';
   const start = post && post.startDate ? new Date(post.startDate).getTime() : NaN;
   const free72 = Number.isFinite(start) && start - now > 72 * 3600 * 1000;
   const dates = datesOf(post, l);

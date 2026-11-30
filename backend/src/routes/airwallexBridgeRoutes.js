@@ -146,7 +146,7 @@ router.get('/checkout', (req, res) => {
   <div class="title" id="title">Connexion sécurisée…</div>
   <div class="spinner" id="spinner"></div>
   <div class="hint">Le paiement est traité par Airwallex (PCI-DSS Level 1).
-  Vos données carte ne transitent jamais par HoPetSit.</div>
+  Tes données carte ne transitent jamais par HoPetSit.</div>
   <div id="status" class="hint" style="display:none"></div>
   <div id="error" class="hint err" style="display:none"></div>
   <button id="retryBtn" class="btn" style="display:none">Continuer</button>

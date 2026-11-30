@@ -273,7 +273,7 @@ class _BookingsHistoryScreenState extends State<BookingsHistoryScreen> {
               ),
               BookingMetaChip(
                 icon: Icons.calendar_today_rounded,
-                value: BookingDateFormat.localizedDate(booking.date),
+                value: BookingDateFormat.localizedDate(booking.date, day: booking.serviceDay, dayOnly: booking.dayOnly),
                 semanticsLabel: 'bookings_detail_date_label'.tr,
               ),
               BookingMetaChip(

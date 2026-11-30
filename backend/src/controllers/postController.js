@@ -321,6 +321,8 @@ const notifyNearbyProviders = ({ newPost, postPayload, normalizedServices, owner
           city: cityKey || '',
           startDate: iso(startDate),
           endDate: iso(endDate),
+          // 30/11/2026 (build 650) — jours locaux de la demande, lus par le texte de l'alerte ('' = inconnu).
+          ...(() => { const d650 = require('../utils/serviceDay650').postDays(newPost || payload); return { startDay: d650.startDay, endDay: d650.endDay }; })(),
         };
         const alreadyNotified = new Set();
 
@@ -623,8 +625,9 @@ const createPost = async (req, res) => {
     }));
     // v587 — budget facultatif (devise du propriétaire par défaut).
     Object.assign(postPayload, resolveBudget(req.body, owner && owner.currency));
-    // 1011 — heures et « sans voiture », facultatifs.
-    Object.assign(postPayload, resolveExtras(req.body));
+    // 1011 — heures et « sans voiture », facultatifs. 30/11/2026 (build 650) — + startDay / endDay, validés contre
+    // les dates déjà posées sur postPayload.
+    Object.assign(postPayload, resolveExtras(req.body, postPayload));
     // 28/09 (NEO) — « Demander à <prénom> » : prestataire ciblé, facultatif ;
     // rôle inconnu ou id inexistant → ignoré, la demande part quand même.
     {
@@ -2059,8 +2062,8 @@ const createPostWithMedia = async (req, res) => {
       }));
       // v587 — budget facultatif, aussi avec photo.
       Object.assign(postPayload, resolveBudget(req.body, owner && owner.currency));
-      // 1011 — heures et « sans voiture », aussi avec photo.
-      Object.assign(postPayload, resolveExtras(req.body));
+      // 1011 — heures et « sans voiture », aussi avec photo (650 : + startDay / endDay).
+      Object.assign(postPayload, resolveExtras(req.body, postPayload));
       // 28/09 (NEO) — prestataire ciblé (chaîne JSON en multipart).
       const tp = await resolveTargetProvider(req.body?.targetProvider);
       if (tp) postPayload.targetProvider = tp;
@@ -2305,7 +2308,8 @@ const updatePost = async (req, res) => {
       }
     }
     // 1011 — heures et « sans voiture » : envoyé = modifié, absent = inchangé.
-    Object.assign(post, resolveExtras(req.body));
+    // 30/11/2026 (build 650) — + startDay / endDay, validés contre les dates (nouvelles ou gardées) de la demande.
+    Object.assign(post, resolveExtras(req.body, post));
 
     // v441 — toggle « Afficher le caractère des animaux ».
     if (showAnimalCharacter !== undefined) {

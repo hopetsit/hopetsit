@@ -133,6 +133,22 @@ class AuthRepository {
     throw ApiException('Unexpected email-first check response.', details: response);
   }
 
+  /// 650 (PAM) — « publier d'abord » : le jeton Firebase de Google / Apple
+  /// prouve la boîte à la place du code. Succès :
+  /// `{ email, emailProof, expiresIn, name, provider }`. Rien n'est créé.
+  /// 404 = serveur pas encore à jour (l'appelant retombe sur la connexion).
+  Future<Map<String, dynamic>> emailFirstSocial({
+    required String idToken,
+    required String lang,
+  }) async {
+    final response = await _apiClient.post(
+      ApiEndpoints.authEmailFirstSocial,
+      body: {'idToken': idToken, 'lang': lang},
+    );
+    if (response is Map) return Map<String, dynamic>.from(response);
+    throw ApiException('Unexpected email-first social response.', details: response);
+  }
+
   /// Verifies the OTP code for email verification.
   Future<Map<String, dynamic>> verifyCode({
     required String email,

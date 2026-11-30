@@ -18,8 +18,10 @@
 import 'dart:async';
 import 'dart:ui' show Locale;
 
+import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:flutter/widgets.dart' show TextEditingController;
 import 'package:get/get.dart';
+import 'package:get_storage/get_storage.dart';
 import 'package:hopetsit/controllers/auth_controller.dart';
 import 'package:hopetsit/controllers/email_first1711.dart';
 import 'package:hopetsit/data/network/api_client.dart';
@@ -34,6 +36,7 @@ import 'package:hopetsit/services/push_notification_service.dart';
 import 'package:hopetsit/utils/logger.dart';
 import 'package:hopetsit/utils/postal_code2310.dart';
 import 'package:hopetsit/utils/publish_draft600.dart';
+import 'package:hopetsit/views/guest/password_card650.dart';
 
 /// Coupe-circuit de compilation (`--dart-define=NEED_FIRST_649=false` rend
 /// l'atterrissage d'avant).
@@ -116,6 +119,162 @@ bool postalPlausible649(String raw, [String country = '']) {
   return true;
 }
 
+// ── 650 (PAM, ordre de Daniel du 30/11/2026) ─────────────────────────────
+
+/// Prénom nettoyé : espaces resserrés, PREMIÈRE lettre en majuscule (le reste
+/// tel que tapé : « marie-claire » → « Marie-claire », « léa » → « Léa »). Pure.
+String cleanFirstName650(String raw) {
+  final t = raw.trim().replaceAll(RegExp(r'\s+'), ' ');
+  if (t.isEmpty) return '';
+  final first = String.fromCharCodes(t.runes.take(1));
+  return first.toUpperCase() + t.substring(first.length);
+}
+
+/// Prénom acceptable : 2 à 40 caractères, commence par une lettre, lettres /
+/// espace / tiret / apostrophe / point seulement (aucun chiffre, pas d'e-mail).
+/// Pure.
+bool firstNameValid650(String raw) {
+  final t = cleanFirstName650(raw);
+  final n = t.runes.length;
+  if (n < 2 || n > 40) return false;
+  return RegExp(r"^\p{L}[\p{L}\p{M} '’.\-]*$", unicode: true).hasMatch(t);
+}
+
+/// Prénom tiré du nom complet rendu par Google / Apple (« Léa Martin » →
+/// « Léa ») ; '' si rien d'utilisable (adresse e-mail, chiffres…). Pure.
+String firstNameFromFull650(String full) {
+  final parts = full.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty);
+  if (parts.isEmpty) return '';
+  final f = cleanFirstName650(parts.first);
+  return firstNameValid650(f) ? f : '';
+}
+
+/// Les 14 pays où le serveur sait placer un code postal (sa liste, dans
+/// l'ordre de sa préférence).
+const List<String> kPlaceCountries650 = <String>[
+  'US', 'FR', 'CA', 'GB', 'DE', 'ES', 'IT', 'NL', 'BE', 'CH', 'PT', 'PL', 'KR', 'JP',
+];
+
+/// Pays dont le code postal porte des LETTRES : clavier texte obligatoire.
+const Set<String> kLetterPostalCountries650 = <String>{
+  'GB', 'CA', 'NL', 'IE', 'MT', 'AR', 'BN', 'JM', 'BM', 'GI', 'GG', 'JE', 'IM',
+};
+
+/// Clavier TEXTE pour le code postal ? Pure.
+bool postalNeedsLetters650(String country) =>
+    kLetterPostalCountries650.contains(country.trim().toUpperCase());
+
+/// Lieu proposé par le serveur (409 POSTAL_ELSEWHERE) : le code postal est
+/// inconnu dans le pays du téléphone mais trouvé ailleurs.
+class PlaceSuggestion650 {
+  const PlaceSuggestion650({
+    required this.city,
+    required this.country,
+    required this.postalCode,
+    this.alternatives = const <PlaceAlt650>[],
+  });
+  final String city;
+  final String country;
+  final String postalCode;
+
+  /// 650d — les AUTRES lieux où le serveur trouve ce code postal
+  /// (`alternatives` de la réponse 409) : « Non, ailleurs ».
+  final List<PlaceAlt650> alternatives;
+
+  /// Lit `{ suggestion: { city, country, postalCode } }` ; null si la ville ou
+  /// le pays manque. Pure.
+  static PlaceSuggestion650? parse(dynamic details) {
+    final d = details is Map ? details['suggestion'] : null;
+    if (d is! Map) return null;
+    final city = (d['city'] ?? '').toString().trim();
+    final country = (d['country'] ?? '').toString().trim().toUpperCase();
+    if (city.isEmpty || !RegExp(r'^[A-Z]{2}$').hasMatch(country)) return null;
+    return PlaceSuggestion650(
+      city: city,
+      country: country,
+      postalCode: (d['postalCode'] ?? '').toString().trim(),
+      alternatives: PlaceAlt650.parseList(
+        details is Map ? details['alternatives'] : null,
+        except: country,
+      ),
+    );
+  }
+}
+
+/// 650d — un autre lieu possible pour le même code postal (ville + pays).
+class PlaceAlt650 {
+  const PlaceAlt650({required this.city, required this.country});
+  final String city;
+  final String country;
+
+  /// Lit `alternatives: [{ city, country }, …]` : entrées illisibles, pays
+  /// déjà proposé ([except]) et doublons écartés ; 6 au plus. Pure.
+  static List<PlaceAlt650> parseList(dynamic raw, {String except = ''}) {
+    if (raw is! List) return const <PlaceAlt650>[];
+    final seen = <String>{except.trim().toUpperCase()};
+    final out = <PlaceAlt650>[];
+    for (final e in raw) {
+      if (e is! Map) continue;
+      final city = (e['city'] ?? '').toString().trim();
+      final country = (e['country'] ?? '').toString().trim().toUpperCase();
+      if (city.isEmpty || !RegExp(r'^[A-Z]{2}$').hasMatch(country)) continue;
+      if (!seen.add(country)) continue;
+      out.add(PlaceAlt650(city: city, country: country));
+      if (out.length >= 6) break;
+    }
+    return out;
+  }
+}
+
+/// Billet affiché sur le premier écran, selon la monnaie du pays du téléphone
+/// (plus de billet en euros sur un téléphone américain). Pure.
+String moneyEmoji650(String country) {
+  switch (country.trim().toUpperCase()) {
+    case 'US': case 'CA': case 'AU': case 'NZ': case 'MX': case 'SG': case 'HK':
+      return '💵';
+    case 'GB': case 'GI': case 'JE': case 'GG': case 'IM':
+      return '💷';
+    case 'JP': case 'CN':
+      return '💴';
+    case 'FR': case 'DE': case 'ES': case 'IT': case 'PT': case 'NL': case 'BE':
+    case 'AT': case 'IE': case 'LU': case 'FI': case 'GR': case 'MC': case 'EE':
+    case 'LV': case 'LT': case 'SK': case 'SI': case 'MT': case 'CY': case 'HR':
+      return '💶';
+    default:
+      return '💰';
+  }
+}
+
+/// Brouillon local du formulaire court (app tuée au milieu du parcours).
+/// Valable 7 jours ; des dates déjà passées ne sont pas reprises. Pure.
+Map<String, dynamic>? readDraft650(dynamic raw, DateTime now) {
+  if (raw is! Map) return null;
+  final ts = raw['ts'];
+  if (ts is! int) return null;
+  final age = now.difference(DateTime.fromMillisecondsSinceEpoch(ts));
+  if (age.isNegative || age > const Duration(days: 7)) return null;
+  final service = (raw['service'] ?? '').toString();
+  final animal = (raw['animal'] ?? '').toString();
+  final postal = (raw['postal'] ?? '').toString();
+  DateTime? d(dynamic v) => v is String ? DateTime.tryParse(v) : null;
+  var start = d(raw['start']);
+  var end = d(raw['end']);
+  final today = DateTime(now.year, now.month, now.day);
+  if (start == null || end == null || start.isBefore(today) || end.isBefore(start)) {
+    start = null;
+    end = null;
+  }
+  final out = <String, dynamic>{
+    if (kServices649.contains(service)) 'service': service,
+    if (kAnimals649.contains(animal)) 'animal': animal,
+    if (start != null) 'start': start,
+    if (end != null) 'end': end,
+    if (postal.trim().isNotEmpty && postal.length <= 12) 'postal': postal,
+  };
+  // Un brouillon qui ne porte que le service n'apporte rien à reprendre.
+  return out.keys.any((k) => k != 'service') ? out : null;
+}
+
 /// Premier champ manquant ('animal' | 'dates' | 'postal'), null si complet.
 /// Pure.
 String? missing649({
@@ -142,10 +301,18 @@ Map<String, dynamic> body649({
   required String postal,
   required String country,
   required String lang,
+  String firstName = '',
 }) =>
     <String, dynamic>{
       'email': email,
       'emailProof': emailProof,
+      // 650 — le prénom que verront les gardiens (compte existant : le
+      // serveur ne touche pas à son nom).
+      if (cleanFirstName650(firstName).isNotEmpty)
+        'firstName': cleanFirstName650(firstName),
+      // 650 — l'app sait poser la question « C'est bien là ? » quand le code
+      // postal est trouvé dans un autre pays (409 POSTAL_ELSEWHERE).
+      'canConfirmPlace': true,
       'service': service,
       'animal': animal,
       'startDate': day649(start),
@@ -187,7 +354,17 @@ class Published649 {
     required this.service,
     required this.accountCreated,
     this.alreadyOnline = false,
+    this.city = '',
+    this.country = '',
+    this.phoneCountry = '',
   });
+
+  /// 650 — où la demande est placée ('' si le serveur ne le dit pas).
+  final String city;
+
+  /// Pays ISO-2 où la demande est placée, et celui du téléphone.
+  final String country;
+  final String phoneCountry;
   final String postId;
   final int? notified;
   final String service;
@@ -199,7 +376,7 @@ class Published649 {
   final bool alreadyOnline;
 }
 
-enum QuickPhase649 { form, account, publishing }
+enum QuickPhase649 { form, account, publishing, confirmPlace }
 
 class QuickRequest649Controller extends GetxController {
   QuickRequest649Controller({
@@ -210,6 +387,7 @@ class QuickRequest649Controller extends GetxController {
         _apiClient = apiClient ?? Get.find<ApiClient>() {
     if (initialService != null && kServices649.contains(initialService)) {
       service.value = initialService;
+      _serviceGiven = true;
     }
   }
 
@@ -231,6 +409,92 @@ class QuickRequest649Controller extends GetxController {
   /// Message d'erreur de publication DÉJÀ traduit ('' = aucun).
   final RxString publishError = ''.obs;
 
+  // ── 650 ──────────────────────────────────────────────────────────────
+  static const String firstNameStorageKey = 'need650_first_name';
+  static const String draftStorageKey = 'need650_draft';
+
+  /// Brouillon gardé dans le téléphone (null si aucun ou trop ancien).
+  static Map<String, dynamic>? storedDraft650() {
+    try {
+      return readDraft650(GetStorage().read(draftStorageKey), DateTime.now());
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Un code a été envoyé il y a moins de 60 min et attend d'être tapé.
+  static bool hasPendingCode650() {
+    try {
+      final raw = GetStorage().read(EmailFirst1711.storageKey);
+      if (raw is! Map) return false;
+      final sent = raw['sentAt'];
+      if (sent is! int) return false;
+      final age = DateTime.now().difference(DateTime.fromMillisecondsSinceEpoch(sent));
+      return !age.isNegative && age < const Duration(minutes: 60);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static void forgetDraft650() {
+    try {
+      GetStorage().remove(draftStorageKey);
+    } catch (_) {/* non bloquant */}
+  }
+
+  bool _restoring = false;
+  void _saveDraft() {
+    if (_restoring) return;
+    try {
+      GetStorage().write(draftStorageKey, <String, dynamic>{
+        'ts': DateTime.now().millisecondsSinceEpoch,
+        'service': service.value,
+        if (animal.value != null) 'animal': animal.value,
+        if (start.value != null) 'start': day649(start.value!),
+        if (end.value != null) 'end': day649(end.value!),
+        'postal': postalController.text.trim(),
+      });
+    } catch (_) {/* non bloquant */}
+  }
+
+  /// Service imposé par l'appelant (tuile touchée) : il prime sur le brouillon.
+  bool _serviceGiven = false;
+  final TextEditingController firstNameController = TextEditingController();
+
+  /// Vrai après un appui sur le bouton avec un prénom absent ou illisible.
+  final RxBool firstNameError = false.obs;
+
+  /// Lieu proposé par le serveur, à confirmer (« C'est bien là ? »).
+  final Rxn<PlaceSuggestion650> placeSuggestion = Rxn<PlaceSuggestion650>();
+
+  /// Pays confirmé par la personne pour le code postal tapé ('' = celui du
+  /// téléphone). Oublié dès que le code postal change.
+  String _confirmedCountry = '';
+  String _confirmedForPostal = '';
+
+  /// 650d — ville du lieu confirmé (« Oui, c'est là » ou un lieu de « Non,
+  /// ailleurs ») : sert à « Placée à … » si le serveur ne rend pas la ville.
+  String _confirmedCity = '';
+
+  /// 650d — « Non, ailleurs » touché : la liste des autres lieux est ouverte.
+  final RxBool showAlternatives = false.obs;
+
+  /// Google / Apple en cours ('' | 'google' | 'apple').
+  final RxString socialBusy = ''.obs;
+  String _proofMethod = 'email';
+  bool _muteWorker = false;
+
+  /// Feuille Google / Apple → jeton Firebase + nom. Remplaçable en test.
+  Future<({String idToken, String name})?> Function(String provider)? socialProver;
+
+  /// Pilote de vérification interne (debug seulement, jamais lu en release).
+  static Future<({String idToken, String name})?> Function(String provider)?
+      debugSocialProver650;
+
+  /// Ancien chemin (serveur sans la route 650) : connexion normale.
+  /// Remplaçable en test.
+  Future<void> Function(String provider)? legacySocialLogin;
+
   final TextEditingController emailController = TextEditingController();
   late final EmailFirst1711 emailFirst = EmailFirst1711(
     repo: _authRepository,
@@ -248,22 +512,67 @@ class QuickRequest649Controller extends GetxController {
   Future<bool> Function(Map<String, dynamic> response)? sessionApplier;
 
   String get lang => LocalizationService.getCurrentLanguageCode();
-  String get country => country649(Get.deviceLocale, lang);
+  /// Tests : pays du téléphone imposé (null = réglage réel).
+  String? countryForTests;
+  String get country => countryForTests ?? country649(Get.deviceLocale, lang);
 
   @override
   void onInit() {
     super.onInit();
+    // 650 — app tuée au milieu du parcours : les réponses reviennent.
+    final draft = storedDraft650();
+    if (draft != null) {
+      _restoring = true;
+      if (!_serviceGiven && draft['service'] is String) {
+        service.value = draft['service'] as String;
+      }
+      if (animal.value == null && draft['animal'] is String) {
+        animal.value = draft['animal'] as String;
+      }
+      if (start.value == null && draft['start'] is DateTime && draft['end'] is DateTime) {
+        start.value = draft['start'] as DateTime;
+        end.value = draft['end'] as DateTime;
+      }
+      if (postalController.text.isEmpty && draft['postal'] is String) {
+        postalController.text = draft['postal'] as String;
+        postalText.value = postalController.text;
+      }
+      _restoring = false;
+    }
     postalController.addListener(() {
+      if (postalText.value != postalController.text) _saveDraft();
       if (postalText.value != postalController.text) {
         postalText.value = postalController.text;
       }
       if (missing.value == 'postal') missing.value = '';
       if (postalUnknown.value) postalUnknown.value = false;
+      // 650 — un autre code postal annule le lieu confirmé pour l'ancien.
+      if (_confirmedForPostal.isNotEmpty &&
+          cleanPostalCode2310(postalController.text) != _confirmedForPostal) {
+        _confirmedCountry = '';
+        _confirmedForPostal = '';
+        _confirmedCity = '';
+      }
     });
+    firstNameController.addListener(() {
+      if (firstNameError.value) firstNameError.value = false;
+    });
+    try {
+      final kept = (GetStorage().read(firstNameStorageKey) ?? '').toString();
+      if (firstNameController.text.isEmpty && firstNameValid650(kept)) {
+        firstNameController.text = cleanFirstName650(kept);
+      }
+    } catch (_) {/* mémoire illisible : champ vide */}
     emailFirst.restore();
+    // 650 — partie lire son code, app fermée par le téléphone : formulaire
+    // complet + code en attente → retour direct sur l'écran du code.
+    if (emailFirst.phase.value == EmailGatePhase.code && firstMissing == null) {
+      phase.value = QuickPhase649.account;
+    }
     // Une preuve gardée d'un passage précédent ne publie rien toute seule :
     // seule une preuve obtenue PENDANT l'étape « compte » déclenche l'envoi.
     _proofWorker = ever<EmailGatePhase>(emailFirst.phase, (p) {
+      if (_muteWorker) return;
       if (p == EmailGatePhase.done && phase.value == QuickPhase649.account) {
         unawaited(publish());
       }
@@ -276,6 +585,7 @@ class QuickRequest649Controller extends GetxController {
     _proofWorker?.dispose();
     emailFirst.dispose();
     postalController.dispose();
+    firstNameController.dispose();
     emailController.dispose();
     super.onClose();
   }
@@ -287,19 +597,28 @@ class QuickRequest649Controller extends GetxController {
   }
 
   void selectService(String s) {
-    if (kServices649.contains(s)) service.value = s;
+    if (!kServices649.contains(s)) return;
+    final single = s == 'promenade' || s == 'journee';
+    service.value = s;
+    // Un service d'UN jour ne garde pas une période de plusieurs jours.
+    if (single && start.value != null && end.value != start.value) {
+      end.value = start.value;
+    }
+    _saveDraft();
   }
 
   void selectAnimal(String a) {
     if (!kAnimals649.contains(a)) return;
     animal.value = a;
     if (missing.value == 'animal') missing.value = '';
+    _saveDraft();
   }
 
   void setDates(DateTime s, DateTime e) {
     start.value = DateTime(s.year, s.month, s.day);
     end.value = DateTime(e.year, e.month, e.day);
     if (missing.value == 'dates') missing.value = '';
+    _saveDraft();
   }
 
   String? get firstMissing => missing649(
@@ -331,6 +650,10 @@ class QuickRequest649Controller extends GetxController {
   /// Retour arrière : compte → formulaire. Faux = quitter l'écran.
   bool stepBack() {
     if (phase.value == QuickPhase649.publishing) return true; // on attend
+    if (phase.value == QuickPhase649.confirmPlace) {
+      fixPostal();
+      return true;
+    }
     if (phase.value == QuickPhase649.account) {
       if (emailFirst.phase.value == EmailGatePhase.code) {
         emailFirst.changeEmail();
@@ -344,8 +667,16 @@ class QuickRequest649Controller extends GetxController {
 
   /// Bouton principal de l'étape compte.
   Future<void> submitAccount() async {
-    if (emailFirst.busy.value || phase.value == QuickPhase649.publishing) return;
+    if (emailFirst.busy.value ||
+        socialBusy.value.isNotEmpty ||
+        phase.value == QuickPhase649.publishing) {
+      return;
+    }
     publishError.value = '';
+    // 650 — le prénom d'abord : rien ne part sans lui (ni code, ni demande).
+    if (emailFirst.phase.value != EmailGatePhase.code && !_checkFirstName()) {
+      return;
+    }
     switch (emailFirst.phase.value) {
       case EmailGatePhase.code:
         await emailFirst.submitCode();
@@ -367,6 +698,181 @@ class QuickRequest649Controller extends GetxController {
     }
   }
 
+  /// 650 — prénom présent et lisible ? Sinon le champ passe en erreur. Le
+  /// prénom valide est remis au propre dans le champ et gardé (retour dans
+  /// l'app après la lecture du code).
+  bool _checkFirstName() {
+    if (!firstNameValid650(firstNameController.text)) {
+      firstNameError.value = true;
+      return false;
+    }
+    final clean = cleanFirstName650(firstNameController.text);
+    if (firstNameController.text != clean) firstNameController.text = clean;
+    firstNameError.value = false;
+    try {
+      GetStorage().write(firstNameStorageKey, clean);
+    } catch (_) {/* non bloquant */}
+    return true;
+  }
+
+  /// 650 — « Oui, c'est là » : la même demande repart avec le pays proposé.
+  /// La preuve e-mail reste valable : pas de nouveau code.
+  Future<void> confirmPlace() async {
+    final sug = placeSuggestion.value;
+    if (sug == null || phase.value != QuickPhase649.confirmPlace) return;
+    _confirmedCountry = sug.country;
+    _confirmedCity = sug.city;
+    _confirmedForPostal = cleanPostalCode2310(postalController.text);
+    showAlternatives.value = false;
+    _funnel('need650_place_yes', {'country': sug.country});
+    phase.value = QuickPhase649.account;
+    await publish();
+  }
+
+  /// 650d — « Non, ailleurs » : ouvre la liste des autres lieux trouvés.
+  void askElsewhere() {
+    final sug = placeSuggestion.value;
+    if (sug == null || sug.alternatives.isEmpty) return;
+    showAlternatives.value = true;
+    _funnel('need650_place_no', {'n': sug.alternatives.length});
+  }
+
+  /// 650d — un autre lieu touché : la même demande repart avec CE pays (un
+  /// appui, pas de nouveau code). Un lieu qui n'est pas dans la liste du
+  /// serveur est ignoré.
+  Future<void> confirmAlternative(PlaceAlt650 alt) async {
+    final sug = placeSuggestion.value;
+    if (sug == null || phase.value != QuickPhase649.confirmPlace) return;
+    if (!sug.alternatives.any((a) => a.country == alt.country)) return;
+    _confirmedCountry = alt.country;
+    _confirmedCity = alt.city;
+    _confirmedForPostal = cleanPostalCode2310(postalController.text);
+    showAlternatives.value = false;
+    _funnel('need650_place_alt', {'country': alt.country});
+    phase.value = QuickPhase649.account;
+    await publish();
+  }
+
+  /// 650 — « Corriger le code postal » : retour au champ, rien n'est perdu.
+  void fixPostal() {
+    placeSuggestion.value = null;
+    showAlternatives.value = false;
+    _confirmedCountry = '';
+    _confirmedCity = '';
+    _confirmedForPostal = '';
+    publishError.value = '';
+    missing.value = '';
+    phase.value = QuickPhase649.form;
+    focusPostal.value++;
+    _funnel('need650_place_fix');
+  }
+
+  /// Incrémenté quand le champ code postal doit reprendre la main.
+  final RxInt focusPostal = 0.obs;
+
+  /// Pays envoyé : celui que la personne a confirmé pour CE code postal,
+  /// sinon celui du téléphone.
+  String get sendCountry => (_confirmedCountry.isNotEmpty &&
+          _confirmedForPostal == cleanPostalCode2310(postalController.text))
+      ? _confirmedCountry
+      : country;
+
+  /// 650 — « Continuer avec Google / Apple » : le fournisseur PROUVE la boîte
+  /// (à la place du code), puis la demande part comme par e-mail : compte
+  /// propriétaire créé ou repris par le serveur, ville par le code postal.
+  Future<void> continueWithSocial(String provider) async {
+    if (socialBusy.value.isNotEmpty ||
+        emailFirst.busy.value ||
+        phase.value == QuickPhase649.publishing) {
+      return;
+    }
+    publishError.value = '';
+    socialBusy.value = provider;
+    _funnel('need650_social_tap', {'provider': provider});
+    try {
+      final prove = socialProver ??
+          (kReleaseMode ? null : debugSocialProver650) ??
+          (String p) => Get.find<AuthController>().socialIdentity650(p);
+      final id = await prove(provider);
+      if (id == null) return; // feuille fermée par la personne
+      final Map<String, dynamic> res;
+      try {
+        res = await _authRepository.emailFirstSocial(idToken: id.idToken, lang: lang);
+      } on ApiException catch (e) {
+        if (e.statusCode == 404) {
+          // Serveur pas encore à jour : chemin du build 649 (brouillon gardé,
+          // connexion normale, le formulaire se rouvre après).
+          keepForSocial();
+          socialBusy.value = '';
+          final legacy = legacySocialLogin ??
+              (String p) async {
+                final auth = Get.find<AuthController>();
+                if (p == 'apple') {
+                  await auth.loginWithApple();
+                } else {
+                  await auth.loginWithGoogle();
+                }
+              };
+          await legacy(provider);
+          return;
+        }
+        rethrow;
+      }
+      final email = (res['email'] ?? '').toString();
+      final proof = (res['emailProof'] ?? '').toString();
+      final ttl = res['expiresIn'];
+      // Prénom : celui déjà tapé garde la main ; sinon celui du fournisseur.
+      if (!firstNameValid650(firstNameController.text)) {
+        final fromServer = firstNameFromFull650((res['name'] ?? '').toString());
+        final guess = fromServer.isNotEmpty ? fromServer : firstNameFromFull650(id.name);
+        if (guess.isNotEmpty) firstNameController.text = guess;
+      }
+      _muteWorker = true;
+      final ok = emailFirst.adoptProof(
+        email: email,
+        proof: proof,
+        ttlSeconds: ttl is num ? ttl.toInt() : 3600,
+      );
+      // Les écouteurs de `phase` passent avant qu'on rende la main au worker.
+      await Future<void>.delayed(Duration.zero);
+      _muteWorker = false;
+      if (!ok) {
+        publishError.value = 'need650_err_social'.tr;
+        return;
+      }
+      _proofMethod = provider;
+      socialBusy.value = '';
+      if (!_checkFirstName()) {
+        // Apple ne redonne pas le nom après la 1re fois : on le demande, la
+        // boîte reste confirmée, « Publier ma demande » suffit ensuite.
+        _funnel('need650_social_name_missing', {'provider': provider});
+        return;
+      }
+      await publish();
+    } on ApiException catch (e) {
+      final code = e.details is Map ? ((e.details as Map)['code'] ?? '').toString() : '';
+      if (e.statusCode == 429) {
+        publishError.value = 'need649_err_too_many'.tr;
+      } else if (e.statusCode == 403) {
+        publishError.value = 'ef_err_test_account'.tr;
+      } else if (code == 'EMAIL_MISSING') {
+        publishError.value = 'need650_err_social_email'.tr;
+      } else {
+        publishError.value = 'need650_err_social'.tr;
+      }
+    } on NetworkUnreachableException {
+      publishError.value = 'common_error_no_network'.tr;
+    } on ApiTimeoutException {
+      publishError.value = 'common_error_no_network'.tr;
+    } catch (err) {
+      AppLogger.logError('650 : Google / Apple en échec', error: err);
+      publishError.value = 'need650_err_social'.tr;
+    } finally {
+      _muteWorker = false;
+      socialBusy.value = '';
+    }
+  }
+
   /// La boîte est prouvée : la demande part.
   Future<void> publish() async {
     if (phase.value == QuickPhase649.publishing) return;
@@ -380,7 +886,14 @@ class QuickRequest649Controller extends GetxController {
           (s == null || e == null || a == null) ? QuickPhase649.form : QuickPhase649.account;
       return;
     }
+    // 650 — jamais de compte « Propriétaire » : sans prénom, on le demande
+    // (retour dans l'app sur l'écran du code, Apple sans nom…).
+    if (!_checkFirstName()) {
+      phase.value = QuickPhase649.account;
+      return;
+    }
     final email = emailFirst.confirmedEmail;
+    final sentCountry = sendCountry;
     phase.value = QuickPhase649.publishing;
     publishError.value = '';
     try {
@@ -394,8 +907,9 @@ class QuickRequest649Controller extends GetxController {
           start: s,
           end: e,
           postal: postalController.text,
-          country: country,
+          country: sentCountry,
           lang: lang,
+          firstName: firstNameController.text,
         ),
       );
       final map = res is Map ? Map<String, dynamic>.from(res) : <String, dynamic>{};
@@ -415,6 +929,15 @@ class QuickRequest649Controller extends GetxController {
         service: service.value,
         accountCreated: map['accountCreated'] == true,
         alreadyOnline: map['existing'] == true && map['published'] != true,
+        // Ville rendue par le serveur ; à défaut celle que la personne vient
+        // de confirmer (« Oui, c'est là ») pour ce même pays.
+        city: (map['city'] ?? '').toString().trim().isNotEmpty
+            ? (map['city'] ?? '').toString().trim()
+            : ((_confirmedCity.isNotEmpty && _confirmedCountry == sentCountry)
+                ? _confirmedCity
+                : ''),
+        country: (map['country'] ?? sentCountry).toString().toUpperCase(),
+        phoneCountry: country,
       );
       if (done.alreadyOnline) {
         // Rien de nouveau n'est publié : ni mesure « publiée », ni événement
@@ -423,18 +946,28 @@ class QuickRequest649Controller extends GetxController {
       } else {
         _funnel('need649_published', {'service': service.value});
         if (done.accountCreated) {
-          unawaited(MetaEvents636.instance.logRegistrationCompleted(method: 'email'));
+          unawaited(MetaEvents636.instance.logRegistrationCompleted(method: _proofMethod));
         }
         unawaited(
           MetaEvents636.instance.logDemandePubliee(
             requestId: postId,
             serviceType: appServiceType649(service.value),
-            country: country,
+            country: (map['country'] ?? sentCountry).toString(),
             notified: done.notified,
           ),
         );
       }
       clearPublishDraft600();
+      forgetDraft650();
+      // Compte NEUF créé par e-mail + code : il n'a aucun mot de passe connu
+      // (Google / Apple : la personne se reconnecte par là).
+      if (done.accountCreated && _proofMethod == 'email') {
+        PasswordTodo650.remember(email);
+      }
+      placeSuggestion.value = null;
+      try {
+        GetStorage().remove(firstNameStorageKey);
+      } catch (_) {/* non bloquant */}
       // ZOE — Google / Apple tenté puis abandonné avant l'e-mail : on oublie
       // « rouvrir le formulaire après la connexion », la demande est partie.
       DeepLinkService.forgetPublishAfterLogin649();
@@ -457,7 +990,22 @@ class QuickRequest649Controller extends GetxController {
       final d = err.details is Map ? err.details as Map : const <dynamic, dynamic>{};
       final code = (d['code'] ?? '').toString();
       phase.value = QuickPhase649.account;
-      if (err.statusCode == 400 && code == 'EMAIL_PROOF_INVALID') {
+      final sug = err.statusCode == 409 && code == 'POSTAL_ELSEWHERE'
+          ? PlaceSuggestion650.parse(d)
+          : null;
+      if (sug != null) {
+        // 650 — code inconnu dans le pays du téléphone, trouvé ailleurs : rien
+        // n'est créé, on pose la question. La preuve e-mail reste valable.
+        placeSuggestion.value = sug;
+        showAlternatives.value = false;
+        phase.value = QuickPhase649.confirmPlace;
+        _funnel('need650_place_asked', {'country': sug.country});
+      } else if (err.statusCode == 409 && code == 'POSTAL_ELSEWHERE') {
+        // Proposition illisible : même issue que « code introuvable ».
+        phase.value = QuickPhase649.form;
+        postalUnknown.value = true;
+        missing.value = 'postal';
+      } else if (err.statusCode == 400 && code == 'EMAIL_PROOF_INVALID') {
         emailFirst.invalidateProof();
       } else if (err.statusCode == 400 &&
           (code == 'DATES_REQUIRED' || code == 'DATES_INVALID')) {

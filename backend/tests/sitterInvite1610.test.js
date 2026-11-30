@@ -78,15 +78,15 @@ test('de jour à Paris : push + cloche, texte exact de Daniel, lien de la fiche 
   expect(r.waitingNight).toBe(1);
   const push = mockPushes.find((m) => m.tokens.includes('jeton-alina'));
   expect(push).toBeTruthy();
-  expect(push.notification.title).toBe("Vous n'avez pas encore de client ?");
-  expect(push.notification.body).toBe(`Partagez votre fiche HoPetSit aux propriétaires que vous connaissez et à vos voisins : https://www.hopetsit.com/p/sitter/${S.paris}?utm_source=app&utm_medium=share&utm_campaign=sitter_invite`);
+  expect(push.notification.title).toBe("Tu n'as pas encore de client ?");
+  expect(push.notification.body).toBe(`Partage ta fiche HoPetSit aux propriétaires que tu connais et à tes voisins : https://www.hopetsit.com/p/sitter/${S.paris}?utm_source=app&utm_medium=share&utm_campaign=sitter_invite`);
   expect(push.data.type).toBe('sitter_invite_1610');
   expect(push.data.route).toBe('/profile');
   expect(push.data.profileUrl).toBe(`https://www.hopetsit.com/p/sitter/${S.paris}?utm_source=app&utm_medium=share&utm_campaign=sitter_invite`);
   expect(mockMails).toHaveLength(0);
   const b = await bell(S.paris, 'sitter');
   expect(b).toHaveLength(1);
-  expect(b[0].title).toBe("Vous n'avez pas encore de client ?");
+  expect(b[0].title).toBe("Tu n'as pas encore de client ?");
   // Paul : une seule invitation (gardien), aucune au profil promeneur.
   expect(await bell(S.paul, 'sitter')).toHaveLength(1);
   expect(await bell(W.paul, 'walker')).toHaveLength(0);

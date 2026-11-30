@@ -40,10 +40,10 @@ const esc = (x) => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 
 const T = {
   fr: {
-    title: 'Qu\'est-ce qui vous retient ?',
-    sub: 'Des gardiens ont répondu à votre demande. Une seule question, un seul clic : ça nous aide à faire mieux.',
+    title: 'Qu\'est-ce qui te retient ?',
+    sub: 'Des gardiens ont répondu à ta demande. Une seule question, un seul clic : ça nous aide à faire mieux.',
     price: 'C\'est trop cher', dates: 'Mes dates ne sont pas sûres', talk: 'Je veux parler au gardien d\'abord', done: 'Je n\'ai plus besoin de garde',
-    thanks: 'Merci, c\'est noté.', talkNote: 'Vous pouvez poser votre question au gardien depuis la page de vos candidats.',
+    thanks: 'Merci, c\'est noté.', talkNote: 'Tu peux poser ta question au gardien depuis la page de tes candidats.',
     back: 'Voir mes candidats',
   },
   en: {

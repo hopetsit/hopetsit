@@ -137,7 +137,12 @@ Future<void> _primary(WidgetTester tester) async {
   await lotdSettle(tester);
 }
 
-Future<void> _typeEmail(WidgetTester tester, String email) async {
+Future<void> _typeEmail(WidgetTester tester, String email,
+    {String? firstName = 'léa'}) async {
+  // 650 — le prénom est demandé au-dessus de l'e-mail (obligatoire).
+  if (firstName != null && find.byKey(const Key('need650_first_name')).evaluate().isNotEmpty) {
+    await tester.enterText(find.byKey(const Key('need650_first_name')), firstName);
+  }
   await tester.enterText(find.byKey(const Key('ef_email_field')), email);
   await tester.pump();
   await _primary(tester);
@@ -781,29 +786,9 @@ void main() {
       await _finish(tester, f.c);
     });
 
-    testWidgets('promenade : un seul appui sur le jour puis « OK » suffit', (tester) async {
-      final f = await _openForm(tester, service: 'promenade');
-      await tester.tap(find.byKey(const Key('need649_dates')));
-      await lotdSettle(tester, frames: 12);
-      expect(find.byType(DatePickerDialog), findsOneWidget);
-      expect(find.byType(DateRangePickerDialog), findsNothing);
-      await tester.tap(find.text('OK'));
-      await lotdSettle(tester, frames: 12);
-      expect(f.c.start.value, isNotNull);
-      expect(f.c.end.value, f.c.start.value);
-      await _finish(tester, f.c);
-    });
-
-    testWidgets('garde de plusieurs jours : toujours une période', (tester) async {
-      final f = await _openForm(tester, service: 'garde');
-      await tester.tap(find.byKey(const Key('need649_dates')));
-      await lotdSettle(tester, frames: 12);
-      expect(find.byType(DateRangePickerDialog), findsOneWidget);
-      // L'en-tête du sélecteur de Flutter déborde avec la police des tests
-      // (au simulateur il est coupé proprement, capture 04) : hors sujet ici.
-      tester.takeException();
-      await _finish(tester, f.c);
-    });
+    // 650 — le choix des dates passe par une feuille maison : ces deux cas
+    // sont rejoués, et étendus à la garde à la journée et aux visites, dans
+    // test/need650_test.dart (groupe « dates »).
 
     testWidgets('0 gardien prévenu : aucune promesse « dans l\'heure »', (tester) async {
       lotdPhone(tester);

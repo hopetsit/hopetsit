@@ -124,11 +124,11 @@ describe('1. Le 1er candidat : e-mail tout de suite, utile, dans la langue du pr
     await apply(S.post, S.hanene);
     const m = mailsTo('zoe2610m+owner@example.test');
     expect(m).toHaveLength(1);
-    expect(m[0].subject).toBe('Hanene peut garder votre chat à Zone test · 21,60 €/jour'); // 18 € + 20 % de frais
+    expect(m[0].subject).toBe('Hanene peut garder ton chat à Zone test · 21,60 €/jour'); // 18 € + 20 % de frais
     expect(m[0].html).toContain('Voir mes candidats');
     expect(m[0].html).toContain('https://res.cloudinary.com/demo/image/upload/sample.jpg');
     expect(m[0].html).toContain('★ 4,8 · 12 avis');
-    expect(m[0].html).toContain('Posez vos dates pour voir le prix total');
+    expect(m[0].html).toContain('Pose tes dates pour voir le prix total');
     expect(m[0].html).toMatch(/www\.hopetsit\.com\/application\/[a-f0-9]{24}\?from=email/); // page des candidats + mesure d'ADA
     expect(m[0].html).not.toMatch(/2 minutes|choisis et paie/);
     expect(m[0].html).not.toContain('{{');
@@ -154,10 +154,10 @@ describe('2. Les suivants : regroupés, UN e-mail par jour au plus, zéro doublo
     expect(r.sent).toBe(1);
     const m = mailsTo('zoe2610m+owner@example.test');
     expect(m).toHaveLength(1);
-    expect(m[0].subject).toBe('2 nouveaux candidats pour garder votre chat à Zone test');
+    expect(m[0].subject).toBe('2 nouveaux candidats pour garder ton chat à Zone test');
     expect(m[0].html).toContain('Sohane');
     expect(m[0].html).toContain('Elisabeth');
-    expect(m[0].html).toContain('+ 1 autre candidat sur votre demande');
+    expect(m[0].html).toContain('+ 1 autre candidat sur ta demande');
     save('email_fr_regroupe.html', m[0].html);
     // rejouer le balayage (même échéance, ou plus tard sans nouveau candidat) : 0 doublon
     expect((await svc().runDigest({ now: new Date(Date.now() + 25 * 3600000) })).sent).toBe(0);
@@ -217,7 +217,7 @@ describe('3. Langues', () => {
     }
     expect(seen.size).toBe(9);
     // FR : pluriel et visite
-    expect(t.buildEmailData({ lang: 'fr', post, cards, newCount: 1, totalPending: 1 }).subjectLine).toBe('Hanene peut rendre visite à vos chats à Clamart · 14,40 €/visite');
+    expect(t.buildEmailData({ lang: 'fr', post, cards, newCount: 1, totalPending: 1 }).subjectLine).toBe('Hanene peut rendre visite à tes chats à Clamart · 14,40 €/visite');
   });
   // 2710 (SAM) — bouton direct « Choisir <prénom> » sur chaque carte qui porte un lien https.
   test('bouton « Choisir <prénom> » par carte (9 langues), lien échappé ; sans lien https : pas de bouton', () => {
@@ -267,7 +267,7 @@ describe('2411 — total expliqué', () => {
     expect(t.priceDetail('fr', pricing)).toBe('11 × 16,80 €/jour');
     expect(t.priceDetail('en', pricing)).toBe('11 × €16.80/day');
     const d = t.buildEmailData({ lang: 'fr', post, cards: [{ name: 'Marie', role: 'sitter', pricing }], newCount: 1, totalPending: 1 });
-    expect(d.subjectLine).toBe('Marie peut garder votre chat à Zone test · 184,80 € au total');
+    expect(d.subjectLine).toBe('Marie peut garder ton chat à Zone test · 184,80 € au total');
     expect(d.candidatesHtml2610).toContain('11 × 16,80 €/jour');
     expect(d.candidatesHtml2610).toContain('5–15 juillet 2027');
   });

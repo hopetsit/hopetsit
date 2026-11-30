@@ -109,7 +109,30 @@ class DeepLinkService {
 
   /// 631 (PAM-C) — un lien attend d'être rejoué : la « page d'ouverture »
   /// choisie dans les préférences s'efface devant lui.
-  bool get hasPendingLink3110 => _pendingUris.isNotEmpty;
+  ///
+  /// 650e (ZOE, vu à l'écran le 30/11) — … et aussi devant un lien qui VIENT
+  /// d'ouvrir un onglet : au lancement à froid avec une session, le lien de
+  /// l'e-mail (« /bookings ») ouvrait Réservations, puis, 450 ms après la
+  /// première image, la « page d'ouverture » ramenait sur l'accueil (la file
+  /// des liens était déjà vide). Un onglet ouvert par un lien ou une
+  /// notification il y a moins de 10 s garde la main.
+  bool get hasPendingLink3110 =>
+      _pendingUris.isNotEmpty || tabOpenedByLinkRecently650();
+
+  DateTime? _tabByLinkAt650;
+  static const Duration tabByLinkHold650 = Duration(seconds: 10);
+
+  /// Vrai si un lien / une notification a ouvert un onglet il y a moins de
+  /// [tabByLinkHold650]. Pure à l'horloge près ([nowForTests650]).
+  bool tabOpenedByLinkRecently650() {
+    final at = _tabByLinkAt650;
+    if (at == null) return false;
+    return (nowForTests650 ?? DateTime.now)().difference(at).abs() < tabByLinkHold650;
+  }
+
+  /// Tests : pose / efface l'instant du dernier onglet ouvert par un lien.
+  @visibleForTesting
+  void markTabByLinkForTests650(DateTime? at) => _tabByLinkAt650 = at;
 
   /// v23.1 part 146 — true une fois que `MyApp` a fait son premier frame et
   /// que `Get.context` est utilisable. Mis à true par [flushPending].
@@ -119,26 +142,65 @@ class DeepLinkService {
   Future<void> start() async {
     if (_started) return;
     _started = true;
+    // 650e — le lien de lancement est MÉMORISÉ, le flux est écouté tout de
+    // suite (il rejoue ce même lien dans la foulée : ignoré), et seulement
+    // ensuite le lien de lancement est traité. Avant, il était traité d'abord
+    // (appels réseau compris) puis le flux le rejouait : traité deux fois.
+    Uri? initial;
     try {
-      final initial = await _appLinks.getInitialLink();
-      if (initial != null) {
-        await _safeHandle(initial);
-      }
+      initial = await _appLinks.getInitialLink();
+      if (initial != null) isRepeatedLink650(initial);
     } catch (e) {
       AppLogger.logError('DeepLinkService.getInitialLink failed', error: e);
     }
     _sub = _appLinks.uriLinkStream.listen(
       (uri) async {
+        // 650e — le flux rejoue le lien de lancement déjà rendu par
+        // `getInitialLink()` : la répétition immédiate est ignorée (les taps
+        // de notification et les liens ouverts dans l'app ne passent pas ici).
+        if (isRepeatedLink650(uri)) {
+          AppLogger.logInfo(
+            'DeepLink ignoré (même lien reçu deux fois de suite) : ${uri.scheme}://${uri.host}${uri.path}',
+          );
+          return;
+        }
         await _safeHandle(uri);
       },
       onError: (Object e) {
         AppLogger.logError('DeepLinkService stream error', error: e);
       },
     );
+    if (initial != null) await _safeHandle(initial);
   }
 
   /// v23.1 part 146 — wrapper paranoïaque : aucune exception ne remonte au
   /// main isolate. Si le navigator n'est pas encore prêt, on bufferise.
+  /// 650e (ZOE, vu à l'écran le 30/11) — au lancement à froid par un lien,
+  /// `app_links` rend le MÊME lien deux fois : par `getInitialLink()` puis par
+  /// `uriLinkStream` (qui rejoue le lien de lancement). Les deux étaient
+  /// traités : `POST /ad-leads/<id>/confirm` partait deux fois et la feuille
+  /// « Tes candidats » s'ouvrait en double (il fallait la fermer deux fois).
+  /// Le même lien reçu une 2e fois PAR LE FLUX en moins de 3 s est ignoré
+  /// (contrôle fait dans [start], à l'arrivée du lien, pas dans le traitement).
+  String? _lastUri650;
+  DateTime? _lastUriAt650;
+  static const Duration sameLinkWindow650 = Duration(seconds: 3);
+
+  /// Tests : horloge.
+  static DateTime Function()? nowForTests650;
+
+  /// Vrai si [uri] est la répétition immédiate du lien précédent. Mémorise.
+  bool isRepeatedLink650(Uri uri) {
+    final now = (nowForTests650 ?? DateTime.now)();
+    final s = uri.toString();
+    final repeated = _lastUri650 == s &&
+        _lastUriAt650 != null &&
+        now.difference(_lastUriAt650!).abs() < sameLinkWindow650;
+    _lastUri650 = s;
+    _lastUriAt650 = now;
+    return repeated;
+  }
+
   Future<void> _safeHandle(Uri uri) async {
     try {
       // v602 (PAM) — après une CONNEXION faite dans la session (écran de
@@ -196,6 +258,9 @@ class DeepLinkService {
     _started = false;
     _navigatorReady = false;
     _pendingUris.clear();
+    _lastUri650 = null;
+    _lastUriAt650 = null;
+    _tabByLinkAt650 = null;
   }
 
   /// 627 (PAM) — candidature visée par un lien, parité site :
@@ -1333,6 +1398,7 @@ class DeepLinkService {
     try {
       Get.until((route) => route.isFirst);
     } catch (_) {/* déjà à la racine */}
+    _tabByLinkAt650 = (nowForTests650 ?? DateTime.now)(); // 650e — voir hasPendingLink3110
     requestedTab.value = index;
     return true;
   }
@@ -1754,17 +1820,20 @@ class DeepLinkService {
     // le loader visuel mais on continue l'exchange.
     final hasContext = Get.context != null;
     if (hasContext) {
-      showDialog(
-        context: Get.context!,
-        barrierDismissible: false,
-        barrierColor: Colors.black.withValues(alpha: 0.25),
-        builder: (_) => const Center(
+      // 650c (ZOE) — `Get.dialog`, pas `showDialog` : `Get.isDialogOpen` ne
+      // voit QUE les dialogues ouverts par GetX. Avec `showDialog`, les
+      // `if (Get.isDialogOpen == true) Get.back()` plus bas ne fermaient
+      // jamais ce chargeur.
+      Get.dialog<void>(
+        const Center(
           child: SizedBox(
             width: 48,
             height: 48,
             child: CircularProgressIndicator(strokeWidth: 3),
           ),
         ),
+        barrierDismissible: false,
+        barrierColor: Colors.black.withValues(alpha: 0.25),
       );
     }
 
@@ -1850,6 +1919,7 @@ class DeepLinkService {
       //      (spinner sur l'écran courant au lieu d'écran noir), puis
       //      push de l'écran Payment dès que la booking est dispo.
       BookingModel? booking;
+      var loaderOpen650 = false;
 
       // (1) Cache-first : BookingsController garde déjà la liste en RAM.
       if (Get.isRegistered<BookingsController>()) {
@@ -1862,18 +1932,26 @@ class DeepLinkService {
         // Loader non-dismissible, barrier transparente pour rester sur
         // la vue actuelle.
         if (Get.context != null) {
-          showDialog(
-            context: Get.context!,
-            barrierDismissible: false,
-            barrierColor: Colors.black.withValues(alpha: 0.25),
-            builder: (_) => const Center(
+          // 650c (ZOE, vu 2 fois à l'écran le 30/11) — ce chargeur était ouvert
+          // par `showDialog` (Flutter) puis « fermé » par
+          // `if (Get.isDialogOpen == true) Get.back()` : GetX ne suit que SES
+          // dialogues, le test valait toujours faux et le chargeur restait
+          // SOUS la page de paiement. En revenant du paiement sans payer
+          // (retour, carte refusée), l'accueil était figé derrière un rond qui
+          // tourne, impossible à fermer sur iPhone. `Get.dialog` est suivi.
+          loaderOpen650 = true;
+          // ignore: discarded_futures
+          Get.dialog<void>(
+            const Center(
               child: SizedBox(
                 width: 48,
                 height: 48,
                 child: CircularProgressIndicator(strokeWidth: 3),
               ),
             ),
-          );
+            barrierDismissible: false,
+            barrierColor: Colors.black.withValues(alpha: 0.25),
+          ).whenComplete(() => loaderOpen650 = false);
         }
 
         try {
@@ -1889,7 +1967,7 @@ class DeepLinkService {
           }
         } finally {
           // Ferme le loader qu'on ait trouvé la booking ou pas.
-          if (Get.isDialogOpen == true) Get.back();
+          if (loaderOpen650 && Get.isDialogOpen == true) Get.back();
         }
       }
 

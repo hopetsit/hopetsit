@@ -16,12 +16,13 @@ void main() {
 
   test('les erreurs du changement de mot de passe sont traduites', () {
     final c = ChangePasswordController(userType: 'pet_owner');
-    expect(c.validateNewPassword(''), 'Veuillez entrer un mot de passe');
+    // 650f (30/11/2026) : tutoiement partout en français.
+    expect(c.validateNewPassword(''), 'Entre un mot de passe');
     expect(c.validateNewPassword('abc'),
         'Le mot de passe doit contenir au moins 8 caractères');
     expect(c.validateNewPassword('abcdefgh'), isNull);
     expect(c.validateConfirmPassword(''),
-        'Veuillez confirmer votre mot de passe');
+        'Confirme ton mot de passe');
     c.newPasswordController.text = 'abcdefgh';
     expect(c.validateConfirmPassword('autre123'),
         'Les mots de passe ne correspondent pas');

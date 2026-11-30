@@ -106,6 +106,7 @@ class _EditPostScreenState extends State<EditPostScreen> {
         body: _bodyCtrl.text.trim(),
         startDate: _startDate,
         endDate: _endDate,
+        dayOnly: false, // 650f — comme le formulaire complet
         houseSittingVenue: _houseSittingVenue,
       );
       if (Get.isRegistered<PostsController>()) {

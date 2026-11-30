@@ -76,8 +76,8 @@ test('précisions : absent → rien à écrire ; invalide → ignoré ; vide →
   expect(resolveExtras({ timeFrom: '10:00', timeTo: '18h30', ownerNoCar: 'true' })).toEqual({ timeFrom: '10:00', timeTo: '18:30', ownerNoCar: true });
   expect(resolveExtras({ timeFrom: 'n importe quoi', ownerNoCar: 'bof' })).toEqual({});
   expect(resolveExtras({ timeFrom: '', ownerNoCar: false })).toEqual({ timeFrom: '', ownerNoCar: false });
-  expect(publicExtras(null)).toEqual({ timeFrom: '', timeTo: '', ownerNoCar: false, dayOnly: null, foodProvided: null }); // dayOnly : ZOE 30/11 (date seule)
-  expect(publicExtras({ timeFrom: '10:00', timeTo: 'xx', ownerNoCar: true })).toEqual({ timeFrom: '10:00', timeTo: '', ownerNoCar: true, dayOnly: null, foodProvided: null });
+  expect(publicExtras(null)).toEqual({ timeFrom: '', timeTo: '', ownerNoCar: false, dayOnly: null, startDay: '', endDay: '', foodProvided: null }); // dayOnly : ZOE 30/11 (date seule) ; startDay / endDay : 30/11/2026 (build 650)
+  expect(publicExtras({ timeFrom: '10:00', timeTo: 'xx', ownerNoCar: true })).toEqual({ timeFrom: '10:00', timeTo: '', ownerNoCar: true, dayOnly: null, startDay: '', endDay: '', foodProvided: null });
 });
 
 test('phrase en clair (lisible par une ancienne app), en français et en anglais', () => {

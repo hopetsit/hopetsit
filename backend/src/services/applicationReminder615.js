@@ -231,7 +231,7 @@ const runApplicationReminders = async (opts = {}) => {
       const postId = g._id;
       // eslint-disable-next-line no-await-in-loop
       const post = await Post.findById(postId)
-        .select('ownerId postType status hidden reservedBy startDate endDate serviceTypes location closedAt').lean();
+        .select('ownerId postType status hidden reservedBy startDate endDate serviceTypes location closedAt startDay endDay dayOnly').lean(); // 650 : + jours
       if (!post) { skip('no_post'); continue; }
       if (post.postType && post.postType !== 'request') { skip('not_request'); continue; }
       if (post.hidden || (post.status && post.status !== 'open') || post.closedAt) { skip('closed'); continue; }
@@ -284,7 +284,9 @@ const runApplicationReminders = async (opts = {}) => {
 
       const wall = post.startDate ? new Date(post.startDate) : null;
       const hasTime = !!(wall && (wall.getUTCHours() !== 0 || wall.getUTCMinutes() !== 0));
-      const sameDay = !!(start && localClock(tz, now.getTime()).day === (wall ? wall.toISOString().slice(0, 10) : ''));
+      // 30/11/2026 (build 650) — jour local de la demande (startDay) quand il est connu, sinon le jour de l'heure murale.
+      const startDay650 = require('../utils/serviceDay650').postDays(post).startDay;
+      const sameDay = !!(start && localClock(tz, now.getTime()).day === (startDay650 || (wall ? wall.toISOString().slice(0, 10) : '')));
       const data = {
         applicationId: String(latest._id),
         postId: String(postId),
@@ -294,6 +296,7 @@ const runApplicationReminders = async (opts = {}) => {
         candidates: String(valid.length),
         serviceKind: kind,
         startWall: wall ? wall.toISOString() : '',
+        startDay: startDay650, // 650 — jour à écrire ('' = celui de startWall, comme avant)
         hasTime: hasTime ? '1' : '0',
         sameDay: sameDay ? '1' : '0',
       };

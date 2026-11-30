@@ -1,3 +1,4 @@
+import 'package:hopetsit/utils/service_day650.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/data/network/api_exception.dart';
@@ -767,6 +768,14 @@ class SendRequestController extends GetxController {
         houseSittingVenue: selectedServiceType.value == 'house_sitting'
             ? houseSittingVenue.value
             : null,
+        // 650f — jours choisis sur place (« AAAA-MM-JJ ») ; sans heure = jour
+        // seul. Un serveur plus ancien les ignore.
+        serviceDay: ServiceDay650.dayOfPicked(
+            startDateTime ?? startDate.value ?? selectedDate.value!),
+        endDay: (endDateTime ?? endDate.value) == null
+            ? null
+            : ServiceDay650.dayOfPicked((endDateTime ?? endDate.value)!),
+        dayOnly: startDateTime == null,
       );
 
       // Clear all fields before showing success message
@@ -798,11 +807,11 @@ class SendRequestController extends GetxController {
 
   /// Formats DateTime to ISO 8601 format (e.g., "2025-11-22T00:00:00.000Z")
   String _formatDateToISO(DateTime date) {
-    // Format to ISO 8601 with time set to midnight UTC
-    return date
-        .toUtc()
-        .copyWith(hour: 0, minute: 0, second: 0, millisecond: 0)
-        .toIso8601String();
+    // 650f (30/11/2026) — minuit UTC du JOUR CHOISI (champs locaux), comme
+    // une demande « jour seul ». Avant : `toUtc()` puis minuit, et un 15
+    // décembre choisi à Paris (minuit local = 14, 23 h UTC) partait le 14.
+    return ServiceDay650.isoMidnightUtc(
+        ServiceDay650.parse(ServiceDay650.dayOfPicked(date))!);
   }
 
   /// Returns list of missing required fields for validation.

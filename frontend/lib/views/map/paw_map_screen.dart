@@ -41,6 +41,8 @@ import 'package:hopetsit/utils/currency_helper.dart';
 import 'package:share_plus/share_plus.dart';
 import 'dart:io';
 import 'package:image_picker/image_picker.dart';
+import 'package:hopetsit/utils/post_date_label.dart';
+import 'package:hopetsit/utils/service_day650.dart';
 import 'package:hopetsit/utils/pawmap_theme.dart';
 import 'package:hopetsit/views/booking/bookings_history_screen.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
@@ -8201,13 +8203,22 @@ class _PawMapScreenState extends State<PawMapScreen>
       final serviceType = r.serviceTypes.isNotEmpty
           ? r.serviceTypes.first
           : (_role == 'walker' ? 'dog_walking' : 'pet_sitting');
-      final start = r.startDate ?? r.endDate ?? DateTime.now();
-      final serviceDate = start
-          .toUtc()
-          .copyWith(hour: 0, minute: 0, second: 0, millisecond: 0)
-          .toIso8601String();
+      // 650f (30/11/2026) — jour du LIEU DE LA GARDE, plus le jour UTC
+      // (promenade du 15 à 19 h à Dallas : partait avec le 16).
+      final days = ServiceDay650.forApplication(
+        start: r.startDate,
+        end: r.endDate,
+        bare: r.dayOnly ??
+            PostDateLabel.bareDays650(r.startDate, r.endDate, timeFrom: r.timeFrom, timeTo: r.timeTo),
+        startDay: r.startDay,
+        endDay: r.endDay,
+      );
+      final serviceDate = days.serviceDate;
       String timeSlot = 'All Day';
-      final ls = r.startDate?.toLocal();
+      // 650e (ZOE) — demande sans heure (jour seul) : pas de créneau inventé.
+      final ls = (days.dayOnly ?? false)
+          ? null
+          : r.startDate?.toLocal();
       if (ls != null) {
         final h12 = ls.hour % 12 == 0 ? 12 : ls.hour % 12;
         timeSlot =
@@ -8223,6 +8234,9 @@ class _PawMapScreenState extends State<PawMapScreen>
         timeSlot: timeSlot,
         basePrice: basePrice,
         postId: r.id,
+        serviceDay: days.serviceDay, // 650f
+        endDay: days.endDay,
+        dayOnly: days.dayOnly,
       );
       final dup = res['duplicatePrevented'] == true;
       if (!dup && isRateToCome646(res)) {

@@ -101,9 +101,9 @@ describe('relance « posez vos dates » 3110', () => {
     expect(mine(r, x)).toEqual([expect.objectContaining({ slot: 'dates', candidates: 1, remindersBefore: 0 })]);
     const m = SENT.find((s) => s.data.postId === String(x.postId));
     expect(m).toMatchObject({ userId: String(x.owner._id), role: 'owner', type: 'application_new', templateType: 'application_new_2610' });
-    expect(m.data.subjectLine).toBe('1 gardien est prêt à garder votre chat à Paris');
+    expect(m.data.subjectLine).toBe('1 gardien est prêt à garder ton chat à Paris');
     expect(m.data.ctaLabel).toBe('Poser mes dates');
-    expect(m.data.candidatesHtml2610).toContain('Posez vos dates : vous verrez leur prix total');
+    expect(m.data.candidatesHtml2610).toContain('Pose tes dates : tu verras leur prix total');
     expect(m.data.candidatesHtml2610).toContain('Inès');
     expect(m.data.candidatesHtml2610).not.toContain('Choisir Inès'); // un seul bouton : poser les dates
     expect(m.data.candidatesHtml2610).not.toContain('fêtes');
@@ -227,7 +227,7 @@ describe('relance « posez vos dates » 3110', () => {
     expect(mine(r, x)).toHaveLength(1);
     const mail = MAILS.slice(before).find((m) => m.to === 'camille.l3110@example.org');
     expect(mail).toBeTruthy();
-    expect(mail.subject).toBe('1 gardien est prêt à garder votre chat à Paris');
+    expect(mail.subject).toBe('1 gardien est prêt à garder ton chat à Paris');
     expect(mail.text).toMatch(/\/application\/[a-f0-9]{24}/);
     // eslint-disable-next-line no-console
     console.log('E-MAIL FR 3110 >>>', JSON.stringify(mail));

@@ -168,7 +168,7 @@ describe('relance J-10 (0311)', () => {
     expect(sim.wouldSend).toEqual([expect.objectContaining({ slot: 'j10', daysLeft: 5 })]);
     const r = await run(30);
     expect(r.sent).toEqual([expect.objectContaining({ postId: String(S.real.postId), slot: 'j10' })]);
-    expect(JSON.stringify(SENT[0])).toContain('Votre garde commence dans 5 jours');
+    expect(JSON.stringify(SENT[0])).toContain('Ta garde commence dans 5 jours');
     const again = await run(30 + 48);
     expect(again.sent).toHaveLength(0);
     expect(await Reminder.countDocuments({ postId: S.real.postId, slot: 'j10' })).toBe(1);

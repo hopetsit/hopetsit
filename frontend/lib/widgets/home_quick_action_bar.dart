@@ -827,6 +827,9 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
     if (s.contains('boarding') || s.contains('overnight')) {
       return 'service_overnight_stay'.tr;
     }
+    // 650c (ZOE, vu à l'écran) — « home visit » sortait tel quel, en anglais,
+    // dans le bandeau « Réservé jusqu'au… » des visites à domicile.
+    if (s.contains('visit')) return 'service_home_visit'.tr;
     // v527 — retour Jose (R3-1) : S majuscule, uniforme avec PawMap etc.
     if (s.contains('sitting')) return 'service_pet_sitting'.tr;
     return raw.replaceAll('_', ' ');
@@ -836,7 +839,7 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
     final d = b.date;
     if (d.isEmpty) return '';
     // 613 §9 (ZOE) — jour localisé (« 17 oct. 2026 »), plus le texte ISO brut.
-    final day = BookingDateFormat.serviceDay(null, d);
+    final day = BookingDateFormat.serviceDay(null, d, b.serviceDay, b.dayOnly); // 650f
     return day.isNotEmpty ? day : d.split('T').first;
   }
 
@@ -979,7 +982,7 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
     final petLbl = first.petName.isNotEmpty ? first.petName : '';
     // 613 §9 (ZOE) — jour LOCAL du début, localisé (avant : « 2026-10-16 »,
     // jour UTC brut, pour une promenade le 17/10 à 1 h 18 à Paris).
-    final dateLbl = BookingDateFormat.serviceDay(first.startDate, first.serviceDate);
+    final dateLbl = BookingDateFormat.serviceDay(first.startDate, first.serviceDate, first.serviceDay, first.dayOnly); // 650f
     final subtitle = [petLbl, dateLbl, providerName]
         .where((s) => s.isNotEmpty)
         .join(' • ');
@@ -1015,6 +1018,8 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
       'serviceType': '',
       'petName': a.petName,
       'date': a.serviceDate ?? '',
+      'serviceDay': a.serviceDay, // 650f
+      if (a.dayOnly != null) 'dayOnly': a.dayOnly,
       'timeSlot': a.timeSlot,
       'totalAmount': 0,
       'owner': <String, dynamic>{},
@@ -1867,7 +1872,7 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
         : (isWalker ? 'role_walker'.tr : 'role_sitter'.tr);
     final providerAvatar = app.sitter.avatar.url;
     final petLabel = app.petName;
-    final dateLbl = BookingDateFormat.serviceDay(app.startDate, app.serviceDate); // 613
+    final dateLbl = BookingDateFormat.serviceDay(app.startDate, app.serviceDate, app.serviceDay, app.dayOnly); // 613, 650f
     final timeLbl = BookingDateFormat.localizedTime(app.timeSlot);
     final addrLbl = app.sitter.city ?? app.sitter.address;
     final rating = app.sitter.rating;

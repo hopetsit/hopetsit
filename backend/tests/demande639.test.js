@@ -108,7 +108,7 @@ describe('639 — foodProvided : règle pure (postExtras1011)', () => {
     expect(publicExtras(null).foodProvided).toBeNull();
     expect(publicExtras({ foodProvided: 'true' }).foodProvided).toBeNull(); // jamais une valeur douteuse
     expect(publicExtras({ timeFrom: '10:00', ownerNoCar: true, foodProvided: false }))
-      .toEqual({ timeFrom: '10:00', timeTo: '', ownerNoCar: true, dayOnly: null, foodProvided: false }); // dayOnly : ZOE 30/11 (date seule)
+      .toEqual({ timeFrom: '10:00', timeTo: '', ownerNoCar: true, dayOnly: null, startDay: '', endDay: '', foodProvided: false }); // dayOnly : ZOE 30/11 (date seule) ; startDay / endDay : 30/11/2026 (build 650)
   });
 
   test('phrase pour une ancienne app (fr / en), seulement si le propriétaire a répondu', () => {

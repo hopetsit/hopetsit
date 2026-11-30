@@ -234,7 +234,7 @@ describe('2511b — le propriétaire lit la vérité quand le tarif n\'est pas e
     expect(mails[0].subject).toContain('Tarif à venir');
     expect(mails[0].html).toContain('n&#39;a pas encore indiqué son tarif');
     expect(mails[0].html).not.toContain('Choisir Solene');
-    expect(mails[0].html).not.toContain('Entrez votre carte bancaire');
+    expect(mails[0].html).not.toContain('Entre ta carte bancaire');
     expect(mails[0].html).not.toMatch(/\{\{|undefined/);
   }, 60000);
 
@@ -269,7 +269,7 @@ describe('2511b — le propriétaire lit la vérité quand le tarif n\'est pas e
     expect(before).toContain('Choisir Isabelle');
     const post = { serviceTypes: ['house_sitting'], startDate: d(30), endDate: d(32), animalTypes: ['cat'], location: { city: 'Clamart' } };
     const one = t.buildEmailData({ lang: 'fr', post, cards: [stale], newCount: 1, totalPending: 1 });
-    expect(one.subjectLine).toBe('Solene peut garder votre chat à Clamart · Tarif à venir');
+    expect(one.subjectLine).toBe('Solene peut garder ton chat à Clamart · Tarif à venir');
     expect(one.candidatesHtml2610).not.toContain('Comment faire, pas à pas');
     const two = t.buildEmailData({ lang: 'fr', post, cards: [priced, stale], newCount: 1, totalPending: 2 });
     expect(two.candidatesHtml2610).toContain('Comment faire, pas à pas'); // un candidat est payable : le pas-à-pas reste

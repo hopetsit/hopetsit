@@ -10,6 +10,8 @@ class ApiEndpoints {
   // 1711 (NEO) — inscription « e-mail d'abord » : code AVANT la création du compte.
   static const String authEmailFirstSend = '/auth/email-first/send';
   static const String authEmailFirstCheck = '/auth/email-first/check';
+  // 650 (PAM) — Google / Apple comme preuve de la boîte (aucun compte créé).
+  static const String authEmailFirstSocial = '/auth/email-first/social';
   static const String authVerify = '/auth/verify';
   static const String authResendVerification = '/auth/resend-code';
   static const String authChooseService = '/auth/choose-service';

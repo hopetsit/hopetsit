@@ -576,6 +576,13 @@ const createBooking = async (req, res) => {
       startDate: normalizedStartDate || null,
       endDate: normalizedEndDate || null,
       timeSlot: trimmedTimeSlot,
+      // 30/11/2026 (build 650) — jour du calendrier facultatif, validé comme pour une candidature
+      // (« YYYY-MM-DD », à 1 jour au plus du jour UTC de sa date ; sinon '' / null, comme avant).
+      ...require('../utils/serviceDay650').resolveServiceDays(
+        body,
+        { startDate: normalizedStartDate, serviceDate: normalizedDate, endDate: normalizedEndDate },
+        null,
+      ),
       serviceType,
       houseSittingVenue: normalizedHouseSittingVenue || null,
       // v587 (point 8) — chez moi / chez le gardien / prise en charge / RDV.
@@ -1817,6 +1824,10 @@ const _formatBookingForUser = async (booking, userRole) => {
         }),
         description: booking.description,
         date: booking.date,
+        // 30/11/2026 (build 650) — jour du calendrier (sanitizeBooking) : cet objet est reconstruit à la main.
+        serviceDay: sanitized.serviceDay || '',
+        endDay: sanitized.endDay || '',
+        dayOnly: typeof sanitized.dayOnly === 'boolean' ? sanitized.dayOnly : null,
         // v575 — audit P1-1 : cet objet est reconstruit À LA MAIN, donc il
         // PERDAIT les 4 champs que `sanitizeBooking` calcule pour la fenêtre
         // des 72 h (`canSelfCancel`, `hoursUntilStart`) et les dates réelles
@@ -4444,7 +4455,7 @@ const getBookingAgreement = async (req, res) => {
       ? new mongoose.Types.ObjectId(id)
       : id;
     const linkedAppRows = await Application.find({ bookingId: bookingOid })
-      .select('serviceDate startDate endDate serviceType houseSittingVenue timeSlot')
+      .select('serviceDate startDate endDate serviceType houseSittingVenue timeSlot serviceDay endDay dayOnly') // 650 : + jours
       .sort({ updatedAt: -1 })
       .limit(1)
       .lean();
@@ -4493,6 +4504,9 @@ const getBookingAgreement = async (req, res) => {
       date: schedule.date,
       serviceDate: schedule.serviceDate,
       serviceDateCalendar: schedule.serviceDateCalendar,
+      // 30/11/2026 (build 650) — jour de fin et marqueur « jour seul » ('' / null = inconnu).
+      endDay: schedule.endDay || '',
+      dayOnly: typeof schedule.dayOnly === 'boolean' ? schedule.dayOnly : null,
       startDate: startDateValue,
       endDate: endDateValue,
       startTime: schedule.timeSlot || booking.timeSlot || '',

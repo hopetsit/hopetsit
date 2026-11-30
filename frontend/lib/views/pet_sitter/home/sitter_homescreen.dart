@@ -5,6 +5,7 @@ import 'package:hopetsit/models/pet_model.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:hopetsit/views/shared/photo_nudge644.dart';
 import 'package:hopetsit/utils/commission_rate.dart';
 import 'package:get_storage/get_storage.dart';
@@ -28,11 +29,14 @@ import 'package:hopetsit/utils/post_price_estimator.dart';
 import 'package:hopetsit/utils/rate646.dart';
 import 'package:hopetsit/services/propose_services_service.dart' show myVisitRate646;
 import 'package:hopetsit/views/shared/rate_sheet646.dart';
+import 'package:hopetsit/utils/currency_helper.dart'; // 650f
 import 'package:hopetsit/utils/storage_keys.dart';
 import 'package:hopetsit/views/booking/widgets/booking_ui_kit.dart';
 import 'package:hopetsit/views/profile/widgets/contact_info_gate.dart';
 import 'package:hopetsit/models/post_model.dart';
 import 'package:hopetsit/utils/post_date_label.dart';
+import 'package:hopetsit/utils/service_day650.dart';
+import 'package:hopetsit/views/shared/widgets/status_bar_veil650.dart';
 import 'package:hopetsit/views/pet_sitter/widgets/pet_detail_screen.dart';
 import 'package:hopetsit/views/pet_sitter/widgets/pet_post_card.dart';
 import 'package:hopetsit/views/pet_sitter/widgets/reservation_request_filter_dialog.dart';
@@ -154,15 +158,37 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
     });
   }
 
+  /// 650f — défilement de l'accueil (voile de la barre d'état).
+  final ValueNotifier<double> _scroll650 = ValueNotifier<double>(0);
+
   @override
   void dispose() {
     _ratesVersionWorker?.dispose();
+    _scroll650.dispose();
     super.dispose();
   }
 
   /// v16.3i — fetch the current provider's rates so the price block on
   /// post cards can be computed. Silent on failure (block will just stay
   /// hidden).
+  // 650f — devise du promeneur : profil (devise, sinon pays), sinon tarifs.
+  static String _walkerCurrency650(List<dynamic> rates) {
+    try {
+      final p = GetStorage().read(StorageKeys.userProfile);
+      if (p is Map) {
+        final c = (p['currency'] ?? '').toString().trim().toUpperCase();
+        if (c.isNotEmpty) return c;
+        final country = (p['country'] ?? p['countryCode'] ?? '').toString();
+        if (country.isNotEmpty) return CurrencyHelper.fromCountry(country);
+      }
+    } catch (_) {}
+    for (final r in rates) {
+      final c = (r.currency ?? '').toString().trim().toUpperCase();
+      if (c.isNotEmpty) return c;
+    }
+    return '';
+  }
+
   Future<void> _loadProviderRates() async {
     unawaited(myProviderCommissionRate613(
       Get.isRegistered<AuthController>()
@@ -205,6 +231,11 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
           _providerWalkRate60 = hourly;
           _providerHasWalkRate = anyWalkRate; // 646
           _providerRatesLoaded = true; // 646
+          // 650f (30/11/2026) — le promeneur n'avait jamais sa devise : un
+          // promeneur de Dallas voyait « 24 € » au lieu de « $24 » (vu à
+          // l'écran). Devise du compte, sinon celle de ses tarifs.
+          final cur = _walkerCurrency650(rates);
+          if (cur.isNotEmpty) _providerCurrency = cur;
         });
       } else if (role == 'sitter') {
         final storage = GetStorage();
@@ -525,9 +556,15 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
   }
 
   static String _formatDateShort(DateTime d) {
-    const months = 'JanFebMarAprMayJunJulAugSepOctNovDec';
-    final i = (d.month - 1) * 3;
-    return '${d.day} ${months.substring(i, i + 3)}';
+    // 650e (ZOE, vu à l'écran : « 15 Dec → 18 Dec » dans l'app en français) —
+    // le mois était écrit en anglais, en dur, pour les 9 langues.
+    try {
+      return DateFormat.MMMd(Get.locale?.languageCode ?? 'fr').format(d);
+    } catch (_) {
+      const months = 'JanFebMarAprMayJunJulAugSepOctNovDec';
+      final i = (d.month - 1) * 3;
+      return '${d.day} ${months.substring(i, i + 3)}';
+    }
   }
 
   // v443 — Daniel : la cellule « Dates » n'affiche plus que la DATE ; l'heure
@@ -538,23 +575,28 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
     if (m620 != null) return m620;
     final s = post.startDate;
     final e = post.endDate;
+    // 650e (ZOE) — même lecture que côté propriétaire (PostDateLabel) : une
+    // demande « jour seul » (minuit UTC) reculait d'UN JOUR pour un gardien à
+    // l'ouest de Greenwich (Dallas, Seattle : « 14 → 17 » pour « 15 → 18 »).
     if (s != null && e != null) {
-      final sl = s.toLocal();
-      final el = e.toLocal();
+      final sl = PostDateLabel.shown650(post, s)!;
+      final el = PostDateLabel.shown650(post, e)!;
       final sameDay =
           sl.year == el.year && sl.month == el.month && sl.day == el.day;
       if (sameDay) return _formatDateShort(sl);
       return '${_formatDateShort(sl)} → ${_formatDateShort(el)}';
     }
-    if (s != null) return _formatDateShort(s.toLocal());
-    if (e != null) return _formatDateShort(e.toLocal());
+    if (s != null) return _formatDateShort(PostDateLabel.shown650(post, s)!);
+    if (e != null) return _formatDateShort(PostDateLabel.shown650(post, e)!);
     return null;
   }
 
   // v443 — heure SEULE pour l'horloge sous « Service » (« 14h → 15h », « 14h »).
   // '' si aucune heure réelle (minuit). Réutilise _formatTimeShort (style « 14h »).
   static String _postTimeLabel(PostModel post) {
-    if (post.isDatesTbd || post.isDatesApprox) return ''; // 620
+    // 620 + 650b — pas d'heure réelle (dates à prévoir, minuit local ou UTC,
+    // début = fin) : pas de ligne « Heure ».
+    if (!PostDateLabel.hasRealTime(post)) return '';
     final s = post.startDate;
     final e = post.endDate;
     final sl = s?.toLocal();
@@ -681,6 +723,10 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
   }
 
   static String _defaultTimeSlotForPost(PostModel post) {
+    // 650e (ZOE, vu à l'écran) — une demande SANS heure (jour seul, minuit
+    // UTC) partait avec le créneau « 1:00 AM » à Paris (« 6:00 PM » à Dallas) :
+    // le propriétaire lisait « Créneau horaire 01:00 » sur sa réservation.
+    if (!PostDateLabel.hasRealTime(post)) return 'All Day';
     final start = post.startDate?.toLocal();
     if (start != null) {
       final h24 = start.hour;
@@ -692,13 +738,22 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
     return 'All Day';
   }
 
-  static String _serviceDateForPost(PostModel post) {
-    final source = post.startDate ?? post.endDate ?? DateTime.now();
-    return source
-        .toUtc()
-        .copyWith(hour: 0, minute: 0, second: 0, millisecond: 0)
-        .toIso8601String();
-  }
+  /// 650f (30/11/2026 — ZOE, vu à l'écran à Dallas) — le jour envoyé avec la
+  /// candidature est le jour DU LIEU DE LA GARDE, plus le jour UTC : une
+  /// promenade « 15 décembre, 19 h » à Dallas partait avec le 16.
+  static ServiceDayFields650 _dayFieldsForPost(PostModel post) =>
+      ServiceDay650.forApplication(
+        start: post.startDate,
+        end: post.endDate,
+        bare: post.dayOnly ??
+            PostDateLabel.bareDays650(post.startDate, post.endDate,
+                timeFrom: post.timeFrom, timeTo: post.timeTo),
+        startDay: post.startDay,
+        endDay: post.endDay,
+      );
+
+  static String _serviceDateForPost(PostModel post) =>
+      _dayFieldsForPost(post).serviceDate;
 
   static String? _startDateForPost(PostModel post) {
     return post.startDate?.toUtc().toIso8601String();
@@ -803,7 +858,18 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
         // d'AppBar (le hero porte nom, rôle, fusée et cloche), plus de motif
         // à pattes. Même RefreshIndicator, même flux de cartes dessous.
         backgroundColor: tokens3110.pageBackground(context),
-        body: RefreshIndicator(
+        // 650f (30/11/2026 — ZOE, vu à l'écran) — le contenu défilait sous
+        // l'heure et la batterie du téléphone : un voile de la couleur de la
+        // page couvre la zone de la barre d'état dès que l'on défile.
+        body: NotificationListener<ScrollNotification>(
+          onNotification: (n) {
+            if (n.depth == 0 && n.metrics.axis == Axis.vertical) {
+              _scroll650.value = n.metrics.pixels;
+            }
+            return false;
+          },
+          child: Stack(children: <Widget>[
+          RefreshIndicator(
             onRefresh: () async {
               // v20.0.19 — also reload rates so the "Estimation" block on
               // post cards updates when the sitter just saved new rates in
@@ -1060,6 +1126,12 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
               ),
             ),
           ),
+          StatusBarVeil650(
+            scroll: _scroll650,
+            color: tokens3110.pageBackground(context),
+          ),
+          ]),
+        ),
       ),
     );
   }
@@ -1375,6 +1447,7 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
               // v17.1 — forward the post id so the
               // backend stores Application.postId.
               postId: post.id,
+              days: _dayFieldsForPost(post), // 650f
             );
           }
         },
@@ -1533,6 +1606,7 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
     // screen uses as the stable key to decide whether to show Cancel vs
     // Send-request on each post card after a fresh login.
     String? postId,
+    ServiceDayFields650? days, // 650f — jours au lieu de la garde
   }) async {
     // Button is only enabled when petId is non-null, but guard anyway.
     if (petId == null || petId.isEmpty) {
@@ -1588,6 +1662,9 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
         basePrice: basePrice,
         duration: duration,
         postId: postId, // v17.1 — stable post reference
+        serviceDay: days?.serviceDay, // 650f
+        endDay: days?.endDay,
+        dayOnly: days?.dayOnly,
       );
 
       final application =

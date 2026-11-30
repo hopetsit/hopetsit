@@ -46,7 +46,7 @@ test('admin : lien signé ; public : page 4 boutons, réponse enregistrée, dern
   const path = l.body.url.replace(/^https?:\/\/[^/]+/, '');
   const page = await request(app).get(path);
   expect(page.status).toBe(200);
-  expect(page.text).toContain('Qu&#39;est-ce qui vous retient ?'.replace('&#39;', '\''));
+  expect(page.text).toContain('Qu&#39;est-ce qui te retient ?'.replace('&#39;', '\''));
   expect(page.text).toContain('a=price'); expect(page.text).toContain('a=talk');
   // mauvais tag → 404, rien d'enregistré
   expect((await request(app).get(`/owner-why/answer?p=${postId}&t=deadbeefdeadbeef&a=price`)).status).toBe(404);

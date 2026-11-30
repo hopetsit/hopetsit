@@ -92,7 +92,7 @@ const svc = () => require('../src/services/sitterFree1011');
 const text = () => require('../src/utils/sitterFreeText1011');
 const run = (h, extra = {}) => svc().runSitterFree({ now: at(h), ...extra });
 const questionMails = () => MAILS.filter((m) => /toujours libre/.test(m.subject));
-const ownerMails = () => MAILS.filter((m) => /est libre et vous attend/.test(m.subject));
+const ownerMails = () => MAILS.filter((m) => /est libre et t’attend/.test(m.subject));
 const tokensIn = (html) => [...String(html).matchAll(/https:\/\/[^"'<> ]+\/sitter-free\/([A-Za-z0-9_.-]+)/g)].map((m) => m[1]);
 const linksOf = (mail) => {
   const out = {};
@@ -318,7 +318,7 @@ describe('« un gardien est libre et vous attend » 1011', () => {
     const mail = MAILS.find((m) => m.to === S.mail.a);
     const p1 = await Post.findById(S.post.p1).lean();
     expect(mail.subject).toBe(text().questionLine({ lang: 'fr', post: p1, serviceType: 'house_sitting', petNames: ['Rex'] }));
-    expect(mail.subject).toMatch(/^Êtes-vous toujours libre pour garder Rex du .+ au .+ à Paris \?$/);
+    expect(mail.subject).toMatch(/^Es-tu toujours libre pour garder Rex du .+ au .+ à Paris \?$/);
     expect(mail.html).toContain('Oui, je suis libre');
     expect(mail.html).toContain('Non, plus disponible');
     const links = linksOf(mail);
@@ -415,7 +415,7 @@ describe('« un gardien est libre et vous attend » 1011', () => {
     const lc = linksOf(MAILS.find((m) => m.to === S.mail.c));
     const r = await request(app).post(url(lc.no));
     expect(r.status).toBe(200);
-    expect(r.text).toContain('votre candidature a été retirée');
+    expect(r.text).toContain('ta candidature a été retirée');
     expect(await Application.findById(S.app.c).lean()).toBeNull();
     const row = await Free.findOne({ key: `q:${S.app.c}` }).lean();
     expect(row.answer).toBe('no');
@@ -444,14 +444,14 @@ describe('« un gardien est libre et vous attend » 1011', () => {
     // 10/11 — comme un vrai navigateur : le bouton de la page envoie « Origin: null » (c'était un 500, réponse perdue)
     const first = await request(app).post(url(la.yes)).set('Origin', 'null').type('form').send('');
     expect(first.status).toBe(200);
-    expect(first.text).toContain('vous êtes libre pour cette demande');
+    expect(first.text).toContain('tu es libre pour cette demande');
     expect(first.text).toContain('Nous prévenons le propriétaire.');
     expect(ownerMails()).toHaveLength(1);
     const mail = ownerMails()[0];
     expect(mail.to).toBe(S.mail.o1);
     const price = require('../src/utils/applicationEmailText2610').priceLabel('fr', PRICING);
     expect(price).not.toBe('');
-    expect(mail.subject).toBe(`Alice est libre et vous attend · ${price}`);
+    expect(mail.subject).toBe(`Alice est libre et t’attend · ${price}`);
     expect(mail.html).toContain('Payer et réserver');
     expect(mail.html).toContain('Alice');
     expect(mail.html).toContain(price);
@@ -467,7 +467,7 @@ describe('« un gardien est libre et vous attend » 1011', () => {
     // 2e « oui » (un autre candidat) : noté, mais aucun nouveau message et aucune promesse fausse
     const second = await request(app).post(url(lb.yes));
     expect(second.status).toBe(200);
-    expect(second.text).toContain('vous êtes libre pour cette demande');
+    expect(second.text).toContain('tu es libre pour cette demande');
     expect(second.text).not.toContain('Nous prévenons le propriétaire.');
     // double clic du 1er : rien de plus
     const again = await request(app).post(url(la.yes));
@@ -509,7 +509,7 @@ describe('« un gardien est libre et vous attend » 1011', () => {
     expect(r.ownerTold).toEqual([expect.objectContaining({ postId: String(S.post.p2), applicationId: String(S.app.cap2), providerFirstName: 'Karim', ownerFirstName: 'Louis' })]);
     expect(ownerMails()).toHaveLength(2);
     expect(ownerMails()[1].to).toBe(S.mail.o2);
-    expect(ownerMails()[1].subject).toMatch(/^Karim est libre et vous attend/);
+    expect(ownerMails()[1].subject).toMatch(/^Karim est libre et t’attend/);
     // les 2 questions de la veille ont plus de 24 h : la 3e demande est enfin servie
     expect(r.asked).toEqual([expect.objectContaining({ postId: String(S.post.p4), applicationId: String(S.app.cap4) })]);
     expect(MAILS.filter((m) => m.to === S.mail.cap)).toHaveLength(3);
@@ -527,7 +527,7 @@ describe('« un gardien est libre et vous attend » 1011', () => {
     const lt = linksOf(MAILS.find((m) => m.to === S.mail.tom));
     const page = await request(app).post(url(lt.yes));
     expect(page.status).toBe(200);
-    expect(page.text).toContain('vous êtes libre pour cette demande');
+    expect(page.text).toContain('tu es libre pour cette demande');
     expect(page.text).not.toContain('Nous prévenons le propriétaire.');
     expect((await Free.findOne({ key: `q:${S.app.tom2}` }).lean()).answer).toBe('yes');
     expect(ownerMails()).toHaveLength(2);

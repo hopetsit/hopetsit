@@ -15,9 +15,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:hopetsit/utils/post_date_label.dart';
 
 Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   TestWidgetsFlutterBinding.ensureInitialized();
+  // 650c — le banc de test se présente comme un téléphone en_US : les dates
+  // des demandes sortiraient « mois / jour ». Les tests écrits avant lisent
+  // « jour / mois » ; ceux qui vérifient le format américain le demandent.
+  PostDateLabel.countryForTests = 'FR';
   GoogleFonts.config.allowRuntimeFetching = false;
   // Les graisses EMBARQUÉES (`assets/fonts/`, lot D) : Inter 400-900,
   // Poppins 400/500/600/700/800, Manrope 800, Sora 500-800 (PawMap), Fredoka

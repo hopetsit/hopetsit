@@ -91,13 +91,42 @@ const effectiveDateMode = (post) => {
   return (start || end) ? 'exact' : 'tbd';
 };
 
-/** Nombre de jours calendaires couverts (fin − début + 1), ≥ 1 ; null sans dates. */
+/**
+ * 30/11/2026 (build 650) — JOURS LOCAUX de la période, quand ils sont connus : { s, e } en ms (minuit UTC du jour),
+ * sinon null. Lit `startDay` / `endDay` (demande) ou `serviceDay` / `endDay` (candidature, réservation), chacun
+ * validé contre son instant (à ±1 jour, utils/serviceDay650.dayFor). Avec une date de fin, il faut AUSSI le jour de
+ * fin : mélanger un jour local et un jour UTC donnerait un compte faux → repli complet sur le calcul UTC.
+ */
+const localDayRange = (post, start) => {
+  const p = post || {};
+  const sd = require('./serviceDay650');
+  const sDay = sd.dayFor(p.startDay || p.serviceDay, start);
+  if (!sDay) return null;
+  const endRef = parseDate(p.endDate);
+  const eDay = endRef ? sd.dayFor(p.endDay, endRef) : sDay;
+  if (!eDay) return null;
+  return { s: Date.parse(`${sDay}T00:00:00.000Z`), e: Date.parse(`${eDay}T00:00:00.000Z`) };
+};
+
+/**
+ * Nombre de jours calendaires couverts (fin − début + 1), ≥ 1 ; null sans dates.
+ * 30/11/2026 (build 650) — sur les JOURS LOCAUX quand la demande les porte (une visite à Dallas du 15 au 16 finissant
+ * à 20 h = 02:00 UTC le 17 comptait 3 jours au lieu de 2) ; sinon, exactement le calcul d'avant, en jours UTC
+ * (anciennes demandes, apps ≤ 649, site).
+ */
 const dayCount = (post) => {
   const start = parseDate(post && post.startDate);
   const end = parseDate(post && post.endDate) || start;
   if (!start) return null;
   const s = Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), start.getUTCDate());
   const e = Date.UTC(end.getUTCFullYear(), end.getUTCMonth(), end.getUTCDate());
+  const local = localDayRange(post, start);
+  // 30/11/2026 (ZOE, contrôle final 650) — garde-fou : un seul fuseau sépare les jours locaux des jours UTC, donc
+  // leurs durées diffèrent d'UN jour au plus, et la fin n'est jamais avant le début. Des jours envoyés qui ne
+  // respectent pas ça (corps fabriqué : début repoussé ET fin avancée pour payer 2 jours de moins) → calcul UTC.
+  if (local && local.e >= local.s && Math.abs((local.e - local.s) - (e - s)) <= DAY_MS) {
+    return Math.floor((local.e - local.s) / DAY_MS) + 1;
+  }
   if (e < s) return 1;
   return Math.floor((e - s) / DAY_MS) + 1;
 };

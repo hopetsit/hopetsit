@@ -104,7 +104,7 @@ describe('25/11 — répondre au mail « candidat » = écrire au candidat', () 
     expect(parsed.role).toBe('owner');
     expect(m.html).toContain('data-reply-2511');
     expect(m.html).toContain('arrive directement à Isabelle');
-    expect(m.html).not.toContain("c'est l'équipe HoPetSit qui vous lit");
+    expect(m.html).not.toContain("c'est l'équipe HoPetSit qui te lit");
     const conv = await Conversation.findById(parsed.conversationId).lean();
     expect(String(conv.ownerId)).toBe(String(S.owner._id));
     expect(String(conv.sitterId)).toBe(String(S.isa._id));

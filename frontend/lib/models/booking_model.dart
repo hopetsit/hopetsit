@@ -1,3 +1,5 @@
+import 'package:hopetsit/utils/service_day650.dart';
+
 /// Pet info within a booking (from API "pets" array).
 class BookingPet {
   final String id;
@@ -214,6 +216,12 @@ class BookingModel {
   // v565 — fin prévue (ISO) quand le serveur la renvoie ; sert au rappel
   // « rendu dans 30 min ». Null si absent.
   final String? endDate;
+  /// 650f — jours du calendrier « AAAA-MM-JJ » au lieu de la garde ('' =
+  /// inconnu : ancien serveur, ancienne réservation) et marqueur jour seul
+  /// (true) / vraie heure (false) / inconnu (null).
+  final String serviceDay;
+  final String endDay;
+  final bool? dayOnly;
 
   BookingModel({
     required this.id,
@@ -257,6 +265,9 @@ class BookingModel {
     this.handover,
     List<BookingTimelineStep>? timeline,
     this.endDate,
+    this.serviceDay = '',
+    this.endDay = '',
+    this.dayOnly,
   })  : pets = pets ?? [],
         timeline = timeline ?? const <BookingTimelineStep>[];
 
@@ -410,6 +421,9 @@ class BookingModel {
           : null,
       endDate: (json['endDate'] ?? json['end_date'] ?? json['dateEnd'])
           ?.toString(),
+      serviceDay: ServiceDay650.clean(json['serviceDay']),
+      endDay: ServiceDay650.clean(json['endDay']),
+      dayOnly: ServiceDay650.flag(json['dayOnly']),
     );
   }
 

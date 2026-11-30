@@ -132,8 +132,17 @@ class ProfileHero extends StatelessWidget {
                       ],
                       // 611 — mon rang (Chiot → Légende), verre blanc.
                       SizedBox(width: 8.w),
-                      const Flexible(child: PawMyRankPill611()),
-                      const Spacer(),
+                      // 650e (ZOE, vu à l'écran : « D… ») — `Flexible` + `Spacer`
+                      // se partageaient la place libre à parts égales : la
+                      // puce n'en recevait que la moitié et coupait le nom du
+                      // rang alors que la rangée était vide. Elle prend
+                      // maintenant toute la place jusqu'à la cloche.
+                      const Expanded(
+                        child: Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: PawMyRankPill611(),
+                        ),
+                      ),
                       ProfileNotificationBell(role: role),
                     ],
                   ),

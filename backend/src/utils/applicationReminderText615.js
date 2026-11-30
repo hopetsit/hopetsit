@@ -8,6 +8,7 @@
  *   startWall    heure du service « murale » (enregistrée telle que choisie, lue en UTC) ou ''
  *   hasTime      '1' si l'heure a un sens (une demande du site n'a qu'un jour)
  *   sameDay      '1' si le service a lieu aujourd'hui (heure locale du propriétaire)
+ *   startDay     30/11/2026 (build 650) — jour local « YYYY-MM-DD » de la demande ; écrit à la place du jour de startWall
  * Produit {{reminderTitle}} et {{reminderBody}} pour le gabarit
  * `application_reminder_615` (locales/<lang>/notifications.json).
  */
@@ -48,10 +49,11 @@ const formatDay = (d, lang) => new Intl.DateTimeFormat(INTL[lang], { day: 'numer
  * Le complément de temps : « de 14 h 30 » (aujourd'hui), « du 12 octobre à 14 h 30 »,
  * « du 12 octobre » (sans heure), ou '' (demande sans date).
  */
-const whenPhrase = ({ start, hasTime, sameDay }, lang) => {
+const whenPhrase = ({ start, hasTime, sameDay, startDay }, lang) => {
   if (!start) return '';
   const t = hasTime ? formatTime(start, lang) : '';
-  const day = formatDay(start, lang);
+  // 30/11/2026 (build 650) — jour local de la demande quand il est connu (sinon jour UTC de l'heure murale).
+  const day = formatDay(require('./serviceDay650').midnightOf(startDay) || start, lang);
   const W = {
     fr: [`de ${t}`, `du ${day} à ${t}`, `du ${day}`],
     en: [`at ${t}`, `on ${day} at ${t}`, `on ${day}`],
@@ -69,11 +71,11 @@ const whenPhrase = ({ start, hasTime, sameDay }, lang) => {
 };
 
 /** Titre + phrase, pour n candidats. */
-const buildReminderText = ({ candidates, serviceKind, start, hasTime, sameDay }, locale) => {
+const buildReminderText = ({ candidates, serviceKind, start, hasTime, sameDay, startDay }, locale) => {
   const lang = normLocale(locale);
   const n = Math.max(1, Math.floor(Number(candidates) || 1));
   const kind = (KIND[serviceKind] || KIND.sitting)[lang];
-  const when = whenPhrase({ start: toDate(start), hasTime, sameDay }, lang);
+  const when = whenPhrase({ start: toDate(start), hasTime, sameDay, startDay }, lang);
   const sp = when ? ` ${when}` : '';
   const one = n === 1;
   switch (lang) {
@@ -140,6 +142,7 @@ const enrichReminderData = (data, locale) => {
     start: d.startWall,
     hasTime: String(d.hasTime) === '1' || d.hasTime === true,
     sameDay: String(d.sameDay) === '1' || d.sameDay === true,
+    startDay: d.startDay || '',
   }, locale);
   if (!d.reminderTitle) d.reminderTitle = txt.title;
   if (!d.reminderBody) d.reminderBody = txt.body;

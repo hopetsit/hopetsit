@@ -1,3 +1,4 @@
+import 'package:hopetsit/utils/service_day650.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -85,6 +86,14 @@ class OwnerRepository {
       'body': body,
       if (startDate != null) 'startDate': startDate.toUtc().toIso8601String(),
       if (endDate != null) 'endDate': endDate.toUtc().toIso8601String(),
+      // 650c — ces dates portent une VRAIE heure (formulaire complet) : le
+      // serveur le note, l'affichage n'a plus à deviner (voir PostDateLabel).
+      if (startDate != null || endDate != null) 'dayOnly': false,
+      // 650f (30/11/2026) — JOURS du calendrier choisis par le propriétaire,
+      // sur place (« AAAA-MM-JJ », sans fuseau) : à Dallas, une garde du 15 à
+      // 19 h reste « le 15 » même si l'instant UTC est déjà le 16.
+      if (startDate != null) 'startDay': ServiceDay650.dayOfPicked(startDate),
+      if (endDate != null) 'endDay': ServiceDay650.dayOfPicked(endDate),
       // 620 — mode de dates (`tbd` = sans dates) ; une ancienne app n'envoie
       // rien et le serveur déduit `exact`.
       if (dateMode != null && dateMode.isNotEmpty) 'dateMode': dateMode,
@@ -207,6 +216,9 @@ class OwnerRepository {
       'body': body,
       if (startDate != null) 'startDate': startDate.toUtc().toIso8601String(),
       if (endDate != null) 'endDate': endDate.toUtc().toIso8601String(),
+      if (startDate != null || endDate != null) 'dayOnly': 'false', // 650c
+      if (startDate != null) 'startDay': ServiceDay650.dayOfPicked(startDate), // 650f
+      if (endDate != null) 'endDay': ServiceDay650.dayOfPicked(endDate), // 650f
       // 620 — multipart : chaînes (targetProvider en JSON, comme le site).
       if (dateMode != null && dateMode.isNotEmpty) 'dateMode': dateMode,
       if (visitsPerDay != null) 'visitsPerDay': '$visitsPerDay',
@@ -429,11 +441,18 @@ class OwnerRepository {
     String? houseSittingVenue,
     String? serviceLocation,
     String providerRole = 'sitter',
+    // 650f (30/11/2026) — jours au lieu de la garde + « jour seul ».
+    String? serviceDay,
+    String? endDay,
+    bool? dayOnly,
   }) async {
     final body = <String, dynamic>{
       'petIds': petIds,
       'description': description,
       'serviceDate': serviceDate,
+      if ((serviceDay ?? '').isNotEmpty) 'serviceDay': serviceDay,
+      if ((endDay ?? '').isNotEmpty) 'endDay': endDay,
+      if (dayOnly != null) 'dayOnly': dayOnly,
       'timeSlot': timeSlot,
       'serviceType': serviceType,
       'basePrice': basePrice,

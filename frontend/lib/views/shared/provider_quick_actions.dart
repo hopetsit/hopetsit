@@ -204,7 +204,10 @@ class _QuickActionCardState extends State<_QuickActionCard> {
         curve: Curves.easeOut,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 110),
-          height: 118.h,
+          // 650f (30/11/2026 — ZOE, vu à l'écran en allemand) — « 0 Tage
+          // verfügbar diese… » : le sous-titre passe sur 2 lignes et la carte
+          // grandit d'autant ; plus aucune coupe dans les 9 langues à 320 px.
+          height: 132.h,
           padding: EdgeInsets.fromLTRB(14.w, 12.h, 10.w, 12.h),
           decoration: BoxDecoration(
             color: AppColors.card(context),
@@ -244,13 +247,18 @@ class _QuickActionCardState extends State<_QuickActionCard> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
-                    PoppinsText(
-                      text: widget.title,
-                      fontSize: 13.5.sp,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary(context),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                    // 650f — titre long (« Meine Verfügbarkeit ») : réduit
+                    // pour tenir sur sa ligne, jamais coupé.
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: PoppinsText(
+                        text: widget.title,
+                        fontSize: 13.5.sp,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textPrimary(context),
+                        maxLines: 1,
+                      ),
                     ),
                     SizedBox(height: 2.h),
                     InterText(
@@ -261,7 +269,7 @@ class _QuickActionCardState extends State<_QuickActionCard> {
                       color: widget.highlight
                           ? amber
                           : AppColors.textSecondary(context),
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ],

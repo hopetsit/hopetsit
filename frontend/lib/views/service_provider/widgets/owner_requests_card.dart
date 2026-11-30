@@ -11,6 +11,7 @@ import 'package:hopetsit/models/owner_active_request.dart';
 import 'package:hopetsit/services/propose_services_service.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/conclure1011.dart';
+import 'package:hopetsit/utils/post_date_label.dart';
 import 'package:hopetsit/utils/service_type_translator.dart';
 import 'package:hopetsit/views/map/widgets/pawmap_buttons.dart';
 import 'package:hopetsit/views/map/widgets/pawmap_pins.dart';
@@ -84,8 +85,12 @@ class _RequestTile extends StatelessWidget {
 
   String _dates(BuildContext context) {
     final loc = MaterialLocalizations.of(context);
-    final s = request.startDate?.toLocal();
-    final e = request.endDate?.toLocal();
+    // 650e (ZOE) — demande « jour seul » (minuit UTC) : le jour écrit par le
+    // serveur, sans conversion de fuseau (un jour de moins à Dallas sinon).
+    final bare = PostDateLabel.bareDays650(request.startDate, request.endDate,
+        timeFrom: request.timeFrom, timeTo: request.timeTo);
+    final s = PostDateLabel.dayFor650(request.startDate, bare);
+    final e = PostDateLabel.dayFor650(request.endDate, bare);
     if (s == null && e == null) return '';
     if (s != null && e != null && !DateUtils.isSameDay(s, e)) {
       return '${loc.formatShortDate(s)} → ${loc.formatShortDate(e)}';

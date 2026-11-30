@@ -1,3 +1,4 @@
+import 'package:hopetsit/utils/service_day650.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -188,11 +189,19 @@ class _AirwallexPaymentScreenState extends State<AirwallexPaymentScreen> {
   }
 
   String _formatDate(String raw, String lang) {
+    // 650f — jour rendu par le serveur (au lieu de la garde) : il prime.
+    final known = ServiceDay650.shown(
+      day: widget.booking.serviceDay,
+      inst: widget.booking.dayOnly == null ? null : DateTime.tryParse(raw),
+      dayOnly: widget.booking.dayOnly,
+    );
+    if (known != null) return DateFormat.yMMMEd(lang).format(known);
     if (raw.isEmpty) return '';
     if (raw.contains('T') || raw.contains('-')) {
       try {
-        final dt = DateTime.parse(raw).toLocal();
-        return DateFormat('EEE, d MMM y', lang).format(dt);
+        // 650c — jour « nu » (minuit UTC) lu tel quel : voir BookingDateFormat.
+        final dt = BookingDateFormat.dayOrLocal650(DateTime.parse(raw));
+        return DateFormat.yMMMEd(lang).format(dt); // 650e — ordre de la langue
       } catch (_) {}
     }
     return raw;

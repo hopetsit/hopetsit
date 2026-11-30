@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:app_tracking_transparency/app_tracking_transparency.dart';
@@ -5,6 +6,7 @@ import 'package:facebook_app_events/facebook_app_events.dart';
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter/widgets.dart' show AppLifecycleState, WidgetsBinding;
 import 'package:get/get.dart';
+import 'package:hopetsit/services/meta_events_636.dart';
 import 'package:hopetsit/data/network/api_client.dart';
 import 'package:hopetsit/services/firebase_analytics_service.dart';
 import 'package:hopetsit/services/push_notification_service.dart';
@@ -123,6 +125,10 @@ class MetaEventsService {
         final status = await AppTrackingTransparency.trackingAuthorizationStatus;
         if (status != TrackingStatus.notDetermined) _answered = true;
         await _applyTracking(status);
+        // 650d — événements Meta gardés sur disque par un lancement précédent
+        // (app tuée avant la réponse à la fenêtre « suivi ») : envoyés si la
+        // personne a autorisé, jetés si elle a refusé, sinon en attente.
+        await MetaEvents636.instance.resumeFromDisk650(status);
       } else {
         // Android : consentement pub actif d'emblée.
         await _applyTracking(TrackingStatus.authorized);
@@ -161,9 +167,65 @@ class MetaEventsService {
   /// jamais vrai dans une app de store.
   static bool skipTrackingPromptForTests = false;
 
+  /// 650 (PAM, demande de Daniel du 30/11/2026) — la fenêtre « suivi » ne
+  /// se pose plus sur le TOUT PREMIER écran d'une personne sans compte
+  /// (« De quoi as-tu besoin ? ») : elle coupait la première seconde de
+  /// l'app. Tant que [guestHold650] est levé et qu'il n'y a pas de session,
+  /// [requestTrackingAfterEntry] attend. Le drapeau retombe
+  /// ([releaseGuestHold650]) :
+  ///   · après 20 s passées sur le premier écran sans rien ouvrir ;
+  ///   · quand la personne quitte le parcours court (connexion, « je suis
+  ///     gardien », découvrir l'app, retour arrière depuis le formulaire) ;
+  ///   · dès qu'une session existe (connexion, inscription, demande publiée) —
+  ///     après « Demande publiée » la fenêtre attend la fin de la question
+  ///     des notifications.
+  /// L'examinateur d'Apple, qui n'ouvre pas de compte, la voit donc toujours
+  /// (refus 2.1 du 09/11). Les événements Meta nés entre-temps sont gardés
+  /// et partent si la personne autorise (`MetaEvents636.flushPending650`).
+  static bool guestHold650 = false;
+  static int shortPathOpen650 = 0;
+  static const Duration guestHoldMax650 = Duration(seconds: 20);
+  Timer? _guestTimer650;
+
+  /// Appelé au démarrage quand le premier écran est « De quoi as-tu besoin ? ».
+  void holdForGuest650() {
+    if (!Platform.isIOS || _answered) return;
+    guestHold650 = true;
+    _guestTimer650?.cancel();
+    _guestTimer650 = Timer(guestHoldMax650, () {
+      // Formulaire ouvert : on ne coupe pas la saisie, sa fermeture relâche.
+      if (shortPathOpen650 > 0) return;
+      releaseGuestHold650();
+    });
+  }
+
+  /// Le formulaire court s'ouvre / se ferme.
+  void shortPathOpened650() => shortPathOpen650++;
+  void shortPathClosed650() {
+    if (shortPathOpen650 > 0) shortPathOpen650--;
+    if (shortPathOpen650 == 0 && guestHold650) releaseGuestHold650();
+  }
+
+  /// Rend la main à la fenêtre « suivi » (sans effet si déjà répondu).
+  void releaseGuestHold650() {
+    _guestTimer650?.cancel();
+    _guestTimer650 = null;
+    if (!guestHold650) return;
+    guestHold650 = false;
+    // ignore: discarded_futures
+    requestTrackingAfterEntry();
+  }
+
   Future<void> requestTrackingAfterEntry() {
     if (skipTrackingPromptForTests) return Future<void>.value();
     if (!Platform.isIOS || _answered) return Future<void>.value();
+    // 650 — premier écran sans compte : pas maintenant (voir [guestHold650]).
+    if (guestHold650) {
+      if (!_hasSession()) return Future<void>.value();
+      guestHold650 = false;
+      _guestTimer650?.cancel();
+      _guestTimer650 = null;
+    }
     return _pending ??= _requestWhenReady().whenComplete(() => _pending = null);
   }
 
@@ -171,8 +233,12 @@ class MetaEventsService {
     try {
       final answer = await runAttPromptWhenReady(
         hasSession: _hasSession,
+        // 650 — « Demande publiée » pose SA question des notifications :
+        // la fenêtre « suivi » passe après (drapeau levé tant que l'écran
+        // est là).
         notificationFlowBusy: () =>
-            PushNotificationService.notificationFlowBusy,
+            PushNotificationService.notificationFlowBusy ||
+            PushNotificationService.deferEntryAsk649,
         appActive: () {
           final life = WidgetsBinding.instance.lifecycleState;
           return life == null || life == AppLifecycleState.resumed;
@@ -185,6 +251,13 @@ class MetaEventsService {
           answer ?? await AppTrackingTransparency.trackingAuthorizationStatus;
       if (status != TrackingStatus.notDetermined) _answered = true;
       await _applyTracking(status);
+      // 650 — événements gardés en attendant la réponse : envoyés si
+      // « Autoriser », jetés si refus. Sans réponse : ils restent en attente.
+      if (status == TrackingStatus.authorized) {
+        await MetaEvents636.instance.flushPending650();
+      } else if (status != TrackingStatus.notDetermined) {
+        MetaEvents636.instance.dropPending650();
+      }
     } catch (e) {
       debugPrint('MetaEventsService.requestTrackingAfterEntry error: $e');
     }

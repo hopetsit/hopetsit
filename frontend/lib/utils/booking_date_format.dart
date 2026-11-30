@@ -1,5 +1,6 @@
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
+import 'package:hopetsit/utils/service_day650.dart';
 
 /// v18.9 — helper partagé pour formater les dates et heures d'une
 /// réservation selon la locale courante. Parse les ISO timestamps et les
@@ -65,14 +66,38 @@ class BookingDateFormat {
     return t[lang ?? _lang()] ?? t['en'];
   }
 
+  /// 650c (ZOE, vu à l'écran le 30/11 en fuseau de Dallas : réservation du
+  /// 15 décembre affichée « lun., 14 déc. ») — même règle que [serviceDay] :
+  /// minuit PILE en UTC = un JOUR « nu » (le serveur écrit `date` ainsi), lu
+  /// tel quel, sans conversion de fuseau ; tout autre instant → heure locale.
+  /// Pure.
+  static DateTime dayOrLocal650(DateTime inst) {
+    final u = inst.toUtc();
+    final bare = u.hour == 0 && u.minute == 0 && u.second == 0 && u.millisecond == 0;
+    return bare ? DateTime(u.year, u.month, u.day) : inst.toLocal();
+  }
+
   /// Formate une date qui peut arriver en ISO ("2026-04-24T00:00:00.000Z")
   /// ou en format déjà lisible. Retourne la chaîne brute si non parseable.
-  static String localizedDate(String raw) {
+  ///
+  /// 650f — [day] (« AAAA-MM-JJ » rendu par le serveur : jour au lieu de la
+  /// garde) prime ; sinon [dayOnly] dit par le serveur (false = vraie heure,
+  /// même à minuit UTC pile : 18 h à Dallas) ; sinon la déduction 650c.
+  static String localizedDate(String raw, {String? day, bool? dayOnly}) {
+    final known = ServiceDay650.parse(day);
+    if (known != null) return DateFormat.yMMMEd(_lang()).format(known);
     if (raw.isEmpty) return '';
     if (raw.contains('T') || raw.contains('-')) {
       try {
-        final dt = DateTime.parse(raw).toLocal();
-        return DateFormat('EEE, d MMM y', _lang()).format(dt);
+        if (dayOnly != null) {
+          final d = ServiceDay650.dayOf(DateTime.parse(raw), bare: dayOnly)!;
+          return DateFormat.yMMMEd(_lang()).format(d);
+        }
+        // 650e (ZOE, vu à l'écran sur un téléphone américain : « Tue, 15 Dec
+        // 2026 » à côté de « Dec 15, 2026 ») — l'ordre jour / mois était écrit
+        // en dur ; `yMMMEd` suit la langue (« Tue, Dec 15, 2026 », « mar. 15
+        // déc. 2026 », « Di., 15. Dez. 2026 », « 2026年12月15日(火) »).
+        return DateFormat.yMMMEd(_lang()).format(dayOrLocal650(DateTime.parse(raw)));
       } catch (_) {
         // fall through
       }
@@ -87,14 +112,24 @@ class BookingDateFormat {
   ///     → ce jour-là tel quel, SANS conversion (à Dallas, minuit UTC
   ///     reculerait d'un jour).
   /// Chaîne vide si rien n'est lisible.
-  static String serviceDay(String? startInstant, [String? dayOnly]) {
+  ///
+  /// 650f — [knownDay] (« AAAA-MM-JJ » rendu par le serveur) prime sur tout ;
+  /// [bare] (marqueur `dayOnly` du serveur) tranche le cas « minuit UTC
+  /// pile » : false = vrai instant (18 h à Dallas) → jour local.
+  static String serviceDay(String? startInstant, [String? dayOnly, String? knownDay, bool? bare]) {
     final lang = _lang();
-    DateTime? day;
+    DateTime? day = ServiceDay650.parse(knownDay);
     final s = (startInstant ?? '').trim();
-    if (s.isNotEmpty) {
+    if (day == null && s.isNotEmpty) {
       final dt = DateTime.tryParse(s);
-      if (dt != null) {
-        final l = dt.toLocal();
+      if (dt != null && bare != null) {
+        day = ServiceDay650.dayOf(dt, bare: bare);
+      } else if (dt != null) {
+        // 650e (ZOE, vu à l'écran en fuseau de Dallas : bandeau « Nouvelle
+        // candidature » du 15 décembre affiché « 14 déc. ») — le début d'une
+        // candidature à une demande « jour seul » est à minuit UTC pile :
+        // même règle que [dayOrLocal650], jamais de conversion de fuseau.
+        final l = dayOrLocal650(dt);
         day = DateTime(l.year, l.month, l.day);
       }
     }

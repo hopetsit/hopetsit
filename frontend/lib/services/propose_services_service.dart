@@ -12,6 +12,8 @@ import 'package:hopetsit/models/owner_active_request.dart';
 import 'package:hopetsit/repositories/sitter_repository.dart';
 import 'package:hopetsit/repositories/walker_repository.dart';
 import 'package:hopetsit/utils/logger.dart';
+import 'package:hopetsit/utils/post_date_label.dart';
+import 'package:hopetsit/utils/service_day650.dart';
 import 'package:hopetsit/utils/rate646.dart';
 import 'package:hopetsit/views/shared/rate_sheet646.dart';
 import 'package:hopetsit/utils/storage_keys.dart';
@@ -89,11 +91,22 @@ Future<OwnerRequestApplyState> proposeMyServices(OwnerActiveRequest r, {required
     final serviceType = r.serviceTypes.isNotEmpty
         ? r.serviceTypes.first
         : (role == 'walker' ? 'dog_walking' : 'pet_sitting');
-    final start = r.startDate ?? r.endDate ?? DateTime.now();
-    final serviceDate =
-        start.toUtc().copyWith(hour: 0, minute: 0, second: 0, millisecond: 0).toIso8601String();
+    // 650f (30/11/2026) — jour du LIEU DE LA GARDE, plus le jour UTC
+    // (promenade du 15 à 19 h à Dallas : partait avec le 16).
+    final days = ServiceDay650.forApplication(
+      start: r.startDate,
+      end: r.endDate,
+      bare: r.dayOnly ?? PostDateLabel.bareDays650(r.startDate, r.endDate, timeFrom: r.timeFrom, timeTo: r.timeTo),
+      startDay: r.startDay,
+      endDay: r.endDay,
+    );
+    final serviceDate = days.serviceDate;
     String timeSlot = 'All Day';
-    final ls = r.startDate?.toLocal();
+    // 650e (ZOE) — demande sans heure (jour seul) : pas de créneau inventé
+    // (« 1:00 AM » à Paris, « 6:00 PM » à Dallas).
+    final ls = (days.dayOnly ?? false)
+        ? null
+        : r.startDate?.toLocal();
     if (ls != null) {
       final h12 = ls.hour % 12 == 0 ? 12 : ls.hour % 12;
       timeSlot = '$h12:${ls.minute.toString().padLeft(2, '0')} ${ls.hour < 12 ? 'AM' : 'PM'}';
@@ -108,6 +121,9 @@ Future<OwnerRequestApplyState> proposeMyServices(OwnerActiveRequest r, {required
       timeSlot: timeSlot,
       basePrice: basePrice,
       postId: r.id,
+      serviceDay: days.serviceDay, // 650f
+      endDay: days.endDay,
+      dayOnly: days.dayOnly,
     );
     final dup = res['duplicatePrevented'] == true;
     if (!dup && isRateToCome646(res)) {

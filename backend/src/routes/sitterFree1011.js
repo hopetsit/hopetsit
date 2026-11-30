@@ -49,7 +49,7 @@ const context = async (v, req) => {
   const owner = String(app.walkerId || app.sitterId || '');
   if (owner !== v.providerId) return { app: null, post: null, lang, mismatch: true };
   try { lang = (await require('../services/notificationSender').resolveRecipientLocale(role, owner)) || lang; } catch (_) { /* langue du navigateur */ }
-  const post = app.postId ? await Post.findById(app.postId).select('startDate endDate dateMode location city petIds animalTypes animalCount serviceTypes').lean() : null;
+  const post = app.postId ? await Post.findById(app.postId).select('startDate endDate dateMode location city petIds animalTypes animalCount serviceTypes startDay endDay dayOnly').lean() /* 650 : + jours */ : null;
   return { app, post, lang };
 };
 

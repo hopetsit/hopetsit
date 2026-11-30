@@ -81,7 +81,9 @@ const enrichRequestAlertData = (data, locale) => {
   const role = isWalkingService(d.serviceType) || key === 'dog_walking' ? 'walker' : 'sitter';
   if (!d.serviceLabel) d.serviceLabel = SEEKING[role][lang];
   if (!d.serviceName) d.serviceName = key ? SERVICE_NAMES[key][lang] : SERVICE_NAMES[role === 'walker' ? 'dog_walking' : 'pet_sitting'][lang];
-  const dates = formatDates(d.startDate, d.endDate, lang);
+  // 30/11/2026 (build 650) — jours locaux de la demande (startDay / endDay, posés par createPost) quand ils sont connus.
+  const sd650 = require('./serviceDay650');
+  const dates = formatDates(sd650.midnightOf(d.startDay) || d.startDate, sd650.midnightOf(d.endDay) || d.endDate, lang);
   d.datesSep = dates ? ` · ${dates}` : '';
   d.dates = dates || FLEXIBLE[lang];
   if (d.city == null) d.city = '';

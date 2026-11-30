@@ -303,9 +303,12 @@ async function createInvoiceForBooking(booking) {
     ...(issuerBilling ? { issuerBilling } : {}),
     ...(customerBilling ? { customerBilling } : {}),
     serviceType: booking.serviceType || '',
-    serviceDate: booking.serviceDate || null,
+    // 30/11/2026 (build 650) — jour du calendrier de la réservation (minuit UTC de serviceDay) quand il est connu :
+    // la facture lisait le jour UTC de l'instant (une garde à 19 h à Dallas le 15 était facturée « le 16 »).
+    serviceDate: require('../utils/serviceDay650').midnightOf(booking.serviceDay) || booking.serviceDate || null,
     startDate: booking.startDate || null,
     endDate: booking.endDate || null,
+    endDay: require('../utils/serviceDay650').cleanDay(booking.endDay),
     petNames: Array.isArray(booking.petIds)
       ? booking.petIds
           .map((p) => (p && typeof p === 'object' ? p.petName : null))
@@ -773,7 +776,7 @@ const renderInvoiceHtml = async (req, res) => {
         <tbody>
           <tr>
             <td>${serviceLabelHtml(inv.serviceType)}</td>
-            <td>${fmt(inv.serviceDate || inv.startDate)}${inv.endDate ? ' → ' + fmt(inv.endDate) : ''}</td>
+            <td>${fmt(inv.serviceDate || inv.startDate)}${inv.endDay ? ' → ' + esc(inv.endDay) : (inv.endDate ? ' → ' + fmt(inv.endDate) : '')}</td>
             <td>${(inv.petNames && inv.petNames.length ? esc(inv.petNames.join(', ')) : '—')}</td>
             <td>${money(inv.netPayout)}</td>
           </tr>

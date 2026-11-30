@@ -1,6 +1,9 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:hopetsit/controllers/quick_request649.dart' show Flags649;
+import 'package:hopetsit/views/guest/need649_screen.dart';
+import 'package:hopetsit/widgets/paw_button_kit.dart';
 import 'package:hopetsit/views/profile/widgets/appearance_language_section.dart' show showAppLanguagePicker;
 import 'package:hopetsit/widgets/paw_icons.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -483,6 +486,28 @@ class _LoginScreenState extends State<LoginScreen> {
                     },
                   ),
                   SizedBox(height: 18.h),
+
+                  // ── 650 — publier sans compte (après une déconnexion, on
+                  // arrive ici : l'accès au formulaire court reste visible) ──
+                  if (Flags649.needFirst) ...[
+                    PawButton(
+                      key: const Key('need650_login_publish'),
+                      label: 'need650_login_publish'.tr,
+                      kind: PawButtonKind.secondary,
+                      color: AppColors.primaryColor,
+                      onTap: () => Get.to(() => const Need649Screen()),
+                    ),
+                    SizedBox(height: 4.h),
+                    Center(
+                      child: InterText(
+                        text: 'need650_login_publish_sub'.tr,
+                        fontSize: 11.5.sp,
+                        color: AppColors.textSecondary(context),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                    SizedBox(height: 14.h),
+                  ],
 
                   // ── Mode invité (carte pointillée rose de la maquette) ──
                   GestureDetector(

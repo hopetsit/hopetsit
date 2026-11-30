@@ -145,6 +145,9 @@ const getOwnerActiveRequests = async (req, res) => {
         startDate: p.startDate || null,
         endDate: p.endDate || null,
         walkDurationMinutes: typeof p.walkDurationMinutes === 'number' ? p.walkDurationMinutes : null,
+        // 30/11/2026 (build 650) — mêmes champs que le reste de l'app (utils/postExtras1011.publicExtras) : sans eux, une
+        // demande « jour seul » ou prise en soirée aux USA s'affichait au lendemain dans cette liste.
+        ...(() => { const x = require('../utils/postExtras1011').publicExtras(p); return { dayOnly: x.dayOnly, startDay: x.startDay, endDay: x.endDay, timeFrom: x.timeFrom, timeTo: x.timeTo }; })(),
         city: String(p.location?.city || '').trim(),
         distanceKm,
         // v587 — budget saisi par le propriétaire (0 / '' sans budget).

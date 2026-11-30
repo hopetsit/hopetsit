@@ -33,7 +33,7 @@ const foodOn = () => String(process.env.POST_FOOD_PROVIDED || '').toLowerCase() 
  * Champs à écrire à partir du corps de requête (création ou modification).
  * Absent ou invalide → clé absente (rien ne change) ; heure vide → '' (effacée).
  */
-function resolveExtras(body) {
+function resolveExtras(body, target) {
   const b = body || {};
   const out = {};
   for (const k of ['timeFrom', 'timeTo']) {
@@ -51,6 +51,26 @@ function resolveExtras(body) {
     out.dayOnly = toBool(b.dayOnly);
   } else if (Object.prototype.hasOwnProperty.call(b, 'startDate') || Object.prototype.hasOwnProperty.call(b, 'endDate')) {
     out.dayOnly = null;
+  }
+  // 30/11/2026 (build 650) — jours LOCAUX choisis par le propriétaire (« YYYY-MM-DD »), à côté de `dayOnly`. Gardés
+  // s'ils sont valides ET à 1 jour au plus du jour UTC de la date correspondante (`target` = la demande, dates déjà
+  // posées), sinon ''. Dates modifiées sans eux → '' (inconnus). Demande « jour seul » → jour UTC de ses dates.
+  {
+    const sd = require('./serviceDay650');
+    const t = target || {};
+    const has = (k) => Object.prototype.hasOwnProperty.call(b, k);
+    const datesSent = has('startDate') || has('endDate');
+    for (const [k, dk] of [['startDay', 'startDate'], ['endDay', 'endDate']]) {
+      if (has(k)) out[k] = sd.dayFor(b[k], t[dk]);
+      else if (datesSent) out[k] = '';
+    }
+    const only = Object.prototype.hasOwnProperty.call(out, 'dayOnly') ? out.dayOnly : t.dayOnly;
+    if (only === true) {
+      for (const [k, dk] of [['startDay', 'startDate'], ['endDay', 'endDate']]) {
+        const cur = Object.prototype.hasOwnProperty.call(out, k) ? out[k] : sd.dayFor(t[k], t[dk]);
+        if (!cur && t[dk]) out[k] = sd.utcDay(t[dk]);
+      }
+    }
   }
   // 639 — nourriture : true / false écrits tels quels ; `null` explicite = « non précisé » (remise à zéro) ;
   // champ absent ou valeur illisible → rien ne change.
@@ -70,6 +90,9 @@ function publicExtras(post) {
     timeTo: HHMM.test(String(p.timeTo || '')) ? p.timeTo : '',
     ownerNoCar: p.ownerNoCar === true,
     dayOnly: typeof p.dayOnly === 'boolean' ? p.dayOnly : null, // 30/11 (ZOE) — true = jour seul (minuit UTC), false = vraie heure, null = inconnu
+    // 30/11/2026 (build 650) — jours locaux « YYYY-MM-DD » de la demande ('' = inconnu ; demande jour seul → jour UTC).
+    startDay: require('./serviceDay650').postDays(p).startDay,
+    endDay: require('./serviceDay650').postDays(p).endDay,
     // 639 — true / false / null (non précisé → rien à afficher).
     foodProvided: foodOn() && typeof p.foodProvided === 'boolean' ? p.foodProvided : null,
   };

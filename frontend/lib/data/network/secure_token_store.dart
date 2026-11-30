@@ -5,6 +5,8 @@
 // Keychain iOS. La clé n'est pas effaçable par l'utilisateur ni par
 // un backup Auto Backup (cf data_extraction_rules.xml côté manifest).
 
+import 'dart:io' show Platform;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get_storage/get_storage.dart';
@@ -128,6 +130,74 @@ class SecureTokenStore {
         await GetStorage().write(StorageKeys.authToken, token);
       } catch (_) {/* ignore */}
     }
+  }
+
+  // ── 650 (PAM) — réinstallation sur iPhone ────────────────────────────
+  //
+  // Le trousseau d'iOS SURVIT à la désinstallation : une app réinstallée
+  // rouvrait l'ancien compte, sans rien demander (téléphone prêté ou
+  // revendu, et « installation neuve » jamais vraiment neuve). GetStorage,
+  // lui, part avec l'app. Au tout premier lancement après une installation
+  // (aucune trace de l'app dans GetStorage), le jeton du trousseau est donc
+  // effacé AVANT d'être lu.
+  //
+  // Mise à jour d'une app déjà installée : une personne connectée a toujours
+  // `user_role` (écrit à chaque connexion, réécrit par l'écran de démarrage)
+  // → son jeton n'est JAMAIS touché ; une personne non connectée n'a pas de
+  // jeton à perdre.
+  static const String installSeenKey650 = 'install_seen_v650';
+
+  /// Faut-il effacer le jeton du trousseau ? Pure.
+  static bool shouldDropKeychain650({
+    required bool isIOS,
+    required bool installSeen,
+    required bool hasRole,
+    required bool hasProfile,
+    required bool hasLoginHint,
+    required bool hasLegacyToken,
+  }) =>
+      isIOS &&
+      !installSeen &&
+      !hasRole &&
+      !hasProfile &&
+      !hasLoginHint &&
+      !hasLegacyToken;
+
+  /// À appeler une fois au démarrage, après `GetStorage.init()` et AVANT
+  /// [migrateFromLegacyIfNeeded]. Ne lève jamais.
+  Future<bool> dropKeychainAfterReinstall650({bool? isIOS}) async {
+    var dropped = false;
+    try {
+      final box = GetStorage();
+      bool has(String k) {
+        final v = box.read(k);
+        if (v == null) return false;
+        if (v is String) return v.isNotEmpty;
+        return true;
+      }
+
+      final drop = shouldDropKeychain650(
+        isIOS: isIOS ?? Platform.isIOS,
+        installSeen: box.read(installSeenKey650) == true,
+        hasRole: has(StorageKeys.userRole),
+        hasProfile: has(StorageKeys.userProfile),
+        hasLoginHint: has('last_login_hint'),
+        hasLegacyToken: has(StorageKeys.authToken),
+      );
+      if (drop) {
+        try {
+          await _secure.delete(key: StorageKeys.authToken);
+          dropped = true;
+        } catch (e) {
+          // Trousseau indisponible : on ne bloque jamais le démarrage.
+          AppLogger.logWarning('650 : trousseau non effacé ($e)');
+        }
+      }
+      await box.write(installSeenKey650, true);
+    } catch (e) {
+      AppLogger.logWarning('650 : contrôle de réinstallation ignoré ($e)');
+    }
+    return dropped;
   }
 
   Future<void> clear() async {

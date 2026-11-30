@@ -3,6 +3,7 @@
 // distance arrondie au km : jamais d'adresse ni de coordonnées.
 import 'package:hopetsit/utils/conclure1011.dart';
 import 'package:hopetsit/utils/currency_helper.dart';
+import 'package:hopetsit/utils/service_day650.dart';
 
 class OwnerActiveRequestPet {
   final String id;
@@ -29,6 +30,11 @@ class OwnerActiveRequest {
   final bool? foodProvided;
   final List<String> petIds;
   final List<OwnerActiveRequestPet> pets;
+  /// 650f — jour seul (true) / vraie heure (false) / inconnu (null), et jours
+  /// du calendrier « AAAA-MM-JJ » au lieu de la garde ('' = inconnu).
+  final bool? dayOnly;
+  final String startDay;
+  final String endDay;
 
   /// Statut de MA candidature : null (aucune) | pending | accepted | rejected.
   final String? myApplication;
@@ -50,6 +56,9 @@ class OwnerActiveRequest {
     this.petIds = const <String>[],
     this.pets = const <OwnerActiveRequestPet>[],
     this.myApplication,
+    this.dayOnly,
+    this.startDay = '',
+    this.endDay = '',
   });
 
   String get budgetLabel => budget > 0 ? CurrencyHelper.formatCompact(currency, budget) : '';
@@ -82,6 +91,9 @@ class OwnerActiveRequest {
               ? j['budgetCurrency']
               : (j['currency'] ?? 'EUR'))
           .toString(),
+      dayOnly: ServiceDay650.flag(j['dayOnly']),
+      startDay: ServiceDay650.clean(j['startDay']),
+      endDay: ServiceDay650.clean(j['endDay']),
       timeFrom: cleanHm1011(j['timeFrom']),
       timeTo: cleanHm1011(j['timeTo']),
       ownerNoCar: parseBool1011(j['ownerNoCar']),

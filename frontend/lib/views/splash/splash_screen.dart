@@ -212,6 +212,13 @@ class _SplashScreenState extends State<SplashScreen>
       // 649 — « publier d'abord » : sans compte, on ouvre sur « De quoi
       // as-tu besoin ? » (l'atterrissage d'avant reste à un appui).
       Get.offAll(() => guestHome649());
+      // 650c (ZOE, vu à l'écran le 30/11) — SANS session, `flushPending`
+      // n'était jamais appelé (le `return` passait avant) : le service de
+      // liens restait « navigation pas prête » et TOUS les liens étaient
+      // gardés pour rien — lien de l'e-mail « ta demande est en ligne »
+      // (/app/demande?l=…), lien signé des candidats (k=), « Reçois ton lien
+      // par e-mail ». Un compte sans mot de passe ne pouvait plus revenir.
+      _flushLinks650();
       return;
     }
 
@@ -225,6 +232,7 @@ class _SplashScreenState extends State<SplashScreen>
       storage.remove(StorageKeys.userRole);
       await _holdForIntro();
       Get.offAll(() => const GuestLandingScreen());
+      _flushLinks650();
       return;
     }
 
@@ -269,6 +277,12 @@ class _SplashScreenState extends State<SplashScreen>
     // BottomNavWrapper, `/chat` peut routerNamed, etc.
     // Wrappé en addPostFrameCallback pour laisser le frame se peindre
     // avant la nav (évite tout flicker visuel).
+    _flushLinks650();
+  }
+
+  /// Rejoue les liens reçus avant que la navigation soit prête, après la
+  /// frame qui monte le premier écran (avec ou sans session).
+  void _flushLinks650() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       DeepLinkService.instance.flushPending();
     });

@@ -1,5 +1,6 @@
 import 'package:hopetsit/models/booking_model.dart';
 import 'package:hopetsit/utils/conclure1011.dart';
+import 'package:hopetsit/utils/service_day650.dart';
 
 class ApplicationModel {
   final String id;
@@ -11,6 +12,10 @@ class ApplicationModel {
   /// l'annonce. `serviceDate` n'est que le jour UTC à minuit : une promenade
   /// le 17/10 à 1 h 18 (Paris) y devient « 2026-10-16 » (mesuré, émulateur).
   final String? startDate;
+  /// 650f — jour du service au lieu de la garde (« AAAA-MM-JJ », '' =
+  /// inconnu : ancien serveur) et marqueur jour seul / vraie heure.
+  final String serviceDay;
+  final bool? dayOnly;
   final String timeSlot;
   final String status;
   final String createdAt;
@@ -51,6 +56,8 @@ class ApplicationModel {
     required this.description,
     this.serviceDate,
     this.startDate,
+    this.serviceDay = '',
+    this.dayOnly,
     required this.timeSlot,
     required this.status,
     required this.createdAt,
@@ -78,6 +85,8 @@ class ApplicationModel {
         description: description,
         serviceDate: serviceDate,
         startDate: startDate,
+        serviceDay: serviceDay,
+        dayOnly: dayOnly,
         timeSlot: timeSlot,
         status: status,
         createdAt: createdAt,
@@ -120,6 +129,8 @@ class ApplicationModel {
       description: json['description'] as String? ?? '',
       serviceDate: json['serviceDate'] as String?,
       startDate: json['startDate']?.toString(),
+      serviceDay: ServiceDay650.clean(json['serviceDay']),
+      dayOnly: ServiceDay650.flag(json['dayOnly']),
       timeSlot: json['timeSlot'] as String? ?? '',
       status: json['status'] as String? ?? '',
       createdAt: json['createdAt'] as String? ?? '',

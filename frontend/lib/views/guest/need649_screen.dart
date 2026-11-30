@@ -16,7 +16,10 @@ import 'package:get/get.dart';
 import 'package:hopetsit/controllers/auth_controller.dart';
 import 'package:hopetsit/controllers/email_first1711.dart';
 import 'package:hopetsit/controllers/quick_request649.dart';
+import 'package:hopetsit/localization/app_translations.dart';
+import 'package:hopetsit/views/guest/dates650_sheet.dart';
 import 'package:hopetsit/services/firebase_analytics_service.dart';
+import 'package:hopetsit/services/meta_events_service.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/app_images.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
@@ -82,18 +85,65 @@ Widget _logoRow(BuildContext context) {
 // 1. « De quoi as-tu besoin ? »
 // ─────────────────────────────────────────────────────────────────────────
 
-class Need649Screen extends StatelessWidget {
+class Need649Screen extends StatefulWidget {
   const Need649Screen({super.key});
+
+  @override
+  State<Need649Screen> createState() => _Need649ScreenState();
+}
+
+class _Need649ScreenState extends State<Need649Screen> {
+  /// 650 — brouillon gardé d'un passage précédent (null si aucun).
+  Map<String, dynamic>? _draft;
+
+  @override
+  void initState() {
+    super.initState();
+    FirebaseAnalyticsService.instance.logFunnel('need649_shown');
+    _draft = QuickRequest649Controller.storedDraft650();
+    // Partie lire son code puis app fermée par le téléphone : on la ramène
+    // tout de suite au formulaire (qui rouvre l'écran du code).
+    if (_draft != null && QuickRequest649Controller.hasPendingCode650()) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _resume();
+      });
+    }
+  }
+
+  Future<void> _go(String? service) async {
+    await Get.to(() => QuickRequest649Screen(initialService: service));
+    if (mounted) {
+      setState(() => _draft = QuickRequest649Controller.storedDraft650());
+    }
+  }
 
   void _open(String service) {
     FirebaseAnalyticsService.instance
         .logFunnel('need649_service', params: {'service': service});
-    Get.to(() => QuickRequest649Screen(initialService: service));
+    _go(service);
+  }
+
+  void _resume() {
+    FirebaseAnalyticsService.instance.logFunnel('need650_resume');
+    _go(null);
+  }
+
+  String _draftLine(BuildContext context, Map<String, dynamic> d) {
+    final loc = MaterialLocalizations.of(context);
+    final parts = <String>[
+      if (d['service'] is String) 'need649_svc_${d['service']}'.tr,
+      if (d['animal'] is String) 'need649_animal_${d['animal']}'.tr,
+      if (d['start'] is DateTime) loc.formatShortMonthDay(d['start'] as DateTime),
+      if (d['postal'] is String) d['postal'] as String,
+    ];
+    return parts.join(' · ');
   }
 
   @override
   Widget build(BuildContext context) {
-    FirebaseAnalyticsService.instance.logFunnel('need649_shown');
+    final draft = _draft;
+    final money = moneyEmoji650(
+        country649(Get.deviceLocale, LocalizationService.getCurrentLanguageCode()));
     final ink = AppColors.textPrimary(context);
     final muted = AppColors.textSecondary(context);
     final brand = AppColors.accentOn(context, AppColors.primaryColor);
@@ -126,6 +176,14 @@ class Need649Screen extends StatelessWidget {
                   maxLines: 3,
                 ),
                 SizedBox(height: 18.h),
+                if (draft != null) ...[
+                  _ResumeCard650(
+                    key: const Key('need650_resume'),
+                    line: _draftLine(context, draft),
+                    onTap: _resume,
+                  ),
+                  SizedBox(height: 10.h),
+                ],
                 for (final s in kServices649) ...[
                   _ServiceTile649(
                     key: Key('need649_svc_$s'),
@@ -145,7 +203,7 @@ class Need649Screen extends StatelessWidget {
                   ),
                   child: Row(
                     children: [
-                      Text('💶', style: TextStyle(fontSize: 18.sp)),
+                      Text(money, key: const Key('need650_money'), style: TextStyle(fontSize: 18.sp)),
                       SizedBox(width: 10.w),
                       Expanded(
                         child: InterText(
@@ -167,10 +225,15 @@ class Need649Screen extends StatelessWidget {
                     kind: PawButtonKind.secondary,
                     color: AppColors.sitterAccent,
                     compact: true,
-                    onTap: () => SignupWallSheet.show(
-                      trigger: 'provider',
-                      recommendedRole: 'pet_sitter',
-                    ),
+                    onTap: () {
+                      // 650 — elle quitte le parcours court : la fenêtre
+                      // « suivi » d'Apple n'attend plus.
+                      MetaEventsService.instance.releaseGuestHold650();
+                      SignupWallSheet.show(
+                        trigger: 'provider',
+                        recommendedRole: 'pet_sitter',
+                      );
+                    },
                   ),
                 ),
                 SizedBox(height: 4.h),
@@ -182,7 +245,10 @@ class Need649Screen extends StatelessWidget {
                     color: brand,
                     compact: true,
                     expand: false,
-                    onTap: () => Get.to(() => const LoginScreen()),
+                    onTap: () {
+                      MetaEventsService.instance.releaseGuestHold650();
+                      Get.to(() => const LoginScreen());
+                    },
                   ),
                 ),
                 Center(
@@ -193,9 +259,79 @@ class Need649Screen extends StatelessWidget {
                     color: muted,
                     compact: true,
                     expand: false,
-                    onTap: () => Get.to(() => const GuestLandingScreen()),
+                    onTap: () {
+                      MetaEventsService.instance.releaseGuestHold650();
+                      Get.to(() => const GuestLandingScreen());
+                    },
                   ),
                 ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 650 — « Reprendre ma demande » : les réponses gardées d'un passage précédent.
+class _ResumeCard650 extends StatelessWidget {
+  const _ResumeCard650({super.key, required this.line, required this.onTap});
+  final String line;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.accentOn(context, AppColors.primaryColor);
+    final br = BorderRadius.circular(20.r);
+    return Semantics(
+      button: true,
+      label: 'need650_resume_title'.tr,
+      child: Material(
+        color: c.withValues(alpha: 0.10),
+        borderRadius: br,
+        child: InkWell(
+          borderRadius: br,
+          onTap: onTap,
+          child: Container(
+            padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
+            decoration: BoxDecoration(
+              borderRadius: br,
+              border: Border.all(color: c, width: 1.6),
+            ),
+            child: Row(
+              children: [
+                Text('✍️', style: TextStyle(fontSize: 22.sp)),
+                SizedBox(width: 12.w),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      PoppinsText(
+                        text: 'need650_resume_title'.tr,
+                        fontSize: 15.sp,
+                        fontWeight: FontWeight.w700,
+                        color: c,
+                        maxLines: 2,
+                      ),
+                      SizedBox(height: 2.h),
+                      InterText(
+                        text: line.isEmpty ? 'need650_resume_sub'.tr : line,
+                        fontSize: 12.sp,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textPrimary(context),
+                        maxLines: 2,
+                      ),
+                      InterText(
+                        text: 'need650_resume_sub'.tr,
+                        fontSize: 11.5.sp,
+                        color: AppColors.textSecondary(context),
+                        maxLines: 2,
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(Icons.chevron_right_rounded, color: c, size: 24.sp),
               ],
             ),
           ),
@@ -295,6 +431,13 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
 
   static const Color _accent = AppColors.primaryColor;
 
+  final FocusNode _postalFocus = FocusNode();
+  Worker? _focusWorker;
+
+  /// 650 — clavier TEXTE demandé à la main (« Mon code postal contient des
+  /// lettres ») sur un téléphone d'un pays à codes en chiffres.
+  bool _lettersKeyboard = false;
+
   @override
   void initState() {
     super.initState();
@@ -302,10 +445,22 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
         QuickRequest649Controller(initialService: widget.initialService);
     c.onInit();
     c.onPublished ??= _onPublished;
+    // 650 — formulaire ouvert : la fenêtre « suivi » ne coupe pas la saisie.
+    MetaEventsService.instance.shortPathOpened650();
+    // « Corriger le code postal » : le champ reprend la main.
+    _focusWorker = ever<int>(c.focusPostal, (_) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _postalFocus.requestFocus();
+      });
+    });
   }
 
   @override
   void dispose() {
+    MetaEventsService.instance.shortPathClosed650();
+    _focusWorker?.dispose();
+    _postalFocus.dispose();
+    _bodyScroll.dispose();
     c.onClose();
     super.dispose();
   }
@@ -318,32 +473,17 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
   }
 
   Future<void> _pickDates() async {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final s = c.start.value;
-    final e = c.end.value;
-    // Promenade et garde à la journée : UN jour, un seul appui puis « OK »
-    // (le sélecteur de période exige deux appuis pour un même jour).
-    if (c.service.value == 'promenade' || c.service.value == 'journee') {
-      final day = await showDatePicker(
-        context: context,
-        firstDate: today,
-        lastDate: today.add(const Duration(days: 540)),
-        initialDate: (s != null && !s.isBefore(today)) ? s : today,
-        helpText: 'need649_q_dates'.tr,
-        confirmText: 'common_ok'.tr,
-      );
-      if (day != null) c.setDates(day, day);
-      return;
-    }
-    final picked = await showDateRangePicker(
-      context: context,
-      firstDate: today,
-      lastDate: today.add(const Duration(days: 540)),
-      initialDateRange:
-          (s != null && e != null && !s.isBefore(today)) ? DateTimeRange(start: s, end: e) : null,
-      helpText: 'need649_q_dates'.tr,
-      saveText: 'common_ok'.tr,
+    FocusScope.of(context).unfocus();
+    // Promenade et garde à la journée : UN jour. Garde et visites : un appui
+    // = un jour, un 2e appui plus tard = la fin (un seul jour reste possible
+    // en UN appui, puis « OK »).
+    final single = c.service.value == 'promenade' || c.service.value == 'journee';
+    final picked = await showDates650(
+      context,
+      single: single,
+      accent: _accent,
+      start: c.start.value,
+      end: c.end.value,
     );
     if (picked != null) c.setDates(picked.start, picked.end);
   }
@@ -360,15 +500,28 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
     c.submitForm();
   }
 
+  /// 650d — « Non, ailleurs » : la liste s'ouvre et l'écran descend jusqu'à
+  /// elle (petit téléphone : elle est sous le pli).
+  final ScrollController _bodyScroll = ScrollController();
+
+  void _askElsewhere() {
+    c.askElsewhere();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_bodyScroll.hasClients) return;
+      _bodyScroll.animateTo(
+        _bodyScroll.position.maxScrollExtent,
+        duration: const Duration(milliseconds: 280),
+        curve: Curves.easeOut,
+      );
+    });
+  }
+
   Future<void> _social(String provider) async {
-    if (!Get.isRegistered<AuthController>()) return;
-    c.keepForSocial();
-    final auth = Get.find<AuthController>();
-    if (provider == 'apple') {
-      await auth.loginWithApple();
-    } else {
-      await auth.loginWithGoogle();
-    }
+    if (c.socialProver == null && !Get.isRegistered<AuthController>()) return;
+    FocusScope.of(context).unfocus();
+    // 650 — Google / Apple PROUVE la boîte, puis la demande part comme par
+    // e-mail (plus de détour par le choix du rôle et de la ville).
+    await c.continueWithSocial(provider);
   }
 
   @override
@@ -397,6 +550,7 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
               },
             ),
             title: _StepDots649(step: phase == QuickPhase649.form ? 0 : 1),
+            actions: [SizedBox(width: 48.w)],
             centerTitle: true,
           ),
           body: PawPatternBackground(
@@ -406,10 +560,13 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
                 children: [
                   Expanded(
                     child: SingleChildScrollView(
+                      controller: _bodyScroll,
                       padding: EdgeInsets.fromLTRB(20.w, 6.h, 20.w, 20.h),
                       child: phase == QuickPhase649.form
                           ? _form(context)
-                          : _account(context, phase, efPhase),
+                          : (phase == QuickPhase649.confirmPlace
+                              ? _confirmPlace(context)
+                              : _account(context, phase, efPhase)),
                     ),
                   ),
                   _bottom(context, phase, efPhase),
@@ -490,6 +647,10 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
     final postalUnknown = c.postalUnknown.value;
     final ink = AppColors.textPrimary(context);
     final muted = AppColors.textSecondary(context);
+    final nativeLetters =
+        postalKeyboardFor2310(c.country) == TextInputType.text ||
+            postalNeedsLetters650(c.country);
+    final lettersKb = nativeLetters || _lettersKeyboard;
     return Column(
       key: const Key('need649_form'),
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -583,7 +744,12 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
         TextField(
           key: const Key('need649_postal'),
           controller: c.postalController,
-          keyboardType: postalKeyboardFor2310(c.country),
+          focusNode: _postalFocus,
+          // Pays du téléphone à codes à lettres (GB, CA, NL, IE…) → clavier
+          // texte ; sinon numérique, avec le lien « contient des lettres ».
+          keyboardType: lettersKb ? TextInputType.text : TextInputType.number,
+          textCapitalization:
+              lettersKb ? TextCapitalization.characters : TextCapitalization.none,
           textInputAction: TextInputAction.done,
           autocorrect: false,
           enableSuggestions: false,
@@ -603,7 +769,9 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
               child: Text('📍', style: TextStyle(fontSize: 17.sp)),
             ),
             prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
-            suffixIcon: postalOk
+            // Jamais de coche verte à côté d'un message rouge (code refusé
+            // par le serveur ou champ en défaut).
+            suffixIcon: postalOk && miss != 'postal' && !postalUnknown
                 ? Icon(Icons.check_circle_rounded,
                     color: const Color(0xFF16A34A), size: 20.sp)
                 : null,
@@ -623,6 +791,193 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
                 color: muted,
                 maxLines: 3,
               ),
+        if (!nativeLetters && !_lettersKeyboard)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: PawButton(
+              key: const Key('need650_postal_letters'),
+              label: 'need650_postal_letters'.tr,
+              kind: PawButtonKind.link,
+              color: AppColors.accentOn(context, _accent),
+              compact: true,
+              expand: false,
+              onTap: () {
+                // Le clavier ne change de type qu'après avoir quitté le champ.
+                _postalFocus.unfocus();
+                setState(() => _lettersKeyboard = true);
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (mounted) _postalFocus.requestFocus();
+                });
+              },
+            ),
+          ),
+      ],
+    );
+  }
+
+  // ── « C'est bien là ? » (650) ─────────────────────────────────────────
+
+  Widget _confirmPlace(BuildContext context) {
+    final sug = c.placeSuggestion.value;
+    final ink = AppColors.textPrimary(context);
+    final muted = AppColors.textSecondary(context);
+    final accent = AppColors.accentOn(context, _accent);
+    final city = sug?.city ?? '';
+    final iso = sug?.country ?? '';
+    final code = (sug?.postalCode ?? '').isNotEmpty
+        ? sug!.postalCode
+        : c.postalController.text.trim();
+    return Column(
+      key: const Key('need650_place'),
+      children: [
+        SizedBox(height: 24.h),
+        Container(
+          width: 84.w,
+          height: 84.w,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: accent.withValues(alpha: 0.14),
+            shape: BoxShape.circle,
+          ),
+          child: Text('📍', style: TextStyle(fontSize: 40.sp)),
+        ),
+        SizedBox(height: 18.h),
+        PoppinsText(
+          key: const Key('need650_place_title'),
+          text: 'need650_place_title'.tr,
+          fontSize: 24.sp,
+          fontWeight: FontWeight.w800,
+          color: ink,
+          textAlign: TextAlign.center,
+          maxLines: 2,
+        ),
+        SizedBox(height: 10.h),
+        InterText(
+          key: const Key('need650_place_line'),
+          text: 'need650_place_line'
+              .tr
+              .replaceAll('{city}', city)
+              .replaceAll('{country}', countryName650(iso)),
+          fontSize: 15.sp,
+          fontWeight: FontWeight.w600,
+          color: ink,
+          textAlign: TextAlign.center,
+          maxLines: 5,
+        ),
+        SizedBox(height: 16.h),
+        Container(
+          width: double.infinity,
+          padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
+          decoration: BoxDecoration(
+            color: AppColors.card(context),
+            borderRadius: BorderRadius.circular(16.r),
+            border: Border.all(color: AppColors.divider(context)),
+          ),
+          child: Column(
+            children: [
+              PoppinsText(
+                key: const Key('need650_place_code'),
+                text: code,
+                fontSize: 20.sp,
+                fontWeight: FontWeight.w800,
+                color: accent,
+                textAlign: TextAlign.center,
+              ),
+              SizedBox(height: 2.h),
+              InterText(
+                text: '$city · ${countryName650(iso)}',
+                fontSize: 13.5.sp,
+                fontWeight: FontWeight.w600,
+                color: ink,
+                textAlign: TextAlign.center,
+                maxLines: 3,
+              ),
+            ],
+          ),
+        ),
+        SizedBox(height: 12.h),
+        InterText(
+          text: 'need650_place_note'.tr,
+          fontSize: 12.5.sp,
+          color: muted,
+          textAlign: TextAlign.center,
+          maxLines: 3,
+        ),
+        // 650d — « Non, ailleurs » : les autres lieux où ce code existe. Un
+        // appui = la même demande, placée là.
+        if (c.showAlternatives.value && (sug?.alternatives.isNotEmpty ?? false)) ...[
+          SizedBox(height: 20.h),
+          PoppinsText(
+            key: const Key('need650_place_alt_title'),
+            text: 'need650_place_alt_title'.tr,
+            fontSize: 16.sp,
+            fontWeight: FontWeight.w800,
+            color: ink,
+            textAlign: TextAlign.center,
+            maxLines: 3,
+          ),
+          SizedBox(height: 4.h),
+          InterText(
+            text: 'need650_place_alt_hint'.tr,
+            fontSize: 12.5.sp,
+            color: muted,
+            textAlign: TextAlign.center,
+            maxLines: 4,
+          ),
+          SizedBox(height: 10.h),
+          for (final alt in sug!.alternatives)
+            Padding(
+              padding: EdgeInsets.only(bottom: 8.h),
+              child: Material(
+                color: AppColors.card(context),
+                borderRadius: BorderRadius.circular(16.r),
+                child: InkWell(
+                  key: Key('need650_place_alt_${alt.country}'),
+                  borderRadius: BorderRadius.circular(16.r),
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    c.confirmAlternative(alt);
+                  },
+                  child: Container(
+                    constraints: BoxConstraints(minHeight: 56.h),
+                    padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 10.h),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(16.r),
+                      border: Border.all(color: accent.withValues(alpha: 0.55), width: 1.3),
+                    ),
+                    child: Row(
+                      children: [
+                        Text('📍', style: TextStyle(fontSize: 18.sp)),
+                        SizedBox(width: 10.w),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              PoppinsText(
+                                text: alt.city,
+                                fontSize: 15.sp,
+                                fontWeight: FontWeight.w700,
+                                color: ink,
+                                maxLines: 3,
+                              ),
+                              InterText(
+                                text: countryName650(alt.country),
+                                fontSize: 13.sp,
+                                fontWeight: FontWeight.w600,
+                                color: muted,
+                                maxLines: 2,
+                              ),
+                            ],
+                          ),
+                        ),
+                        Icon(Icons.chevron_right_rounded, color: accent, size: 22.sp),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
       ],
     );
   }
@@ -676,6 +1031,11 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
       );
     }
     final isCode = efPhase == EmailGatePhase.code;
+    final nameErr = c.firstNameError.value;
+    // Boîte déjà confirmée (Google / Apple sans nom, retour sur le code) : le
+    // message dit qu'il ne manque QUE le prénom.
+    final nameAsked = efPhase == EmailGatePhase.done;
+    final social = c.socialBusy.value;
     return Column(
       key: const Key('need649_account'),
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -690,12 +1050,66 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
           ),
           SizedBox(height: 6.h),
           InterText(
-            text: 'need649_acc_sub'.tr,
+            // 650 — boîte déjà confirmée (Google / Apple, retour après le
+            // code) : on ne promet plus « on t'envoie un code ».
+            text: (efPhase == EmailGatePhase.done &&
+                        c.emailFirst.hasProofFor(c.emailController.text)
+                    ? 'need650_acc_sub_confirmed'
+                    : 'need649_acc_sub')
+                .tr,
             fontSize: 13.5.sp,
             color: muted,
             maxLines: 3,
           ),
           SizedBox(height: 18.h),
+        ],
+        if (!isCode) ...[
+          PoppinsText(
+            text: 'need650_first_name_label'.tr,
+            fontSize: 14.sp,
+            fontWeight: FontWeight.w700,
+            color: nameErr ? AppColors.errorColor : ink,
+          ),
+          SizedBox(height: 8.h),
+          TextField(
+            key: const Key('need650_first_name'),
+            controller: c.firstNameController,
+            keyboardType: TextInputType.name,
+            textCapitalization: TextCapitalization.words,
+            textInputAction: TextInputAction.next,
+            autocorrect: false,
+            autofillHints: const [AutofillHints.givenName],
+            inputFormatters: [LengthLimitingTextInputFormatter(40)],
+            style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w700, color: ink),
+            decoration: InputDecoration(
+              hintText: 'need650_first_name_hint'.tr,
+              hintStyle: TextStyle(
+                  fontSize: 16.sp, fontWeight: FontWeight.w500, color: muted),
+              isDense: true,
+              filled: true,
+              fillColor: AppColors.card(context),
+              prefixIcon: Padding(
+                padding: EdgeInsets.only(left: 12.w, right: 6.w),
+                child: Text('👋', style: TextStyle(fontSize: 17.sp)),
+              ),
+              prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
+              contentPadding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 14.h),
+              enabledBorder:
+                  _border(nameErr ? AppColors.errorColor : AppColors.divider(context), 1),
+              border: _border(AppColors.divider(context), 1),
+              focusedBorder: _border(accent, 1.8),
+            ),
+          ),
+          SizedBox(height: 6.h),
+          nameErr
+              ? _err(nameAsked ? 'need650_name_needed' : 'need650_first_name_err')
+              : InterText(
+                  text: 'need650_first_name_why'.tr,
+                  fontSize: 12.sp,
+                  color: muted,
+                  maxLines: 2,
+                ),
+          SizedBox(height: 16.h),
         ],
         isCode
             ? EmailFirstCodeStep(ef: c.emailFirst, accent: accent)
@@ -737,6 +1151,7 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
               icon: Icons.apple,
               bg: const Color(0xFF191210),
               fg: Colors.white,
+              loading: social == 'apple',
               onTap: () => _social('apple'),
             ),
             SizedBox(height: 10.h),
@@ -748,11 +1163,12 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
             bg: AppColors.card(context),
             fg: ink,
             border: AppColors.divider(context),
+            loading: social == 'google',
             onTap: () => _social('google'),
           ),
           SizedBox(height: 8.h),
           InterText(
-            text: 'need649_social_note'.tr,
+            text: 'need650_social_note'.tr,
             fontSize: 11.5.sp,
             color: muted,
             maxLines: 3,
@@ -766,7 +1182,45 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
 
   Widget _bottom(BuildContext context, QuickPhase649 phase, EmailGatePhase efPhase) {
     if (phase == QuickPhase649.publishing) return const SizedBox.shrink();
-    final busy = c.emailFirst.busy.value;
+    if (phase == QuickPhase649.confirmPlace) {
+      return Container(
+        padding: EdgeInsets.fromLTRB(
+            20.w, 10.h, 20.w, 14.h + appBottomInsetInsideSafeArea(context)),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            PawButton(
+              key: const Key('need650_place_yes'),
+              label: 'need650_place_yes'.tr,
+              color: _accent,
+              action: PawButtonAction.send,
+              onTap: c.confirmPlace,
+            ),
+            // 650d — d'autres lieux existent pour ce code : « Non, ailleurs ».
+            if ((c.placeSuggestion.value?.alternatives.isNotEmpty ?? false) &&
+                !c.showAlternatives.value) ...[
+              SizedBox(height: 8.h),
+              PawButton(
+                key: const Key('need650_place_no'),
+                label: 'need650_place_no'.tr,
+                kind: PawButtonKind.secondary,
+                color: _accent,
+                onTap: _askElsewhere,
+              ),
+            ],
+            SizedBox(height: 8.h),
+            PawButton(
+              key: const Key('need650_place_fix'),
+              label: 'need650_place_fix'.tr,
+              kind: PawButtonKind.secondary,
+              color: _accent,
+              onTap: c.fixPostal,
+            ),
+          ],
+        ),
+      );
+    }
+    final busy = c.emailFirst.busy.value || c.socialBusy.value.isNotEmpty;
     final hasError = c.publishError.value.isNotEmpty;
     final String label;
     if (phase == QuickPhase649.form) {
@@ -791,6 +1245,14 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
       ),
     );
   }
+}
+
+/// 650 — nom du pays en toutes lettres, dans la langue de l'app (les 14 pays
+/// où le serveur sait placer un code postal) ; à défaut le code ISO.
+String countryName650(String iso) {
+  final c = iso.trim().toUpperCase();
+  if (!kPlaceCountries650.contains(c)) return c;
+  return 'need650_country_$c'.tr;
 }
 
 /// Deux points : « ta demande » puis « ton e-mail ».
@@ -831,7 +1293,9 @@ class _SocialButton649 extends StatelessWidget {
     this.icon,
     this.imagePath,
     this.border,
+    this.loading = false,
   });
+  final bool loading;
   final String label;
   final Color bg;
   final Color fg;
@@ -859,7 +1323,13 @@ class _SocialButton649 extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              if (imagePath != null)
+              if (loading)
+                SizedBox(
+                  width: 18.w,
+                  height: 18.w,
+                  child: CircularProgressIndicator(strokeWidth: 2.2, color: fg),
+                )
+              else if (imagePath != null)
                 Image.asset(imagePath!, width: 20.w, height: 20.w)
               else if (icon != null)
                 Icon(icon, color: fg, size: 22.sp),

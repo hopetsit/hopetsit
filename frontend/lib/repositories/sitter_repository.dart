@@ -534,6 +534,12 @@ class SitterRepository {
     // is applying to. Lets the sitter home screen resolve "is this post
     // already applied to?" by Post id instead of a fragile fingerprint.
     String? postId,
+    // 650f (30/11/2026) — jour du calendrier du début / de la fin AU LIEU DE
+    // LA GARDE (« AAAA-MM-JJ ») et marqueur « jour seul » ; facultatifs (un
+    // serveur plus ancien les ignore), voir ServiceDay650.forApplication.
+    String? serviceDay,
+    String? endDay,
+    bool? dayOnly,
   }) async {
     if (petIds.isEmpty) {
       throw ApiException(
@@ -622,6 +628,9 @@ class SitterRepository {
         if (normalizedServiceType == 'house_sitting')
           'houseSittingVenue': houseSittingVenue,
         'serviceDate': serviceDate,
+        if ((serviceDay ?? '').trim().isNotEmpty) 'serviceDay': serviceDay!.trim(), // 650f
+        if ((endDay ?? '').trim().isNotEmpty) 'endDay': endDay!.trim(), // 650f
+        if (dayOnly != null) 'dayOnly': dayOnly, // 650f
         if (startDate != null && startDate.trim().isNotEmpty)
           'startDate': startDate,
         if (endDate != null && endDate.trim().isNotEmpty) 'endDate': endDate,

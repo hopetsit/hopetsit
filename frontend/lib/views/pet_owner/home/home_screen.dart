@@ -51,6 +51,8 @@ import 'package:hopetsit/views/notifications/notifications_screen.dart';
 import 'package:hopetsit/utils/home_radius_prefs.dart';
 import 'package:hopetsit/views/shared/widgets/around_me_search_bar.dart';
 import 'package:hopetsit/views/shared/widgets/city_picker_sheet.dart';
+import 'package:hopetsit/views/guest/password_card650.dart';
+import 'package:hopetsit/views/shared/widgets/status_bar_veil650.dart'; // 650f
 import 'package:share_plus/share_plus.dart';
 
 enum HomeMyPostsSortOrder { newestFirst, oldestFirst }
@@ -80,6 +82,8 @@ class _HomeScreenState extends State<HomeScreen> {
   // grandes cartes d'action font le même travail en haut de page, il
   // n'apparaît donc qu'une fois la page défilée.
   bool _showFab = false;
+  // 650f (30/11/2026) — défilement lu par le voile de la barre d'état.
+  final ValueNotifier<double> _scroll650 = ValueNotifier<double>(0);
 
   // 642 — petits écrans (360×640, 320×568) et gros caractères : le bouton
   // « Publier » de la carte « première annonce » reste sous le menu flottant
@@ -134,6 +138,12 @@ class _HomeScreenState extends State<HomeScreen> {
   late final MyPetsController _petsController;
   late final GetStorage _storage;
   String? _userId;
+
+  @override
+  void dispose() {
+    _scroll650.dispose(); // 650f
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -1695,6 +1705,7 @@ class _HomeScreenState extends State<HomeScreen> {
             NotificationListener<ScrollNotification>(
             onNotification: (ScrollNotification n) {
               if (n.metrics.axis == Axis.vertical) {
+                if (n.depth == 0) _scroll650.value = n.metrics.pixels; // 650f
                 _schedulePinnedSync642();
                 final bool show = n.metrics.pixels > 260;
                 if (show != _showFab && mounted) {
@@ -1729,6 +1740,8 @@ class _HomeScreenState extends State<HomeScreen> {
               // 641 — sans annonce, sur « Mes annonces », cette carte passe
               // SOUS la carte « Publie ta première annonce » : sur un petit
               // téléphone elle poussait le bouton « Publier » sous le menu.
+              // 650 — compte né du parcours court : « Crée ton mot de passe ».
+              const SliverToBoxAdapter(child: CreatePasswordCard650()),
               if (!_addPetBelowFirstPost641)
                 SliverToBoxAdapter(child: _buildAddPetCard()),
               // PAM-B 3110 — le composer « Publication » est fusionné dans le
@@ -1804,6 +1817,12 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ),
         ),
+            // 650f (30/11/2026, vu à l'écran à Dallas) — comme l'accueil
+            // gardien : le contenu ne défile plus sous l'heure du téléphone.
+            StatusBarVeil650(
+              scroll: _scroll650,
+              color: HomeTokens3110.owner.pageBackground(context),
+            ),
             if (pinPublish) _buildPinnedPublish642(context),
           ],
         ),
