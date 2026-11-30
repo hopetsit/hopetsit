@@ -31,6 +31,8 @@ const PUBLIC_PATHS = [
   "/remboursement",
   // v531 — SEO : blog + pages villes (contenu statique indexable).
   "/blog",
+  // 30/11/2026 (GUS) — Seattle (semaine 49, priorité USA).
+  "/blog/finding-a-pet-sitter-in-seattle",
   // 2026-W48 (marketing hebdo) — rotation des 4 pôles : Paris (transports) + New York (licence de chien).
   "/blog/chien-transports-paris",
   "/blog/dog-license-nyc",

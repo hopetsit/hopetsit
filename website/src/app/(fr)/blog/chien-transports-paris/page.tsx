@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "@/components/SiteLink";
 import ParisGuidesLinks from "@/components/ParisGuidesLinks";
 
@@ -12,6 +13,10 @@ const TITLE = "Chien et transports à Paris : métro, bus, taxi, ce qu'il faut s
 const DESCRIPTION =
   "Chien dans le métro, le bus ou un taxi à Paris : les règles générales à connaître, ce qui change selon la taille de l'animal, et quand préférer une promenade ou une garde près de chez vous.";
 
+// 30/11/2026 (GUS, contrôle du lundi) : image propre à l'article (avant : aucune image).
+const COVER = "https://www.hopetsit.com/blog/chien-transports-paris.jpg";
+const COVER_ALT = "Un chiot en laisse dans une rue de Paris, illustration du guide chien et transports à Paris";
+
 export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
@@ -23,6 +28,7 @@ export const metadata: Metadata = {
     type: "article",
     locale: "fr_FR",
     siteName: "HoPetSit",
+    images: [{ url: COVER, width: 1200, height: 630, alt: COVER_ALT }],
   },
 };
 
@@ -60,6 +66,7 @@ export default function ArticleChienTransportsParis() {
         inLanguage: "fr",
         mainEntityOfPage: URL,
         datePublished: "2026-11-29",
+        image: { "@type": "ImageObject", url: COVER, width: 1200, height: 630 },
         author: { "@type": "Organization", name: "HoPetSit" },
         publisher: { "@type": "Organization", name: "HoPetSit", url: "https://www.hopetsit.com" },
       },
@@ -81,6 +88,15 @@ export default function ArticleChienTransportsParis() {
       <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl">
         {TITLE}
       </h1>
+      <Image
+        src="/blog/chien-transports-paris.jpg"
+        alt={COVER_ALT}
+        width={1200}
+        height={630}
+        priority
+        sizes="(max-width: 768px) 100vw, 768px"
+        className="mt-6 h-auto w-full rounded-2xl"
+      />
       <p className="mt-4 text-lg leading-relaxed text-ink-muted">
         Un rendez-vous chez le vétérinaire, une visite chez des amis, un
         week-end qui commence par un départ en train : à un moment ou un

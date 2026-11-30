@@ -342,6 +342,8 @@ export default function ArticleFindingSitterAustin() {
           <Link href="/pet-sitting/san-francisco" className="font-semibold text-owner underline">San Francisco</Link>,{" "}
           <Link href="/pet-sitting/new-york" className="font-semibold text-owner underline">New York</Link> and{" "}
           <Link href="/pet-sitting/boston" className="font-semibold text-owner underline">Boston</Link>
+          {" "}(and, for the Pacific Northwest, our{" "}
+          <Link href="/blog/finding-a-pet-sitter-in-seattle" className="font-semibold text-owner underline">guide to finding a pet sitter in Seattle</Link>)
           {" "}— and a plain-English guide to{" "}
           <Link href="/blog/what-is-dog-sitting" className="font-semibold text-owner underline">how dog sitting works</Link>
           .

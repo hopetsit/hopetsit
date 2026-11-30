@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "@/components/SiteLink";
 
 // 2026-W48 (weekly marketing routine, Sunday) — next unchecked topic from
@@ -13,6 +14,10 @@ const DESCRIPTION =
   "Which dogs need a license in NYC, what you'll need before you apply, how renewal works, and why it matters even for a dog that never leaves the apartment.";
 const HEADLINE = "Getting a dog license in New York City: what owners should know";
 
+// 30/11/2026 (GUS, contrôle du lundi) : image propre à l'article (avant : aucune image).
+const COVER = "https://www.hopetsit.com/blog/dog-license-nyc.jpg";
+const COVER_ALT = "A black dog on a leash outdoors, cover of the guide to getting a dog license in New York City";
+
 export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
@@ -24,6 +29,7 @@ export const metadata: Metadata = {
     type: "article",
     locale: "en_US",
     siteName: "HoPetSit",
+    images: [{ url: COVER, width: 1200, height: 630, alt: COVER_ALT }],
   },
 };
 
@@ -61,6 +67,7 @@ export default function ArticleDogLicenseNyc() {
         inLanguage: "en-US",
         mainEntityOfPage: URL,
         datePublished: "2026-11-29",
+        image: { "@type": "ImageObject", url: COVER, width: 1200, height: 630 },
         author: { "@type": "Organization", name: "HoPetSit" },
         publisher: { "@type": "Organization", name: "HoPetSit", url: "https://www.hopetsit.com" },
       },
@@ -75,6 +82,15 @@ export default function ArticleDogLicenseNyc() {
       <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl">
         {HEADLINE}
       </h1>
+      <Image
+        src="/blog/dog-license-nyc.jpg"
+        alt={COVER_ALT}
+        width={1200}
+        height={630}
+        priority
+        sizes="(max-width: 768px) 100vw, 768px"
+        className="mt-6 h-auto w-full rounded-2xl"
+      />
       <p className="mt-4 text-lg leading-relaxed text-ink-muted">
         Somewhere between move-in boxes and finding a vet, dog licensing is
         the kind of errand that's easy to forget about — right up until a

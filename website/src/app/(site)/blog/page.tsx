@@ -15,6 +15,14 @@ export const metadata: Metadata = {
 };
 
 const POSTS = [
+  // 30/11/2026 (GUS) — semaine 49 = Seattle (priorité USA de Daniel) : article manquant du dimanche.
+  {
+    slug: "finding-a-pet-sitter-in-seattle",
+    lang: "🇺🇸",
+    title: "Finding a Pet Sitter in Seattle: A Practical Guide for Owners",
+    excerpt:
+      "In-home sitting vs boarding, rainy-day walks, what to ask at the meet-and-greet and what to leave for your sitter in Seattle.",
+  },
   // 2026-W48 (marketing hebdo, dimanche) — rotation des 4 pôles (sujets_4poles.md) :
   // Paris (transports) + New York (licence de chien, propriétaires).
   {

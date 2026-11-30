@@ -15,6 +15,7 @@ export const FOOTER_CITIES = [
 /** Derniers articles des 4 villes (titre dans la langue de l'article). À mettre à jour avec la rotation hebdo. */
 export const FOOTER_POSTS = [
   { href: "/blog/chien-transports-paris", label: "Paris : chien et transports (métro, bus, taxi)" },
+  { href: "/blog/finding-a-pet-sitter-in-seattle", label: "Seattle: finding a pet sitter" },
   { href: "/blog/dog-license-nyc", label: "New York: getting a dog license" },
   { href: "/blog/seoul-dog-hotel-checklist", label: "애견호텔 고르는 법 : 예약 전 체크리스트" },
   { href: "/blog/tokyo-long-trip-pet-care", label: "海外旅行・長期出張でペットを預けるには" },
