@@ -11,6 +11,7 @@ import { formatPrice } from "@/lib/pawmapLegend";
 import { localizedTimeSlot } from "@/lib/timeSlot";
 // 16/10/2026 (LEO) — les candidats de chaque demande, « Choisir » puis « Payer » sur le site.
 import { PostCandidates1610 } from "@/components/PostCandidates1610";
+import { OwnerRequestsCard } from "@/components/OwnerRequestsCard";
 // 620 (LEO, 24/10) — « Dates à prévoir » / « Période approximative » / visites par jour
 // sur la carte, et l'éditeur de dates pour le propriétaire sans candidat.
 import { PostDatesEditor620 } from "@/components/PostDatesEditor620";
@@ -535,6 +536,10 @@ function PostCard({
       {/* Actions provider : Contacter + like + commentaire */}
       {!isOwner && (
         <div className="mt-4 space-y-3 border-t border-ink/5 pt-4">
+          {/* 3011 (ZOE, cas Nisus) — le fil n'offrait que « Contacter » (un message, pas une candidature) : le
+              gardien n'apparaissait jamais dans les candidats du propriétaire ni dans « Mes candidatures ». Même
+              bouton « Proposer mes services » que la PawMap et le profil public (POST /applications, contrat de l'app). */}
+          {ownerId && id && <OwnerRequestsCard ownerId={ownerId} postId={id} />}
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"

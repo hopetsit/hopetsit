@@ -12,6 +12,7 @@ import {
 } from "react";
 import { DEFAULT_LANG, Lang, LANGUAGES } from "./langs";
 import { getStoredUser, syncAppLocale } from "@/lib/api";
+import { localeToPushOnLoad } from "./localeSync3011";
 
 // 27/09/2026 — LEO : langues À LA DEMANDE + langue de page.
 //
@@ -147,7 +148,16 @@ export function LanguageProvider({
         });
     }
     // v497 — au chargement, si déjà connecté, pousse la langue au backend.
-    pushLocaleToBackend(initial);
+    // 3011 (ZOE, cas Nisus) — seulement un CHOIX enregistré, jamais une langue devinée (navigateur,
+    // page verrouillée) : sinon le compte basculait d'une langue à l'autre selon le navigateur
+    // ouvert, et ses e-mails avec. Voir localeSync3011.ts.
+    let explicit: Lang | null = null;
+    try {
+      explicit = localeToPushOnLoad(window.localStorage.getItem(STORAGE_KEY), isLang);
+    } catch {
+      /* localStorage bloqué : rien à pousser */
+    }
+    if (explicit) pushLocaleToBackend(explicit);
   }, [base, locked]);
 
   // <html lang> (SEO + lecteurs d'écran) suit la langue affichée, sauf sur

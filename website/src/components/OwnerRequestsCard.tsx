@@ -26,7 +26,12 @@ function stateFrom(s?: string | null): St {
   return s === "pending" ? "already" : s === "accepted" ? "accepted" : s === "rejected" ? "rejected" : "idle";
 }
 
-export function OwnerRequestsCard({ ownerId, from, onLoaded }: { ownerId: string; from?: { lat: number; lng: number } | null; onLoaded?: (count: number) => void }) {
+// 3011 (ZOE, cas Nisus) — `postId` : n'afficher QUE cette demande (fil « Annonces » /posts, une carte par demande).
+export function onlyThisRequest3011<T extends { id: string }>(list: T[], postId?: string): T[] {
+  return postId ? list.filter((p) => String(p.id) === String(postId)) : list;
+}
+
+export function OwnerRequestsCard({ ownerId, from, onLoaded, postId }: { ownerId: string; from?: { lat: number; lng: number } | null; onLoaded?: (count: number) => void; postId?: string }) {
   const { t, lang } = useT();
   const [role, setRole] = useState<"sitter" | "walker" | null>(null);
   const [posts, setPosts] = useState<OwnerActiveRequest[] | null>(null);
@@ -39,15 +44,16 @@ export function OwnerRequestsCard({ ownerId, from, onLoaded }: { ownerId: string
     setRole(r);
     if (!r) { setPosts([]); onLoaded?.(0); return; }
     let alive = true;
-    getOwnerActiveRequests(ownerId, from).then(({ posts: list }) => {
+    getOwnerActiveRequests(ownerId, from).then(({ posts: all }) => {
       if (!alive) return;
+      const list = onlyThisRequest3011(all, postId);
       setPosts(list);
       setSt(Object.fromEntries(list.map((p) => [p.id, stateFrom(p.myApplication)])));
       onLoaded?.(list.length);
     });
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ownerId]);
+  }, [ownerId, postId]);
 
   if (!role || !posts || posts.length === 0) return null;
 
