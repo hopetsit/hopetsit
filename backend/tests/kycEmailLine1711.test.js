@@ -2,7 +2,8 @@
 // aux gardiens et promeneurs sans badge. Aucun e-mail en plus.
 const { kycLineFor1711, buildNotificationEmailHtml } = require('../src/services/emailService');
 
-const ON = {};
+// 30/11 : la vérification est redevenue payante ; la ligne n'apparaît que si KYC_FREE_3011=on.
+const ON = { KYC_FREE_3011: 'on' };
 
 describe('kycLineFor1711 — qui voit la ligne', () => {
   test('gardien et promeneur sans badge : oui, dans leur langue (anglais par défaut)', () => {
@@ -21,7 +22,7 @@ describe('kycLineFor1711 — qui voit la ligne', () => {
   });
   test('coupe-circuits : la ligne seule, ou l\'offre gratuite éteinte (on ne promet pas « gratuit » à 3 €)', () => {
     expect(kycLineFor1711('sitter', { kycStatus: 'none' }, 'fr', { KYC_EMAIL_LINE_1711: 'off' })).toBe('');
-    expect(kycLineFor1711('sitter', { kycStatus: 'none' }, 'fr', { KYC_FREE_1711: 'off' })).toBe('');
+    expect(kycLineFor1711('sitter', { kycStatus: 'none' }, 'fr', {})).toBe('');
   });
 });
 

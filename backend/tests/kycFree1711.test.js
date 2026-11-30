@@ -1,15 +1,16 @@
 // 17/11/2026 (BOB) — vérification d'identité offerte aux gardiens et promeneurs.
 const kycFree = require('../src/utils/kycFree1711');
 
-const ON = {};
-const OFF = { KYC_FREE_1711: 'off' };
+const ON = { KYC_FREE_3011: 'on' };
+const OFF = {};
 
 describe('kycFree1711 — interrupteur', () => {
-  test('allumé par défaut, éteint seulement par KYC_FREE_1711=off', () => {
+  test('30/11 : PAYANTE par défaut ; gratuite seulement avec KYC_FREE_3011=on (l\'ancien KYC_FREE_1711 est ignoré)', () => {
     expect(kycFree.isFreeEnabled(ON)).toBe(true);
-    expect(kycFree.isFreeEnabled({ KYC_FREE_1711: 'on' })).toBe(true);
+    expect(kycFree.isFreeEnabled({ KYC_FREE_3011: ' ON ' })).toBe(true);
     expect(kycFree.isFreeEnabled(OFF)).toBe(false);
-    expect(kycFree.isFreeEnabled({ KYC_FREE_1711: ' OFF ' })).toBe(false);
+    expect(kycFree.isFreeEnabled({ KYC_FREE_1711: 'on' })).toBe(false);
+    expect(kycFree.isFreeEnabled({ KYC_FREE_3011: 'off' })).toBe(false);
   });
   test('prix affiché par l\'app : 0 si offert, 3 sinon', () => {
     expect(kycFree.displayedPrice(3, ON)).toBe(0);
@@ -68,8 +69,8 @@ describe('kycFree1711 — relance gratuite après un refus', () => {
   test('limite : 3 relances par défaut, réglable par KYC_FREE_RETRIES', () => {
     expect(kycFree.maxFreeRetries(ON)).toBe(3);
     expect(kycFree.canRetryFree({ kycStatus: 'rejected', kycFreeRetries: 3 }, ON)).toBe(false);
-    expect(kycFree.canRetryFree({ kycStatus: 'rejected', kycFreeRetries: 3 }, { KYC_FREE_RETRIES: '5' })).toBe(true);
-    expect(kycFree.canRetryFree({ kycStatus: 'rejected' }, { KYC_FREE_RETRIES: '0' })).toBe(false);
+    expect(kycFree.canRetryFree({ kycStatus: 'rejected', kycFreeRetries: 3 }, { KYC_FREE_3011: 'on', KYC_FREE_RETRIES: '5' })).toBe(true);
+    expect(kycFree.canRetryFree({ kycStatus: 'rejected' }, { KYC_FREE_3011: 'on', KYC_FREE_RETRIES: '0' })).toBe(false);
   });
   test('jamais hors refus, ni interrupteur éteint', () => {
     expect(kycFree.canRetryFree({ kycStatus: 'none' }, ON)).toBe(false);
@@ -77,5 +78,11 @@ describe('kycFree1711 — relance gratuite après un refus', () => {
     expect(kycFree.canRetryFree({ kycStatus: 'pending_verification' }, ON)).toBe(false);
     expect(kycFree.canRetryFree({ kycStatus: 'rejected' }, OFF)).toBe(false);
     expect(kycFree.canRetryFree(null, ON)).toBe(false);
+  });
+  test('30/11 : exception de Daniel — relance gratuite pour la promeneuse du 29/11 même quand c\'est payant', () => {
+    const sophie = { _id: '6b049b79cb8a7f2b0b8a0e56', kycStatus: 'rejected' };
+    expect(kycFree.canRetryFree(sophie, OFF)).toBe(true);
+    expect(kycFree.canRetryFree({ ...sophie, kycFreeRetries: 3 }, OFF)).toBe(false);
+    expect(kycFree.canRetryFree({ _id: 'aaaaaaaaaaaaaaaaaaaaaaaa', kycStatus: 'rejected' }, OFF)).toBe(false);
   });
 });

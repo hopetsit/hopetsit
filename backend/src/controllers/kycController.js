@@ -49,7 +49,7 @@ const _useDidit = () => didit.isConfigured();
 const KYC_PRICE_EUR = 3; // 3 EUR fixed price
 
 // 17/11/2026 (BOB) — vérification d'identité OFFERTE (détail : utils/kycFree1711.js).
-// Coupe-circuit : KYC_FREE_1711=off sur Render.
+// 30/11 : PAYANTE (3 €) depuis la décision de Daniel ; gratuité = KYC_FREE_3011=on sur Render.
 const kycFree = require('../utils/kycFree1711');
 const _grantFreeKyc = async (Model, user, role, tag) => {
   if (!kycFree.shouldGrantFree(user)) return false;

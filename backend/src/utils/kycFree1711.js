@@ -18,7 +18,7 @@
  * offerte n'y apparaît donc jamais comme 3 € encaissés. Le repère est la référence
  * `free_1711_<horodatage>` dans kycPaymentIntentId.
  *
- * Coupe-circuit sans republier : KYC_FREE_1711=off sur Render (retour aux 3 €).
+ * 30/11/2026 : PAYANTE de nouveau (décision de Daniel). Gratuité = KYC_FREE_3011=on sur Render.
  * Les comptes déjà passés en offert gardent le droit de lancer leur vérification.
  *
  * Fonctions pures, testées dans tests/kycFree1711.test.js.
@@ -26,8 +26,17 @@
 
 const FREE_REF_PREFIX = 'free_1711';
 
+// 30/11/2026 (BOB, décision de Daniel : « je veux remettre payant à 3 € ») — la vérification redevient PAYANTE
+// (3 €) pour tout le monde. L'ancien interrupteur KYC_FREE_1711 (allumé par défaut) est IGNORÉ ; la gratuité ne
+// revient que si l'on pose KYC_FREE_3011=on sur Render. Les comptes déjà passés en « offert » gardent leur droit de
+// lancer la vérification (canStartVerification ne dépend pas de l'interrupteur).
 const isFreeEnabled = (env = process.env) =>
-  String(env.KYC_FREE_1711 || 'on').trim().toLowerCase() !== 'off';
+  String(env.KYC_FREE_3011 || 'off').trim().toLowerCase() === 'on';
+
+// Exceptions décidées par Daniel le 30/11 : relance gratuite après un refus, même quand la vérification est payante.
+// (Promeneuse du 29/11, bloquée par le bouton « Relancer », à qui l'on a écrit que c'était gratuit.)
+const FREE_RETRY_EXCEPTIONS = new Set(['6b049b79cb8a7f2b0b8a0e56']);
+const isFreeRetryException = (user) => !!user && FREE_RETRY_EXCEPTIONS.has(String(user._id || ''));
 
 const isFreeRef = (user) =>
   String((user && user.kycPaymentIntentId) || '').startsWith(FREE_REF_PREFIX);
@@ -46,7 +55,8 @@ const maxFreeRetries = (env = process.env) => {
 
 /** Un compte refusé peut-il relancer gratuitement ? */
 function canRetryFree(user, env = process.env) {
-  if (!user || !isFreeEnabled(env) || user.kycStatus !== 'rejected') return false;
+  if (!user || user.kycStatus !== 'rejected') return false;
+  if (!isFreeEnabled(env) && !isFreeRetryException(user)) return false;
   return (Number(user.kycFreeRetries) || 0) < maxFreeRetries(env);
 }
 
@@ -77,4 +87,5 @@ module.exports = {
   displayedPrice,
   maxFreeRetries,
   canRetryFree,
+  isFreeRetryException,
 };
