@@ -1855,7 +1855,7 @@ input[type="file"] { font-size: 13px; color: var(--ink-2); }
       <div class="nav-section">🛡️ <span>Modération et support</span></div>
       <div class="nav-item" data-page="reports" onclick="showPage('reports', this)"><span class="nav-icon">🚩</span> <span data-i18n="nav_reports">Signalements</span></div>
       <div class="nav-item" data-page="disputes" onclick="showPage('disputes', this)"><span class="nav-icon">⚖️</span> <span data-i18n="nav_disputes">Litiges</span></div>
-      <div class="nav-item" data-page="bugs" onclick="showPage('bugs', this)"><span class="nav-icon">🐛</span> <span>Bugs signalés</span></div>
+      <div class="nav-item" data-page="bugs" onclick="showPage('bugs', this)"><span class="nav-icon">🐛</span> <span>Bugs et idées 💡</span></div>
       <div class="nav-item" data-page="reviews" onclick="showPage('reviews', this)"><span class="nav-icon">⭐</span> <span data-i18n="nav_reviews">Avis utilisateurs</span></div>
       <div class="nav-item" data-page="moderation" onclick="showPage('moderation', this)"><span class="nav-icon">🛡️</span> <span>Rechercher un compte, bannir</span></div>
       <div class="nav-item" data-page="filtre" onclick="showPage('filtre', this)"><span class="nav-icon">🚫</span> <span>Mots interdits et filtre</span></div>
@@ -6378,7 +6378,11 @@ function adaQueueOpen(key) {
     case 'identity': showPage('identity'); idTab('pending'); return;
     case 'kycpaid': showPage('identity'); idTab('paid'); return;
     case 'withdrawals': showPage('payments'); setTimeout(function () { const el = document.getElementById('provider-withdrawals-wrap'); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 600); return;
-    case 'bugs': { const f = document.getElementById('bug-status-filter'); if (f) f.value = 'open'; showPage('bugs'); return; }
+    case 'bugs': case 'ideas': {
+      const f = document.getElementById('bug-status-filter'); if (f) f.value = 'open';
+      const k = document.getElementById('bug-kind-filter'); if (k) k.value = key === 'ideas' ? 'idea' : 'bug';
+      showPage('bugs'); return;
+    }
     default: {
       const c = (window.__adaQueueCards || []).find(function (x) { return x.key === key; });
       showPage(c ? c.page : key);
@@ -7675,9 +7679,19 @@ async function loadQueue(silent) {
   };
   add('bugs', '🐛', 'Bugs signalés', bugs, function (d) {
     const list = (d.reports || []).filter(function (r) { return (r.status || 'open') === 'open'; });
-    const ideas = list.filter(function (r) { return r.kind === 'idea'; }).length;
     const real = list.filter(function (r) { return r.kind !== 'idea'; });
-    return { count: real.length, age: adaAgeH(real.map(function (r) { return r.createdAt; })), sub: ideas ? ideas + ' idée(s) en plus' : '' };
+    return { count: real.length, age: adaAgeH(real.map(function (r) { return r.createdAt; })), sub: '' };
+  }, 'bugs');
+  // 30/11/2026 (BOB, Daniel : « une cliente m'a écrit et j'ai nulle part où ça apparaît ») — les IDÉES ont leur
+  // propre carte : avant, elles n'étaient qu'un petit texte « N idée(s) en plus » sous les bugs et ne comptaient pas.
+  add('ideas', '💡', 'Idées des utilisateurs', bugs, function (d) {
+    const list = (d.reports || []).filter(function (r) { return (r.status || 'open') === 'open' && r.kind === 'idea'; });
+    const last = list[0];
+    return {
+      count: list.length,
+      age: adaAgeH(list.map(function (r) { return r.createdAt; })),
+      sub: last ? 'Dernière : ' + String(last.title || last.description || '').slice(0, 70) : '',
+    };
   }, 'bugs');
   add('reports', '🚩', 'Signalements', reps, function (d) {
     const list = (d.reports || []).filter(function (r) { return !r.status || r.status === 'open' || r.status === 'reviewing'; });
