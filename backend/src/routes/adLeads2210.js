@@ -64,7 +64,8 @@ function postInputFor(lead, lieu) {
     animalCount: 1,
     animalTypes: [{ chien: 'dog', chat: 'cat' }[lead.animal] || 'other'],
     // 23/10 (BOB, demande de Daniel) — les dates : réponses du formulaire, sinon déduites du choix « quand ».
-    ...(() => { const d = require('../utils/adLeadDates2310').datesFor(lead); return d ? { startDate: d.startDate.toISOString(), endDate: d.endDate.toISOString() } : {}; })(),
+    // 30/11 (ZOE) — ces dates sont des JOURS (minuit UTC), sans heure : marqueur `dayOnly` pour l'affichage.
+    ...(() => { const d = require('../utils/adLeadDates2310').datesFor(lead); return d ? { startDate: d.startDate.toISOString(), endDate: d.endDate.toISOString(), dayOnly: true } : {}; })(),
     // 1011 — le code postal suit la demande (43 demandes sur 46 n'en avaient pas). Posé dans `location`, pas en
     // `postalCode` de requête : la position du contact (carte ou code postal déjà géocodé) n'est pas recalculée.
     location: Number.isFinite(lead.lat) && Number.isFinite(lead.lng)
@@ -256,8 +257,20 @@ router.get('/:id', async (req, res) => {
 /** 1711 — « compte du contact pub créé seulement au clic » : allumé par défaut, AD_LEAD_ACCOUNT_AT_CLICK_1711=off l'éteint. */
 const accountAtClick1711 = (env = process.env) => String(env.AD_LEAD_ACCOUNT_AT_CLICK_1711 || 'on').trim().toLowerCase() !== 'off';
 
+const PLACEHOLDER_NAMES_650 = ['Propriétaire', 'Owner'];
+/** 650 — point GeoJSON [lng, lat] de la demande, ou null si elle n'a pas de position plausible. */
+function leadPoint650(lead) {
+  const lat = Number(lead && lead.lat); const lng = Number(lead && lead.lng);
+  const ok = lead && lead.lat != null && lead.lng != null && Number.isFinite(lat) && Number.isFinite(lng)
+    && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && !(Math.abs(lat) < 0.01 && Math.abs(lng) < 0.01);
+  return ok ? { type: 'Point', coordinates: [lng, lat] } : null;
+}
+
 /** 3110 — compte propriétaire du contact : existant (marqué pub) ou créé NON vérifié. Aucune demande. */
-async function ensureLeadOwner(lead) {
+// 30/11/2026 (ZOE, contrôle du build 650) — `proven` : la boîte est PROUVÉE (code tapé, preuve « e-mail d'abord », Google /
+// Apple, clic du lien de l'e-mail). Sans preuve, un compte EXISTANT n'est jamais renommé ni placé : la page de demande
+// du site (codeFlow) et le renvoi du code passent ici AVANT toute preuve, avec le prénom tapé par n'importe qui.
+async function ensureLeadOwner(lead, { proven = false } = {}) {
   let owner = await Owner.findOne({ email: lead.email });
   if (!owner) {
     const firstName = lead.firstName || (lead.lang === 'fr' ? 'Propriétaire' : 'Owner');
@@ -276,10 +289,27 @@ async function ensureLeadOwner(lead) {
       // Meta n'est prouvée par rien (ex. « hhhh@frrr.fr »). Voir /:id/confirm et adLeadAt.
       verified: false,
       adLeadAt: new Date(),
+      // 650 (BOB, demande de PAM) — position de la demande copiée sur le compte neuf : sans elle, les onglets
+      // « Gardiens / Promeneurs » de l'app restaient vides tant que la position du téléphone n'était pas accordée.
+      ...(leadPoint650(lead) ? { location: leadPoint650(lead) } : {}),
     });
-  } else if (!owner.adLeadAt) {
+  } else {
     // Compte déjà existant : on ne touche PAS à son état de vérification, on le marque seulement.
-    await Owner.updateOne({ _id: owner._id }, { $set: { adLeadAt: new Date() } });
+    const set = {};
+    if (!owner.adLeadAt) set.adLeadAt = new Date();
+    // 650 — un compte créé par la 649 s'appelle « Propriétaire » / « Owner » (aucun prénom n'était demandé) : dès qu'un
+    // prénom arrive, il le prend. Tout autre nom est laissé tel quel.
+    const fn = String(lead.firstName || '').trim();
+    if (proven && fn && PLACEHOLDER_NAMES_650.includes(String(owner.name || '').trim()) && !PLACEHOLDER_NAMES_650.includes(fn)) {
+      set.name = fn; set.firstName = fn;
+    }
+    // 650 — position seulement si le compte n'en a AUCUNE (jamais écrasée).
+    const c = owner.location && owner.location.coordinates;
+    if (proven && !(Array.isArray(c) && c.length === 2) && leadPoint650(lead)) set.location = leadPoint650(lead);
+    if (Object.keys(set).length) {
+      await Owner.updateOne({ _id: owner._id }, { $set: set });
+      owner = await Owner.findById(owner._id);
+    }
   }
   return owner;
 }
@@ -400,9 +430,9 @@ async function draftLead(lead, { variant = 'new' } = {}) {
  * Publie la demande d'un contact (compte propriétaire créé ou repris, demande par createPost = mêmes règles
  * et mêmes alertes aux gardiens). Renvoie { owner, postId, notified, status, body } ; status ≠ 200 = createPost a refusé.
  */
-async function publishLead(lead, lieu) {
+async function publishLead(lead, lieu, { proven = false } = {}) {
   // 1. Compte propriétaire : existant (marqué pub) ou créé NON vérifié (3110 : ensureLeadOwner).
-  const owner = await ensureLeadOwner(lead);
+  const owner = await ensureLeadOwner(lead, { proven });
 
   // 2. Demande : une seule par contact (2e appel = la même).
   let postId = lead.postId;
@@ -438,7 +468,9 @@ router.post('/:id/confirm', async (req, res) => {
     if (!lead) return res.status(404).json({ error: 'not_found' });
     const lieu = lieuFor(req.body, lead);
     const hadPost0611 = !!lead.postId;
-    const r = await publishLead(lead, lieu);
+    // 30/11 (ZOE) — un vrai clic du lien de l'e-mail prouve la boîte (même règle que plus bas) ; un script, non.
+    const proven650 = require('../utils/ownerReturn2610').isRealOrigin(require('../utils/ownerReturn2610').classifyOrigin(req));
+    const r = await publishLead(lead, lieu, { proven: proven650 });
     if (r.status !== 200) return res.status(r.status).json(r.body);
     // 0611 (SAM) — Meta Conversions API : « Lead » quand la demande vient d'être publiée (jamais au 2e clic). Jamais bloquant.
     if (!hadPost0611 && r.postId) { try { void require('../services/metaCapi0611').leadPublished(lead, req); } catch (_) { /* jamais bloquant */ } }

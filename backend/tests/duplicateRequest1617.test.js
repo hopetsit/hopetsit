@@ -31,8 +31,15 @@ const { MongoMemoryServer } = require('mongodb-memory-server');
 
 let mongo; let Post; let Owner; let postController; let ownerId; let otherOwnerId;
 const mockRes = () => { const res = {}; res.status = jest.fn(() => res); res.json = jest.fn((b) => { res.body = b; return res; }); return res; };
-const D1 = '2026-11-20T18:30:00.000Z'; const D1E = '2026-11-20T19:00:00.000Z';
-const D2 = '2026-11-21T18:30:00.000Z'; const D2E = '2026-11-21T19:00:00.000Z';
+// 24/11/2026 — dates CALCULÉES (aujourd'hui + 10 j et + 11 j, 18 h 30 → 19 h UTC), plus jamais figées :
+// le contrôle de doublon ignore une demande dont la prestation est passée (isStillOpen : endDate >= maintenant),
+// donc des dates en dur (20-21/11) faisaient échouer les 4 tests « 409 » dès qu'elles étaient derrière nous.
+const dayAt = (plusDays, h, m) => {
+  const n = new Date();
+  return new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate() + plusDays, h, m, 0, 0)).toISOString();
+};
+const D1 = dayAt(10, 18, 30); const D1E = dayAt(10, 19, 0);
+const D2 = dayAt(11, 18, 30); const D2E = dayAt(11, 19, 0);
 
 const publish = async (over = {}, who = ownerId) => {
   const res = mockRes();

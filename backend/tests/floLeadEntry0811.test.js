@@ -74,7 +74,8 @@ let owner; let postId;
 
 test('compte lead : créé par le site, publié au clic, AUCUN mot de passe ne marche (401)', async () => {
   const r = await request(app).post('/ad-leads/site').send(LEAD).expect(202);
-  const c = (await request(app).post(`/ad-leads/${r.body.id}/confirm`).set(BROWSER).send({}).expect(200)).body;
+  const vraiLien650 = (await require('../src/models/AdLead2210').findOne({ publicId: r.body.id }).select('_id').lean())._id; // 30/11 (ZOE) — le clic porte le secret de l'e-mail
+  const c = (await request(app).post(`/ad-leads/${vraiLien650}/confirm`).set(BROWSER).send({}).expect(200)).body;
   postId = c.postId;
   owner = await Owner.findOne({ email: LEAD.email });
   expect(owner.verified).toBe(true);

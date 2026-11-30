@@ -66,11 +66,27 @@ const T = {
 router.use((req, res, next) => (String(process.env.EMAIL_FIRST_1711 || '').toLowerCase() === 'off'
   ? res.status(404).json({ error: 'not_found', code: 'EMAIL_FIRST_OFF' }) : next()));
 
+// 30/11/2026 (ZOE, contrôle du build 650) — code demandé depuis l'APP (en-tête X-App-Version ≠ « web ») : le texte disait
+// « pour continuer sur hopetsit.com » et « tape-le sur la page que tu viens de quitter » à quelqu'un qui est dans l'app.
+const T_APP = {
+  fr: { intro: 'Voici ton code pour continuer dans l\'app HoPetSit :', valid: 'Tape-le dans l\'app. Il est valable 60 minutes.' },
+  en: { intro: 'Here is your code to continue in the HoPetSit app:', valid: 'Type it in the app. It is valid for 60 minutes.' },
+  es: { intro: 'Aquí tienes tu código para continuar en la app de HoPetSit:', valid: 'Escríbelo en la app. Es válido durante 60 minutos.' },
+  de: { intro: 'Hier ist dein Code, um in der HoPetSit-App fortzufahren:', valid: 'Gib ihn in der App ein. Er ist 60 Minuten gültig.' },
+  it: { intro: 'Ecco il tuo codice per continuare nell\'app HoPetSit:', valid: 'Inseriscilo nell\'app. È valido per 60 minuti.' },
+  pt: { intro: 'Aqui está o teu código para continuar na app HoPetSit:', valid: 'Escreve-o na app. É válido durante 60 minutos.' },
+  pl: { intro: 'Oto Twój kod, aby kontynuować w aplikacji HoPetSit:', valid: 'Wpisz go w aplikacji. Jest ważny przez 60 minut.' },
+  ko: { intro: 'HoPetSit 앱에서 계속하려면 아래 코드를 입력하세요:', valid: '앱에 입력해 주세요. 60분 동안 유효합니다.' },
+  ja: { intro: 'HoPetSit アプリで続けるためのコードはこちらです：', valid: 'アプリに入力してください。60分間有効です。' },
+};
+/** La demande vient-elle de l'app (et pas du site) ? */
+const fromApp650 = (req) => { const v = String((req && req.get && req.get('x-app-version')) || '').trim().toLowerCase(); return !!v && v !== 'web'; };
+
 const esc = (x) => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /** E-mail « ton code » : le code seul, AUCUN lien de validation (il n'y a pas encore de compte). */
-function buildMail(code, lang) {
-  const t = T[lang] || T.en;
+function buildMail(code, lang, { app = false } = {}) {
+  const t = app ? { ...(T[lang] || T.en), ...(T_APP[lang] || T_APP.en) } : (T[lang] || T.en);
   const subject = t.subject(code);
   const text = `${t.hi}\n\n${t.intro}\n\n${code}\n\n${t.valid}\n\n${t.foot}\n\n— ${t.team}`;
   const html = `<div style="font-family:-apple-system,Arial,Helvetica,sans-serif;max-width:560px;margin:auto;padding:28px;background:#fff;border:1px solid #eee;border-radius:14px;color:#1D1D1F">
@@ -130,7 +146,7 @@ router.post('/send', async (req, res) => {
     let sent = false;
     try {
       const { sendEmail } = require('../services/emailService');
-      const mail = buildMail(code, lang);
+      const mail = buildMail(code, lang, { app: fromApp650(req) });
       await sendEmail(email, mail.subject, mail.text, mail.html);
       sent = true;
       try { await require('../models/VerificationEmailLog').touch(email, 'email_first'); } catch (_) { /* jamais bloquant */ }
@@ -179,7 +195,50 @@ router.post('/check', async (req, res) => {
   }
 });
 
+// 30/11/2026 (BOB, build 650, demande de Daniel) — POST /auth/email-first/social { idToken, lang }
+// « Continuer avec Google / Apple » depuis le parcours court de l'app : la connexion Google / Apple sert de PREUVE DE LA
+// BOÎTE, à la place du code à 6 chiffres. Le jeton est le même jeton Firebase que pour /auth/google et /auth/apple ; il est
+// vérifié par Firebase (signature, projet, expiration). La route NE CRÉE RIEN, n'envoie aucun e-mail, n'ouvre aucune
+// session : elle rend seulement la même preuve que /check, que l'app présente ensuite à POST /ad-leads/site — toutes les
+// règles (propriétaire d'office, compte existant, gardien, « déjà une demande ») restent celles du parcours par e-mail.
+const socials = new Map(); // boîte → [horodatages] : 20 preuves par boîte et par 24 h au plus
+const SOCIAL_PROVIDERS = { 'google.com': 'google', 'apple.com': 'apple' };
+router.post('/social', async (req, res) => {
+  try {
+    const idToken = String((req.body || {}).idToken || '').trim();
+    if (!idToken || idToken.length > 5000) return res.status(400).json({ error: 'ID_TOKEN_REQUIRED', code: 'ID_TOKEN_REQUIRED' });
+    let decoded;
+    try {
+      decoded = await require('../config/firebaseAdmin').auth().verifyIdToken(idToken);
+    } catch (_) {
+      return res.status(401).json({ error: 'ID_TOKEN_INVALID', code: 'ID_TOKEN_INVALID' });
+    }
+    const provider = SOCIAL_PROVIDERS[String((decoded.firebase && decoded.firebase.sign_in_provider) || '')];
+    if (!provider) return res.status(400).json({ error: 'PROVIDER_INVALID', code: 'PROVIDER_INVALID' });
+    const email = String(decoded.email || '').trim().toLowerCase();
+    // Une boîte non confirmée par Google / Apple ne prouve rien : pas de preuve.
+    // 30/11 (ZOE) — `email_verified` doit valoir exactement `true` : absent ou autre valeur = pas de preuve.
+    if (!EMAIL_RE.test(email) || email.length > 120 || decoded.email_verified !== true) {
+      return res.status(400).json({ error: 'EMAIL_MISSING', code: 'EMAIL_MISSING' });
+    }
+    if (TEST_RE.test(email)) return res.status(403).json({ error: 'TEST_ACCOUNT', code: 'TEST_ACCOUNT' });
+    const key = canonicalEmail(email);
+    const now = Date.now();
+    const list = countIn(socials, key, DAY_MS, now);
+    if (list.length >= 20) return res.status(429).json({ error: 'TOO_MANY', code: 'TOO_MANY' });
+    list.push(now); socials.set(key, list);
+    logger.info(`[emailFirst1711] preuve par ${provider} OK`);
+    return res.json({
+      ok: true, email, emailProof: signEmailProof(email), expiresIn: require('../utils/emailProof1711').TTL_SECONDS,
+      name: String(decoded.name || '').trim().slice(0, 80), provider,
+    });
+  } catch (e) {
+    logger.error('[emailFirst1711] social failed', e);
+    return res.status(500).json({ error: 'Unable to check the sign-in.' });
+  }
+});
+
 module.exports = router;
 module.exports.buildMail = buildMail;
-module.exports._resetForTest = () => { sends.clear(); tries.clear(); };
+module.exports._resetForTest = () => { sends.clear(); tries.clear(); socials.clear(); };
 module.exports._backdateForTest = (email, ms) => { const k = canonicalEmail(email); sends.set(k, (sends.get(k) || []).map((t) => t - ms)); };

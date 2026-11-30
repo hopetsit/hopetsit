@@ -41,7 +41,9 @@ const BASE = {
 const post = (body) => request(app).post('/ad-leads/site').send(body);
 const BROWSER = { 'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Safari/604.1' };
 /** Le clic dans la boîte : vérifie l'e-mail et publie ; renvoie le corps de /confirm. */
-const confirm = async (id) => (await request(app).post(`/ad-leads/${id}/confirm`).set(BROWSER).send({}).expect(200)).body;
+// 30/11/2026 (ZOE) — POST /ad-leads/site rend désormais `publicId` à la page ; le clic de l'e-mail porte le SECRET (`_id`).
+const lienSecret650 = async (id) => { const l = await require('../src/models/AdLead2210').findOne({ $or: [{ _id: id }, { publicId: id }] }).select('_id').lean(); return l ? l._id : id; };
+const confirm = async (id) => (await request(app).post(`/ad-leads/${await lienSecret650(id)}/confirm`).set(BROWSER).send({}).expect(200)).body;
 
 beforeAll(async () => {
   mongo = await MongoMemoryServer.create({ instance: { launchTimeout: 90000 } });
@@ -75,7 +77,7 @@ test('création : compte propriétaire NON vérifié, BROUILLON (202), rien publ
   expect(owner.currency).toBe('EUR');
   expect(await Post.countDocuments({ ownerId: owner._id })).toBe(0); // 3110 : rien publié avant le clic
   expect(ns.sendNotification.mock.calls.length).toBe(notifBefore); // 0 gardien prévenu
-  const lead = await AdLead.findById(r.body.id).lean();
+  const lead = await AdLead.findOne({ $or: [{ _id: r.body.id }, { publicId: r.body.id }] }).lean();
   expect(lead.source).toBe('site');
   expect(lead.campaign).toBe('paris_owners');
   expect(lead.metaLeadId.startsWith('site:')).toBe(true);
@@ -86,7 +88,8 @@ test('création : compte propriétaire NON vérifié, BROUILLON (202), rien publ
   expect(MAILS.filter((m) => m.to === BASE.email)).toHaveLength(1);
   const m = MAILS[0];
   expect(m.subject).toBe('Camille, un clic pour publier ta demande');
-  expect(m.text).toContain(`/posts/confirmer?l=${r.body.id}&utm_source=site`);
+  expect(m.text).toContain(`/posts/confirmer?l=${await lienSecret650(r.body.id)}&utm_source=site`);
+  expect(m.text).not.toContain(r.body.id); // l'identifiant rendu à la page n'est PAS celui du lien
   expect(m.text).toContain('72 h');
   expect(m.text).not.toMatch(/\bvous\b/i);
   // Le clic : e-mail vérifié, demande publiée avec les dates du formulaire, session
@@ -238,7 +241,7 @@ test('« Réserver <prénom> » : prestataire ciblé → la demande le porte (pr
   const p = await Post.findById(r.body.postId).lean();
   expect(p.targetProvider && String(p.targetProvider.id)).toBe(String(sitter._id));
   expect(p.targetProvider.role).toBe('sitter');
-  const lead = await AdLead.findById(r.body.id).lean();
+  const lead = await AdLead.findOne({ $or: [{ _id: r.body.id }, { publicId: r.body.id }] }).lean();
   expect(lead.targetRole).toBe('sitter');
   const r20 = await post({ ...BASE, email: 'cible2.site3110@example.test', targetProvider: { role: 'sitter', id: 'ffffffffffffffffffffffff' } }).expect(202);
   const r2 = { body: await confirm(r20.body.id) };
@@ -248,7 +251,7 @@ test('« Réserver <prénom> » : prestataire ciblé → la demande le porte (pr
 
 test('position choisie sur la carte : utilisée telle quelle (prioritaire sur le code postal)', async () => {
   const r = await post({ ...BASE, email: 'carte.site3110@example.test', city: 'Zone test', postalCode: '75011', lat: -35.02, lng: -30.03 }).expect(202);
-  const lead = await AdLead.findById(r.body.id).lean();
+  const lead = await AdLead.findOne({ $or: [{ _id: r.body.id }, { publicId: r.body.id }] }).lean();
   expect(lead.lat).toBeCloseTo(-35.02, 3);
   expect(lead.lng).toBeCloseTo(-30.03, 3);
   expect(lead.positionSource).toBe('map');
@@ -260,7 +263,7 @@ test('position choisie sur la carte : utilisée telle quelle (prioritaire sur le
 
 test('position absente : repli code postal (sans réseau → centre de la ville du pays), source « postal » ou « anchor »', async () => {
   const r = await post({ ...BASE, email: 'sanspos.site3110@example.test', city: '', lat: undefined, lng: undefined, postalCode: '75011' }).expect(202);
-  const lead = await AdLead.findById(r.body.id).lean();
+  const lead = await AdLead.findOne({ $or: [{ _id: r.body.id }, { publicId: r.body.id }] }).lean();
   expect(['postal', 'anchor']).toContain(lead.positionSource);
   expect(lead.lat).toBeCloseTo(48.8566, 2);
 });
@@ -291,16 +294,16 @@ test('SÉCURITÉ (BOB 31/10) : e-mail d’un compte EXISTANT → brouillon, RIEN
   expect(await Post.countDocuments({})).toBe(postsBefore);                 // rien publié
   expect(ns.sendNotification.mock.calls.length).toBe(notifBefore);        // aucun gardien prévenu
   expect(await Owner.countDocuments({ email: 'victime.site3110@example.test' })).toBe(1); // pas de 2e compte
-  const lead = await AdLead.findById(r.body.id).lean();
+  const lead = await AdLead.findOne({ $or: [{ _id: r.body.id }, { publicId: r.body.id }] }).lean();
   expect(lead.pendingConfirm).toBe(true);
   expect(lead.postId == null).toBe(true);
   const m = MAILS.slice(mailsBefore).filter((x) => x.to === 'victime.site3110@example.test');
   expect(m).toHaveLength(1);
   expect(m[0].subject).toMatch(/confirme ta demande/i);
-  expect(m[0].text).toContain(`/posts/confirmer?l=${r.body.id}`);
+  expect(m[0].text).toContain(`/posts/confirmer?l=${await lienSecret650(r.body.id)}`);
   expect(m[0].text).toContain("Si ce n'est pas toi");
   // Le clic dans la boîte (vrai navigateur) publie et ouvre la session
-  const c = await request(app).post(`/ad-leads/${r.body.id}/confirm`).set({ 'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Safari/604.1' }).send({}).expect(200);
+  const c = await request(app).post(`/ad-leads/${await lienSecret650(r.body.id)}/confirm`).set({ 'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Safari/604.1' }).send({}).expect(200);
   expect(c.body.postId).toMatch(/^[a-f0-9]{24}$/);
   expect(jwt.verify(c.body.token, process.env.JWT_SECRET)).toMatchObject({ id: String(victim._id), role: 'owner' });
   expect(await Post.countDocuments({})).toBe(postsBefore + 1);
@@ -316,7 +319,7 @@ test('alias « + » : a+1@ et a+2@ = même boîte pour le limiteur (3 puis 429) 
   const r2 = await post({ ...BASE, email: 'alias.site3110+deux@example.test' });
   expect(r2.status).toBe(202);
   expect(r2.body.existing).toBe(true);
-  expect(r2.body.id).toBe(String(first._id));
+  expect(r2.body.id).toBe(String(first.publicId)); // 30/11 (ZOE) : identifiant de page, jamais le secret du lien
   expect((await post({ ...BASE, email: base })).status).toBe(202);
   expect(MAILS.filter((m) => /^alias\.site3110/.test(m.to))).toHaveLength(1);
   const r4 = await post({ ...BASE, email: 'alias.site3110+trois@example.test' });
@@ -326,7 +329,7 @@ test('alias « + » : a+1@ et a+2@ = même boîte pour le limiteur (3 puis 429) 
 
 test('position : code postal sans réseau → repli centre de la ville du pays (jamais sans position)', async () => {
   const r = await post({ ...BASE, email: 'cp.site3110@example.test', city: '', lat: undefined, lng: undefined, postalCode: '75011' }).expect(202);
-  const lead = await AdLead.findById(r.body.id).lean();
+  const lead = await AdLead.findOne({ $or: [{ _id: r.body.id }, { publicId: r.body.id }] }).lean();
   expect(lead.postalCode).toBe('75011');
   expect(lead.city).toBe('Paris');
   expect(lead.lat).toBeCloseTo(48.8566, 2);

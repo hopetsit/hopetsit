@@ -22,6 +22,13 @@ const WHENS = ['bientot', 'fetes', 'plus_tard'];
 const adLeadSchema = new mongoose.Schema(
   {
     _id: { type: String, default: () => crypto.randomBytes(16).toString('hex') },
+    // 30/11/2026 (ZOE, contrôle du build 650) — IDENTIFIANT PUBLIC, distinct de `_id`. `_id` est le SECRET du lien de
+    // l'e-mail (/posts/confirmer?l=<_id> → POST /ad-leads/<_id>/confirm = demande publiée + session ouverte). Or
+    // POST /ad-leads/site le rendait aussi à celui qui remplit le formulaire : un inconnu qui ne connaissait que
+    // l'ADRESSE d'un compte obtenait sa session (site → id → confirm), sans jamais ouvrir la boîte. Désormais la page
+    // reçoit `publicId` : il sert au code tapé sur la page (/code/send, /code/check), au résumé et à l'accord SMS,
+    // JAMAIS à /:id/confirm. Les contacts créés avant ce jour n'en ont pas : il est posé à la demande.
+    publicId: { type: String, default: () => crypto.randomBytes(16).toString('hex'), index: true },
     metaLeadId: { type: String, required: true, unique: true },
     email: { type: String, required: true, lowercase: true, trim: true },
     firstName: { type: String, default: '', trim: true },
@@ -86,6 +93,24 @@ const adLeadSchema = new mongoose.Schema(
   { versionKey: false },
 );
 
+/** Contact par `_id` (secret de l'e-mail) OU par `publicId` (rendu à la page). Jamais pour /:id/confirm. */
+adLeadSchema.statics.findByAnyId = async function findByAnyId(id) {
+  const k = String(id || '');
+  if (!/^[a-f0-9]{32}$/.test(k)) return null;
+  return (await this.findById(k)) || this.findOne({ publicId: k });
+};
+/** Identifiant à rendre à la page : `publicId` (posé s'il manque sur un ancien contact). LEAD_PUBLIC_ID_650=off → `_id` comme avant. */
+adLeadSchema.statics.pageIdOf = async function pageIdOf(lead, env = process.env) {
+  if (!lead) return null;
+  if (String(env.LEAD_PUBLIC_ID_650 || '').trim().toLowerCase() === 'off') return lead._id;
+  // Valeur RÉELLEMENT en base (un ancien contact chargé par mongoose porte une valeur par défaut en mémoire seulement).
+  const raw = await this.findById(lead._id).select('publicId').lean();
+  if (raw && raw.publicId) return raw.publicId;
+  const pid = crypto.randomBytes(16).toString('hex');
+  await this.updateOne({ _id: lead._id, $or: [{ publicId: null }, { publicId: { $exists: false } }, { publicId: '' }] }, { $set: { publicId: pid } });
+  const fresh = await this.findById(lead._id).select('publicId').lean();
+  return (fresh && fresh.publicId) || lead._id;
+};
 adLeadSchema.statics.SERVICES = SERVICES;
 adLeadSchema.statics.ANIMALS = ANIMALS;
 adLeadSchema.statics.WHENS = WHENS;

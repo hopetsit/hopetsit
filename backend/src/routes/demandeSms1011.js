@@ -83,7 +83,7 @@ router.post('/', (req, res, next) => (enabled() ? next() : res.status(404).json(
     const b = req.body || {};
     const id = typeof b.id === 'string' ? b.id : '';
     if (!ID_RE.test(id)) return res.status(404).json({ error: 'not_found', code: 'NOT_FOUND' });
-    const lead = await AdLead.findById(id);
+    const lead = await AdLead.findByAnyId(id); // 30/11 (ZOE) — la page présente `publicId` (ou l'ancien `_id`)
     if (!lead) return res.status(404).json({ error: 'not_found', code: 'NOT_FOUND' });
     if (!lead.ownerId || String(lead.ownerId) !== String(req.user && req.user.id)) {
       return res.status(403).json({ error: 'FORBIDDEN', code: 'FORBIDDEN' });

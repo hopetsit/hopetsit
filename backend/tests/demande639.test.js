@@ -42,7 +42,9 @@ const BASE = {
 };
 const site = (body) => request(app).post('/ad-leads/site').send(body);
 const BROWSER = { 'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Safari/604.1' };
-const confirm = async (id, body = {}) => (await request(app).post(`/ad-leads/${id}/confirm`).set(BROWSER).send(body).expect(200)).body;
+// 30/11/2026 (ZOE) — POST /ad-leads/site rend désormais `publicId` à la page ; le clic de l'e-mail porte le SECRET (`_id`).
+const lienSecret650 = async (id) => { const l = await require('../src/models/AdLead2210').findOne({ $or: [{ _id: id }, { publicId: id }] }).select('_id').lean(); return l ? l._id : id; };
+const confirm = async (id, body = {}) => (await request(app).post(`/ad-leads/${await lienSecret650(id)}/confirm`).set(BROWSER).send(body).expect(200)).body;
 const mockRes = () => {
   const res = {};
   res.status = jest.fn(() => res);
@@ -106,7 +108,7 @@ describe('639 — foodProvided : règle pure (postExtras1011)', () => {
     expect(publicExtras(null).foodProvided).toBeNull();
     expect(publicExtras({ foodProvided: 'true' }).foodProvided).toBeNull(); // jamais une valeur douteuse
     expect(publicExtras({ timeFrom: '10:00', ownerNoCar: true, foodProvided: false }))
-      .toEqual({ timeFrom: '10:00', timeTo: '', ownerNoCar: true, foodProvided: false });
+      .toEqual({ timeFrom: '10:00', timeTo: '', ownerNoCar: true, dayOnly: null, foodProvided: false }); // dayOnly : ZOE 30/11 (date seule)
   });
 
   test('phrase pour une ancienne app (fr / en), seulement si le propriétaire a répondu', () => {
@@ -314,7 +316,7 @@ describe('639 — chemin pub / formulaire du site (POST /ad-leads/site → confi
 
   test('formulaire avec nourriture + race : gardées sur le contact, puis sur la demande et sur l’animal créé', async () => {
     const r = await site({ ...BASE, email: 'avec.demande639@example.test', foodProvided: true, breed: 'Golden <b>retriever</b>' }).expect(202);
-    const lead = await AdLead.findById(r.body.id).lean();
+    const lead = await AdLead.findOne({ $or: [{ _id: r.body.id }, { publicId: r.body.id }] }).lean();
     expect(lead.foodProvided).toBe(true);
     expect(lead.breed).toBe('Golden retriever');
     const c = await confirm(r.body.id);
@@ -328,7 +330,7 @@ describe('639 — chemin pub / formulaire du site (POST /ad-leads/site → confi
 
   test('« nourriture à prévoir » (false) : écrit tel quel', async () => {
     const r = await site({ ...BASE, email: 'false.demande639@example.test', animal: 'chat', foodProvided: 'false' }).expect(202);
-    expect((await AdLead.findById(r.body.id).lean()).foodProvided).toBe(false);
+    expect((await AdLead.findOne({ $or: [{ _id: r.body.id }, { publicId: r.body.id }] }).lean()).foodProvided).toBe(false);
     const c = await confirm(r.body.id);
     const post = await Post.findById(c.postId).lean();
     expect(post.foodProvided).toBe(false);
@@ -337,7 +339,7 @@ describe('639 — chemin pub / formulaire du site (POST /ad-leads/site → confi
 
   test('formulaire SANS ces champs (site actuel) : rien ne change', async () => {
     const r = await site({ ...BASE, email: 'sans.demande639@example.test' }).expect(202);
-    const lead = await AdLead.findById(r.body.id).lean();
+    const lead = await AdLead.findOne({ $or: [{ _id: r.body.id }, { publicId: r.body.id }] }).lean();
     expect(lead.foodProvided == null).toBe(true);
     expect(lead.breed || '').toBe('');
     const c = await confirm(r.body.id);
@@ -349,7 +351,7 @@ describe('639 — chemin pub / formulaire du site (POST /ad-leads/site → confi
 
   test('valeurs illisibles : jamais une erreur, valeurs neutres', async () => {
     const r = await site({ ...BASE, email: 'illisible.demande639@example.test', foodProvided: 'peut-être', breed: { a: 1 } }).expect(202);
-    const lead = await AdLead.findById(r.body.id).lean();
+    const lead = await AdLead.findOne({ $or: [{ _id: r.body.id }, { publicId: r.body.id }] }).lean();
     expect(lead.foodProvided == null).toBe(true);
     expect(lead.breed || '').toBe('');
   });

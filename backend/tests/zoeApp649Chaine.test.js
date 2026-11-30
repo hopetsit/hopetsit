@@ -10,7 +10,7 @@ process.env.POSTAL_GEOCODE = 'off';
 jest.mock('../src/services/translationService', () => ({ translateToAll: jest.fn(async (text) => ({ translations: { fr: text }, sourceLanguage: 'fr' })) }));
 jest.mock('../src/services/notificationService', () => ({ createNotificationSafe: jest.fn(async () => null) }));
 jest.mock('../src/services/notificationSender', () => ({ sendNotification: jest.fn(async () => null), leadOwnerEmailLink: jest.fn(async (r, u, l) => `${l}?k=signed`) }));
-jest.mock('../src/config/firebaseAdmin', () => ({ messaging: () => ({ send: jest.fn() }), auth: () => ({ verifyIdToken: async () => { throw new Error('no'); } }) }));
+jest.mock('../src/config/firebaseAdmin', () => ({ messaging: () => ({ send: jest.fn() }), auth: () => ({ verifyIdToken: async (t) => { if (global.__FB650 && global.__FB650[t]) return global.__FB650[t]; throw new Error('no'); } }) }));
 jest.mock('../src/services/cloudinary', () => ({ uploadMedia: jest.fn(async () => ({})) }));
 jest.mock('../src/services/contentModerationService', () => ({ rejectIfUnsafe: jest.fn(async () => null) }));
 const MAILS = [];
@@ -211,6 +211,155 @@ describe('ZOE 649 — corps exact de l\'app', () => {
       expect(r.status).toBe(200);
     });
   });
+  // 30/11 (BOB, build 650, demande de Daniel) — code à la forme du pays du téléphone, inconnu chez lui, trouvé ailleurs :
+  // l'app qui sait poser la question (`canConfirmPlace`) reçoit une PROPOSITION ; rien n'est créé avant le « oui ».
+  describe('650 — « C\'est bien là ? » : code postal trouvé dans un autre pays', () => {
+    const vraiFetch = global.fetch;
+    afterEach(() => { process.env.POSTAL_GEOCODE = 'off'; delete process.env.APP_POSTAL_ABROAD_649; global.fetch = vraiFetch; });
+    const DALLAS = { lat: '-35.03', lon: '-30.04', address: { city: 'Zone test Dallas', country_code: 'us' } };
+    const ITALIE = { lat: '-35.05', lon: '-30.06', address: { city: 'Zone test Italie', country_code: 'it' } };
+    // pays du téléphone : rien ; autres pays : `ailleurs` ; pays US demandé seul : trouvé (c'est le renvoi après « oui »).
+    const monde = (ailleursRep) => {
+      process.env.POSTAL_GEOCODE = 'on';
+      global.fetch = jest.fn(async (url) => {
+        const u = String(url);
+        if (u.includes('countrycodes=')) return { ok: true, json: async () => ailleursRep };
+        if (u.includes('country=us')) return { ok: true, json: async () => [DALLAS] };
+        return { ok: true, json: async () => [] };
+      });
+    };
+    test('téléphone France + 75201 + canConfirmPlace : 409 POSTAL_ELSEWHERE avec la proposition, RIEN créé', async () => {
+      const email = 'app650.dallas@example.test';
+      const proof = await proofFor(email, { allowExisting: true });
+      monde([ITALIE, DALLAS]); // l'Italie sort en premier chez Nominatim : les États-Unis doivent gagner (ordre de la liste)
+      const r = await site(APP(email, proof, { postalCode: '75201', canConfirmPlace: true }));
+      expect(r.status).toBe(409);
+      expect(r.body.code).toBe('POSTAL_ELSEWHERE');
+      expect(r.body.suggestion).toEqual({ city: 'Zone test Dallas', country: 'US', postalCode: '75201' });
+      expect(await Owner.countDocuments({ email })).toBe(0);
+      expect(await AdLead.countDocuments({ email })).toBe(0);
+      // « Oui, c'est là » : même demande, même preuve, pays proposé → publiée là-bas
+      const oui = await site(APP(email, proof, { postalCode: '75201', country: 'US', canConfirmPlace: true }));
+      expect(oui.status).toBe(200);
+      const lead = await AdLead.findOne({ email }).lean();
+      expect(lead.country).toBe('US');
+      expect(lead.city).toBe('Zone test Dallas');
+      expect(lead.lang).toBe('fr');
+    });
+    test('même cas SANS canConfirmPlace (app 649) : toujours 400 POSTAL_UNKNOWN, comme avant', async () => {
+      const email = 'app650.ancienne-app@example.test';
+      const proof = await proofFor(email, { allowExisting: true });
+      monde([DALLAS]);
+      const r = await site(APP(email, proof, { postalCode: '75202' }));
+      expect(r.status).toBe(400);
+      expect(r.body.reason).toBe('POSTAL_UNKNOWN');
+    });
+    test('trouvé nulle part : 400 POSTAL_UNKNOWN même avec canConfirmPlace', async () => {
+      const email = 'app650.nulle-part@example.test';
+      const proof = await proofFor(email, { allowExisting: true });
+      monde([]);
+      const r = await site(APP(email, proof, { postalCode: '75203', canConfirmPlace: true }));
+      expect(r.status).toBe(400);
+      expect(r.body.reason).toBe('POSTAL_UNKNOWN');
+    });
+    test('APP_POSTAL_ABROAD_649=off : aucune proposition', async () => {
+      const email = 'app650.coupe@example.test';
+      const proof = await proofFor(email, { allowExisting: true });
+      monde([DALLAS]); process.env.APP_POSTAL_ABROAD_649 = 'off';
+      const r = await site(APP(email, proof, { postalCode: '75204', canConfirmPlace: true }));
+      expect(r.status).toBe(400);
+    });
+    test('le SITE n\'est jamais concerné : pas de 409', async () => {
+      const email = 'app650.site@example.test';
+      const proof = await proofFor(email, { allowExisting: true });
+      monde([DALLAS]);
+      const r = await site(APP(email, proof, { postalCode: '75205', canConfirmPlace: true, page: '/demande' }));
+      expect(r.status).toBe(200);
+    });
+  });
+  // 30/11 (BOB, build 650, demandes de PAM) — ville dans la réponse, prénom qui remplace « Propriétaire », position du compte.
+  describe('650 — ville renvoyée, prénom à la place de « Propriétaire », position copiée sur le compte', () => {
+    test('demande neuve : la réponse porte city et country ; le compte neuf prend la position de la demande', async () => {
+      const email = 'app650.ville@example.test';
+      const proof = await proofFor(email, { allowExisting: true });
+      const r = await site(APP(email, proof, { firstName: 'Nina', city: 'Zone test', lat: -35, lng: -30 })).expect(200);
+      expect(r.body.city).toBe('Zone test');
+      expect(r.body.country).toBe('FR');
+      const o = await Owner.findOne({ email }).lean();
+      expect(o.name).toBe('Nina');
+      expect(o.location && o.location.coordinates).toEqual([-30, -35]);
+    });
+    test('compte de la 649 nommé « Propriétaire » : il prend le prénom à la demande suivante ; un vrai nom n\'est jamais touché', async () => {
+      const email = 'app650.renomme@example.test';
+      await Owner.create({ name: 'Propriétaire', firstName: 'Propriétaire', email, password: 'x'.repeat(20), verified: true, city: 'Zone test', acceptedTerms: true });
+      const proof = await proofFor(email, { allowExisting: true });
+      await site(APP(email, proof, { firstName: 'Léon', city: 'Zone test', lat: -35, lng: -30 })).expect(200);
+      const o = await Owner.findOne({ email }).lean();
+      expect(o.name).toBe('Léon');
+      expect(o.location && o.location.coordinates).toEqual([-30, -35]); // il n'avait aucune position
+      const email2 = 'app650.vrai-nom@example.test';
+      await Owner.create({ name: 'Camille Durand', firstName: 'Camille', email: email2, password: 'x'.repeat(20), verified: true, city: 'Zone test', acceptedTerms: true, location: { type: 'Point', coordinates: [-30.5, -35.5] } });
+      const proof2 = await proofFor(email2, { allowExisting: true });
+      await site(APP(email2, proof2, { firstName: 'Autre', city: 'Zone test', lat: -35, lng: -30 })).expect(200);
+      const o2 = await Owner.findOne({ email: email2 }).lean();
+      expect(o2.name).toBe('Camille Durand');
+      expect(o2.location.coordinates).toEqual([-30.5, -35.5]); // position existante jamais écrasée
+    });
+  });
+  // 30/11 (BOB, build 650) — Google / Apple comme preuve de la boîte : POST /auth/email-first/social.
+  describe('650 — « Continuer avec Google / Apple » : preuve de la boîte, puis publication comme par e-mail', () => {
+    afterEach(() => { global.__FB650 = null; });
+    const social = (idToken) => request(app).post('/auth/email-first/social').send({ idToken, lang: 'fr' });
+    const jeton = (nom, payload) => { global.__FB650 = { ...(global.__FB650 || {}), [nom]: payload }; return nom; };
+    test('Google : 200 avec la preuve, le nom et le fournisseur ; RIEN créé, aucun e-mail', async () => {
+      const email = 'app650.google@example.test';
+      const avant = MAILS.length;
+      const r = await social(jeton('g1', { email: 'App650.Google@Example.test', email_verified: true, name: 'Camille Durand', firebase: { sign_in_provider: 'google.com' } }));
+      expect(r.status).toBe(200);
+      expect(r.body.email).toBe(email);
+      expect(r.body.provider).toBe('google');
+      expect(r.body.name).toBe('Camille Durand');
+      expect(proofUtil.verifyEmailProof ? !!r.body.emailProof : true).toBe(true);
+      expect(MAILS.length).toBe(avant);
+      expect(await Owner.countDocuments({ email })).toBe(0);
+      // la preuve sert à publier, exactement comme celle du code
+      const pub = await site(APP(email, r.body.emailProof, { firstName: 'Camille', city: 'Zone test', lat: -35, lng: -30 }));
+      expect(pub.status).toBe(200);
+      expect(pub.body.accountCreated).toBe(true);
+      const o = await Owner.findOne({ email }).lean();
+      expect(o.verified).toBe(true);
+      expect(o.firstName || o.name).toMatch(/Camille/);
+    });
+    test('Apple : accepté de la même façon', async () => {
+      const r = await social(jeton('a1', { email: 'app650.apple@example.test', email_verified: true, firebase: { sign_in_provider: 'apple.com' } }));
+      expect(r.status).toBe(200);
+      expect(r.body.provider).toBe('apple');
+      expect(r.body.name).toBe('');
+    });
+    test('jeton absent 400 ; jeton refusé 401 ; autre fournisseur 400 ; e-mail absent ou non confirmé 400', async () => {
+      expect((await request(app).post('/auth/email-first/social').send({})).body.code).toBe('ID_TOKEN_REQUIRED');
+      const faux = await social('inconnu'); expect(faux.status).toBe(401); expect(faux.body.code).toBe('ID_TOKEN_INVALID');
+      expect((await social(jeton('p1', { email: 'app650.mdp@example.test', email_verified: true, firebase: { sign_in_provider: 'password' } }))).body.code).toBe('PROVIDER_INVALID');
+      expect((await social(jeton('e1', { firebase: { sign_in_provider: 'google.com' } }))).body.code).toBe('EMAIL_MISSING');
+      expect((await social(jeton('e2', { email: 'app650.nonverif@example.test', email_verified: false, firebase: { sign_in_provider: 'google.com' } }))).body.code).toBe('EMAIL_MISSING');
+    });
+    test('adresse de test refusée (403), comme /send', async () => {
+      const r = await social(jeton('t1', { email: 'probe-650@example.test', email_verified: true, firebase: { sign_in_provider: 'google.com' } }));
+      expect(r.status).toBe(403);
+      expect(r.body.code).toBe('TEST_ACCOUNT');
+    });
+    test('compte GARDIEN existant qui passe par Google : profil propriétaire créé, gardien intact', async () => {
+      const email = 'app650.gardien-google@example.test';
+      await Sitter.create({ name: 'Gardien Test', email, password: 'x'.repeat(20), verified: true, city: 'Zone test', acceptedTerms: true });
+      const r = await social(jeton('g2', { email, email_verified: true, name: 'Gardien Test', firebase: { sign_in_provider: 'google.com' } }));
+      expect(r.status).toBe(200);
+      const pub = await site(APP(email, r.body.emailProof, { city: 'Zone test', lat: -35, lng: -30 }));
+      expect(pub.status).toBe(200);
+      expect(await Sitter.countDocuments({ email })).toBe(1);
+      expect(await Owner.countDocuments({ email })).toBe(1);
+      expect(pub.body.user && pub.body.user.role).toBe('owner');
+    });
+  });
   // 29/11 (BOB, demande de Daniel) — téléphone réglé sur un pays, personne dans un autre ; langue réelle du compte.
   describe('code postal d\'un autre pays que celui du téléphone, et langue du compte', () => {
     const vraiFetch = global.fetch;
@@ -360,7 +509,7 @@ describe('ZOE 649 — corps exact de l\'app', () => {
       expect(r.status).toBe(400); expect(r.body.reason).toBe('POSTAL_UNKNOWN');
       expect(await Owner.countDocuments({ email })).toBe(0);
     });
-    test('code refusé puis corrigé avec la MÊME preuve : publié ; 3 refus de suite → le 4e envoi est limité (429)', async () => {
+    test('code refusé puis corrigé avec la MÊME preuve : publié ; 3 refus de suite puis le bon code → publié (ZOE 30/11 : boîte prouvée = 12 essais, plus 3)', async () => {
       const email = 'app649.corrige@example.test';
       const proof = await proofFor(email, { allowExisting: true });
       process.env.POSTAL_GEOCODE = 'on';
@@ -371,7 +520,7 @@ describe('ZOE 649 — corps exact de l\'app', () => {
       const proof2 = await proofFor(email2, { allowExisting: true });
       const st = [];
       for (const pc of ['75999', '75998', '75997', '75014']) st.push((await site(APP(email2, proof2, { postalCode: pc }))).status);
-      expect(st).toEqual([400, 400, 400, 429]);
+      expect(st).toEqual([400, 400, 400, 200]);
     });
   });
   test('4e envoi en 10 min pour la même boîte → 429', async () => {

@@ -50,9 +50,14 @@ const PER_EMAIL_MAX = 3;
 const PER_EMAIL_WINDOW_MS = 10 * 60 * 1000;
 const recent = new Map(); // e-mail → [timestamps]
 
-function emailAllowed(email, now = Date.now()) {
+// 30/11/2026 (ZOE, contrôle du build 650) — boîte PROUVÉE (code, Google, Apple) : 12 essais / 10 min au lieu de 3. Vu à
+// l'écran : « C'est bien là ? » (409) et « code postal introuvable » (400) comptaient chacun pour un essai ; après 3
+// corrections du code postal, la personne lisait « Trop d'essais » au moment de publier. Sans preuve : 3, inchangé (la
+// limite protège une boîte contre les e-mails « confirme » envoyés par un inconnu ; avec preuve, aucun e-mail ne part).
+const PER_EMAIL_MAX_PROVEN_650 = 12;
+function emailAllowed(email, now = Date.now(), max = PER_EMAIL_MAX) {
   const list = (recent.get(email) || []).filter((t) => now - t < PER_EMAIL_WINDOW_MS);
-  if (list.length >= PER_EMAIL_MAX) { recent.set(email, list); return false; }
+  if (list.length >= max) { recent.set(email, list); return false; }
   list.push(now);
   recent.set(email, list);
   if (recent.size > 5000) for (const k of recent.keys()) { if (recent.size <= 4000) break; recent.delete(k); }
@@ -61,6 +66,8 @@ function emailAllowed(email, now = Date.now()) {
 
 /** Position au code postal (Nominatim, 2,5 s), cache mémoire ; null si inconnu ou réseau coupé. */
 const geoCache = new Map();
+// 30/11 (ZOE) — mémoire bornée : la route répond sans preuve, des codes au hasard ne doivent pas la faire grossir sans fin.
+const geoRemember = (key, out) => { if (geoCache.size >= 5000) { let n = 0; for (const k of geoCache.keys()) { geoCache.delete(k); n += 1; if (n >= 1000) break; } } geoCache.set(key, out); };
 async function geocodePostal(code, country, info) {
   // 29/11 (ZOE, contrôle final 649) — `info.failed = true` quand Nominatim n'a PAS répondu (HTTP 429 / 5xx, délai, réseau) :
   // ce n'est pas « code postal inconnu », et ce résultat n'est JAMAIS gardé en mémoire (avant : un seul 429 sur « 75011 »
@@ -78,9 +85,29 @@ async function geocodePostal(code, country, info) {
     const arr = await r.json();
     const a = Array.isArray(arr) && arr[0];
     const ad = (a && a.address) || {};
-    const city = ad.city || ad.town || ad.village || ad.municipality || ad.county || '';
-    const out = a && a.lat && city ? { city, lat: Number(a.lat), lng: Number(a.lon) } : null;
-    geoCache.set(key, out);
+    const city = String(ad.city || ad.town || ad.village || ad.municipality || ad.county || '').trim().slice(0, 80);
+    let out = a && a.lat && city ? { city, lat: Number(a.lat), lng: Number(a.lon) } : null;
+    // 30/11/2026 (ZOE, contrôle du build 650) — CANADA : mesuré sur le vrai Nominatim, un code postal complet sur deux
+    // lui est inconnu (« M5V 2T6 », « K1A 0B1 » : rien ; « H2X 1Y4 », « V6B 1A1 » : trouvés). Un téléphone canadien
+    // restait bloqué sur « On ne trouve pas ce code postal », sans autre issue. Repli : les 3 premiers caractères (la
+    // région de tri d'acheminement, « M5V » = centre de Toronto) en recherche libre, limitée au Canada. Un appel de plus,
+    // seulement pour un code de forme canadienne resté introuvable.
+    const compact = String(code || '').toUpperCase().replace(/[\s-]/g, '');
+    if (!out && String(country).toUpperCase() === 'CA' && /^[A-Z]\d[A-Z]\d[A-Z]\d$/.test(compact)) {
+      const q2 = new URLSearchParams({ q: compact.slice(0, 3), countrycodes: 'ca', format: 'json', limit: '1', addressdetails: '1' });
+      const ctl2 = new AbortController();
+      const t2 = setTimeout(() => ctl2.abort(), 2500);
+      const r2 = await fetch(`https://nominatim.openstreetmap.org/search?${q2}`, { headers: { 'User-Agent': 'HoPetSit/1.0 (contact@hopetsit.com)' }, signal: ctl2.signal });
+      clearTimeout(t2);
+      if (!r2.ok) { if (info) info.failed = true; return null; }
+      const arr2 = await r2.json();
+      const b = Array.isArray(arr2) && arr2[0];
+      const ad2 = (b && b.address) || {};
+      const city2 = String(ad2.city || ad2.town || ad2.village || ad2.municipality || ad2.county || '').trim().slice(0, 80);
+      const pc2 = String(ad2.postcode || '').toUpperCase().replace(/[\s-]/g, '');
+      if (b && b.lat && city2 && String(ad2.country_code || '').toLowerCase() === 'ca' && pc2.startsWith(compact.slice(0, 3))) out = { city: city2, lat: Number(b.lat), lng: Number(b.lon) };
+    }
+    geoRemember(key, out);
     return out;
   } catch (_) {
     if (info) info.failed = true;
@@ -120,19 +147,26 @@ async function geocodePostalAbroad649(code, exceptCountry, info) {
   if (geoCache.has(key)) return geoCache.get(key);
   try {
     const list = ABROAD_COUNTRIES_649.filter((c) => c !== exceptCountry).map((c) => c.toLowerCase()).join(',');
-    const q = new URLSearchParams({ postalcode: code, countrycodes: list, format: 'json', limit: '1', addressdetails: '1' });
+    // 30/11 (BOB, build 650) — plusieurs réponses demandées, et on garde celle du pays le plus haut dans la liste (États-Unis,
+    // France, Canada…) : avec une seule réponse, le gagnant était imprévisible (ZOE : 75011 hors France → Italie).
+    const q = new URLSearchParams({ postalcode: code, countrycodes: list, format: 'json', limit: '10', addressdetails: '1' });
     const ctl = new AbortController();
     const t = setTimeout(() => ctl.abort(), 2500);
     const r = await fetch(`https://nominatim.openstreetmap.org/search?${q}`, { headers: { 'User-Agent': 'HoPetSit/1.0 (contact@hopetsit.com)' }, signal: ctl.signal });
     clearTimeout(t);
     if (!r.ok) { if (info) info.failed = true; return null; }
     const arr = await r.json();
-    const a = Array.isArray(arr) && arr[0];
-    const ad = (a && a.address) || {};
-    const city = ad.city || ad.town || ad.village || ad.municipality || ad.county || '';
-    const cc = String(ad.country_code || '').toUpperCase();
-    const out = a && a.lat && city && ABROAD_COUNTRIES_649.includes(cc) ? { city, lat: Number(a.lat), lng: Number(a.lon), country: cc } : null;
-    geoCache.set(key, out);
+    const cands = (Array.isArray(arr) ? arr : []).map((a) => {
+      const ad = (a && a.address) || {};
+      const city = String(ad.city || ad.town || ad.village || ad.municipality || ad.county || '').trim().slice(0, 80); // ZOE 30/11 — bornée
+      const cc = String(ad.country_code || '').toUpperCase();
+      return a && a.lat && city && ABROAD_COUNTRIES_649.includes(cc) ? { city, lat: Number(a.lat), lng: Number(a.lon), country: cc } : null;
+    }).filter(Boolean).sort((x, y) => ABROAD_COUNTRIES_649.indexOf(x.country) - ABROAD_COUNTRIES_649.indexOf(y.country));
+    // 30/11 (ZOE) — `others` : les autres PAYS où ce code existe aussi (« 1000 » = Bruxelles, Lausanne, Lisbonne).
+    const seen = new Set();
+    const uniq = cands.filter((c) => (seen.has(c.country) ? false : (seen.add(c.country), true)));
+    const out = uniq[0] ? { ...uniq[0], others: uniq.slice(1, 5).map((c) => ({ city: c.city, country: c.country })) } : null;
+    geoRemember(key, out);
     return out;
   } catch (_) {
     if (info) info.failed = true;
@@ -217,7 +251,7 @@ router.post('/site', async (req, res) => {
     if (!postalCode && String(process.env.SITE_POSTAL_REQUIRED_1011 || '').toLowerCase() !== 'off') {
       return res.status(400).json({ error: POSTAL_MSG[lang === 'en' ? 'en' : 'fr'], code: 'POSTAL_REQUIRED' });
     }
-    if (!emailAllowed(canonical)) return res.status(429).json({ error: 'TOO_MANY', code: 'TOO_MANY' });
+    if (!emailAllowed(canonical, Date.now(), proofOk ? PER_EMAIL_MAX_PROVEN_650 : PER_EMAIL_MAX)) return res.status(429).json({ error: 'TOO_MANY', code: 'TOO_MANY' });
 
     const lieu = b.lieu === 'at_sitter' ? 'at_sitter' : 'at_owner';
     // 1011 — précisions facultatives du formulaire (« ＋ Préciser ») : jamais une erreur, l'illisible est ignoré.
@@ -249,9 +283,11 @@ router.post('/site', async (req, res) => {
       // 1711 — boîte PROUVÉE par le code : la session peut s'ouvrir ici (même réponse que POST /code/check).
       if (owner && proofOk) {
         const out = await require('./demandeCode0811').publishProven(prev, req, lieu, 'email_first');
-        if (out.status === 200) return res.status(200).json({ id: prev._id, existing: true, ...out.body });
+        // 650 — la ville et le pays de la demande déjà en ligne (l'app affiche « Placée à <ville> »).
+        if (out.status === 200) return res.status(200).json({ id: prev._id, existing: true, city: prev.city || '', country: prev.country || '', ...out.body });
       }
-      if (owner) return res.status(200).json({ id: prev._id, postId: String(prev.postId), existing: true, session: 'email' });
+      // 30/11 (ZOE) — jamais `_id` (secret du lien de l'e-mail) à qui n'a pas prouvé la boîte : `publicId`.
+      if (owner) return res.status(200).json({ id: await AdLead.pageIdOf(prev), postId: String(prev.postId), existing: true, session: 'email' });
     }
 
     // 3110 (ADA, ordre de Daniel) — un brouillon encore en attente de confirmation pour la même boîte (< 24 h) :
@@ -260,7 +296,7 @@ router.post('/site', async (req, res) => {
     // que la personne vient de remplir qui est publiée.
     if (proofOk) await AdLead.updateMany({ ...sameBox, pendingConfirm: true, postId: null }, { $set: { pendingConfirm: false } });
     const pendingDraft = proofOk ? null : await AdLead.findOne({ ...sameBox, pendingConfirm: true, postId: null, createdAt: { $gte: new Date(Date.now() - 24 * 3600 * 1000) } }).sort({ createdAt: -1 }).lean();
-    if (pendingDraft) return res.status(202).json({ id: pendingDraft._id, pending: true, existing: true, session: 'email' });
+    if (pendingDraft) return res.status(202).json({ id: await AdLead.pageIdOf(pendingDraft), pending: true, existing: true, session: 'email' });
 
     // Position (demande de Daniel, 31/10 : « sélectionnée par carte pour être précis ») :
     //   1. lat/lng choisis sur la carte par le propriétaire, s'ils sont plausibles (plages valides, pas 0/0) ;
@@ -295,8 +331,29 @@ router.post('/site', async (req, res) => {
       if (!geo && !geoInfo649.failed) {
         // Inconnu dans le pays du téléphone : cherché dans les autres pays (un appel). Trouvé → placé là, pays corrigé.
         const abroadInfo = {};
+        const canConfirm650 = b.canConfirmPlace === true || b.canConfirmPlace === 'true';
         const abroad = abroadAllowed649(postalCode, country) ? await geocodePostalAbroad649(postalCode, country, abroadInfo) : null;
+        // 30/11/2026 (ZOE, contrôle du build 650) — le code existe dans PLUSIEURS pays (mesuré : téléphone France + « 1000 »
+        // → placé d'office à Bruxelles, alors que c'est aussi Lausanne et Lisbonne) : on ne tranche pas seul quand l'app
+        // sait poser la question. `alternatives` = les autres pays possibles (pour un prochain build : « non, ailleurs »).
+        // Et même quand il n'existe que dans UN autre pays : vu à l'écran, téléphone France + « 99999 » (code tapé au hasard)
+        // → placé d'office à « Muskingum County » (Ohio), compte créé en dollars, « tu as déjà une demande en ligne »
+        // ensuite. Dès que l'app sait poser la question, AUCUNE demande n'est placée hors du pays du téléphone sans un
+        // « Oui, c'est là ». APP_POSTAL_ASK_650=off : placement direct quand un seul pays est possible (réglage du 29/11).
+        const askAlways650 = String(process.env.APP_POSTAL_ASK_650 || '').trim().toLowerCase() !== 'off';
+        if (abroad && canConfirm650 && (askAlways650 || (abroad.others && abroad.others.length))) {
+          return res.status(409).json({ error: 'POSTAL_ELSEWHERE', code: 'POSTAL_ELSEWHERE', suggestion: { city: abroad.city, country: abroad.country, postalCode }, ...(abroad.others && abroad.others.length ? { alternatives: abroad.others } : {}) });
+        }
         if (abroad) { geo = { city: abroad.city, lat: abroad.lat, lng: abroad.lng }; country = abroad.country; }
+        // 30/11/2026 (BOB, build 650, demande de Daniel) — le code A la forme d'un code du pays du téléphone mais n'y existe
+        // pas (faute de frappe… ou téléphone réglé France utilisé à Dallas, 75201). On ne tranche plus seul : si l'app sait
+        // poser la question (`canConfirmPlace`, build ≥ 650), on cherche ailleurs et on lui PROPOSE le lieu, sans rien créer.
+        // « Oui, c'est là » = la même demande renvoyée avec `country` = le pays proposé ; la preuve e-mail reste valable.
+        if (!geo && !abroadAllowed649(postalCode, country) && canConfirm650
+          && String(process.env.APP_POSTAL_ABROAD_649 || '').trim().toLowerCase() !== 'off') {
+          const sug = await geocodePostalAbroad649(postalCode, country, {});
+          if (sug) return res.status(409).json({ error: 'POSTAL_ELSEWHERE', code: 'POSTAL_ELSEWHERE', suggestion: { city: sug.city, country: sug.country, postalCode }, ...(sug.others && sug.others.length ? { alternatives: sug.others } : {}) });
+        }
         // Recherche à l'étranger en panne : on ne peut pas trancher → refus comme avant (le code est inconnu chez lui).
         if (!geo) return res.status(400).json({ error: 'PLACE_REQUIRED', code: 'PLACE_REQUIRED', reason: 'POSTAL_UNKNOWN' });
       }
@@ -313,7 +370,10 @@ router.post('/site', async (req, res) => {
     // publier une demande au nom de ce compte ni faire prévenir les gardiens. La demande est donc gardée en
     // BROUILLON (contact enregistré, rien publié, aucun gardien prévenu) et un e-mail « confirme ta demande » part
     // vers la boîte : le clic (/posts/confirmer?l=…, route /ad-leads/:id/confirm) publie ET ouvre la session.
-    const existingOwner = await Owner.findOne({ email }).select('_id name').lean();
+    const existingOwner = await Owner.findOne({ email }).select('_id name status').lean();
+    // 30/11 (ZOE, contrôle du build 650) — compte suspendu ou banni : la preuve de la boîte (code, Google, Apple) ne lui
+    // fait rien publier (avant : demande créée et gardiens prévenus ; seule la session était refusée ensuite).
+    if (existingOwner && ['suspended', 'banned'].includes(existingOwner.status)) return res.status(403).json({ error: 'ACCOUNT_BLOCKED', code: 'ACCOUNT_BLOCKED' });
     if (proofOk) {
       // 1711 — « E-MAIL D'ABORD » : boîte déjà prouvée → contact créé, compte propriétaire créé (ou repris) et
       // marqué vérifié, demande publiée et gardiens prévenus dans la même requête. Même réponse que /code/check.
@@ -337,7 +397,7 @@ router.post('/site', async (req, res) => {
         try { await require('../controllers/authController').markVerifiedAcrossRoles(email, 'email_first'); } catch (_) { /* jamais bloquant */ }
         return res.status(out.status).json(out.body);
       }
-      return res.status(200).json({ id: lead._id, existing: false, pending: false, accountCreated: !existingOwner, country, ...out.body });
+      return res.status(200).json({ id: lead._id, existing: false, pending: false, accountCreated: !existingOwner, country, city: place.city, ...out.body });
     }
     if (existingOwner) {
       const draft = await AdLead.create({
@@ -358,7 +418,7 @@ router.post('/site', async (req, res) => {
         const { startCodeFlow } = require('./demandeCode0811');
         const c = await startCodeFlow(draft);
         if (c.emailSent) { draft.siteEmailAt = new Date(); await draft.save(); }
-        return res.status(202).json({ id: draft._id, pending: true, existing: false, session: 'email', code: c.emailSent });
+        return res.status(202).json({ id: await AdLead.pageIdOf(draft), pending: true, existing: false, session: 'email', code: c.emailSent });
       }
       // 3110 (ADA) — texte « Quelqu'un vient de préparer… » (LEO) servi par le helper commun de adLeads2210.
       try {
@@ -369,7 +429,7 @@ router.post('/site', async (req, res) => {
       } catch (e) {
         logger.warn(`[adLeadsSite3110] e-mail « confirme » non envoyé : ${e && e.message}`);
       }
-      return res.status(202).json({ id: draft._id, pending: true, existing: false, session: 'email' });
+      return res.status(202).json({ id: await AdLead.pageIdOf(draft), pending: true, existing: false, session: 'email' });
     }
 
     const lead = await AdLead.create({
@@ -406,12 +466,12 @@ router.post('/site', async (req, res) => {
       const { startCodeFlow } = require('./demandeCode0811');
       const c = await startCodeFlow(lead);
       if (c.emailSent) { lead.siteEmailAt = new Date(); await lead.save(); }
-      return res.status(202).json({ id: lead._id, pending: true, existing: false, session: 'email', code: c.emailSent });
+      return res.status(202).json({ id: await AdLead.pageIdOf(lead), pending: true, existing: false, session: 'email', code: c.emailSent });
     }
     const { draftLead } = require('./adLeads2210');
     const d = await draftLead(lead, { variant: 'new' });
     if (d.emailSent) { lead.siteEmailAt = new Date(); await lead.save(); }
-    return res.status(202).json({ id: lead._id, pending: true, existing: false, session: 'email' });
+    return res.status(202).json({ id: await AdLead.pageIdOf(lead), pending: true, existing: false, session: 'email' });
   } catch (e) {
     logger.error('[adLeadsSite3110] failed', e);
     return res.status(500).json({ error: 'Unable to publish.' });

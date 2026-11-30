@@ -540,6 +540,9 @@ const sanitizePost = (postDoc) => {
   // 639 — « nourriture fournie » : toujours true / false / null (null = non
   // précisé, ancienne demande, ou coupe-circuit POST_FOOD_PROVIDED=off).
   post.foodProvided = require('./postExtras1011').publicExtras(postDoc).foodProvided;
+  // 30/11 (ZOE) — dates « jour seul » (minuit UTC, sans heure) : true → l'app lit le jour tel quel, sans conversion de
+  // fuseau ; false → vraie heure ; null → inconnu (l'app déduit comme avant).
+  post.dayOnly = typeof postDoc.dayOnly === 'boolean' ? postDoc.dayOnly : null;
   // 28/09 (NEO) — prestataire ciblé par « Demander à <prénom> » ({ role, id } ou null).
   post.targetProvider = require('./targetProvider2809').publicTargetProvider(postDoc);
   // v404 — Daniel : nombre d'animaux + types (chien/chat/NAC…) sur l'annonce.

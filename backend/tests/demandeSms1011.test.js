@@ -66,12 +66,12 @@ test('publication par code : le serveur propose le bloc SMS aux USA, pas en Fran
   usId = a.body.id;
   const okUs = await check(usId, codeOf(lastMail())).expect(200);
   expect(okUs.body.smsConsent).toBe(true);
-  usOwner = String((await AdLead.findById(usId).lean()).ownerId);
+  usOwner = String((await AdLead.findOne({ $or: [{ _id: usId }, { publicId: usId }] }).lean()).ownerId);
   const b = await site(FR).expect(202);
   frId = b.body.id;
   const okFr = await check(frId, codeOf(lastMail())).expect(200);
   expect(okFr.body.smsConsent).toBeUndefined();
-  frOwner = String((await AdLead.findById(frId).lean()).ownerId);
+  frOwner = String((await AdLead.findOne({ $or: [{ _id: frId }, { publicId: frId }] }).lean()).ownerId);
 });
 
 test('sans session → 401 ; contact de quelqu\'un d\'autre → 403 ; identifiant inconnu → 404 ; rien n\'est écrit', async () => {
@@ -79,7 +79,7 @@ test('sans session → 401 ; contact de quelqu\'un d\'autre → 403 ; identifian
   expect((await sms(frOwner, { id: usId, phone: NUM, consent: true })).status).toBe(403);
   expect((await sms(usOwner, { id: 'f'.repeat(32), phone: NUM, consent: true })).status).toBe(404);
   expect((await sms(usOwner, { id: 'pas-un-id', phone: NUM, consent: true })).status).toBe(404);
-  const lead = await AdLead.findById(usId).lean();
+  const lead = await AdLead.findOne({ $or: [{ _id: usId }, { publicId: usId }] }).lean();
   expect(lead.smsPhone || '').toBe('');
   expect(lead.smsConsentAt).toBeFalsy();
 });
@@ -97,14 +97,14 @@ test('case non cochée → 400 CONSENT_REQUIRED (même avec "true" en texte) ; n
     expect(r.body.code).toBe('PHONE_INVALID');
     require('../src/routes/demandeSms1011')._resetForTest();
   }
-  expect((await AdLead.findById(usId).lean()).smsConsentAt).toBeFalsy();
+  expect((await AdLead.findOne({ $or: [{ _id: usId }, { publicId: usId }] }).lean()).smsConsentAt).toBeFalsy();
 });
 
 test('bon cas : numéro au format international, date, texte exact accepté (version), sans rien d\'autre de changé', async () => {
-  const before = await AdLead.findById(usId).lean();
+  const before = await AdLead.findOne({ $or: [{ _id: usId }, { publicId: usId }] }).lean();
   const r = await sms(usOwner, { id: usId, phone: NUM, consent: true }).expect(200);
   expect(r.body).toEqual({ ok: true });
-  const lead = await AdLead.findById(usId).lean();
+  const lead = await AdLead.findOne({ $or: [{ _id: usId }, { publicId: usId }] }).lean();
   expect(lead.smsPhone).toBe('+12125550142');
   expect(lead.smsConsentAt).toBeTruthy();
   const m = require('../src/routes/demandeSms1011');
@@ -125,7 +125,7 @@ test('pays non ouvert → 404 ; ouvert par DEMANDE_SMS_1011_COUNTRIES → 200 (n
   expect((await sms(frOwner, { id: frId, phone: '06 12 34 56 78', consent: true })).status).toBe(404);
   process.env.DEMANDE_SMS_1011_COUNTRIES = 'US,FR';
   await sms(frOwner, { id: frId, phone: '06 12 34 56 78', consent: true }).expect(200);
-  const lead = await AdLead.findById(frId).lean();
+  const lead = await AdLead.findOne({ $or: [{ _id: frId }, { publicId: frId }] }).lean();
   expect(lead.smsPhone).toBe('+33612345678');
   expect(lead.smsConsentText).toContain('Réponds STOP');
 });

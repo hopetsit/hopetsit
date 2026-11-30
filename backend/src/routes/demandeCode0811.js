@@ -150,7 +150,7 @@ async function publishProven(lead, req, lieu, proofSource) {
   const email = String(lead.email).toLowerCase();
   const { publishLead } = require('./adLeads2210');
   const hadPost = !!lead.postId;
-  const r = await publishLead(lead, lieu);
+  const r = await publishLead(lead, lieu, { proven: true }); // 30/11 (ZOE) — ici la boîte est prouvée
   if (r.status !== 200) return { status: r.status, body: r.body };
   const { markVerifiedAcrossRoles, signAuthToken } = require('../controllers/authController');
   await markVerifiedAcrossRoles(email, proofSource);
@@ -185,11 +185,13 @@ router.post('/send', async (req, res) => {
   try {
     const id = String((req.body && req.body.id) || '');
     if (!ID_RE.test(id)) return res.status(404).json({ error: 'not_found', code: 'NOT_FOUND' });
-    const lead = await AdLead.findById(id);
+    // 30/11 (ZOE) — la page présente `publicId` (ou l'ancien `_id`) ; les compteurs restent tenus par `_id`.
+    const lead = await AdLead.findByAnyId(id);
     if (!lead) return res.status(404).json({ error: 'not_found', code: 'NOT_FOUND' });
     if (testRe().test(String(lead.email || ''))) return res.status(403).json({ error: 'TEST_ACCOUNT', code: 'TEST_ACCOUNT' });
     const now = Date.now();
-    const list = countIn(sends, id, DAY_MS, now);
+    const lid = String(lead._id);
+    const list = countIn(sends, lid, DAY_MS, now);
     if (list.length >= MAX_SENDS_24H) return res.status(429).json({ error: 'TOO_MANY', code: 'TOO_MANY' });
     const last = list.length ? list[list.length - 1] : 0;
     // Garantie serveur du compte à rebours de 60 s (même règle que /auth/resend-code), aussi après un redémarrage.
@@ -205,7 +207,7 @@ router.post('/send', async (req, res) => {
       lead.ownerId = owner._id;
     }
     list.push(now);
-    sends.set(id, list);
+    sends.set(lid, list);
     const sent = await sendCodeEmail(lead);
     return res.json({ ok: true, sent, retryAfter: RESEND_MS / 1000 });
   } catch (e) {
@@ -221,10 +223,11 @@ router.post('/check', async (req, res) => {
     const code = String(b.code || '').replace(/\s+/g, '');
     if (!ID_RE.test(id)) return res.status(404).json({ error: 'not_found', code: 'NOT_FOUND' });
     if (!CODE_RE.test(code)) return res.status(400).json({ error: 'CODE_INVALID', code: 'CODE_INVALID' });
-    const lead = await AdLead.findById(id);
+    const lead = await AdLead.findByAnyId(id);
     if (!lead) return res.status(404).json({ error: 'not_found', code: 'NOT_FOUND' });
     const now = Date.now();
-    const failed = countIn(tries, id, HOUR_MS, now);
+    const lid = String(lead._id);
+    const failed = countIn(tries, lid, HOUR_MS, now);
     if (failed.length >= MAX_TRIES_1H) return res.status(429).json({ error: 'TOO_MANY_TRIES', code: 'TOO_MANY_TRIES' });
     const email = String(lead.email).toLowerCase();
     const rec = await VerificationCode.findOne({ email, purpose: 'email_verification' });
@@ -235,11 +238,11 @@ router.post('/check', async (req, res) => {
     }
     if (!compareCode(code, rec.code)) {
       failed.push(now);
-      tries.set(id, failed);
+      tries.set(lid, failed);
       return res.status(400).json({ error: 'CODE_INVALID', code: 'CODE_INVALID', left: Math.max(0, MAX_TRIES_1H - failed.length) });
     }
     await VerificationCode.deleteOne({ _id: rec._id });
-    tries.delete(id);
+    tries.delete(lid);
 
     // Le code tapé PROUVE la boîte (comme le clic du lien) : e-mail vérifié sur les 3 profils, puis publication par le
     // même chemin que le clic de l'e-mail (publishLead → createPost → gardiens prévenus ; idempotent).

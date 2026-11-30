@@ -347,7 +347,7 @@ describe('POST /ad-leads/site avec preuve (pages /demande et /request)', () => {
     const post = await Post.findById(r.body.postId).lean();
     expect(post).toBeTruthy();
     expect(String(post.ownerId)).toBe(String(owner._id));
-    const lead = await AdLead.findById(r.body.id).lean();
+    const lead = await AdLead.findOne({ $or: [{ _id: r.body.id }, { publicId: r.body.id }] }).lean();
     expect(lead).toMatchObject({ pendingConfirm: false, source: 'site', campaign: 'paris_owners', page: '/demande' });
     expect(String(lead.postId)).toBe(String(r.body.postId));
     expect(lead.clickedAt).toBeTruthy();
@@ -391,13 +391,13 @@ describe('POST /ad-leads/site avec preuve (pages /demande et /request)', () => {
   test('un ancien brouillon en attente pour la même boîte est clos (plus de rappel) et c\'est la nouvelle demande qui est publiée', async () => {
     const email = 'brouillon.demande1711@example.test';
     const d = await site(DEMANDE(email, { codeFlow: true })).expect(202); // ancien parcours : brouillon + compte non vérifié
-    expect((await AdLead.findById(d.body.id).lean()).pendingConfirm).toBe(true);
+    expect((await AdLead.findOne({ $or: [{ _id: d.body.id }, { publicId: d.body.id }] }).lean()).pendingConfirm).toBe(true);
     require('../src/routes/adLeadsSite3110')._resetForTest();
     const proof = await proofFor(email, { allowExisting: true });
     const r = await site(DEMANDE(email, { emailProof: proof, startDate: D(20), endDate: D(22) })).expect(200);
     expect(r.body.published).toBe(true);
     expect(r.body.id).not.toBe(d.body.id);
-    expect((await AdLead.findById(d.body.id).lean()).pendingConfirm).toBe(false);
+    expect((await AdLead.findOne({ $or: [{ _id: d.body.id }, { publicId: d.body.id }] }).lean()).pendingConfirm).toBe(false);
     expect(await Owner.countDocuments({ email })).toBe(1);
     expect((await Owner.findOne({ email }).lean()).verified).toBe(true);
     const rem = await require('../src/services/adLeadConfirmReminder3110').runAdLeadConfirmReminders({ now: new Date(Date.now() + 5 * 3600 * 1000), dryRun: true });
@@ -444,7 +444,7 @@ describe('Formulaire Facebook : compte créé seulement au clic (AD_LEAD_ACCOUNT
     const r = await require('../src/routes/adLeads2210').draftLead(lead);
     expect(r).toMatchObject({ pending: true, emailSent: true, ownerId: null, verified: false });
     expect(await Owner.countDocuments({ email })).toBe(0);
-    const fresh = await AdLead.findById(lead._id).lean();
+    const fresh = await AdLead.findOne({ $or: [{ _id: lead._id }, { publicId: lead._id }] }).lean();
     expect(fresh.pendingConfirm).toBe(true);
     expect(fresh.ownerId).toBeFalsy();
     expect(mailsTo(email)).toHaveLength(1);
@@ -456,10 +456,10 @@ describe('Formulaire Facebook : compte créé seulement au clic (AD_LEAD_ACCOUNT
     await reminder.runAdLeadConfirmReminders({ now: noon });
     expect(mailsTo(email)).toHaveLength(2);
     expect(mailsTo(email)[1].subject).toBe('Léa, ta demande attend ta confirmation');
-    expect((await AdLead.findById(lead._id).lean()).confirmReminderAt).toBeTruthy();
+    expect((await AdLead.findOne({ $or: [{ _id: lead._id }, { publicId: lead._id }] }).lean()).confirmReminderAt).toBeTruthy();
     expect(await Owner.countDocuments({ email })).toBe(0);
     // 2e appel de /draft : toujours pas de compte, pas de 2e e-mail « confirme »
-    await require('../src/routes/adLeads2210').draftLead(await AdLead.findById(lead._id));
+    await require('../src/routes/adLeads2210').draftLead(await AdLead.findOne({ $or: [{ _id: lead._id }, { publicId: lead._id }] }));
     expect(await Owner.countDocuments({ email })).toBe(0);
     // le clic de l'e-mail
     const c = await request(app).post(`/ad-leads/${lead._id}/confirm`).set(BROWSER).send({}).expect(200);

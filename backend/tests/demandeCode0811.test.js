@@ -36,6 +36,8 @@ const BASE = {
   campaign: 'paris_owners', page: '/demande', codeFlow: true,
 };
 const site = (body) => request(app).post('/ad-leads/site').send(body);
+// 30/11/2026 (ZOE) — POST /ad-leads/site rend désormais `publicId` à la page ; le lien de l'e-mail porte le SECRET (`_id`).
+const lienSecret650 = async (id) => { const l = await require('../src/models/AdLead2210').findOne({ $or: [{ _id: id }, { publicId: id }] }).select('_id').lean(); return l ? l._id : id; };
 const send = (id) => request(app).post('/ad-leads/code/send').send({ id });
 const check = (id, code) => request(app).post('/ad-leads/code/check').send({ id, code });
 const lastMail = () => MAILS[MAILS.length - 1];
@@ -69,12 +71,12 @@ test('nouveau contact : 202, compte NON vérifié, rien publié, UN e-mail avec 
   expect(mail.to).toBe(BASE.email);
   expect(codeOf(mail)).toMatch(/^\d{6}$/);
   expect(mail.subject).toContain(codeOf(mail));
-  expect(mail.text).toContain(`/posts/confirmer?l=${r.body.id}`); // filet : le même bouton que l'e-mail actuel
+  expect(mail.text).toContain(`/posts/confirmer?l=${await lienSecret650(r.body.id)}`); // filet : le même bouton que l'e-mail actuel
   expect(mail.html).toContain('Confirmer et publier');
   const owner = await Owner.findOne({ email: BASE.email });
   expect(owner.verified).toBe(false);
   expect(await Post.countDocuments({ ownerId: owner._id })).toBe(0);
-  const lead = await AdLead.findById(r.body.id).lean();
+  const lead = await AdLead.findOne({ $or: [{ _id: r.body.id }, { publicId: r.body.id }] }).lean();
   expect(lead.pendingConfirm).toBe(true);
   expect(lead.confirmEmailAt).toBeTruthy(); // le rappel +3 h (adLeadConfirmReminder3110) prend le relais si la page est fermée
   expect(lead.postId).toBeFalsy();
@@ -109,7 +111,7 @@ test('mauvais code → 400 CODE_INVALID (rien publié) ; bon code → publié, v
   expect(post).toBeTruthy();
   expect(String(post.ownerId)).toBe(String(owner._id));
   expect(ns.sendNotification.mock.calls.length).toBeGreaterThanOrEqual(notifBefore); // gardiens : createPost (zone fictive = 0)
-  const lead = await AdLead.findById(id).lean();
+  const lead = await AdLead.findOne({ $or: [{ _id: id }, { publicId: id }] }).lean();
   expect(String(lead.postId)).toBe(good.body.postId);
   expect(lead.pendingConfirm).toBe(false);
   expect(lead.confirmedAt).toBeTruthy();
@@ -141,12 +143,12 @@ test('renvoyer le code : 60 s de délai (429 RESEND_TOO_SOON), puis nouvel e-mai
   const mod = require('../src/routes/demandeCode0811');
   mod._resetForTest();
   for (let i = 0; i < 5; i += 1) {
-    mod._backdateForTest(r.body.id, 61000);
+    mod._backdateForTest(await lienSecret650(r.body.id), 61000);
     await VerificationCode.updateOne({ email }, { $set: { updatedAt: new Date(Date.now() - 61000) } }, { timestamps: false });
     const x = await send(r.body.id);
     expect(x.status).toBe(200);
   }
-  mod._backdateForTest(r.body.id, 61000);
+  mod._backdateForTest(await lienSecret650(r.body.id), 61000);
   await VerificationCode.updateOne({ email }, { $set: { updatedAt: new Date(Date.now() - 61000) } }, { timestamps: false });
   const capped = await send(r.body.id);
   expect(capped.status).toBe(429);

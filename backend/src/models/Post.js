@@ -172,6 +172,14 @@ const postSchema = new mongoose.Schema(
     timeFrom: { type: String, trim: true, maxlength: 5, default: '' },
     timeTo: { type: String, trim: true, maxlength: 5, default: '' },
     ownerNoCar: { type: Boolean, default: false },
+    // 30/11/2026 (ZOE, contrôle du build 650) — MARQUEUR « DATE SEULE » : startDate / endDate ne portent qu'un JOUR du
+    // calendrier, écrit à minuit UTC (demande née d'un formulaire sans heure : parcours court de l'app, site, pub).
+    // Sans lui, l'app devait DEVINER (minuit UTC pile + fuseau à l'ouest de Greenwich) : une vraie garde saisie
+    // « 18 h → 18 h » à Dallas tombe aussi à minuit UTC et serait affichée un jour trop tard. Posé par postInputFor
+    // (adLeads2210). TROIS états, rendus tels quels dans `dayOnly` : true = jour seul ; false = l'app a dit que ses dates
+    // portent une VRAIE heure (à envoyer par le formulaire complet dès le build 651) ; null = inconnu (demande ancienne,
+    // ou dates modifiées sans le préciser) → l'app garde sa déduction.
+    dayOnly: { type: Boolean, default: null },
     // 639 (BOB, validé par Daniel) — « Je fournis la nourriture » : true / false, null = non précisé
     // (rien à afficher). Écrit par utils/postExtras1011.js ; coupe-circuit POST_FOOD_PROVIDED=off.
     foodProvided: { type: Boolean, default: null },

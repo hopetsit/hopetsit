@@ -45,6 +45,13 @@ function resolveExtras(body) {
     const v = toBool(b.ownerNoCar);
     if (v !== null) out.ownerNoCar = v;
   }
+  // 30/11 (ZOE) — marqueur « date seule » (voir models/Post.js) : true / false écrits tels quels ; des dates envoyées
+  // SANS lui le remettent à « inconnu » (null) : on ne sait pas si elles portent une heure.
+  if (Object.prototype.hasOwnProperty.call(b, 'dayOnly') && toBool(b.dayOnly) !== null) {
+    out.dayOnly = toBool(b.dayOnly);
+  } else if (Object.prototype.hasOwnProperty.call(b, 'startDate') || Object.prototype.hasOwnProperty.call(b, 'endDate')) {
+    out.dayOnly = null;
+  }
   // 639 — nourriture : true / false écrits tels quels ; `null` explicite = « non précisé » (remise à zéro) ;
   // champ absent ou valeur illisible → rien ne change.
   if (foodOn() && Object.prototype.hasOwnProperty.call(b, 'foodProvided')) {
@@ -62,6 +69,7 @@ function publicExtras(post) {
     timeFrom: HHMM.test(String(p.timeFrom || '')) ? p.timeFrom : '',
     timeTo: HHMM.test(String(p.timeTo || '')) ? p.timeTo : '',
     ownerNoCar: p.ownerNoCar === true,
+    dayOnly: typeof p.dayOnly === 'boolean' ? p.dayOnly : null, // 30/11 (ZOE) — true = jour seul (minuit UTC), false = vraie heure, null = inconnu
     // 639 — true / false / null (non précisé → rien à afficher).
     foodProvided: foodOn() && typeof p.foodProvided === 'boolean' ? p.foodProvided : null,
   };

@@ -38,7 +38,9 @@ const BASE = {
 };
 const site = (body) => request(app).post('/ad-leads/site').send(body);
 const BROWSER = { 'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Safari/604.1' };
-const confirm = async (id, body = {}) => (await request(app).post(`/ad-leads/${id}/confirm`).set(BROWSER).send(body).expect(200)).body;
+// 30/11/2026 (ZOE) — POST /ad-leads/site rend désormais `publicId` à la page ; le clic de l'e-mail porte le SECRET (`_id`).
+const lienSecret650 = async (id) => { const l = await require('../src/models/AdLead2210').findOne({ $or: [{ _id: id }, { publicId: id }] }).select('_id').lean(); return l ? l._id : id; };
+const confirm = async (id, body = {}) => (await request(app).post(`/ad-leads/${await lienSecret650(id)}/confirm`).set(BROWSER).send(body).expect(200)).body;
 /** Appelle un contrôleur avec une fausse réponse Express. */
 const call = (fn, req) => new Promise((resolve, reject) => {
   const res = { statusCode: 200, status(c) { this.statusCode = c; return this; }, json(b) { resolve({ status: this.statusCode, body: b }); return this; } };
@@ -74,8 +76,8 @@ test('précisions : absent → rien à écrire ; invalide → ignoré ; vide →
   expect(resolveExtras({ timeFrom: '10:00', timeTo: '18h30', ownerNoCar: 'true' })).toEqual({ timeFrom: '10:00', timeTo: '18:30', ownerNoCar: true });
   expect(resolveExtras({ timeFrom: 'n importe quoi', ownerNoCar: 'bof' })).toEqual({});
   expect(resolveExtras({ timeFrom: '', ownerNoCar: false })).toEqual({ timeFrom: '', ownerNoCar: false });
-  expect(publicExtras(null)).toEqual({ timeFrom: '', timeTo: '', ownerNoCar: false, foodProvided: null });
-  expect(publicExtras({ timeFrom: '10:00', timeTo: 'xx', ownerNoCar: true })).toEqual({ timeFrom: '10:00', timeTo: '', ownerNoCar: true, foodProvided: null });
+  expect(publicExtras(null)).toEqual({ timeFrom: '', timeTo: '', ownerNoCar: false, dayOnly: null, foodProvided: null }); // dayOnly : ZOE 30/11 (date seule)
+  expect(publicExtras({ timeFrom: '10:00', timeTo: 'xx', ownerNoCar: true })).toEqual({ timeFrom: '10:00', timeTo: '', ownerNoCar: true, dayOnly: null, foodProvided: null });
 });
 
 test('phrase en clair (lisible par une ancienne app), en français et en anglais', () => {
@@ -122,7 +124,7 @@ test('formulaire du site SANS code postal → 400 POSTAL_REQUIRED (message tradu
 
 test('garde en journée avec précisions : gardées sur le contact, puis sur la demande publiée (day_care, horaires, sans voiture, budget, code postal, position de la carte intacte)', async () => {
   const r = await site({ ...BASE, lieu: 'at_sitter', timeFrom: '10:00', timeTo: '18h30', noCar: true, budget: '20' }).expect(202);
-  const lead = await AdLead.findById(r.body.id).lean();
+  const lead = await AdLead.findOne({ $or: [{ _id: r.body.id }, { publicId: r.body.id }] }).lean();
   expect(lead).toMatchObject({ service: 'journee', lieu: 'at_sitter', timeFrom: '10:00', timeTo: '18:30', noCar: true, budget: 20, postalCode: '75015', positionSource: 'map' });
   const c = await confirm(r.body.id); // la confirmation n'envoie PAS le lieu : celui du formulaire est repris
   const post = await Post.findById(c.postId).lean();
@@ -136,7 +138,7 @@ test('garde en journée avec précisions : gardées sur le contact, puis sur la 
 
 test('précisions illisibles ou absentes : jamais une erreur, valeurs neutres', async () => {
   const r = await site({ ...BASE, email: 'neutre.contrat1011@example.test', service: 'garde', timeFrom: 'matin', noCar: 'peut-être', budget: 'pas cher' }).expect(202);
-  const lead = await AdLead.findById(r.body.id).lean();
+  const lead = await AdLead.findOne({ $or: [{ _id: r.body.id }, { publicId: r.body.id }] }).lean();
   expect(lead).toMatchObject({ service: 'garde', lieu: 'at_owner', timeFrom: '', timeTo: '', noCar: false });
   expect(lead.budget == null).toBe(true);
   const c = await confirm(r.body.id);

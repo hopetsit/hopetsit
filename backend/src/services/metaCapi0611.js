@@ -90,7 +90,11 @@ async function sendEvent(ev, deps = {}) {
 /** Contact de la pub qui vient de PUBLIER sa demande (clic e-mail ou page merci). */
 function leadPublished(lead, req, deps = {}) {
   const sourceUrl = req && req.get ? `${req.get('origin') || 'https://www.hopetsit.com'}${req.originalUrl || ''}`.split('?')[0] : 'https://www.hopetsit.com/posts/confirmer';
-  return sendEvent({ name: 'Lead', email: lead && lead.email, eventId: lead && lead._id ? String(lead._id) : undefined, sourceUrl, contentName: 'demande_publiee' }, deps);
+  // 30/11/2026 (ZOE) — le dédoublonnage avec le pixel du site exige le MÊME identifiant que celui que la page détient :
+  // depuis ce jour la page /demande (code tapé) reçoit `publicId`, plus `_id` ; le clic de l'e-mail garde `_id` (?l=).
+  const fromPage = String((req && req.body && req.body.id) || '');
+  const eventId = lead && lead.publicId && fromPage === String(lead.publicId) ? fromPage : (lead && lead._id ? String(lead._id) : undefined);
+  return sendEvent({ name: 'Lead', email: lead && lead.email, eventId, sourceUrl, contentName: 'demande_publiee' }, deps);
 }
 
 /** Réservation qui vient de passer en payée (webhook Airwallex). */
