@@ -966,6 +966,9 @@ export const DATES620: Record<Lang, D> = {
 };
 
 export function d620(lang: Lang, key: string): string {
+  // 3011 (ZOE) — une garde publiée depuis l'app porte « pet_sitting » : même libellé que la garde à
+  // domicile, sinon le tableau de bord affichait « · Rex » sans nom de service.
+  if (key === "svc_pet_sitting") key = "svc_house_sitting";
   return DATES620[lang]?.[key] ?? DATES620.fr[key] ?? DATES620.en[key] ?? key;
 }
 

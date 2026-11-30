@@ -95,6 +95,8 @@ type ReqCard = {
   chosenName: string;
   price: string;
   href: string;
+  /** 3011 (ZOE) : demande de promenade seule → « Choisis ton promeneur ». */
+  walk?: boolean;
 };
 const STATE_ORDER: Record<ReqState, number> = { topay: 0, cands: 1, dates: 2, none: 3, booked: 4 };
 
@@ -270,7 +272,7 @@ export default function DashboardPage() {
       const pet = (p.pets || []).map((x) => x.petName).filter(Boolean).join(", ");
       const tbd = (p.dateMode || "") === "tbd" || !p.startDate;
       const dates = tbd ? dz(lang, "dates_tbd") : [fmtDay(p.startDate), fmtDay(p.endDate)].filter(Boolean).filter((x, i, arr) => arr.indexOf(x) === i).join(" → ");
-      const base = { pid, svc: svcOf(p.serviceTypes), pet, dates };
+      const base = { pid, svc: svcOf(p.serviceTypes), pet, dates, walk: (p.serviceTypes || []).length > 0 && (p.serviceTypes || []).every((s) => s === "dog_walking") };
       const accepted = mine.find((a) => a.status === "accepted");
       if (accepted) {
         const lb = linkedBooking(accepted);
@@ -389,7 +391,7 @@ export default function DashboardPage() {
       todo.push({ icon: "wallet", count: today.toPay.length - fromCards, label: dz(lang, "todo_pay"), sub: `${b.otherParty?.name || ""} ${fmtDate(b)}`.trim(), href: `/pay?bookingId=${encodeURIComponent(b.id)}`, cta: dz(lang, "pay"), ...OW });
     }
     for (const c of reqCards.filter((x) => x.state === "cands")) {
-      todo.push({ icon: "people", count: c.count, label: dz(lang, "todo_choose"), sub: `${c.svc}${c.pet ? ` · ${c.pet}` : ""}`, href: c.href, cta: dz(lang, "see"), ...OW });
+      todo.push({ icon: "people", count: c.count, label: dz(lang, c.walk ? "todo_choose_walk" : "todo_choose"), sub: `${c.svc}${c.pet ? ` · ${c.pet}` : ""}`, href: c.href, cta: dz(lang, "see"), ...OW });
     }
     for (const c of reqCards.filter((x) => x.state === "dates")) {
       todo.push({ icon: "calendar", count: c.count, label: dz(lang, "todo_dates"), sub: dz(lang, "todo_dates_sub"), href: c.href, cta: dz(lang, "go"), ...OW });

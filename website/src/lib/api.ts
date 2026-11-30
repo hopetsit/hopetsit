@@ -1529,8 +1529,19 @@ export function applicationId(a: ApplicationItem): string {
 
 /** Le prestataire d'une candidature (gardien OU promeneur) et son rôle. */
 export function applicationProvider(a: ApplicationItem): { role: "sitter" | "walker"; who: ApplicationProvider | null } {
-  if (a.walker) return { role: "walker", who: a.walker };
-  return { role: "sitter", who: a.sitter || null };
+  if (a.walker) return { role: "walker", who: avatarText3011(a.walker) };
+  return { role: "sitter", who: a.sitter ? avatarText3011(a.sitter) : null };
+}
+
+/**
+ * 3011 (ZOE, test de bout en bout) — /applications/my renvoie `avatar: { url, publicId }`, pas une
+ * chaîne : les listes de candidats affichaient `<img src="[object Object]">` (image cassée sur le
+ * tableau de bord, initiales ailleurs) et jamais la vraie photo du gardien ou du promeneur.
+ */
+export function avatarText3011(p: ApplicationProvider): ApplicationProvider {
+  const raw = (p as { avatar?: unknown }).avatar;
+  const url = typeof raw === "string" ? raw : raw && typeof raw === "object" ? String((raw as { url?: unknown }).url || "") : "";
+  return { ...p, avatar: url.trim() || undefined };
 }
 
 /** Toutes mes candidatures (le serveur filtre par mon rôle). */
@@ -3682,7 +3693,14 @@ export type OwnerActiveRequest = {
   petIds: string[];
   pets: { id: string; name: string; category?: string }[];
   myApplication?: "pending" | "accepted" | "rejected" | string | null;
+  walkDurationMinutes?: number | null;
 };
+/** 3011 (ZOE) — durée d'une balade envoyée avec la candidature : celle de la demande si elle est valide
+ *  (multiple de 15 entre 15 et 300, règle du serveur), sinon 60 min. */
+export function walkDuration3011(m?: number | null): number {
+  const n = Number(m);
+  return Number.isFinite(n) && n >= 15 && n <= 300 && n % 15 === 0 ? n : 60;
+}
 export async function getOwnerActiveRequests(ownerId: string, from?: { lat: number; lng: number } | null): Promise<{ available: boolean; posts: OwnerActiveRequest[] }> {
   const qs = from ? `?lat=${from.lat.toFixed(3)}&lng=${from.lng.toFixed(3)}` : "";
   try {
@@ -3736,6 +3754,9 @@ export async function proposeMyServices(r: OwnerActiveRequest, role: "sitter" | 
       petIds: r.petIds.slice(0, 1),
       serviceType,
       ...(serviceType === "house_sitting" ? { houseSittingVenue: venue } : {}),
+      // 3011 (ZOE, test de bout en bout) — une balade exige sa durée (le serveur refusait en 400 « duration is required
+      // for dog_walking », affiché en anglais) : celle de la demande, comme l'app.
+      ...(serviceType === "dog_walking" ? { duration: walkDuration3011(r.walkDurationMinutes) } : {}),
       serviceDate,
       ...(r.startDate ? { startDate: r.startDate } : {}),
       ...(r.endDate ? { endDate: r.endDate } : {}),

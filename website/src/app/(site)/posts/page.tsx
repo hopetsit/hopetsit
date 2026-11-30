@@ -196,7 +196,8 @@ function PostCard({
   const ownerAvatar = (ownerObj as { avatar?: string })?.avatar || "";
 
   const svcLabel = (s: string) =>
-    s === "house_sitting"
+    // 3011 (ZOE) — « pet_sitting » = la garde publiée depuis l'app : la clé brute s'affichait chez les gardiens.
+    s === "house_sitting" || s === "pet_sitting"
       ? t("posts_svc_house_sitting")
       : s === "day_care"
         ? t("posts_svc_day_care")

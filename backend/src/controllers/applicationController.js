@@ -397,6 +397,12 @@ const createApplication = async (req, res) => {
       let parsedDuration = Number(duration);
       // 620 — demande « dates à prévoir » sans durée envoyée : celle de la demande, sinon 30 min.
       if (tbd620 && !(parsedDuration > 0)) parsedDuration = Number(post620.walkDurationMinutes) || 30;
+      // 3011 (ZOE, test de bout en bout en production) — candidature d'un promeneur depuis le SITE (« Proposer mes
+      // services » : fil Annonces, PawMap, profil) : le site n'envoyait jamais `duration` → 400 en anglais pour TOUTE
+      // demande de balade datée. Sans durée envoyée, on prend celle de la demande (comme pour « dates à prévoir »).
+      if (!(parsedDuration > 0) && post620 && isValidWalkDuration(Number(post620.walkDurationMinutes))) {
+        parsedDuration = Number(post620.walkDurationMinutes);
+      }
       if (!isValidWalkDuration(parsedDuration)) {
         return res.status(400).json({
           error: WALK_DURATION_ERROR,

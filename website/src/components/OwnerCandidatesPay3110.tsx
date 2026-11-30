@@ -381,6 +381,8 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
     return svc === "home_visit" ? "visit" : svc === "dog_walking" ? "walk" : "day";
   };
   const svcLabel = (post?.serviceTypes || []).map((s) => d620(lang, `svc_${s}`)).filter((x) => !x.startsWith("svc_")).join(" · ");
+  // 3011 (ZOE) : une promenade seule parle de « promeneur » et de « promenade », pas de « gardien ».
+  const walkOnly = (post?.serviceTypes || []).length > 0 && (post?.serviceTypes || []).every((s) => s === "dog_walking");
   const dtLocale = lang === "en" ? "en-US" : lang;
   const dateLabel = tbd
     ? d620(lang, "card_tbd")
@@ -401,7 +403,7 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
           </li>
         )}
         <li className="flex items-start gap-1.5 text-[12px] font-bold leading-snug" style={{ color: "#15803D" }}>
-          <AppIcon name="lock" size={14} color="#15803D" /><span>{c3110(lang, "g_escrow", { name })}</span>
+          <AppIcon name="lock" size={14} color="#15803D" /><span>{c3110(lang, walkOnly ? "g_escrow_walk" : "g_escrow", { name })}</span>
         </li>
         <li className="flex items-start gap-1.5 text-[12px] font-bold leading-snug" style={{ color: "#15803D" }}>
           <AppIcon name="chat" size={14} color="#15803D" /><span>{c3110(lang, "g_chat", { name })}</span>
@@ -693,7 +695,7 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
     return (
       <div className="mx-auto w-full max-w-md px-4 pb-20 pt-6 md:pt-10" data-cand3110-magic="" style={{ colorScheme: "light" }}>
         <h1 className="font-display text-[24px] font-extrabold leading-tight tracking-tight md:text-[30px]" style={{ color: "#231715" }}>
-          {c3110(lang, "title")}
+          {c3110(lang, walkOnly ? "title_walk" : "title")}
         </h1>
         <div className="mt-4">
           <MagicLinkBox0611 next={needLink} lang={lang} onHasPassword={() => router.push(`/login?redirect=${encodeURIComponent(needLink)}&pwd=1`)} />
@@ -721,7 +723,7 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
         ‹ {c3110(lang, "back")}
       </Link>
       <h1 className="mt-2 font-display text-[26px] font-extrabold leading-tight tracking-tight md:text-[32px]" style={{ color: "#231715" }}>
-        {c3110(lang, "title")}
+        {c3110(lang, walkOnly ? "title_walk" : "title")}
       </h1>
       {post && (
         <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] font-bold" style={{ color: "#9E1F0B" }} data-cand3110-post="">
