@@ -34,6 +34,22 @@ const isFreeRef = (user) =>
 
 const newFreeRef = (now = Date.now()) => `${FREE_REF_PREFIX}_${now}`;
 
+// 30/11/2026 (BOB, Daniel : « pourquoi elle peut pas payer 3 € ») — une promeneuse dont la vérification offerte
+// a été REFUSÉE par Didit appuyait sur « Relancer » : /kyc/start répondait « paiement requis » (le statut
+// `rejected` n'ouvrait aucun droit) et elle croyait devoir payer 3 €. Désormais un refus donne droit à une
+// nouvelle tentative GRATUITE, payée ou non avant, dans la limite de KYC_FREE_RETRIES (3 par défaut) — au-delà
+// le support humain prend la main (aucun paiement redemandé). Compteur : `kycFreeRetries` sur le profil.
+const maxFreeRetries = (env = process.env) => {
+  const n = parseInt(String(env.KYC_FREE_RETRIES || '3'), 10);
+  return Number.isFinite(n) && n >= 0 ? n : 3;
+};
+
+/** Un compte refusé peut-il relancer gratuitement ? */
+function canRetryFree(user, env = process.env) {
+  if (!user || !isFreeEnabled(env) || user.kycStatus !== 'rejected') return false;
+  return (Number(user.kycFreeRetries) || 0) < maxFreeRetries(env);
+}
+
 /** Ce compte doit-il passer en « offert » maintenant ? */
 function shouldGrantFree(user, env = process.env) {
   if (!user || !isFreeEnabled(env)) return false;
@@ -59,4 +75,6 @@ module.exports = {
   shouldGrantFree,
   canStartVerification,
   displayedPrice,
+  maxFreeRetries,
+  canRetryFree,
 };

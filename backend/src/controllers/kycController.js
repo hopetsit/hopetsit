@@ -65,6 +65,28 @@ const _grantFreeKyc = async (Model, user, role, tag) => {
   return true;
 };
 
+// 30/11/2026 (BOB) — relance GRATUITE après un refus (règle : utils/kycFree1711.canRetryFree). Un compte qui avait
+// payé garde son kycPaidAt et sa référence de paiement ; un compte offert reçoit une nouvelle référence free_1711.
+const _grantFreeRetry = async (Model, user, role, tag) => {
+  if (!kycFree.canRetryFree(user)) return false;
+  const max = kycFree.maxFreeRetries();
+  const set = { kycStatus: 'pending_verification', kycRejectionReason: null };
+  if (!user.kycPaidAt) set.kycPaymentIntentId = kycFree.newFreeRef();
+  const r = await Model.updateOne(
+    {
+      _id: user._id,
+      kycStatus: 'rejected',
+      $or: [{ kycFreeRetries: { $lt: max } }, { kycFreeRetries: { $exists: false } }, { kycFreeRetries: null }],
+    },
+    { $set: set, $inc: { kycFreeRetries: 1 } },
+  );
+  if (!r || !(r.modifiedCount || r.nModified)) return false;
+  Object.assign(user, set);
+  user.kycFreeRetries = (Number(user.kycFreeRetries) || 0) + 1;
+  logger.info(`[kyc.retry3011] ${role} ${user._id} → nouvelle tentative offerte n°${user.kycFreeRetries} (${tag})`);
+  return true;
+};
+
 const _modelForRole = (role) => {
   if (role === 'sitter') return Sitter;
   if (role === 'walker') return Walker;
@@ -137,7 +159,8 @@ const initiatePayment = async (req, res) => {
       });
     }
     // 17/11 — offert : aucun paiement à créer, le compte peut lancer sa vérification.
-    if (await _grantFreeKyc(Model, user, role, 'initiate-payment')) {
+    // 30/11 — idem pour un compte refusé qui relance (relance gratuite).
+    if (await _grantFreeKyc(Model, user, role, 'initiate-payment') || await _grantFreeRetry(Model, user, role, 'initiate-payment')) {
       return res.status(201).json({
         free: true,
         paidFromWallet: true,
@@ -285,6 +308,8 @@ const startVerification = async (req, res) => {
     }
     // 17/11 — un compte « offert » démarre sans paiement (repère free_1711).
     await _grantFreeKyc(Model, user, role, 'start');
+    // 30/11 — « Relancer » après un refus : nouvelle tentative gratuite (jamais de 2e paiement).
+    await _grantFreeRetry(Model, user, role, 'start');
     if (!kycFree.canStartVerification(user)) {
       return res.status(400).json({
         error: 'Payment required first. Call /kyc/initiate-payment.',

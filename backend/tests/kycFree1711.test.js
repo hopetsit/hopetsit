@@ -58,3 +58,24 @@ describe('kycFree1711 — droit de lancer la vérification', () => {
     expect(kycFree.canStartVerification(u)).toBe(true);
   });
 });
+
+// 30/11/2026 (BOB) — relance gratuite après un refus (cas réel : promeneuse refusée par Didit, « Relancer » = 400).
+describe('kycFree1711 — relance gratuite après un refus', () => {
+  test('refusé → peut relancer gratuitement, payé avant ou non', () => {
+    expect(kycFree.canRetryFree({ kycStatus: 'rejected' }, ON)).toBe(true);
+    expect(kycFree.canRetryFree({ kycStatus: 'rejected', kycPaidAt: new Date(), kycFreeRetries: 2 }, ON)).toBe(true);
+  });
+  test('limite : 3 relances par défaut, réglable par KYC_FREE_RETRIES', () => {
+    expect(kycFree.maxFreeRetries(ON)).toBe(3);
+    expect(kycFree.canRetryFree({ kycStatus: 'rejected', kycFreeRetries: 3 }, ON)).toBe(false);
+    expect(kycFree.canRetryFree({ kycStatus: 'rejected', kycFreeRetries: 3 }, { KYC_FREE_RETRIES: '5' })).toBe(true);
+    expect(kycFree.canRetryFree({ kycStatus: 'rejected' }, { KYC_FREE_RETRIES: '0' })).toBe(false);
+  });
+  test('jamais hors refus, ni interrupteur éteint', () => {
+    expect(kycFree.canRetryFree({ kycStatus: 'none' }, ON)).toBe(false);
+    expect(kycFree.canRetryFree({ kycStatus: 'verified' }, ON)).toBe(false);
+    expect(kycFree.canRetryFree({ kycStatus: 'pending_verification' }, ON)).toBe(false);
+    expect(kycFree.canRetryFree({ kycStatus: 'rejected' }, OFF)).toBe(false);
+    expect(kycFree.canRetryFree(null, ON)).toBe(false);
+  });
+});
