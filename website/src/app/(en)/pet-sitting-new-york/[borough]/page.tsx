@@ -12,6 +12,33 @@ import DATA from "@/lib/city-districts.json";
 type D = { id: string; name: string; en: string; counts: { vet: number; shop: number; groomer: number; dogpark: number }; dogparks: string[]; parks: string[]; hoods: string[]; near: string[] };
 const LIST = (DATA as Record<string, D[]>)["new-york"] ?? [];
 
+// 30/11 (BOB) — chaque borough ne reliait qu'UN SEUL article générique (holidays), jamais mis à
+// jour depuis la création des boroughs (31/10) : le nouvel article dog-license-nyc (27/11) n'avait
+// aucun lien entrant depuis une page indexée à fort trafic. Même lien varié que ParisLocalPlaces
+// (semaine 48) pour les arrondissements de Paris.
+const GUIDES: Record<string, { slug: string; label: string }[]> = {
+  manhattan: [
+    { slug: "cat-sitting-nyc-apartment", label: "Cat sitting in a doorman building" },
+    { slug: "dog-license-nyc", label: "Getting a dog license in NYC" },
+  ],
+  brooklyn: [
+    { slug: "dog-runs-in-nyc", label: "Dog runs in NYC: etiquette and picks" },
+    { slug: "pet-sitting-new-york-holidays", label: "Pet sitting over the holidays" },
+  ],
+  queens: [
+    { slug: "nyc-winter-dog-walks", label: "Walking your dog in an NYC winter" },
+    { slug: "dog-license-nyc", label: "Getting a dog license in NYC" },
+  ],
+  "the-bronx": [
+    { slug: "summer-in-nyc-with-a-dog", label: "Summer in NYC with a dog" },
+    { slug: "pet-sitting-new-york-holidays", label: "Pet sitting over the holidays" },
+  ],
+  "staten-island": [
+    { slug: "leaving-cat-alone-vacation", label: "How long can you leave a cat alone?" },
+    { slug: "dog-license-nyc", label: "Getting a dog license in NYC" },
+  ],
+};
+
 const LOCAL: Record<string, { lead: string; life: string; walk: string }> = {
   manhattan: {
     lead: "Small apartments, long workdays and doormen at the front desk: in Manhattan most dogs spend the day indoors while their owners are at the office, and many cats live their whole life above the tenth floor.",
@@ -138,11 +165,16 @@ export default function BoroughPage({ params }: { params: { borough: string } })
       </div>
 
       <nav className="mt-10 text-sm">
-        <p className="font-bold text-ink">Nearby boroughs</p>
+        <p className="font-bold text-ink">Read more about {d.en}</p>
+        <p className="mt-2 flex flex-wrap gap-x-4 gap-y-2">
+          {(GUIDES[d.id] ?? []).map((g) => (
+            <Link key={g.slug} href={`/blog/${g.slug}`} className="font-semibold text-owner-dark underline-offset-2 hover:underline">{g.label}</Link>
+          ))}
+        </p>
+        <p className="mt-6 font-bold text-ink">Nearby boroughs</p>
         <p className="mt-2 flex flex-wrap gap-x-4 gap-y-2">
           {d.near.map((n) => byId[n] && <Link key={n} href={`/pet-sitting-new-york/${n}`} className="font-semibold text-owner-dark underline-offset-2 hover:underline">{byId[n].en}</Link>)}
           <Link href="/pet-sitting/new-york" className="font-semibold text-owner-dark underline-offset-2 hover:underline">All of New York</Link>
-          <Link href="/blog/pet-sitting-new-york-holidays" className="font-semibold text-owner-dark underline-offset-2 hover:underline">Holiday pet sitting guide</Link>
         </p>
       </nav>
     </div>
