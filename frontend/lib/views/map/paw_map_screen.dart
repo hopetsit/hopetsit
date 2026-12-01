@@ -5339,7 +5339,10 @@ class _PawMapScreenState extends State<PawMapScreen>
       String caption = '',
       bool captionAbove = false}) {
     final roles = pawMapPersonRoles(p);
-    final String photoUrl = pawPinPhotoUrl639(p['avatar']);
+    // 01/12 soir (Daniel : « ok, plutôt ça ») — photo seulement pour qui propose un service (gardien,
+    // promeneur) ; un propriétaire garde l'icône (vie privée : la carte montre où il habite à 1 km près).
+    final bool offersService = roles.any((r) => r.trim().toLowerCase() != 'owner');
+    final String photoUrl = offersService ? pawPinPhotoUrl639(p['avatar']) : '';
     final halo = pawHalo639(
         boosted: boosted, pawFollow: p['hasPawFollow'] == true, isFriend: isFriend);
     final bool wantWave = halo == PawHalo639.follow && !_reduceMotion;

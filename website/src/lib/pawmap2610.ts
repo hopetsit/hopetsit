@@ -171,7 +171,10 @@ export function profilePinHtml2610(o: ProfilePin2610): string {
   // 01/12 (BOB, Daniel : « pourquoi il y a pas ou très peu de photos de profil sur la PawMap » → « site et app ») —
   // la photo recouvre le centre ; 3 px de la couleur du rôle (ou du camembert multi-rôle) restent visibles autour.
   // Photo introuvable : l'image se retire (onerror) et l'icône du rôle, dessous, reprend sa place.
-  const photoRaw = typeof o.avatar === "string" && /^https:\/\/[^\s"'<>]+$/.test(o.avatar.trim()) ? o.avatar.trim() : "";
+  // 01/12 soir (Daniel : « ok, plutôt ça ») — photo seulement pour qui propose un service (gardien, promeneur) :
+  // un propriétaire garde l'icône (vie privée : la carte montre où il habite à 1 km près).
+  const offersService = roles.some((r) => r !== "owner");
+  const photoRaw = offersService && typeof o.avatar === "string" && /^https:\/\/[^\s"'<>]+$/.test(o.avatar.trim()) ? o.avatar.trim() : "";
   // Cloudinary : miniature 96 px centrée sur le visage (la carte en affiche des centaines ; l'original pèse jusqu'à plusieurs Mo).
   // Les photos sont stockées en « c_limit,w_1600 » : on remplace cette transformation (ou on l'ajoute) par la miniature.
   const THUMB = "c_fill,g_face,w_96,h_96,q_auto,f_auto";
