@@ -527,10 +527,14 @@ class HeroStatusBlock3110 extends StatelessWidget {
     required this.primary,
     required this.title,
     required this.subtitle,
+    this.icon = Icons.check_rounded,
   });
   final Color primary;
   final String title;
   final String subtitle;
+
+  /// 651 — icône du rond blanc (coche par défaut).
+  final IconData icon;
 
   @override
   Widget build(BuildContext context) {
@@ -551,7 +555,7 @@ class HeroStatusBlock3110 extends StatelessWidget {
               shape: BoxShape.circle,
               color: Colors.white,
             ),
-            child: Icon(Icons.check_rounded, size: 20, color: primary),
+            child: Icon(icon, size: 20, color: primary),
           ),
           const SizedBox(width: 12),
           Expanded(

@@ -1482,7 +1482,48 @@ const proposePrice2211 = async (req, res) => {
   }
 };
 
+/**
+ * 651 (PAM, ordre de Daniel du 01/12 « build 651 » — défaut vu par ZOE le 30/11) : le GARDIEN / PROMENEUR
+ * répond DANS L'APP à la proposition de prix du propriétaire. Avant, seul le lien signé de l'e-mail
+ * le permettait (routes/priceOffer2211) ; l'app ne peut pas fabriquer ce jeton.
+ *   POST /applications/:id/price-offer/answer { answer: 'accept' | 'decline' }
+ * Même règle que le lien de l'e-mail (services/priceOffer2211.respond, inchangé) : SA candidature
+ * seulement, la dernière proposition en attente, idempotent, expirée = 410. Rien d'autre n'est écrit.
+ */
+const answerPriceOffer651 = async (req, res) => {
+  try {
+    const answer = String((req.body && req.body.answer) || '').trim().toLowerCase();
+    if (answer !== 'accept' && answer !== 'decline') {
+      return res.status(400).json({ error: 'answer must be accept or decline.', code: 'BAD_ANSWER' });
+    }
+    const providerId = String(req.user?.id || '');
+    const found = await Application.findById(req.params.id).select('sitterId walkerId priceOffer2211').lean();
+    if (!found) return res.status(404).json({ error: 'Application not found.', code: 'NOT_FOUND' });
+    if (String(found.walkerId || found.sitterId || '') !== providerId) {
+      return res.status(403).json({ error: 'You can only answer offers on your own applications.', code: 'NOT_YOURS' });
+    }
+    const offers = found.priceOffer2211 && Array.isArray(found.priceOffer2211.offers) ? found.priceOffer2211.offers : [];
+    if (!offers.length) return res.status(404).json({ error: 'No price offer on this application.', code: 'NO_OFFER' });
+    let index = offers.length - 1;
+    for (let i = offers.length - 1; i >= 0; i -= 1) {
+      if (offers[i] && offers[i].status === 'pending') { index = i; break; }
+    }
+    const out = await require('../services/priceOffer2211').respond({ applicationId: found._id, providerId, index, answer });
+    if (out.ok) return res.json({ ok: true, answer: out.answer, already: out.already === true, view: out.view || null });
+    const map = {
+      expired: [410, 'OFFER_EXPIRED'], answered: [409, 'OFFER_ANSWERED'], gone: [409, 'OFFER_GONE'], invalid: [403, 'NOT_YOURS'],
+    };
+    const [status, code] = map[out.reason] || [409, 'OFFER_GONE'];
+    return res.status(status).json({ error: `Offer cannot be answered (${out.reason || 'unknown'}).`, code });
+  } catch (error) {
+    logger.error('Answer price offer error', error);
+    if (error.name === 'CastError') return res.status(400).json({ error: 'Invalid application id.' });
+    return res.status(500).json({ error: 'Unable to answer the offer. Please try again later.' });
+  }
+};
+
 module.exports = {
+  answerPriceOffer651,
   proposePrice2211,
   createApplication,
   listApplications,

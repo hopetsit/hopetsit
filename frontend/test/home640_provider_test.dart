@@ -160,6 +160,17 @@ void main() {
         await _profile(role);
       });
 
+      // 651 — fil vide : le bandeau garde « Pas de demande en attente ».
+      testWidgets('651 · fil vide : « Pas de demande en attente »', (tester) async {
+        _serve(const <Map<String, dynamic>>[], role: role);
+        await _open(tester, shot: GlobalKey(), height: 2300);
+        expect(tester.takeException(), isNull);
+        expect(find.text('quick_action_title_provider'.tr), findsOneWidget);
+        expect(find.text('ux651_hero_found_sub'.tr), findsNothing);
+        // 651 — la carte « Mes candidatures » est sur l'accueil.
+        expect(_k('ux651_entry'), findsOneWidget);
+      });
+
       testWidgets('hero, « Ramène tes clients », rayon, carte boostée / non boostée', (tester) async {
         _serve(<Map<String, dynamic>>[
           _post('b1', 4, service: service, boosted: true, pet: 'Rex'),
@@ -174,11 +185,12 @@ void main() {
         // 1. Hero : bandeau d'état EXISTANT, habillé ; boutons inchangés.
         expect(_k('home_hero_status'), findsOneWidget);
         expect(find.byType(HeroStatusBlock640), findsOneWidget);
-        expect(find.text('quick_action_title_provider'.tr), findsOneWidget);
-        expect(
-          find.text(walker ? 'pamb3110_status_sub_walker'.tr : 'pamb3110_status_sub_sitter'.tr),
-          findsOneWidget,
-        );
+        // 651 (ZOE, 30/11) — 2 demandes dans le fil : plus jamais « Pas de
+        // demande en attente » au-dessus d'une liste non vide.
+        expect(find.text('quick_action_title_provider'.tr), findsNothing);
+        expect(find.text('ux651_hero_found_n'.tr.replaceAll('{n}', '2')),
+            findsOneWidget);
+        expect(find.text('ux651_hero_found_sub'.tr), findsOneWidget);
         expect(_k('home_hero_rocket'), findsOneWidget);
         expect(_k('home_hero_bell'), findsOneWidget);
         expect(_k('home_hero_change_city'), findsOneWidget);

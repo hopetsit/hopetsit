@@ -413,11 +413,16 @@ class HeroStatusBlock640 extends StatelessWidget {
     required this.title,
     required this.subtitle,
     this.deco,
+    this.icon = Icons.check_rounded,
   });
 
   final Color primary;
   final String title;
   final String subtitle;
+
+  /// 651 — icône du rond blanc (coche par défaut ; « à traiter » quand des
+  /// demandes attendent dans le fil).
+  final IconData icon;
 
   /// Décor de droite (null = aucun).
   final HomeDeco640? deco;
@@ -471,7 +476,7 @@ class HeroStatusBlock640 extends StatelessWidget {
                         ],
                       ),
                       child: Icon(
-                        Icons.check_rounded,
+                        icon,
                         size: 21,
                         color: primary,
                       ),

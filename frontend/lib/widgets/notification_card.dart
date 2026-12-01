@@ -18,9 +18,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/controllers/applications_controller.dart';
 import 'package:hopetsit/controllers/friend_controller.dart';
 import 'package:hopetsit/models/app_notification_model.dart';
 import 'package:hopetsit/utils/app_colors.dart';
+import 'package:hopetsit/utils/ux651.dart';
 import 'package:hopetsit/widgets/action_banner_kit.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
@@ -447,6 +449,16 @@ class _NotificationCardState extends State<NotificationCard> {
                         maxLines: 3,
                         overflow: TextOverflow.ellipsis,
                       ),
+                      // 651 (PAM) — défaut 3 de ZOE : « X a répondu » ne
+                      // disait pas de quelle demande il s'agit. Ligne
+                      // « À propos de : Balade · Rex · 3 déc. » (propriétaire).
+                      if (isOwnerApplicationNotif651(
+                              notification.type, notification.recipientRole) &&
+                          Get.isRegistered<ApplicationsController>())
+                        _RequestLine651(
+                          data: notification.data,
+                          accent: accent,
+                        ),
                       // v23.1.183 — Boutons Accepter/Refuser inline pour
                       // friend_request_received et family_invitation_received.
                       if (_hasInlineActions) _buildInlineActions(accent),
@@ -459,5 +471,38 @@ class _NotificationCardState extends State<NotificationCard> {
         ),
       ),
     );
+  }
+}
+
+/// 651 — « À propos de : service · animal · dates » sous le texte d'une
+/// notification de candidature du propriétaire. Rien tant que la candidature
+/// n'est pas trouvée (liste en chargement, candidature d'une autre demande).
+class _RequestLine651 extends StatelessWidget {
+  const _RequestLine651({required this.data, required this.accent});
+
+  final Map<String, dynamic> data;
+  final Color accent;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Get.find<ApplicationsController>();
+    return Obx(() {
+      // Lecture directe de la liste dans le builder (règle GetX).
+      final apps = c.applications.toList();
+      final line = requestLine651(data, apps);
+      if (line.isEmpty) return const SizedBox.shrink();
+      return Padding(
+        padding: EdgeInsets.only(top: 4.h),
+        child: InterText(
+          key: const ValueKey<String>('ux651_notif_about'),
+          text: line,
+          fontSize: 12.sp,
+          fontWeight: FontWeight.w600,
+          color: AppColors.accentOn(context, accent),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+        ),
+      );
+    });
   }
 }

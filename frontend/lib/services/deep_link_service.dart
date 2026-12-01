@@ -4,6 +4,7 @@ import 'package:app_links/app_links.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/views/pet_sitter/applications/my_applications651_screen.dart';
 import 'package:hopetsit/views/pet_sitter/booking-application/sitter_booking_detail_screen.dart';
 import 'package:hopetsit/controllers/walker_bookings_controller.dart';
 import 'package:hopetsit/controllers/sitter_bookings_controller.dart';
@@ -943,6 +944,19 @@ class DeepLinkService {
       } else {
         _openBookingsScreen();
       }
+    } else if (first == 'my-applications' || first == 'candidatures') {
+      // 651 (PAM) — « Mes candidatures » du gardien / promeneur (et la
+      // proposition de prix du propriétaire à accepter / refuser).
+      final role = _currentRole();
+      if (role == 'sitter' || role == 'walker') {
+        final hid = uri.queryParameters['id'] ?? '';
+        Get.to(() => MyApplications651Screen(
+              role: role,
+              highlightId: _objectIdRegex.hasMatch(hid) ? hid : null,
+            ));
+      } else {
+        _openBookingsScreen();
+      }
     } else if (first == 'identity' || first == 'kyc') {
       // v602 — vérification d'identité (Didit) : l'écran de vérification.
       Get.to(() => const KycVerificationScreen());
@@ -1214,6 +1228,17 @@ class DeepLinkService {
           : (t == 'booking_paid_chat_unlocked' ? bookingPath : '/chat');
     }
     if (t == 'chat_addon_activated') return '/chat';
+    // 651 (PAM, 01/12) — « Le propriétaire te propose un prix » (serveur du
+    // 22/11, type `price_offer_2211`, envoyé au gardien / promeneur) : l'écran
+    // « Mes candidatures », où la proposition se traite (Accepter / Garder mon
+    // prix). Avant : la liste des réservations, et seul le lien de l'e-mail
+    // permettait de répondre (défaut 1 de ZOE, 30/11).
+    if (t == 'price_offer_2211') {
+      if (isOwner) return postPath;
+      return applicationId.isNotEmpty
+          ? '/my-applications?id=$applicationId'
+          : '/my-applications';
+    }
     if (t == 'walk_started' || t == 'walk_finished') {
       return bookingId.isNotEmpty ? '/walk/$bookingId' : bookingPath;
     }

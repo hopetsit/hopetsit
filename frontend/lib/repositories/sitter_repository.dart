@@ -680,6 +680,26 @@ class SitterRepository {
     );
   }
 
+  /// 651 (PAM, 01/12) — le gardien / promeneur répond DANS L'APP à la
+  /// proposition de prix du propriétaire (avant : lien de l'e-mail seulement).
+  /// POST /applications/{id}/price-offer/answer { answer: accept | decline }.
+  /// Erreurs serveur : 410 OFFER_EXPIRED, 409 OFFER_ANSWERED / OFFER_GONE,
+  /// 404 (ancien serveur sans la route, ou NO_OFFER).
+  Future<Map<String, dynamic>> answerPriceOffer651({
+    required String applicationId,
+    required bool accept,
+  }) async {
+    final response = await _apiClient.post(
+      '${ApiEndpoints.applications}/$applicationId/price-offer/answer',
+      body: {'answer': accept ? 'accept' : 'decline'},
+      requiresAuth: true,
+    );
+    if (response is Map<String, dynamic>) return response;
+    if (response is Map) return Map<String, dynamic>.from(response);
+    throw ApiException('Unexpected price offer answer response.',
+        details: response);
+  }
+
   /// Fetches sitter's own sent applications.
   /// GET /applications/my
   Future<List<Map<String, dynamic>>> getMyApplicationsRaw() async {

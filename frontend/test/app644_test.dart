@@ -11,7 +11,7 @@
 //  - « Lui parler avant de réserver » : 4 messages prêts → champ de la conversation ;
 //  - « Ajoute ta photo » : une fois par demande, jamais bloquant ;
 //  - petits écrans (360×640, 320×568) et gros caractères : pas de débordement ;
-//  - notification `price_offer_2211` : comportement actuel (liste des notifications).
+//  - notification `price_offer_2211` : « Mes candidatures » (651, la proposition s'y traite).
 import 'dart:convert';
 import 'dart:io';
 
@@ -457,7 +457,7 @@ void main() {
       expect(s, contains('24'));
     });
 
-    test('notification price_offer_2211 : aucune adresse dans le push → liste des notifications (comportement actuel)', () {
+    test('notification price_offer_2211 : « Mes candidatures » (651 — la proposition se traite dans l\'app)', () {
       // Champs réellement envoyés par notifyProvider (priceOffer2211.js) : applicationId, postId,
       // reminderTitle, reminderBody. Le lien signé de réponse n'est que dans l'e-mail.
       expect(
@@ -465,7 +465,7 @@ void main() {
           'applicationId': '6ae3b1bee86658cbe6d9e34d', 'postId': '6ae3b1bee86658cbe6d9e34e',
           'reminderTitle': 'x', 'reminderBody': 'y',
         }, role: 'sitter'),
-        '/notifications',
+        '/my-applications?id=6ae3b1bee86658cbe6d9e34d',
       );
       // Gabarits « payer plus tard » : même destination que le type sous lequel ils voyagent.
       const b = '6ae3b1bee86658cbe6d9e34c';

@@ -30,6 +30,7 @@ import 'package:hopetsit/views/guest/guest_landing_screen.dart';
 import 'package:hopetsit/views/guest/published649_screen.dart';
 import 'package:hopetsit/views/guest/signup_wall_sheet.dart';
 import 'package:hopetsit/widgets/app_text.dart';
+import 'package:hopetsit/widgets/micro_anims.dart' show FadeSlideIn;
 import 'package:hopetsit/widgets/paw_button_kit.dart';
 import 'package:hopetsit/widgets/paw_pattern_background.dart';
 
@@ -158,24 +159,23 @@ class _Need649ScreenState extends State<Need649Screen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _logoRow(context),
-                SizedBox(height: 22.h),
-                PoppinsText(
-                  key: const Key('need649_title'),
-                  text: 'need649_title'.tr,
-                  fontSize: 26.sp,
-                  fontWeight: FontWeight.w800,
-                  color: ink,
-                  maxLines: 2,
+                // 651 (BOB, Daniel 01/12 : « fais les 4 en mieux, clair pour tous, moderne, pro ») :
+                // logo + pastille de confiance sur une ligne, bandeau photo avec le titre dessus.
+                Row(
+                  children: [
+                    _logoRow(context),
+                    SizedBox(width: 8.w),
+                    const Expanded(
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: _TrustBadge651(key: Key('need651_trust')),
+                      ),
+                    ),
+                  ],
                 ),
-                SizedBox(height: 6.h),
-                InterText(
-                  text: 'need649_sub'.tr,
-                  fontSize: 14.sp,
-                  color: muted,
-                  maxLines: 3,
-                ),
-                SizedBox(height: 18.h),
+                SizedBox(height: 14.h),
+                FadeSlideIn(child: _Hero651(title: 'need649_title'.tr, sub: 'need649_sub'.tr)),
+                SizedBox(height: 16.h),
                 if (draft != null) ...[
                   _ResumeCard650(
                     key: const Key('need650_resume'),
@@ -184,22 +184,36 @@ class _Need649ScreenState extends State<Need649Screen> {
                   ),
                   SizedBox(height: 10.h),
                 ],
-                for (final s in kServices649) ...[
-                  _ServiceTile649(
-                    key: Key('need649_svc_$s'),
-                    service: s,
-                    onTap: () => _open(s),
+                // 651 — les 4 services en grille 2 × 2, une couleur par service : tout tient sans défiler.
+                for (int i = 0; i < kServices649.length; i += 2) ...[
+                  IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (int j = i; j < i + 2; j++) ...[
+                          if (j > i) SizedBox(width: 10.w),
+                          Expanded(
+                            child: j < kServices649.length
+                                ? _ServiceTile649(
+                                    key: Key('need649_svc_${kServices649[j]}'),
+                                    service: kServices649[j],
+                                    onTap: () => _open(kServices649[j]),
+                                  )
+                                : const SizedBox.shrink(),
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
                   SizedBox(height: 10.h),
                 ],
-                SizedBox(height: 4.h),
+                SizedBox(height: 2.h),
                 Container(
                   width: double.infinity,
-                  padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
+                  padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 11.h),
                   decoration: BoxDecoration(
-                    color: AppColors.card(context),
-                    borderRadius: BorderRadius.circular(16.r),
-                    border: Border.all(color: AppColors.divider(context)),
+                    color: AppColors.greenColor.withValues(alpha: 0.10),
+                    borderRadius: BorderRadius.circular(14.r),
                   ),
                   child: Row(
                     children: [
@@ -236,39 +250,193 @@ class _Need649ScreenState extends State<Need649Screen> {
                     },
                   ),
                 ),
-                SizedBox(height: 4.h),
-                Center(
-                  child: PawButton(
-                    key: const Key('need649_login'),
-                    label: 'need649_login_link'.tr,
-                    kind: PawButtonKind.link,
-                    color: brand,
-                    compact: true,
-                    expand: false,
-                    onTap: () {
-                      MetaEventsService.instance.releaseGuestHold650();
-                      Get.to(() => const LoginScreen());
-                    },
-                  ),
-                ),
-                Center(
-                  child: PawButton(
-                    key: const Key('need649_explore'),
-                    label: 'need649_explore_link'.tr,
-                    kind: PawButtonKind.link,
-                    color: muted,
-                    compact: true,
-                    expand: false,
-                    onTap: () {
-                      MetaEventsService.instance.releaseGuestHold650();
-                      Get.to(() => const GuestLandingScreen());
-                    },
-                  ),
+                SizedBox(height: 6.h),
+                // 651 — les deux liens secondaires côte à côte, sur une seule ligne.
+                Row(
+                  children: [
+                    Expanded(
+                      child: _FootLink651(
+                        key: const Key('need649_login'),
+                        label: 'need649_login_link'.tr,
+                        color: brand,
+                        onTap: () {
+                          MetaEventsService.instance.releaseGuestHold650();
+                          Get.to(() => const LoginScreen());
+                        },
+                      ),
+                    ),
+                    Container(width: 1, height: 22.h, color: AppColors.divider(context)),
+                    Expanded(
+                      child: _FootLink651(
+                        key: const Key('need649_explore'),
+                        label: 'need649_explore_link'.tr,
+                        color: muted,
+                        onTap: () {
+                          MetaEventsService.instance.releaseGuestHold650();
+                          Get.to(() => const GuestLandingScreen());
+                        },
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// 651 — lien discret du bas de page (zone d'appui de 44 px minimum).
+class _FootLink651 extends StatelessWidget {
+  const _FootLink651({super.key, required this.label, required this.color, required this.onTap});
+  final String label;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        label: label,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12.r),
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
+            child: Center(
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 6.h),
+                child: PoppinsText(
+                  text: label,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: color,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
+/// 651 — bandeau d'accueil : photo chien + chat à droite, fondue sous le titre à gauche.
+class _Hero651 extends StatelessWidget {
+  const _Hero651({required this.title, required this.sub});
+  final String title;
+  final String sub;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final Color base = dark ? const Color(0xFF3A2620) : const Color(0xFFFFFFFF);
+    final br = BorderRadius.circular(24.r);
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(borderRadius: br, boxShadow: AppColors.cardShadow(context)),
+      child: ClipRRect(
+        borderRadius: br,
+        child: Stack(
+          children: [
+            Positioned.fill(child: ColoredBox(color: base)),
+            Positioned(
+              top: 0,
+              bottom: 0,
+              right: 0,
+              width: 170.w,
+              child: Transform.scale(
+                scale: 1.18,
+                alignment: Alignment.center,
+                child: Image.asset(
+                  'assets/images/guest/hero3.png',
+                  key: const Key('need651_hero'),
+                  fit: BoxFit.cover,
+                  alignment: const Alignment(0.2, -0.2),
+                  cacheWidth: 520,
+                ),
+              ),
+            ),
+            // Fondu : le texte reste lisible, la photo apparaît progressivement.
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                    colors: [base, base, base.withValues(alpha: 0.0)],
+                    stops: const [0.0, 0.50, 0.74],
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: EdgeInsets.fromLTRB(18.w, 20.h, 0, 20.h),
+              child: FractionallySizedBox(
+                widthFactor: 0.58,
+                alignment: Alignment.centerLeft,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // PoppinsText applique déjà `.sp`.
+                    PoppinsText(
+                      key: const Key('need649_title'),
+                      text: title,
+                      fontSize: 24,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.textPrimary(context),
+                      height: 1.12,
+                      maxLines: 3,
+                    ),
+                    SizedBox(height: 8.h),
+                    InterText(
+                      text: sub,
+                      fontSize: 13.sp,
+                      color: AppColors.textSecondary(context),
+                      maxLines: 4,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TrustBadge651 extends StatelessWidget {
+  const _TrustBadge651({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final Color green = AppColors.accentOn(context, const Color(0xFF3F6B2E));
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
+      decoration: BoxDecoration(
+        color: green.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(999.r),
+        border: Border.all(color: green.withValues(alpha: 0.30), width: 1),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.shield_outlined, size: 13.sp, color: green),
+          SizedBox(width: 6.w),
+          Flexible(
+            child: InterText(
+              text: 'guest_badge_trust'.tr,
+              fontSize: 11.5.sp,
+              fontWeight: FontWeight.w800,
+              color: green,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -341,6 +509,15 @@ class _ResumeCard650 extends StatelessWidget {
   }
 }
 
+/// 651 — une couleur par service sur la grille d'accueil (le formulaire garde
+/// les couleurs de rôle de `_serviceColor`).
+const Map<String, Color> _kTileColor651 = <String, Color>{
+  'garde': Color(0xFF2F6FE4), // bleu
+  'journee': Color(0xFFE08600), // orange soleil
+  'promenade': Color(0xFF2E9D57), // vert
+  'visites': Color(0xFF8A55D6), // violet
+};
+
 class _ServiceTile649 extends StatelessWidget {
   const _ServiceTile649({super.key, required this.service, required this.onTap});
   final String service;
@@ -348,60 +525,66 @@ class _ServiceTile649 extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = AppColors.accentOn(context, _serviceColor(service));
+    final c = AppColors.accentOn(context, _kTileColor651[service] ?? _serviceColor(service));
+    final dark = Theme.of(context).brightness == Brightness.dark;
     final br = BorderRadius.circular(20.r);
     return Semantics(
       button: true,
       label: 'need649_svc_$service'.tr,
       child: Material(
-        color: AppColors.card(context),
+        color: Color.alphaBlend(c.withValues(alpha: dark ? 0.16 : 0.08), AppColors.card(context)),
         borderRadius: br,
         child: InkWell(
           borderRadius: br,
           onTap: onTap,
           child: Container(
-            padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 14.h),
+            padding: EdgeInsets.fromLTRB(12.w, 12.h, 10.w, 12.h),
             decoration: BoxDecoration(
               borderRadius: br,
-              border: Border.all(color: c.withValues(alpha: 0.45), width: 1.4),
+              border: Border.all(color: c.withValues(alpha: 0.35), width: 1.2),
               boxShadow: AppColors.cardShadow(context),
             ),
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: 46.w,
-                  height: 46.w,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: c.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(14.r),
-                  ),
-                  child: Text(_kServiceEmoji[service] ?? '🐾',
-                      style: TextStyle(fontSize: 22.sp)),
-                ),
-                SizedBox(width: 12.w),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      PoppinsText(
-                        text: 'need649_svc_$service'.tr,
-                        fontSize: 15.5.sp,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary(context),
-                        maxLines: 2,
+                Row(
+                  children: [
+                    Container(
+                      width: 40.w,
+                      height: 40.w,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: c.withValues(alpha: dark ? 0.28 : 0.16),
+                        shape: BoxShape.circle,
                       ),
-                      SizedBox(height: 2.h),
-                      InterText(
-                        text: 'need649_svc_${service}_sub'.tr,
-                        fontSize: 12.sp,
-                        color: AppColors.textSecondary(context),
-                        maxLines: 2,
-                      ),
-                    ],
-                  ),
+                      child: Text(_kServiceEmoji[service] ?? '🐾',
+                          style: TextStyle(fontSize: 20.sp)),
+                    ),
+                    const Spacer(),
+                    Container(
+                      width: 26.w,
+                      height: 26.w,
+                      decoration: BoxDecoration(color: c, shape: BoxShape.circle),
+                      child: Icon(Icons.arrow_forward_rounded, size: 16.sp, color: Colors.white),
+                    ),
+                  ],
                 ),
-                Icon(Icons.chevron_right_rounded, color: c, size: 24.sp),
+                SizedBox(height: 10.h),
+                PoppinsText(
+                  text: 'need649_svc_$service'.tr,
+                  fontSize: 14.5.sp,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary(context),
+                  height: 1.2,
+                  maxLines: 2,
+                ),
+                SizedBox(height: 3.h),
+                InterText(
+                  text: 'need649_svc_${service}_sub'.tr,
+                  fontSize: 11.5.sp,
+                  color: AppColors.textSecondary(context),
+                  maxLines: 3,
+                ),
               ],
             ),
           ),

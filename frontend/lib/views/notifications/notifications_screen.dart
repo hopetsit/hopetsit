@@ -6,6 +6,7 @@ import '../../widgets/paw_button_kit.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
+import 'package:hopetsit/controllers/applications_controller.dart';
 import 'package:hopetsit/controllers/auth_controller.dart';
 import 'package:hopetsit/controllers/bookings_controller.dart';
 import 'package:hopetsit/controllers/chat_controller.dart';
@@ -242,6 +243,24 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     // 610 — page suivante, notification arrivée pendant la visite : vue = lue.
     _seenWorker = ever(_c.notifications, (_) => _scheduleMarkSeen());
     _scrollController.addListener(_onScroll);
+    _loadOwnerApplications651();
+  }
+
+  /// 651 (PAM) — défaut 3 de ZOE : la ligne « À propos de : service · animal ·
+  /// dates » des notifications « X a répondu » se lit dans les candidatures
+  /// du propriétaire. On les charge (ou rafraîchit) à l'ouverture de la cloche.
+  void _loadOwnerApplications651() {
+    try {
+      final role = Get.isRegistered<AuthController>()
+          ? (Get.find<AuthController>().userRole.value ?? '').toLowerCase()
+          : '';
+      if (role != 'owner') return;
+      if (Get.isRegistered<ApplicationsController>()) {
+        Get.find<ApplicationsController>().loadApplications();
+      } else {
+        Get.put(ApplicationsController()); // onInit charge la liste
+      }
+    } catch (_) {/* best-effort : la ligne n'apparaît simplement pas */}
   }
 
   void _onScroll() {

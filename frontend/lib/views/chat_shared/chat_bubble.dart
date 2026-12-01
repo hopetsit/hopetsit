@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/utils/ux651.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/views/chat_shared/chat_avatar.dart';
@@ -139,7 +140,11 @@ class ChatMessageBubble extends StatelessWidget {
                     message: 'cs_copied'.tr,
                   );
                 }),
-              if (hasText && !mine)
+              // 651 — pas de « Traduire » pour un message déjà dans ma langue.
+              if (hasText &&
+                  !mine &&
+                  !sameLanguage651(
+                      m.message, Get.locale?.languageCode ?? 'fr'))
                 tile(Icons.translate_rounded, 'cs_translate'.tr,
                     () => session.ensureTranslated(m)),
               if (mine && !m.isDeleted && !m.isPending)
@@ -487,6 +492,14 @@ class ChatMessageBubble extends StatelessWidget {
       final has = session.translations.containsKey(id);
       final t = has ? session.translations[id] ?? '' : null;
       final busy = session.translating.contains(id);
+      // 651 (PAM) — défaut 5 de ZOE : « Traduire » apparaissait sous un
+      // message déjà écrit dans la langue de l'app. Ni bouton, ni traduction
+      // automatique dans ce cas (une traduction déjà demandée reste visible).
+      if (!has &&
+          !busy &&
+          sameLanguage651(message.message, Get.locale?.languageCode ?? 'fr')) {
+        return const SizedBox.shrink();
+      }
       if (auto && !has && !busy) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           session.ensureTranslated(message);

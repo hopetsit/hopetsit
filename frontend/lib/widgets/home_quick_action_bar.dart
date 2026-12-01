@@ -26,6 +26,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:hopetsit/utils/ux651.dart';
 import 'package:hopetsit/widgets/banner_confirm3110.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -419,7 +420,20 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
                 Get.isRegistered<ApplicationsController>()
                     ? Get.find<ApplicationsController>().applications
                     : const <ApplicationModel>[]);
+        // 651 (PAM) — défaut 4 de ZOE : « Test Sitter a accepté ! » alors que
+        // c'est le PROPRIÉTAIRE qui a choisi la candidature. Si la réservation
+        // vient d'une candidature choisie : « Tu as choisi Test Sitter ! ».
+        // « … a accepté ! » reste pour une demande acceptée par le prestataire.
+        final String? chose651 = ownerPayTitle651(
+          bookingId: b.id,
+          providerName: providerName,
+          extraCount: extraCount,
+          applications: Get.isRegistered<ApplicationsController>()
+              ? Get.find<ApplicationsController>().applications
+              : const <ApplicationModel>[],
+        );
         final title = held644 ??
+            chose651 ??
             (extraCount > 0
                 ? 'band_owner_pay_title_extra'.trParams({
                     'name': providerName,

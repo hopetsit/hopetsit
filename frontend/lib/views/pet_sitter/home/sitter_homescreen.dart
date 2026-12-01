@@ -67,6 +67,8 @@ import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:hopetsit/utils/ux651.dart';
+import 'package:hopetsit/views/pet_sitter/applications/my_applications651_screen.dart';
 
 /// Sort order for the sitter reservation feed (same as owner My Posts).
 enum SitterFeedSortOrder { newestFirst, oldestFirst }
@@ -374,6 +376,61 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
   /// owner). 640 : une annonce SANS coordonnées GPS reste gardée ici — c'est
   /// le serveur qui retire celles dont la ville est vraiment loin
   /// (voir [keepPostForAnchor640] et `kFeedNoCoordsStrict640`).
+  // 651 (PAM) — dédoublonnage par id + tri par rôle du fil partagé :
+  //  - promeneur : seulement les balades (`dog_walking`) ;
+  //  - gardien : garde, garderie, visite à domicile (pas les balades) ;
+  //  - autre rôle : tout (filet de sécurité).
+  // Utilisé par le fil ET par le bandeau d'état du hero (défaut 6 de ZOE :
+  // « Pas de demande en attente » affiché au-dessus d'une liste non vide).
+  List<PostModel> _rolePrefiltered651(
+      List<PostModel> combinedPosts, String currentRole) {
+    final seenIds = <String>{};
+    final uniquePosts = combinedPosts.where((post) {
+      if (post.id.isEmpty) return true;
+      if (seenIds.contains(post.id)) return false;
+      seenIds.add(post.id);
+      return true;
+    }).toList();
+    if (currentRole == 'walker') {
+      return uniquePosts
+          .where((p) => p.serviceTypes
+              .map((t) => t.toLowerCase())
+              .contains('dog_walking'))
+          .toList();
+    }
+    if (currentRole == 'sitter') {
+      // 646 — « visite à domicile » incluse (ZOE, 25/11).
+      const sitterServices = <String>{
+        'pet_sitting',
+        'house_sitting',
+        'day_care',
+        'home_visit',
+      };
+      return uniquePosts.where((p) {
+        final types = p.serviceTypes.map((t) => t.toLowerCase()).toSet();
+        return types.any(sitterServices.contains);
+      }).toList();
+    }
+    return uniquePosts;
+  }
+
+  /// 651 — nombre de demandes réellement affichées dans le fil (mêmes filtres
+  /// rôle + rayon + filtres actifs). Sert au bandeau d'état du hero.
+  int _feedCount651(PostsController postsController) {
+    final currentRole = Get.isRegistered<AuthController>()
+        ? (Get.find<AuthController>().userRole.value ?? '')
+        : '';
+    final role = _rolePrefiltered651(<PostModel>[
+      ...postsController.reservationRequests,
+      ...postsController.posts,
+    ], currentRole);
+    final inRadius = _filterByRadius(role);
+    final feed = _filterState.hasActiveFilters
+        ? _applyRequestFilters(inRadius)
+        : inRadius;
+    return feed.length;
+  }
+
   List<PostModel> _filterByRadius(List<PostModel> source) {
     final anchor = _effectiveAnchor;
     if (anchor == null) return source; // pas d'ancre → pas de filtre.
@@ -852,8 +909,12 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
         : 'sitter';
     final HomeTokens3110 tokens3110 = HomeTokens3110.forRole(viewerRole);
 
-    return Obx(
-      () => Scaffold(
+    return Obx(() {
+      // 651 (PAM) — défaut 6 de ZOE : le bandeau d'état ne dit « Pas de
+      // demande en attente » que si le fil est VRAIMENT vide ; sinon il
+      // annonce le nombre de demandes affichées dessous.
+      final hero651 = heroStatusForCount651(_feedCount651(postsController));
+      return Scaffold(
         // PAM-B 3110 — maquettes du 31/10 : fond uni de la page, plus
         // d'AppBar (le hero porte nom, rôle, fusée et cloche), plus de motif
         // à pattes. Même RefreshIndicator, même flux de cartes dessous.
@@ -925,10 +986,15 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
                         if (kProviderHome640)
                           HeroStatusBlock640(
                             primary: tokens3110.primary,
-                            title: 'quick_action_title_provider'.tr,
-                            subtitle: _isWalkerViewer
-                                ? 'pamb3110_status_sub_walker'.tr
-                                : 'pamb3110_status_sub_sitter'.tr,
+                            title: hero651?.title ??
+                                'quick_action_title_provider'.tr,
+                            subtitle: hero651?.subtitle ??
+                                (_isWalkerViewer
+                                    ? 'pamb3110_status_sub_walker'.tr
+                                    : 'pamb3110_status_sub_sitter'.tr),
+                            icon: hero651 != null
+                                ? Icons.notifications_active_rounded
+                                : Icons.check_rounded,
                             // 641 — le gardien a aussi son dessin (chien et
                             // chat en blanc, comme la carte « Garde » du
                             // propriétaire) ; le promeneur garde la laisse.
@@ -939,10 +1005,15 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
                         else
                           HeroStatusBlock3110(
                             primary: tokens3110.primary,
-                            title: 'quick_action_title_provider'.tr,
-                            subtitle: _isWalkerViewer
-                                ? 'pamb3110_status_sub_walker'.tr
-                                : 'pamb3110_status_sub_sitter'.tr,
+                            title: hero651?.title ??
+                                'quick_action_title_provider'.tr,
+                            subtitle: hero651?.subtitle ??
+                                (_isWalkerViewer
+                                    ? 'pamb3110_status_sub_walker'.tr
+                                    : 'pamb3110_status_sub_sitter'.tr),
+                            icon: hero651 != null
+                                ? Icons.notifications_active_rounded
+                                : Icons.check_rounded,
                           ),
                         HeroLocationLine3110(
                           city: _anchorCityLabel(),
@@ -979,6 +1050,12 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
                   // 607 NEO — « Ramène tes clients » (0 réservation) ou carte
                   // « Pionnier » honnête. Rien pour un propriétaire.
                   const BringClientsHomeCard607(),
+                  // 651 (PAM) — défaut 2 de ZOE : « Mes candidatures » (comme
+                  // le tableau de bord du site), avec « Un prix t'attend »
+                  // quand le propriétaire a proposé un prix (défaut 1).
+                  MyApplicationsEntry651(
+                    role: _isWalkerViewer ? 'walker' : 'sitter',
+                  ),
                   Obx(() {
                     // Session v15-6 — the Sitter/Walker feed is now driven by
                     // `reservationRequests` which comes from /posts/requests
@@ -1011,54 +1088,13 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
                     // potentiellement vides → barre de filtres visible,
                     // empty state plus bas.
 
-                    // Deduplicate by post id and keep stable ordering.
-                    final seenIds = <String>{};
-                    final uniquePosts = combinedPosts.where((post) {
-                      if (post.id.isEmpty) return true;
-                      if (seenIds.contains(post.id)) return false;
-                      seenIds.add(post.id);
-                      return true;
-                    }).toList();
-
-                    // Role-based split for the shared feed:
-                    //  - Walker sees ONLY walking requests (`dog_walking`)
-                    //  - Sitter sees garderie + garde multi-jours requests
-                    //    (`pet_sitting`, `house_sitting`, `day_care`) and
-                    //    does NOT see `dog_walking` requests (those are
-                    //    exclusive to the Walker role).
-                    //  - Other roles see everything (safety net).
+                    // 651 — dédoublonnage + tri par rôle partagés avec le
+                    // bandeau d'état du hero (même compte des deux côtés).
                     final currentRole = Get.isRegistered<AuthController>()
                         ? (Get.find<AuthController>().userRole.value ?? '')
                         : '';
-                    List<PostModel> rolePrefiltered;
-                    if (currentRole == 'walker') {
-                      rolePrefiltered = uniquePosts
-                          .where(
-                            (p) => p.serviceTypes
-                                .map((t) => t.toLowerCase())
-                                .contains('dog_walking'),
-                          )
-                          .toList();
-                    } else if (currentRole == 'sitter') {
-                      const sitterServices = <String>{
-                        'pet_sitting',
-                        'house_sitting',
-                        'day_care',
-                        // 646 — les demandes « visite à domicile » aussi : le
-                        // gardien ne les voyait pas sur son accueil (ZOE,
-                        // 25/11), alors qu'il reçoit leur notification.
-                        'home_visit',
-                      };
-                      rolePrefiltered = uniquePosts.where((p) {
-                        final types = p.serviceTypes
-                            .map((t) => t.toLowerCase())
-                            .toSet();
-                        // Include posts that request any sitter service.
-                        return types.any(sitterServices.contains);
-                      }).toList();
-                    } else {
-                      rolePrefiltered = uniquePosts;
-                    }
+                    final rolePrefiltered =
+                        _rolePrefiltered651(combinedPosts, currentRole);
 
                     // v441 — filtre distance « Autour de moi » TOUJOURS appliqué
                     // (barre + slider visibles en permanence). Les autres
@@ -1132,7 +1168,8 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
           ),
           ]),
         ),
-      ),
+      );
+    },
     );
   }
 
