@@ -367,6 +367,7 @@ label > input, label > select, label > textarea { color: var(--text); }
 .rq-card.ada-focus{outline:3px solid var(--primary,#C92A12);outline-offset:2px}
 .rq-focus-bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0 0 10px;padding:8px 12px;border-radius:10px;background:var(--primary-light,#FFF1EC);font-size:13px}
 .rm-info{font-size:12px;opacity:.75;margin-left:4px} .rq-btn.rm-one[disabled]{opacity:.5;cursor:wait} .rq-btn.rm-all{margin-left:auto}
+.rq-btn.rm-big{margin-left:auto;background:#e8542a;color:#fff;border-color:#e8542a;font-weight:700;padding:10px 18px;font-size:15px}
 </style>
 <!-- 10/10/2026 (BOB) — Daniel : « améliore encore le design de la page admin entière ».
      Couche de DESIGN seule, posée après la feuille d'origine : mêmes ids, mêmes classes, même JS.
@@ -1981,7 +1982,7 @@ input[type="file"] { font-size: 13px; color: var(--ink-2); }
           <div class="pp-head">
             <div>
               <div class="section-title" style="margin:0">📨 <span>Demandes publiées</span></div>
-              <div class="page-desc" style="margin:4px 0 0">Chaque demande d'un vrai propriétaire, l'étape où elle attend avant le paiement, et ce qui la bloque. Lecture seule, aucune action ici.</div>
+              <div class="page-desc" style="margin:4px 0 0">Chaque demande d'un vrai propriétaire, l'étape où elle attend avant le paiement, et ce qui la bloque. Le bouton « Relancer les propriétaires » envoie un e-mail à ceux qui ont des gardiens en attente.</div>
             </div>
             <button class="rq-refresh" onclick="rqLoad(true)">↻ <span>Rafraîchir</span></button>
           </div>
@@ -13494,6 +13495,9 @@ function vtRender() {
   var under = '<span>' + a11D(a11Num(alive)) + ' <span>demandes encore en jeu</span></span>'
     + (count.late ? '<button type="button" class="vt-link" onclick="vtSet(\'late\')">' + a11D(a11Num(count.late)) + ' <span>trop tard ou retirées</span></button>' : '')
     + (RQ.vt !== 'all' ? '<button type="button" class="vt-link" onclick="vtSet(\'' + RQ.vt + '\')"><span>Enlever le filtre</span></button>' : '<span><span>Clique sur une étape pour ne voir que ces demandes dans la liste</span></span>');
+  // 01/12 (BOB, Daniel : « je vois pas le bouton ») — le bouton de relance EN HAUT, sous le chemin jusqu'au paiement.
+  var rmN = RQ.items.filter(rmCanShow).length;
+  if (rmN) under += '<button type="button" class="rq-btn rm-big" onclick="rmAll()">📨 <span>Relancer les propriétaires</span> (' + a11D(rmN) + ')</button>';
   // 24/11/2026 (BOB, Daniel : « ça sert à rien de mettre les publications déjà commencées ») — top 10 : jamais une garde déjà
   // commencée ou passée ; une négociation de prix en cours ou acceptée fait monter la demande (signal d'achat le plus fort).
   var top = RQ.items.filter(function (it) { var d = vtDays(it); return vtScore(it) >= 0 && vtStage(it) !== 'nocand' && !(d != null && d < 0); })
