@@ -16,6 +16,11 @@ class ApplicationModel {
   /// inconnu : ancien serveur) et marqueur jour seul / vraie heure.
   final String serviceDay;
   final bool? dayOnly;
+  /// 651b (PAM) — fin de la demande (instant ISO) et jour de fin
+  /// (« AAAA-MM-JJ »), recopiés par le serveur (`sanitizeApplication`) ;
+  /// null / '' = garde d'un seul jour ou ancien serveur.
+  final String? endDate;
+  final String endDay;
   final String timeSlot;
   final String status;
   final String createdAt;
@@ -58,6 +63,8 @@ class ApplicationModel {
     this.startDate,
     this.serviceDay = '',
     this.dayOnly,
+    this.endDate,
+    this.endDay = '',
     required this.timeSlot,
     required this.status,
     required this.createdAt,
@@ -87,6 +94,8 @@ class ApplicationModel {
         startDate: startDate,
         serviceDay: serviceDay,
         dayOnly: dayOnly,
+        endDate: endDate,
+        endDay: endDay,
         timeSlot: timeSlot,
         status: status,
         createdAt: createdAt,
@@ -131,6 +140,8 @@ class ApplicationModel {
       startDate: json['startDate']?.toString(),
       serviceDay: ServiceDay650.clean(json['serviceDay']),
       dayOnly: ServiceDay650.flag(json['dayOnly']),
+      endDate: json['endDate']?.toString(),
+      endDay: ServiceDay650.clean(json['endDay']),
       timeSlot: json['timeSlot'] as String? ?? '',
       status: json['status'] as String? ?? '',
       createdAt: json['createdAt'] as String? ?? '',

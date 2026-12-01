@@ -67,3 +67,19 @@ test('double appui sur la MÊME demande : toujours bloqué, aucune 2e candidatur
   expect(again.body.duplicatePrevented).toBe(true);
   expect(await Application.countDocuments({ postId: jeudi })).toBe(1);
 });
+
+// 01/12 (build 651, ZOE) : la candidature reprend le prénom de l'animal de la demande quand l'app ne l'envoie pas.
+test('candidature sans petName : prénom de l\'animal repris de la demande ; petName reçu gardé', async () => {
+  const vendredi = await mkPost('16');
+  const r = await applyTo(vendredi, '16');
+  expect(r.status).toBe(201);
+  const row = await Application.findOne({ postId: vendredi }).lean();
+  expect(row.petName).toBe('Rex');
+  const samedi = await mkPost('17');
+  const r2 = await request(app).post(`/api/v1/applications?ownerId=${owner}`)
+    .set('Authorization', tok(walker, 'walker'))
+    .send({ petIds: [String(pet)], petName: 'Rexou', serviceType: 'dog_walking', serviceDate: '2026-10-17T18:30:00.000Z',
+      startDate: '2026-10-17T18:30:00.000Z', timeSlot: '18:30', basePrice: 10, duration: 30, postId: samedi });
+  expect(r2.status).toBe(201);
+  expect((await Application.findOne({ postId: samedi }).lean()).petName).toBe('Rexou');
+});

@@ -414,9 +414,27 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
     return uniquePosts;
   }
 
-  /// 651 — nombre de demandes réellement affichées dans le fil (mêmes filtres
-  /// rôle + rayon + filtres actifs). Sert au bandeau d'état du hero.
-  int _feedCount651(PostsController postsController) {
+  /// 651b — id de MA candidature en attente sur [post] (null si je n'ai pas
+  /// postulé). Même recherche que la carte : session, puis postId, puis
+  /// empreinte des anciennes candidatures sans postId.
+  String? _pendingApplicationIdFor651(PostModel post) {
+    final ownerId = post.owner.id.isNotEmpty ? post.owner.id : '';
+    return _pendingApplicationIds[post.id] ??
+        _pendingApplicationIdsByPostId[post.id] ??
+        _pendingApplicationIdsByFingerprint[_buildRequestFingerprint(
+          ownerId: ownerId,
+          petId: _resolvePostPetId(post) ?? '',
+          serviceType:
+              post.serviceTypes.isNotEmpty ? post.serviceTypes.first : '',
+          serviceDate: _serviceDateForPost(post),
+          startDate: _startDateForPost(post),
+          endDate: _endDateForPost(post),
+          timeSlot: _defaultTimeSlotForPost(post),
+        )];
+  }
+
+  /// 651b — demandes du fil (total) et celles où je n'ai PAS encore postulé.
+  ({int total, int open}) _feedStats651(PostsController postsController) {
     final currentRole = Get.isRegistered<AuthController>()
         ? (Get.find<AuthController>().userRole.value ?? '')
         : '';
@@ -428,7 +446,9 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
     final feed = _filterState.hasActiveFilters
         ? _applyRequestFilters(inRadius)
         : inRadius;
-    return feed.length;
+    final open =
+        feed.where((p) => _pendingApplicationIdFor651(p) == null).length;
+    return (total: feed.length, open: open);
   }
 
   List<PostModel> _filterByRadius(List<PostModel> source) {
@@ -913,7 +933,11 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
       // 651 (PAM) — défaut 6 de ZOE : le bandeau d'état ne dit « Pas de
       // demande en attente » que si le fil est VRAIMENT vide ; sinon il
       // annonce le nombre de demandes affichées dessous.
-      final hero651 = heroStatusForCount651(_feedCount651(postsController));
+      // 651b (ZOE) — on n'invite à proposer ses services que sur les demandes
+      // où il n'a pas encore postulé ; toutes postulées → « Tu as postulé ».
+      final stats651 = _feedStats651(postsController);
+      final hero651 =
+          heroStatusForFeed651(total: stats651.total, open: stats651.open);
       return Scaffold(
         // PAM-B 3110 — maquettes du 31/10 : fond uni de la page, plus
         // d'AppBar (le hero porte nom, rôle, fusée et cloche), plus de motif
@@ -1339,20 +1363,7 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
     //      logouts)
     //   3) legacy multi-field fingerprint (fallback
     //      for apps sent before v17.1 without postId).
-    final pendingApplicationId =
-        _pendingApplicationIds[post.id] ??
-        _pendingApplicationIdsByPostId[post.id] ??
-        _pendingApplicationIdsByFingerprint[_buildRequestFingerprint(
-          ownerId: ownerId,
-          petId: petId ?? '',
-          serviceType: post.serviceTypes.isNotEmpty
-              ? post.serviceTypes.first
-              : '',
-          serviceDate: _serviceDateForPost(post),
-          startDate: _startDateForPost(post),
-          endDate: _endDateForPost(post),
-          timeSlot: _defaultTimeSlotForPost(post),
-        )];
+    final pendingApplicationId = _pendingApplicationIdFor651(post);
     final isCancelMode = pendingApplicationId != null;
 
     final priceEstimate = _estimateForPost(post);

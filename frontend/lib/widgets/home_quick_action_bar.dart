@@ -996,7 +996,15 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
     final petLbl = first.petName.isNotEmpty ? first.petName : '';
     // 613 §9 (ZOE) — jour LOCAL du début, localisé (avant : « 2026-10-16 »,
     // jour UTC brut, pour une promenade le 17/10 à 1 h 18 à Paris).
-    final dateLbl = BookingDateFormat.serviceDay(first.startDate, first.serviceDate, first.serviceDay, first.dayOnly); // 650f
+    // 651b (ZOE, 01/12) — plage « 21 → 23 déc. » comme la cloche (avant : le 1er jour seul).
+    final dateLbl = dateRange651(
+      startDate: first.startDate,
+      serviceDate: first.serviceDate,
+      serviceDay: first.serviceDay,
+      endDate: first.endDate,
+      endDay: first.endDay,
+      dayOnly: first.dayOnly,
+    ); // 650f
     final subtitle = [petLbl, dateLbl, providerName]
         .where((s) => s.isNotEmpty)
         .join(' • ');
@@ -1886,7 +1894,15 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
         : (isWalker ? 'role_walker'.tr : 'role_sitter'.tr);
     final providerAvatar = app.sitter.avatar.url;
     final petLabel = app.petName;
-    final dateLbl = BookingDateFormat.serviceDay(app.startDate, app.serviceDate, app.serviceDay, app.dayOnly); // 613, 650f
+    // 651b (ZOE, 01/12) — plage de dates, comme la cloche.
+    final dateLbl = dateRange651(
+      startDate: app.startDate,
+      serviceDate: app.serviceDate,
+      serviceDay: app.serviceDay,
+      endDate: app.endDate,
+      endDay: app.endDay,
+      dayOnly: app.dayOnly,
+    ); // 613, 650f
     final timeLbl = BookingDateFormat.localizedTime(app.timeSlot);
     final addrLbl = app.sitter.city ?? app.sitter.address;
     final rating = app.sitter.rating;

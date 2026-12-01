@@ -452,17 +452,56 @@ class MyApplicationsEntry651 extends StatefulWidget {
   State<MyApplicationsEntry651> createState() => _MyApplicationsEntry651State();
 }
 
-class _MyApplicationsEntry651State extends State<MyApplicationsEntry651> {
+class _MyApplicationsEntry651State extends State<MyApplicationsEntry651>
+    with WidgetsBindingObserver {
   int _count = 0;
   int _offers = 0;
+  Worker? _ping;
+  bool _busy = false;
+  bool _again = false;
 
   @override
   void initState() {
     super.initState();
+    // 651b (ZOE) — à jour aussi au retour au premier plan et à l'arrivée
+    // d'une notification de candidature / prix (plus seulement à l'ouverture).
+    WidgetsBinding.instance.addObserver(this);
+    _ping = ever<int>(myApplicationsPing651, (_) => unawaited(_refresh()));
     unawaited(_refresh());
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) unawaited(_refresh());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _ping?.dispose();
+    super.dispose();
+  }
+
+  /// Une seule requête à la fois ; un appel pendant la requête en relance
+  /// une seule à la fin (socket + push du même évènement = 2 appels).
   Future<void> _refresh() async {
+    if (_busy) {
+      _again = true;
+      return;
+    }
+    _busy = true;
+    try {
+      await _load();
+    } finally {
+      _busy = false;
+    }
+    if (_again && mounted) {
+      _again = false;
+      await _refresh();
+    }
+  }
+
+  Future<void> _load() async {
     try {
       final raw = widget.loader != null
           ? await widget.loader!()

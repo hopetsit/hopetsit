@@ -2614,7 +2614,7 @@ const Map<String, String> esESTranslations = <String, String>{
     'service_dog_walking': 'Paseo',
     // v20.0.19 — service type labels.
     'service_day_care': 'Guardería',
-    'service_pet_sitting': 'Cuidado de mascotas',
+    'service_pet_sitting': 'Cuidado a domicilio',
     'service_house_sitting': 'Cuidado a domicilio',
     'service_sit_home': 'En casa del cuidador',
     'service_sit_owner': 'En casa del dueño',

@@ -4,6 +4,7 @@ import 'package:app_links/app_links.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/utils/ux651.dart';
 import 'package:hopetsit/views/pet_sitter/applications/my_applications651_screen.dart';
 import 'package:hopetsit/views/pet_sitter/booking-application/sitter_booking_detail_screen.dart';
 import 'package:hopetsit/controllers/walker_bookings_controller.dart';
@@ -947,16 +948,10 @@ class DeepLinkService {
     } else if (first == 'my-applications' || first == 'candidatures') {
       // 651 (PAM) — « Mes candidatures » du gardien / promeneur (et la
       // proposition de prix du propriétaire à accepter / refuser).
-      final role = _currentRole();
-      if (role == 'sitter' || role == 'walker') {
-        final hid = uri.queryParameters['id'] ?? '';
-        Get.to(() => MyApplications651Screen(
-              role: role,
-              highlightId: _objectIdRegex.hasMatch(hid) ? hid : null,
-            ));
-      } else {
-        _openBookingsScreen();
-      }
+      // 651b (ZOE) — profil propriétaire actif : bascule sur le profil
+      // prestataire concerné s'il existe, sinon la liste des notifications
+      // (jamais « Mes réservations » du propriétaire).
+      await _openMyApplications651(uri);
     } else if (first == 'identity' || first == 'kyc') {
       // v602 — vérification d'identité (Didit) : l'écran de vérification.
       Get.to(() => const KycVerificationScreen());
@@ -1129,10 +1124,15 @@ class DeepLinkService {
     // actif). On n'y va pas : on ouvre la liste des notifications avec un
     // bandeau qui dit de quel profil il s'agit. Le changement de rôle
     // automatique n'est pas fait ici (il dépend d'AuthController).
-    if (blockedForOtherRole(recipientRole)) return;
     final r = route.trim();
     if (r.isEmpty) return;
     final path = r.startsWith('/') ? r : '/$r';
+    // 651b (ZOE) — « Mes candidatures » (proposition de prix) gère elle-même
+    // l'autre profil : bascule sur le profil prestataire s'il existe, sinon la
+    // liste des notifications (voir _openMyApplications651).
+    final ownRole651 = path.startsWith('/my-applications') ||
+        path.startsWith('/candidatures');
+    if (!ownRole651 && blockedForOtherRole(recipientRole)) return;
     await _safeHandle(Uri.parse('https://hopetsit.com$path'));
   }
 
@@ -1235,9 +1235,14 @@ class DeepLinkService {
     // permettait de répondre (défaut 1 de ZOE, 30/11).
     if (t == 'price_offer_2211') {
       if (isOwner) return postPath;
-      return applicationId.isNotEmpty
-          ? '/my-applications?id=$applicationId'
-          : '/my-applications';
+      // 651b (ZOE) — le rôle destinataire voyage dans la route : ouverte
+      // pendant que le profil PROPRIÉTAIRE est actif, elle bascule sur ce
+      // profil prestataire (jamais « Mes réservations » du propriétaire).
+      final q = <String>[
+        if (applicationId.isNotEmpty) 'id=$applicationId',
+        if (isProvider) 'role=$r',
+      ];
+      return q.isEmpty ? '/my-applications' : '/my-applications?${q.join('&')}';
     }
     if (t == 'walk_started' || t == 'walk_finished') {
       return bookingId.isNotEmpty ? '/walk/$bookingId' : bookingPath;
@@ -1800,6 +1805,41 @@ class DeepLinkService {
       default:
         Get.to(() => const OwnerBookingsScreen());
     }
+  }
+
+  Future<void> _openMyApplications651(Uri uri) async {
+    final hid = uri.queryParameters['id'] ?? '';
+    final highlight = _objectIdRegex.hasMatch(hid) ? hid : null;
+    AuthController? auth;
+    try {
+      auth = Get.find<AuthController>();
+    } catch (_) {
+      auth = null;
+    }
+    final current = _currentRole();
+    final role = myApplicationsRole651(
+      current: current,
+      wanted: uri.queryParameters['role'],
+      available: auth?.availableRoles ?? const <String>[],
+    );
+    if (role == null) {
+      _openNotificationsScreen();
+      return;
+    }
+    if (role != current) {
+      if (auth == null) {
+        _openNotificationsScreen();
+        return;
+      }
+      await auth.switchRole(targetRole: role);
+      if ((auth.userRole.value ?? '').toLowerCase() != role) {
+        // Bascule refusée (réseau, serveur) : le message d'erreur est déjà
+        // affiché ; on montre au moins la notification.
+        _openNotificationsScreen();
+        return;
+      }
+    }
+    Get.to(() => MyApplications651Screen(role: role, highlightId: highlight));
   }
 
   void _openNotificationsScreen() {

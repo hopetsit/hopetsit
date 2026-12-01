@@ -2720,7 +2720,7 @@ const Map<String, String> jaJPTranslations = <String, String>{
   'stat_services': 'サービス',
   'service_dog_walking': '犬の散歩',
   'service_day_care': 'デイケア',
-  'service_pet_sitting': 'ペットシッティング',
+  'service_pet_sitting': '自宅でのお世話',
   'service_house_sitting': 'ハウスシッティング',
   'service_sit_home': 'シッターの自宅で',
   'service_sit_owner': '飼い主の自宅で',

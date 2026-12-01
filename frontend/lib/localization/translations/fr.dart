@@ -2829,7 +2829,7 @@ const Map<String, String> frFRTranslations = <String, String>{
     'service_dog_walking': 'Promenade',
     // v20.0.19 — service type labels (used on sitter feed cards + elsewhere).
     'service_day_care': 'Garderie',
-    'service_pet_sitting': 'Pet-Sitting',
+    'service_pet_sitting': 'Garde à domicile',
     'service_house_sitting': 'Garde à domicile',
     // v465 — services prestataire affichés sur la fiche (étaient en anglais).
     'service_sit_home': 'Chez le pet-sitter',

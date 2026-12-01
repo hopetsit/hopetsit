@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/utils/ux651.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:hopetsit/services/socket_service.dart';
 import 'package:hopetsit/data/network/api_client.dart';
@@ -539,6 +540,8 @@ class PushNotificationService extends GetxService {
               (data['type'] ?? data['notificationType'] ?? '')
                   .toString()
                   .toLowerCase();
+          // 651b — « Mes candidatures » de l'accueil prestataire à jour.
+          pingMyApplications651(rawType);
           final homeTypes = {
             'booking_new',
             'application_new',

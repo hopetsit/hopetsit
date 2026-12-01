@@ -2568,7 +2568,7 @@ const Map<String, String> itITTranslations = <String, String>{
     'service_dog_walking': 'Passeggiata',
     // v20.0.19 — service type labels.
     'service_day_care': 'Asilo diurno',
-    'service_pet_sitting': 'Pet sitting',
+    'service_pet_sitting': 'Custodia a domicilio',
     'service_house_sitting': 'Custodia a domicilio',
     'service_sit_home': 'A casa del sitter',
     'service_sit_owner': 'A casa del proprietario',

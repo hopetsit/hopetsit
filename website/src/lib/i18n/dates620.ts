@@ -646,7 +646,7 @@ export const DATES620: Record<Lang, D> = {
     app_get: "Transferir a app",
   },
   ko: {
-    svc_house_sitting: "방문 펫시팅",
+    svc_house_sitting: "펫시팅",
     svc_home_visit: "방문 돌봄",
     svc_day_care: "데이케어",
     svc_dog_walking: "산책",
@@ -726,7 +726,7 @@ export const DATES620: Record<Lang, D> = {
     editor_cancel: "취소",
     rates_title: "서비스별 내 요금",
     rates_sub: "제공하는 서비스만 표시됩니다. 보호자에게는 \"방문당 ₩15,000부터\"로 보입니다.",
-    rates_sitting: "방문 펫시팅",
+    rates_sitting: "펫시팅",
     rates_sitting_hint: "1일당 · 반려동물이 내 집에서 자면 1박당",
     rates_hour: "짧은 돌봄",
     rates_hour_hint: "1시간당 · 8시간 미만 데이케어",

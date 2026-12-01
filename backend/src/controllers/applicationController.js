@@ -343,6 +343,7 @@ const createApplication = async (req, res) => {
     }
 
     const validatedPetIds = [];
+    const petNames651 = []; // 01/12 (build 651, ZOE) : prénoms des animaux, si l'app n'envoie pas petName
     for (const rawPetId of incomingPetIds) {
       if (!mongoose.Types.ObjectId.isValid(rawPetId)) {
         return res.status(400).json({ error: `Invalid petId format: ${rawPetId}` });
@@ -352,6 +353,8 @@ const createApplication = async (req, res) => {
         return res.status(404).json({ error: `Pet ${rawPetId} not found for this owner.` });
       }
       validatedPetIds.push(pet._id);
+      const pn = typeof pet.petName === 'string' ? pet.petName.trim() : '';
+      if (pn && !petNames651.includes(pn)) petNames651.push(pn);
     }
     const uniquePetIds = [...new Set(validatedPetIds.map((id) => id.toString()))]
       .map((id) => new mongoose.Types.ObjectId(id));
@@ -725,7 +728,10 @@ const createApplication = async (req, res) => {
       walkerId: providerRole === 'walker' ? sitterId : null,
       ownerId,
       postId: normalizedPostId,
-      petName: trimmedPetName,
+      // 01/12 (build 651) : sans prénom reçu → prénoms des animaux de la demande (« Rex & Mia »), pour que
+      // « Mes candidatures » et la cloche du propriétaire disent de quel animal il s'agit.
+      petName: trimmedPetName
+        || petNames651.slice(0, 3).join(petNames651.length === 2 ? ' & ' : ', ').slice(0, 80),
       petIds: uniquePetIds,
       description: trimmedDescription,
       serviceDate: serviceDate650,

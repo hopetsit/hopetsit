@@ -3100,7 +3100,7 @@ const Map<String, String> enUSTranslations = <String, String>{
     'service_dog_walking': 'Dog walking',
     // v20.0.19 — service type labels.
     'service_day_care': 'Day care',
-    'service_pet_sitting': 'Pet sitting',
+    'service_pet_sitting': 'House sitting',
     'service_house_sitting': 'House sitting',
     'service_sit_home': "At the sitter's home",
     'service_sit_owner': "At the owner's home",

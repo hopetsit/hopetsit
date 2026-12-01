@@ -2601,7 +2601,7 @@ const Map<String, String> deDETranslations = <String, String>{
     'service_dog_walking': 'Gassi gehen',
     // v20.0.19 — service type labels.
     'service_day_care': 'Tagesbetreuung',
-    'service_pet_sitting': 'Tierbetreuung',
+    'service_pet_sitting': 'Betreuung zu Hause',
     'service_house_sitting': 'Haustierbetreuung zu Hause',
     'service_sit_home': 'Zu Hause beim Sitter',
     'service_sit_owner': 'Zu Hause beim Tierhalter',

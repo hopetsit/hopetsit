@@ -2451,7 +2451,7 @@ const Map<String, String> ptPTTranslations = <String, String>{
     'service_dog_walking': 'Passeio',
     // v20.0.19 — service type labels.
     'service_day_care': 'Creche',
-    'service_pet_sitting': 'Cuidar de animais de estimação',
+    'service_pet_sitting': 'Cuidado ao domicílio',
     'service_house_sitting': 'Cuidado ao domicílio',
     'service_sit_home': 'Em casa do cuidador',
     'service_sit_owner': 'Em casa do dono',

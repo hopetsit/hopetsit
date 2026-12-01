@@ -118,6 +118,18 @@ class BookingDateFormat {
   /// pile » : false = vrai instant (18 h à Dallas) → jour local.
   static String serviceDay(String? startInstant, [String? dayOnly, String? knownDay, bool? bare]) {
     final lang = _lang();
+    final day = serviceDayDate(startInstant, dayOnly, knownDay, bare);
+    if (day == null) return '';
+    try {
+      return DateFormat.yMMMd(lang).format(day);
+    } catch (_) {
+      return DateFormat.yMMMd('en').format(day);
+    }
+  }
+
+  /// 651b (PAM) — le JOUR calculé par [serviceDay], sans formatage (null si
+  /// rien n'est lisible) : sert aux plages compactes « 21 → 23 déc. ».
+  static DateTime? serviceDayDate(String? startInstant, [String? dayOnly, String? knownDay, bool? bare]) {
     DateTime? day = ServiceDay650.parse(knownDay);
     final s = (startInstant ?? '').trim();
     if (day == null && s.isNotEmpty) {
@@ -153,12 +165,7 @@ class BookingDateFormat {
         day = DateTime(int.parse(m.group(1)!), int.parse(m.group(2)!), int.parse(m.group(3)!));
       }
     }
-    if (day == null) return '';
-    try {
-      return DateFormat.yMMMd(lang).format(day);
-    } catch (_) {
-      return DateFormat.yMMMd('en').format(day);
-    }
+    return day;
   }
 
   /// Formate une heure qui peut arriver en ISO, en "h:mm a" (AM/PM) ou

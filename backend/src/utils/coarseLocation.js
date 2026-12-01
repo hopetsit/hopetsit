@@ -11,7 +11,7 @@
  * Ce module porte désormais la fonction unique. Le code vient de
  * friendRoutes.js (v550), inchangé, pour que les deux usages ne divergent pas.
  *
- * Erreur maximale : 0,5 km (grille) + 0,2 km (décalage) ≈ 0,7 km.
+ * Erreur maximale : ≈ 0,95 km (grille, attraction vers le centre-ville et décalage ±0,2 km ; mesurée par ZOE le 01/12).
  */
 
 const WORLD_APPROX_KM = 1; // rayon d'imprécision annoncé aux clients
@@ -25,6 +25,10 @@ const KM_PER_DEG_LAT = 111.32;
 function jitterKm(idStr) {
   let h = 0;
   for (let i = 0; i < idStr.length; i += 1) h = (h * 31 + idStr.charCodeAt(i)) | 0;
+  // 01/12 (build 651, ZOE) — brassage final (murmur3 fmix32). Sans lui, deux comptes créés l'un après l'autre
+  // (identifiants Mongo qui ne diffèrent que par les derniers caractères) recevaient un décalage presque
+  // identique : 4 m d'écart, pastille « 2 » impossible à séparer même au zoom maximum.
+  h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16;
   const a = ((h & 0xffff) / 0xffff - 0.5) * 0.4;
   const b = (((h >> 16) & 0xffff) / 0xffff - 0.5) * 0.4;
   return [a, b];

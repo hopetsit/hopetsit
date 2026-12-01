@@ -2646,7 +2646,7 @@ const Map<String, String> plPLTranslations = <String, String>{
   'stat_services': 'Usługi',
   'service_dog_walking': 'Wyprowadzanie psów',
   'service_day_care': 'Opieka dzienna',
-  'service_pet_sitting': 'Opieka nad zwierzętami',
+  'service_pet_sitting': 'Opieka w domu',
   'service_house_sitting': 'Opieka w domu właściciela',
   'service_daycare': 'Opieka dzienna',
   'service_meds': 'Leki',

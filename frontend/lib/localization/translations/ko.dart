@@ -2720,6 +2720,7 @@ const Map<String, String> koKRTranslations = <String, String>{
   'stat_services': '서비스',
   'service_dog_walking': '반려견 산책',
   'service_day_care': '데이케어',
+  // ZOE 01/12 — « 방문 » = visite : se confondait avec la visite à domicile (방문 돌봄).
   'service_pet_sitting': '펫시팅',
   'service_house_sitting': '하우스시팅',
   'service_sit_home': '펫시터의 집에서',

@@ -10,6 +10,7 @@
 import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -186,24 +187,21 @@ class _Need649ScreenState extends State<Need649Screen> {
                 ],
                 // 651 — les 4 services en grille 2 × 2, une couleur par service : tout tient sans défiler.
                 for (int i = 0; i < kServices649.length; i += 2) ...[
-                  IntrinsicHeight(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        for (int j = i; j < i + 2; j++) ...[
-                          if (j > i) SizedBox(width: 10.w),
-                          Expanded(
-                            child: j < kServices649.length
-                                ? _ServiceTile649(
-                                    key: Key('need649_svc_${kServices649[j]}'),
-                                    service: kServices649[j],
-                                    onTap: () => _open(kServices649[j]),
-                                  )
-                                : const SizedBox.shrink(),
-                          ),
-                        ],
-                      ],
-                    ),
+                  // 651b (ZOE) — même rendu qu'avant (deux tuiles d'une ligne à la
+                  // même hauteur) SANS hauteur intrinsèque + stretch (règle du projet
+                  // dans un défilement) : rangée à deux passes, voir _EqualRow651.
+                  _EqualRow651(
+                    gap: 10.w,
+                    children: [
+                      for (int j = i; j < i + 2; j++)
+                        j < kServices649.length
+                            ? _ServiceTile649(
+                                key: Key('need649_svc_${kServices649[j]}'),
+                                service: kServices649[j],
+                                onTap: () => _open(kServices649[j]),
+                              )
+                            : const SizedBox.shrink(),
+                    ],
                   ),
                   SizedBox(height: 10.h),
                 ],
@@ -517,6 +515,115 @@ const Map<String, Color> _kTileColor651 = <String, Color>{
   'promenade': Color(0xFF2E9D57), // vert
   'visites': Color(0xFF8A55D6), // violet
 };
+
+/// 651b — rangée de tuiles de largeur égale et de MÊME hauteur, sans mesure
+/// intrinsèque : 1re passe, chaque tuile à sa hauteur naturelle (largeur
+/// fixe) ; 2e passe, toutes à la hauteur de la plus haute. Remplace
+/// la hauteur intrinsèque + Row(stretch) + Expanded, interdit dans un défilement.
+class _EqualRow651 extends MultiChildRenderObjectWidget {
+  const _EqualRow651({required this.gap, required super.children});
+  final double gap;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderEqualRow651(gap);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderEqualRow651 renderObject) {
+    renderObject.gap = gap;
+  }
+}
+
+class _EqualRowData651 extends ContainerBoxParentData<RenderBox> {}
+
+class _RenderEqualRow651 extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _EqualRowData651>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _EqualRowData651> {
+  _RenderEqualRow651(this._gap);
+
+  double _gap;
+  set gap(double v) {
+    if (v == _gap) return;
+    _gap = v;
+    markNeedsLayout();
+  }
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _EqualRowData651) {
+      child.parentData = _EqualRowData651();
+    }
+  }
+
+  double _cellWidth(double maxWidth) {
+    final n = childCount;
+    if (n == 0 || !maxWidth.isFinite) return 0;
+    return ((maxWidth - _gap * (n - 1)) / n).clamp(0.0, double.infinity);
+  }
+
+  Size _measure(BoxConstraints constraints, {required bool dry}) {
+    final w = _cellWidth(constraints.maxWidth);
+    double h = 0;
+    var child = firstChild;
+    while (child != null) {
+      final c = BoxConstraints(minWidth: w, maxWidth: w);
+      final ch = dry
+          ? child.getDryLayout(c).height
+          : (child..layout(c, parentUsesSize: true)).size.height;
+      if (ch > h) h = ch;
+      child = childAfter(child);
+    }
+    return constraints.constrain(Size(constraints.maxWidth, h));
+  }
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) =>
+      _measure(constraints, dry: true);
+
+  @override
+  void performLayout() {
+    final c = constraints;
+    final natural = _measure(c, dry: false);
+    final w = _cellWidth(c.maxWidth);
+    final h = natural.height;
+    var x = 0.0;
+    var child = firstChild;
+    while (child != null) {
+      child.layout(BoxConstraints.tightFor(width: w, height: h));
+      (child.parentData! as _EqualRowData651).offset = Offset(x, 0);
+      x += w + _gap;
+      child = childAfter(child);
+    }
+    size = natural;
+  }
+
+  @override
+  double computeMinIntrinsicHeight(double width) => _maxChildHeight(width, min: true);
+
+  @override
+  double computeMaxIntrinsicHeight(double width) => _maxChildHeight(width, min: false);
+
+  double _maxChildHeight(double width, {required bool min}) {
+    final w = _cellWidth(width);
+    double h = 0;
+    var child = firstChild;
+    while (child != null) {
+      final ch = min ? child.getMinIntrinsicHeight(w) : child.getMaxIntrinsicHeight(w);
+      if (ch > h) h = ch;
+      child = childAfter(child);
+    }
+    return h;
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) =>
+      defaultPaint(context, offset);
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      defaultHitTestChildren(result, position: position);
+}
 
 class _ServiceTile649 extends StatelessWidget {
   const _ServiceTile649({super.key, required this.service, required this.onTap});

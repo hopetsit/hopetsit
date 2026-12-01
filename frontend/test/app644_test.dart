@@ -465,7 +465,8 @@ void main() {
           'applicationId': '6ae3b1bee86658cbe6d9e34d', 'postId': '6ae3b1bee86658cbe6d9e34e',
           'reminderTitle': 'x', 'reminderBody': 'y',
         }, role: 'sitter'),
-        '/my-applications?id=6ae3b1bee86658cbe6d9e34d',
+        // 651b — + rôle destinataire (bascule depuis le profil propriétaire).
+        '/my-applications?id=6ae3b1bee86658cbe6d9e34d&role=sitter',
       );
       // Gabarits « payer plus tard » : même destination que le type sous lequel ils voyagent.
       const b = '6ae3b1bee86658cbe6d9e34c';

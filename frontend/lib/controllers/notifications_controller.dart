@@ -6,6 +6,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/utils/ux651.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:hopetsit/data/network/api_exception.dart';
 import 'package:hopetsit/models/app_notification_model.dart';
@@ -329,6 +330,9 @@ class NotificationsController extends GetxController with WidgetsBindingObserver
             // (totaux réels) et la liste des candidats se recharge.
             unawaited(Get.find<ApplicationsController>().loadApplications());
           }
+          // 651b (ZOE) — carte « Mes candidatures » de l'accueil prestataire :
+          // rechargée dès qu'une candidature / proposition de prix bouge.
+          pingMyApplications651(lower);
 
           // v23.1.182 — Daniel : "il faut jme deco et reco pour voir la
           // nouvelle notif au lieu que se soit instentanee". Le backend

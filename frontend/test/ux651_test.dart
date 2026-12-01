@@ -224,10 +224,13 @@ void main() {
           DeepLinkService.routeForNotification(
               'price_offer_2211', {'applicationId': 'a1aaaaaaaaaaaaaaaaaaaaaa'},
               role: 'walker'),
-          '/my-applications?id=a1aaaaaaaaaaaaaaaaaaaaaa');
+          '/my-applications?id=a1aaaaaaaaaaaaaaaaaaaaaa&role=walker');
       expect(
           DeepLinkService.routeForNotification('price_offer_2211', const {},
               role: 'sitter'),
+          '/my-applications?role=sitter');
+      expect(
+          DeepLinkService.routeForNotification('price_offer_2211', const {}),
           '/my-applications');
     });
   });

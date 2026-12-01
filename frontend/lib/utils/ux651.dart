@@ -9,6 +9,7 @@
 //   5.   « Traduire » masqué sous un message déjà dans la langue de l'app ;
 //   6.   titre du bandeau de l'accueil prestataire selon la liste.
 import 'package:get/get.dart';
+import 'package:intl/intl.dart';
 import 'package:hopetsit/models/application_model.dart';
 import 'package:hopetsit/utils/booking_date_format.dart';
 import 'package:hopetsit/utils/service_day650.dart';
@@ -35,7 +36,11 @@ String serviceLabel651(String? raw) {
   return '';
 }
 
-/// « 15 déc. 2026 → 18 janv. 2027 » (un seul jour : « 15 déc. 2026 »).
+/// Plage de dates d'une demande, la plus courte possible (651b, ZOE) :
+///   · même mois, année en cours : « 21 → 23 déc. » (« Dec 21 → 23 ») ;
+///   · mois différents, année en cours : « 28 déc. → 2 janv. » ;
+///   · autre année : « 15 déc. 2027 → 18 janv. 2028 » (années écrites) ;
+///   · un seul jour : « 15 déc. 2026 » (comme avant).
 String dateRange651({
   String? startDate,
   String? serviceDate,
@@ -43,15 +48,48 @@ String dateRange651({
   String? endDate,
   String? endDay,
   bool? dayOnly,
+  DateTime? now,
 }) {
-  final start = BookingDateFormat.serviceDay(
+  final s = BookingDateFormat.serviceDayDate(
       _nullIfEmpty(startDate), serviceDate, serviceDay, dayOnly);
-  final end = BookingDateFormat.serviceDay(
+  final e = BookingDateFormat.serviceDayDate(
       _nullIfEmpty(endDate), null, endDay, dayOnly);
-  if (start.isEmpty) return end;
-  if (end.isEmpty || end == start) return start;
-  return '$start → $end';
+  final full = BookingDateFormat.serviceDay;
+  if (s == null) {
+    return e == null ? '' : full(null, null, _ymd651(e), null);
+  }
+  if (e == null || !e.isAfter(s)) return full(null, null, _ymd651(s), null);
+  final lang = Get.locale?.languageCode ?? 'fr';
+  String fmt(DateFormat Function(String) f, DateTime d) {
+    try {
+      return f(lang).format(d);
+    } catch (_) {
+      return f('en').format(d);
+    }
+  }
+
+  final year = (now ?? DateTime.now()).year;
+  if (s.year != year || e.year != year) {
+    return '${full(null, null, _ymd651(s), null)} → '
+        '${full(null, null, _ymd651(e), null)}';
+  }
+  final endMd = fmt(DateFormat.MMMd, e);
+  if (s.month == e.month) {
+    // Jour en tête (fr, de, es, it, pt, pl) : « 21 → 23 déc. » ;
+    // mois en tête (en, ko, ja) : « Dec 21 → 23 », « 12月21日 → 23日 ».
+    // ZOE 01/12 — on teste si la date commence par le JOUR, pas par un
+    // chiffre : en coréen et en japonais le MOIS est un chiffre (« 12월 18일 »),
+    // l'ancien test donnait « 15일 → 12월 18일 » (mois après la fin).
+    if (endMd.startsWith(fmt(DateFormat.d, e))) {
+      return '${fmt(DateFormat.d, s)} → $endMd';
+    }
+    return '${fmt(DateFormat.MMMd, s)} → ${fmt(DateFormat.d, e)}';
+  }
+  return '${fmt(DateFormat.MMMd, s)} → $endMd';
 }
+
+String _ymd651(DateTime d) =>
+    '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
 String? _nullIfEmpty(String? s) => (s ?? '').trim().isEmpty ? null : s;
 
@@ -169,6 +207,7 @@ class MyApplication651 {
         endDate: _str651(j['endDate']),
         endDay: ServiceDay650.clean(j['endDay']),
         dayOnly: ServiceDay650.flag(j['dayOnly']),
+        now: now,
       ),
       total: _num651(pricing['totalPrice']),
       net: _num651(pricing['netPayout'] ?? pricing['netAmount']),
@@ -241,6 +280,8 @@ String requestLine651(
     startDate: hit.startDate,
     serviceDate: hit.serviceDate,
     serviceDay: hit.serviceDay,
+    endDate: hit.endDate,
+    endDay: hit.endDay,
     dayOnly: hit.dayOnly,
   );
   final parts = <String>[
@@ -388,4 +429,79 @@ bool sameLanguage651(String text, String lang) {
         : 'ux651_hero_found_n'.tr.replaceAll('{n}', '$count'),
     subtitle: 'ux651_hero_found_sub'.tr,
   );
+}
+
+/// 651b (ZOE, 01/12) — bandeau selon les demandes du fil où il n'a PAS encore
+/// postulé ([open]) parmi toutes celles affichées ([total]) :
+///   · fil vide → null (« Pas de demande en attente », comme avant) ;
+///   · aucune postulée → « 3 demandes près de chez toi · propose tes services » ;
+///   · une partie postulée → « Encore 1 demande pour toi · propose… » ;
+///   · toutes postulées → « Tu as postulé · on te prévient dès que le
+///     propriétaire choisit » (plus d'invitation sur une demande déjà faite).
+({String title, String subtitle})? heroStatusForFeed651({
+  required int total,
+  required int open,
+}) {
+  if (total <= 0) return null;
+  final o = open.clamp(0, total);
+  if (o == 0) {
+    return (
+      title: 'ux651_hero_applied_title'.tr,
+      subtitle: 'ux651_hero_applied_sub'.tr,
+    );
+  }
+  if (o == total) return heroStatusForCount651(total);
+  return (
+    title: o == 1
+        ? 'ux651_hero_open_one'.tr
+        : 'ux651_hero_open_n'.tr.replaceAll('{n}', '$o'),
+    subtitle: 'ux651_hero_found_sub'.tr,
+  );
+}
+
+// ───────────── 651b · proposition de prix ouverte depuis un autre profil ─────────────
+
+/// Profil prestataire où ouvrir « Mes candidatures » (null → liste des
+/// notifications). [wanted] = rôle destinataire de la notification
+/// (`role=` de la route), [available] = profils du compte (`availableRoles`).
+///   · profil actif = rôle voulu → lui ;
+///   · le compte a le rôle voulu → bascule sur lui ;
+///   · rôle inconnu : profil actif prestataire → lui ; sinon l'unique profil
+///     prestataire du compte ; deux (ou aucun) → null (on ne devine pas).
+String? myApplicationsRole651({
+  required String current,
+  String? wanted,
+  required Iterable<String> available,
+}) {
+  bool provider(String r) => r == 'sitter' || r == 'walker';
+  final cur = current.toLowerCase().trim();
+  final w = (wanted ?? '').toLowerCase().trim();
+  final have = available.map((r) => r.toLowerCase().trim()).toSet();
+  if (provider(w)) {
+    if (cur == w || have.contains(w)) return w;
+    return null;
+  }
+  if (provider(cur)) return cur;
+  final providers = have.where(provider).toList();
+  return providers.length == 1 ? providers.first : null;
+}
+
+// ───────────── 651b · carte « Mes candidatures » toujours à jour ─────────────
+
+/// Incrémenté quand une notification de candidature / proposition de prix
+/// arrive (socket ou push au premier plan) : la carte de l'accueil se recharge.
+final RxInt myApplicationsPing651 = 0.obs;
+
+/// Types qui changent « Mes candidatures » du prestataire.
+bool touchesMyApplications651(String type) {
+  final t = type.toLowerCase().trim();
+  return t.startsWith('application_') ||
+      t.startsWith('price_offer') ||
+      t.startsWith('pay_later') ||
+      t == 'booking_accepted' ||
+      t == 'booking_mutually_accepted';
+}
+
+void pingMyApplications651(String type) {
+  if (touchesMyApplications651(type)) myApplicationsPing651.value++;
 }
