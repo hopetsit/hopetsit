@@ -115,6 +115,8 @@ export type ProfilePin2610 = {
   /** 1011 — légende AU-DESSUS du rond (ami : « vu il y a 5 min » quand le bas est pris). */
   captionAbove?: boolean;
   dark?: boolean;
+  /** 01/12 (BOB, Daniel « site et app ») — photo du membre DANS le rond, l'anneau du rôle autour ; sans photo : l'icône. */
+  avatar?: string | null;
 };
 export type Price2610 = { role: Role2610; amount: string; unit: string };
 
@@ -166,6 +168,19 @@ export function profilePinHtml2610(o: ProfilePin2610): string {
         .join("")}</svg></span>`;
   const glyph = `<span style="position:absolute;left:${C - 8.5}px;top:${C - 8.5}px;width:17px;height:17px;">${icon(n > 1 ? "owner" : roles[0], 17, "#fff")}</span>`;
   const badge = "position:absolute;border-radius:50%;display:flex;align-items:center;justify-content:center;";
+  // 01/12 (BOB, Daniel : « pourquoi il y a pas ou très peu de photos de profil sur la PawMap » → « site et app ») —
+  // la photo recouvre le centre ; 3 px de la couleur du rôle (ou du camembert multi-rôle) restent visibles autour.
+  // Photo introuvable : l'image se retire (onerror) et l'icône du rôle, dessous, reprend sa place.
+  const photoRaw = typeof o.avatar === "string" && /^https:\/\/[^\s"'<>]+$/.test(o.avatar.trim()) ? o.avatar.trim() : "";
+  // Cloudinary : miniature 96 px centrée sur le visage (la carte en affiche des centaines ; l'original pèse jusqu'à plusieurs Mo).
+  // Les photos sont stockées en « c_limit,w_1600 » : on remplace cette transformation (ou on l'ajoute) par la miniature.
+  const THUMB = "c_fill,g_face,w_96,h_96,q_auto,f_auto";
+  const photoUrl = /^https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\//.test(photoRaw)
+    ? photoRaw.replace(/\/image\/upload\/(?:(?:[a-z]{1,2}_[^/,]+,?)+\/)?/, `/image/upload/${THUMB}/`)
+    : photoRaw;
+  const photo = photoUrl
+    ? `<img data-photo-2610="" src="${photoUrl.replace(/&/g, "&amp;")}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()" style="position:absolute;left:3px;top:3px;width:${S - 6}px;height:${S - 6}px;border-radius:50%;object-fit:cover;background:#fff;box-shadow:0 0 0 1px #fff;pointer-events:none;" />`
+    : "";
   const crown = o.premium
     ? `<span data-crown-2610="" style="${badge}right:-5px;top:-5px;width:14px;height:14px;background:${GOLD_2610};box-shadow:0 0 0 1.5px #fff,0 1px 3px rgba(0,0,0,.3);"><svg viewBox="0 0 576 512" width="8.4" height="7" fill="${GOLD_ICON_2610}" aria-hidden="true" style="display:block;">${CROWN}</svg></span>`
     : "";
@@ -208,7 +223,7 @@ export function profilePinHtml2610(o: ProfilePin2610): string {
     : "";
   const anim = o.selected ? `transform:scale(1.18);${o.pop === false ? "" : "animation:hps2610-pop .35s cubic-bezier(.3,1.6,.5,1);"}` : "";
   return `<div data-pin-2610="" ${o.selected ? 'data-selected-2610=""' : ""} style="position:relative;width:${S}px;height:${S}px;transform-origin:50% 50%;${anim}">`
-    + ground + halo + selTail + disc + glyph
+    + ground + halo + selTail + disc + glyph + photo
     + `${crown}${rocket}${heart}${available}${live}${verified}${o.pinsHtml || ""}${chips}${caption}${bubble}</div>`;
 }
 

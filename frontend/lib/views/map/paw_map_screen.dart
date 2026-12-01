@@ -5339,6 +5339,7 @@ class _PawMapScreenState extends State<PawMapScreen>
       String caption = '',
       bool captionAbove = false}) {
     final roles = pawMapPersonRoles(p);
+    final String photoUrl = pawPinPhotoUrl639(p['avatar']);
     final halo = pawHalo639(
         boosted: boosted, pawFollow: p['hasPawFollow'] == true, isFriend: isFriend);
     final bool wantWave = halo == PawHalo639.follow && !_reduceMotion;
@@ -5356,6 +5357,10 @@ class _PawMapScreenState extends State<PawMapScreen>
       wave: wave ? _livePhase2610 : -1,
       caption: caption,
       captionAbove: captionAbove,
+      // 01/12 (BOB, Daniel « site et app ») — photo dans la pastille quand le membre en a une ;
+      // tant qu'elle se télécharge (ou si elle échoue) : l'icône du rôle.
+      photo: photoUrl.isEmpty ? null : _pins.avatarFor(photoUrl),
+      photoKey: photoUrl,
     );
   }
 

@@ -63,6 +63,7 @@ function memberIcon(p: PublicProvider, caption: string | null, o: { selected?: b
   const html = profilePinHtml2610({ roles: [p.role], selected: !!o.selected, pop: popOnce2610(`p:${p.id}`, !!o.selected), prices: o.prices, caption, dark: !!o.dark, boosted: p.boosted, verified: p.identityVerified === true,
     // 639 (contrat §5) — point vert seulement si le serveur a renvoyé `availableDot: true` ; note réelle seulement.
     availableDot: p.availableDot === true,
+    avatar: p.avatar, // 01/12 — photo dans le rond
     rating: o.selected && o.prices?.length && p.rating > 0 && p.reviewsCount > 0 ? p.rating.toFixed(1) : null });
   // 26/10 (bug « ça clignote ») — même dessin = même icône : aucune réécriture à chaque rendu.
   return cachedIcon2610(`${className}|${ox},${oy}|${html.replace(/animation:hps2610-(pop|bub)[^;]*;/g, "")}`, () => L.divIcon({ className, html, iconSize: [PIN_2610, PIN_2610], iconAnchor: [PIN_2610 / 2 - ox, PIN_2610 / 2 - oy], popupAnchor: [ox, oy - (PIN_2610 / 2 + 3)] }));

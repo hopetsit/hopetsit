@@ -244,6 +244,7 @@ function memberIcon(m: NearbyMember, caption: string | null, roles: PersonRole[]
       caption,
       captionAbove: !!o.captionAbove,
       dark,
+      avatar: m.avatar, // 01/12 — photo dans le rond
     });
   // 26/10 (bug « ça clignote ») — même dessin = même icône : aucune réécriture à chaque rendu.
   return cachedIcon2610(`${className}|${ox},${oy}|${html.replace(/animation:hps2610-(pop|bub)[^;]*;/g, "")}`, () => L.divIcon({ className, html, iconSize: [PIN_2610, PIN_2610], iconAnchor: [PIN_2610 / 2 - ox, PIN_2610 / 2 - oy], popupAnchor: [0, -(PIN_2610 / 2 + 3)] }));

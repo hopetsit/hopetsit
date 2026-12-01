@@ -2283,6 +2283,18 @@ Future<Uint8List> renderPinPng(
   return bytes!.buffer.asUint8List();
 }
 
+/// 01/12 — adresse de la photo d'un membre pour sa pastille : miniature 96 px centrée sur le visage pour
+/// Cloudinary (les photos sont stockées en « c_limit,w_1600 », jusqu'à plusieurs centaines de Ko) ;
+/// '' si l'adresse n'est pas une image https. Même règle que le site (`pawmap2610.ts`).
+String pawPinPhotoUrl639(Object? raw) {
+  final String url = (raw is Map ? (raw['url'] ?? '') : (raw ?? '')).toString().trim();
+  if (!url.startsWith('https://') || url.contains(' ')) return '';
+  final cdn = RegExp(r'^https://res\.cloudinary\.com/[^/]+/image/upload/');
+  if (!cdn.hasMatch(url)) return url;
+  return url.replaceFirst(RegExp(r'/image/upload/(?:(?:[a-z]{1,2}_[^/,]+,?)+/)?'),
+      '/image/upload/c_fill,g_face,w_96,h_96,q_auto,f_jpg/');
+}
+
 /// Décode une photo (bytes) en `ui.Image`, PLUS PETIT côté = [target] (le
 /// recadrage « cover » se fait au dessin : jamais de visage écrasé).
 // v589 — 320 px : une photo nette même à 4× (rond « Moi » 56 dp ≈ 224 px).
@@ -2965,6 +2977,8 @@ class PawPinSpec639 {
     this.caption = '',
     this.captionAbove = false,
     this.captionColor = const Color(0xFFB8128F),
+    this.photo,
+    this.photoKey = '',
   })  : roles = pawPinRoles639(roles),
         scale = (scale * 100).round() / 100,
         wave = halo == PawHalo639.follow && wave >= 0
@@ -3002,6 +3016,13 @@ class PawPinSpec639 {
   final bool captionAbove;
   final Color captionColor;
 
+  /// 01/12 (BOB, Daniel « pas ou très peu de photos de profil sur la PawMap » → « site et app ») :
+  /// photo du membre DANS le disque (3 pt de la couleur du rôle restent autour) ; null = l'icône.
+  final ui.Image? photo;
+
+  /// Adresse de la photo (entre dans la clé de cache seulement quand l'image est prête).
+  final String photoKey;
+
   bool get multi => roles.length > 1;
   bool get tip => selected && !multi;
 
@@ -3009,7 +3030,8 @@ class PawPinSpec639 {
   String get key => 'pin639:${roles.map((r) => r[0]).join()}:h${halo.index}:'
       '${premium ? 1 : 0}${live ? 1 : 0}${available ? 1 : 0}'
       '${selected ? 1 : 0}${verified ? 1 : 0}:$scale:w$wave:'
-      '${captionAbove ? 'a' : 'b'}${captionColor.toARGB32()}:$caption';
+      '${captionAbove ? 'a' : 'b'}${captionColor.toARGB32()}:$caption'
+      '${photo != null ? ':ph${md5.convert(utf8.encode(photoKey))}' : ''}';
 }
 
 double _capW639(String caption) =>
@@ -3256,9 +3278,24 @@ void _paintPinBody639(Canvas canvas, PawPinSpec639 s) {
           2 * math.pi / n, true, Paint()..color = PawPin639.role(s.roles[i]));
     }
   }
-  PawMapPinPainter.drawIcon(canvas,
-      s.multi ? PawPin639.pets : PawPin639.icon(main), Offset.zero, 17,
-      Colors.white);
+  final ui.Image? photo = s.photo;
+  if (photo != null) {
+    // 01/12 — photo recadrée « cover » dans un rond de 13 pt, liseré blanc fin.
+    const double pr = r - 3;
+    canvas.drawCircle(Offset.zero, pr + 0.75, Paint()..color = Colors.white);
+    canvas.save();
+    canvas.clipPath(Path()..addOval(Rect.fromCircle(center: Offset.zero, radius: pr)));
+    final double iw = photo.width.toDouble(), ih = photo.height.toDouble();
+    final double side = math.min(iw, ih);
+    final src = Rect.fromLTWH((iw - side) / 2, (ih - side) / 2, side, side);
+    canvas.drawImageRect(photo, src, Rect.fromCircle(center: Offset.zero, radius: pr),
+        Paint()..filterQuality = FilterQuality.medium);
+    canvas.restore();
+  } else {
+    PawMapPinPainter.drawIcon(canvas,
+        s.multi ? PawPin639.pets : PawPin639.icon(main), Offset.zero, 17,
+        Colors.white);
+  }
 
   // Mini-pastilles des rôles (multi) : 12 pt, écart 3, sous le disque.
   if (s.multi) {
