@@ -89,6 +89,36 @@ const GUIDES: Record<string, Guide> = {
       ],
     },
   },
+  // 01/12/2026 (GUS) — priorité USA de Daniel au 29/11 : SEATTLE d'abord (pub Meta sur
+  // /become-a-pet-sitter/seattle). Seattle n'avait AUCUN guide local : ses deux pages
+  // restaient génériques (pas de bloc dog sitting / cat sitting / dog walking). Faits durables
+  // et publics seulement (aires sans laisse des Seattle Parks, laisse obligatoire ailleurs,
+  // licence chiens ET chats) ; aucun chiffre d'activité, aucun avis, aucun tarif.
+  seattle: {
+    hoods: ["Capitol Hill", "Ballard", "Fremont", "Wallingford", "Queen Anne", "Green Lake", "West Seattle", "Columbia City"],
+    walks: [
+      { name: "Magnuson Park off-leash area", note: "the city's biggest off-leash area, with trails and a stretch of Lake Washington shore" },
+      { name: "Green Lake", note: "the paved loop around the lake, a daily leashed walk for north Seattle dogs" },
+      { name: "Golden Gardens off-leash area", note: "the fenced upland area above the Ballard beach — dogs stay off the beach itself" },
+      { name: "I-5 Colonnade", note: "an off-leash area under the freeway in Eastlake, one of the few that stays dry when it rains" },
+      { name: "Discovery Park", note: "Magnolia's big park, with forest and bluff trails for long leashed walks" },
+    ],
+    tips: [
+      "Seattle is rainy from October to spring: a good sitter keeps walks going in the drizzle, then towels your dog and wipes paws before letting it back on the couch.",
+      "Dogs must be leashed in Seattle parks except inside the official off-leash areas. Say in your request whether your dog is used to them or should stay on leash.",
+      "Seattle asks owners to license both dogs and cats: keep the tag on the collar while you are away, so a lost pet can be traced back to you.",
+    ],
+    faq: {
+      owner: [
+        { q: "Will a sitter walk my dog when it rains in Seattle?", a: "Yes, walks go on in the rain. Say in your request if your dog has a raincoat, where the towels are, and whether it should skip a walk in a downpour — some short-coated or older dogs prefer a shorter outing." },
+        { q: "Can the sitter take my dog to an off-leash area?", a: "Only if you agree. Seattle has official off-leash areas such as Magnuson Park and Golden Gardens; everywhere else dogs stay on leash. Tell your sitter whether your dog has good recall and gets along with other dogs." },
+      ],
+      recruit: [
+        { q: "Which Seattle neighborhoods are good to start pet sitting in?", a: "Start where you live. Owners prefer a sitter close by, and in Capitol Hill, Ballard, Fremont or Queen Anne many clients are a short walk or bus ride apart." },
+        { q: "Do I need a car to pet sit in Seattle?", a: "Not necessarily. Set your service area to what you can reach on foot, by bike or by bus and light rail; most visits and walks happen around the owner's home." },
+      ],
+    },
+  },
   // 08/10/2026 — Search Console : 44 pages rattachées par Google à des sites
   // étrangers (747live.bet, marcustheatres.com…). Ces pages étaient identiques
   // à 91-93 % d'une ville à l'autre ; San Francisco, rendue unique ici le 01/10,
@@ -1589,6 +1619,16 @@ export default function UsLocalGuide({ slug, lang, name, mode }: { slug: string;
               What does it cost?{" "}
               <Link href="/blog/how-much-does-a-pet-sitter-cost-in-dallas" className="font-semibold text-owner underline">
                 Pet sitting rates per day and overnight in Dallas-Fort Worth
+              </Link>
+              .
+            </p>
+          )}
+          {/* 01/12 (GUS) — Seattle : relie l'article du 30/11 depuis la page propriétaire. */}
+          {slug === "seattle" && (
+            <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+              Choosing someone?{" "}
+              <Link href="/blog/finding-a-pet-sitter-in-seattle" className="font-semibold text-owner underline">
+                Finding a pet sitter in Seattle: in-home sitting or boarding, and what to ask
               </Link>
               .
             </p>
