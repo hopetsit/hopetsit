@@ -366,6 +366,7 @@ label > input, label > select, label > textarea { color: var(--text); }
 .rq-back.before{border-left:5px solid #E8920A}
 .rq-card.ada-focus{outline:3px solid var(--primary,#C92A12);outline-offset:2px}
 .rq-focus-bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0 0 10px;padding:8px 12px;border-radius:10px;background:var(--primary-light,#FFF1EC);font-size:13px}
+.rm-info{font-size:12px;opacity:.75;margin-left:4px} .rq-btn.rm-one[disabled]{opacity:.5;cursor:wait} .rq-btn.rm-all{margin-left:auto}
 </style>
 <!-- 10/10/2026 (BOB) — Daniel : « améliore encore le design de la page admin entière ».
      Couche de DESIGN seule, posée après la feuille d'origine : mêmes ids, mêmes classes, même JS.
@@ -13808,7 +13809,8 @@ function rqToolbar() {
     + a11Select('neg', RQ.neg || 'all', [['all', 'Négociation : toutes'], ['with', 'Avec négociation de prix'], ['pending', 'Prix en attente de réponse']], 'a11RqSet', 'Filtrer par négociation')
     + a11Select('sort', RQ.sort, [['desc', 'Tri : plus récentes'], ['asc', 'Plus anciennes'], ['back', 'Revenus récemment']], 'a11RqSet', 'Trier les demandes')
     + '<span class="a11-count" id="a11-rq-count"></span>'
-    + '<button type="button" class="a11-reset" onclick="a11RqReset()"><span>Tout afficher</span></button>';
+    + '<button type="button" class="a11-reset" onclick="a11RqReset()"><span>Tout afficher</span></button>'
+    + '<button type="button" class="rq-btn rm-all" onclick="rmAll()">📨 <span>Relancer tous les propriétaires</span></button>';
   el.className = 'a11-bar';
   el.innerHTML = html;
 }
@@ -13850,6 +13852,73 @@ function a11RqList() {
   }
   return list;
 }
+// ------------------------------------------------------------------ 01/12 (BOB, Daniel : « rajoute-moi un bouton relance des propriétaires
+// pour qu'ils reviennent répondre ») — RELANCE MANUELLE. Envoie l'e-mail « N gardiens ont répondu — choisissez le vôtre ».
+// Serveur : /admin/owner-remind-0112 (3 relances manuelles max par demande, 48 h d'écart, rien si un e-mail est parti
+// il y a moins de 24 h, jamais la nuit chez le propriétaire, jamais les comptes de test).
+var RM = { st: {}, key: '', loading: false, busy: {} };
+function rmCanShow(it) {
+  var a = (it.stages && it.stages.applications) || {};
+  var pend = a.pending != null ? a.pending : (a.count || 0);
+  return pend > 0 && ['online', 'applied'].indexOf(rqState(it)) >= 0;
+}
+function rmBtn(it) {
+  if (!rmCanShow(it)) return '';
+  var id = String(it.postId); var s = RM.st[id] || {};
+  var info = s.manual ? ' <small class="rm-info"><span>déjà relancé</span> ' + a11D(s.manual) + '/3' + (s.lastManualAt ? ' · ' + a11D(_ago(s.lastManualAt)) : '') + '</small>' : '';
+  if (s.manual >= 3) return '<span class="rm-info">📨 <span>Relancé 3 fois (maximum)</span></span>';
+  return '<button type="button" class="rq-btn rm-one" id="rm-' + escapeHtml(id) + '"' + (RM.busy[id] ? ' disabled' : '') + ' onclick="rmOne(\'' + escapeHtml(id) + '\')">📨 <span>Relancer le propriétaire</span>' + info + '</button>';
+}
+async function rmStatusLoad() {
+  var ids = RQ.items.filter(rmCanShow).map(function (it) { return String(it.postId); });
+  var key = ids.join(',') + '|' + (RQ.generatedAt || '');
+  if (!ids.length || RM.loading || key === RM.key) return;
+  RM.loading = true; RM.key = key;
+  try {
+    var d = await api('/admin/owner-remind-0112/status?ids=' + encodeURIComponent(ids.slice(0, 300).join(',')));
+    RM.st = (d && d.status) || {};
+    rqRender();
+  } catch (_) { /* facultatif : le bouton marche sans */ }
+  RM.loading = false;
+}
+async function rmOne(id) {
+  var it = RQ.items.find(function (x) { return String(x.postId) === id; }); if (!it) return;
+  var who = (it.owner && it.owner.name) || '?';
+  var n = (it.stages.applications && (it.stages.applications.pending != null ? it.stages.applications.pending : it.stages.applications.count)) || 0;
+  if (!confirm('Envoyer à ' + who + ' l\'e-mail « ' + n + ' gardien(s) ont répondu — choisissez le vôtre » ?')) return;
+  RM.busy[id] = true; rqRender();
+  try {
+    var r = await api('/admin/owner-remind-0112/' + encodeURIComponent(id), 'POST', {});
+    if (r.sent) {
+      showToast('📨 Relance envoyée à ' + who + ' (' + r.candidates + ' gardien' + (r.candidates > 1 ? 's' : '') + ')', 'success');
+      RM.st[id] = { manual: r.manualDone || ((RM.st[id] || {}).manual || 0) + 1, lastManualAt: new Date().toISOString() };
+    } else {
+      showToast('Pas envoyée : ' + (r.message || r.reason || '?'), 'error');
+    }
+  } catch (e) {
+    showToast(t('error_prefix') + (e.message || ''), 'error');
+  }
+  delete RM.busy[id]; rqRender();
+}
+async function rmAll() {
+  var sim;
+  try { sim = await api('/admin/owner-remind-0112'); } catch (e) { showToast(t('error_prefix') + (e.message || ''), 'error'); return; }
+  if (!sim.enabled) { showToast('Relance coupée (OWNER_MANUAL_REMIND_0112=off).', 'error'); return; }
+  var n = (sim.wouldSend || []).length;
+  var sk = sim.skipped || {};
+  var why = [['recent_any', 'e-mail parti il y a moins de 24 h'], ['recent_manual', 'relancés il y a moins de 48 h'], ['night', 'la nuit chez eux'], ['max_manual', 'déjà relancés 3 fois']]
+    .filter(function (w) { return sk[w[0]]; }).map(function (w) { return sk[w[0]] + ' ' + w[1]; }).join(', ');
+  if (!n) { showToast('Personne à relancer maintenant' + (why ? ' (' + why + ')' : '') + '.', 'error'); return; }
+  if (!confirm('Relancer ' + n + ' propriétaire(s) qui ont des gardiens en attente ?' + (why ? '\n\nNon relancés : ' + why + '.' : ''))) return;
+  try {
+    var r = await api('/admin/owner-remind-0112/all', 'POST', {});
+    var sent = (r.sent || []).length;
+    showToast('📨 ' + sent + ' relance' + (sent > 1 ? 's' : '') + ' envoyée' + (sent > 1 ? 's' : ''), sent ? 'success' : 'error');
+  } catch (e) {
+    showToast(t('error_prefix') + (e.message || ''), 'error'); return;
+  }
+  RM.key = ''; rmStatusLoad();
+}
 // 23/11/2026 soir (BOB, Daniel : « c'est toujours pareil » → refonte visible) — UNE CARTE par demande : qui, où, quand,
 // une barre de progression vers le paiement (5 étapes de vtStage), la phrase qui dit ce qui bloque, les mêmes 2 boutons.
 // Mêmes données que l'ancienne ligne (GET /admin/requests613/board), même id, lecture seule.
@@ -13882,6 +13951,7 @@ function a11RqRow(it) {
     + ngLines(it)
     + '<div class="c24-why">' + vtWhy(it) + '</div>'
     + '<div class="c24-act"><button type="button" class="rq-btn" onclick="rjDetail(\'' + id + '\')">🔎 <span>Voir le parcours</span></button>'
+    + rmBtn(it)
     + '<button type="button" class="rq-btn a11-ghost" onclick="a11RqToggle(\'' + id + '\')"><span>' + (open ? 'Fermer' : 'Détails') + '</span></button></div>'
     + (open ? '<div class="a11-rq-more">' + rqCard(it) + '</div>' : '')
     + '</div>';
@@ -13903,6 +13973,7 @@ function rqRender() {
       + (RQ.generatedAt ? ' · <span>Dernier relevé</span> ' + a11D(new Date(RQ.generatedAt).toLocaleTimeString(adminLocale(), { hour: '2-digit', minute: '2-digit' })) : '') + '</small>';
   }
   if (!list.length) { el.innerHTML = '<div class="rq-empty"><span>Aucune demande pour ce filtre.</span></div>'; return; }
+  try { rmStatusLoad(); } catch (_) {}
   el.innerHTML = '<div class="a11-rqs c24-grid">' + list.slice(0, A11.rqMax).map(a11RqRow).join('') + '</div>'
     + (list.length > A11.rqMax ? '<div class="a11-more"><button type="button" class="rq-btn" onclick="a11RqMore()"><span>Afficher plus de demandes</span> (' + a11D(list.length - A11.rqMax) + ')</button></div>' : '');
 }

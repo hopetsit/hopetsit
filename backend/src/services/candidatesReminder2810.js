@@ -130,9 +130,9 @@ const runCandidatesReminders = async (opts = {}) => {
         if (await ownerOpened(post._id)) { skip('owner_opened'); continue; }
         // 3110 (ADA) — registre COMMUN avec la relance « posez vos dates » : 3 e-mails AU TOTAL par demande
         // (règle de Daniel du 28/10), et jamais deux relances à moins de 24 h d'écart. La place j10 n'y compte pas.
-        const all = allRows.filter((s) => s.slot !== 'j10');
+        const all = allRows.filter((s) => !Reminder.OUT_OF_CAP.includes(s.slot));
         if (all.length >= MAX_TOTAL) { skip('max_3'); continue; }
-        if (allRows.some((s) => (s.slot === 'dates' || s.slot === 'j10') && now.getTime() - new Date(s.createdAt).getTime() < DAY)) { skip('recent_other'); continue; }
+        if (allRows.some((s) => (s.slot === 'dates' || Reminder.OUT_OF_CAP.includes(s.slot)) && now.getTime() - new Date(s.createdAt).getTime() < DAY)) { skip('recent_other'); continue; }
         const sent = all.filter((s) => s.slot !== 'dates');
         slot = dueSlot(apps[0].createdAt, now, sent);
         if (!slot) { skip(sent.length >= 3 ? 'max_3' : 'not_due'); continue; }
@@ -162,7 +162,7 @@ const runCandidatesReminders = async (opts = {}) => {
       }
       // 3110 — course avec l'autre balayage : recompte APRÈS la réservation, on rend la place si > 3.
       // eslint-disable-next-line no-await-in-loop
-      if (slot !== 'j10' && await Reminder.countDocuments({ postId: post._id, slot: { $ne: 'j10' }, status: { $ne: 'failed' } }) > MAX_TOTAL) {
+      if (!Reminder.OUT_OF_CAP.includes(slot) && await Reminder.countDocuments({ postId: post._id, slot: { $nin: Reminder.OUT_OF_CAP }, status: { $ne: 'failed' } }) > MAX_TOTAL) {
         // eslint-disable-next-line no-await-in-loop
         await Reminder.deleteOne({ _id: claim._id });
         skip('max_3'); continue;
