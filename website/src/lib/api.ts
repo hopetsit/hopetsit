@@ -243,6 +243,47 @@ export async function publishSiteLead(input: SiteLeadInput) {
   return { ...data, sessionOpened: !!(data.token && data.user) };
 }
 
+// 652 (LEO, ordre de Daniel du 02/12/2026 « corrige tout et build tout ») — VILLE SOUS LE CODE POSTAL.
+// Route publique de PAM : GET /geo/postal?code=&country=<ISO2> → 200 { ok:true, code, country, places:[{ city, country, lat?, lng? }] }
+// ou 200 { ok:false, reason:'UNKNOWN' } ; 400 si paramètres invalides. Tout le reste (404 tant qu'elle n'est pas en
+// ligne, 429, 5xx, réseau, délai de 5 s) = « unavailable » : l'appelant ne bloque RIEN et garde le comportement d'avant.
+export type PostalPlace652 = { city: string; country: string; lat?: number; lng?: number };
+export type PostalLookup652 = { status: "ok"; places: PostalPlace652[] } | { status: "unknown" } | { status: "unavailable" };
+export async function lookupPostal652(code: string, country: string, signal?: AbortSignal): Promise<PostalLookup652> {
+  const ctrl = new AbortController();
+  const stop = () => ctrl.abort();
+  if (signal) { if (signal.aborted) ctrl.abort(); else signal.addEventListener("abort", stop, { once: true }); }
+  const timer = setTimeout(stop, 5000);
+  try {
+    const q = new URLSearchParams({ code: code.trim(), country: country.trim().toUpperCase() });
+    const r = await fetch(`${BASE}/geo/postal?${q}`, { signal: ctrl.signal, headers: { Accept: "application/json" } });
+    if (r.status !== 200) return { status: "unavailable" };
+    const j = (await r.json()) as { ok?: boolean; reason?: string; places?: unknown };
+    if (j && j.ok === false && j.reason === "UNKNOWN") return { status: "unknown" };
+    if (!j || j.ok !== true || !Array.isArray(j.places)) return { status: "unavailable" };
+    const seen = new Set<string>();
+    const places: PostalPlace652[] = [];
+    for (const p of j.places as Record<string, unknown>[]) {
+      const city = typeof p?.city === "string" ? p.city.trim() : "";
+      if (!city) continue;
+      const ctry = typeof p.country === "string" && p.country.trim() ? p.country.trim().toUpperCase() : country.toUpperCase();
+      const key = `${city.toLowerCase()}|${ctry}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const lat = typeof p.lat === "number" && Number.isFinite(p.lat) ? p.lat : undefined;
+      const lng = typeof p.lng === "number" && Number.isFinite(p.lng) ? p.lng : undefined;
+      places.push({ city: city.slice(0, 80), country: ctry, ...(lat !== undefined && lng !== undefined ? { lat, lng } : {}) });
+      if (places.length >= 8) break;
+    }
+    return places.length ? { status: "ok", places } : { status: "unknown" };
+  } catch {
+    return { status: "unavailable" };
+  } finally {
+    clearTimeout(timer);
+    if (signal) signal.removeEventListener("abort", stop);
+  }
+}
+
 // 0811 (NEO, ordre de Daniel 08/11) — page /demande : renvoyer le code, puis le vérifier. Le code juste publie la
 // demande (même chemin que le clic de l'e-mail) et ouvre la session comme après une connexion.
 export async function sendDemandeCode0811(id: string) {

@@ -322,15 +322,15 @@ void main() {
         (tester) async {
       final f = await _openForm(tester);
       await _primary(tester);
-      expect(find.text('Choisis ton animal.'), findsOneWidget);
+      expect(find.text('Choisis ton animal 🐶'), findsOneWidget);
       await tester.tap(find.byKey(const Key('need649_animal_chat')));
       await lotdSettle(tester);
       await _primary(tester);
-      expect(find.text('Choisis les dates.'), findsOneWidget);
+      expect(find.text('Choisis tes dates 📅'), findsOneWidget);
       f.c.setDates(_d1, _d2);
       await lotdSettle(tester);
       await _primary(tester);
-      expect(find.text('Indique ton code postal.'), findsOneWidget);
+      expect(find.text('Ton code postal, pour trouver les gardiens près de chez toi 📍'), findsOneWidget);
       expect(f.c.phase.value, QuickPhase649.form);
       expect(_calls('/auth/email-first/send'), isEmpty);
       expect(_calls('/ad-leads/site'), isEmpty);
@@ -468,7 +468,7 @@ void main() {
       await _typeEmail(tester, _email);
       await _typeCode(tester, '123456');
       expect(f.c.phase.value, QuickPhase649.form);
-      expect(find.text('Choisis les dates.'), findsOneWidget);
+      expect(find.text('Choisis tes dates 📅'), findsOneWidget);
       await _finish(tester, f.c);
     });
 
@@ -586,7 +586,7 @@ void main() {
       )));
       await lotdSettle(tester);
       expect(find.text('Demande publiée 🎉'), findsOneWidget);
-      expect(find.text('7 gardiens près de chez toi sont prévenus.'), findsOneWidget);
+      expect(find.text('7 gardiens prévenus près de chez toi. Les réponses peuvent prendre un peu de temps.'), findsOneWidget);
       expect(find.byKey(const Key('need649_notif_card')), findsOneWidget);
       expect(find.text('Me prévenir'), findsOneWidget);
       expect(find.text('Plus tard'), findsOneWidget);
@@ -633,12 +633,14 @@ void main() {
     test('phrase : 0, 1, N, promeneurs', () {
       Get.addTranslations(AppTranslations().keys);
       Get.locale = const Locale('fr', 'FR');
+      // 652 — textes selon le nombre réel (absent : texte d'avant).
       expect(notifiedLine649(null, 'garde'), need649I18n['fr']!['need649_done_zero']);
-      expect(notifiedLine649(0, 'garde'), need649I18n['fr']!['need649_done_zero']);
-      expect(notifiedLine649(1, 'garde'), '1 gardien près de chez toi est prévenu.');
-      expect(notifiedLine649(1, 'promenade'), '1 promeneur près de chez toi est prévenu.');
+      expect(notifiedLine649(0, 'garde'), startsWith('Pas encore de gardien près de chez toi.'));
+      expect(notifiedLine649(1, 'garde'),
+          '1 gardien prévenu près de chez toi. Les réponses peuvent prendre un peu de temps.');
+      expect(notifiedLine649(1, 'promenade'), startsWith('1 promeneur prévenu près de chez toi.'));
       expect(notifiedLine649(12, 'dog_walking'),
-          '12 promeneurs près de chez toi sont prévenus.');
+          '12 promeneurs prévenus. Les premières réponses arrivent souvent en quelques heures.');
     });
   });
 
@@ -778,11 +780,11 @@ void main() {
       await _typeCode(tester, '123456');
       expect(f.done, isNull);
       expect(f.c.phase.value, QuickPhase649.form);
-      expect(find.text('On ne trouve pas ce code postal. Vérifie-le.'), findsOneWidget);
+      expect(find.text('On ne trouve pas ce code postal 🔍 Vérifie-le.'), findsOneWidget);
       // La personne corrige : le message s'efface.
       await tester.enterText(find.byKey(const Key('need649_postal')), '75012');
       await lotdSettle(tester);
-      expect(find.text('On ne trouve pas ce code postal. Vérifie-le.'), findsNothing);
+      expect(find.text('On ne trouve pas ce code postal 🔍 Vérifie-le.'), findsNothing);
       await _finish(tester, f.c);
     });
 
@@ -799,9 +801,11 @@ void main() {
       )));
       await lotdSettle(tester);
       expect(find.textContaining("dans l'heure"), findsNothing);
-      expect(find.text('Pas encore de gardien tout près : ta demande reste en ligne.'),
-          findsOneWidget);
-      expect(find.text('Ta demande est en ligne : les gardiens proches la verront.'),
+      // 652 — 0 prévenu : on le dit honnêtement, et la 1re étape ne promet rien.
+      expect(find.text('Dès qu\'une réponse arrive, tu es prévenu.'), findsOneWidget);
+      expect(
+          find.text('Pas encore de gardien près de chez toi. Ta demande reste en ligne et on te '
+              'prévient dès qu\'un gardien postule.'),
           findsOneWidget);
       await _finish(tester);
     });
@@ -950,7 +954,7 @@ void main() {
       await lotdSettle(tester);
       expect(postalPlausible649('98101', f.c.country), isTrue);
       await _primary(tester);
-      expect(find.text('Indique ton code postal.'), findsNothing);
+      expect(find.text('Ton code postal, pour trouver les gardiens près de chez toi 📍'), findsNothing);
       expect(f.c.phase.value, QuickPhase649.account);
       await _typeEmail(tester, _email);
       await _typeCode(tester, '123456');
@@ -976,7 +980,7 @@ void main() {
       expect(f.done, isNull);
       expect(f.c.phase.value, QuickPhase649.form);
       expect(f.c.postalController.text, '99999');
-      expect(find.text('On ne trouve pas ce code postal. Vérifie-le.'), findsOneWidget);
+      expect(find.text('On ne trouve pas ce code postal 🔍 Vérifie-le.'), findsOneWidget);
       await _finish(tester, f.c);
     });
   });

@@ -19,7 +19,7 @@ import 'dart:async';
 import 'dart:ui' show Locale;
 
 import 'package:flutter/foundation.dart' show kReleaseMode;
-import 'package:flutter/widgets.dart' show TextEditingController;
+import 'package:flutter/widgets.dart' show TextEditingController, TextSelection;
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:hopetsit/controllers/auth_controller.dart';
@@ -290,6 +290,131 @@ String? missing649({
   return null;
 }
 
+// ── 652 (PAM, ordre de Daniel du 02/12/2026 : « corrige tout et build tout ») ──
+//
+// Écran « Ta demande » : (1) la ville s'affiche dès que le code postal est
+// complet (GET /geo/postal, route publique du serveur), un code inconnu se dit
+// tout de suite, plusieurs villes → petite liste ; (2) un appui sur « Publier »
+// avec des oublis les marque TOUS d'un coup (plus un par un).
+
+/// Tous les champs oubliés, dans l'ordre de l'écran ('animal', 'dates',
+/// 'postal'). [postalUnknown] : le serveur a dit que ce code n'existe pas.
+/// Pure.
+List<String> missingAll652({
+  required String? animal,
+  required DateTime? start,
+  required DateTime? end,
+  required String postal,
+  String country = '',
+  bool postalUnknown = false,
+}) =>
+    <String>[
+      if (animal == null || !kAnimals649.contains(animal)) 'animal',
+      if (start == null || end == null || end.isBefore(start)) 'dates',
+      if (!postalPlausible649(postal, country) || postalUnknown) 'postal',
+    ];
+
+/// Petit rappel au-dessus du bouton : « Encore 1 chose : les dates »,
+/// « Encore 2 choses : ton animal, les dates ». '' si rien ne manque.
+/// Pure (aux traductions près).
+String leftHint652(List<String> missing) {
+  if (missing.isEmpty) return '';
+  final what = missing.map((m) => 'need652_what_$m'.tr).join(', ');
+  if (missing.length == 1) {
+    return 'need652_left_one'.tr.replaceAll('{what}', what);
+  }
+  return 'need652_left_n'
+      .tr
+      .replaceAll('{n}', missing.length.toString())
+      .replaceAll('{what}', what);
+}
+
+/// Nombre de chiffres d'un code postal complet, par pays (codes en chiffres
+/// seulement) ; null = pays à lettres ou inconnu. Pure.
+int? postalDigits652(String country) {
+  switch (country.trim().toUpperCase()) {
+    case 'FR': case 'US': case 'DE': case 'IT': case 'ES': case 'KR': case 'PL':
+    case 'MX': case 'FI': case 'HR': case 'MC':
+      return 5;
+    case 'BE': case 'CH': case 'AT': case 'DK': case 'NO': case 'LU': case 'AU':
+    case 'NZ': case 'HU': case 'SI': case 'PT':
+      return 4;
+    case 'JP':
+      return 7;
+    case 'SE': case 'CZ': case 'SK': case 'GR':
+      return 5;
+    default:
+      return null;
+  }
+}
+
+/// Le code est-il assez COMPLET pour demander la ville ? Pays à codes en
+/// chiffres : le bon nombre de chiffres (ou plus : « 750112 » est vérifié, et
+/// dit inconnu) ; un code qui contient des lettres (Seattle tapé sur un
+/// téléphone français reste en chiffres) ou un pays à lettres : plausible
+/// et 5 caractères utiles au moins. Pure.
+bool postalComplete652(String raw, String country) {
+  if (!postalPlausible649(raw, country)) return false;
+  final code = cleanPostalCode2310(raw);
+  final digitsOnly = RegExp(r'^\d+$').hasMatch(code);
+  final n = postalDigits652(country);
+  if (digitsOnly && n != null) return code.length >= n;
+  if (digitsOnly) return code.length >= 4;
+  return code.length >= 5;
+}
+
+/// Une ville renvoyée par GET /geo/postal.
+class Place652 {
+  const Place652({required this.city, required this.country, this.lat, this.lng});
+  final String city;
+  final String country;
+  final double? lat;
+  final double? lng;
+
+  @override
+  bool operator ==(Object other) =>
+      other is Place652 && other.city == city && other.country == country;
+
+  @override
+  int get hashCode => Object.hash(city, country);
+}
+
+/// État de la recherche de la ville du code postal.
+enum PostalLookup652 { idle, loading, found, unknown, unavailable }
+
+/// Lit la réponse de GET /geo/postal :
+///   `{ ok: true, places: [...] }` → found (villes lisibles, 8 au plus) ;
+///   `{ ok: false, reason: 'UNKNOWN' }` → unknown ;
+///   tout le reste (panne, ancien serveur, réponse illisible) → unavailable :
+///   on ne bloque rien et on ne dit jamais « code inconnu ». Pure.
+({PostalLookup652 state, List<Place652> places}) parsePostalLookup652(dynamic res) {
+  const none = <Place652>[];
+  if (res is! Map) return (state: PostalLookup652.unavailable, places: none);
+  if (res['ok'] == false && res['reason'] == 'UNKNOWN') {
+    return (state: PostalLookup652.unknown, places: none);
+  }
+  if (res['ok'] != true || res['places'] is! List) {
+    return (state: PostalLookup652.unavailable, places: none);
+  }
+  final out = <Place652>[];
+  for (final e in res['places'] as List) {
+    if (e is! Map) continue;
+    final city = (e['city'] ?? '').toString().trim();
+    final cc = (e['country'] ?? '').toString().trim().toUpperCase();
+    if (city.isEmpty || city.length > 80 || !RegExp(r'^[A-Z]{2}$').hasMatch(cc)) continue;
+    final p = Place652(
+      city: city,
+      country: cc,
+      lat: (e['lat'] is num) ? (e['lat'] as num).toDouble() : null,
+      lng: (e['lng'] is num) ? (e['lng'] as num).toDouble() : null,
+    );
+    if (!out.contains(p)) out.add(p);
+    if (out.length >= 8) break;
+  }
+  if (out.isEmpty) return (state: PostalLookup652.unavailable, places: none);
+  return (state: PostalLookup652.found, places: out);
+}
+
 /// Corps de POST /ad-leads/site. Pure.
 Map<String, dynamic> body649({
   required String email,
@@ -302,6 +427,8 @@ Map<String, dynamic> body649({
   required String country,
   required String lang,
   String firstName = '',
+  String placeCity = '',
+  bool placePicked = false,
 }) =>
     <String, dynamic>{
       'email': email,
@@ -319,6 +446,10 @@ Map<String, dynamic> body649({
       'endDate': day649(end),
       'postalCode': cleanPostalCode2310(postal),
       'country': country,
+      // 652 — ville vue (et peut-être choisie) sous le champ : le serveur la
+      // garde si elle fait partie des villes de ce code, sinon il l'ignore.
+      if (placeCity.trim().isNotEmpty) 'placeCity': placeCity.trim(),
+      if (placeCity.trim().isNotEmpty && placePicked) 'placePicked': true,
       'lang': serverLang649(lang),
       // La vraie langue de l'app : le compte créé la prend (9 langues).
       'appLocale': appLocale649(lang),
@@ -408,6 +539,31 @@ class QuickRequest649Controller extends GetxController {
 
   /// Message d'erreur de publication DÉJÀ traduit ('' = aucun).
   final RxString publishError = ''.obs;
+
+  // ── 652 ──────────────────────────────────────────────────────────────
+  /// TOUS les champs oubliés au dernier appui sur « Publier » (cadres rouges).
+  final RxList<String> missingAll = <String>[].obs;
+
+  /// Vrai après un premier appui sur « Publier » (rappel toujours visible).
+  final RxBool triedSubmit = false.obs;
+
+  /// Recherche de la ville du code postal tapé.
+  final Rx<PostalLookup652> postalLookup = PostalLookup652.idle.obs;
+  final RxList<Place652> postalPlaces = <Place652>[].obs;
+
+  /// Ville retenue (seule ville du code, ou touchée dans la liste).
+  final Rxn<Place652> chosenPlace = Rxn<Place652>();
+  bool _placePicked = false;
+
+  /// Appel de GET /geo/postal. Remplaçable en test.
+  Future<dynamic> Function(String code, String country)? postalFetcher;
+
+  /// Attente après la dernière frappe avant de chercher la ville.
+  static Duration lookupDelay652 = const Duration(milliseconds: 450);
+  Timer? _lookupTimer;
+  int _lookupSeq = 0;
+  String _lookupKey = '';
+  bool _closed = false;
 
   // ── 650 ──────────────────────────────────────────────────────────────
   static const String firstNameStorageKey = 'need650_first_name';
@@ -545,7 +701,13 @@ class QuickRequest649Controller extends GetxController {
         postalText.value = postalController.text;
       }
       if (missing.value == 'postal') missing.value = '';
-      if (postalUnknown.value) postalUnknown.value = false;
+      // 652 — un code tapé à nouveau n'est plus « inconnu » tant que le
+      // serveur n'a pas répondu pour lui.
+      if (cleanPostalCode2310(postalController.text) != _unknownFor) {
+        if (postalUnknown.value) postalUnknown.value = false;
+        _clearMissing('postal');
+      }
+      _schedulePostalLookup();
       // 650 — un autre code postal annule le lieu confirmé pour l'ancien.
       if (_confirmedForPostal.isNotEmpty &&
           cleanPostalCode2310(postalController.text) != _confirmedForPostal) {
@@ -578,10 +740,14 @@ class QuickRequest649Controller extends GetxController {
       }
     });
     _funnel('need649_form_shown', {'service': service.value});
+    // 652 — code postal repris du brouillon : sa ville est cherchée aussi.
+    if (postalController.text.trim().isNotEmpty) _schedulePostalLookup();
   }
 
   @override
   void onClose() {
+    _closed = true;
+    _lookupTimer?.cancel();
     _proofWorker?.dispose();
     emailFirst.dispose();
     postalController.dispose();
@@ -610,14 +776,14 @@ class QuickRequest649Controller extends GetxController {
   void selectAnimal(String a) {
     if (!kAnimals649.contains(a)) return;
     animal.value = a;
-    if (missing.value == 'animal') missing.value = '';
+    _clearMissing('animal');
     _saveDraft();
   }
 
   void setDates(DateTime s, DateTime e) {
     start.value = DateTime(s.year, s.month, s.day);
     end.value = DateTime(e.year, e.month, e.day);
-    if (missing.value == 'dates') missing.value = '';
+    _clearMissing('dates');
     _saveDraft();
   }
 
@@ -636,15 +802,156 @@ class QuickRequest649Controller extends GetxController {
   /// Bouton « Publier ma demande » du formulaire : complet → étape compte.
   /// Renvoie le champ manquant (null si on avance).
   String? submitForm() {
-    final m = firstMissing;
-    missing.value = m ?? '';
-    if (m != null) return m;
+    // 652 — TOUS les oublis d'un coup (et un code que le serveur dit
+    // inconnu en fait partie) ; `missing` garde le premier (défilement).
+    var all = missingNow;
+    // ZOE 02/12 (contrôle 652) — « inconnu » dit par GET /geo/postal n'est
+    // qu'un avertissement : pour un code qui a la forme d'un code du pays du
+    // téléphone (75201 sur un téléphone français utilisé à Dallas), le
+    // serveur cherche ailleurs et PROPOSE le lieu (409 « C'est bien là ? »,
+    // build 650). 1er appui : marqué en rouge ; 2e appui avec le même code :
+    // on laisse le serveur trancher. Un refus du SERVEUR, lui, reste bloquant.
+    final code652 = cleanPostalCode2310(postalController.text);
+    if (_unknownFromLookup && all.contains('postal') &&
+        postalPlausible649(postalController.text, country)) {
+      if (_insistedFor == code652) {
+        all = all.where((f) => f != 'postal').toList();
+      } else {
+        _insistedFor = code652;
+      }
+    }
+    triedSubmit.value = true;
+    missingAll.assignAll(all);
+    missing.value = all.isEmpty ? '' : all.first;
+    if (all.isNotEmpty) {
+      _funnel('need652_form_missing', {'n': all.length, 'first': all.first});
+      return all.first;
+    }
     publishError.value = '';
     phase.value = QuickPhase649.account;
     _funnel('need649_form_done', {'service': service.value});
     // Adresse déjà confirmée (retour dans l'app moins de 60 min après le
     // code) : « Continuer » publie sans nouveau code.
     return null;
+  }
+
+  /// 652 — oublis à l'instant (pour le rappel au-dessus du bouton).
+  List<String> get missingNow => missingAll652(
+        animal: animal.value,
+        start: start.value,
+        end: end.value,
+        postal: postalController.text,
+        country: country,
+        postalUnknown: postalUnknown.value &&
+            cleanPostalCode2310(postalController.text) == _unknownFor,
+      );
+
+  /// Code postal (nettoyé) que le serveur a dit inconnu ('' sinon).
+  String _unknownFor = '';
+
+  /// ZOE 02/12 — vrai si « inconnu » vient de GET /geo/postal (pas d'un
+  /// refus de publication) ; code pour lequel « Publier » a déjà été appuyé.
+  bool _unknownFromLookup = false;
+  String _insistedFor = '';
+
+  void _clearMissing(String f) {
+    if (missingAll.contains(f)) missingAll.remove(f);
+    if (missing.value == f) {
+      missing.value = missingAll.isEmpty ? '' : missingAll.first;
+    }
+  }
+
+  /// 652 — le code est complet : on demande sa ville au serveur (après une
+  /// courte pause de frappe). Code incomplet : rien n'est affiché.
+  void _schedulePostalLookup() {
+    if (_closed) return;
+    final code = cleanPostalCode2310(postalController.text);
+    final key = '${country.toUpperCase()}:$code';
+    if (key == _lookupKey) return;
+    _lookupKey = key;
+    _lookupTimer?.cancel();
+    _lookupSeq++;
+    if (postalPlaces.isNotEmpty) postalPlaces.clear();
+    chosenPlace.value = null;
+    _placePicked = false;
+    if (!postalComplete652(postalController.text, country)) {
+      postalLookup.value = PostalLookup652.idle;
+      return;
+    }
+    postalLookup.value = PostalLookup652.loading;
+    final seq = _lookupSeq;
+    final cc = country.toUpperCase();
+    _lookupTimer = Timer(lookupDelay652, () => unawaited(_runPostalLookup(code, cc, seq)));
+  }
+
+  Future<void> _runPostalLookup(String code, String cc, int seq) async {
+    dynamic res;
+    try {
+      final fetch = postalFetcher ??
+          (String c, String k) => _apiClient.get(
+                '/geo/postal',
+                queryParameters: <String, dynamic>{'code': c, 'country': k},
+              );
+      res = await fetch(code, cc).timeout(const Duration(seconds: 8));
+    } catch (_) {
+      res = null; // panne, ancien serveur (404), délai : on ne bloque rien
+    }
+    if (_closed || seq != _lookupSeq) return;
+    final r = parsePostalLookup652(res);
+    postalPlaces.assignAll(r.places);
+    if (r.state == PostalLookup652.found && r.places.length == 1) {
+      chosenPlace.value = r.places.first;
+    }
+    if (r.state == PostalLookup652.unknown) {
+      _unknownFor = code;
+      _unknownFromLookup = true;
+      postalUnknown.value = true;
+      // Après un appui sur « Publier », le champ rejoint les oublis.
+      if (triedSubmit.value && !missingAll.contains('postal')) {
+        missingAll.add('postal');
+        if (missing.value.isEmpty) missing.value = 'postal';
+      }
+    }
+    postalLookup.value = r.state;
+    _funnel('need652_postal_lookup', {'state': r.state.name, 'n': r.places.length});
+  }
+
+  /// 652 — une ville touchée dans la liste (plusieurs villes pour ce code).
+  /// Une ville d'un AUTRE pays vaut « Oui, c'est là » : la demande part dans
+  /// ce pays, sans nouvelle question.
+  void choosePlace(Place652 p) {
+    if (!postalPlaces.contains(p)) return;
+    chosenPlace.value = p;
+    _placePicked = true;
+    final code = cleanPostalCode2310(postalController.text);
+    if (p.country != country.toUpperCase()) {
+      _confirmedCountry = p.country;
+      _confirmedCity = p.city;
+      _confirmedForPostal = code;
+    } else if (_confirmedForPostal == code) {
+      _confirmedCountry = '';
+      _confirmedCity = '';
+      _confirmedForPostal = '';
+    }
+    _funnel('need652_place_pick', {'country': p.country, 'n': postalPlaces.length});
+  }
+
+  /// 652 — « Pas ça ? » : le champ reprend la main, le code reste sélectionné
+  /// pour être retapé d'un geste.
+  void notThisPlace() {
+    final t = postalController.text;
+    postalController.selection = TextSelection(baseOffset: 0, extentOffset: t.length);
+    focusPostal.value++;
+    _funnel('need652_place_not_this');
+  }
+
+  /// Ville envoyée avec la demande : celle retenue, si elle est dans le pays
+  /// où la demande part. '' sinon.
+  String get placeCityToSend {
+    final p = chosenPlace.value;
+    if (p == null) return '';
+    if (cleanPostalCode2310(postalController.text) != _lookupKey.split(':').last) return '';
+    return p.country == sendCountry.toUpperCase() ? p.city : '';
   }
 
   /// Retour arrière : compte → formulaire. Faux = quitter l'écran.
@@ -910,6 +1217,8 @@ class QuickRequest649Controller extends GetxController {
           country: sentCountry,
           lang: lang,
           firstName: firstNameController.text,
+          placeCity: placeCityToSend,
+          placePicked: _placePicked,
         ),
       );
       final map = res is Map ? Map<String, dynamic>.from(res) : <String, dynamic>{};
@@ -1003,6 +1312,8 @@ class QuickRequest649Controller extends GetxController {
       } else if (err.statusCode == 409 && code == 'POSTAL_ELSEWHERE') {
         // Proposition illisible : même issue que « code introuvable ».
         phase.value = QuickPhase649.form;
+        _unknownFor = cleanPostalCode2310(postalController.text);
+        _unknownFromLookup = false;
         postalUnknown.value = true;
         missing.value = 'postal';
       } else if (err.statusCode == 400 && code == 'EMAIL_PROOF_INVALID') {
@@ -1016,6 +1327,10 @@ class QuickRequest649Controller extends GetxController {
         // Code postal absent, ou introuvable par le serveur : retour au champ.
         phase.value = QuickPhase649.form;
         postalUnknown.value = code != 'POSTAL_REQUIRED';
+        if (postalUnknown.value) {
+          _unknownFor = cleanPostalCode2310(postalController.text);
+          _unknownFromLookup = false;
+        }
         missing.value = 'postal';
       } else if (err.statusCode == 429) {
         publishError.value = 'need649_err_too_many'.tr;

@@ -32,6 +32,10 @@ import { dr, walkEndIso0611, walkStartIso0611 } from "@/lib/i18n/datesRequired06
 import { c2610 } from "@/lib/i18n/cand2610";
 import { k1011 } from "@/lib/i18n/conclure1011";
 import { AppIcon } from "@/components/AppIcon";
+// 652 (LEO, ordre de Daniel du 02/12/2026 « corrige tout et build tout ») — ville sous le code postal + oublis tous
+// marqués d'un coup (cadre rouge, message ludique, défilement jusqu'au 1er, rappel au-dessus du bouton).
+import PostalCity652 from "@/components/PostalCity652";
+import { l652, reminder652 } from "@/lib/i18n/lot652";
 import {
   API_BASE,
   ApiError,
@@ -74,6 +78,9 @@ function Switch639({ testId, on, onToggle, title, sub }: { testId: string; on: b
   );
 }
 
+// 652 — champs obligatoires de l'étape 1 (l'animal reste facultatif ici, comme avant).
+type Miss652 = "service" | "place" | "dates" | "city" | "postal" | "body";
+
 export default function CreatePostPage() {
   const { t, lang } = useT();
   const router = useRouter();
@@ -95,6 +102,7 @@ export default function CreatePostPage() {
   // (sinon il géocode le nom tapé, au risque de se tromper de ville).
   const [cityCoords, setCityCoords] = useState<CityCoords | null>(null);
   const [cityLabel, setCityLabel] = useState("");
+  const autoCity652 = useRef(""); // ZOE 02/12 — ville remplie par le code postal (pas à la main)
   const [body, setBody] = useState("");
   const [services, setServices] = useState<string[]>([]);
   // v587 (point 8 de Daniel) — lieu du service pour CHAQUE service (avant :
@@ -193,6 +201,29 @@ export default function CreatePostPage() {
   const [published, setPublished] = useState<PublishedInfo | null>(null);
   const [dupId, setDupId] = useState<string | null>(null);
   const etape2Started = useRef(false);
+  // 652 — oublis de l'étape 1, dans l'ordre de l'écran. `tried652` = « Continuer » (ou « Publier ») a été appuyé ;
+  // les cadres se recalculent en direct (un champ rempli perd son cadre). Hooks en tête : rien après un retour.
+  const [tried652, setTried652] = useState(false);
+  const [focus652, setFocus652] = useState<{ k: Miss652; n: number } | null>(null);
+  const serviceRef652 = useRef<HTMLDivElement>(null);
+  const placeRef652 = useRef<HTMLDivElement>(null);
+  const datesRef652 = useRef<HTMLDivElement>(null);
+  const cityRef652 = useRef<HTMLDivElement>(null);
+  const postalRef652 = useRef<HTMLInputElement>(null);
+  const bodyRef652 = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!focus652) return;
+    const id = window.setTimeout(() => {
+      const box: HTMLElement | null = focus652.k === "service" ? serviceRef652.current : focus652.k === "place" ? placeRef652.current
+        : focus652.k === "dates" ? datesRef652.current : focus652.k === "city" ? cityRef652.current
+        : focus652.k === "postal" ? postalRef652.current : bodyRef652.current;
+      if (!box) return;
+      const el = box.matches("input,button,textarea") ? box : (box.querySelector<HTMLElement>("input:not([type=hidden]),button,textarea") ?? box);
+      try { box.scrollIntoView({ behavior: "smooth", block: "center" }); } catch { /* vieux navigateur */ }
+      try { el.focus({ preventScroll: true }); } catch { /* champ absent */ }
+    }, 60);
+    return () => window.clearTimeout(id);
+  }, [focus652]);
 
   function addPhotos(e: React.ChangeEvent<HTMLInputElement>) {
     const files = Array.from(e.target.files || []);
@@ -405,26 +436,9 @@ export default function CreatePostPage() {
     e.preventDefault();
     // 11/10 — touche Entrée à l'étape 1 = « Continuer », jamais une publication.
     if (etape === 1) { onContinue(); return; }
-    if (!body.trim()) {
-      setErr(t("posts_error_body"));
-      return;
-    }
-    { // 23/10 (BOB) — dates obligatoires ; 0611 (NEO) — plus d'exception « à prévoir »
-      const de = datesError();
-      if (de) { setErr(de); return; }
-    }
-    if (!city.trim()) {
-      setErr(t("signup_city_required"));
-      return;
-    }
-    if (postalCode.trim().length < 3) {
-      setErr(t("signup_postal_required"));
-      return;
-    }
-    if (service && !locationComplete(service, svcLocation, meetingPoint)) {
-      setErr(p587(lang, svcLocation === "meeting_point" ? "svc587_meeting_required" : "svc587_required"));
-      return;
-    }
+    // 652 — un oubli de l'étape 1 (brouillon repris, retour arrière…) : retour à l'étape 1, TOUS les oublis marqués.
+    // Mêmes règles qu'avant : phrase, service + lieu, dates (0611), ville, code postal (23/10).
+    if (missing652().length || datesError()) { setEtape(1); onContinue(); return; }
     // 616 — ville tapée sans être choisie : on prend la 1re suggestion ; aucune
     // ville trouvée → on demande gentiment de choisir dans la liste. Géocodeur
     // injoignable → on laisse partir (le serveur géocode lui-même le nom).
@@ -677,16 +691,16 @@ export default function CreatePostPage() {
   /** Étape 1 → 2 : la demande est complète (une phrase, un service, une ville). */
   function onContinue() {
     setErr("");
-    if (!body.trim()) return setErr(f2(lang, "body_required"));
-    if (!service) return setErr(f2(lang, "service_required"));
-    // 23/10 (BOB, demande de Daniel) — dates OBLIGATOIRES : sans dates, les gardiens ne peuvent pas répondre.
-    // 0611 (NEO, ordre de Daniel) — plus d'exception « à prévoir » ; balade = date + heure.
-    { const de = datesError(); if (de) return setErr(de); }
-    if (!city.trim()) return setErr(t("signup_city_required"));
-    if (postalCode.trim().length < 3) return setErr(t("signup_postal_required"));
-    if (!locationComplete(service, svcLocation, meetingPoint)) {
-      return setErr(p587(lang, svcLocation === "meeting_point" ? "svc587_meeting_required" : "svc587_required"));
+    // 652 — TOUS les oublis d'un coup (avant : un seul message à la fois, sous le bouton, sans défilement).
+    // 23/10 (BOB) + 0611 (NEO) — dates OBLIGATOIRES ; balade = date + heure. Code postal obligatoire (23/10).
+    const miss = missing652();
+    if (miss.length) {
+      setTried652(true);
+      setFocus652({ k: miss[0], n: Date.now() });
+      trackSiteEvent("cta_click", { label: `pub_oubli_${miss.join("_")}_652` });
+      return;
     }
+    { const de = datesError(); if (de) { setFocus652({ k: "dates", n: Date.now() }); return setErr(de); } } // fin avant début
     saveDraft();
     setEtape(2);
     if (!etape2Started.current) {
@@ -694,6 +708,19 @@ export default function CreatePostPage() {
       trackSiteEvent("cta_click", { label: "pub_etape2" });
     }
     try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch { /* ignore */ }
+  }
+
+  /** 652 — ce qui manque à l'étape 1, dans l'ordre de l'écran (dates : seulement « absentes » ; l'ordre début ≤ fin
+   *  reste un message à part). */
+  function missing652(): Miss652[] {
+    const out: Miss652[] = [];
+    if (!service) out.push("service");
+    else if (!locationComplete(service, svcLocation, meetingPoint)) out.push("place");
+    if (isWalk ? !(startDate && /^\d{2}:\d{2}$/.test(walkTime)) : !startDate || !endDate) out.push("dates");
+    if (!city.trim()) out.push("city");
+    if (postalCode.trim().length < 3) out.push("postal");
+    if (!body.trim()) out.push("body");
+    return out;
   }
 
   function onBack() {
@@ -715,6 +742,15 @@ export default function CreatePostPage() {
       </div>
     );
   }
+
+  // 652 — cadres rouges et messages (calculés en direct ; rien tant que « Continuer » n'a pas été appuyé).
+  const missNow652 = tried652 ? missing652() : [];
+  const bad652 = (k: Miss652) => missNow652.includes(k);
+  const RING_652 = "rounded-2xl shadow-[0_0_0_2px_#DC2626] p-2 -m-2";
+  const RED_652 = "!border-[#DC2626] shadow-[0_0_0_1.5px_#DC2626]";
+  const missMsg652 = (k: Miss652) => bad652(k)
+    ? <p className="mt-1.5 text-[13px] font-bold leading-snug" style={{ color: "#B91C1C" }} role="alert" data-testid={`miss-${k}-652`}>{l652(lang, `miss_${k}`)}</p>
+    : null;
 
   return (
     <div className="mx-auto max-w-lg px-4 py-8 md:py-24">
@@ -843,7 +879,7 @@ export default function CreatePostPage() {
           </div>
         </div>
 
-        <div>
+        <div ref={serviceRef652} className={bad652("service") ? RING_652 : ""}>
           <label className="block text-sm font-medium text-ink">{t("posts_services_label")}</label>
           <div className="mt-2 flex flex-wrap gap-2">
             {serviceDefs.map((sd) => (
@@ -862,9 +898,11 @@ export default function CreatePostPage() {
               </button>
             ))}
           </div>
+          {missMsg652("service")}
         </div>
 
         {service && (
+          <div ref={placeRef652} className={bad652("place") ? RING_652 : ""}>
           <ServiceLocationPicker587
             lang={lang}
             service={service}
@@ -876,6 +914,8 @@ export default function CreatePostPage() {
             dark="#9E1F0B"
             pale="#FBE9E5"
           />
+          {missMsg652("place")}
+          </div>
         )}
 
         {/* 639 (contrat §2) — « Dates et horaires » : les dates, puis juste dessous les heures facultatives. */}
@@ -913,7 +953,7 @@ export default function CreatePostPage() {
           </div>
         )}
 
-        <div data-testid="dates-block-0611">
+        <div data-testid="dates-block-0611" ref={datesRef652} className={bad652("dates") ? RING_652 : ""}>
         {isWalk ? (
         <div className="grid grid-cols-2 gap-3" data-testid="dates-walk-0611">
           <div>
@@ -968,6 +1008,7 @@ export default function CreatePostPage() {
         </div>
         )}
         {/* 0611 (NEO, texte dicté par Daniel) — pourquoi les dates sont obligatoires, sous le champ. */}
+        {missMsg652("dates")}
         <p data-testid="dates-hint-0611" className="mt-2 text-xs leading-snug text-[#6E4F48]">{dr(lang, "hint")}</p>
         </div>
 
@@ -1008,6 +1049,7 @@ export default function CreatePostPage() {
         </section>
 
         {/* 616 — ville choisie dans la liste (suggestions) ou « Ma position ». */}
+        <div ref={cityRef652} className={bad652("city") ? RING_652 : ""}>
         <CityAutocomplete616
           lang={lang}
           label={t("posts_city_label")}
@@ -1021,12 +1063,16 @@ export default function CreatePostPage() {
             setCityLabel(co ? lb || "" : "");
           }}
         />
+        {missMsg652("city")}
+        </div>
         {/* 23/10 (BOB, ordre de Daniel) — code postal obligatoire : la demande est placée dans le quartier,
             pas au centre de la ville (16 demandes au même point le 23/10). */}
         <div>
           <label htmlFor="postal-2310" className="block text-sm font-medium text-ink">{t("signup_postal_code")} *</label>
           <input
             id="postal-2310"
+            ref={postalRef652}
+            aria-invalid={bad652("postal") || undefined}
             type="text"
             inputMode="numeric"
             autoComplete="postal-code"
@@ -1035,8 +1081,28 @@ export default function CreatePostPage() {
             maxLength={10}
             value={postalCode}
             onChange={(e) => setPostalCode(e.target.value)}
-            className="mt-1.5 w-full rounded-xl border border-ink/15 bg-bg-soft px-3 py-2.5 text-sm text-ink focus:border-owner focus:outline-none"
+            className={`mt-1.5 w-full rounded-xl border border-ink/15 bg-bg-soft px-3 py-2.5 text-sm text-ink focus:border-owner focus:outline-none ${bad652("postal") ? RED_652 : ""}`}
           />
+          {missMsg652("postal")}
+          {/* 652 — la ville du code postal (route /geo/postal ; absente = rien ne change). Ville encore vide : elle se
+              remplit avec celle du code (et sa position, qui place la demande au bon endroit). */}
+          <PostalCity652 code={postalCode} lang={lang}
+            onPick={(p) => {
+              // ZOE 02/12 — une ville remplie par un ANCIEN code (jamais retouchée) suit le code : remplacée par la ville
+              // du nouveau code, effacée (avec sa position) si le nouveau code n'en donne pas. Une ville choisie à la
+              // main ne bouge jamais.
+              const auto = !!autoCity652.current && city.trim() === autoCity652.current;
+              if (!p) {
+                if (auto) { autoCity652.current = ""; setCity(""); setCityCoords(null); setCityLabel(""); }
+                return;
+              }
+              if (city.trim() && !auto) return;
+              autoCity652.current = p.city;
+              setCity(p.city);
+              if (typeof p.lat === "number" && typeof p.lng === "number") { setCityCoords({ lat: p.lat, lng: p.lng }); setCityLabel(p.city); }
+              else { setCityCoords(null); setCityLabel(""); }
+            }}
+            onRetype={() => { try { postalRef652.current?.focus(); postalRef652.current?.select(); } catch { /* champ absent */ } }} />
         </div>
 
 
@@ -1064,12 +1130,15 @@ export default function CreatePostPage() {
           <label htmlFor="body-1110" className="block text-sm font-medium text-ink">{f2(lang, "body_label")}</label>
           <input
             id="body-1110"
+            ref={bodyRef652}
+            aria-invalid={bad652("body") || undefined}
             value={body}
             onChange={(e) => setBody(e.target.value)}
             maxLength={500}
             placeholder={f2(lang, "body_ph")}
-            className="mt-1.5 w-full rounded-xl border border-ink/15 bg-bg-soft px-3.5 py-3 text-sm text-ink focus:border-owner focus:outline-none"
+            className={`mt-1.5 w-full rounded-xl border border-ink/15 bg-bg-soft px-3.5 py-3 text-sm text-ink focus:border-owner focus:outline-none ${bad652("body") ? RED_652 : ""}`}
           />
+          {missMsg652("body")}
         </div>
 
         {err && <p className="text-center text-sm text-owner-dark">{err}</p>}
@@ -1079,6 +1148,9 @@ export default function CreatePostPage() {
               {p1617(lang, "dup_link")}
             </Link>
           </p>
+        )}
+        {missNow652.length > 0 && (
+          <p data-testid="remind-652" className="text-center text-[14px] font-extrabold" style={{ color: "#B91C1C" }}>{reminder652(lang, missNow652)}</p>
         )}
         <button
           type="button"

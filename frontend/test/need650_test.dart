@@ -558,7 +558,7 @@ void main() {
       expect(f.c.postalController.text, '75201');
       expect(_calls('/ad-leads/site').length, 1);
       // Pas de message rouge : ce n'est pas une erreur.
-      expect(find.text('On ne trouve pas ce code postal. Vérifie-le.'), findsNothing);
+      expect(find.text('On ne trouve pas ce code postal 🔍 Vérifie-le.'), findsNothing);
       // Corrigé puis republié : le pays du téléphone repart, sans nouveau code.
       server.site = [_Server.ok(city: 'Paris', country: 'FR')];
       await tester.enterText(find.byKey(const Key('need649_postal')), '75011');
@@ -602,7 +602,7 @@ void main() {
       await _mail(tester);
       await _code(tester);
       expect(f.c.phase.value, QuickPhase649.form);
-      expect(find.text('On ne trouve pas ce code postal. Vérifie-le.'), findsOneWidget);
+      expect(find.text('On ne trouve pas ce code postal 🔍 Vérifie-le.'), findsOneWidget);
       await _finish(tester, f.c);
     });
 
@@ -627,11 +627,11 @@ void main() {
       await _name(tester, 'léa');
       await _mail(tester);
       await _code(tester);
-      expect(find.text('On ne trouve pas ce code postal. Vérifie-le.'), findsOneWidget);
+      expect(find.text('On ne trouve pas ce code postal 🔍 Vérifie-le.'), findsOneWidget);
       expect(find.byIcon(Icons.check_circle_rounded), findsNothing);
       await tester.enterText(find.byKey(const Key('need649_postal')), '75011');
       await lotdSettle(tester);
-      expect(find.text('On ne trouve pas ce code postal. Vérifie-le.'), findsNothing);
+      expect(find.text('On ne trouve pas ce code postal 🔍 Vérifie-le.'), findsNothing);
       expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
       await _finish(tester, f.c);
     });
@@ -641,7 +641,7 @@ void main() {
       final f = await _openForm(tester);
       await _fill(tester, f, postal: '00000');
       await _primary(tester);
-      expect(find.text('Indique ton code postal.'), findsOneWidget);
+      expect(find.text('Ton code postal, pour trouver les gardiens près de chez toi 📍'), findsOneWidget);
       expect(find.byIcon(Icons.check_circle_rounded), findsNothing);
       await _finish(tester, f.c);
     });

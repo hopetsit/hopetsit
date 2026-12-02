@@ -374,8 +374,16 @@ router.post('/site', async (req, res) => {
     // le lieu américain, « Non, ailleurs » = le lieu français. Une seule fois par e-mail + code (30 min) : la réponse
     // « oui, aux USA » repart avec country US et ne doit pas reboucler. Recherche française en panne → rien ne change.
     // Coupe-circuit : APP_POSTAL_US_FR_652=off.
+    // 652 (PAM, 02/12) — ville CHOISIE par la personne dans l'app, parmi celles que GET /geo/postal a renvoyées pour ce
+    // code (« 📍 Ville, Pays » sous le champ). `placePicked` = touchée dans une liste de plusieurs villes. Jamais une
+    // position : seulement un nom, accepté plus bas s'il fait partie des villes connues de ce code. APP_PLACE_CITY_652=off.
+    const placeCityOn652 = String(process.env.APP_PLACE_CITY_652 || '').trim().toLowerCase() !== 'off';
+    const placeCity652 = placeCityOn652 ? String(b.placeCity || '').trim().slice(0, 80) : '';
+    const samePlace652 = (a, z) => String(a || '').trim().toLowerCase() === String(z || '').trim().toLowerCase();
+    const placePicked652 = !!placeCity652 && (b.placePicked === true || b.placePicked === 'true');
     if (fromApp649 && geocodeOn649 && geo && country === 'US' && !picked && !cityIn && postalCode
       && (b.canConfirmPlace === true || b.canConfirmPlace === 'true')
+      && !(placePicked652 && geo && samePlace652(placeCity652, geo.city))
       && String(process.env.APP_POSTAL_US_FR_652 || '').trim().toLowerCase() !== 'off'
       && HOME_POSTAL_649.FR.test(postalCode.replace(/[\s-]/g, ''))
       && !usFrAsked652(`${canonical}|${postalCode}`)) {
@@ -385,11 +393,20 @@ router.post('/site', async (req, res) => {
         return res.status(409).json({ error: 'POSTAL_ELSEWHERE', code: 'POSTAL_ELSEWHERE', suggestion: { city: geo.city, country: 'US', postalCode }, alternatives: [{ city: fr.city, country: 'FR' }] });
       }
     }
-    const place = (picked ? { city: cityIn || (geo && geo.city) || (anchor ? anchor.city : ''), lat: picked.lat, lng: picked.lng } : null)
+    let place = (picked ? { city: cityIn || (geo && geo.city) || (anchor ? anchor.city : ''), lat: picked.lat, lng: picked.lng } : null)
       || geo
       || (cityIn ? { city: cityIn, ...(anchor ? { lat: anchor.lat, lng: anchor.lng } : {}) } : null)
       || (anchor ? { city: anchor.city, lat: anchor.lat, lng: anchor.lng } : null);
     if (!place || !place.city) return res.status(400).json({ error: 'PLACE_REQUIRED', code: 'PLACE_REQUIRED' });
+    // 652 — la ville choisie remplace celle de Nominatim si elle fait partie des villes de CE code dans CE pays (même
+    // source que GET /geo/postal, en cache) ; sa position aussi quand la source la donne. Sinon : rien ne change.
+    if (placeCity652 && geo && place === geo && postalCode && !samePlace652(placeCity652, geo.city)) {
+      try {
+        const { places } = await require('../utils/geocodePostal2310').postalPlaces(postalCode, country);
+        const m = places.find((x) => x.country === country && samePlace652(x.city, placeCity652));
+        if (m) place = { city: m.city, lat: Number.isFinite(m.lat) ? m.lat : geo.lat, lng: Number.isFinite(m.lng) ? m.lng : geo.lng };
+      } catch (_) { /* jamais bloquant : la ville de Nominatim reste */ }
+    }
 
     const campaign = String(b.campaign || '').trim().slice(0, 40) || (country === 'US' ? 'nyc_owners' : 'paris_owners');
     // 31/10 (BOB, point 1 — SÉCURITÉ) — COMPTE DÉJÀ EXISTANT : un inconnu qui connaît l'adresse ne doit pas pouvoir

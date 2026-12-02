@@ -785,9 +785,30 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
     return '$a → ${loc.formatMediumDate(e)}';
   }
 
+  /// 652 — un repère par champ : l'écran défile jusqu'au 1er oubli.
+  final Map<String, GlobalKey> _fieldKeys = <String, GlobalKey>{
+    'animal': GlobalKey(debugLabel: 'need652_animal'),
+    'dates': GlobalKey(debugLabel: 'need652_dates'),
+    'postal': GlobalKey(debugLabel: 'need652_postal'),
+  };
+
   void _onPublishTap() {
     FocusScope.of(context).unfocus();
-    c.submitForm();
+    final first = c.submitForm();
+    if (first == null) return;
+    // 652 — le bouton reste appuyable : à l'appui, une petite vibration, tous
+    // les oublis en rouge, et l'écran descend (ou remonte) jusqu'au premier.
+    HapticFeedback.mediumImpact();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final ctx = _fieldKeys[first]?.currentContext;
+      if (!mounted || ctx == null) return;
+      Scrollable.ensureVisible(
+        ctx,
+        duration: const Duration(milliseconds: 320),
+        curve: Curves.easeOutCubic,
+        alignment: 0.08,
+      );
+    });
   }
 
   /// 650d — « Non, ailleurs » : la liste s'ouvre et l'écran descend jusqu'à
@@ -932,9 +953,15 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
     final s = c.start.value;
     final e = c.end.value;
     final miss = c.missing.value;
+    // 652 — TOUS les oublis du dernier appui, pas seulement le premier.
+    final missAll = c.missingAll.toList();
+    bool bad(String f) => miss == f || missAll.contains(f);
     // Lu ici pour que l'Obx de l'écran suive la saisie du code postal.
     final postalOk = postalPlausible649(c.postalText.value, c.country);
     final postalUnknown = c.postalUnknown.value;
+    final lookup = c.postalLookup.value;
+    final places = c.postalPlaces.toList();
+    final chosen = c.chosenPlace.value;
     final ink = AppColors.textPrimary(context);
     final muted = AppColors.textSecondary(context);
     final nativeLetters =
@@ -968,25 +995,35 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
               ),
           ],
         ),
-        _label(context, 'need649_q_animal', error: miss == 'animal'),
-        Wrap(
-          spacing: 8.w,
-          runSpacing: 8.h,
-          children: [
-            for (final v in kAnimals649)
-              _chip(
-                context,
-                key: Key('need649_animal_$v'),
-                label: 'need649_animal_$v'.tr,
-                emoji: _kAnimalEmoji[v] ?? '🐾',
-                selected: animal == v,
-                color: _accent,
-                onTap: () => c.selectAnimal(v),
-              ),
-          ],
+        KeyedSubtree(
+          key: _fieldKeys['animal'],
+          child: _label(context, 'need649_q_animal', error: bad('animal')),
         ),
-        if (miss == 'animal') _err('need649_miss_animal'),
-        _label(context, 'need649_q_dates', error: miss == 'dates'),
+        _missFrame(
+          context,
+          on: bad('animal'),
+          child: Wrap(
+            spacing: 8.w,
+            runSpacing: 8.h,
+            children: [
+              for (final v in kAnimals649)
+                _chip(
+                  context,
+                  key: Key('need649_animal_$v'),
+                  label: 'need649_animal_$v'.tr,
+                  emoji: _kAnimalEmoji[v] ?? '🐾',
+                  selected: animal == v,
+                  color: _accent,
+                  onTap: () => c.selectAnimal(v),
+                ),
+            ],
+          ),
+        ),
+        if (bad('animal')) _err('need652_miss_animal'),
+        KeyedSubtree(
+          key: _fieldKeys['dates'],
+          child: _label(context, 'need649_q_dates', error: bad('dates')),
+        ),
         Material(
           color: AppColors.card(context),
           borderRadius: BorderRadius.circular(14.r),
@@ -1000,12 +1037,12 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(14.r),
                 border: Border.all(
-                  color: miss == 'dates'
+                  color: bad('dates')
                       ? AppColors.errorColor
                       : (s != null
                           ? AppColors.accentOn(context, _accent)
                           : AppColors.divider(context)),
-                  width: s != null ? 1.8 : 1,
+                  width: (s != null || bad('dates')) ? 1.8 : 1,
                 ),
               ),
               child: Row(
@@ -1029,8 +1066,11 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
             ),
           ),
         ),
-        if (miss == 'dates') _err('need649_miss_dates'),
-        _label(context, 'need649_q_postal', error: miss == 'postal'),
+        if (bad('dates')) _err('need652_miss_dates'),
+        KeyedSubtree(
+          key: _fieldKeys['postal'],
+          child: _label(context, 'need649_q_postal', error: bad('postal') || postalUnknown),
+        ),
         TextField(
           key: const Key('need649_postal'),
           controller: c.postalController,
@@ -1061,26 +1101,55 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
             prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
             // Jamais de coche verte à côté d'un message rouge (code refusé
             // par le serveur ou champ en défaut).
-            suffixIcon: postalOk && miss != 'postal' && !postalUnknown
-                ? Icon(Icons.check_circle_rounded,
-                    color: const Color(0xFF16A34A), size: 20.sp)
-                : null,
+            suffixIcon: lookup == PostalLookup652.loading
+                ? Padding(
+                    padding: EdgeInsets.all(13.w),
+                    child: SizedBox(
+                      width: 16.w,
+                      height: 16.w,
+                      child: CircularProgressIndicator(
+                          strokeWidth: 2, color: AppColors.accentOn(context, _accent)),
+                    ),
+                  )
+                : (postalOk && !bad('postal') && !postalUnknown
+                    ? Icon(Icons.check_circle_rounded,
+                        color: const Color(0xFF16A34A), size: 20.sp)
+                    : null),
             contentPadding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 14.h),
-            enabledBorder: _border(
-                miss == 'postal' ? AppColors.errorColor : AppColors.divider(context), 1),
+            enabledBorder: (bad('postal') || postalUnknown)
+                ? _border(AppColors.errorColor, 1.8)
+                : _border(AppColors.divider(context), 1),
             border: _border(AppColors.divider(context), 1),
             focusedBorder: _border(AppColors.accentOn(context, _accent), 1.8),
           ),
         ),
         SizedBox(height: 6.h),
-        miss == 'postal'
-            ? _err(postalUnknown ? 'need649_postal_unknown' : 'need649_miss_postal')
-            : InterText(
-                text: 'need649_postal_why'.tr,
-                fontSize: 12.sp,
-                color: muted,
-                maxLines: 3,
-              ),
+        // 652 — sous le champ, dans cet ordre : code inconnu, oubli, choix
+        // entre plusieurs villes, ville trouvée (« 📍 Ville, Pays » + « Pas
+        // ça ? »), recherche en cours ; sinon la phrase d'explication.
+        if (postalUnknown)
+          _err('need652_postal_unknown')
+        else if (bad('postal'))
+          _err('need652_miss_postal')
+        else if (lookup == PostalLookup652.found && places.length > 1)
+          _placeChoice(context, places, chosen)
+        else if (lookup == PostalLookup652.found && chosen != null)
+          _placeLine(context, chosen)
+        else if (lookup == PostalLookup652.loading)
+          InterText(
+            key: const Key('need652_city_looking'),
+            text: 'need652_city_looking'.tr,
+            fontSize: 12.sp,
+            color: muted,
+            maxLines: 2,
+          )
+        else
+          InterText(
+            text: 'need649_postal_why'.tr,
+            fontSize: 12.sp,
+            color: muted,
+            maxLines: 3,
+          ),
         if (!nativeLetters && !_lettersKeyboard)
           Align(
             alignment: Alignment.centerLeft,
@@ -1099,6 +1168,98 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
                   if (mounted) _postalFocus.requestFocus();
                 });
               },
+            ),
+          ),
+      ],
+    );
+  }
+
+  // ── 652 : oublis et ville du code postal ──────────────────────────────
+
+  /// Cadre rouge autour d'un groupe oublié (les puces de l'animal).
+  Widget _missFrame(BuildContext context, {required bool on, required Widget child}) =>
+      AnimatedContainer(
+        key: const Key('need652_animal_frame'),
+        duration: const Duration(milliseconds: 220),
+        padding: on ? EdgeInsets.all(8.w) : EdgeInsets.zero,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16.r),
+          border: on ? Border.all(color: AppColors.errorColor, width: 1.8) : null,
+        ),
+        child: child,
+      );
+
+  String _placeLabel(Place652 p) => '${p.city}, ${countryName650(p.country)}';
+
+  /// « 📍 Saint-Laurent-du-Var, France  ·  Pas ça ? »
+  Widget _placeLine(BuildContext context, Place652 p) {
+    return Wrap(
+      key: const Key('need652_place_line'),
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 6.w,
+      children: [
+        InterText(
+          key: const Key('need652_place_text'),
+          text: '📍 ${_placeLabel(p)}',
+          fontSize: 13.5.sp,
+          fontWeight: FontWeight.w700,
+          color: AppColors.textPrimary(context),
+          maxLines: 2,
+        ),
+        PawButton(
+          key: const Key('need652_not_this'),
+          label: 'need652_not_this'.tr,
+          kind: PawButtonKind.link,
+          color: AppColors.accentOn(context, _accent),
+          compact: true,
+          expand: false,
+          onTap: c.notThisPlace,
+        ),
+      ],
+    );
+  }
+
+  /// Plusieurs villes pour ce code : une petite liste à choisir.
+  Widget _placeChoice(BuildContext context, List<Place652> places, Place652? chosen) {
+    return Column(
+      key: const Key('need652_place_choice'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        InterText(
+          text: 'need652_city_pick'.tr,
+          fontSize: 12.5.sp,
+          fontWeight: FontWeight.w600,
+          color: AppColors.textSecondary(context),
+          maxLines: 2,
+        ),
+        SizedBox(height: 8.h),
+        Wrap(
+          spacing: 8.w,
+          runSpacing: 8.h,
+          children: [
+            for (var i = 0; i < places.length; i++)
+              _chip(
+                context,
+                key: Key('need652_place_$i'),
+                label: _placeLabel(places[i]),
+                emoji: '📍',
+                selected: chosen == places[i],
+                color: _accent,
+                onTap: () => c.choosePlace(places[i]),
+              ),
+          ],
+        ),
+        if (chosen != null)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: PawButton(
+              key: const Key('need652_not_this'),
+              label: 'need652_not_this'.tr,
+              kind: PawButtonKind.link,
+              color: AppColors.accentOn(context, _accent),
+              compact: true,
+              expand: false,
+              onTap: c.notThisPlace,
             ),
           ),
       ],
@@ -1522,16 +1683,45 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
     } else {
       label = 'ef_email_cta'.tr;
     }
+    // 652 — « Encore 1 chose : les dates » : dès qu'il ne reste qu'une ou
+    // deux choses, ou après un premier appui.
+    String hint = '';
+    if (phase == QuickPhase649.form) {
+      c.postalText.value; // l'Obx suit aussi la saisie du code postal
+      final left = c.missingNow;
+      if (left.isNotEmpty && (c.triedSubmit.value || left.length <= 2)) {
+        hint = leftHint652(left);
+      }
+    }
+    final tried = c.triedSubmit.value;
     return Container(
       padding: EdgeInsets.fromLTRB(
           20.w, 10.h, 20.w, 14.h + appBottomInsetInsideSafeArea(context)),
-      child: PawButton(
-        key: const Key('need649_primary'),
-        label: label,
-        color: _accent,
-        loading: busy,
-        action: phase == QuickPhase649.form ? PawButtonAction.send : PawButtonAction.none,
-        onTap: phase == QuickPhase649.form ? _onPublishTap : c.submitAccount,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (hint.isNotEmpty)
+            Padding(
+              padding: EdgeInsets.only(bottom: 8.h),
+              child: InterText(
+                key: const Key('need652_left_hint'),
+                text: hint,
+                fontSize: 12.5.sp,
+                fontWeight: FontWeight.w700,
+                color: tried ? AppColors.errorColor : AppColors.textSecondary(context),
+                textAlign: TextAlign.center,
+                maxLines: 2,
+              ),
+            ),
+          PawButton(
+            key: const Key('need649_primary'),
+            label: label,
+            color: _accent,
+            loading: busy,
+            action: phase == QuickPhase649.form ? PawButtonAction.send : PawButtonAction.none,
+            onTap: phase == QuickPhase649.form ? _onPublishTap : c.submitAccount,
+          ),
+        ],
       ),
     );
   }

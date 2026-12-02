@@ -24,15 +24,33 @@ import 'package:hopetsit/widgets/paw_button_kit.dart';
 import 'package:hopetsit/widgets/paw_pattern_background.dart';
 
 /// Phrase « N gardiens prévenus » (promenade → promeneurs). Pure.
+///
+/// 652 (accord de Daniel du 02/12/2026) — dire honnêtement où on en est,
+/// selon le nombre RÉEL renvoyé par le serveur (`notified`) :
+///   · absent → le texte d'avant (jamais de chiffre inventé) ;
+///   · 0 → « Pas encore de gardien près de chez toi… » ;
+///   · 1 à 9 → « N gardiens prévenus près de chez toi. Les réponses peuvent
+///     prendre un peu de temps. » ;
+///   · 10 et plus → « N gardiens prévenus. Les premières réponses arrivent
+///     souvent en quelques heures. »
+const int kManyNotified652 = 10;
 String notifiedLine649(int? notified, String service) {
   final walk = service == 'promenade' || service == 'dog_walking';
-  if (notified == null || notified <= 0) return 'need649_done_zero'.tr;
-  if (notified == 1) {
-    return (walk ? 'need649_done_one_walk' : 'need649_done_one').tr;
-  }
-  return (walk ? 'need649_done_n_walk' : 'need649_done_n')
-      .tr
-      .replaceAll('{n}', notified.toString());
+  final w = walk ? '_walk' : '';
+  if (notified == null) return 'need649_done_zero'.tr;
+  if (notified <= 0) return 'need652_done_zero$w'.tr;
+  if (notified == 1) return 'need652_done_few_one$w'.tr;
+  final key = notified < kManyNotified652 ? 'need652_done_few$w' : 'need652_done_many$w';
+  return key.tr.replaceAll('{n}', notified.toString());
+}
+
+/// 652 — 1re étape sous la phrase : le texte d'avant quand le serveur n'a pas
+/// donné de chiffre (ou demande déjà en ligne) ; sinon une étape qui ne
+/// promet pas de délai (« souvent dans l'heure » contredisait « les réponses
+/// peuvent prendre un peu de temps »). Pure.
+String step1Key652(Published649 done) {
+  if (done.alreadyOnline || done.notified == null) return 'need649_done_step1';
+  return done.notified! <= 0 ? 'need652_step1_zero' : 'need652_step1';
 }
 
 /// 650 — « Placée à Dallas (États-Unis) » : la ville où la demande est en
@@ -267,10 +285,8 @@ class _Published649ScreenState extends State<Published649Screen> {
                                         // 650c — demande déjà en ligne : le
                                         // serveur ne redit pas combien de
                                         // gardiens ont été prévenus.
-                                        text: (i == 1 &&
-                                                    !widget.done.alreadyOnline &&
-                                                    (widget.done.notified ?? 0) <= 0
-                                                ? 'need649_done_step1_zero'
+                                        text: (i == 1
+                                                ? step1Key652(widget.done)
                                                 : 'need649_done_step$i')
                                             .tr,
                                         fontSize: 13.5.sp,

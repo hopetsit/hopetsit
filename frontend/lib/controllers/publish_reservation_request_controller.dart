@@ -1548,7 +1548,12 @@ class PublishReservationRequestController extends GetxController {
       // et pose la question des notifications à ce moment-là. Personne de
       // prévenu : message + feuille de partage du 617, comme avant.
       final bool nobody617 = nobodyNotified617(created);
-      final bool doneScreen649 = !nobody617 && publishedScreenEnabled649();
+      // 652 (accord de Daniel du 02/12) — 0 personne prévenue : l'écran
+      // « Demande publiée » le dit honnêtement (« Pas encore de gardien près
+      // de chez toi… ») ET garde la question des notifications ; la feuille
+      // « partager » du 617 ne reste que là où cet écran n'existe pas.
+      final bool doneScreen649 = publishedScreenEnabled649() &&
+          (!nobody617 || doneScreenWhenNobody652);
       if (!doneScreen649) {
         CustomSnackbar.showSuccess(
           title: 'common_success'.tr,
@@ -1558,7 +1563,7 @@ class PublishReservationRequestController extends GetxController {
       // v600 NEO — l'accueil lit ce résultat pour rester sur « Mes demandes ».
       Get.back(result: kPublishedResult600);
       // 617 (§D.2) — personne prévenu : on le dit et on propose de partager.
-      if (nobody617) {
+      if (nobody617 && !doneScreen649) {
         unawaited(showNobodyNearby617(createdPostId617(created)));
       } else if (doneScreen649) {
         unawaited(Get.to<void>(() => Published649Screen(
@@ -1587,6 +1592,11 @@ class PublishReservationRequestController extends GetxController {
       isSubmitting.value = false;
     }
   }
+
+  /// 652 — coupe-circuit de compilation : `--dart-define=DONE_ZERO_652=false`
+  /// rend le comportement d'avant (0 prévenu → feuille « partager »).
+  static const bool doneScreenWhenNobody652 =
+      bool.fromEnvironment('DONE_ZERO_652', defaultValue: true);
 
   /// v600 NEO — valeur rendue par `Get.back` après une publication réussie.
   static const String kPublishedResult600 = 'published600';

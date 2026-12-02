@@ -18,7 +18,10 @@ import Link from "@/components/SiteLink";
 import { AppIcon } from "@/components/AppIcon";
 import { trackSiteEvent } from "@/components/SiteAnalytics";
 import type { Lang } from "@/lib/i18n/langs";
-import { notifiedSentence, p1617 } from "@/lib/i18n/publier1617";
+import { p1617 } from "@/lib/i18n/publier1617";
+// 652 (LEO, ordre de Daniel du 02/12/2026) — même phrase que l'app selon `notified` RÉEL : 0 → « Pas encore de
+// gardien près de chez toi… on te prévient », 1-9 → « … peut prendre un peu de temps », 10+ → « … en quelques heures ».
+import { notified652 } from "@/lib/i18n/lot652";
 // 620 (§B.5) — le site ramène dans l'app : « Ouvrir dans l'app » + « Télécharger l'app ».
 import { AppBridge620 } from "@/components/AppBridge620";
 
@@ -79,7 +82,7 @@ export default function PublishedConfirmation1617({ info, lang }: { info: Publis
         </h1>
         {n !== null && (
           <p data-testid="notified-sentence" className="mt-3 text-[15px] font-semibold leading-relaxed" style={{ color: none ? "#C92A12" : "#231715" }}>
-            {notifiedSentence(lang, n, info.alertRadiusKm, info.walk)}
+            {notified652(lang, n, info.walk)}
           </p>
         )}
         {none && <p className="mt-2 text-sm leading-relaxed text-[#6E4F48]">{p1617(lang, "none_hint")}</p>}

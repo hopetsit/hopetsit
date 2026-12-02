@@ -20,6 +20,11 @@ import { breedSuggestions639, cleanBreed639, BREED_MAX_639 } from "@/lib/breeds6
 // (effacés à la compilation : aucun octet de plus pour les pages qui n'utilisent pas `ui`).
 import type { HeroUi1011 } from "@/lib/i18n/accueil1011";
 import type { Lang as UiLang } from "@/lib/i18n/langs";
+// 652 (LEO, ordre de Daniel du 02/12/2026 « corrige tout et build tout ») — ville sous le code postal, oublis tous
+// marqués d'un coup (cadre rouge + message ludique + défilement jusqu'au 1er), « N prévenus » vrai à la fin.
+import PostalCity652 from "@/components/PostalCity652";
+import type { PostalPlace652 } from "@/lib/api";
+import { l652, notified652, reminder652 } from "@/lib/i18n/lot652";
 
 // 12/10/2026 (SAM) — le PREMIER ÉCRAN de la page où arrive la pub EST le formulaire (956 arrivées →
 // 8 clics sur un bouton seul : 99 % ne cliquaient jamais).
@@ -46,6 +51,11 @@ import type { Lang as UiLang } from "@/lib/i18n/langs";
 //    « hero_form_preciser » (premier geste dans le champ). Une fois chacun par page.
 
 type Lang = "fr" | "en";
+// 652 — champs obligatoires que le bouton contrôle, leur étape (formulaire en 3 étapes) et leur repère de mesure
+// (mêmes repères qu'avant : le tableau des pubs ne change pas).
+type Miss652 = "service" | "dates" | "postal" | "email";
+const STEP_OF_652: Record<Miss652, 1 | 2 | 3> = { service: 1, dates: 2, postal: 3, email: 3 };
+const MISS_LABEL_652: Record<Miss652, string> = { service: "hero_form_sans_service", dates: "hero_form_sans_dates", postal: "hero_form_sans_lieu", email: "hero_form_sans_email" };
 type ServiceId = "garde" | "journee" | "promenade" | "visites";
 const SERVICES: { id: ServiceId; svc: string; icon: string; fr: string; en: string; sub?: { fr: string; en: string } }[] = [
   { id: "garde", svc: "house_sitting", icon: "🏠", fr: "Garde", en: "Pet sitting", sub: { fr: "jour et nuit", en: "day and night" } },
@@ -127,6 +137,8 @@ export type HeroLeadResult0811 = {
   id: string; email: string; pending: boolean; existing: boolean; postId: string | null; codeSent: boolean; sessionOpened: boolean; notified?: number;
   /** 1711 — envoi fait AVEC la preuve « e-mail d'abord » : la demande est déjà publiée, la session ouverte. */
   proven?: boolean; published?: boolean; link?: string; smsConsent?: boolean; accountCreated?: boolean;
+  /** 652 — demande de promenade : l'écran de fin parle de « promeneurs » au lieu de « gardiens ». */
+  walk?: boolean;
 };
 /** 1711 (NEO) — refus de la page parente pendant la demande de preuve : annulation (retour au formulaire), faute de
  *  frappe du domaine à proposer, ou code d'erreur du serveur (TEST_ACCOUNT, TOO_MANY, EMAIL_INVALID…). */
@@ -204,6 +216,26 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
   const formRef = useRef<HTMLDivElement>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
   const postalRef = useRef<HTMLInputElement>(null);
+  // 652 — oublis : `tried652` = la personne a appuyé sur le bouton ; les cadres rouges se calculent EN DIRECT
+  // (un champ rempli perd son cadre tout seul). `focus652` = champ à amener à l'écran après le rendu (étape changée).
+  const [tried652, setTried652] = useState(0); // 652 — dernière étape où le bouton a été appuyé (0 = jamais)
+  const [focus652, setFocus652] = useState<{ k: Miss652; n: number } | null>(null);
+  const [postalPick652, setPostalPick652] = useState<PostalPlace652 | null>(null);
+  const autoCity652 = useRef("");
+  const servicesRef = useRef<HTMLDivElement>(null);
+  const startRef = useRef<HTMLInputElement>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!focus652) return;
+    const id = window.setTimeout(() => {
+      const el: HTMLElement | null = focus652.k === "service" ? (servicesRef.current?.querySelector("button") ?? servicesRef.current)
+        : focus652.k === "dates" ? startRef.current : focus652.k === "postal" ? postalRef.current : emailRef.current;
+      if (!el) return;
+      try { el.scrollIntoView({ behavior: "smooth", block: "center" }); } catch { /* vieux navigateur */ }
+      try { el.focus({ preventScroll: true }); } catch { /* champ absent */ }
+    }, 60);
+    return () => window.clearTimeout(id);
+  }, [focus652]);
   // 1011 — où partent ceux qui ne touchent jamais le formulaire : est-il à l'écran (sans ou après défilement),
   // le bouton d'envoi aussi, la page est-elle défilée ? Signaux passifs (« lecture_ »), une fois par page.
   useEffect(() => {
@@ -272,17 +304,18 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
   async function submit(emailOverride?: string) {
     const em = (typeof emailOverride === "string" ? emailOverride : email).trim(); // 1711 — adresse corrigée par la suggestion
     setErr("");
-    if (!service) { trackSiteEvent("cta_click", { label: "hero_form_sans_service" }); if (steps) setStep(1); return setErr(t.need_service); }
-    // 0611 (NEO) — dates OBLIGATOIRES : balade = la date ; sinon début et fin, début ≤ fin.
-    if (!startDate || (!isWalk && !endDate)) { trackSiteEvent("cta_click", { label: "hero_form_sans_dates" }); if (steps) setStep(2); return setErr(isWalk ? dr(L, "walk_required") : f2(L, "dates_required")); }
-    if (!isWalk && endDate < startDate) { if (steps) setStep(2); return setErr(d620(L, "dates_order")); }
-    // 1011 — code postal OBLIGATOIRE, même avec un lieu choisi sur la carte (43 demandes sur 46 n'en avaient pas).
-    if (postalCode.trim().length < 3) {
-      trackSiteEvent("cta_click", { label: "hero_form_sans_lieu" });
-      try { postalRef.current?.focus(); } catch { /* champ absent */ }
-      return setErr(t.need_place);
+    // 652 — TOUS les oublis d'un coup (service, dates — OBLIGATOIRES depuis le 0611 —, code postal — OBLIGATOIRE
+    // depuis le 1011 —, e-mail) : cadres rouges, défilement jusqu'au 1er, rappel au-dessus du bouton.
+    const miss = missing652(em);
+    if (miss.length) {
+      for (const k of miss) trackSiteEvent("cta_click", { label: MISS_LABEL_652[k] });
+      setTried652(3);
+      if (steps) setStep(STEP_OF_652[miss[0]]);
+      setFocus652({ k: miss[0], n: Date.now() });
+      return;
     }
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { trackSiteEvent("cta_click", { label: "hero_form_sans_email" }); return setErr(t.need_email); }
+    if (!service) return; // (déjà couvert par missing652 ; garde le type du service pour l'envoi)
+    if (!isWalk && endDate < startDate) { if (steps) setStep(2); setFocus652({ k: "dates", n: Date.now() }); return setErr(d620(L, "dates_order")); }
     trackSiteEvent("cta_click", { label: "signup_web_hero" });
     setSuggest1711("");
     setBusy(true);
@@ -311,8 +344,9 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
     };
     try {
       const r = await publishSiteLead({
-        email: em, firstName: firstName.trim(), service, animal, postalCode: postalCode.trim(), city: (place ? place.city : cityValue.trim()) || city,
-        country: (place && place.countryCode) || country, lang,
+        // 652 — sans lieu choisi sur la carte, la ville et le pays sont ceux du code postal confirmé sous le champ.
+        email: em, firstName: firstName.trim(), service, animal, postalCode: postalCode.trim(), city: (place ? place.city : postalPick652 ? postalPick652.city : cityValue.trim()) || city,
+        country: (place && place.countryCode) || (!place && postalPick652 ? postalPick652.country : "") || country, lang,
         ...(place ? { lat: place.lat, lng: place.lng } : {}),
         startDate, endDate: isWalk ? startDate : endDate, campaign, page, website,
         ...(target ? { targetProvider: target } : {}),
@@ -322,7 +356,7 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
       trackSiteEvent("cta_click", { label: r.pending ? "hero_form_a_confirmer" : r.existing ? "hero_form_deja" : "hero_form_envoye" });
       if (onLead) {
         // 0811 — la page /demande affiche le champ « code reçu par e-mail » à la place des écrans ci-dessous.
-        onLead({ id: r.id, email: em, pending: !!r.pending, existing: r.existing, postId: r.postId ?? null, codeSent: (r as { code?: boolean }).code === true, sessionOpened: r.sessionOpened, notified: r.notified,
+        onLead({ id: r.id, email: em, pending: !!r.pending, existing: r.existing, postId: r.postId ?? null, codeSent: (r as { code?: boolean }).code === true, sessionOpened: r.sessionOpened, notified: r.notified, walk: isWalk,
           ...(emailProof && r.sessionOpened ? { proven: true, published: r.published === true, link: r.link, smsConsent: r.smsConsent === true, accountCreated: r.accountCreated === true } : {}) });
         return;
       }
@@ -331,7 +365,7 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
       const code = e instanceof ApiError && e.details && typeof e.details === "object" ? String((e.details as { code?: string }).code || "") : "";
       if (emailProof && onProofFail) onProofFail(code); // 1711 — la page parente réaffiche le formulaire (la preuve reste valable 60 min)
       trackSiteEvent("cta_click", { label: `hero_form_refus_${(code || (e instanceof ApiError ? e.status : "x")).toString().toLowerCase()}` });
-      if (code === "POSTAL_REQUIRED") { try { postalRef.current?.focus(); } catch { /* champ absent */ } }
+      if (code === "POSTAL_REQUIRED") { setFocus652({ k: "postal", n: Date.now() }); }
       if (steps && (code === "DATES_REQUIRED" || code === "DATES_INVALID")) setStep(2); // (ZOE) le refus s'affiche là où sont les dates
       setErr(code === "TEST_ACCOUNT" ? t.err_test : code === "TOO_MANY" ? t.err_many : code === "EMAIL_INVALID" ? t.need_email : code === "POSTAL_REQUIRED" ? t.need_place
         : code === "DATES_REQUIRED" ? (isWalk ? dr(L, "walk_required") : f2(L, "dates_required")) : code === "DATES_INVALID" ? d620(L, "dates_order") : t.err);
@@ -349,6 +383,27 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
   const svcId = SERVICES.find((s) => s.id === service)?.svc || "";
   const isWalk = service === "promenade";
   const today = new Date().toISOString().slice(0, 10);
+  // 652 — ce qui manque, dans l'ordre de l'écran. Recalculé à chaque rendu : un champ rempli perd son cadre rouge.
+  function missing652(em: string = email.trim()): Miss652[] {
+    const out: Miss652[] = [];
+    if (!service) out.push("service");
+    if (!startDate || (!isWalk && !endDate)) out.push("dates");
+    if (postalCode.trim().length < 3) out.push("postal");
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) out.push("email");
+    return out;
+  }
+  // En 3 étapes : « Continuer » (étape 2) ne marque que les dates ; l'étape 3 n'est jamais rouge avant son bouton.
+  const missNow652 = tried652 ? missing652().filter((k) => STEP_OF_652[k] <= tried652) : [];
+  const bad652 = (k: Miss652) => missNow652.includes(k);
+  const RED_652 = "!border-[#DC2626] shadow-[0_0_0_1.5px_#DC2626]";
+  const missMsg652 = (k: Miss652) => bad652(k)
+    ? <p className="mt-1 text-[12.5px] font-bold leading-snug" style={{ color: "#B91C1C" }} role="alert" data-testid={`miss-${k}-652`}>{l652(L, `miss_${k}`)}</p>
+    : null;
+  // Rappel au-dessus d'un bouton : seulement les oublis que ce bouton contrôle (étape 2 = les dates).
+  const remind652 = (keys: Miss652[]) => {
+    const ks = missNow652.filter((k) => keys.includes(k));
+    return ks.length ? <p className="mt-3 text-center text-[13.5px] font-extrabold" style={{ color: "#B91C1C" }} data-testid="remind-652">{reminder652(L, ks)}</p> : null;
+  };
   // ── 1111 — formulaire en 3 étapes (page de la pub) ──
   const show = (n: 1 | 2 | 3) => !steps || step === n;
   const S = lang === "fr"
@@ -368,8 +423,8 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
   }
   function nextFromDates() {
     setErr("");
-    if (!startDate || (!isWalk && !endDate)) { trackSiteEvent("cta_click", { label: "hero_form_sans_dates" }); return setErr(isWalk ? dr(L, "walk_required") : f2(L, "dates_required")); }
-    if (!isWalk && endDate < startDate) return setErr(d620(L, "dates_order"));
+    if (!startDate || (!isWalk && !endDate)) { trackSiteEvent("cta_click", { label: "hero_form_sans_dates" }); setTried652((v) => Math.max(v, 2)); setFocus652({ k: "dates", n: Date.now() }); return; }
+    if (!isWalk && endDate < startDate) { setFocus652({ k: "dates", n: Date.now() }); return setErr(d620(L, "dates_order")); }
     setStep(3);
     once1011("hero_etape3_vue");
   }
@@ -390,7 +445,7 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
     return (
       <div ref={doneRef} className="mt-3 scroll-mt-24 rounded-3xl bg-white p-5 text-center md:mx-auto md:max-w-md" style={{ boxShadow: "0 0 0 2px #15803D, 0 14px 30px -18px rgba(35,23,21,.5)" }} data-testid="hero-done" data-hero-done-3110="">
         <p className="text-[22px] font-extrabold leading-tight" style={{ color: "#15803D" }}>✓ {t.done_title}</p>
-        <p className="mt-2 text-[15px] font-semibold leading-snug text-ink">{done.existing ? t.done_existing : t.done_notified(done.notified ?? 0)}</p>
+        <p className="mt-2 text-[15px] font-semibold leading-snug text-ink">{done.existing ? t.done_existing : (notified652(L, done.notified, isWalk) ?? t.done_notified(done.notified ?? 0))}</p>
         <p className="mt-2 text-[14px] leading-snug text-ink">{t.done_body}</p>
         {done.sessionOpened ? (
           <>
@@ -439,7 +494,7 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
       {target && <p className="mt-1.5 rounded-xl bg-white px-3 py-1.5 text-[12px] font-bold" style={{ color: "#1E4FB0" }} data-hero-target={target.role}>{t.target_note}</p>}
 
       {/* 1011 — 4 services en 2 × 2 (icône à gauche : deux rangées basses, le bouton reste dans le premier écran). */}
-      <div className={show(1) ? `mt-3 grid ${steps ? "grid-cols-1 gap-2.5" : "grid-cols-2 gap-2"}` : "hidden"} role="group" aria-label={ui?.serviceAria || "Service"} data-testid="hero-services-1011">
+      <div ref={servicesRef} className={show(1) ? `mt-3 grid ${steps ? "grid-cols-1 gap-2.5" : "grid-cols-2 gap-2"} ${bad652("service") ? "rounded-2xl p-1 shadow-[0_0_0_2px_#DC2626]" : ""}` : "hidden"} role="group" aria-label={ui?.serviceAria || "Service"} data-testid="hero-services-1011">
         {SERVICES.map((s) => (
           <button key={s.id} type="button" onClick={() => pick(s.id)} aria-pressed={service === s.id} data-svc={s.id}
             className={`flex ${steps ? "min-h-[58px] gap-3 px-4 py-2" : "min-h-[44px] gap-1 px-1.5 py-1"} items-center rounded-2xl border text-left transition ${service === s.id ? "border-owner bg-owner text-white shadow-card" : `${lineSoft} bg-white text-ink`}`}>
@@ -451,6 +506,7 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
           </button>
         ))}
       </div>
+      {show(1) && missMsg652("service")}
       {steps && show(1) && <p className="mt-3 text-center text-[12.5px] font-bold text-ink" data-testid="hero-step1-free">{S.free}</p>}
 
       <div className={show(2) ? "" : "hidden"}>
@@ -464,20 +520,21 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
       {isWalk ? (
         <div className="mt-3 grid grid-cols-2 gap-2" data-testid="hero-dates-walk-0611">
           <label className="block text-xs font-semibold text-ink">{c2610(L, "date_label")} *
-            <input type="date" required min={today} value={startDate} onChange={(e) => { once1011("hero_form_dates"); setStartDate(e.target.value); setEndDate(e.target.value); }} className={field} data-testid="hero-start" />
+            <input ref={startRef} type="date" required min={today} value={startDate} onChange={(e) => { once1011("hero_form_dates"); setStartDate(e.target.value); setEndDate(e.target.value); }} className={`${field} ${bad652("dates") ? RED_652 : ""}`} data-testid="hero-start" />
           </label>
         </div>
       ) : (
         <div className="mt-3 grid grid-cols-2 gap-2" data-testid="hero-dates-0611">
           <label className="block text-xs font-semibold text-ink">{t.from} *
-            <input type="date" required min={today} value={startDate} onChange={(e) => { once1011("hero_form_dates"); const v = e.target.value; setStartDate(v); if (v && (!endDate || endDate < v)) setEndDate(v); }} className={field} data-testid="hero-start" />
+            <input ref={startRef} type="date" required min={today} value={startDate} onChange={(e) => { once1011("hero_form_dates"); const v = e.target.value; setStartDate(v); if (v && (!endDate || endDate < v)) setEndDate(v); }} className={`${field} ${bad652("dates") && !startDate ? RED_652 : ""}`} data-testid="hero-start" />
           </label>
           <label className="block text-xs font-semibold text-ink">{t.to} *
-            <input type="date" required min={startDate || today} value={endDate} onChange={(e) => { once1011("hero_form_dates"); setEndDate(e.target.value); }} className={field} data-testid="hero-end" />
+            <input type="date" required min={startDate || today} value={endDate} onChange={(e) => { once1011("hero_form_dates"); setEndDate(e.target.value); }} className={`${field} ${bad652("dates") && !endDate ? RED_652 : ""}`} data-testid="hero-end" />
           </label>
         </div>
       )}
       {/* 0611 (NEO, texte dicté par Daniel) — pourquoi les dates sont obligatoires. */}
+      {missMsg652("dates")}
       <p className="mt-1 text-[11px] font-semibold text-ink" data-testid="hero-dates-hint-0611">{dr(L, "hint")}</p>
       </div>
 
@@ -494,9 +551,20 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
       <div className="mt-3 grid grid-cols-[1.4fr_1fr] gap-2">
         <PlacePicker3110 lang={lang} value={cityValue} onChange={setCityValue} pick={place} setPick={(p) => { setPlace(p); trackSiteEvent("cta_click", { label: p ? "hero_form_carte" : "hero_form_carte_off" }); }} inputClass={field} bias={bias} txt={ui?.place} searchLang={L} />
         <label className="block text-xs font-semibold text-ink">{t.postal} *
-          <input ref={postalRef} required aria-required="true" value={postalCode} onChange={(e) => { once1011("hero_form_postal"); setErr(""); setPostalCode(e.target.value); }} inputMode="numeric" autoComplete="postal-code" maxLength={12} className={field} data-testid="hero-postal" />
+          <input ref={postalRef} required aria-required="true" aria-invalid={bad652("postal") || undefined} value={postalCode} onChange={(e) => { once1011("hero_form_postal"); setErr(""); setPostalCode(e.target.value); }} inputMode="numeric" autoComplete="postal-code" maxLength={12} className={`${field} ${bad652("postal") ? RED_652 : ""}`} data-testid="hero-postal" />
         </label>
       </div>
+      {missMsg652("postal")}
+      {/* 652 — la ville du code postal, dès que le code est complet (route /geo/postal ; absente = rien ne change). */}
+      <PostalCity652 code={postalCode} country={(place && place.countryCode) || country} lang={L} compact
+        onPick={(p) => {
+          setPostalPick652(p);
+          // ZOE 02/12 — la ville remplie par un code n'est pas gardée quand ce code est remplacé par un code sans ville
+          // retenue (inconnu, plusieurs villes, autre pays) : retour à la ville de la page, comme avant le 652.
+          if (p && !place) { autoCity652.current = p.city; setCityValue(p.city); }
+          else if (!p && autoCity652.current) { const was = autoCity652.current; autoCity652.current = ""; setCityValue((v) => (v === was ? city : v)); }
+        }}
+        onRetype={() => { try { postalRef.current?.focus(); postalRef.current?.select(); } catch { /* champ absent */ } }} />
       {/* 1011 — le refus « code postal » s'affiche sous le champ (avec la carte dépliée, le bas du formulaire sort de l'écran). */}
       {err && err === t.need_place && <p className="mt-1 text-xs font-semibold text-owner-dark" role="alert" data-testid="hero-postal-err">{err}</p>}
       <PlaceMapConfirm3110 lang={lang} pick={place} setPick={(p) => setPlace(p)} txt={ui?.place} />
@@ -505,10 +573,11 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
           <input value={firstName} onChange={(e) => setFirstName(e.target.value)} autoComplete="given-name" maxLength={60} className={field} data-testid="hero-first" />
         </label>
         <label className="block text-xs font-semibold text-ink">{t.email}
-          <input type="email" value={email} onChange={(e) => { once1011("hero_form_email"); setSuggest1711(""); setEmail(e.target.value); }} autoComplete="email" inputMode="email" maxLength={120} className={field} data-testid="hero-email"
+          <input ref={emailRef} type="email" aria-invalid={bad652("email") || undefined} value={email} onChange={(e) => { once1011("hero_form_email"); setSuggest1711(""); setEmail(e.target.value); }} autoComplete="email" inputMode="email" maxLength={120} className={`${field} ${bad652("email") ? RED_652 : ""}`} data-testid="hero-email"
             onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void submit(); } }} />
         </label>
       </div>
+      {missMsg652("email")}
       <div className="mt-2 flex items-center gap-2" role="group" aria-label={t.animal}>
         <span className="text-xs font-semibold text-ink">{t.animal}</span>
         {ANIMALS.map((a) => (
@@ -583,6 +652,7 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
         </div>
       )}
 
+      {steps && step === 2 && remind652(["dates"])}
       {steps && step === 2 && (
         <button type="button" onClick={nextFromDates} data-testid="hero-step-next"
           className={`mt-3 block w-full ${polish ? "rounded-[18px]" : "rounded-full"} bg-owner px-6 py-4 text-center text-lg font-extrabold text-white shadow-card`}>
@@ -590,6 +660,7 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
         </button>
       )}
       <div className={show(3) ? "" : "hidden"}>
+      {remind652(["service", "dates", "postal", "email"])}
       <button id="hero-publier" ref={btnRef} type="button" onClick={() => void submit()} disabled={busy} data-testid="hero-continuer"
         className={`mt-3 block w-full ${polish ? "rounded-[18px]" : "rounded-full"} bg-owner px-6 py-4 text-center text-lg font-extrabold text-white shadow-card disabled:opacity-70`}
         style={polish ? { backgroundImage: "linear-gradient(90deg, #C92A12, #9E1F0B)" } : undefined}>

@@ -7,6 +7,8 @@ import { trackSiteEvent } from "@/components/SiteAnalytics";
 import { ParisHeroForm, type HeroLeadResult0811, type ProofRefusal1711 } from "@/components/ParisHeroForm";
 import { ApiError, checkDemandeCode0811, emailFirstCheck1711, emailFirstSend1711, saveDemandeSmsConsent1011, sendDemandeCode0811 } from "@/lib/api";
 import { dm } from "@/lib/i18n/demande0811";
+// 652 (LEO, 02/12/2026) — « N prévenus » selon la réponse réelle du serveur (0 / 1-9 / 10+), jamais inventé.
+import { notified652 } from "@/lib/i18n/lot652";
 
 // 08/11/2026 (NEO, ordre de Daniel 16 h 45 transmis par BOB) — PAGE DE DEMANDE DE LA PUB META (site, plus le
 // formulaire Meta) : le propriétaire publie ET vérifie son e-mail D'UN COUP, sans aller cliquer dans sa boîte plus tard.
@@ -52,7 +54,7 @@ export default function DemandeFlow0811({ lang, defaultCity }: { lang: Lang; def
   const [err, setErr] = useState("");
   const [info, setInfo] = useState("");
   const [wait, setWait] = useState(0);
-  const [done, setDone] = useState<{ postId: string | null; notified?: number; link: string; published: boolean; sms: boolean } | null>(null);
+  const [done, setDone] = useState<{ postId: string | null; notified?: number; link: string; published: boolean; sms: boolean; walk?: boolean } | null>(null);
   const [leadId, setLeadId] = useState(""); // 1711 — identifiant du contact pour l'accord SMS (les deux parcours)
   // 1011 — accord SMS facultatif (affiché seulement si le serveur renvoie smsConsent: true ; case DÉCOCHÉE par défaut).
   const [smsPhone, setSmsPhone] = useState("");
@@ -193,7 +195,7 @@ export default function DemandeFlow0811({ lang, defaultCity }: { lang: Lang; def
       if (r.accountCreated) trackSiteEvent("cta_click", { label: "signup_compte_cree" });
       setLeadId(r.id);
       setPend(null);
-      setDone({ postId: r.postId, notified: r.notified, link: r.link || "/posts", published: r.published === true, sms: r.smsConsent === true });
+      setDone({ postId: r.postId, notified: r.notified, link: r.link || "/posts", published: r.published === true, sms: r.smsConsent === true, walk: r.walk === true });
       if (r.smsConsent === true) trackSiteEvent("cta_click", { label: "demande_sms_vu" });
       return;
     }
@@ -231,7 +233,7 @@ export default function DemandeFlow0811({ lang, defaultCity }: { lang: Lang; def
       const r = await checkDemandeCode0811(lead.id, c);
       trackSiteEvent("cta_click", { label: "demande_code_ok" });
       if (r.published) trackSiteEvent("cta_click", { label: "demande_publiee", eventId: lead.id });
-      setDone({ postId: r.postId, notified: r.notified, link: r.link || "/posts", published: r.published, sms: r.smsConsent === true });
+      setDone({ postId: r.postId, notified: r.notified, link: r.link || "/posts", published: r.published, sms: r.smsConsent === true, walk: lead.walk === true });
       if (r.smsConsent === true) trackSiteEvent("cta_click", { label: "demande_sms_vu" });
     } catch (e) {
       const d = e instanceof ApiError && e.details && typeof e.details === "object" ? (e.details as { code?: string; left?: number }) : {};
@@ -274,7 +276,9 @@ export default function DemandeFlow0811({ lang, defaultCity }: { lang: Lang; def
       <div ref={topRef} className={card} style={{ boxShadow: "0 0 0 2px #15803D, 0 14px 30px -18px rgba(35,23,21,.5)" }} data-testid="demande-done-0811">
         <p className="text-center text-[24px] font-extrabold leading-tight" style={{ color: "#15803D" }}>✓ {t("done_title")}</p>
         <p className="mt-2 text-center text-[16px] font-semibold leading-snug text-ink">
-          {done.notified && done.notified > 0 ? t("done_notified", { n: done.notified }) : t("done_body")}
+          {/* 652 — 0 : « Pas encore de gardien… on te prévient » ; 1-9 : « … peut prendre un peu de temps » ; 10+ :
+              « … souvent en quelques heures ». `notified` absent ou demande non publiée : texte d'avant. */}
+          {(done.published ? notified652(lang, done.notified, done.walk === true) : null) ?? (done.notified && done.notified > 0 ? t("done_notified", { n: done.notified }) : t("done_body"))}
         </p>
         <p className="mt-3 text-center text-[15px] leading-snug text-ink">{t("done_app")}</p>
         {/* Badges App Store / Google Play (liens de /download) ; chaque clic = demande_store_clic en plus du store_click. */}
