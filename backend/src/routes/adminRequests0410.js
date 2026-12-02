@@ -322,4 +322,69 @@ router.get('/reminders617', requireAdmin, async (req, res) => {
   }
 });
 
+// 02/12/2026 (BOB, accord de Daniel « Oui, corrige Maria ») — REPLACER une demande publiée au mauvais endroit
+// (téléphone réglé États-Unis + 92390 → Temecula au lieu de Villeneuve-la-Garenne). Aucune autre voie depuis l'admin.
+//   POST /admin/requests0410/:postId/relocate { postalCode, country, dryRun = true, owner = true }
+//   → position du code postal DANS ce pays (Nominatim) ; la demande, son contact (AdLead) et — sauf owner:false — le
+//     compte de l'auteur passent dans ce pays (devise, indicatif s'il était celui de l'ancien pays ou vide).
+//     Rien n'est écrit tant que dryRun n'est pas explicitement false. Les gardiens ne sont PAS prévenus ici :
+//     enchaîner avec /renotify (même jeu dryRun). Journalisé (auditAdmin).
+const DIAL_0212 = { FR: '+33', US: '+1', CA: '+1', GB: '+44', DE: '+49', ES: '+34', IT: '+39', BE: '+32', CH: '+41', NL: '+31', PT: '+351', PL: '+48', KR: '+82', JP: '+81' };
+router.post('/:postId/relocate', requireAdmin, async (req, res) => {
+  try {
+    const { postId } = req.params;
+    if (!isId(postId)) return res.status(400).json({ error: 'postId invalide.' });
+    const b = req.body || {};
+    const dryRun = b.dryRun !== false;
+    const country = String(b.country || '').trim().toUpperCase();
+    if (!/^[A-Z]{2}$/.test(country)) return res.status(400).json({ error: 'country invalide (ex. FR).' });
+    const { geocodePostal, cleanCode } = require('../utils/geocodePostal2310');
+    const code = cleanCode(b.postalCode);
+    if (!code) return res.status(400).json({ error: 'postalCode manquant.' });
+    const Post = require('../models/Post');
+    const Owner = require('../models/Owner');
+    const AdLead = require('../models/AdLead2210');
+    const post = await Post.findById(postId).lean();
+    if (!post) return res.status(404).json({ error: 'Annonce introuvable.' });
+    if (post.postType && post.postType !== 'request') return res.status(400).json({ error: 'Pas une demande.' });
+    const g = await geocodePostal(code, { country });
+    if (!g || !Number.isFinite(g.lat) || !Number.isFinite(g.lng)) return res.status(404).json({ error: `Code postal ${code} introuvable en ${country}.` });
+    const { geocoded, ...oldLoc } = post.location || {}; // eslint-disable-line no-unused-vars
+    const location = { ...oldLoc, city: g.city, lat: g.lat, lng: g.lng, postalCode: g.postalCode || code };
+    const currency = require('../utils/countryCurrency').countryToCurrency(country);
+    const postSet = { location };
+    if (post.budgetCurrency && post.budgetCurrency !== currency) postSet.budgetCurrency = currency;
+
+    const owner = b.owner === false ? null : await Owner.findById(post.ownerId).select('country currency countryCode postalCode city location').lean();
+    let ownerSet = null;
+    if (owner) {
+      ownerSet = { country, currency };
+      const oldDial = DIAL_0212[String(owner.country || '').toUpperCase()];
+      if (DIAL_0212[country] && (!owner.countryCode || owner.countryCode === oldDial)) ownerSet.countryCode = DIAL_0212[country];
+      if (!owner.postalCode) ownerSet.postalCode = g.postalCode || code;
+      if (!owner.city) ownerSet.city = g.city;
+      const hasPoint = owner.location && Array.isArray(owner.location.coordinates) && owner.location.coordinates.length === 2;
+      if (!hasPoint) ownerSet.location = { type: 'Point', coordinates: [g.lng, g.lat], city: g.city };
+    }
+    const leads = await AdLead.find({ postId: post._id }).select('city country lat lng postalCode').lean();
+    const leadSet = { city: g.city, lat: g.lat, lng: g.lng, country, postalCode: g.postalCode || code };
+
+    const before = {
+      post: { location: post.location || null, budgetCurrency: post.budgetCurrency || '' },
+      owner: owner ? { country: owner.country || '', currency: owner.currency || '', countryCode: owner.countryCode || '', postalCode: owner.postalCode || '' } : null,
+      leads: leads.map((l) => ({ id: String(l._id), city: l.city, country: l.country || '' })),
+    };
+    if (!dryRun) {
+      await Post.updateOne({ _id: post._id }, { $set: postSet });
+      if (owner) await Owner.updateOne({ _id: owner._id }, { $set: ownerSet });
+      if (leads.length) await AdLead.updateMany({ postId: post._id }, { $set: leadSet });
+    }
+    logger.info(`[admin/requests0410/relocate] post=${postId} dryRun=${dryRun} → ${country} ${code} ${g.city}`);
+    return res.json({ postId, dryRun, before, after: { post: postSet, owner: ownerSet, leads: leads.length ? leadSet : null } });
+  } catch (e) {
+    logger.error('[admin/requests0410/relocate]', e);
+    return res.status(500).json({ error: e.message });
+  }
+});
+
 module.exports = router;
