@@ -134,6 +134,14 @@ const HOME_POSTAL_649 = {
   BE: /^\d{4}$/, CH: /^\d{4}$/, PT: /^\d{4}(\d{3})?$/, NL: /^\d{4}[A-Z]{2}$/, JP: /^\d{7}$/,
   CA: /^[A-Z]\d[A-Z]\d[A-Z]\d$/, GB: /^[A-Z]{1,2}\d[A-Z\d]?\d[A-Z]{2}$/,
 };
+// 02/12/2026 — question « USA ou France ? » déjà posée pour cet e-mail + ce code (30 min) : la réponse ne reboucle pas.
+const usFrAsks652 = new Map();
+const USFR_TTL_652 = 30 * 60 * 1000;
+function usFrAsked652(key, now = Date.now()) { const t = usFrAsks652.get(key); return !!t && now - t < USFR_TTL_652; }
+function usFrRemember652(key, now = Date.now()) {
+  if (usFrAsks652.size >= 5000) for (const [k, t] of usFrAsks652) { if (now - t >= USFR_TTL_652 || usFrAsks652.size >= 4000) usFrAsks652.delete(k); }
+  usFrAsks652.set(key, now);
+}
 /** Faut-il chercher ce code dans les autres pays ? Non s'il a la forme d'un code du pays du téléphone (= faute de frappe). */
 function abroadAllowed649(code, country, env = process.env) {
   const mode = String(env.APP_POSTAL_ABROAD_649 || '').trim().toLowerCase();
@@ -359,6 +367,24 @@ router.post('/site', async (req, res) => {
       }
       if (!geo) logger.warn(`[adLeadsSite3110] recherche du code postal en panne (${country}) : demande de l'app acceptée sans vérification`);
     }
+    // 02/12/2026 (BOB, question de Daniel « pourquoi USA alors que c'est Paris ? ») — téléphone réglé anglais / États-Unis
+    // utilisé en France : le code 92390 (Villeneuve-la-Garenne) existe AUSSI en Californie → demande publiée à Temecula,
+    // compte en dollars, aucun gardien parisien prévenu (cas réel, Maria). Le réglage US d'un téléphone ne dit pas où vit
+    // la personne. Quand l'app sait poser la question et que le code existe aussi en France, on demande : proposition =
+    // le lieu américain, « Non, ailleurs » = le lieu français. Une seule fois par e-mail + code (30 min) : la réponse
+    // « oui, aux USA » repart avec country US et ne doit pas reboucler. Recherche française en panne → rien ne change.
+    // Coupe-circuit : APP_POSTAL_US_FR_652=off.
+    if (fromApp649 && geocodeOn649 && geo && country === 'US' && !picked && !cityIn && postalCode
+      && (b.canConfirmPlace === true || b.canConfirmPlace === 'true')
+      && String(process.env.APP_POSTAL_US_FR_652 || '').trim().toLowerCase() !== 'off'
+      && HOME_POSTAL_649.FR.test(postalCode.replace(/[\s-]/g, ''))
+      && !usFrAsked652(`${canonical}|${postalCode}`)) {
+      const fr = await geocodePostal(postalCode, 'FR', {});
+      if (fr) {
+        usFrRemember652(`${canonical}|${postalCode}`);
+        return res.status(409).json({ error: 'POSTAL_ELSEWHERE', code: 'POSTAL_ELSEWHERE', suggestion: { city: geo.city, country: 'US', postalCode }, alternatives: [{ city: fr.city, country: 'FR' }] });
+      }
+    }
     const place = (picked ? { city: cityIn || (geo && geo.city) || (anchor ? anchor.city : ''), lat: picked.lat, lng: picked.lng } : null)
       || geo
       || (cityIn ? { city: cityIn, ...(anchor ? { lat: anchor.lat, lng: anchor.lng } : {}) } : null)
@@ -479,6 +505,6 @@ router.post('/site', async (req, res) => {
 });
 
 module.exports = router;
-module.exports._resetForTest = () => { recent.clear(); geoCache.clear(); };
+module.exports._resetForTest = () => { recent.clear(); geoCache.clear(); usFrAsks652.clear(); };
 module.exports._abroadAllowed649 = abroadAllowed649;
 module.exports.datesRequired0611 = datesRequired0611; // 0611 — testable à part
