@@ -61,3 +61,12 @@ test('refus : non-admin, pays invalide, code introuvable', async () => {
   await request(app).post(`/admin/requests0410/${postId}/relocate`).set(ADMIN).send({ postalCode: '92390', country: 'France' }).expect(400);
   await request(app).post(`/admin/requests0410/${postId}/relocate`).set(ADMIN).send({ postalCode: '99999', country: 'FR' }).expect(404);
 });
+
+test('ownerOnly : seul le compte change (pas de géocodage), même si le code est inconnu', async () => {
+  const { db, ownerId, postId } = await seed();
+  const r = await request(app).post(`/admin/requests0410/${postId}/relocate`).set(ADMIN).send({ postalCode: '99999', country: 'FR', ownerOnly: true, dryRun: false }).expect(200);
+  expect(r.body.after.post).toEqual({});
+  expect((await db.collection('posts').findOne({ _id: postId })).location.city).toBe('Temecula');
+  const o = await db.collection('owners').findOne({ _id: ownerId });
+  expect([o.country, o.currency, o.countryCode]).toEqual(['FR', 'EUR', '+33']);
+});

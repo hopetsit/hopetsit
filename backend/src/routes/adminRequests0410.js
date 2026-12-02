@@ -347,12 +347,14 @@ router.post('/:postId/relocate', requireAdmin, async (req, res) => {
     const post = await Post.findById(postId).lean();
     if (!post) return res.status(404).json({ error: 'Annonce introuvable.' });
     if (post.postType && post.postType !== 'request') return res.status(400).json({ error: 'Pas une demande.' });
-    const g = await geocodePostal(code, { country });
-    if (!g || !Number.isFinite(g.lat) || !Number.isFinite(g.lng)) return res.status(404).json({ error: `Code postal ${code} introuvable en ${country}.` });
+    // ownerOnly (02/12, cas réel) : la demande est déjà au bon endroit, seul le compte est dans le mauvais pays.
+    // Pas de géocodage (Nominatim peut refuser le serveur) : la demande et le contact ne sont pas touchés.
+    const ownerOnly = b.ownerOnly === true;
+    const g = ownerOnly ? null : await geocodePostal(code, { country });
+    if (!ownerOnly && (!g || !Number.isFinite(g.lat) || !Number.isFinite(g.lng))) return res.status(404).json({ error: `Code postal ${code} introuvable en ${country}.` });
     const { geocoded, ...oldLoc } = post.location || {}; // eslint-disable-line no-unused-vars
-    const location = { ...oldLoc, city: g.city, lat: g.lat, lng: g.lng, postalCode: g.postalCode || code };
     const currency = require('../utils/countryCurrency').countryToCurrency(country);
-    const postSet = { location };
+    const postSet = ownerOnly ? {} : { location: { ...oldLoc, city: g.city, lat: g.lat, lng: g.lng, postalCode: g.postalCode || code } };
     if (post.budgetCurrency && post.budgetCurrency !== currency) postSet.budgetCurrency = currency;
 
     const owner = b.owner === false ? null : await Owner.findById(post.ownerId).select('country currency countryCode postalCode city location').lean();
@@ -361,13 +363,13 @@ router.post('/:postId/relocate', requireAdmin, async (req, res) => {
       ownerSet = { country, currency };
       const oldDial = DIAL_0212[String(owner.country || '').toUpperCase()];
       if (DIAL_0212[country] && (!owner.countryCode || owner.countryCode === oldDial)) ownerSet.countryCode = DIAL_0212[country];
-      if (!owner.postalCode) ownerSet.postalCode = g.postalCode || code;
-      if (!owner.city) ownerSet.city = g.city;
+      if (!owner.postalCode) ownerSet.postalCode = (g && g.postalCode) || code;
+      if (!owner.city && g) ownerSet.city = g.city;
       const hasPoint = owner.location && Array.isArray(owner.location.coordinates) && owner.location.coordinates.length === 2;
-      if (!hasPoint) ownerSet.location = { type: 'Point', coordinates: [g.lng, g.lat], city: g.city };
+      if (!hasPoint && g) ownerSet.location = { type: 'Point', coordinates: [g.lng, g.lat], city: g.city };
     }
-    const leads = await AdLead.find({ postId: post._id }).select('city country lat lng postalCode').lean();
-    const leadSet = { city: g.city, lat: g.lat, lng: g.lng, country, postalCode: g.postalCode || code };
+    const leads = ownerOnly ? [] : await AdLead.find({ postId: post._id }).select('city country lat lng postalCode').lean();
+    const leadSet = ownerOnly ? null : { city: g.city, lat: g.lat, lng: g.lng, country, postalCode: g.postalCode || code };
 
     const before = {
       post: { location: post.location || null, budgetCurrency: post.budgetCurrency || '' },
@@ -375,11 +377,11 @@ router.post('/:postId/relocate', requireAdmin, async (req, res) => {
       leads: leads.map((l) => ({ id: String(l._id), city: l.city, country: l.country || '' })),
     };
     if (!dryRun) {
-      await Post.updateOne({ _id: post._id }, { $set: postSet });
+      if (Object.keys(postSet).length) await Post.updateOne({ _id: post._id }, { $set: postSet });
       if (owner) await Owner.updateOne({ _id: owner._id }, { $set: ownerSet });
       if (leads.length) await AdLead.updateMany({ postId: post._id }, { $set: leadSet });
     }
-    logger.info(`[admin/requests0410/relocate] post=${postId} dryRun=${dryRun} → ${country} ${code} ${g.city}`);
+    logger.info(`[admin/requests0410/relocate] post=${postId} dryRun=${dryRun} ownerOnly=${ownerOnly} → ${country} ${code} ${g ? g.city : ''}`);
     return res.json({ postId, dryRun, before, after: { post: postSet, owner: ownerSet, leads: leads.length ? leadSet : null } });
   } catch (e) {
     logger.error('[admin/requests0410/relocate]', e);
