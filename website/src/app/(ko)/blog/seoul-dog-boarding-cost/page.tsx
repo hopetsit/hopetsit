@@ -215,7 +215,11 @@ export default function ArticleSeoulDogBoardingCost() {
         <Link href="/blog/seoul-pet-sitter-guide" className="font-semibold text-owner underline">
           서울 반려견 산책·펫시터 가이드
         </Link>
-        를 참고해 보세요.
+        를 참고해 보세요. 출근하는 동안의 낮 돌봄이나 강아지 유치원 비용이 궁금하다면{" "}
+        <Link href="/blog/seoul-dog-daycare-guide" className="font-semibold text-owner underline">
+          강아지 유치원과 낮 돌봄 가이드
+        </Link>
+        에 따로 정리했습니다.
       </p>
 
       <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">

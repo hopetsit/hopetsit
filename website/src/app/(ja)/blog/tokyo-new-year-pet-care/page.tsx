@@ -166,7 +166,11 @@ export default function ArticleTokyoNewYearPetCare() {
         <Link href="/blog/tokyo-long-trip-pet-care" className="font-semibold text-owner underline">
           海外旅行や長期出張でペットを預けるには
         </Link>
-        も参考にしてください。
+        も参考にしてください。年末年始に引越しが重なる場合は、
+        <Link href="/blog/tokyo-moving-day-pet-care" className="font-semibold text-owner underline">
+          ペットと引越し : 当日の預け先と新居で落ち着かせるコツ
+        </Link>
+        をご覧ください。
       </p>
 
       <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">

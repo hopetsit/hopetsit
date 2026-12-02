@@ -124,6 +124,19 @@ const POSTS = [
     title: "Pet Sitting in New York over Thanksgiving & the Holidays",
     excerpt: "When to book, overnights vs drop-ins, rock salt, fireworks and what to leave your sitter in NYC.",
   },
+  // 02/12 (GUS, mercredi) — articles ko + ja de la semaine, sujets choisis par la Search Console.
+  {
+    slug: "seoul-dog-daycare-guide",
+    lang: "🇰🇷",
+    title: "강아지 유치원과 낮 돌봄 : 서울 직장인 보호자를 위한 선택 가이드",
+    excerpt: "강아지 유치원, 산책 도우미, 방문 펫시터의 차이, 비용이 정해지는 요소, 고르기 전에 확인할 여섯 가지.",
+  },
+  {
+    slug: "tokyo-moving-day-pet-care",
+    lang: "🇯🇵",
+    title: "ペットと引越し : 東京で引越し当日の預け先と新居で落ち着かせるコツ",
+    excerpt: "引越し前の準備、当日の四つの預け先、移動のしかた、新居で落ち着かせるコツと忘れがちな手続き。",
+  },
   // 25/11 (GUS, mercredi) — articles ko + ja de la semaine, sujets choisis par la Search Console.
   {
     slug: "seoul-dog-hotel-checklist",
