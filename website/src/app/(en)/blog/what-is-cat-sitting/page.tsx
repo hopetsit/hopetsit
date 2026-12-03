@@ -61,6 +61,8 @@ const FAQ = [
 const CITIES = [
   { slug: "new-york", name: "New York" },
   { slug: "san-francisco", name: "San Francisco" },
+  // 03/12/2026 (GUS) — Seattle, priorité USA de Daniel (29/11) ; licence chats exigée à Seattle.
+  { slug: "seattle", name: "Seattle" },
   { slug: "dallas", name: "Dallas" },
   { slug: "honolulu", name: "Honolulu" },
   { slug: "cincinnati", name: "Cincinnati" },

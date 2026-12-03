@@ -143,6 +143,9 @@ export function Footer() {
         // pages Dallas (propriétaires + gardiens) et le hub des villes.
         { href: "/devenir-petsitter/paris", label: "Devenir pet sitter à Paris" },
         { href: "/petsitter/madrid", label: "Cuidador en Madrid" },
+        // 03/12/2026 (GUS) — Seattle d'abord (priorité USA de Daniel, 29/11 ; pub gardiens sur /become-a-pet-sitter/seattle).
+        { href: "/pet-sitting/seattle", label: "Pet sitters in Seattle" },
+        { href: "/become-a-pet-sitter/seattle", label: "Become a pet sitter in Seattle" },
         { href: "/pet-sitting/dallas", label: "Pet sitters in Dallas" },
         { href: "/become-a-pet-sitter/dallas", label: "Become a pet sitter in Dallas" },
         // 02/11/2026 (Bob, semaine 45) : même logique que /devenir-petsitter le

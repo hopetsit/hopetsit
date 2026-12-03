@@ -126,6 +126,9 @@ export default function ArticleDogWalkerCost() {
         {/* 01/10/2026 (SAM, demandé par BOB) : maillage vers les pages villes US. */}
         <p className="mt-4 text-sm text-ink-muted">
           Find a sitter near you:{" "}
+          {/* 03/12/2026 (GUS) — priorité USA Seattle (Daniel 29/11) : /pet-sitting/seattle n'était relié que par l'accueil et l'article Seattle (Google la place 34e-45e). */}
+          <Link href="/pet-sitting/seattle" className="font-semibold text-owner-dark underline">Seattle</Link>
+          {" · "}
           <Link href="/pet-sitting/new-york" className="font-semibold text-owner-dark underline">New York</Link>
           {" · "}
           <Link href="/pet-sitting/san-francisco" className="font-semibold text-owner-dark underline">San Francisco</Link>

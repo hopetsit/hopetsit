@@ -91,6 +91,8 @@ export default function ArticleWhatIsDogSitting() {
     // (33 aff., 23e) ajoutées : 0 clic en 28 j, pages déjà indexées.
     { slug: "san-francisco", name: "San Francisco" },
     { slug: "boston", name: "Boston" },
+    // 03/12/2026 (GUS) — Seattle, priorité USA de Daniel (29/11).
+    { slug: "seattle", name: "Seattle" },
     { slug: "dallas", name: "Dallas" },
     { slug: "columbus", name: "Columbus" },
     { slug: "decatur-ga", name: "Decatur, GA" },

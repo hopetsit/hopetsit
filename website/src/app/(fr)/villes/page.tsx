@@ -31,6 +31,8 @@ const LANG_LABEL: Record<RecruitLang, { flag: string; name: string; owner: strin
 const BIG_CITIES: { href: string; label: string }[] = [
   { href: "/garde-animaux/paris", label: "Garde d'animaux à Paris" },
   { href: "/devenir-petsitter/paris", label: "Devenir pet sitter à Paris" },
+  // 03/12/2026 (GUS) — Seattle d'abord (priorité USA de Daniel, 29/11).
+  { href: "/pet-sitting/seattle", label: "Pet sitting in Seattle" },
   { href: "/pet-sitting/dallas", label: "Pet sitting in Dallas" },
   { href: "/pet-sitting/new-york", label: "Pet sitting in New York" },
   // 01/10 (SAM) — push USA gratuit : San Francisco relié depuis le hub.
