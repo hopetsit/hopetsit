@@ -13,6 +13,8 @@ type Guide = {
   walks: { name: string; note: string }[];
   tips: string[];
   faq: Record<Mode, { q: string; a: string }[]>;
+  /** 04/12/2026 (GUS) — détail local de la garde de chat (page propriétaire EN). Optionnel. */
+  cat?: { lead: string; points: string[] };
 };
 
 const GUIDES: Record<string, Guide> = {
@@ -82,10 +84,24 @@ const GUIDES: Record<string, Guide> = {
       owner: [
         { q: "How do sitters handle the Dallas summer heat?", a: "Walks move to early morning and evening, with water and shade. Tell your sitter in the request if your dog is a short-nosed breed or older — they need even shorter outings in the heat." },
         { q: "Is my suburb covered, like Plano or Frisco?", a: "Yes. Your request is shown to sitters around your address, not only in Dallas proper." },
+        { q: "How often should a cat sitter visit in Dallas?", a: "Once a day is the minimum, and twice a day suits kittens, older cats and cats on medication. In summer, a daily visit also means someone checks that the air conditioning is still running. Say in your request how many visits a day you want and for which dates." },
       ],
       recruit: [
         { q: "When are Dallas pet sitters most in demand?", a: "Weekends, holidays and summer trips for overnight sitting, and workdays for midday walks in Uptown, Lakewood and the M Streets." },
         { q: "Do I need a car to pet sit in Dallas?", a: "It helps, because distances are long. Many sitters focus on a few neighborhoods close to home to keep travel short." },
+      ],
+    },
+    // 04/12/2026 (GUS) — Search Console 28 j : « cat sitter dallas » 85 affichages et
+    // « cat sitting dallas » 44, 23e place, 0 clic. Le bloc chat de la page était le même
+    // que dans 45 autres villes. Détail propre à Dallas : chaleur et climatisation, orages
+    // de printemps, immeubles d'Uptown, chats gardés à l'intérieur. Aucun chiffre, aucun tarif.
+    cat: {
+      lead: "What a cat sitter in Dallas looks after, beyond food and the litter box:",
+      points: [
+        "Heat and air conditioning: in a Texas summer, a home without A/C gets too hot for a cat within hours. Ask your cat sitter to check on every visit that the A/C is running and the water bowls are full, and book at least one visit a day from June to September.",
+        "Spring storms: North Texas thunderstorms and hail send many cats into hiding. Tell your sitter the usual hiding spots, so a cat under the bed is found and not reported missing.",
+        "Apartments and high-rises: in Uptown, Downtown or Deep Ellum, add the gate code, the key fob or the concierge's instructions to your request so the first visit starts on time.",
+        "Indoor cats stay indoors: say clearly if your cat must not go out on the patio or into the yard while you are away, and where the carrier is in case of an emergency.",
       ],
     },
   },
@@ -1641,7 +1657,7 @@ export default function UsLocalGuide({ slug, lang, name, mode }: { slug: string;
           aucun chiffre inventé ; les quartiers viennent du guide local de la ville. */}
       {!fr && mode === "owner" && (
         <div className="mt-8" aria-labelledby="us-cat-sitting">
-          <h2 id="us-cat-sitting" className="font-display text-2xl font-extrabold text-ink">{`Cat sitting in ${name}: drop-in visits at home`}</h2>
+          <h2 id="us-cat-sitting" className="font-display text-2xl font-extrabold text-ink">{g.cat ? `Cat sitting in ${name}: a cat sitter who visits at home` : `Cat sitting in ${name}: drop-in visits at home`}</h2>
           <p className="mt-3 text-sm leading-relaxed text-ink-muted">
             {`Most cats are happier staying home than being boarded. A cat sitter in ${name} comes to your place once or twice a day: fresh food and water, a clean litter box, playtime or quiet company, medication if your cat needs it, and a photo or short note after each visit in the app. Sitters who offer cat visits live around ${g.hoods.slice(0, 3).join(", ")} and the surrounding neighborhoods.`}
           </p>
@@ -1657,6 +1673,19 @@ export default function UsLocalGuide({ slug, lang, name, mode }: { slug: string;
               </li>
             ))}
           </ul>
+          {g.cat && (
+            <>
+              <h3 className="mt-6 text-base font-bold text-ink">{g.cat.lead}</h3>
+              <ul className="mt-3 space-y-2">
+                {g.cat.points.map((t) => (
+                  <li key={t} className="flex gap-2 text-sm leading-relaxed text-ink-muted">
+                    <span aria-hidden="true" className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-owner" />
+                    <span>{t}</span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
           {/* 21/10 (GUS) — lien vers le guide général « cat sitting » (article du 21/10). */}
           <p className="mt-3 text-sm leading-relaxed text-ink-muted">
             New to this?{" "}
