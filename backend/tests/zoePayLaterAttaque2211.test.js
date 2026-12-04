@@ -342,15 +342,18 @@ describe('C. États après coup, autres candidats, abus', () => {
     expect(r.status).toBe(200);
     const b = await freshBooking(h.bookingId);
     console.log('après fermeture du formulaire : paymentStatus', b.paymentStatus, 'status', b.status, 'vue', (await viewOf(h.appId)).status); // eslint-disable-line no-console
-    await shift(h.bookingId, new Date(Date.now() - 25 * H), new Date(Date.now() + 23 * H));
-    const rep = await reminders().runPaymentReminders({ now: new Date(), force: true, dryRun: true });
+    // ZOE 04/12 — le service n'envoie JAMAIS la nuit (21 h → 9 h, heure de Paris) : avec `new Date()` ce test tombait
+    // quand la suite tournait la nuit (mesuré à 1 h 15). L'horloge passée au service est donc fixée à midi (11 h UTC).
+    const noon = new Date(); noon.setUTCHours(11, 0, 0, 0);
+    await shift(h.bookingId, new Date(noon.getTime() - 25 * H), new Date(noon.getTime() + 23 * H));
+    const rep = await reminders().runPaymentReminders({ now: noon, force: true, dryRun: true });
     expect(rep.wouldSend.filter((x) => x.bookingId === h.bookingId).map((x) => x.slot)).toEqual(['r1']);
     // réservation ORDINAIRE au formulaire refermé : toujours aucune relance (comportement d'avant)
     const y = await sitting(52, S.hanene);
     expect((await respond(y.appId, { action: 'accept' })).status).toBe(200);
     const yb = String((await freshApp(y.appId)).bookingId);
-    await Booking.updateOne({ _id: yb }, { $set: { paymentStatus: 'cancelled', agreedAt: new Date(Date.now() - 2 * H) } });
-    const rep2 = await reminders().runPaymentReminders({ now: new Date(), force: true, dryRun: true });
+    await Booking.updateOne({ _id: yb }, { $set: { paymentStatus: 'cancelled', agreedAt: new Date(noon.getTime() - 2 * H) } });
+    const rep2 = await reminders().runPaymentReminders({ now: noon, force: true, dryRun: true });
     expect(rep2.wouldSend.filter((x) => x.bookingId === yb)).toEqual([]);
   }, 60000);
 

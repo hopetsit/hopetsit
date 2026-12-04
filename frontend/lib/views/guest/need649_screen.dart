@@ -723,10 +723,11 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
 
   final FocusNode _postalFocus = FocusNode();
   Worker? _focusWorker;
+  Worker? _placeWorker;
 
-  /// 650 — clavier TEXTE demandé à la main (« Mon code postal contient des
-  /// lettres ») sur un téléphone d'un pays à codes en chiffres.
-  bool _lettersKeyboard = false;
+  /// 653 — repère posé sous le bloc lieu (défilement automatique).
+  final GlobalKey _placeEndKey = GlobalKey(debugLabel: 'need653_place_end');
+
 
   @override
   void initState() {
@@ -743,12 +744,32 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
         if (mounted) _postalFocus.requestFocus();
       });
     });
+    // 653 — la réponse arrive clavier ouvert : l'écran défile pour montrer
+    // TOUT le bloc lieu (ville, « Pas ça ? », « Ou plutôt ici ? », sorties),
+    // sinon la correction reste cachée sous le bouton.
+    _placeWorker = everAll(<RxInterface>[c.postalLookup, c.chosenPlace, c.needCodeFor], (_) {
+      final st = c.postalLookup.value;
+      if (st != PostalLookup652.found && st != PostalLookup652.unknown && c.needCodeFor.value == null) {
+        return;
+      }
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final ctx = _placeEndKey.currentContext;
+        if (!mounted || ctx == null) return;
+        Scrollable.ensureVisible(
+          ctx,
+          alignment: 1.0,
+          duration: const Duration(milliseconds: 220),
+          alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+        );
+      });
+    });
   }
 
   @override
   void dispose() {
     MetaEventsService.instance.shortPathClosed650();
     _focusWorker?.dispose();
+    _placeWorker?.dispose();
     _postalFocus.dispose();
     _bodyScroll.dispose();
     c.onClose();
@@ -934,11 +955,15 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
             children: [
               Text(emoji, style: TextStyle(fontSize: 16.sp)),
               SizedBox(width: 6.w),
-              InterText(
-                text: label,
-                fontSize: 13.sp,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                color: selected ? c0 : AppColors.textPrimary(context),
+              // 653 — un nom de ville long passe à la ligne au lieu de déborder.
+              Flexible(
+                child: InterText(
+                  text: label,
+                  fontSize: 13.sp,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                  color: selected ? c0 : AppColors.textPrimary(context),
+                  maxLines: 2,
+                ),
               ),
             ],
           ),
@@ -957,7 +982,7 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
     final missAll = c.missingAll.toList();
     bool bad(String f) => miss == f || missAll.contains(f);
     // Lu ici pour que l'Obx de l'écran suive la saisie du code postal.
-    final postalOk = postalPlausible649(c.postalText.value, c.country);
+    c.postalText.value;
     final postalUnknown = c.postalUnknown.value;
     final lookup = c.postalLookup.value;
     final places = c.postalPlaces.toList();
@@ -967,7 +992,20 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
     final nativeLetters =
         postalKeyboardFor2310(c.country) == TextInputType.text ||
             postalNeedsLetters650(c.country);
-    final lettersKb = nativeLetters || _lettersKeyboard;
+    // 653 — suivis par l'Obx : pays choisi, clavier « ville », code attendu,
+    // mêmes codes ailleurs.
+    c.pickedCountry.value;
+    final lettersKb = nativeLetters || c.cityMode.value;
+    final needCode = c.needCodeFor.value;
+    final others = c.elsewhere.toList();
+    // « Ou plutôt ici ? » : le même code existe dans le pays de la LANGUE de
+    // l'app (téléphone en français réglé sur un autre pays).
+    final home = langHome653(Get.locale?.languageCode ?? c.lang);
+    // Seulement tant que le pays n'a PAS été choisi par la personne : un pays
+    // choisi à la main fait foi (Monaco + 98000 ne propose pas « Nouméa »).
+    final homeAlt = c.pickedCountry.value.isNotEmpty
+        ? const <Place652>[]
+        : others.where((p) => p.country == home).toList();
     return Column(
       key: const Key('need649_form'),
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1067,30 +1105,35 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
           ),
         ),
         if (bad('dates')) _err('need652_miss_dates'),
+        // ── 653 : « Où es-tu ? » — pays visible, code postal OU ville ──────
         KeyedSubtree(
           key: _fieldKeys['postal'],
-          child: _label(context, 'need649_q_postal', error: bad('postal') || postalUnknown),
+          child: _label(context, 'need653_q_place', error: bad('postal') || postalUnknown),
         ),
+        _countryPill(context),
+        SizedBox(height: 8.h),
         TextField(
           key: const Key('need649_postal'),
           controller: c.postalController,
           focusNode: _postalFocus,
-          // Pays du téléphone à codes à lettres (GB, CA, NL, IE…) → clavier
-          // texte ; sinon numérique, avec le lien « contient des lettres ».
+          // Chiffres par défaut (code postal) ; « Taper ma ville plutôt » ou
+          // un pays à codes à lettres (GB, CA, NL, IE…) → clavier texte.
           keyboardType: lettersKb ? TextInputType.text : TextInputType.number,
           textCapitalization:
-              lettersKb ? TextCapitalization.characters : TextCapitalization.none,
+              lettersKb ? TextCapitalization.words : TextCapitalization.none,
           textInputAction: TextInputAction.done,
           autocorrect: false,
           enableSuggestions: false,
-          autofillHints: const [AutofillHints.postalCode],
-          inputFormatters: [LengthLimitingTextInputFormatter(10)],
+          autofillHints: lettersKb
+              ? const [AutofillHints.addressCity]
+              : const [AutofillHints.postalCode],
+          inputFormatters: [LengthLimitingTextInputFormatter(lettersKb ? 60 : 10)],
           onSubmitted: (_) => _onPublishTap(),
           style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w700, color: ink),
           decoration: InputDecoration(
-            // L'exemple suit le PAYS envoyé au serveur (téléphone en français
-            // réglé sur les États-Unis → « 10001 »), sinon celui de la langue.
-            hintText: _kPostalHint649[c.country] ?? 'need649_postal_hint'.tr,
+            hintText: needCode != null
+                ? (_kPostalHint649[c.country] ?? 'need649_postal_hint'.tr)
+                : 'need653_place_hint'.tr,
             isDense: true,
             filled: true,
             fillColor: AppColors.card(context),
@@ -1099,8 +1142,8 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
               child: Text('📍', style: TextStyle(fontSize: 17.sp)),
             ),
             prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
-            // Jamais de coche verte à côté d'un message rouge (code refusé
-            // par le serveur ou champ en défaut).
+            // La coche verte ne s'affiche QUE pour un lieu retenu (ville +
+            // pays vus à l'écran) : plus jamais sur la seule forme du code.
             suffixIcon: lookup == PostalLookup652.loading
                 ? Padding(
                     padding: EdgeInsets.all(13.w),
@@ -1111,8 +1154,9 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
                           strokeWidth: 2, color: AppColors.accentOn(context, _accent)),
                     ),
                   )
-                : (postalOk && !bad('postal') && !postalUnknown
+                : (chosen != null && !bad('postal') && !postalUnknown
                     ? Icon(Icons.check_circle_rounded,
+                        key: const Key('need653_ok'),
                         color: const Color(0xFF16A34A), size: 20.sp)
                     : null),
             contentPadding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 14.h),
@@ -1124,21 +1168,31 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
           ),
         ),
         SizedBox(height: 6.h),
-        // 652 — sous le champ, dans cet ordre : code inconnu, oubli, choix
-        // entre plusieurs villes, ville trouvée (« 📍 Ville, Pays » + « Pas
-        // ça ? »), recherche en cours ; sinon la phrase d'explication.
+        // Sous le champ, dans cet ordre : introuvable dans ce pays (avec les
+        // sorties : « C'est peut-être ici ? », changer de pays, taper sa
+        // ville), oubli, grande ville qui attend son code, plusieurs villes,
+        // ville trouvée (« 📍 Ville, Pays » + « Pas ça ? »), recherche en cours.
         if (postalUnknown)
-          _err('need652_postal_unknown')
-        else if (bad('postal'))
-          _err('need652_miss_postal')
-        else if (lookup == PostalLookup652.found && places.length > 1)
+          _unknownBlock(context, others)
+        else if (bad('postal') && chosen == null && places.length < 2)
+          _err('need653_miss_place')
+        else if (needCode != null && chosen == null && lookup != PostalLookup652.found)
+          InterText(
+            key: const Key('need653_need_code'),
+            text: 'need653_need_code'.tr.replaceAll('{city}', needCode.city),
+            fontSize: 12.5.sp,
+            fontWeight: FontWeight.w600,
+            color: ink,
+            maxLines: 3,
+          )
+        else if (lookup == PostalLookup652.found && (places.length > 1 || chosen == null))
           _placeChoice(context, places, chosen)
         else if (lookup == PostalLookup652.found && chosen != null)
-          _placeLine(context, chosen)
+          _placeLine(context, chosen, homeAlt)
         else if (lookup == PostalLookup652.loading)
           InterText(
             key: const Key('need652_city_looking'),
-            text: 'need652_city_looking'.tr,
+            text: 'need653_looking'.tr,
             fontSize: 12.sp,
             color: muted,
             maxLines: 2,
@@ -1150,26 +1204,351 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
             color: muted,
             maxLines: 3,
           ),
-        if (!nativeLetters && !_lettersKeyboard)
+        if (!nativeLetters && !postalUnknown)
           Align(
             alignment: Alignment.centerLeft,
             child: PawButton(
               key: const Key('need650_postal_letters'),
-              label: 'need650_postal_letters'.tr,
+              label: (c.cityMode.value ? 'need653_type_code' : 'need653_type_city').tr,
               kind: PawButtonKind.link,
               color: AppColors.accentOn(context, _accent),
               compact: true,
               expand: false,
-              onTap: () {
-                // Le clavier ne change de type qu'après avoir quitté le champ.
-                _postalFocus.unfocus();
-                setState(() => _lettersKeyboard = true);
-                WidgetsBinding.instance.addPostFrameCallback((_) {
-                  if (mounted) _postalFocus.requestFocus();
-                });
-              },
+              onTap: () => _switchCityMode(!c.cityMode.value),
             ),
           ),
+        SizedBox(key: _placeEndKey, height: 4.h),
+      ],
+    );
+  }
+
+  // ── 653 : pays, « Pas ça ? », introuvable ─────────────────────────────
+
+  /// Le clavier ne change de type qu'après avoir quitté le champ.
+  void _switchCityMode(bool on) {
+    _postalFocus.unfocus();
+    c.setCityMode(on);
+  }
+
+  /// « 🇫🇷 France ▾ » : le pays où l'on cherche, toujours visible, un geste
+  /// pour le changer.
+  Widget _countryPill(BuildContext context) {
+    final iso = c.country.toUpperCase();
+    final br = BorderRadius.circular(14.r);
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Material(
+        color: AppColors.card(context),
+        borderRadius: br,
+        child: InkWell(
+          key: const Key('need653_country'),
+          borderRadius: br,
+          onTap: () => _openCountrySheet(context),
+          child: Container(
+            padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 9.h),
+            decoration: BoxDecoration(
+              borderRadius: br,
+              border: Border.all(color: AppColors.divider(context)),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(flag653(iso), style: TextStyle(fontSize: 18.sp)),
+                SizedBox(width: 8.w),
+                Flexible(
+                  child: InterText(
+                    key: const Key('need653_country_name'),
+                    text: countryName650(iso),
+                    fontSize: 14.sp,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textPrimary(context),
+                    maxLines: 1,
+                  ),
+                ),
+                SizedBox(width: 4.w),
+                Icon(Icons.expand_more_rounded,
+                    size: 20.sp, color: AppColors.textSecondary(context)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Feuille « Dans quel pays ? » : les 18 pays, drapeau + nom.
+  Future<void> _openCountrySheet(BuildContext context) async {
+    _postalFocus.unfocus();
+    final current = c.country.toUpperCase();
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.card(context),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.78),
+          child: Column(
+            key: const Key('need653_country_sheet'),
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(height: 10.h),
+              Container(
+                width: 42.w,
+                height: 4.h,
+                decoration: BoxDecoration(
+                  color: AppColors.divider(ctx),
+                  borderRadius: BorderRadius.circular(2.r),
+                ),
+              ),
+              Padding(
+                padding: EdgeInsets.fromLTRB(20.w, 14.h, 20.w, 6.h),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: PoppinsText(
+                    text: 'need653_country_title'.tr,
+                    fontSize: 18.sp,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textPrimary(ctx),
+                  ),
+                ),
+              ),
+              Flexible(
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.only(bottom: 12.h),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    for (final iso in kCountries653)
+                      ListTile(
+                        key: Key('need653_country_$iso'),
+                        dense: true,
+                        leading: Text(flag653(iso), style: TextStyle(fontSize: 24.sp)),
+                        title: InterText(
+                          text: countryName650(iso),
+                          fontSize: 15.sp,
+                          fontWeight: iso == current ? FontWeight.w800 : FontWeight.w600,
+                          color: AppColors.textPrimary(ctx),
+                        ),
+                        trailing: iso == current
+                            ? Icon(Icons.check_circle_rounded,
+                                color: const Color(0xFF16A34A), size: 20.sp)
+                            : null,
+                        onTap: () => Navigator.of(ctx).pop(iso),
+                      ),
+                  ]),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (picked != null && mounted) c.setCountry(picked);
+  }
+
+  /// Feuille « Pas le bon endroit ? » : de vraies sorties, jamais un cul-de-sac.
+  Future<void> _openNotThisSheet(BuildContext context) async {
+    _postalFocus.unfocus();
+    c.notThisPlace();
+    final others = c.elsewhere.toList();
+    final action = await showModalBottomSheet<Object>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.card(context),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: SingleChildScrollView(
+          child: Padding(
+            key: const Key('need653_not_sheet'),
+            padding: EdgeInsets.fromLTRB(20.w, 10.h, 20.w, 16.h),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 42.w,
+                    height: 4.h,
+                    decoration: BoxDecoration(
+                      color: AppColors.divider(ctx),
+                      borderRadius: BorderRadius.circular(2.r),
+                    ),
+                  ),
+                ),
+                SizedBox(height: 14.h),
+                PoppinsText(
+                  text: 'need653_not_title'.tr,
+                  fontSize: 18.sp,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.textPrimary(ctx),
+                ),
+                SizedBox(height: 4.h),
+                InterText(
+                  text: 'need653_not_sub'.tr,
+                  fontSize: 13.sp,
+                  color: AppColors.textSecondary(ctx),
+                  maxLines: 2,
+                ),
+                SizedBox(height: 12.h),
+                for (var i = 0; i < others.length; i++)
+                  _sheetRow(ctx,
+                      key: Key('need653_not_else_$i'),
+                      emoji: flag653(others[i].country),
+                      label: _placeLabel(others[i]),
+                      onTap: () => Navigator.of(ctx).pop(others[i])),
+                _sheetRow(ctx,
+                    key: const Key('need653_not_country'),
+                    emoji: '🌍',
+                    label: 'need653_change_country'.tr,
+                    onTap: () => Navigator.of(ctx).pop('country')),
+                _sheetRow(ctx,
+                    key: const Key('need653_not_city'),
+                    emoji: '✏️',
+                    label: 'need653_type_city'.tr,
+                    onTap: () => Navigator.of(ctx).pop('city')),
+                _sheetRow(ctx,
+                    key: const Key('need653_not_retype'),
+                    emoji: '🔢',
+                    label: 'need653_retype'.tr,
+                    onTap: () => Navigator.of(ctx).pop('retype')),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    if (!mounted || action == null) return;
+    if (action is Place652) {
+      c.choosePlace(action);
+    } else if (action == 'country') {
+      if (context.mounted) await _openCountrySheet(context);
+    } else if (action == 'city') {
+      c.cityMode.value = false; // force le passage (champ vidé, clavier texte)
+      c.setCityMode(true);
+    } else if (action == 'retype') {
+      if (c.cityMode.value) {
+        c.setCityMode(false);
+      } else {
+        c.postalController.clear();
+        c.focusPostal.value++;
+      }
+    }
+  }
+
+  Widget _sheetRow(BuildContext context,
+      {required Key key,
+      required String emoji,
+      required String label,
+      required VoidCallback onTap}) {
+    final br = BorderRadius.circular(14.r);
+    return Padding(
+      padding: EdgeInsets.only(bottom: 8.h),
+      child: Material(
+        color: AppColors.scaffold(context),
+        borderRadius: br,
+        child: InkWell(
+          key: key,
+          borderRadius: br,
+          onTap: onTap,
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 13.h),
+            child: Row(
+              children: [
+                Text(emoji, style: TextStyle(fontSize: 20.sp)),
+                SizedBox(width: 12.w),
+                Expanded(
+                  child: InterText(
+                    text: label,
+                    fontSize: 14.5.sp,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textPrimary(context),
+                    maxLines: 2,
+                  ),
+                ),
+                Icon(Icons.chevron_right_rounded,
+                    size: 20.sp, color: AppColors.textSecondary(context)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Rien dans le pays affiché : on le dit avec le pays, et on donne les
+  /// sorties (le même code ailleurs, changer de pays, taper sa ville).
+  Widget _unknownBlock(BuildContext context, List<Place652> others) {
+    final q = c.postalController.text.trim();
+    return Column(
+      key: const Key('need653_unknown'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: EdgeInsets.only(top: 6.h),
+          child: InterText(
+            key: const Key('need652_postal_unknown_msg'),
+            text: 'need653_unknown'
+                .tr
+                .replaceAll('{q}', q)
+                .replaceAll('{country}', countryName650(c.country)),
+            fontSize: 12.5.sp,
+            fontWeight: FontWeight.w600,
+            color: AppColors.errorColor,
+            maxLines: 3,
+          ),
+        ),
+        if (others.isNotEmpty) ...[
+          SizedBox(height: 8.h),
+          InterText(
+            text: 'need653_elsewhere'.tr,
+            fontSize: 12.5.sp,
+            fontWeight: FontWeight.w600,
+            color: AppColors.textSecondary(context),
+          ),
+          SizedBox(height: 6.h),
+          Wrap(
+            spacing: 8.w,
+            runSpacing: 8.h,
+            children: [
+              for (var i = 0; i < others.length; i++)
+                _chip(
+                  context,
+                  key: Key('need653_else_$i'),
+                  label: _placeLabel(others[i]),
+                  emoji: flag653(others[i].country),
+                  selected: false,
+                  color: _accent,
+                  onTap: () => c.choosePlace(others[i]),
+                ),
+            ],
+          ),
+        ],
+        Wrap(
+          spacing: 14.w,
+          children: [
+            PawButton(
+              key: const Key('need653_unknown_country'),
+              label: 'need653_change_country'.tr,
+              kind: PawButtonKind.link,
+              color: AppColors.accentOn(context, _accent),
+              compact: true,
+              expand: false,
+              onTap: () => _openCountrySheet(context),
+            ),
+            PawButton(
+              key: const Key('need653_unknown_city'),
+              label: (c.cityMode.value ? 'need653_type_code' : 'need653_type_city').tr,
+              kind: PawButtonKind.link,
+              color: AppColors.accentOn(context, _accent),
+              compact: true,
+              expand: false,
+              onTap: () => _switchCityMode(!c.cityMode.value),
+            ),
+          ],
+        ),
       ],
     );
   }
@@ -1189,44 +1568,85 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
         child: child,
       );
 
-  String _placeLabel(Place652 p) => '${p.city}, ${countryName650(p.country)}';
+  String _cityLabel(Place652 p) =>
+      p.region.isNotEmpty && p.region != p.city ? '${p.city} (${p.region})' : p.city;
 
-  /// « 📍 Saint-Laurent-du-Var, France  ·  Pas ça ? »
-  Widget _placeLine(BuildContext context, Place652 p) {
-    return Wrap(
-      key: const Key('need652_place_line'),
-      crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: 6.w,
+  // 653 — ville-État (Monaco, Luxembourg) : « Monaco », pas « Monaco, Monaco ».
+  String _placeLabel(Place652 p) {
+    final String country = countryName650(p.country);
+    if (p.city.trim().toLowerCase() == country.trim().toLowerCase()) return p.city;
+    return p.region.isNotEmpty && p.region != p.city
+        ? '${p.city} (${p.region}), $country'
+        : '${p.city}, $country';
+  }
+
+  /// « 📍 Saint-Laurent-du-Var, France  ·  Pas ça ? » — et, si le même code
+  /// existe dans le pays de la langue de l'app, « Ou plutôt ici ? ».
+  Widget _placeLine(BuildContext context, Place652 p, [List<Place652> homeAlt = const []]) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        InterText(
-          key: const Key('need652_place_text'),
-          text: '📍 ${_placeLabel(p)}',
-          fontSize: 13.5.sp,
-          fontWeight: FontWeight.w700,
-          color: AppColors.textPrimary(context),
-          maxLines: 2,
+        Wrap(
+          key: const Key('need652_place_line'),
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 6.w,
+          children: [
+            InterText(
+              key: const Key('need652_place_text'),
+              text: '${flag653(p.country)} ${_placeLabel(p)}',
+              fontSize: 13.5.sp,
+              fontWeight: FontWeight.w700,
+              color: AppColors.textPrimary(context),
+              maxLines: 2,
+            ),
+            PawButton(
+              key: const Key('need652_not_this'),
+              label: 'need652_not_this'.tr,
+              kind: PawButtonKind.link,
+              color: AppColors.accentOn(context, _accent),
+              compact: true,
+              expand: false,
+              onTap: () => _openNotThisSheet(context),
+            ),
+          ],
         ),
-        PawButton(
-          key: const Key('need652_not_this'),
-          label: 'need652_not_this'.tr,
-          kind: PawButtonKind.link,
-          color: AppColors.accentOn(context, _accent),
-          compact: true,
-          expand: false,
-          onTap: c.notThisPlace,
-        ),
+        if (homeAlt.isNotEmpty) ...[
+          InterText(
+            text: 'need653_or_rather'.tr,
+            fontSize: 12.5.sp,
+            fontWeight: FontWeight.w600,
+            color: AppColors.textSecondary(context),
+          ),
+          SizedBox(height: 6.h),
+          Wrap(
+            spacing: 8.w,
+            runSpacing: 8.h,
+            children: [
+              for (var i = 0; i < homeAlt.length; i++)
+                _chip(
+                  context,
+                  key: Key('need653_home_alt_$i'),
+                  label: _placeLabel(homeAlt[i]),
+                  emoji: flag653(homeAlt[i].country),
+                  selected: false,
+                  color: _accent,
+                  onTap: () => c.choosePlace(homeAlt[i]),
+                ),
+            ],
+          ),
+        ],
       ],
     );
   }
 
-  /// Plusieurs villes pour ce code : une petite liste à choisir.
+  /// Plusieurs villes (ou une grande ville à toucher) : une petite liste.
   Widget _placeChoice(BuildContext context, List<Place652> places, Place652? chosen) {
     return Column(
       key: const Key('need652_place_choice'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         InterText(
-          text: 'need652_city_pick'.tr,
+          text: (c.cityQuery ? 'need653_tap_city' : 'need652_city_pick').tr,
           fontSize: 12.5.sp,
           fontWeight: FontWeight.w600,
           color: AppColors.textSecondary(context),
@@ -1241,27 +1661,35 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
               _chip(
                 context,
                 key: Key('need652_place_$i'),
-                label: _placeLabel(places[i]),
+                // Le pays est déjà affiché au-dessus : on ne le répète pas
+                // sur chaque ville (sauf ville d'un autre pays, ancien serveur).
+                label: places[i].country == c.country.toUpperCase()
+                    ? _cityLabel(places[i])
+                    : _placeLabel(places[i]),
                 emoji: '📍',
                 selected: chosen == places[i],
                 color: _accent,
-                onTap: () => c.choosePlace(places[i]),
+                onTap: () {
+                  if (places[i].postalCode.isEmpty && places[i].postalCodes.length > 1) {
+                    _postalFocus.unfocus(); // le clavier repasse aux chiffres
+                  }
+                  c.choosePlace(places[i]);
+                },
               ),
           ],
         ),
-        if (chosen != null)
-          Align(
-            alignment: Alignment.centerLeft,
-            child: PawButton(
-              key: const Key('need652_not_this'),
-              label: 'need652_not_this'.tr,
-              kind: PawButtonKind.link,
-              color: AppColors.accentOn(context, _accent),
-              compact: true,
-              expand: false,
-              onTap: c.notThisPlace,
-            ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: PawButton(
+            key: const Key('need652_not_this'),
+            label: 'need652_not_this'.tr,
+            kind: PawButtonKind.link,
+            color: AppColors.accentOn(context, _accent),
+            compact: true,
+            expand: false,
+            onTap: () => _openNotThisSheet(context),
           ),
+        ),
       ],
     );
   }
@@ -1731,7 +2159,7 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
 /// où le serveur sait placer un code postal) ; à défaut le code ISO.
 String countryName650(String iso) {
   final c = iso.trim().toUpperCase();
-  if (!kPlaceCountries650.contains(c)) return c;
+  if (!kPlaceCountries650.contains(c) && !kCountries653.contains(c)) return c;
   return 'need650_country_$c'.tr;
 }
 

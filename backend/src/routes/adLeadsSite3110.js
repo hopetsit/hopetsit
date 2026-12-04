@@ -142,6 +142,18 @@ function usFrRemember652(key, now = Date.now()) {
   if (usFrAsks652.size >= 5000) for (const [k, t] of usFrAsks652) { if (now - t >= USFR_TTL_652 || usFrAsks652.size >= 4000) usFrAsks652.delete(k); }
   usFrAsks652.set(key, now);
 }
+/** 653 — lieu choisi envoyé par l'app ou le site : { city, country, lat, lng, postalCode? } lisible et plausible, sinon null. Pure. */
+function readPlace653(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const city = String(raw.city || '').trim().slice(0, 80);
+  const country = String(raw.country || '').trim().toUpperCase();
+  const lat = Number(raw.lat); const lng = Number(raw.lng);
+  if (!city || !/^[A-Z]{2}$/.test(country)) return null;
+  if (raw.lat === null || raw.lng === null || raw.lat === '' || raw.lng === '' || raw.lat === undefined || raw.lng === undefined) return null;
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180 || (Math.abs(lat) < 0.01 && Math.abs(lng) < 0.01)) return null;
+  const pc = String(raw.postalCode || '').trim().toUpperCase().replace(/[^0-9A-Z \-]/g, '').slice(0, 12);
+  return { city, country, lat, lng, ...(pc.replace(/[^0-9A-Z]/g, '').length >= 3 ? { postalCode: pc } : {}) };
+}
 /** Faut-il chercher ce code dans les autres pays ? Non s'il a la forme d'un code du pays du téléphone (= faute de frappe). */
 function abroadAllowed649(code, country, env = process.env) {
   const mode = String(env.APP_POSTAL_ABROAD_649 || '').trim().toLowerCase();
@@ -251,12 +263,20 @@ router.post('/site', async (req, res) => {
     // 0611 (NEO, ordre de Daniel) — DATES OBLIGATOIRES avant tout le reste (rien créé, aucun e-mail).
     const datesErr = datesRequired0611(b, lang);
     if (datesErr) return res.status(datesErr.status).json(datesErr.body);
-    const postalCode = String(b.postalCode || '').trim().slice(0, 12);
-    const cityIn = String(b.city || '').trim().slice(0, 80);
-    if (!postalCode && !cityIn) return res.status(400).json({ error: 'PLACE_REQUIRED', code: 'PLACE_REQUIRED' });
+    // 653 (04/12/2026, ordre de Daniel « faut repenser ce truc code postal ville pays ») — le LIEU CHOISI par la personne
+    // (pays choisi + ville vue à l'écran, GET /geo/place) part avec la demande : `place653 { city, country, lat, lng,
+    // postalCode? }`. Il est revérifié plus bas auprès de la même source ; accepté, il fait foi (pays compris) et plus
+    // aucune devinette n'est faite (ni « ailleurs », ni 409). Illisible ou non retrouvé → ignoré, règles d'avant.
+    // Coupe-circuit : GEO_PLACE_653=off.
+    // ZOE 04/12 — pays hors des 18 proposés à l'écran : lieu ignoré (aucune recherche lancée pour un pays quelconque).
+    const p653raw = String(process.env.GEO_PLACE_653 || '').trim().toLowerCase() === 'off' ? null : readPlace653(b.place653);
+    const p653 = p653raw && require('./geoPlace653').COUNTRIES_653.includes(p653raw.country) ? p653raw : null;
+    const postalCode = String((p653 && p653.postalCode) || b.postalCode || '').trim().slice(0, 12);
+    let cityIn = String(b.city || '').trim().slice(0, 80);
+    if (!postalCode && !cityIn && !p653) return res.status(400).json({ error: 'PLACE_REQUIRED', code: 'PLACE_REQUIRED' });
     // 1011 (BOB, accord de Daniel) — CODE POSTAL OBLIGATOIRE : 43 demandes sur 46 n'en avaient pas, et une ville choisie
     // dans la liste place la demande au centre-ville (gardiens proposés à 8-10 km). Coupe-circuit : SITE_POSTAL_REQUIRED_1011=off.
-    if (!postalCode && String(process.env.SITE_POSTAL_REQUIRED_1011 || '').toLowerCase() !== 'off') {
+    if (!postalCode && !p653 && String(process.env.SITE_POSTAL_REQUIRED_1011 || '').toLowerCase() !== 'off') {
       return res.status(400).json({ error: POSTAL_MSG[lang === 'en' ? 'en' : 'fr'], code: 'POSTAL_REQUIRED' });
     }
     if (!emailAllowed(canonical, Date.now(), proofOk ? PER_EMAIL_MAX_PROVEN_650 : PER_EMAIL_MAX)) return res.status(429).json({ error: 'TOO_MANY', code: 'TOO_MANY' });
@@ -311,6 +331,27 @@ router.post('/site', async (req, res) => {
     //      une position hors plage est REFUSÉE (400 POSITION_INVALID) plutôt que corrigée en silence ;
     //   2. sinon code postal → ville + lat/lng (Nominatim) ; 3. sinon ville saisie ; 4. sinon centre de la ville du pays.
     // C'est cette position qui décide des gardiens prévenus et de la distance montrée aux candidats.
+    let place653 = null;
+    if (p653) {
+      try {
+        const look = await require('./geoPlace653').lookupPlace653(
+          { kind: p653.postalCode ? 'postal' : 'city', q: p653.postalCode || p653.city, country: p653.country }, { withElsewhere: false });
+        const same = (x, y) => String(x || '').trim().toLowerCase() === String(y || '').trim().toLowerCase();
+        // ZOE 04/12 (contrôle 653) — plusieurs villes du MÊME nom dans le pays (Springfield dans l'Illinois, le Missouri…,
+        // Saint-Denis en métropole et à La Réunion) : on garde celle de la SOURCE la plus proche du point vu à l'écran, pas
+        // la première de la liste (la demande partait dans le mauvais État). La position retenue reste celle de la source.
+        const near = (x) => (x.lat - p653.lat) ** 2 + (x.lng - p653.lng) ** 2;
+        const m = look.places.filter((x) => same(x.city, p653.city) && Number.isFinite(x.lat) && Number.isFinite(x.lng))
+          .sort((x, y) => near(x) - near(y))[0];
+        // retrouvé → la position est celle de la source (jamais celle envoyée) ; source en panne → celle vue à l'écran.
+        if (m) place653 = { city: m.city, lat: m.lat, lng: m.lng, country: p653.country };
+        else if (look.failed) place653 = { city: p653.city, lat: p653.lat, lng: p653.lng, country: p653.country };
+      } catch (_) { place653 = { city: p653.city, lat: p653.lat, lng: p653.lng, country: p653.country }; }
+      if (place653) { country = place653.country; cityIn = place653.city; }
+      else if (!postalCode && String(process.env.SITE_POSTAL_REQUIRED_1011 || '').toLowerCase() !== 'off') {
+        return res.status(400).json({ error: POSTAL_MSG[lang === 'en' ? 'en' : 'fr'], code: 'POSTAL_REQUIRED' });
+      }
+    }
     const anchor = CITY_ANCHORS[country] || null;
     const hasLat = b.lat !== undefined && b.lat !== null && b.lat !== '';
     const hasLng = b.lng !== undefined && b.lng !== null && b.lng !== '';
@@ -321,6 +362,7 @@ router.post('/site', async (req, res) => {
       if (!ok) return res.status(400).json({ error: 'POSITION_INVALID', code: 'POSITION_INVALID' });
       picked = { lat, lng, source: 'map' };
     }
+    if (!picked && place653) picked = { lat: place653.lat, lng: place653.lng, source: 'place653' };
     const geoInfo649 = {};
     let geo = !picked && postalCode ? await geocodePostal(postalCode, country, geoInfo649) : null;
     // 29/11/2026 (BOB, contrôle ZOE du build 649) — demande venue de l'APP (page 'app') : elle n'envoie ni ville ni position.
@@ -423,7 +465,7 @@ router.post('/site', async (req, res) => {
       const lead = await AdLead.create({
         metaLeadId: `site:${crypto.randomBytes(12).toString('hex')}`,
         source: 'site', campaign, page: String(b.page || '').trim().slice(0, 120), postalCode,
-        positionSource: picked ? 'map' : geo ? 'postal' : cityIn ? 'city' : 'anchor',
+        positionSource: picked ? (picked.source === 'place653' ? 'place' : 'map') : geo ? 'postal' : cityIn ? 'city' : 'anchor',
         ...extras1011,
         email, firstName: String(b.firstName || '').trim().slice(0, 60) || String((existingOwner && existingOwner.name) || '').split(' ')[0] || '',
         city: place.city, ...(Number.isFinite(place.lat) && Number.isFinite(place.lng) ? { lat: place.lat, lng: place.lng } : {}),
@@ -446,7 +488,7 @@ router.post('/site', async (req, res) => {
       const draft = await AdLead.create({
         metaLeadId: `site:${crypto.randomBytes(12).toString('hex')}`,
         source: 'site', campaign, page: String(b.page || '').trim().slice(0, 120), postalCode,
-        positionSource: picked ? 'map' : geo ? 'postal' : cityIn ? 'city' : 'anchor',
+        positionSource: picked ? (picked.source === 'place653' ? 'place' : 'map') : geo ? 'postal' : cityIn ? 'city' : 'anchor',
         pendingConfirm: true,
         ...extras1011,
         email, firstName: String(b.firstName || '').trim().slice(0, 60) || String(existingOwner.name || '').split(' ')[0] || '',
@@ -481,7 +523,7 @@ router.post('/site', async (req, res) => {
       campaign,
       page: String(b.page || '').trim().slice(0, 120),
       postalCode,
-      positionSource: picked ? 'map' : geo ? 'postal' : cityIn ? 'city' : 'anchor',
+      positionSource: picked ? (picked.source === 'place653' ? 'place' : 'map') : geo ? 'postal' : cityIn ? 'city' : 'anchor',
       email,
       firstName: String(b.firstName || '').trim().slice(0, 60),
       city: place.city,
@@ -524,4 +566,5 @@ router.post('/site', async (req, res) => {
 module.exports = router;
 module.exports._resetForTest = () => { recent.clear(); geoCache.clear(); usFrAsks652.clear(); };
 module.exports._abroadAllowed649 = abroadAllowed649;
+module.exports._readPlace653 = readPlace653;
 module.exports.datesRequired0611 = datesRequired0611; // 0611 — testable à part

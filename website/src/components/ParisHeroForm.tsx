@@ -347,6 +347,9 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
         // 652 — sans lieu choisi sur la carte, la ville et le pays sont ceux du code postal confirmé sous le champ.
         email: em, firstName: firstName.trim(), service, animal, postalCode: postalCode.trim(), city: (place ? place.city : postalPick652 ? postalPick652.city : cityValue.trim()) || city,
         country: (place && place.countryCode) || (!place && postalPick652 ? postalPick652.country : "") || country, lang,
+        // 653 — le lieu retenu sous le code postal (pays choisi + ville + position) part tel quel ; le serveur le revérifie.
+        ...(!place && postalPick652 && typeof postalPick652.lat === "number" && typeof postalPick652.lng === "number"
+          ? { place653: { city: postalPick652.city, country: postalPick652.country, lat: postalPick652.lat, lng: postalPick652.lng, postalCode: postalCode.trim() } } : {}),
         ...(place ? { lat: place.lat, lng: place.lng } : {}),
         startDate, endDate: isWalk ? startDate : endDate, campaign, page, website,
         ...(target ? { targetProvider: target } : {}),

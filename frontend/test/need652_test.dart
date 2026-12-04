@@ -235,9 +235,9 @@ void main() {
       expect(c.missingAll, ['animal', 'dates', 'postal']);
       expect(find.byKey(const Key('need652_miss_animal_msg')), findsOneWidget);
       expect(find.byKey(const Key('need652_miss_dates_msg')), findsOneWidget);
-      expect(find.byKey(const Key('need652_miss_postal_msg')), findsOneWidget);
+      expect(find.byKey(const Key('need653_miss_place_msg')), findsOneWidget);
       expect(find.text(_fr('need652_miss_animal')), findsOneWidget);
-      expect(find.text('Encore 3 choses : ton animal, les dates, ton code postal'), findsOneWidget);
+      expect(find.text('Encore 3 choses : ton animal, les dates, ton code postal ou ta ville'), findsOneWidget);
       expect(lotdRequests.where((r) => r.path.contains('/ad-leads') || r.path.contains('/email-first')), isEmpty);
       expect(c.phase.value, QuickPhase649.form);
       // Un oubli réparé disparaît seul, les autres restent.
@@ -245,10 +245,10 @@ void main() {
       await lotdSettle(tester);
       expect(find.byKey(const Key('need652_miss_animal_msg')), findsNothing);
       expect(find.byKey(const Key('need652_miss_dates_msg')), findsOneWidget);
-      expect(find.text('Encore 2 choses : les dates, ton code postal'), findsOneWidget);
+      expect(find.text('Encore 2 choses : les dates, ton code postal ou ta ville'), findsOneWidget);
       c.setDates(_d1, _d2);
       await lotdSettle(tester);
-      expect(find.text('Encore 1 chose : ton code postal'), findsOneWidget);
+      expect(find.text('Encore 1 chose : ton code postal ou ta ville'), findsOneWidget);
       await _end(tester);
     });
 
@@ -269,7 +269,7 @@ void main() {
       await lotdSettle(tester);
       await _tapPublish(tester);
       expect(haptics, isNotEmpty, reason: 'petite vibration');
-      final msg = find.byKey(const Key('need652_miss_postal_msg'));
+      final msg = find.byKey(const Key('need653_miss_place_msg'));
       expect(msg, findsOneWidget);
       final y = tester.getTopLeft(msg).dy;
       expect(y, lessThan(560), reason: 'le message est à l\'écran');
@@ -291,16 +291,22 @@ void main() {
       expect(geo.calls, isEmpty);
       await _typePostal(tester, '06700');
       expect(geo.calls, ['FR:06700']);
-      expect(find.text('📍 Saint-Laurent-du-Var, France'), findsOneWidget);
+      expect(find.text('🇫🇷 Saint-Laurent-du-Var, France'), findsOneWidget);
       expect(c.chosenPlace.value?.city, 'Saint-Laurent-du-Var');
+      // 653 — « Pas ça ? » ouvre de vrais choix (plus une simple resélection).
       await tester.tap(find.byKey(const Key('need652_not_this')));
-      await lotdSettle(tester);
+      await lotdSettle(tester, frames: 8);
+      expect(find.byKey(const Key('need653_not_sheet')), findsOneWidget);
+      expect(find.byKey(const Key('need653_not_country')), findsOneWidget);
+      expect(find.byKey(const Key('need653_not_city')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('need653_not_retype')));
+      await lotdSettle(tester, frames: 8);
+      expect(find.byKey(const Key('need653_not_sheet')), findsNothing);
+      expect(c.postalController.text, isEmpty, reason: 'le champ est vidé, prêt à être retapé');
       final field = tester.widget<TextField>(find.byKey(const Key('need649_postal')));
       expect(field.focusNode!.hasFocus, isTrue);
-      expect(c.postalController.selection, const TextSelection(baseOffset: 0, extentOffset: 5));
-      // même code retapé : pas de nouvel appel
       await _typePostal(tester, '06700');
-      expect(geo.calls.length, 1);
+      expect(geo.calls.length, 2);
       await _end(tester);
     });
 
@@ -374,7 +380,7 @@ void main() {
       ]);
       await _typePostal(tester, '75011');
       expect(find.byKey(const Key('need652_postal_unknown_msg')), findsNothing);
-      expect(find.text('📍 Paris, France'), findsOneWidget);
+      expect(find.text('🇫🇷 Paris, France'), findsOneWidget);
       await _end(tester);
     });
 

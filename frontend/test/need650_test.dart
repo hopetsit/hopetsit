@@ -602,7 +602,7 @@ void main() {
       await _mail(tester);
       await _code(tester);
       expect(f.c.phase.value, QuickPhase649.form);
-      expect(find.text('On ne trouve pas ce code postal 🔍 Vérifie-le.'), findsOneWidget);
+      expect(find.text('Rien trouvé pour « 75201 » (France) 🤔'), findsOneWidget);
       await _finish(tester, f.c);
     });
 
@@ -622,17 +622,18 @@ void main() {
       ];
       final f = await _openForm(tester);
       await _fill(tester, f, postal: '75999');
-      expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
+      // 653 — la coche verte n'existe plus sur la seule FORME du code : il
+      // faut un lieu retenu (ville + pays vus à l'écran).
+      expect(find.byIcon(Icons.check_circle_rounded), findsNothing);
       await _primary(tester);
       await _name(tester, 'léa');
       await _mail(tester);
       await _code(tester);
-      expect(find.text('On ne trouve pas ce code postal 🔍 Vérifie-le.'), findsOneWidget);
+      expect(find.text('Rien trouvé pour « 75999 » (France) 🤔'), findsOneWidget);
       expect(find.byIcon(Icons.check_circle_rounded), findsNothing);
       await tester.enterText(find.byKey(const Key('need649_postal')), '75011');
       await lotdSettle(tester);
-      expect(find.text('On ne trouve pas ce code postal 🔍 Vérifie-le.'), findsNothing);
-      expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
+      expect(find.byKey(const Key('need652_postal_unknown_msg')), findsNothing);
       await _finish(tester, f.c);
     });
 
@@ -641,7 +642,7 @@ void main() {
       final f = await _openForm(tester);
       await _fill(tester, f, postal: '00000');
       await _primary(tester);
-      expect(find.text('Ton code postal, pour trouver les gardiens près de chez toi 📍'), findsOneWidget);
+      expect(find.text('Ton code postal ou ta ville, pour trouver les gardiens près de chez toi 📍'), findsOneWidget);
       expect(find.byIcon(Icons.check_circle_rounded), findsNothing);
       await _finish(tester, f.c);
     });
@@ -651,11 +652,10 @@ void main() {
       final f = await _openForm(tester, country: 'FR');
       TextField field() => tester.widget<TextField>(find.byKey(const Key('need649_postal')));
       expect(field().keyboardType, TextInputType.number);
-      expect(find.text('Mon code postal contient des lettres'), findsOneWidget);
+      expect(find.text('Taper ma ville plutôt'), findsOneWidget);
       await _tapKey(tester, 'need650_postal_letters');
       expect(field().keyboardType, TextInputType.text);
-      expect(field().textCapitalization, TextCapitalization.characters);
-      expect(find.byKey(const Key('need650_postal_letters')), findsNothing);
+      expect(find.text('Taper mon code postal plutôt'), findsOneWidget);
       await tester.enterText(find.byKey(const Key('need649_postal')), 'SW1A 1AA');
       await lotdSettle(tester);
       expect(postalPlausible649(f.c.postalController.text), isTrue);

@@ -68,7 +68,7 @@ const publish = async (extra) => {
   const res = mockRes();
   await postController.createPost({ user: { id: ownerId, role: 'owner' }, body: {
     body: 'Annonce budget 587', serviceTypes: ['dog_walking'], serviceLocation: 'pickup',
-    startDate: '2026-12-01T09:00:00.000Z', endDate: '2026-12-01T10:00:00.000Z',
+    startDate: '2030-12-01T09:00:00.000Z', endDate: '2030-12-01T10:00:00.000Z',
     location: { city: 'Zone test', lat: -35, lng: -30 }, ...extra,
   } }, res);
   return res;
@@ -125,7 +125,7 @@ describe('createPost / updatePost / routes des demandes (vrais gestionnaires)', 
       user: { id: ownerId, role: 'owner' },
       body: {
         body: 'Annonce photo budget', serviceTypes: 'dog_walking', serviceLocation: 'pickup',
-        startDate: '2026-12-02T09:00:00.000Z', endDate: '2026-12-02T10:00:00.000Z',
+        startDate: '2030-12-02T09:00:00.000Z', endDate: '2030-12-02T10:00:00.000Z',
         budget: '18', budgetCurrency: 'EUR',
         location: JSON.stringify({ city: 'Zone test', lat: -35, lng: -30 }),
       },

@@ -330,7 +330,7 @@ void main() {
       f.c.setDates(_d1, _d2);
       await lotdSettle(tester);
       await _primary(tester);
-      expect(find.text('Ton code postal, pour trouver les gardiens près de chez toi 📍'), findsOneWidget);
+      expect(find.text('Ton code postal ou ta ville, pour trouver les gardiens près de chez toi 📍'), findsOneWidget);
       expect(f.c.phase.value, QuickPhase649.form);
       expect(_calls('/auth/email-first/send'), isEmpty);
       expect(_calls('/ad-leads/site'), isEmpty);
@@ -780,7 +780,7 @@ void main() {
       await _typeCode(tester, '123456');
       expect(f.done, isNull);
       expect(f.c.phase.value, QuickPhase649.form);
-      expect(find.text('On ne trouve pas ce code postal 🔍 Vérifie-le.'), findsOneWidget);
+      expect(find.byKey(const Key('need652_postal_unknown_msg')), findsOneWidget);
       // La personne corrige : le message s'efface.
       await tester.enterText(find.byKey(const Key('need649_postal')), '75012');
       await lotdSettle(tester);
@@ -980,7 +980,7 @@ void main() {
       expect(f.done, isNull);
       expect(f.c.phase.value, QuickPhase649.form);
       expect(f.c.postalController.text, '99999');
-      expect(find.text('On ne trouve pas ce code postal 🔍 Vérifie-le.'), findsOneWidget);
+      expect(find.byKey(const Key('need652_postal_unknown_msg')), findsOneWidget);
       await _finish(tester, f.c);
     });
   });

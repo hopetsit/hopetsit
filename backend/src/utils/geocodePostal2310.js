@@ -214,5 +214,86 @@ async function postalPlaces(rawCode, country, opts = {}) {
   return out;
 }
 
-const _resetForTest = () => { _cache.clear(); _pcache.clear(); _chain = Promise.resolve(); _placesPending = 0; };
-module.exports = { geocodePostal, locationFromPostal, guessCountry, cleanCode, postalPlaces, _resetForTest };
+// ── 653 (04/12/2026, ordre de Daniel « faut repenser ce truc code postal ville pays ») ─────────────────────────────
+// La personne CHOISIT son pays (drapeau visible) et tape son code postal OU le nom de sa ville : plus aucune devinette.
+// cityPlaces(nom, pays) → { places: [{ city, country, lat, lng, postalCode?, postalCodes?, region? }], failed }.
+//   · France : geo.api.gouv.fr (communes par nom, les plus peuplées d'abord), avec les codes postaux de la commune ;
+//   · ailleurs : Nominatim (`city` + `countrycodes`), par la même file « 1 à la fois ».
+const cleanCityName = (v) => String(v == null ? '' : v).normalize('NFC').replace(/[^\p{L}\p{M}0-9 .'’\-]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+async function _gouvCities(name) {
+  const q = new URLSearchParams({ nom: name, fields: 'nom,centre,codesPostaux,departement', boost: 'population', limit: '6', format: 'json' });
+  const { failed, data } = await _fetchJson(`${GOUV}?${q}`);
+  if (failed || !Array.isArray(data)) return { failed: true, places: [] };
+  const places = data.map((c) => {
+    const co = c && c.centre && Array.isArray(c.centre.coordinates) ? c.centre.coordinates : [];
+    const p = _place(c && c.nom, 'FR', co[1], co[0]);
+    if (!p || p.lat === undefined) return null;
+    const codes = Array.isArray(c.codesPostaux) ? c.codesPostaux.filter((x) => /^\d{5}$/.test(String(x))).map(String).sort() : [];
+    if (codes.length === 1) p.postalCode = codes[0];
+    if (codes.length > 1) p.postalCodes = codes.slice(0, 30);
+    if (c.departement && c.departement.nom) p.region = String(c.departement.nom).slice(0, 60);
+    return p;
+  });
+  return { failed: false, places: _uniqRegion(places) };
+}
+const _fold = (v) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+function _uniqRegion(list) {
+  const seen = new Set(); const out = [];
+  for (const p of list) {
+    if (!p) continue;
+    const k = `${p.country}|${p.city.toLowerCase()}|${(p.region || '').toLowerCase()}`;
+    if (seen.has(k)) continue;
+    seen.add(k); out.push(p);
+    if (out.length >= 6) break;
+  }
+  return out;
+}
+function _nominatimCities(name, cc) {
+  if (_placesPending >= _placesQueueMax()) return Promise.resolve({ failed: true, places: [] });
+  _placesPending += 1;
+  const run = _chain.then(async () => {
+    const q = new URLSearchParams({ city: name, countrycodes: cc, format: 'json', limit: '6', addressdetails: '1' });
+    const { failed, data } = await _fetchJson(`https://nominatim.openstreetmap.org/search?${q}`);
+    await new Promise((r) => setTimeout(r, process.env.NODE_ENV === 'test' ? 0 : 1000));
+    if (failed || !Array.isArray(data)) return { failed: true, places: [] };
+    const places = data.map((a) => {
+      const ad = (a && a.address) || {};
+      const city = ad.city || ad.town || ad.village || ad.municipality || '';
+      const p = _place(city, String(ad.country_code || cc).toUpperCase(), a && a.lat, a && a.lon);
+      if (!p || p.lat === undefined || p.country !== cc.toUpperCase()) return null;
+      // Nominatim rend aussi un QUARTIER du même nom dans une autre ville (« Southlake » → Hoover, Alabama) : on ne garde
+      // que les villes dont le nom contient ce qui a été tapé.
+      if (!_fold(p.city).includes(_fold(name))) return null;
+      const region = ad.state || ad.province || ad.region || ad.county || '';
+      if (region) p.region = String(region).slice(0, 60);
+      return p;
+    });
+    return { failed: false, places: _uniqRegion(places) };
+  }).finally(() => { _placesPending -= 1; });
+  _chain = run.catch(() => null);
+  return run;
+}
+const _ccache = new Map();
+async function cityPlaces(rawName, country) {
+  const name = cleanCityName(rawName);
+  const cc = cleanCountry(country);
+  if (name.length < 2 || cc.length !== 2) return { places: [], failed: false };
+  const key = `${cc}:${name.toLowerCase()}`;
+  const hit = _ccache.get(key);
+  if (hit && Date.now() - hit.t < PLACES_TTL_MS) return { places: hit.v, failed: false };
+  let out;
+  if (cc === 'fr') {
+    out = await _gouvCities(name);
+    if (out.failed) out = await _nominatimCities(name, 'fr');
+  } else {
+    out = await _nominatimCities(name, cc);
+  }
+  if (!out.failed) {
+    if (_ccache.size >= CACHE_MAX) _ccache.delete(_ccache.keys().next().value);
+    _ccache.set(key, { t: Date.now(), v: out.places });
+  }
+  return out;
+}
+
+const _resetForTest = () => { _cache.clear(); _pcache.clear(); _ccache.clear(); _chain = Promise.resolve(); _placesPending = 0; };
+module.exports = { geocodePostal, locationFromPostal, guessCountry, cleanCode, postalPlaces, cityPlaces, cleanCityName, _resetForTest };

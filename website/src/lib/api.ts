@@ -217,6 +217,8 @@ export type SiteLeadInput = {
   email: string; firstName?: string; service: "garde" | "journee" | "promenade" | "visites"; animal?: "chien" | "chat" | "autre";
   postalCode?: string; city?: string; country: string; lang: "fr" | "en"; startDate?: string; endDate?: string;
   visitsPerDay?: 1 | 2; lieu?: "at_owner" | "at_sitter"; campaign?: string; page?: string; website?: string;
+  /** 653 — lieu choisi à l'écran (pays choisi + ville du code) : revérifié par le serveur, il fait foi. */
+  place653?: { city: string; country: string; lat: number; lng: number; postalCode?: string };
   /** 31/10 — « Réserver <prénom> » : prestataire prévenu en premier (validé par le serveur). */
   targetProvider?: { role: "sitter" | "walker"; id: string };
   /** 31/10 (Daniel) — position choisie sur la carte : décide des gardiens prévenus et de la distance affichée. */
@@ -249,6 +251,48 @@ export async function publishSiteLead(input: SiteLeadInput) {
 // ligne, 429, 5xx, réseau, délai de 5 s) = « unavailable » : l'appelant ne bloque RIEN et garde le comportement d'avant.
 export type PostalPlace652 = { city: string; country: string; lat?: number; lng?: number };
 export type PostalLookup652 = { status: "ok"; places: PostalPlace652[] } | { status: "unknown" } | { status: "unavailable" };
+// 653 (04/12/2026, ordre de Daniel « faut repenser ce truc code postal ville pays ») — recherche STRICTE dans le pays
+// CHOISI : GET /geo/place?q=<code>&country=<ISO2> → { ok:true, places:[…dans ce pays], elsewhere:[…même code ailleurs] }.
+// Route absente (404, serveur pas à jour), 429, 5xx, réseau, délai → « unavailable » : l'appelant retombe sur /geo/postal.
+export type PlaceLookup653 = { status: "ok"; places: PostalPlace652[]; elsewhere: PostalPlace652[] } | { status: "unknown" } | { status: "unavailable" };
+export const COUNTRIES_653 = ["FR", "US", "CA", "GB", "DE", "ES", "IT", "NL", "BE", "CH", "PT", "PL", "KR", "JP", "MC", "LU", "IE", "AT"] as const;
+export async function lookupPlace653(code: string, country: string, signal?: AbortSignal): Promise<PlaceLookup653> {
+  const ctrl = new AbortController();
+  const stop = () => ctrl.abort();
+  if (signal) { if (signal.aborted) ctrl.abort(); else signal.addEventListener("abort", stop, { once: true }); }
+  const timer = setTimeout(stop, 6000);
+  const read = (raw: unknown): PostalPlace652[] => {
+    const out: PostalPlace652[] = [];
+    if (!Array.isArray(raw)) return out;
+    for (const p of raw as Record<string, unknown>[]) {
+      const city = typeof p?.city === "string" ? p.city.trim() : "";
+      const ctry = typeof p?.country === "string" ? p.country.trim().toUpperCase() : "";
+      const lat = typeof p?.lat === "number" && Number.isFinite(p.lat) ? p.lat : undefined;
+      const lng = typeof p?.lng === "number" && Number.isFinite(p.lng) ? p.lng : undefined;
+      if (!city || !/^[A-Z]{2}$/.test(ctry) || lat === undefined || lng === undefined) continue;
+      if (out.some((x) => x.city.toLowerCase() === city.toLowerCase() && x.country === ctry)) continue;
+      out.push({ city: city.slice(0, 80), country: ctry, lat, lng });
+      if (out.length >= 8) break;
+    }
+    return out;
+  };
+  try {
+    const q = new URLSearchParams({ q: code.trim(), country: country.trim().toUpperCase() });
+    const r = await fetch(`${BASE}/geo/place?${q}`, { signal: ctrl.signal, headers: { Accept: "application/json" } });
+    if (r.status !== 200) return { status: "unavailable" };
+    const j = (await r.json()) as { ok?: boolean; reason?: string; places?: unknown; elsewhere?: unknown };
+    if (j && j.ok === false && j.reason === "UNKNOWN") return { status: "unknown" };
+    if (!j || j.ok !== true || !Array.isArray(j.places)) return { status: "unavailable" };
+    const places = read(j.places); const elsewhere = read(j.elsewhere);
+    if (!places.length && !elsewhere.length) return { status: "unavailable" };
+    return { status: "ok", places, elsewhere };
+  } catch {
+    return { status: "unavailable" };
+  } finally {
+    clearTimeout(timer);
+    if (signal) signal.removeEventListener("abort", stop);
+  }
+}
 export async function lookupPostal652(code: string, country: string, signal?: AbortSignal): Promise<PostalLookup652> {
   const ctrl = new AbortController();
   const stop = () => ctrl.abort();
