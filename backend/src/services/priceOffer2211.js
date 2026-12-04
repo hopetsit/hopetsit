@@ -310,14 +310,28 @@ async function notifyProvider({ app, post, index, now, deps = {} }) {
     logger.warn(`[prix2211] e-mail de la proposition non parti (candidature ${app._id}) : ${e && e.message ? e.message : e}`);
   }
   try {
-    await (deps.push || ns.sendNotification)({ userId: id, role, type: TYPE_OFFER, templateType: TEMPLATE_PUSH, channels: { email: false }, data: { ...ids, ...text.providerPushData({ lang, view }) } });
-    out.push = 'sent';
+    const rp = await (deps.push || ns.sendNotification)({ userId: id, role, type: TYPE_OFFER, templateType: TEMPLATE_PUSH, channels: { email: false }, data: { ...ids, ...text.providerPushData({ lang, view }) } });
+    out.push = pushOutcome0412(rp);
   } catch (e) {
     out.push = 'error';
     logger.warn(`[prix2211] push de la proposition non parti (candidature ${app._id}) : ${e && e.message ? e.message : e}`);
   }
   logger.info(`[prix2211] proposition envoyée : candidature ${app._id}, message ${out.chat}, e-mail ${out.email}`);
   return out;
+}
+
+/**
+ * 0412 (B8) — résultat RÉEL de l'envoi « cloche + téléphone ». Avant : « sent » était écrit même quand
+ * sendNotification ne renvoyait rien (utilisateur ou gabarit introuvable → rien n'était parti).
+ *   'sent'              → la cloche est écrite et/ou le téléphone a reçu la notification ;
+ *   'not_sent:<raison>' → rien n'est parti (nothing = aucun retour, sinon l'état du téléphone : no_token, prefs_off…).
+ */
+function pushOutcome0412(r) {
+  if (!r) return 'not_sent:nothing';
+  const detailed = ['bell', 'push', 'email'].some((k) => Object.prototype.hasOwnProperty.call(r, k));
+  if (!detailed) return 'sent'; // ancien format de retour, sans détail par canal
+  if (r.bell || r.push === 'sent') return 'sent';
+  return `not_sent:${r.push || 'unknown'}`;
 }
 
 /** Prévient le propriétaire de la réponse (e-mail dont le bouton ouvre sa page candidats par lien signé, + push). */
@@ -342,11 +356,11 @@ async function notifyOwner({ app, accepted, amount, currentTotal, currency, deps
     logger.warn(`[prix2211] e-mail au propriétaire non parti (candidature ${app._id}) : ${e && e.message ? e.message : e}`);
   }
   try {
-    await (deps.push || ns.sendNotification)({
+    const rp = await (deps.push || ns.sendNotification)({
       userId: ownerId, role: 'owner', type: 'application_new', templateType: TEMPLATE_PUSH, channels: { email: false },
       data: { ...ids, ...text.ownerPushData({ lang, accepted, providerName, amount, currency }) },
     });
-    out.push = 'sent';
+    out.push = pushOutcome0412(rp);
   } catch (e) {
     out.push = 'error';
     logger.warn(`[prix2211] push au propriétaire non parti (candidature ${app._id}) : ${e && e.message ? e.message : e}`);

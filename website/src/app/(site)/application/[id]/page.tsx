@@ -28,11 +28,19 @@ export default function ApplicationRoutePage({ params }: { params: { id: string 
       try {
         const q = new URLSearchParams(window.location.search);
         const k = q.get("k") || "";
-        const u = getStoredUser();
-        if (k && id && (!u || u.role !== "owner")) {
+        const before = getStoredUser();
+        // 04/12 (analyse des paiements, A4) — LE LIEN GAGNE TOUJOURS : avant, le jeton était ignoré dès qu'un
+        // propriétaire était déjà connecté dans ce navigateur, et la page montrait les demandes de l'AUTRE compte.
+        // Désormais on l'échange à chaque fois ; l'échange enregistre la session du compte du lien (elle remplace
+        // celle en place si le compte diffère). Échange raté (jeton périmé, demande close) : la session en place
+        // est gardée ; s'il n'y en a pas, ou si c'est celle d'un gardien, la page montre « reçois ton lien par e-mail ».
+        if (k && id) {
           try {
-            await exchangeApplicationLink(k, id);
+            const got = await exchangeApplicationLink(k, id);
             trackSiteEvent("cta_click", { label: "cand_lien_ok" });
+            if (before && (before.id !== got.user.id || before.role !== got.user.role)) {
+              trackSiteEvent("cta_click", { label: "cand_lien_change_compte" });
+            }
           } catch {
             trackSiteEvent("cta_click", { label: "cand_lien_ko" });
           }

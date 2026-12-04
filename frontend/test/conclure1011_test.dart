@@ -502,7 +502,10 @@ void main() {
     test('le contrôleur des candidatures passe par ce message (plus de phrase brute)', () {
       final src = File('lib/controllers/applications_controller.dart').readAsStringSync();
       final i = src.indexOf('alreadyPaidMessage1011(error)');
-      final j = src.indexOf("CustomSnackbar.showError(title: 'common_error'.tr, message: error.message)");
+      // 654 — le repli générique n'affiche plus `error.message` brut (souvent
+      // en anglais) : il passe par `choiceErrorKey654` (message traduit).
+      expect(src.contains("message: error.message)"), isFalse, reason: 'plus de message brut du serveur');
+      final j = src.indexOf('choiceErrorKey654(error);');
       expect(i, greaterThan(0));
       expect(j, greaterThan(i), reason: 'ALREADY_PAID traité avant le repli générique');
     });

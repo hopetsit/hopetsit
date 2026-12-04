@@ -1434,9 +1434,19 @@ class AuthController extends GetxController with WidgetsBindingObserver {
   /// missing step after a fresh login on a re-installed APK.
   Future<void> _registerFcmTokenWithBackend() async {
     try {
-      final pushService = Get.isRegistered<PushNotificationService>()
-          ? Get.find<PushNotificationService>()
-          : null;
+      // 654 — le service est posé en `putAsync` : tant que son démarrage
+      // n'est pas fini (question système encore à l'écran, lien d'e-mail qui
+      // connecte au lancement), il n'est PAS encore « enregistré ». Avant,
+      // on abandonnait ici en silence et le compte restait sans jeton pour ce
+      // lancement. On l'attend (20 s au plus).
+      PushNotificationService? pushService;
+      for (int i = 0; i < 40; i++) {
+        if (Get.isRegistered<PushNotificationService>()) {
+          pushService = Get.find<PushNotificationService>();
+          break;
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+      }
       if (pushService == null) {
         debugPrint('[HOPETSIT] ℹ️ PushNotificationService not registered yet.');
         return;

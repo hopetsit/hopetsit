@@ -6,6 +6,7 @@ import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
+import 'package:hopetsit/widgets/notif_nudge654.dart';
 import 'package:hopetsit/controllers/favorites_controller.dart';
 import 'package:hopetsit/controllers/home_controller.dart';
 import 'package:hopetsit/controllers/my_pets_controller.dart';
@@ -1726,6 +1727,17 @@ class _HomeScreenState extends State<HomeScreen> {
               // L'état neutre vit dans le hero : la bande ne rend alors rien.
               const SliverToBoxAdapter(
                 child: HomeQuickActionBar(role: 'owner', hideNeutral: true),
+              ),
+
+              // ── 654 : rappel doux « Active les notifications » ──
+              // Propriétaire avec une demande en cours et sans autorisation,
+              // au plus une fois par 24 h ; ne rend rien sinon.
+              SliverToBoxAdapter(
+                child: NotifNudge654(
+                  surface: 'accueil',
+                  hasOpenRequest: _myPostsCount() > 0,
+                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+                ),
               ),
 
               // ── Cartes services « Garde » / « Promenade » ──

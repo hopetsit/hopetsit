@@ -25,6 +25,17 @@ class OtpVerificationController extends GetxController
   final String email;
   final VerificationType verificationType;
   final String? userType; // Only needed for signup
+
+  /// 654 — écran ouvert PAR-DESSUS un parcours en cours (paiement) par un
+  /// compte déjà connecté : une fois le code validé, l'écran se referme en
+  /// renvoyant `true` (pas de reconnexion ni de retour à l'accueil, qui
+  /// faisaient perdre le paiement). « J'ai déjà validé par le lien » renvoie
+  /// `'check'` : l'appelant revérifie auprès du serveur.
+  final bool returnOnVerified;
+
+  /// 654 — envoie un code dès l'ouverture (l'écran arrive sans qu'aucun code
+  /// récent n'ait été envoyé : le serveur a seulement refusé le paiement).
+  final bool sendCodeOnOpen;
   final AuthRepository _authRepository;
   final GetStorage _storage = GetStorage();
 
@@ -32,6 +43,8 @@ class OtpVerificationController extends GetxController
     required this.email,
     required this.verificationType,
     this.userType,
+    this.returnOnVerified = false,
+    this.sendCodeOnOpen = false,
     AuthRepository? authRepository,
   }) : _authRepository = authRepository ?? Get.find<AuthRepository>();
 
@@ -60,6 +73,16 @@ class OtpVerificationController extends GetxController
     // de l'e-mail (GET /auth/verify-link) puis revenir dans l'app : au retour
     // au premier plan, on vérifie silencieusement et l'écran se ferme seul.
     WidgetsBinding.instance.addObserver(this);
+    if (sendCodeOnOpen) unawaited(_sendCodeOnOpen654());
+  }
+
+  /// 654 — code envoyé à l'ouverture, en silence : un refus « trop tôt »
+  /// (429) veut dire qu'un code est déjà parti il y a moins d'une minute.
+  Future<void> _sendCodeOnOpen654() async {
+    if (email.trim().isEmpty) return;
+    try {
+      await _authRepository.resendVerificationCode(email: email);
+    } catch (_) {/* le bouton « Renvoyer » reste disponible */}
   }
 
   @override
@@ -84,6 +107,16 @@ class OtpVerificationController extends GetxController
   /// serveur répond emailVerified:false, on reste ici (code à saisir).
   Future<void> checkAlreadyVerified({bool silent = false}) async {
     if (isLoading.value || _checkingLink) return;
+    if (returnOnVerified) {
+      // 654 — compte déjà connecté : pas de reconnexion ici. Le bouton rend
+      // la main à l'appelant, qui redemande au serveur si c'est validé.
+      if (!silent && !_returned654) {
+        _returned654 = true;
+        resetVerificationState();
+        Get.back<Object>(result: 'check');
+      }
+      return;
+    }
     if (!Get.isRegistered<AuthController>()) return;
     final auth = Get.find<AuthController>();
     if (auth.emailController.text.trim().isEmpty ||
@@ -141,6 +174,9 @@ class OtpVerificationController extends GetxController
   }
 
   bool _checkingLink = false;
+
+  /// 654 — l'écran a déjà rendu la main à l'appelant.
+  bool _returned654 = false;
 
   /// v565 — messages d'erreur traduits (avant : texte brut anglais du serveur).
   String _verifyErrorMessage(ApiException error) {
@@ -474,11 +510,24 @@ class OtpVerificationController extends GetxController
 
   /// Handles verification with navigation logic
   Future<void> handleVerificationWithNavigation() async {
+    // 654 — en mode « retour à l'appelant », un seul passage : deux
+    // validations concurrentes (saisie complète + bouton) refermeraient
+    // DEUX écrans, dont celui du paiement.
+    if (returnOnVerified && (_returned654 || isLoading.value)) return;
     final success = await verifyCode();
 
     if (success) {
       // Clear OTP state before navigating
       resetVerificationState();
+
+      // 654 — ouvert par-dessus le paiement : on rend la main (le paiement
+      // repart tout seul), sans reconnexion ni retour à l'accueil.
+      if (returnOnVerified) {
+        if (_returned654) return;
+        _returned654 = true;
+        Get.back<Object>(result: true);
+        return;
+      }
 
       // v419 — Daniel : "après Créer mon compte sitter, une page owner
       // (garderie/promenades + ajouter animal) réapparaît et me bascule en

@@ -241,7 +241,14 @@ router.get('/my', requireAuth, attachUserFromToken, listApplications);
  *       404:
  *         description: Application not found
  */
-router.post('/:id/respond', requireAuth, requireRole('owner'), respondToApplication);
+// 0412 (A9) — journal des refus du CHOIX (action « accept » seulement : DATES_REQUIRED, CURRENCY_MISMATCH,
+// RATE_PENDING, PRICE_TO_CONFIRM…). Observation seule, aucune réponse n'est changée.
+router.post('/:id/respond', requireAuth, requireRole('owner'),
+  require('../services/paymentAttempt0412').track('respond', {
+    idKind: 'application',
+    onlyIf: (req) => String((req.body && req.body.action) || '').toLowerCase().trim() === 'accept',
+  }),
+  respondToApplication);
 
 // 2211 — « Proposer mon prix » : le propriétaire propose un total plus bas pour une candidature en
 // attente ; le prestataire accepte ou refuse par lien signé (services/priceOffer2211.js).

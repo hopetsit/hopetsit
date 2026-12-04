@@ -39,13 +39,26 @@ class PaymentResultScreen extends StatelessWidget {
     this.currency,
     this.onContinue,
     this.booking,
+    this.pending654 = false,
+    this.onRecheck654,
   });
+
+  /// 654 (A5) — la banque a accepté le paiement mais notre serveur n'a pas
+  /// encore confirmé la réservation : « Paiement reçu, on finalise ». Jamais
+  /// « échec » dans ce cas, et jamais d'invitation à repayer.
+  final bool pending654;
+
+  /// 654 — relit l'état réel de la réservation ; renvoie vrai si elle est
+  /// payée (l'appelant affiche alors l'écran de succès).
+  final Future<bool> Function()? onRecheck654;
 
   @override
   Widget build(BuildContext context) {
-    final accent = isSuccess ? _resolveAccentColor() : AppColors.primaryColor;
+    final accent = (isSuccess || pending654) ? _resolveAccentColor() : AppColors.primaryColor;
     final resultMessage = message ??
-        (isSuccess ? null : 'pay569_failed_generic'.tr);
+        (pending654
+            ? 'pay654_pending_body'.tr
+            : (isSuccess ? null : 'pay569_failed_generic'.tr));
     return Scaffold(
       backgroundColor: AppColors.scaffold(context),
       body: PawPatternBackground(
@@ -63,7 +76,7 @@ class PaymentResultScreen extends StatelessWidget {
 
               // v569 — grand disque animé : le cercle grandit puis la coche
               // (ou la croix) se dessine ; retour haptique au montage.
-              PayResultBadge(success: isSuccess),
+              PayResultBadge(success: isSuccess || pending654),
 
               SizedBox(height: 18.h),
 
@@ -82,7 +95,12 @@ class PaymentResultScreen extends StatelessWidget {
 
               // Title
               PoppinsText(
-                text: isSuccess ? 'payment_success_title'.tr : 'payment_failed_title'.tr,
+                key: Key(pending654
+                    ? 'pay654_result_pending'
+                    : (isSuccess ? 'pay654_result_paid' : 'pay654_result_failed')),
+                text: pending654
+                    ? 'pay654_pending_title'.tr
+                    : (isSuccess ? 'payment_success_title'.tr : 'payment_failed_title'.tr),
                 fontSize: 24.sp,
                 fontWeight: FontWeight.w700,
                 color: AppColors.textPrimary(context),
@@ -91,10 +109,14 @@ class PaymentResultScreen extends StatelessWidget {
 
               SizedBox(height: 10.h),
               PayStatusChip(
-                label: isSuccess
-                    ? 'status_paid_label'.tr
-                    : 'status_payment_failed_label'.tr,
-                color: isSuccess ? const Color(0xFF16A34A) : AppColors.errorColor,
+                label: pending654
+                    ? 'pay654_pending_chip'.tr
+                    : (isSuccess
+                        ? 'status_paid_label'.tr
+                        : 'status_payment_failed_label'.tr),
+                color: pending654
+                    ? const Color(0xFFE8920A)
+                    : (isSuccess ? const Color(0xFF16A34A) : AppColors.errorColor),
               ),
               if (isSuccess && amount != null) ...[
                 SizedBox(height: 14.h),
@@ -158,8 +180,14 @@ class PaymentResultScreen extends StatelessWidget {
               if (isSuccess && (transactionId != null || amount != null))
                 _buildTransactionDetailsCard(context),
 
-              if (!isSuccess) SizedBox(height: 24.h),
+              if (!isSuccess && !pending654) SizedBox(height: 24.h),
 
+              // 654 (A5) — « on finalise » : un seul geste, relire l'état.
+              if (pending654 && onRecheck654 != null) ...[
+                _RecheckButton654(accent: accent, onRecheck: onRecheck654!),
+                SizedBox(height: 10.h),
+              ],
+              if (!pending654)
               // v20.1 — #P3 fix : auto-open chat avec le sitter/walker dès
               // que le paiement passe (le backend a déjà unlock la
               // conversation côté webhook). Le primary CTA devient
@@ -461,4 +489,51 @@ class PaymentResultScreen extends StatelessWidget {
     }
   }
 
+}
+
+/// 654 (A5) — bouton « Voir si c'est prêt » de l'écran « Paiement reçu, on
+/// finalise » : relit l'état réel de la réservation. Payée → l'appelant
+/// affiche le succès ; sinon un mot rassurant, et le bouton reste là.
+class _RecheckButton654 extends StatefulWidget {
+  const _RecheckButton654({required this.accent, required this.onRecheck});
+  final Color accent;
+  final Future<bool> Function() onRecheck;
+
+  @override
+  State<_RecheckButton654> createState() => _RecheckButton654State();
+}
+
+class _RecheckButton654State extends State<_RecheckButton654> {
+  bool _busy = false;
+
+  Future<void> _tap() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    bool paid = false;
+    try {
+      paid = await widget.onRecheck();
+    } catch (_) {
+      paid = false;
+    }
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (!paid) {
+      CustomSnackbar.showInfo(
+        title: 'pay654_pending_title'.tr,
+        message: 'pay654_pending_wait'.tr,
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ProfilePrimaryButton(
+      key: const Key('pay654_recheck'),
+      label: (_busy ? 'pay654_pending_checking' : 'pay654_pending_cta').tr,
+      accent: widget.accent,
+      icon: Icons.refresh_rounded,
+      loading: _busy,
+      onTap: _busy ? null : _tap,
+    );
+  }
 }

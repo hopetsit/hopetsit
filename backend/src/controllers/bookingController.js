@@ -2041,7 +2041,17 @@ const cancelBooking = async (req, res) => {
       });
     }
 
-    await releaseUnpaidBooking(booking);
+    const statusBeforeCancel0412 = booking.status;
+    const released0412 = await releaseUnpaidBooking(booking);
+    // 0412 (B2) — le prestataire choisi (ou sollicité) apprend l'annulation : avant, silence complet.
+    // Arrière-plan, jamais bloquant. Coupe-circuit : CANCEL_NOTIFY_0412=off.
+    // ZOE 04/12 — seulement si le prestataire attendait encore quelque chose : une demande qu'il avait lui-même
+    // REFUSÉE (ou déjà close) ne lui vaut pas un « le propriétaire a annulé ».
+    if (released0412 && ['pending', 'accepted', 'agreed', 'payment_failed'].includes(String(statusBeforeCancel0412))) {
+      require('../services/cancelNotify0412')
+        .notifyOwnerCancelledUnpaid(booking, statusBeforeCancel0412 === 'pending' ? 'request' : 'unpaid')
+        .catch(() => {});
+    }
     await booking.populate('ownerId');
     await booking.populate('sitterId');
     await booking.populate('walkerId');
@@ -2348,6 +2358,11 @@ const selfCancelWithRefund = async (req, res) => {
           data: notifData,
           actor: { role: 'owner', id: bookingOwnerId },
         });
+      } else if ((isSitter || isWalker) && bookingOwnerId && refundFailed
+        && require('../services/cancelNotify0412').enabled()) {
+        // 0412 (B2) — le remboursement automatique a échoué : on ne dit PAS au propriétaire « remboursement
+        // intégral en cours (5-10 jours) » (texte du type d'origine, faux ici) ; il reçoit plus bas le message
+        // « le remboursement est traité à la main ».
       } else if ((isSitter || isWalker) && bookingOwnerId) {
         await sendNotification({
           userId: bookingOwnerId,
@@ -2360,6 +2375,11 @@ const selfCancelWithRefund = async (req, res) => {
     } catch (notifErr) {
       logger.warn(`[selfCancelWithRefund] notification failed: ${notifErr?.message || notifErr}`);
       // Best-effort — never block the cancel because a notif failed.
+    }
+    // 0412 (B2) — remboursement automatique échoué : le propriétaire est prévenu que le remboursement est traité
+    // à la main (cloche + push + e-mail). Avant : seule la réponse HTTP le disait, et seulement à celui qui annulait.
+    if (refundFailed) {
+      require('../services/cancelNotify0412').notifyRefundManual(booking, cancellerRole).catch(() => {});
     }
 
     return res.json({
@@ -2410,9 +2430,14 @@ const cancelOwnerSentBookingRequest = async (req, res) => {
       });
     }
 
+    const statusBeforeCancel0412 = booking.status;
     booking.status = 'cancelled';
     booking.paymentStatus = 'cancelled';
     await booking.save();
+    // 0412 (B2) — le prestataire (gardien OU promeneur) est prévenu que la demande est retirée.
+    require('../services/cancelNotify0412')
+      .notifyOwnerCancelledUnpaid(booking, statusBeforeCancel0412 === 'pending' ? 'request' : 'unpaid')
+      .catch(() => {});
     await booking.populate('ownerId');
     await booking.populate('sitterId');
 
@@ -3671,7 +3696,9 @@ const createBookingPaypalOrder = async (req, res) => {
       currency: bookingCurrency,
       bookingId: booking._id.toString(),
       ownerId: booking.ownerId._id.toString(),
-      sitterId: booking.sitterId._id.toString(),
+      // 0412 (A8) — une promenade n'a pas de `sitterId` : `booking.sitterId._id` plantait (500) pour tout
+      // promeneur. Résolveur commun gardien / promeneur.
+      sitterId: getBookingProvider(booking).id || '',
     });
 
     booking.paypalOrderId = order.id;
@@ -4635,6 +4662,8 @@ const requestCancellation = async (req, res) => {
       }
     }
 
+    // 0412 (B2) — ce que l'annulation d'un commun accord a produit, pour prévenir les deux parties après l'écriture.
+    let mutualRefund0412 = { refunded: false };
     // Check if both parties have confirmed cancellation
     if (booking.cancellation.ownerConfirmed && booking.cancellation.sitterConfirmed) {
       // Les deux parties sont d'accord → remboursement du propriétaire.
@@ -4664,6 +4693,7 @@ const requestCancellation = async (req, res) => {
           booking.cancellation.refundId = refund?.id || null;
           booking.status = 'refunded';
           booking.paymentStatus = 'refunded';
+          mutualRefund0412 = { refunded: true, amount: refund?.amount != null ? refund.amount : null, currency: refund?.currency || booking?.pricing?.currency || '' };
           logger.info(`✅ Refund processed for booking ${booking._id}: ${refund?.id}`);
         } catch (refundError) {
           logger.error('Refund error:', refundError);
@@ -4712,6 +4742,9 @@ const requestCancellation = async (req, res) => {
         }
       } else {
         // Rien n'a été encaissé (ou paiement jamais confirmé) : simple annulation.
+        // ZOE 04/12 — sauf si la réservation ÉTAIT payée sans référence de paiement exploitable : rien n'est
+        // remboursé automatiquement, donc jamais « rien n'avait été débité » (voir l'envoi plus bas).
+        if (booking.paymentStatus === 'paid' || booking.paidAt) mutualRefund0412 = { refunded: false, paidNotRefunded: true };
         booking.status = 'cancelled';
         booking.paymentStatus = booking.paymentStatus === 'paid' ? 'cancelled' : booking.paymentStatus;
         logger.warn(
@@ -4721,6 +4754,18 @@ const requestCancellation = async (req, res) => {
     }
 
     await booking.save();
+    // 0412 (B2) — annulation confirmée par les DEUX parties : chacune reçoit le résultat (remboursement lancé,
+    // avec le montant s'il est connu). Avant : aucun message. Arrière-plan, une seule fois par réservation.
+    if (booking.cancellation.ownerConfirmed && booking.cancellation.sitterConfirmed
+      && (booking.status === 'refunded' || booking.status === 'cancelled')) {
+      if (mutualRefund0412.paidNotRefunded) {
+        // Payée mais non remboursable automatiquement : le propriétaire apprend que c'est traité à la main ;
+        // le prestataire ne reçoit pas « le propriétaire est remboursé » (ce serait faux à cet instant).
+        require('../services/cancelNotify0412').notifyRefundManual(booking, 'owner').catch(() => {});
+      } else {
+        require('../services/cancelNotify0412').notifyMutualCancellation(booking, mutualRefund0412).catch(() => {});
+      }
+    }
     await booking.populate('ownerId');
     await booking.populate('sitterId');
 
@@ -4811,8 +4856,17 @@ const getPaymentStatus = async (req, res) => {
       }
     }
 
+    // 0412 (A5) — état RÉEL, lisible d'un coup par le site et l'app après un paiement :
+    //   paid     = la réservation est marquée payée (par le webhook OU par la confirmation directe) ;
+    //   settling = le prestataire de paiement dit « réussi » mais la réservation n'est pas encore marquée :
+    //              NE PAS afficher « échec », re-sonder quelques secondes plus tard.
+    const paid0412 = booking.paymentStatus === 'paid' || booking.status === 'paid' || booking.status === 'completed';
+    const providerSucceeded0412 = String(paymentIntentStatus || '').toUpperCase() === 'SUCCEEDED'
+      || String(paypalOrderStatus || '').toUpperCase() === 'COMPLETED';
     res.json({
       bookingId: booking._id.toString(),
+      paid: paid0412,
+      settling: !paid0412 && providerSucceeded0412,
       status: booking.status,
       paymentStatus: booking.paymentStatus || 'pending', // Include payment status
       paymentIntentId: booking.airwallexPaymentIntentId,
@@ -5022,6 +5076,13 @@ const processScheduledSitterPayouts = async () => {
           });
         } catch (e) {
           logger.warn(`[scheduler] loyalty hook failed booking ${booking._id}: ${e?.message || e}`);
+        }
+        // 0412 (B3) — confirmation automatique (48 h après la fin) : même demande d'avis qu'à la confirmation
+        // par le propriétaire. Une seule fois par réservation, ne lève jamais.
+        try {
+          require('../services/reviewRequest617').requestReviewForBooking(booking).catch(() => {});
+        } catch (e) {
+          logger.warn(`[scheduler] demande d'avis booking ${booking._id}: ${e?.message || e}`);
         }
       }
     } catch (err) {
@@ -6635,6 +6696,12 @@ const confirmService = async (req, res) => {
     try {
       await onBookingCompleted(booking);
     } catch (e) { logger.warn('[confirmService] loyalty hook failed', e?.message || e); }
+    // 0412 (B3) — demande d'avis au propriétaire (cloche + push, jamais d'e-mail ; l'e-mail « avis » part 2 à 6 jours
+    // plus tard par le cycle de vie). Elle n'était envoyée que par l'ancien `completeBooking`, que le parcours réel
+    // n'appelle plus. Une seule fois par réservation (registre ReviewRequest617). Ne lève jamais.
+    try {
+      require('../services/reviewRequest617').requestReviewForBooking(booking).catch(() => {});
+    } catch (e) { logger.warn(`[confirmService] demande d'avis : ${e?.message || e}`); }
     try {
       const { sendNotification } = require('../services/notificationSender');
       const buildEmailLink = require('../utils/emailLinkBuilder').buildEmailLink;

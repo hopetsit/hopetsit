@@ -1294,7 +1294,11 @@ class DeepLinkService {
     // v565 — remise / rendu de l'animal (handover_*) → détail de réservation.
     if (t.startsWith('booking_') || t.startsWith('application_') ||
         t.startsWith('service_') || t.startsWith('handover_') ||
-        t == 'visit_report' || t == 'payment_success') {
+        t == 'visit_report' || t == 'payment_success' ||
+        // 654 — « remboursement en cours de traitement » (serveur du 04/12,
+        // `refund_manual_0412`, porte `bookingId`) : la réservation, pas la
+        // simple liste des notifications.
+        t.startsWith('refund_')) {
       return bookingPath;
     }
     if (t.startsWith('payout_') || t.startsWith('withdrawal_') ||

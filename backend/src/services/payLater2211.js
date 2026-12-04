@@ -404,6 +404,6 @@ const stopPayLaterScheduler = () => { if (timer) { clearInterval(timer); timer =
 module.exports = {
   HOLD_MS, BEFORE_START_MS, MIN_LEAD_MS, TICK_MS, TEMPLATES,
   enabled, switchedOn, startMs, computeDeadline, checkAccept, block, holdHours, alreadyReleased,
-  dueReminderSlot, reminderExtras, ownerView, releasedApplicationIds, runRelease, adminSummary,
+  R1_SHARE, R2_SHARE, dueReminderSlot, reminderExtras, ownerView, releasedApplicationIds, runRelease, adminSummary,
   startPayLaterScheduler, stopPayLaterScheduler,
 };

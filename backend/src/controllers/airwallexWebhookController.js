@@ -33,6 +33,99 @@ const SHOP_ALERT_TYPES = new Set([
   'donation',
 ]);
 
+// ─── 0412 — rejouabilité (A10), journal des refus (A9), paiement échoué (B1) ───────────────────────────────
+const replayEnabled0412 = () => String(process.env.WEBHOOK_REPLAY_0412 || '').trim().toLowerCase() !== 'off';
+const maxAttempts0412 = () => {
+  const n = Math.round(Number(process.env.WEBHOOK_MAX_ATTEMPTS_0412));
+  return Number.isFinite(n) && n >= 1 && n <= 20 ? n : 5;
+};
+// Une marque « processing » plus vieille que ça = traitement interrompu (redémarrage du serveur) → reprenable.
+const PROCESSING_STALE_MS_0412 = 2 * 60 * 1000;
+
+const failureCode0412 = (data) => {
+  const a = (data && (data.latest_payment_attempt || data.last_payment_error || data.failure_details)) || {};
+  const raw = a.failure_code || a.code || (a.authentication_data && a.authentication_data.failure_code)
+    || (data && (data.failure_code || data.failure_reason)) || '';
+  return String(raw || '').trim().replace(/[^A-Za-z0-9_.-]/g, '_').slice(0, 50).toUpperCase();
+};
+const failureMessage0412 = (data) => {
+  const a = (data && (data.latest_payment_attempt || data.last_payment_error || data.failure_details)) || {};
+  return String(a.failure_message || a.message || a.provider_original_response_code || (data && data.cancellation_reason) || '').slice(0, 300);
+};
+
+/** Ligne au journal des refus de paiement — en arrière-plan, jamais bloquant. */
+const journal0412 = ({ code, eventName, data, booking = null, message = '', httpStatus = null }) => {
+  try {
+    const md = (data && data.metadata) || {};
+    const p = require('../services/paymentAttempt0412').record({
+      step: 'webhook',
+      code,
+      httpStatus,
+      message: [eventName, message].filter(Boolean).join(' — '),
+      bookingId: booking ? booking._id : (md.bookingId || null),
+      ownerId: booking ? booking.ownerId : null,
+      paymentIntentId: (data && (data.id || data.payment_intent_id)) || '',
+      currency: (data && data.currency) || '',
+      amount: data && data.amount !== undefined && data.amount !== null && data.amount !== '' ? data.amount : null,
+      channel: ['web', 'ios', 'android'].includes(String(md.platform || '').toLowerCase()) ? String(md.platform).toLowerCase() : '',
+    });
+    if (p && typeof p.catch === 'function') p.catch(() => {});
+    return p;
+  } catch (_) { return null; }
+};
+
+/**
+ * Réservation d'une intention de paiement : par `airwallexPaymentIntentId`, sinon (0412) par `metadata.bookingId`.
+ * Le repli n'est tenté que pour une intention de réservation (metadata.type absent ou « booking »), jamais pour
+ * un achat de la boutique. Coupe-circuit du repli : WEBHOOK_BOOKING_FALLBACK_0412=off.
+ */
+const findBookingForIntent0412 = async (piId, metadata) => {
+  const direct = await Booking.findOne({ airwallexPaymentIntentId: piId });
+  if (direct) return direct;
+  if (String(process.env.WEBHOOK_BOOKING_FALLBACK_0412 || '').trim().toLowerCase() === 'off') return null;
+  const md = metadata || {};
+  const type = String(md.type || '').toLowerCase();
+  if (type && type !== 'booking') return null;
+  const id = String(md.bookingId || '').trim();
+  if (!/^[a-f0-9]{24}$/i.test(id)) return null;
+  return Booking.findById(id);
+};
+
+/** B1 — prévient le propriétaire (seul) qu'un paiement a échoué. Une fois par intention. */
+const notifyPaymentFailed0412 = async (booking, piId) => {
+  if (String(process.env.PAYMENT_FAILED_NOTIFY_0412 || '').trim().toLowerCase() === 'off') return { sent: false, reason: 'off' };
+  const ownerId = booking && booking.ownerId ? String(booking.ownerId._id || booking.ownerId) : null;
+  if (!ownerId || !piId) return { sent: false, reason: 'no_owner' };
+  // Anti-répétition : la marque est posée de façon atomique AVANT l'envoi (relivraison, deux événements
+  // « failed » pour la même intention…). Si l'envoi ne produit rien, la marque est retirée.
+  const claimed = await Booking.updateOne(
+    { _id: booking._id, paymentFailedNotifiedIntents0412: { $ne: String(piId) } },
+    { $addToSet: { paymentFailedNotifiedIntents0412: String(piId) } },
+  );
+  if (!claimed || !(claimed.modifiedCount > 0)) return { sent: false, reason: 'already_notified' };
+  const providerRole = booking.walkerId ? 'walker' : 'sitter';
+  const providerId = booking.walkerId ? String(booking.walkerId._id || booking.walkerId)
+    : (booking.sitterId ? String(booking.sitterId._id || booking.sitterId) : null);
+  let out = null;
+  try {
+    const { sendNotification } = require('../services/notificationSender');
+    out = await sendNotification({
+      userId: ownerId,
+      role: 'owner',
+      type: 'payment_failed',
+      data: { bookingId: String(booking._id), providerRole, paymentIntentId: String(piId) },
+      actor: { role: providerRole, id: providerId },
+    });
+  } catch (e) {
+    logger.warn(`[airwallex.webhook] payment_failed notif failed for owner=${ownerId} : ${e?.message || e}`);
+  }
+  if (!out) {
+    await Booking.updateOne({ _id: booking._id }, { $pull: { paymentFailedNotifiedIntents0412: String(piId) } }).catch(() => {});
+    return { sent: false, reason: 'not_sent' };
+  }
+  return { sent: true, out };
+};
+
 const handleAirwallexWebhook = async (req, res) => {
   // 1. Verify signature.
   let event;
@@ -63,21 +156,88 @@ const handleAirwallexWebhook = async (req, res) => {
   // v23.1.321 — Daniel (scale) : IDEMPOTENCE. Airwallex peut re-livrer le même
   // événement (retry réseau). On enregistre l'eventId AVANT de traiter ; si déjà
   // vu → on renvoie 200 sans re-traiter (évite double crédit/notif/activation).
+  //
+  // 0412 (A10) — AVANT : la marque était posée avant le traitement et TOUTE erreur répondait 200 ; un paiement
+  // réussi dont le traitement plantait (base indisponible une seconde…) n'était donc jamais rejoué.
+  // MAINTENANT la marque porte un état :
+  //   processing → en cours (une relivraison simultanée reçoit 503 : Airwallex réessaiera plus tard) ;
+  //   done       → traité, toute relivraison est ignorée (200) ;
+  //   failed     → le traitement a planté : on répond 500, Airwallex relivre, et la relivraison RETRAITE
+  //                (au plus WEBHOOK_MAX_ATTEMPTS_0412 fois, puis 200 + ligne au journal des refus).
+  // Un paiement n'est jamais traité deux fois : l'anti-doublon « déjà payé » (wasAlreadyPaid), le crédit
+  // portefeuille dédoublonné par réservation et les messages système dédoublonnés restent en place.
+  // Coupe-circuit : WEBHOOK_REPLAY_0412=off → comportement d'avant (marque définitive, 200 sur erreur).
   const eventId = event?.id || event?.event_id || data?.event_id || null;
+  const replayOn = replayEnabled0412();
+  let markId = null; // _id de la marque posée / reprise par CETTE livraison
   if (eventId) {
+    const ProcessedWebhook = require('../models/ProcessedWebhook');
     try {
-      const ProcessedWebhook = require('../models/ProcessedWebhook');
-      await ProcessedWebhook.create({ eventId: String(eventId), source: 'airwallex', eventName });
+      const mark = await ProcessedWebhook.create({
+        eventId: String(eventId), source: 'airwallex', eventName,
+        ...(replayOn ? { status: 'processing', attempts: 1, updatedAt: new Date() } : {}),
+      });
+      markId = mark && mark._id;
     } catch (dupErr) {
       if (dupErr && dupErr.code === 11000) {
-        logger.info(`[airwallex.webhook] événement ${eventId} déjà traité → ignoré (idempotence)`);
-        return res.status(200).json({ received: true, duplicate: true });
+        let reclaimed = null;
+        let existing = null;
+        if (replayOn) {
+          try {
+            const staleBefore = new Date(Date.now() - PROCESSING_STALE_MS_0412);
+            reclaimed = await ProcessedWebhook.findOneAndUpdate(
+              {
+                eventId: String(eventId),
+                attempts: { $lt: maxAttempts0412() },
+                $or: [{ status: 'failed' }, { status: 'processing', updatedAt: { $lt: staleBefore } }],
+              },
+              { $set: { status: 'processing', updatedAt: new Date() }, $inc: { attempts: 1 } },
+              { new: true },
+            );
+            if (!reclaimed) existing = await ProcessedWebhook.findOne({ eventId: String(eventId) }).lean();
+          } catch (e) {
+            logger.warn(`[airwallex.webhook] reprise de la marque impossible (${e.message}) → événement ignoré`);
+          }
+        }
+        if (reclaimed) {
+          markId = reclaimed._id;
+          logger.warn(`[airwallex.webhook] événement ${eventId} REJOUÉ (essai ${reclaimed.attempts}) après un traitement en échec`);
+        } else if (existing && existing.status === 'processing'
+          && existing.updatedAt && Date.now() - new Date(existing.updatedAt).getTime() < PROCESSING_STALE_MS_0412) {
+          // Une autre livraison du même événement est en cours de traitement : pas de double traitement,
+          // et pas de 200 non plus (si elle plante, il faut qu'Airwallex relivre).
+          logger.info(`[airwallex.webhook] événement ${eventId} déjà en cours de traitement → 503 (réessai plus tard)`);
+          return res.status(503).json({ received: false, retry: true });
+        } else {
+          if (existing && (existing.status === 'failed' || existing.status === 'processing')) {
+            logger.error(`[airwallex.webhook] événement ${eventId} abandonné après ${existing.attempts} essais (${existing.lastError || 'erreur inconnue'})`);
+            journal0412({ code: 'WEBHOOK_GAVE_UP', eventName, data, message: existing.lastError || '' });
+          } else {
+            logger.info(`[airwallex.webhook] événement ${eventId} déjà traité → ignoré (idempotence)`);
+          }
+          return res.status(200).json({ received: true, duplicate: true });
+        }
+      } else {
+        // Autre erreur (DB momentanément indispo) : on logge mais on continue de
+        // traiter — mieux vaut un éventuel double que rater un paiement.
+        logger.warn(`[airwallex.webhook] idempotence non enregistrée (${dupErr.message}) — on traite quand même`);
       }
-      // Autre erreur (DB momentanément indispo) : on logge mais on continue de
-      // traiter — mieux vaut un éventuel double que rater un paiement.
-      logger.warn(`[airwallex.webhook] idempotence non enregistrée (${dupErr.message}) — on traite quand même`);
     }
   }
+  const settleMark = async (status, err) => {
+    if (!replayOn || !markId) return;
+    try {
+      await require('../models/ProcessedWebhook').updateOne(
+        { _id: markId },
+        { $set: { status, updatedAt: new Date(), ...(err ? { lastError: String(err.message || err).slice(0, 300) } : {}) } },
+      );
+    } catch (e) {
+      logger.warn(`[airwallex.webhook] état de la marque non écrit (${e.message})`);
+    }
+  };
+  // Étapes d'un paiement de réservation qui ont échoué SANS interrompre le traitement (crédit du portefeuille,
+  // programmation du versement, facture) : elles rendent l'événement rejouable (toutes sont idempotentes).
+  const softFailures = [];
 
   try {
     switch (eventName) {
@@ -257,10 +417,34 @@ const handleAirwallexWebhook = async (req, res) => {
           break;
         }
 
-        const booking = await Booking.findOne({ airwallexPaymentIntentId: piId });
+        // 0412 (A10) — repli : si aucune réservation ne porte cet identifiant d'intention (intention recréée,
+        // identifiant détaché entre-temps), on la retrouve par `metadata.bookingId`, posé à la création.
+        const booking = await findBookingForIntent0412(piId, piMetadata);
         if (!booking) {
           logger.info(`[airwallex.webhook] no booking found for PI ${piId} (purchaseType=${purchaseType || 'unknown'})`);
+          // 0412 (A9) — un paiement RÉUSSI sans réservation : à voir dans l'admin (argent reçu, rien d'activé).
+          journal0412({ code: 'NO_BOOKING_FOUND', eventName, data, message: `purchaseType=${purchaseType || 'unknown'}` });
           break;
+        }
+        if (String(booking.airwallexPaymentIntentId || '') !== String(piId)) {
+          if (booking.paymentStatus === 'paid') {
+            // Réservation DÉJÀ payée par une AUTRE intention : possible double débit. On ne touche à rien
+            // (la première intention reste la référence du remboursement) et on le signale dans l'admin.
+            logger.error(`[airwallex.webhook] booking ${booking._id} déjà payée (PI ${booking.airwallexPaymentIntentId}) et 2e paiement réussi sur PI ${piId} : à contrôler`);
+            journal0412({ code: 'SECOND_PAYMENT_ON_PAID_BOOKING', eventName, data, booking, message: `PI stockée ${booking.airwallexPaymentIntentId || 'aucune'}` });
+            break;
+          }
+          // ZOE 04/12 — le repli ne RÉVEILLE jamais une réservation close (annulée, refusée, remboursée, délai
+          // « payer plus tard » passé) : elle serait repassée « payée » et le prestataire aurait reçu « c'est payé »
+          // pour une réservation annulée. L'argent est reçu : ligne d'alerte dans l'admin, à rembourser à la main.
+          if (['cancelled', 'rejected', 'refunded'].includes(String(booking.status))
+            || ['refunded', 'refund'].includes(String(booking.paymentStatus))) {
+            logger.error(`[airwallex.webhook] paiement réussi (PI ${piId}) sur une réservation CLOSE ${booking._id} (status=${booking.status}) : rien n'est activé, à contrôler`);
+            journal0412({ code: 'PAYMENT_ON_CLOSED_BOOKING', eventName, data, booking, message: `status=${booking.status} paymentStatus=${booking.paymentStatus}` });
+            break;
+          }
+          logger.warn(`[airwallex.webhook] booking ${booking._id} retrouvée par metadata.bookingId (PI ${piId}, PI stockée ${booking.airwallexPaymentIntentId || 'aucune'})`);
+          booking.airwallexPaymentIntentId = piId;
         }
         // v23.1 part 45 — fix Daniel "wallet, notif paiement, page Payée
         // tout cassé". Root cause : the webhook flipped paymentStatus to
@@ -323,7 +507,14 @@ const handleAirwallexWebhook = async (req, res) => {
             // walker's IBAN happens later in processProviderPayoutForBooking,
             // which actually moves the money. If we credited the balance
             // here, the walker could double-withdraw.
-            await creditWallet({
+            // 0412 (A10) — la ligne d'HISTORIQUE (withdrawable:false) n'est pas dédoublonnée par creditWallet
+            // (sa dédup ne vise que les crédits retirables) : un événement rejoué, ou un 2e événement pour la
+            // même intention, ajoutait une 2e ligne « gain » identique dans l'historique du prestataire. On
+            // n'écrit la ligne que si la réservation n'en a encore aucune.
+            const alreadyLogged0412 = await require('../models/WalletTransaction').exists({
+              userId: providerId, bookingId: booking._id.toString(), type: 'credit_booking',
+            });
+            if (!alreadyLogged0412) await creditWallet({
               userId: providerId,
               userRole: providerRole,
               amount: netPayout,
@@ -346,6 +537,7 @@ const handleAirwallexWebhook = async (req, res) => {
           logger.warn(
             `[airwallex.webhook] wallet credit failed for booking ${booking._id}: ${walletErr?.message || walletErr}`,
           );
+          softFailures.push(`wallet: ${walletErr?.message || walletErr}`);
         }
 
         // v23.1 — push FCM + email + bell to BOTH parties on payment success.
@@ -633,6 +825,15 @@ const handleAirwallexWebhook = async (req, res) => {
           }
         } catch (e) {
           logger.error(`[airwallex.webhook] payout scheduling failed : ${e.message}`);
+          // 0412 (A10) — rejouable seulement si la PROGRAMMATION n'a pas été enregistrée (erreur de base).
+          // Un versement déjà programmé / tenté a son propre balayage (payoutScheduler) : le webhook ne le
+          // relance jamais, pour ne pas risquer deux ordres de versement.
+          try {
+            const fresh = await Booking.findById(booking._id).select('payoutStatus').lean();
+            if (!fresh || !['scheduled', 'processing', 'completed', 'held', 'failed'].includes(String(fresh.payoutStatus || ''))) {
+              softFailures.push(`payout: ${e.message}`);
+            }
+          } catch (_) { softFailures.push(`payout: ${e.message}`); }
         }
 
         // v23.1 — auto-create the Invoice so it appears under
@@ -650,6 +851,7 @@ const handleAirwallexWebhook = async (req, res) => {
           await createInvoiceForBooking(populated);
         } catch (e) {
           logger.error(`[airwallex.webhook] invoice auto-creation failed : ${e.message}`);
+          softFailures.push(`invoice: ${e.message}`);
         }
         break;
       }
@@ -658,8 +860,24 @@ const handleAirwallexWebhook = async (req, res) => {
       case 'payment_intent.cancelled': {
         const piId = data?.id || data?.payment_intent_id;
         if (!piId) break;
-        const booking = await Booking.findOne({ airwallexPaymentIntentId: piId });
-        if (!booking) break;
+        const isFailed = eventName === 'payment_intent.failed';
+        const piMetadata = { ...(data?.metadata || {}) };
+        const purchaseType = String(piMetadata.type || '').toLowerCase();
+        // 0412 (A10) — même repli que pour un paiement réussi, réservé aux intentions de réservation.
+        const booking = await findBookingForIntent0412(piId, piMetadata);
+        if (!booking) {
+          // 0412 (A9) — échec / abandon d'une intention qui n'est rattachée à aucune réservation. Les achats de
+          // la boutique (abonnement, boost…) ne sont pas des réservations : ils ne sont pas journalisés ici.
+          if (!purchaseType || purchaseType === 'booking') {
+            journal0412({ code: isFailed ? 'INTENT_FAILED_NO_BOOKING' : 'INTENT_CANCELLED_NO_BOOKING', eventName, data });
+          }
+          break;
+        }
+        // 0412 (A9) — ligne au journal des refus (échec ou abandon), avec le code d'erreur d'Airwallex s'il existe.
+        journal0412({
+          code: isFailed ? `INTENT_FAILED${failureCode0412(data) ? `:${failureCode0412(data)}` : ''}` : 'INTENT_CANCELLED',
+          eventName, data, booking, message: failureMessage0412(data),
+        });
         // v599 — FLO : un failed/cancelled TARDIF n'écrase jamais une
         // réservation déjà payée (cf. utils/webhookPaidGuard599.js).
         const nextStatus = failedEventStatus(booking, eventName);
@@ -667,6 +885,13 @@ const handleAirwallexWebhook = async (req, res) => {
           logger.info(
             `[airwallex.webhook] ${eventName} ignoré pour booking ${booking._id} : déjà payée`,
           );
+          break;
+        }
+        // Un événement d'une ANCIENNE intention (détachée ou remplacée depuis) ne touche pas au paiement en
+        // cours : comme avant le 04/12, seul l'événement de l'intention ACTUELLE change l'état. Le repli par
+        // metadata.bookingId ne sert ici qu'au journal.
+        if (String(booking.airwallexPaymentIntentId || '') !== String(piId)) {
+          logger.info(`[airwallex.webhook] ${eventName} d'une ancienne intention (${piId}) ignoré pour booking ${booking._id}`);
           break;
         }
         booking.paymentStatus = nextStatus;
@@ -678,6 +903,16 @@ const handleAirwallexWebhook = async (req, res) => {
           await restoreLoyaltyDiscount(booking._id);
         } catch (_) { /* best-effort */ }
         logger.warn(`⚠️ [airwallex.webhook] booking ${booking._id} → ${booking.paymentStatus}`);
+        // 0412 (B1) — paiement ÉCHOUÉ (pas un abandon) : le PROPRIÉTAIRE seul est prévenu (cloche + push +
+        // e-mail) : « Le paiement n'est pas passé. Rien n'a été débité. Tu peux réessayer. », lien vers le
+        // paiement de la réservation. Une seule fois par intention. Coupe-circuit : PAYMENT_FAILED_NOTIFY_0412=off.
+        if (isFailed) {
+          try {
+            await notifyPaymentFailed0412(booking, piId);
+          } catch (e) {
+            logger.warn(`[airwallex.webhook] payment_failed notif : ${e?.message || e}`);
+          }
+        }
         break;
       }
 
@@ -798,15 +1033,16 @@ const handleAirwallexWebhook = async (req, res) => {
         // Wallet withdrawal failure
         try {
           const WalletTransaction = require('../models/WalletTransaction');
-          const wd = await WalletTransaction.findOne({
-            referenceId: payoutId,
-            type: 'debit_withdrawal',
-          });
+          // ZOE 04/12 — passage à « failed » ATOMIQUE et une seule fois. Depuis que le webhook se rejoue (A10 :
+          // traitement interrompu → relivraison retraitée), un simple findOne + save recréditait le portefeuille
+          // à CHAQUE passage (interruption entre le crédit et la marque « done » = solde rendu deux fois).
+          // Seul le passage qui fait réellement la transition recrédite et prévient.
+          const wd = await WalletTransaction.findOneAndUpdate(
+            { referenceId: payoutId, type: 'debit_withdrawal', status: { $ne: 'failed' } },
+            { $set: { status: 'failed', failureReason: (data?.failure_reason || data?.last_error || eventName).toString() } },
+            { new: true },
+          );
           if (wd) {
-            wd.status = 'failed';
-            wd.failureReason =
-              (data?.failure_reason || data?.last_error || eventName).toString();
-            await wd.save();
             // Re-credit the wallet so the user can retry.
             const Model = wd.userRole === 'walker'
               ? require('../models/Walker')
@@ -845,15 +1081,29 @@ const handleAirwallexWebhook = async (req, res) => {
         logger.info(`[airwallex.webhook] unhandled event ${eventName}`);
     }
 
+    // 0412 (A10) — une étape « tolérée » d'un paiement de réservation a échoué : l'événement doit être rejoué.
+    if (replayOn && softFailures.length) {
+      const err = new Error(`étapes en échec : ${softFailures.join(' | ')}`);
+      err.soft0412 = true;
+      throw err;
+    }
+    await settleMark('done');
     return res.status(200).json({ received: true });
   } catch (e) {
     logger.error(`[airwallex.webhook] handler error : ${e.message}`);
+    if (replayOn && eventId) {
+      // 0412 (A10) — marque « failed » + 500 : Airwallex relivre l'événement et la relivraison retraite.
+      // Borné par WEBHOOK_MAX_ATTEMPTS_0412 (au-delà : 200, ligne WEBHOOK_GAVE_UP au journal).
+      await settleMark('failed', e);
+      journal0412({ code: e.soft0412 ? 'WEBHOOK_STEP_FAILED' : 'WEBHOOK_PROCESSING_ERROR', eventName, data, message: e.message, httpStatus: 500 });
+      return res.status(500).json({ received: false, retry: true });
+    }
     // Return 200 anyway so Airwallex doesn't retry endlessly on transient
     // bugs ; we have logs to investigate.
     return res.status(200).json({ received: true, error: e.message });
   }
 };
 
-module.exports = { handleAirwallexWebhook };
+module.exports = { handleAirwallexWebhook, findBookingForIntent0412, notifyPaymentFailed0412 };
 // touch Sitter/Walker imports to silence lint (kept for future enrichments)
 void Sitter; void Walker;

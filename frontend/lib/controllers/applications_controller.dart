@@ -2,6 +2,7 @@ import 'package:get/get.dart';
 import 'package:hopetsit/data/network/api_exception.dart';
 import 'package:hopetsit/models/application_model.dart';
 import 'package:hopetsit/repositories/owner_repository.dart';
+import 'package:hopetsit/services/funnel654.dart';
 import 'package:hopetsit/services/socket_service.dart';
 import 'package:hopetsit/utils/logger.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
@@ -41,6 +42,44 @@ String apiErrorCode644(ApiException error) {
   if (d is Map && d['code'] != null) return d['code'].toString().trim();
   final m = RegExp(r'\b(OFFER_[A-Z_]+|PAY_LATER_[A-Z_]+)\b').firstMatch(error.message);
   return m?.group(1) ?? '';
+}
+
+/// 654 — code métier de n'importe quel refus du serveur (champ `code` du
+/// corps), '' si absent. Pur.
+String apiErrorCode654(ApiException error) {
+  final d = error.details;
+  if (d is Map && d['code'] != null) return d['code'].toString().trim();
+  return apiErrorCode644(error);
+}
+
+/// 654 — ce qu'on montre quand le CHOIX d'un candidat est refusé et que le
+/// refus n'est pas déjà traité (dates, tarif à venir, déjà payé). Renvoie la
+/// CLÉ de traduction à afficher, ou `null` quand la phrase du serveur fait
+/// foi (elle est alors déjà écrite dans la langue du propriétaire :
+/// `CURRENCY_MISMATCH`, `PRICE_TO_CONFIRM`). Jamais un message brut en
+/// anglais : tout le reste retombe sur « Ça n'a pas marché. Réessaie dans un
+/// instant. ». Pure, testée.
+String? choiceErrorKey654(ApiException error) {
+  final String code = apiErrorCode654(error);
+  switch (code) {
+    case 'PAY_LATER_DISABLED':
+      return 'pay654_later_disabled';
+    case 'PAY_LATER_TOO_LATE':
+      return 'pay654_later_late';
+    case 'PAY_LATER_ALREADY_USED':
+      return 'pay654_later_used';
+    case 'CURRENCY_MISMATCH':
+    case 'PRICE_TO_CONFIRM':
+      final d = error.details;
+      final String server = (d is Map ? (d['error'] ?? d['message'] ?? '') : '').toString().trim();
+      if (server.isNotEmpty && !server.startsWith('Request failed')) return null;
+      return 'pay654_choice_error';
+  }
+  // 409 sans code : « Application already accepted / rejected ».
+  if (error.statusCode == 409 && error.message.toLowerCase().contains('already')) {
+    return 'pay654_choice_gone';
+  }
+  return 'pay654_choice_error';
 }
 
 /// 644 — résultat d'un appel « proposer mon prix » / « réserver, payer plus
@@ -218,10 +257,16 @@ class ApplicationsController extends GetxController {
             : 'application_reject_success'.tr,
       );
 
+      if (action == 'accept') track654(kEvCandChosen654); // 654 — mesure
+
       // Refresh the applications list
       await loadApplications();
       return response;
     } on ApiException catch (error) {
+      if (action == 'accept') {
+        // 654 — mesure : sur quel refus un propriétaire s'arrête.
+        track654(candErrorEvent654(apiErrorCode654(error), statusCode: error.statusCode));
+      }
       // 620 — 409 DATES_REQUIRED (demande « dates à prévoir ») : message
       // clair, jamais le code brut.
       if (error.statusCode == 409 &&
@@ -260,9 +305,22 @@ class ApplicationsController extends GetxController {
         } catch (_) {}
         return null;
       }
-      CustomSnackbar.showError(title: 'common_error'.tr, message: error.message);
+      // 654 — plus jamais `error.message` brut (souvent en anglais) : un
+      // message traduit qui dit quoi faire, et la liste remise à jour pour
+      // que le bouton « Choisir » reflète l'état réel.
+      final String? key = choiceErrorKey654(error);
+      final d = error.details;
+      final String server = (d is Map ? (d['error'] ?? d['message'] ?? '') : '').toString().trim();
+      CustomSnackbar.showWarning(
+        title: 'common_error'.tr,
+        message: key != null ? key.tr : server,
+      );
+      try {
+        await loadApplications();
+      } catch (_) {}
       return null;
     } catch (error) {
+      if (action == 'accept') track654(candErrorEvent654(''));
       CustomSnackbar.showError(
         title: 'common_error'.tr,
         message: 'application_action_failed'.tr,

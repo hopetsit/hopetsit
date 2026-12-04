@@ -18,7 +18,16 @@ class OtpVerificationScreen extends StatelessWidget {
     required this.email,
     required this.verificationType,
     this.userType,
+    this.returnOnVerified = false,
+    this.sendCodeOnOpen = false,
   });
+
+  /// 654 — voir [OtpVerificationController.returnOnVerified] : l'écran se
+  /// referme avec `true` une fois le code validé (parcours de paiement).
+  final bool returnOnVerified;
+
+  /// 654 — envoie un code dès l'ouverture.
+  final bool sendCodeOnOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -26,7 +35,11 @@ class OtpVerificationScreen extends StatelessWidget {
     debugPrint('verificationType: $verificationType');
     debugPrint('userType: $userType');
     // Create a unique tag based on verification type and email
-    final tag = '${verificationType.name}_$email';
+    // 654 — le mode « retour à l'appelant » a son propre contrôleur (jamais
+    // celui, permanent, d'une inscription du même e-mail).
+    final tag = returnOnVerified
+        ? 'inline654_$email'
+        : '${verificationType.name}_$email';
 
     // Check if controller is already registered, if not create it
     final controller = Get.isRegistered<OtpVerificationController>(tag: tag)
@@ -36,9 +49,14 @@ class OtpVerificationScreen extends StatelessWidget {
               email: email,
               verificationType: verificationType,
               userType: userType,
+              returnOnVerified: returnOnVerified,
+              sendCodeOnOpen: sendCodeOnOpen,
             ),
             tag: tag,
-            permanent: true, // Prevents disposal during navigation
+            // Prevents disposal during navigation (654 : sauf en mode
+            // « retour à l'appelant », recréé à chaque ouverture pour
+            // renvoyer un code).
+            permanent: !returnOnVerified,
           );
 
     // v420 — Daniel : "la page de vérification email ne suit pas le code

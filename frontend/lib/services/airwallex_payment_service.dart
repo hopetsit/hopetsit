@@ -30,6 +30,26 @@ import 'package:webview_flutter/webview_flutter.dart';
 
 enum AirwallexPaymentOutcome { success, cancelled, failed }
 
+/// 654 (A6) — pays envoyé à la page de paiement, déduit de la devise de la
+/// réservation : une demande en dollars n'ouvre plus une page « France ».
+/// Devise inconnue ou euro → FR (comportement d'avant). Pure, testée.
+String countryForCurrency654(String? currency) {
+  switch ((currency ?? '').trim().toUpperCase()) {
+    case 'USD':
+      return 'US';
+    case 'GBP':
+      return 'GB';
+    case 'CHF':
+      return 'CH';
+    case 'KRW':
+      return 'KR';
+    case 'JPY':
+      return 'JP';
+    default:
+      return 'FR';
+  }
+}
+
 class AirwallexPaymentResult {
   final AirwallexPaymentOutcome outcome;
   final String? errorMessage;

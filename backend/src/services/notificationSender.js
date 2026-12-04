@@ -758,8 +758,17 @@ const prepareNotification = async ({ userId, role, type, rawData = {}, emailExtr
   // propriétaire. Coupe-circuit : PRICE_OFFER_EMAIL_UNVERIFIED=off.
   const priceOfferBypass = String(type) === 'price_offer_2211' && role !== 'owner'
     && process.env.PRICE_OFFER_EMAIL_UNVERIFIED !== 'off';
+  // 04/12/2026 (analyse des paiements, défaut B6) — « tu es choisi » et « c'est payé » partent aussi par e-mail vers
+  // un compte jamais vérifié : le prestataire a LUI-MÊME candidaté (application_accepted, y compris son gabarit
+  // « payer plus tard », et booking_paid), le propriétaire vient LUI-MÊME de payer (booking_paid_owner). Sans cet
+  // e-mail, 128 gardiens et 104 promeneurs non vérifiés n'apprennent le choix que s'ils ouvrent l'app.
+  // Rôle strict : jamais application_accepted / booking_paid vers un propriétaire, jamais booking_paid_owner
+  // vers un prestataire. Coupe-circuit : CHOSEN_PAID_EMAIL_UNVERIFIED=off.
+  const chosenPaidBypass = process.env.CHOSEN_PAID_EMAIL_UNVERIFIED !== 'off' && (
+    (role !== 'owner' && (String(type) === 'application_accepted' || String(type) === 'booking_paid'))
+    || (role === 'owner' && String(type) === 'booking_paid_owner'));
   const requestAlertBypass = (UNVERIFIED_BYPASS_TYPES.has(type)
-    && process.env.REQUEST_ALERT_EMAIL_UNVERIFIED !== 'off') || ownerCandidatesBypass || stillFreeBypass || priceOfferBypass;
+    && process.env.REQUEST_ALERT_EMAIL_UNVERIFIED !== 'off') || ownerCandidatesBypass || stillFreeBypass || priceOfferBypass || chosenPaidBypass;
   if (email && !requestAlertBypass && await unverifiedEmailBlocked(user, role)) {
     emailBlocked = 'unverified';
     logger.info(`[notif.email.skip] compte jamais vérifié → aucun e-mail type=${type} role=${role} userId=${userId}`);

@@ -35,4 +35,16 @@ const resolveSignupCountry = (user) => {
   return countryFromDialCode(user && user.countryCode);
 };
 
-module.exports = { countryToCurrency, COUNTRY_CURRENCY, countryFromDialCode, resolveSignupCountry, DIAL_COUNTRY };
+/**
+ * 0412 (A7) — devise par défaut d'une inscription Google / Apple : celle du PAYS (champ `country`, sinon indicatif),
+ * comme l'inscription par e-mail depuis le 17/10. Avant : EUR pour tout le monde → un propriétaire américain inscrit
+ * avec Google était en euros et ne pouvait pas choisir un gardien en dollars. Sans pays connu : `fallback`.
+ * Coupe-circuit : SOCIAL_SIGNUP_CURRENCY_0412=off.
+ */
+const socialSignupCurrency = (user, fallback = 'EUR') => {
+  if (String(process.env.SOCIAL_SIGNUP_CURRENCY_0412 || '').trim().toLowerCase() === 'off') return fallback;
+  const iso = resolveSignupCountry(user);
+  return iso ? countryToCurrency(iso) : fallback;
+};
+
+module.exports = { countryToCurrency, COUNTRY_CURRENCY, countryFromDialCode, resolveSignupCountry, DIAL_COUNTRY, socialSignupCurrency };

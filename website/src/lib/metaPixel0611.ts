@@ -98,6 +98,7 @@ export function pixelTrack(name: PixelEvent, params: Record<string, string | num
  *   cta lead_confirme                 → Lead            (eventId = id du contact, ?l= de /posts/confirmer)
  *   cta cand_choisir_payer            → InitiateCheckout
  *   cta cand_paye_ok                  → Purchase        (valeur + devise + eventId = réservation, si fournis)
+ *   cta pay_ok (+ id de réservation)  → Purchase        (04/12 : paiement fini sur la page de repli /pay/done)
  * Rien d'autre ne part vers Meta.
  */
 export function pixelFromSiteEvent(type: string, path: string, extra: { label?: string; value?: number; currency?: string; eventId?: string }) {
@@ -120,10 +121,16 @@ export function pixelFromSiteEvent(type: string, path: string, extra: { label?: 
       pixelTrack("Lead", { content_name: "demande_publiee" }, extra.eventId || leadIdFromUrl());
     } else if (label === "cand_choisir_payer") {
       pixelTrack("InitiateCheckout", { content_name: "choisir_payer" }, extra.eventId || idFromPath(path));
-    } else if (label === "cand_paye_ok") {
+    } else if (label === "cand_paye_ok" || (label === "pay_ok" && !!extra.eventId)) {
+      // 04/12 — `pay_ok` : paiement d'une réservation fini sur la page de repli (/pay → /pay/done), qui n'envoyait
+      // rien ; seulement avec l'id de la réservation (eventID = celui de la Conversions API → dédoublonné).
+      // Valeur et devise partent ensemble ou pas du tout (Meta refuse une valeur sans devise).
       const p: Record<string, string | number> = { content_name: "reservation" };
-      if (typeof extra.value === "number" && Number.isFinite(extra.value)) p.value = extra.value;
-      if (extra.currency) p.currency = String(extra.currency).toUpperCase();
+      const cur = extra.currency ? String(extra.currency).toUpperCase() : "";
+      if (typeof extra.value === "number" && Number.isFinite(extra.value) && extra.value > 0 && /^[A-Z]{3}$/.test(cur)) {
+        p.value = Math.round(extra.value * 100) / 100;
+        p.currency = cur;
+      }
       pixelTrack("Purchase", p, extra.eventId);
     }
   } catch { /* jamais bloquant */ }

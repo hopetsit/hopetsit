@@ -552,5 +552,53 @@
   "owner_viewed_2411": {"title": "👀 {{ownerName}} ha mirado tu propuesta", "body": "Escríbele ahora: preséntate en dos líneas y di por qué eres la persona adecuada. Quien escribe es elegido más a menudo.", "emailSubject": "{{ownerName}} ha mirado tu propuesta: escríbele ahora", "emailBody": "<p><strong>{{ownerName}}</strong> acaba de mirar tu propuesta{{whereWhen}}, pero aún no ha elegido a nadie.</p><p>Es el momento de escribirle: preséntate en dos líneas (dónde vives, tu experiencia con su mascota) y ofrécete a responder sus preguntas.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#2563EB;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Escribirle</a></p>"},
   "rate_to_confirm_2511": {"title": "💶 Añade tu precio por día", "body": "Tu candidatura está enviada. Escribe tu precio en Mis tarifas: se actualiza sola.", "emailSubject": "Falta tu tarifa por día (20 segundos)", "emailBody": "<p>Buenas noticias: tu candidatura está enviada 🎉 Pero el propietario ve «Tarifa pendiente» porque aún no tienes tarifa por día.</p><p><strong>3 pasos, 20 segundos:</strong></p><ol style=\"padding-left:20px;line-height:1.6\"><li>Abre <strong>«Mis tarifas»</strong> (en la app: Perfil; en la web: Panel, «Mis tarifas e IBAN»).</li><li>Ve a la sección del precio por día — en la app: <strong>«Cuidado — por día o por noche»</strong>; en la web: <strong>«Cuidado a domicilio»</strong> («Por día · por noche…»).</li><li>Escribe <strong>tu precio por un día</strong> y guarda.</li></ol><p>Listo: tu candidatura se actualiza sola y se avisa al propietario. ¿No haces cuidados de varios días? Déjalo vacío y retira tu candidatura.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#2563EB;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Ver la solicitud</a></p>"},
   "application_new_stale_2511": {"title": "{{candidateName}} ha respondido", "body": "Su tarifa está en camino: podrás elegir en cuanto la añada. Te avisamos.", "emailSubject": "{{candidateName}} ha respondido — su tarifa está en camino — HoPetSit", "emailBody": "<p><strong>{{candidateName}}</strong> ha respondido a tu solicitud. Su tarifa está en camino: podrás elegir y pagar en cuanto la añada. Te avisamos enseguida.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Ver la candidatura</a></p>"},
-  "owner_publish_nudge_2711": {"title": "🐾 ¿Necesitas que cuiden a tu mascota?", "body": "Publica tu solicitud en 1 minuto: los cuidadores te responden, tú eliges y pagas después.", "emailSubject": "🐾 ¿Necesitas que cuiden a tu mascota?", "emailBody": "<p>Publica tu solicitud en 1 minuto: los cuidadores te responden, tú eliges y pagas después.</p>"}
+  "owner_publish_nudge_2711": {"title": "🐾 ¿Necesitas que cuiden a tu mascota?", "body": "Publica tu solicitud en 1 minuto: los cuidadores te responden, tú eliges y pagas después.", "emailSubject": "🐾 ¿Necesitas que cuiden a tu mascota?", "emailBody": "<p>Publica tu solicitud en 1 minuto: los cuidadores te responden, tú eliges y pagas después.</p>"},
+  "payment_failed": {
+    "title": "El pago no se ha realizado",
+    "body": "El pago no se ha realizado. No se ha cobrado nada. Puedes volver a intentarlo.",
+    "emailSubject": "El pago no se ha realizado — HoPetSit",
+    "emailBody": "<p>El pago no se ha realizado. No se ha cobrado nada. Puedes volver a intentarlo.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Reintentar el pago</a></p>"
+  },
+  "booking_cancelled_unpaid_0412": {
+    "title": "Reserva cancelada",
+    "body": "El propietario ha cancelado esta reserva antes de pagar. No tienes que hacer nada.",
+    "emailSubject": "Reserva cancelada — HoPetSit",
+    "emailBody": "<p>El propietario ha cancelado esta reserva antes de pagar. No tienes que hacer nada.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Ver la reserva</a></p>"
+  },
+  "booking_request_cancelled_0412": {
+    "title": "Solicitud cancelada",
+    "body": "El propietario ha cancelado su solicitud. No tienes que hacer nada.",
+    "emailSubject": "Solicitud cancelada — HoPetSit",
+    "emailBody": "<p>El propietario ha cancelado su solicitud. No tienes que hacer nada.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Ver la solicitud</a></p>"
+  },
+  "booking_cancelled_mutual_owner_0412": {
+    "title": "Reserva cancelada de mutuo acuerdo",
+    "body": "Los dos estabais de acuerdo: la reserva está cancelada. Tu reembolso de {{refundAmount}} está en marcha y llega en 5 a 10 días.",
+    "emailSubject": "Reserva cancelada, reembolso en marcha — HoPetSit",
+    "emailBody": "<p>Los dos estabais de acuerdo: la reserva está cancelada. Tu reembolso de {{refundAmount}} está en marcha y llega en 5 a 10 días.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Ver la reserva</a></p>"
+  },
+  "booking_cancelled_mutual_owner_noamount_0412": {
+    "title": "Reserva cancelada de mutuo acuerdo",
+    "body": "Los dos estabais de acuerdo: la reserva está cancelada. Tu reembolso está en marcha y llega en 5 a 10 días.",
+    "emailSubject": "Reserva cancelada, reembolso en marcha — HoPetSit",
+    "emailBody": "<p>Los dos estabais de acuerdo: la reserva está cancelada. Tu reembolso está en marcha y llega en 5 a 10 días.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Ver la reserva</a></p>"
+  },
+  "booking_cancelled_mutual_provider_0412": {
+    "title": "Reserva cancelada de mutuo acuerdo",
+    "body": "Los dos estabais de acuerdo: la reserva está cancelada y el propietario recibe su reembolso. No tienes que hacer nada.",
+    "emailSubject": "Reserva cancelada de mutuo acuerdo — HoPetSit",
+    "emailBody": "<p>Los dos estabais de acuerdo: la reserva está cancelada y el propietario recibe su reembolso. No tienes que hacer nada.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Ver la reserva</a></p>"
+  },
+  "booking_cancelled_mutual_norefund_0412": {
+    "title": "Reserva cancelada de mutuo acuerdo",
+    "body": "Los dos estabais de acuerdo: la reserva está cancelada. No se había cobrado nada.",
+    "emailSubject": "Reserva cancelada de mutuo acuerdo — HoPetSit",
+    "emailBody": "<p>Los dos estabais de acuerdo: la reserva está cancelada. No se había cobrado nada.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Ver la reserva</a></p>"
+  },
+  "refund_manual_0412": {
+    "title": "Tu reembolso se está tramitando",
+    "body": "Tu reserva está cancelada. El reembolso no ha podido salir automáticamente: nuestro equipo lo tramita a mano. No tienes que hacer nada.",
+    "emailSubject": "Tu reembolso se está tramitando — HoPetSit",
+    "emailBody": "<p>Tu reserva está cancelada. El reembolso no ha podido salir automáticamente: nuestro equipo lo tramita a mano. No tienes que hacer nada.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Ver la reserva</a></p>"
+  }
 }

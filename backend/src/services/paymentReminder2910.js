@@ -51,6 +51,64 @@ function dueSlot(chosenAt, sent, now) {
   return t >= Math.max(...done) + R2_DELAY ? 'r2' : null;
 }
 
+// ─── 0412 (B7) — relance « payer plus tard » qui tombait la nuit ──────────────────────────────────────────
+// La 2e relance est due à 44/48 du délai. Quand ce moment tombe en heures calmes (21 h → 9 h) et que l'échéance
+// arrive avant 9 h, elle n'était JAMAIS envoyée (ex. choix à 2 h du matin : relance due à 22 h, échéance à 2 h).
+// Règle : si aucun moment permis d'au moins 40 min n'existe entre l'heure due et l'échéance, la relance part
+// dans l'heure qui PRÉCÈDE le début de ces heures calmes (le balayage passe toutes les 30 min). Le texte dit le
+// temps réellement restant (« Il te reste N h »), calculé à l'envoi. Jamais deux relances à moins de 3 h.
+// Coupe-circuit : PAY_LATER_NIGHT_REMINDER_0412=off.
+const STEP_0412 = 5 * 60 * 1000;
+const EARLY_WINDOW_0412 = 60 * 60 * 1000;
+const MIN_OPEN_0412 = 40 * 60 * 1000;
+const MIN_GAP_0412 = 3 * 60 * 60 * 1000;
+const nightReminderOn0412 = () => String(process.env.PAY_LATER_NIGHT_REMINDER_0412 || '').trim().toLowerCase() !== 'off';
+
+function earlySlotBeforeNight0412(payLater, sent, now, currency) {
+  if (!nightReminderOn0412()) return null;
+  const pl = require('./payLater2211');
+  const at = new Date(payLater && payLater.at).getTime();
+  const deadline = new Date(payLater && payLater.deadline).getTime();
+  const t = now.getTime();
+  if (!Number.isFinite(at) || !Number.isFinite(deadline) || deadline <= at || t >= deadline) return null;
+  const list = sent || [];
+  if (list.length >= MAX) return null;
+  if (isNight(currency, now)) return null;
+  const slot = list.length === 0 ? 'r1' : 'r2';
+  const due = at + (deadline - at) * (slot === 'r1' ? pl.R1_SHARE : pl.R2_SHARE);
+  if (t >= due) return null; // l'heure due est passée : c'est la règle ordinaire qui décide
+  // Temps permis (hors heures calmes) entre l'heure due et l'échéance.
+  let open = 0;
+  for (let x = due; x < deadline; x += STEP_0412) {
+    if (!isNight(currency, new Date(x))) open += STEP_0412;
+    if (open >= MIN_OPEN_0412) return null; // la relance aura sa place à son heure normale
+  }
+  // Début des heures calmes qui bloquent : en reculant si l'heure due est de nuit, en avançant sinon.
+  let nightStart = due;
+  if (isNight(currency, new Date(due))) {
+    while (nightStart - STEP_0412 > at - 24 * 3600 * 1000 && isNight(currency, new Date(nightStart - STEP_0412))) nightStart -= STEP_0412;
+  } else {
+    while (nightStart < deadline && !isNight(currency, new Date(nightStart))) nightStart += STEP_0412;
+  }
+  if (t < nightStart - EARLY_WINDOW_0412 || t >= nightStart) return null;
+  if (t < at) return null;
+  const last = Math.max(0, ...list.map((s) => new Date(s.at || s).getTime()).filter((x) => Number.isFinite(x)));
+  if (last && t - last < MIN_GAP_0412) return null;
+  return slot;
+}
+
+/** 0412 (B8) — ce que `sendNotification` a réellement fait : '' = rien n'est parti (utilisateur ou gabarit introuvable). */
+function deliveredChannels0412(r) {
+  if (!r) return '';
+  const known = ['bell', 'push', 'email'].some((k) => Object.prototype.hasOwnProperty.call(r, k));
+  if (!known) return 'sent'; // ancien format de retour (objet sans détail par canal)
+  const out = [];
+  if (r.bell) out.push('bell');
+  if (r.push === 'sent') out.push('push');
+  if (r.email === 'sent') out.push('email');
+  return out.join('+');
+}
+
 const serviceStarted = (b, now) => {
   const d = b.startDate ? new Date(b.startDate) : (b.serviceDate ? new Date(b.serviceDate) : null);
   return !!(d && !isNaN(d) && d.getTime() <= now.getTime());
@@ -83,7 +141,14 @@ async function runPaymentReminders(opts = {}) {
       const sentSoFar = (b.paymentReminder2910 && b.paymentReminder2910.sent) || [];
       // 2211 — « payer plus tard » : relances calées sur l'échéance (24 h / 44 h), pas sur 1 h / 24 h.
       const later = b.payLater2211 && b.payLater2211.at ? b.payLater2211 : null;
-      const slot = later ? require('./payLater2211').dueReminderSlot(later, sentSoFar, now) : dueSlot(chosenAt, sentSoFar, now);
+      let slot = later ? require('./payLater2211').dueReminderSlot(later, sentSoFar, now) : dueSlot(chosenAt, sentSoFar, now);
+      // 0412 (B7) — relance « payer plus tard » dont l'heure tombe la nuit, échéance avant 9 h : elle part juste
+      // avant le début des heures calmes au lieu de ne jamais partir.
+      let early0412 = false;
+      if (!slot && later) {
+        slot = earlySlotBeforeNight0412(later, sentSoFar, now, (b.pricing && b.pricing.currency) || 'EUR');
+        early0412 = !!slot;
+      }
       if (!slot) { skip('not_due'); continue; }
       const owner = await Owner.findById(b.ownerId).select('email isStaff').lean();
       if (!owner) { skip('no_owner'); continue; }
@@ -91,7 +156,7 @@ async function runPaymentReminders(opts = {}) {
       if (owner.isStaff || !oe || TEST_EMAIL_RE.test(oe)) { skip('test'); continue; }
       const currency = (b.pricing && b.pricing.currency) || 'EUR';
       if (isNight(currency, now)) { skip('night'); continue; }
-      const line = { bookingId: String(b._id), slot, amount: b.pricing && b.pricing.totalPrice, currency };
+      const line = { bookingId: String(b._id), slot, amount: b.pricing && b.pricing.totalPrice, currency, ...(early0412 ? { beforeNight0412: true } : {}) };
       if (dryRun) { report.wouldSend.push(line); continue; }
       const ns = require('./notificationSender');
       const extra = later ? require('./payLater2211').reminderExtras(later, now) : null;
@@ -102,8 +167,17 @@ async function runPaymentReminders(opts = {}) {
         data: { bookingId: String(b._id), amount: line.amount, currency, reminder: slot, ...(extra ? extra.data : {}) },
         ...(extra ? { templateType: extra.templateType } : {}),
       });
-      await Booking.updateOne({ _id: b._id }, { $push: { 'paymentReminder2910.sent': { at: now, slot } } });
-      report.sent.push({ ...line, result: r && (r.ok !== undefined ? r.ok : true) });
+      // 0412 (B8) — le registre n'écrit « envoyé » que si quelque chose est RÉELLEMENT parti. Avant : la ligne
+      // était écrite même quand sendNotification ne renvoyait rien (propriétaire ou gabarit introuvable), et le
+      // créneau était consommé pour rien. Désormais : rien n'est parti → créneau gardé, nouvel essai au passage suivant.
+      const delivered = deliveredChannels0412(r);
+      if (!delivered) {
+        skip('not_sent');
+        logger.warn(`[relancePaiement2910] réservation ${b._id} : relance ${slot} NON partie (rien envoyé) — créneau conservé`);
+        continue;
+      }
+      await Booking.updateOne({ _id: b._id }, { $push: { 'paymentReminder2910.sent': { at: now, slot, result: delivered } } });
+      report.sent.push({ ...line, result: delivered });
     } catch (e) {
       logger.warn(`[relancePaiement2910] réservation ${b && b._id} : ${e && e.message ? e.message : e}`);
     }
@@ -137,4 +211,4 @@ const startPaymentReminderScheduler = (opts = {}) => {
 };
 const stopPaymentReminderScheduler = () => { if (timer) { clearInterval(timer); timer = null; } };
 
-module.exports = { enabled, dueSlot, isNight, runPaymentReminders, startPaymentReminderScheduler, stopPaymentReminderScheduler, R1_DELAY, R2_DELAY, MAX };
+module.exports = { enabled, dueSlot, isNight, earlySlotBeforeNight0412, deliveredChannels0412, runPaymentReminders, startPaymentReminderScheduler, stopPaymentReminderScheduler, R1_DELAY, R2_DELAY, MAX };

@@ -7,9 +7,12 @@ const startWalk = async (req, res) => {
   try {
     const { bookingId } = req.body || {};
     if (!bookingId) return res.status(400).json({ error: 'bookingId is required.' });
-    const booking = await Booking.findById(bookingId).select('ownerId sitterId paymentStatus status');
+    // 0412 (B4) — le prestataire d'une promenade est dans `walkerId` (pas `sitterId`) : on compare les deux.
+    const booking = await Booking.findById(bookingId).select('ownerId sitterId walkerId paymentStatus status');
     if (!booking) return res.status(404).json({ error: 'Booking not found.' });
-    if (String(booking.sitterId) !== req.user.id) {
+    const providerId = booking.walkerId || booking.sitterId;
+    const providerRole = booking.walkerId ? 'walker' : 'sitter';
+    if (!providerId || String(providerId) !== req.user.id) {
       return res.status(403).json({ error: 'Only the assigned sitter can start a walk.' });
     }
     if (booking.paymentStatus !== 'paid') {
@@ -24,7 +27,8 @@ const startWalk = async (req, res) => {
 
     const walk = await WalkSession.create({
       bookingId,
-      sitterId: booking.sitterId,
+      // `sitterId` de la session = le prestataire qui promène, gardien OU promeneur (champ historique, requis).
+      sitterId: providerId,
       ownerId: booking.ownerId,
       startedAt: new Date(),
       status: 'active',
@@ -42,7 +46,7 @@ const startWalk = async (req, res) => {
         role: 'owner',
         type: 'walk_started',
         data: { bookingId: String(bookingId), walkId: String(walk._id) },
-        actor: { role: 'sitter', id: req.user.id },
+        actor: { role: providerRole, id: req.user.id },
       });
     } catch (nerr) {
       logger.warn(`[startWalk] notify owner failed : ${nerr?.message || nerr}`);
@@ -109,7 +113,7 @@ const endWalk = async (req, res) => {
           walkId: String(walk._id),
           minutes,
         },
-        actor: { role: 'sitter', id: req.user.id },
+        actor: { role: req.user.role === 'walker' ? 'walker' : 'sitter', id: req.user.id },
       });
     } catch (nerr) {
       logger.warn(`[endWalk] notify owner failed : ${nerr?.message || nerr}`);

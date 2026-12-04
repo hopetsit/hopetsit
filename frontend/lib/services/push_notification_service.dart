@@ -316,7 +316,11 @@ class PushNotificationService extends GetxService {
       // lent) sautait TOUT le reste de init() : ni affichage au premier plan, ni
       // ouverture du bon écran au tap, ni onTokenRefresh pour cette session.
       // Sans session au lancement : jeton obtenu (enregistré à la connexion).
-      if (!_hasSession()) unawaited(_fetchAndRegisterToken());
+      // 654 — et AUSSI quand la session est arrivée PENDANT ce démarrage
+      // (lien d'un e-mail qui ouvre l'app et connecte : la session n'existait
+      // pas au début de init(), existait à la fin → ni l'un ni l'autre des
+      // deux appels ne partait, aucun jeton enregistré pour ce lancement).
+      if (!_registeredOk654) unawaited(_fetchAndRegisterToken());
     } catch (e, st) {
       // Never crash the app because of notifications.
       debugPrint('Push notification init failed: $e\n$st');
@@ -466,8 +470,11 @@ class PushNotificationService extends GetxService {
       if (token != null && token.isNotEmpty) {
         fcmToken.value = token;
         debugPrint('FCM token: $token');
-        await _registerTokenOnBackend(token);
-        return;
+        final bool ok = await _registerTokenOnBackend(token);
+        // 654 — avant : on s'arrêtait ici même si le serveur n'avait PAS
+        // reçu le jeton (réseau coupé, serveur qui se réveille). Sans
+        // session, rien à réessayer : la connexion enregistrera le jeton.
+        if (ok || !_hasSession()) return;
       }
     } catch (e) {
       debugPrint('FCM getToken failed (attempt $attempt): $e');
@@ -475,10 +482,66 @@ class PushNotificationService extends GetxService {
     const delays = <int>[10, 30, 60];
     if (attempt < delays.length) {
       await Future.delayed(Duration(seconds: delays[attempt]));
-      if (fcmToken.value == null || fcmToken.value!.isEmpty) {
+      if (!_registeredOk654) {
         await _fetchAndRegisterToken(attempt: attempt + 1);
       }
     }
+  }
+
+  /// 654 — vrai quand le serveur a bien reçu le jeton de cet appareil pour
+  /// la session en cours (remis à faux à la déconnexion).
+  bool _registeredOk654 = false;
+  bool get registeredOk654 => _registeredOk654;
+  Future<bool>? _ensure654;
+
+  /// 654 (notifications du propriétaire) — s'assure que le serveur connaît
+  /// le jeton de cet appareil pour le compte connecté. Ne fait rien si c'est
+  /// déjà fait pendant ce lancement. Appelé à l'ouverture de l'accueil, de
+  /// « Mes candidats », après toute connexion et tout changement de rôle.
+  /// Le jeton ne dépend PAS de l'autorisation : il est enregistré même si
+  /// les notifications sont refusées (elles marcheront dès qu'elles seront
+  /// autorisées dans les Réglages). Ne lève jamais.
+  Future<bool> ensureRegistered654() {
+    if (skipInitForIntegrationTests || kIsWeb) return Future<bool>.value(false);
+    if (_registeredOk654) return Future<bool>.value(true);
+    if (!_hasSession()) return Future<bool>.value(false);
+    return _ensure654 ??= _ensureRegistered654().whenComplete(() => _ensure654 = null);
+  }
+
+  Future<bool> _ensureRegistered654() async {
+    try {
+      String? token = fcmToken.value;
+      if (token == null || token.isEmpty) {
+        if (Platform.isIOS) {
+          String? apnsToken = await _messaging.getAPNSToken();
+          for (int i = 0; i < 6 && (apnsToken == null || apnsToken.isEmpty); i++) {
+            await Future.delayed(const Duration(milliseconds: 500));
+            apnsToken = await _messaging.getAPNSToken();
+          }
+        }
+        token = await _messaging.getToken();
+        fcmToken.value = token;
+      }
+      if (token == null || token.isEmpty) return false;
+      return await _registerTokenOnBackend(token);
+    } catch (e) {
+      debugPrint('FCM ensureRegistered654 failed: $e');
+      return false;
+    }
+  }
+
+  /// 654 — état de l'autorisation joint à l'enregistrement du jeton
+  /// (`authorized` | `provisional` | `denied` | `undecided`), pour que le
+  /// serveur puisse distinguer « a l'app » de « peut vraiment être prévenu ».
+  /// Champ ignoré par un serveur qui ne le connaît pas. Pure, testée.
+  static String permissionLabel654(AuthorizationStatus? status,
+      {bool? isAndroid, bool? askedBefore}) {
+    if (status == null) return '';
+    if (status == AuthorizationStatus.authorized) return 'authorized';
+    if (status == AuthorizationStatus.provisional) return 'provisional';
+    return isUndecided(status, isAndroid: isAndroid, askedBefore: askedBefore)
+        ? 'undecided'
+        : 'denied';
   }
 
   /// Subscribe to a topic (e.g. "offers_fr") to receive targeted pushes
@@ -883,19 +946,33 @@ class PushNotificationService extends GetxService {
     return 'other';
   }
 
-  Future<void> _registerTokenOnBackend(String token) async {
+  Future<bool> _registerTokenOnBackend(String token) async {
     try {
       final ApiClient api = Get.isRegistered<ApiClient>()
           ? Get.find<ApiClient>()
           : ApiClient();
+      // 654 — état de l'autorisation joint (facultatif, jamais bloquant).
+      String permission = '';
+      try {
+        permission = permissionLabel654(
+            (await _messaging.getNotificationSettings()).authorizationStatus);
+      } catch (_) {/* facultatif */}
       await api.post(
         ApiEndpoints.fcmToken,
-        body: {'token': token, 'platform': _currentPlatform()},
+        body: {
+          'token': token,
+          'platform': _currentPlatform(),
+          if (permission.isNotEmpty) 'permission': permission,
+        },
         requiresAuth: true,
       );
+      _registeredOk654 = true;
       debugPrint('FCM token registered with backend');
+      return true;
     } catch (e) {
+      _registeredOk654 = false;
       debugPrint('FCM token registration failed: $e');
+      return false;
     }
   }
 
@@ -949,7 +1026,8 @@ class PushNotificationService extends GetxService {
   Future<void> syncOnResume({DateTime? now}) async {
     if (skipInitForIntegrationTests || kIsWeb) return;
     final t = now ?? DateTime.now();
-    if (!resumeSyncDue622(_lastResumeSync622, t)) return;
+    // 654 — le frein de 30 min ne vaut que si le serveur a déjà le jeton.
+    if (_registeredOk654 && !resumeSyncDue622(_lastResumeSync622, t)) return;
     if (!_hasSession()) return;
     _lastResumeSync622 = t;
     try {
@@ -1003,7 +1081,10 @@ class PushNotificationService extends GetxService {
         _systemBannersAuthorized =
             settings.authorizationStatus == AuthorizationStatus.authorized ||
                 settings.authorizationStatus == AuthorizationStatus.provisional;
-        if (_systemBannersAuthorized) unawaited(_fetchAndRegisterToken());
+        if (_systemBannersAuthorized) {
+          _registeredOk654 = false; // 654 — renvoie le jeton avec « authorized »
+          unawaited(_fetchAndRegisterToken());
+        }
         return _systemBannersAuthorized;
       }
       return false; // refusé : l'appelant ouvre les Réglages
@@ -1014,6 +1095,7 @@ class PushNotificationService extends GetxService {
 
   /// Call on logout to remove the current device token from the backend.
   Future<void> unregisterCurrentToken() async {
+    _registeredOk654 = false; // 654 — le prochain compte ré-enregistre
     final token = fcmToken.value;
     if (token == null || token.isEmpty) return;
     try {

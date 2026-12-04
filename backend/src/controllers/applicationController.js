@@ -415,7 +415,7 @@ const createApplication = async (req, res) => {
       durationNum = parsedDuration;
     }
 
-    const bookingCurrency = assertSupportedCurrency(
+    let bookingCurrency = assertSupportedCurrency(
       owner.currency || DEFAULT_CURRENCY,
       'Owner currency must be USD or EUR.'
     );
@@ -435,6 +435,23 @@ const createApplication = async (req, res) => {
           ownerCurrency: check.ownerCurrency,
           providerCurrency: check.providerCurrency,
         });
+      }
+      // 0412 (A7) — la devise STOCKÉE du propriétaire contredit son pays (compte Google / Apple resté en EUR aux
+      // États-Unis) et c'est la devise de son pays qui correspond à celle du prestataire : la candidature est
+      // chiffrée dans CETTE devise (les tarifs du prestataire sont lus tels quels, sans conversion).
+      if (check.ownerInferred) {
+        try {
+          bookingCurrency = assertSupportedCurrency(check.ownerCurrency, 'Owner currency must be USD or EUR.');
+          logger.info(`[createApplication] devise du propriétaire déduite du pays : ${check.ownerStored} → ${check.ownerCurrency} (propriétaire ${owner._id})`);
+        } catch (_) {
+          // Devise déduite non payable : on refuse comme avant le 04/12 plutôt que de chiffrer dans une devise fausse.
+          return res.status(403).json({
+            error: cur.mismatchMessageForProvider(cur.localeOf(sitter), check.ownerStored, check.providerCurrency),
+            code: 'CURRENCY_MISMATCH',
+            ownerCurrency: check.ownerStored,
+            providerCurrency: check.providerCurrency,
+          });
+        }
       }
     }
 
@@ -1071,6 +1088,19 @@ const respondToApplication = async (req, res) => {
             error: cur.mismatchMessageForOwner(cur.localeOf(application.ownerId), check.ownerCurrency, check.providerCurrency),
             code: 'CURRENCY_MISMATCH',
             ownerCurrency: check.ownerCurrency,
+            providerCurrency: check.providerCurrency,
+          });
+        }
+        // 0412 (A7) — devise du propriétaire DÉDUITE de son pays : le choix n'est permis que si la candidature a
+        // bien été chiffrée dans cette devise. Une candidature plus ancienne, chiffrée dans sa devise stockée
+        // (ex. « 40 EUR » avec un tarif de 40 USD), reste refusée comme avant : pas de réservation à un prix faux.
+        const pricedIn0412 = String((application.pricing && application.pricing.currency) || '').toUpperCase();
+        if (check.ownerInferred && pricedIn0412 && pricedIn0412 !== check.ownerCurrency) {
+          logger.info(`[respondToApplication] acceptation refusée : candidature chiffrée en ${pricedIn0412}, prestataire en ${check.providerCurrency} (candidature ${id})`);
+          return res.status(409).json({
+            error: cur.mismatchMessageForOwner(cur.localeOf(application.ownerId), pricedIn0412, check.providerCurrency),
+            code: 'CURRENCY_MISMATCH',
+            ownerCurrency: pricedIn0412,
             providerCurrency: check.providerCurrency,
           });
         }

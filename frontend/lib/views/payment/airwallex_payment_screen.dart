@@ -1,3 +1,4 @@
+import 'package:hopetsit/services/funnel654.dart';
 import 'package:hopetsit/utils/service_day650.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -12,6 +13,7 @@ import 'package:hopetsit/views/pet_owner/payments/saved_cards_screen.dart'
     show savedCardLabel;
 // v569 — kit d'habillage des écrans de paiement (design uniquement).
 import 'package:hopetsit/views/payment/widgets/payment_ui_kit.dart';
+import 'package:hopetsit/views/profile/widgets/profile_ui_kit.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/rounded_text_button.dart';
 import 'package:intl/intl.dart';
@@ -87,6 +89,7 @@ class _AirwallexPaymentScreenState extends State<AirwallexPaymentScreen> {
       ),
       tag: tag,
     );
+    track654(kEvPayOpen654, path: kFunnelPathPayment654); // 654 — mesure
     // v23.1 part 39 — charge les saved cards au mount.
     _loadSavedCards().then((_) {
       // v23.1 part 62 — auto-launch HPP. We wait for cards to load so
@@ -259,6 +262,10 @@ class _AirwallexPaymentScreenState extends State<AirwallexPaymentScreen> {
 
   Future<void> _voidIntentIfNeeded() async {
     if (_paymentSucceeded) return;
+    // ZOE 654 — la banque a accepté le paiement (confirmation en cours ou
+    // faite) : retour arrière, flèche ou « Annuler » ne touchent JAMAIS à
+    // l'intention (avant : le serveur la détachait d'une réservation payée).
+    if (_controller.gatewaySucceeded654) return;
     try {
       final repo = Get.find<OwnerRepository>();
       await repo.cancelPaymentIntent(bookingId: widget.booking.id);
@@ -302,10 +309,27 @@ class _AirwallexPaymentScreenState extends State<AirwallexPaymentScreen> {
     // screen via Get.off → PaymentResultScreen so we don't reach here).
     // Pop the screen so the user goes straight back instead of seeing
     // a stuck loader.
+    // 654 — paiement accepté par la banque : l'écran de résultat remplace
+    // celui-ci (`Get.off`). Pendant sa transition cet écran est encore monté :
+    // sans cette garde, on annulait l'intention d'une réservation payée et le
+    // `Get.back()` pouvait refermer l'écran de résultat.
+    if (_controller.gatewaySucceeded654 || _controller.resultShown654) return;
+    // 654 (A2) — e-mail à confirmer : on RESTE ici, avec le message et son
+    // bouton (avant : `Get.back()` refermait l'écran du code).
+    if (_controller.emailNeeded.value) return;
     if (mounted && !_controller.isProcessing.value) {
       await _voidIntentIfNeeded();
       if (mounted) Get.back();
     }
+  }
+
+  @override
+  void dispose() {
+    // 654 — mesure : écran de paiement quitté sans paiement accepté.
+    if (!_controller.gatewaySucceeded654) {
+      track654(kEvPayClosed654, path: kFunnelPathPayment654);
+    }
+    super.dispose();
   }
 
   @override
@@ -412,12 +436,26 @@ class _AirwallexPaymentScreenState extends State<AirwallexPaymentScreen> {
                             ),
                           )),
                     SizedBox(height: 14.h),
-                    // Ouverture de la page sécurisée.
-                    PayLoadingCard(
-                      message: 'pay569_connecting'.tr,
-                      hint: 'pay569_dont_close'.tr,
-                      accent: accent,
-                    ),
+                    // Ouverture de la page sécurisée — ou, 654 (A2), l'e-mail
+                    // à confirmer d'abord : message clair + bouton, jamais
+                    // un rond qui tourne sans fin ni un écran qui se ferme.
+                    // Règle GetX : les `.value` sont lus DIRECTEMENT ici.
+                    Obx(() {
+                      final bool needEmail = _controller.emailNeeded.value;
+                      final bool busy = _controller.isProcessing.value;
+                      if (!needEmail) {
+                        return PayLoadingCard(
+                          message: 'pay569_connecting'.tr,
+                          hint: 'pay569_dont_close'.tr,
+                          accent: accent,
+                        );
+                      }
+                      return _EmailNeededCard654(
+                        accent: accent,
+                        busy: busy,
+                        onConfirm: _onPayTap,
+                      );
+                    }),
                     SizedBox(height: 14.h),
                     PayTrustRow(
                       accent: accent,
@@ -915,6 +953,74 @@ class _AirwallexPaymentScreenState extends State<AirwallexPaymentScreen> {
               fontWeight: FontWeight.w400,
               color: AppColors.textPrimary(context),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 654 (A2) — « Un dernier petit pas » : l'e-mail du compte doit être confirmé
+/// avant de payer. Le bouton rouvre l'écran du code (un code est renvoyé) ;
+/// une fois le code validé, le paiement repart tout seul.
+class _EmailNeededCard654 extends StatelessWidget {
+  const _EmailNeededCard654({
+    required this.accent,
+    required this.busy,
+    required this.onConfirm,
+  });
+
+  final Color accent;
+  final bool busy;
+  final VoidCallback onConfirm;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: const Key('pay654_email_card'),
+      width: double.infinity,
+      padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 16.h),
+      decoration: BoxDecoration(
+        color: AppColors.card(context),
+        borderRadius: BorderRadius.circular(20.r),
+        border: Border.all(color: accent, width: 1.4),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.mark_email_unread_rounded, color: accent, size: 22.sp),
+              SizedBox(width: 10.w),
+              Expanded(
+                child: PoppinsText(
+                  text: 'pay654_email_title'.tr,
+                  fontSize: 15.sp,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary(context),
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 8.h),
+          InterText(
+            text: 'pay654_email_body'.tr,
+            fontSize: 13.sp,
+            fontWeight: FontWeight.w500,
+            color: AppColors.textSecondary(context),
+            height: 1.4,
+            maxLines: 5,
+          ),
+          SizedBox(height: 14.h),
+          // Bouton du kit (norme boutons : rectangle arrondi, couleur du rôle).
+          ProfilePrimaryButton(
+            key: const Key('pay654_email_cta'),
+            label: 'pay654_email_cta'.tr,
+            accent: accent,
+            icon: Icons.verified_rounded,
+            loading: busy,
+            onTap: busy ? null : onConfirm,
           ),
         ],
       ),

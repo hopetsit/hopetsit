@@ -97,14 +97,38 @@ async function resolveCurrencyAsync(doc, geocode) {
   return r;
 }
 
-/** @returns {{ok:boolean, ownerCurrency:string, providerCurrency:string, providerStored:string, inferred:boolean, via:string, reason:string}} */
+/**
+ * 04/12/2026 (analyse des paiements, défaut A7) — COMPARAISON SYMÉTRIQUE.
+ * Avant : la devise du prestataire était DÉDUITE de son pays quand elle était restée sur la valeur par défaut
+ * (EUR), mais celle du propriétaire était lue telle quelle. Un propriétaire américain inscrit avec Google ou Apple
+ * (EUR par défaut, pays US) ne pouvait donc choisir AUCUN gardien en dollars : « USD ≠ EUR ».
+ * Maintenant : si la devise stockée du propriétaire ne correspond pas, on la déduit de la MÊME façon que celle du
+ * prestataire (pays, indicatif, position, ville). La devise stockée garde la priorité : tout ce qui passait avant
+ * passe toujours, à l'identique (`ownerInferred: false`). Quand c'est la devise déduite qui correspond,
+ * `ownerInferred` vaut true et `ownerCurrency` est cette devise : l'appelant doit alors PRICER dans cette devise
+ * (applicationController.createApplication le fait) — les tarifs ne sont jamais convertis.
+ * Aucun compte n'est modifié. Coupe-circuit : OWNER_CURRENCY_INFER_0412=off.
+ *
+ * @returns {{ok:boolean, ownerCurrency:string, ownerStored:string, ownerInferred:boolean, providerCurrency:string, providerStored:string, inferred:boolean, via:string, reason:string}}
+ */
+const ownerInferOn0412 = () => String(process.env.OWNER_CURRENCY_INFER_0412 || '').trim().toLowerCase() !== 'off';
 async function checkCurrencies(owner, provider, geocode) {
-  const ownerCurrency = currencyOf(owner);
+  const ownerStored = currencyOf(owner);
   const p = await resolveCurrencyAsync(provider, geocode);
-  const base = { ownerCurrency, providerCurrency: p.currency, providerStored: p.stored, inferred: p.inferred, via: p.via };
+  const base = { ownerCurrency: ownerStored, ownerStored, ownerInferred: false, providerCurrency: p.currency, providerStored: p.stored, inferred: p.inferred, via: p.via };
   if (!enabled()) return { ok: true, ...base, reason: 'disabled' };
-  const ok = ownerCurrency === p.currency;
-  return { ok, ...base, reason: ok ? 'same' : 'mismatch' };
+  if (ownerStored === p.currency) return { ok: true, ...base, reason: 'same' };
+  if (ownerInferOn0412()) {
+    const o = await resolveCurrencyAsync(owner, geocode);
+    if (o.inferred && o.currency !== ownerStored) {
+      if (o.currency === p.currency) {
+        return { ok: true, ...base, ownerCurrency: o.currency, ownerInferred: true, ownerVia: o.via, reason: 'same_inferred' };
+      }
+      // Refus : le message parle de la devise RÉELLE du propriétaire (celle de son pays).
+      return { ok: false, ...base, ownerCurrency: o.currency, ownerInferred: true, ownerVia: o.via, reason: 'mismatch' };
+    }
+  }
+  return { ok: false, ...base, reason: 'mismatch' };
 }
 
 const FOR_PROVIDER = {

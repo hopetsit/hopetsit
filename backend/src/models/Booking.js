@@ -82,7 +82,7 @@ const bookingSchema = new mongoose.Schema(
     // Status change timestamps
     acceptedAt: { type: Date, default: null },
     // 2910 (BOB) — relance de paiement « choisi mais non payé » : créneaux déjà envoyés (r1 +1 h, r2 +24 h).
-    paymentReminder2910: { sent: [{ at: { type: Date }, slot: { type: String } }] },
+    paymentReminder2910: { sent: [{ at: { type: Date }, slot: { type: String }, result: { type: String } /* 0412 (B8) : canaux réellement partis */ }] },
     // 2211 — « Réserver, payer plus tard » : choisi sans carte le `at`, à payer avant `deadline`, sinon la
     // réservation est libérée (`releasedAt`) par services/payLater2211. Absent = réservation ordinaire.
     payLater2211: {
@@ -272,6 +272,11 @@ const bookingSchema = new mongoose.Schema(
     refundId: { type: String, default: null },
     refundedAt: { type: Date, default: null },
     refundError: { type: String, default: null },
+    // 0412 (B1) — intentions de paiement pour lesquelles le propriétaire a DÉJÀ été prévenu d'un échec
+    // (« Le paiement n'est pas passé ») : une notification par intention, jamais deux.
+    paymentFailedNotifiedIntents0412: { type: [String], default: undefined },
+    // 0412 (B2/B3) — marques anti-répétition des notifications d'annulation et de la demande d'avis.
+    notified0412: { type: [String], default: undefined },
     // Cancellation tracking (for mutual agreement requirement)
     cancellation: {
       ownerRequested: { type: Boolean, default: false },

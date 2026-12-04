@@ -552,5 +552,53 @@
   "owner_viewed_2411": {"title": "👀 {{ownerName}} hat dein Angebot angesehen", "body": "Schreib jetzt: Stell dich in zwei Zeilen vor und sag, warum du die richtige Person bist. Wer schreibt, wird öfter gewählt.", "emailSubject": "{{ownerName}} hat dein Angebot angesehen: schreib jetzt", "emailBody": "<p><strong>{{ownerName}}</strong> hat gerade dein Angebot angesehen{{whereWhen}}, aber noch niemanden gewählt.</p><p>Jetzt ist der richtige Moment: Stell dich in zwei Zeilen vor (wo du wohnst, deine Erfahrung mit dem Tier) und biete an, Fragen zu beantworten.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#2563EB;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Nachricht schreiben</a></p>"},
   "rate_to_confirm_2511": {"title": "💶 Trag deinen Tagespreis ein", "body": "Bewerbung ist raus. Trag deinen Preis unter „Meine Tarife“ ein, sie aktualisiert sich von selbst.", "emailSubject": "Dein Tagespreis fehlt noch (20 Sekunden)", "emailBody": "<p>Gute Nachricht: Deine Bewerbung ist verschickt 🎉 Der Besitzer sieht aber „Preis folgt“, weil du noch keinen Tagespreis hast.</p><p><strong>3 Schritte, 20 Sekunden:</strong></p><ol style=\"padding-left:20px;line-height:1.6\"><li>Öffne <strong>„Meine Tarife“</strong> (in der App: Profil; auf der Website: Dashboard, „Meine Tarife &amp; IBAN“).</li><li>Geh zum Bereich für den Tagespreis – in der App: <strong>„Betreuung — pro Tag oder pro Nacht“</strong>; auf der Website: <strong>„Betreuung zu Hause“</strong> („Pro Tag · pro Nacht…“).</li><li>Trag <strong>deinen Preis für einen Tag</strong> ein und speichere.</li></ol><p>Das war's: Deine Bewerbung aktualisiert sich von selbst und der Besitzer wird informiert. Du bietest keine mehrtägige Betreuung an? Lass das Feld leer und zieh deine Bewerbung einfach zurück.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#2563EB;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Anfrage ansehen</a></p>"},
   "application_new_stale_2511": {"title": "{{candidateName}} hat geantwortet", "body": "Der Preis folgt noch: Du kannst auswählen, sobald er eingetragen ist. Wir sagen dir Bescheid.", "emailSubject": "{{candidateName}} hat geantwortet — der Preis folgt — HoPetSit", "emailBody": "<p><strong>{{candidateName}}</strong> hat auf deine Anfrage geantwortet. Der Preis folgt noch: Du kannst auswählen und bezahlen, sobald er eingetragen ist. Wir sagen dir sofort Bescheid.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Bewerbung ansehen</a></p>"},
-  "owner_publish_nudge_2711": {"title": "🐾 Brauchst du jemanden für dein Tier?", "body": "Stell deine Anfrage in 1 Minute ein: Tiersitter antworten, du wählst und zahlst erst danach.", "emailSubject": "🐾 Brauchst du jemanden für dein Tier?", "emailBody": "<p>Stell deine Anfrage in 1 Minute ein: Tiersitter antworten, du wählst und zahlst erst danach.</p>"}
+  "owner_publish_nudge_2711": {"title": "🐾 Brauchst du jemanden für dein Tier?", "body": "Stell deine Anfrage in 1 Minute ein: Tiersitter antworten, du wählst und zahlst erst danach.", "emailSubject": "🐾 Brauchst du jemanden für dein Tier?", "emailBody": "<p>Stell deine Anfrage in 1 Minute ein: Tiersitter antworten, du wählst und zahlst erst danach.</p>"},
+  "payment_failed": {
+    "title": "Die Zahlung hat nicht geklappt",
+    "body": "Die Zahlung hat nicht geklappt. Es wurde nichts abgebucht. Du kannst es noch einmal versuchen.",
+    "emailSubject": "Die Zahlung hat nicht geklappt — HoPetSit",
+    "emailBody": "<p>Die Zahlung hat nicht geklappt. Es wurde nichts abgebucht. Du kannst es noch einmal versuchen.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Zahlung erneut versuchen</a></p>"
+  },
+  "booking_cancelled_unpaid_0412": {
+    "title": "Buchung storniert",
+    "body": "Der Besitzer hat diese Buchung vor der Zahlung storniert. Du musst nichts tun.",
+    "emailSubject": "Buchung storniert — HoPetSit",
+    "emailBody": "<p>Der Besitzer hat diese Buchung vor der Zahlung storniert. Du musst nichts tun.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Buchung ansehen</a></p>"
+  },
+  "booking_request_cancelled_0412": {
+    "title": "Anfrage storniert",
+    "body": "Der Besitzer hat seine Anfrage storniert. Du musst nichts tun.",
+    "emailSubject": "Anfrage storniert — HoPetSit",
+    "emailBody": "<p>Der Besitzer hat seine Anfrage storniert. Du musst nichts tun.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Anfrage ansehen</a></p>"
+  },
+  "booking_cancelled_mutual_owner_0412": {
+    "title": "Buchung einvernehmlich storniert",
+    "body": "Ihr wart euch beide einig: Die Buchung ist storniert. Deine Rückerstattung von {{refundAmount}} ist unterwegs und kommt in 5 bis 10 Tagen an.",
+    "emailSubject": "Buchung storniert, Rückerstattung unterwegs — HoPetSit",
+    "emailBody": "<p>Ihr wart euch beide einig: Die Buchung ist storniert. Deine Rückerstattung von {{refundAmount}} ist unterwegs und kommt in 5 bis 10 Tagen an.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Buchung ansehen</a></p>"
+  },
+  "booking_cancelled_mutual_owner_noamount_0412": {
+    "title": "Buchung einvernehmlich storniert",
+    "body": "Ihr wart euch beide einig: Die Buchung ist storniert. Deine Rückerstattung ist unterwegs und kommt in 5 bis 10 Tagen an.",
+    "emailSubject": "Buchung storniert, Rückerstattung unterwegs — HoPetSit",
+    "emailBody": "<p>Ihr wart euch beide einig: Die Buchung ist storniert. Deine Rückerstattung ist unterwegs und kommt in 5 bis 10 Tagen an.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Buchung ansehen</a></p>"
+  },
+  "booking_cancelled_mutual_provider_0412": {
+    "title": "Buchung einvernehmlich storniert",
+    "body": "Ihr wart euch beide einig: Die Buchung ist storniert und der Besitzer bekommt sein Geld zurück. Du musst nichts tun.",
+    "emailSubject": "Buchung einvernehmlich storniert — HoPetSit",
+    "emailBody": "<p>Ihr wart euch beide einig: Die Buchung ist storniert und der Besitzer bekommt sein Geld zurück. Du musst nichts tun.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Buchung ansehen</a></p>"
+  },
+  "booking_cancelled_mutual_norefund_0412": {
+    "title": "Buchung einvernehmlich storniert",
+    "body": "Ihr wart euch beide einig: Die Buchung ist storniert. Es wurde nichts abgebucht.",
+    "emailSubject": "Buchung einvernehmlich storniert — HoPetSit",
+    "emailBody": "<p>Ihr wart euch beide einig: Die Buchung ist storniert. Es wurde nichts abgebucht.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Buchung ansehen</a></p>"
+  },
+  "refund_manual_0412": {
+    "title": "Deine Rückerstattung wird bearbeitet",
+    "body": "Deine Buchung ist storniert. Die Rückerstattung konnte nicht automatisch rausgehen: Unser Team kümmert sich von Hand darum. Du musst nichts tun.",
+    "emailSubject": "Deine Rückerstattung wird bearbeitet — HoPetSit",
+    "emailBody": "<p>Deine Buchung ist storniert. Die Rückerstattung konnte nicht automatisch rausgehen: Unser Team kümmert sich von Hand darum. Du musst nichts tun.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Buchung ansehen</a></p>"
+  }
 }

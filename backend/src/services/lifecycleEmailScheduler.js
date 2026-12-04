@@ -289,10 +289,21 @@ async function runLifecycleOnce({ max = Number(process.env.LIFECYCLE_MAX_PER_RUN
 
   // review_after_booking — 2 à 6 jours après une réservation terminée, côté propriétaire ET prestataire.
   if (budgetLeft()) {
-    const done = await Booking.find({
-      status: 'completed',
-      updatedAt: { $lte: new Date(now - 2 * DAY_MS), $gte: new Date(now - 6 * DAY_MS) },
-    }).select('ownerId sitterId walkerId').limit(200).lean();
+    // 0412 (B3) — « terminée » = ancien statut `completed` OU service confirmé (`confirmationStatus = 'confirmed'`,
+    // statut resté `paid`) : le parcours réel ne pose plus `completed`, donc cet e-mail ne partait jamais.
+    // Pour un service confirmé, la fenêtre de 2 à 6 jours se compte depuis la confirmation (`ownerConfirmedAt`),
+    // pas depuis la dernière écriture (un versement modifie `updatedAt`). Annulées / remboursées exclues.
+    // Coupe-circuit : REVIEW_ON_CONFIRMED_0412=off (retour au seul statut `completed`).
+    const reviewWindow = { $lte: new Date(now - 2 * DAY_MS), $gte: new Date(now - 6 * DAY_MS) };
+    const confirmedToo = String(process.env.REVIEW_ON_CONFIRMED_0412 || '').trim().toLowerCase() !== 'off';
+    const done = await Booking.find(confirmedToo
+      ? {
+        $or: [
+          { status: 'completed', updatedAt: reviewWindow },
+          { status: 'paid', paymentStatus: 'paid', confirmationStatus: 'confirmed', ownerConfirmedAt: reviewWindow },
+        ],
+      }
+      : { status: 'completed', updatedAt: reviewWindow }).select('ownerId sitterId walkerId').limit(200).lean();
     for (const b of done) {
       if (!budgetLeft()) break;
       const pairs = [['owner', b.ownerId], ['sitter', b.sitterId], ['walker', b.walkerId]].filter(([, id]) => id);

@@ -35,6 +35,11 @@ import { markCandidatesViewed } from "@/lib/candidatesView2610";
 import { dateModeOf620 } from "@/lib/services620";
 // 2810 (SAM) — repères de l'entonnoir « candidats vus → choisir → payer » (aucune donnée perso).
 import { trackSiteEvent } from "@/components/SiteAnalytics";
+// 04/12/2026 (analyse des paiements) — A1 : encart « Confirme ton e-mail pour payer » sous la carte ; A3 : refus du
+// serveur en phrase locale ; A6 : pays déduit de la devise transmis à /pay.
+import { EmailVerifyBox0412 } from "@/components/EmailVerifyBox0412";
+import { p0412 } from "@/lib/i18n/pay0412";
+import { isEmailNotVerified0412, isNetworkError0412, payIntentErrorText0412, payPageHref0412 } from "@/lib/pay0412";
 import {
   ApiError,
   type ApplicationItem,
@@ -140,6 +145,8 @@ export function PostCandidates1610({
   // les dates, et dès qu'elles sont posées l'encart « Choisir <prénom> et payer · prix » apparaît
   // pour lui (choisir → dates → payer, un seul fil). Hooks AVANT tout retour anticipé.
   const [pickId, setPickId] = useState<string | null>(null);
+  // 04/12 (A1) — candidature dont le paiement attend le code e-mail (encart sous la carte).
+  const [verifyId, setVerifyId] = useState<string | null>(null);
   useEffect(() => setCur(post), [post]);
   // 2610 (ADA) — mesure : une ouverture par demande affichée ; provenance lue dans l'adresse
   // (?from=email / utm_medium=email, transmis par /application/<id>). Erreurs ignorées.
@@ -266,7 +273,8 @@ export function PostCandidates1610({
     } catch (e) {
       const code = apiErrorCode(e);
       const d = e instanceof ApiError && e.details && typeof e.details === "object" ? (e.details as Record<string, unknown>) : {};
-      let msg = e instanceof Error && e.message ? e.message : t("c1610_error");
+      // 04/12 (A3) — par défaut une phrase locale : le texte du serveur (anglais) et « Network error » ne s'affichent plus.
+      let msg = isNetworkError0412(e) ? p0412(lang, "err_network") : e instanceof ApiError ? t("c1610_error") : e instanceof Error && e.message ? e.message : t("c1610_error");
       if (code === "CURRENCY_MISMATCH") {
         msg = fill(t("c1610_currency"), {
           a: String(d.providerCurrency || "?"),
@@ -280,7 +288,12 @@ export function PostCandidates1610({
         msg = fill(t("c1610_too_far"), { km: String(d.limitKm || 200) });
       } else if (code === "PRICE_TO_CONFIRM") {
         // 3110 (FLO) — message du serveur, déjà dans la langue du propriétaire.
-        msg = e instanceof Error && e.message ? e.message : msg;
+        msg = e instanceof Error && e.message && !/^Request failed/i.test(e.message) ? e.message : p0412(lang, "err_price_confirm");
+      } else if (code === "RATE_PENDING") {
+        // Message du serveur, déjà dans la langue du propriétaire (« tarif à venir »).
+        msg = e instanceof Error && e.message && !/^Request failed/i.test(e.message) ? e.message : p0412(lang, "err_rate_pending");
+      } else if (code === "ALREADY_PAID") {
+        msg = p0412(lang, "err_already_paid");
       } else if (e instanceof ApiError && e.status === 409) {
         msg = t("c1610_already");
       } else if (e instanceof ApiError && e.status === 401) {
@@ -330,25 +343,25 @@ export function PostCandidates1610({
     setErrors((e) => ({ ...e, [id]: "" }));
     try {
       const intent = await createBookingPaymentIntent(bk.id);
-      if (!intent.clientSecret || !intent.paymentIntentId) throw new Error(intent.savedCardError || t("c1610_pay_fail"));
+      if (!intent.clientSecret || !intent.paymentIntentId) throw new Error(t("c1610_pay_fail"));
       const currency = (intent.currency || a.pricing?.currency || "EUR").toUpperCase();
       // ⚠️ `intent.amount` est en CENTIMES (mesuré le 16/10 : 2400 pour 24 €) → on affiche le
       // prix total de la candidature (en euros), jamais le montant brut de l'intention.
       const amount = a.pricing?.totalPrice ?? 0;
-      const qs = new URLSearchParams({
-        intent: intent.paymentIntentId,
-        secret: intent.clientSecret,
-        currency,
-        purpose: "booking",
-        booking: bk.id,
-        ...(amount > 0 ? { amount: String(amount) } : {}),
-      });
       trackSiteEvent("cta_click", { label: "cand_page_carte" });
-      router.push(`/pay?${qs.toString()}`);
+      // 04/12 (A6) — le pays suit la devise (USD → US…), /pay ne met plus « FR » d'office.
+      router.push(payPageHref0412({ intentId: intent.paymentIntentId, secret: intent.clientSecret, currency, bookingId: bk.id, amount }));
     } catch (e) {
-      trackSiteEvent("cta_click", { label: "cand_payer_echec" });
-      setErrors((er) => ({ ...er, [id]: e instanceof Error ? e.message : t("c1610_pay_fail") }));
       setPayingId(null);
+      if (e instanceof ApiError && e.status === 401) { router.replace("/login?redirect=/posts"); return; }
+      // 04/12 (A1) — e-mail non vérifié : l'encart du code sous la carte, puis le paiement reprend seul.
+      if (isEmailNotVerified0412(e)) {
+        trackSiteEvent("cta_click", { label: "cand_erreur_email_not_verified" });
+        setVerifyId(id);
+        return;
+      }
+      trackSiteEvent("cta_click", { label: "cand_payer_echec" });
+      setErrors((er) => ({ ...er, [id]: e instanceof ApiError ? payIntentErrorText0412(lang, e, "page") : e instanceof Error && e.message ? e.message : t("c1610_pay_fail") }));
     }
   }
 
@@ -652,6 +665,12 @@ export function PostCandidates1610({
                     <AppIcon name="check" size={15} color="#15803D" />
                     {t("bookings_payment_received")}
                   </p>
+                )}
+
+                {verifyId === id && (
+                  <div className="mt-2">
+                    <EmailVerifyBox0412 lang={lang} onVerified={() => { setVerifyId(null); void pay(a); }} onClose={() => setVerifyId(null)} />
+                  </div>
                 )}
 
                 {err && (

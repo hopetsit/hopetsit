@@ -45,6 +45,15 @@
 // parcours de paiement qu'une candidature déjà acceptée, via `linkedBooking`) + « Lui écrire ». Le bouton n'apparaît
 // que si le serveur l'autorise (`payLater2211View.canReserve` ; PAY_LATER_2211=off le masque).
 // Repères : cand_reserver_plus_tard, cand_reserver_ok, cand_reserver_echec.
+// 04/12/2026 (analyse des paiements du 04/12) :
+//   · A1 — 403 EMAIL_NOT_VERIFIED au moment de payer (Réessayer, « Payer maintenant », candidat déjà choisi) : l'encart
+//     « Confirme ton e-mail pour payer » (EmailVerifyBox0412) s'ouvre dans le panneau, puis le paiement reprend seul ;
+//   · A3 — chaque refus du serveur a sa phrase (prix à confirmer, tarif à venir, déjà payé, réservation libérée…),
+//     jamais le texte anglais brut ni « Network error » ; réservation libérée ou déjà payée → la liste est rechargée ;
+//   · A4 — session d'un gardien / promeneur sur cette page : encart « reçois ton lien par e-mail » au lieu de /posts ;
+//   · bouton grisé : la raison est écrite sous le bouton ; le panneau de paiement a un lien « Fermer » ;
+//   · A6 — le pays (déduit de la devise) part aussi vers la page de repli /pay ;
+//   · Purchase du pixel Meta : montant, devise et id de réservation transmis.
 
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -60,6 +69,9 @@ import { markCandidatesViewed } from "@/lib/candidatesView2610";
 import { MagicLinkBox0611 } from "@/components/MagicLinkBox0611";
 import { trackSiteEvent } from "@/components/SiteAnalytics";
 import { k1011 } from "@/lib/i18n/conclure1011";
+import { EmailVerifyBox0412 } from "@/components/EmailVerifyBox0412";
+import { p0412 } from "@/lib/i18n/pay0412";
+import { isBookingReleased0412, isEmailNotVerified0412, isNetworkError0412, payPageHref0412 } from "@/lib/pay0412";
 import { FAR_KM_2211, countryForCurrency3110, isFar2211, kmOf3110, pickPostId3110, point3110, sortCandidates3110, totalOf3110 } from "@/lib/cand3110";
 import {
   ApiError,
@@ -86,7 +98,8 @@ const ROLE = {
   walker: { dark: "#15803D", pale: "#DCEFE3" },
 } as const;
 
-type PayStep = "idle" | "accepting" | "intent" | "card" | "paid" | "error";
+// 04/12 — "verify" : le serveur exige un e-mail vérifié pour payer → encart du code à 6 chiffres dans le panneau.
+type PayStep = "idle" | "accepting" | "intent" | "card" | "paid" | "error" | "verify";
 type PayInfo = { intentId: string; secret: string; currency: string; amount: number; bookingId: string; name: string; appId: string };
 
 // Le SDK Airwallex (elements.bundle) expose aussi createElement('dropIn') : encart carte dans la page.
@@ -198,7 +211,14 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
       setLoading(false);
       return;
     }
-    if (u.role !== "owner") { router.replace("/posts"); return; }
+    if (u.role !== "owner") {
+      // 04/12 (A4) — session d'un gardien ou d'un promeneur (lien de l'e-mail périmé, autre compte dans ce navigateur) :
+      // au lieu de renvoyer vers /posts, l'encart « reçois ton lien par e-mail » ; le lien reçu remplace la session.
+      const here = typeof window !== "undefined" ? window.location.pathname + window.location.search : "/posts";
+      setNeedLink(here);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setLoadError("");
     try {
@@ -254,7 +274,8 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
       confirmedRef.current = true;
       try { await confirmBookingPayment(pay.bookingId, pay.intentId); } catch { /* le webhook serveur confirme aussi */ }
       if (cancelled) return;
-      trackSiteEvent("cta_click", { label: "cand_paye_ok" });
+      // 04/12 — Purchase du pixel Meta : montant, devise et id de réservation (même eventID que la Conversions API).
+      trackSiteEvent("cta_click", { label: "cand_paye_ok", ...(pay.amount > 0 ? { value: pay.amount, currency: pay.currency } : {}), ...(pay.bookingId ? { eventId: pay.bookingId } : {}) });
       setStep("paid");
       setItems((prev) => prev.map((x) => (applicationId(x) === pay.appId ? { ...x, status: "accepted", booking: { ...(x.booking || { id: pay.bookingId }), id: pay.bookingId, paymentStatus: "paid" } as Booking } : x)));
     };
@@ -307,7 +328,7 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
   }, [step, pay, lang]);
 
   useEffect(() => {
-    if ((step === "accepting" || step === "intent" || step === "card" || step === "paid") && panelRef.current) {
+    if ((step === "accepting" || step === "intent" || step === "card" || step === "paid" || step === "verify") && panelRef.current) {
       panelRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   }, [step]);
@@ -531,15 +552,28 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
     } catch { /* la page se rechargera avec les totaux */ }
   }
 
-  /** Refus du serveur à l'acceptation → message dans la langue du propriétaire (null : session perdue, on part se reconnecter). */
+  /** Refus du serveur (acceptation ou préparation du paiement) → phrase dans la langue du propriétaire, jamais le texte
+   *  anglais brut (null : session perdue, on part se reconnecter). 04/12 (A3) : un 409 non prévu n'est plus le seul cas. */
   function acceptErrorMsg(e: unknown, currency: string): string | null {
     const code = apiErrorCode(e);
     const d = e instanceof ApiError && e.details && typeof e.details === "object" ? (e.details as Record<string, unknown>) : {};
+    // Message du serveur : utilisé seulement pour les refus qu'il traduit lui-même (prix à confirmer, tarif à venir).
+    const serverMsg = e instanceof ApiError && e.message && !/^Request failed/i.test(e.message) ? e.message : "";
     if (code === "CURRENCY_MISMATCH") return t("c1610_currency").replace("{a}", String(d.providerCurrency || "?")).replace("{b}", String(d.ownerCurrency || currency));
     if (code === "DATES_REQUIRED") { setEditingDates(true); return d620(lang, "cand_choose_blocked"); }
     if (code === "TOO_FAR") return t("c1610_too_far").replace("{km}", String(d.limitKm || 200));
-    if (e instanceof ApiError && e.status === 409 && !code.startsWith("PAY_LATER_")) return t("c1610_already");
+    if (code === "PRICE_TO_CONFIRM") return serverMsg || p0412(lang, "err_price_confirm");
+    if (code === "RATE_PENDING") return serverMsg || p0412(lang, "err_rate_pending");
+    if (code === "ALREADY_PAID") return p0412(lang, "err_already_paid");
+    if (code === "PAY_LATER_TOO_LATE") return c3110(lang, "later_err_late");
+    if (code.startsWith("PAY_LATER_")) return c3110(lang, "later_err");
+    if (isBookingReleased0412(e)) return p0412(lang, "err_released");
     if (e instanceof ApiError && e.status === 401) { router.replace(`/login?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}`); return null; }
+    if (e instanceof ApiError && e.status === 409) return t("c1610_already");
+    if (isNetworkError0412(e)) return p0412(lang, "err_network");
+    // 400, 403, 500… : le texte du serveur est en anglais → phrase locale.
+    if (e instanceof ApiError) return c3110(lang, "error");
+    // Erreur levée ici même (déjà dans la langue du propriétaire).
     return e instanceof Error && e.message ? e.message : c3110(lang, "error");
   }
 
@@ -594,7 +628,7 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
   }
 
   /** Choisir et payer : accepte (les autres candidats restent jusqu'au paiement, 1011), prend l'intention, monte l'encart carte. */
-  async function chooseAndPay(a: ApplicationItem) {
+  async function chooseAndPay(a: ApplicationItem, resumeBookingId?: string) {
     const id = applicationId(a);
     const name = nameOf(a);
     if (tbd) {
@@ -616,11 +650,12 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
     setCardReady(false);
     setPay({ intentId: "", secret: "", currency, amount: total ?? 0, bookingId: "", name, appId: id });
     setStep("accepting");
+    // Hors du `try` : l'encart « confirme ton e-mail » en a besoin pour reprendre le paiement de CETTE réservation.
+    let bookingId = "";
     try {
-      let bookingId = "";
       let intentId = "";
       let secret = "";
-      const already = a.status === "accepted" ? linkedBooking(a) : null;
+      const already = resumeBookingId ? { id: resumeBookingId } : a.status === "accepted" ? linkedBooking(a) : null;
       if (already) {
         bookingId = already.id;
       } else {
@@ -647,7 +682,7 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
       trackSiteEvent("cta_click", { label: "cand_payer" });
       if (!intentId || !secret) {
         const intent = await createBookingPaymentIntent(bookingId);
-        if (!intent.clientSecret || !intent.paymentIntentId) throw new Error(intent.savedCardError || t("c1610_pay_fail"));
+        if (!intent.clientSecret || !intent.paymentIntentId) throw new Error(t("c1610_pay_fail"));
         intentId = intent.paymentIntentId;
         secret = intent.clientSecret;
       }
@@ -655,12 +690,23 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
       setStep("card");
     } catch (e) {
       const code = apiErrorCode(e);
+      // 04/12 (A1) — e-mail non vérifié : pas un échec, une étape. L'encart du code s'ouvre dans le panneau,
+      // puis `chooseAndPay(a, bookingId)` reprend le paiement de la même réservation.
+      if (isEmailNotVerified0412(e)) {
+        trackSiteEvent("cta_click", { label: "cand_erreur_email_not_verified" });
+        setPay({ intentId: "", secret: "", currency, amount: total ?? 0, bookingId, name, appId: id });
+        setStep("verify");
+        return;
+      }
       const msg = acceptErrorMsg(e, currency);
       if (msg == null) return;
-      trackSiteEvent("cta_click", { label: `cand_erreur_${String(code || (e instanceof ApiError ? e.status : "x")).toLowerCase()}` });
+      trackSiteEvent("cta_click", { label: `cand_erreur_${String(code || (isBookingReleased0412(e) ? "liberee" : e instanceof ApiError ? e.status : "x")).toLowerCase()}` });
       setErrors((er) => ({ ...er, [id]: msg }));
       setPayError(msg);
       setStep("error");
+      // 04/12 (A3) — réservation libérée entre-temps (délai « payer plus tard » passé) ou demande déjà payée :
+      // ce qui est à l'écran est périmé → on recharge la liste, le message reste affiché.
+      if (isBookingReleased0412(e) || code === "ALREADY_PAID") void load();
     } finally {
       setBusyId(null);
     }
@@ -670,8 +716,8 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
   function openSecurePage() {
     if (!pay?.intentId || !pay.secret) return;
     trackSiteEvent("cta_click", { label: "cand_page_carte" });
-    const qs = new URLSearchParams({ intent: pay.intentId, secret: pay.secret, currency: pay.currency, purpose: "booking", booking: pay.bookingId, ...(pay.amount > 0 ? { amount: String(pay.amount) } : {}) });
-    router.push(`/pay?${qs.toString()}`);
+    // 04/12 (A6) — le pays suit la devise (USD → US…) : /pay mettait « FR » par défaut.
+    router.push(payPageHref0412({ intentId: pay.intentId, secret: pay.secret, currency: pay.currency, bookingId: pay.bookingId, amount: pay.amount }));
   }
 
   async function write(a: ApplicationItem) {
@@ -777,7 +823,18 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
                     <div id="awx-dropin-3110" className="rounded-xl" data-cand3110-dropin="" />
                   </>
                 )}
-                {payError && (
+                {step === "verify" && (
+                  <EmailVerifyBox0412
+                    lang={lang}
+                    onVerified={() => {
+                      const a = items.find((x) => applicationId(x) === pay.appId);
+                      const bid = pay.bookingId;
+                      setStep("idle");
+                      if (a) void chooseAndPay(a, bid || undefined);
+                    }}
+                  />
+                )}
+                {payError && step !== "verify" && (
                   <p className="mt-2 rounded-xl px-3 py-2 text-[12px] font-bold" style={{ background: "#FBE9E5", color: "#9E1F0B" }} role="alert">{payError}</p>
                 )}
                 {step === "card" && fallbackReady && (
@@ -786,15 +843,29 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
                     <SignatureButton tone="owner" icon="wallet" label={c3110(lang, "fallback")} price={pay.amount > 0 ? money(pay.amount, pay.currency, lang) : undefined} earns onClick={openSecurePage} />
                   </div>
                 )}
-                {step === "error" && (
+                {step === "error" && (payError === p0412(lang, "err_already_paid") ? (
+                  // 04/12 — déjà payé : réessayer ne sert à rien, on envoie vers les réservations.
                   <div className="mt-2">
-                    <SignatureButton tone="owner" kind="secondary" icon="check" label={c3110(lang, "pay")} onClick={() => { const a = items.find((x) => applicationId(x) === pay.appId); setStep("idle"); if (a && a.status !== "rejected") void chooseAndPay(a); }} />
+                    <SignatureButton tone="owner" kind="secondary" icon="calendar" label={p0412(lang, "open_bookings")} href="/bookings" />
                   </div>
-                )}
+                ) : (
+                  <div className="mt-2">
+                    <SignatureButton tone="owner" kind="secondary" icon="check" label={p0412(lang, "retry")} onClick={() => { const a = items.find((x) => applicationId(x) === pay.appId); setStep("idle"); if (a && a.status !== "rejected") void chooseAndPay(a); }} />
+                  </div>
+                ))}
               </div>
               <p className="mt-2 flex items-center justify-center gap-1 text-[11px] font-semibold" style={{ color: "#8A6B64" }}>
                 <AppIcon name="lock" size={12} color="#8A6B64" />{c3110(lang, "secure")}
               </p>
+              {/* 04/12 — jamais de cul-de-sac : le panneau se ferme (les boutons des autres candidats redeviennent actifs). */}
+              {(step === "card" || step === "error" || step === "verify") && (
+                <p className="mt-1 text-center">
+                  <button type="button" className="min-h-[40px] text-[12px] font-bold underline underline-offset-2" style={{ color: "#6E4F48" }} data-cand3110-close=""
+                    onClick={() => { trackSiteEvent("cta_click", { label: "cand_panneau_fermer" }); setStep("idle"); setPay(null); setPayError(""); }}>
+                    {p0412(lang, "panel_close")}
+                  </button>
+                </p>
+              )}
             </>
           )}
         </div>
@@ -897,6 +968,10 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
               const heldDate = held && later?.deadline ? new Date(later.deadline).toLocaleString(dtLocale, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
               const canLater = later?.canReserve === true && a.status === "pending" && !tbd && total != null && !stale && !(bk?.paid || chosenHere);
               const payBusy = step === "card" || step === "accepting" || step === "intent";
+              // 04/12 — bouton grisé : la raison est écrite sous le bouton (hors « tarif à venir », déjà expliqué au toucher).
+              const whyOff = bk?.paid || chosenHere || stale ? ""
+                : !tbd && total == null ? p0412(lang, "why_no_price")
+                : step === "card" ? p0412(lang, "why_busy") : "";
               return (
                 <Fragment key={id}>
                 {firstFarId === id && (
@@ -986,11 +1061,14 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
                           price={priceLabel || undefined}
                           loading={busyId === id}
                           disabled={!canPay || (busyId !== null && busyId !== id) || payBusy || laterBusy}
-                          disabledReason={stale ? d620(lang, "cand_stale_hint") : undefined}
+                          disabledReason={stale ? d620(lang, "cand_stale_hint") : whyOff || undefined}
                           earns={!tbd}
                           onClick={() => void chooseAndPay(a)}
                           ariaLabel={`${held ? c3110(lang, "later_pay") : c3110(lang, "choose_pay", { name: firstName })}${priceLabel ? ` · ${priceLabel}` : ""}`}
                         />
+                        {whyOff && (
+                          <p className="mt-1.5 text-[12px] font-semibold leading-snug" style={{ color: "#6E4F48" }} data-cand3110-why="">{whyOff}</p>
+                        )}
                         {/* 22/11 (lot B) — second bouton, plus discret : réserver sans carte, payer dans le délai annoncé. */}
                         {canLater && laterId !== id && (
                           <div className="mt-2" data-later-2211="btn">

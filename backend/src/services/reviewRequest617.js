@@ -36,11 +36,29 @@ const firstNameOf = (doc) => {
 };
 
 /**
+ * 04/12/2026 (analyse des paiements, défaut B3) — la demande d'avis n'était JAMAIS envoyée dans le parcours réel
+ * (0 ligne au registre) : elle exigeait `status === 'completed'`, que seul l'ancien `completeBooking` pose. Le
+ * parcours d'aujourd'hui (rendu confirmé par le propriétaire, ou confirmation automatique 48 h après la fin)
+ * pose `confirmationStatus = 'confirmed'` et laisse `status = 'paid'` — exprès : le versement au prestataire
+ * exige `status === 'paid'` (processProviderPayoutForBooking) et la fidélité compte déjà
+ * « completed OU confirmed » (loyaltyService). On ne touche donc PAS au statut : on élargit la condition.
+ * Une réservation annulée ou remboursée ne demande jamais d'avis. Coupe-circuit : REVIEW_ON_CONFIRMED_0412=off.
+ */
+const isServiceDone0412 = (booking) => {
+  if (!booking) return false;
+  const status = String(booking.status || '');
+  if (status === 'completed') return true;
+  if (String(process.env.REVIEW_ON_CONFIRMED_0412 || '').trim().toLowerCase() === 'off') return false;
+  if (status === 'cancelled' || status === 'refunded') return false;
+  return String(booking.confirmationStatus || '') === 'confirmed';
+};
+
+/**
  * Décision pure : faut-il demander un avis ?
  * @returns {{ok:boolean, why:string}}
  */
 const decideReviewRequest = ({ booking, ownerEmail, providerEmail, reviewExists, alreadyAsked }) => {
-  if (!booking || String(booking.status) !== 'completed') return { ok: false, why: 'not_completed' };
+  if (!booking || !isServiceDone0412(booking)) return { ok: false, why: 'not_completed' };
   if (!booking.sitterId && !booking.walkerId) return { ok: false, why: 'no_provider' };
   if (alreadyAsked) return { ok: false, why: 'already' };
   if (reviewExists) return { ok: false, why: 'reviewed' };
@@ -66,6 +84,13 @@ const requestReviewForBooking = async (booking, opts = {}) => {
   const Registry = require('../models/ReviewRequest617');
   try {
     if (!booking || !booking._id) return { sent: false, why: 'no_booking' };
+    // 0412 — la confirmation automatique passe une réservation PEUPLÉE (ownerId / sitterId / walkerId = documents) :
+    // on travaille sur les identifiants.
+    const flat = (v) => (v && typeof v === 'object' && v._id ? v._id : v);
+    booking = {
+      _id: booking._id, status: booking.status, confirmationStatus: booking.confirmationStatus,
+      ownerId: flat(booking.ownerId), sitterId: flat(booking.sitterId) || null, walkerId: flat(booking.walkerId) || null,
+    };
     const revieweeRole = booking.walkerId ? 'walker' : 'sitter';
     const revieweeId = booking.walkerId || booking.sitterId;
     if (!revieweeId) return { sent: false, why: 'no_provider' };
@@ -110,4 +135,4 @@ const requestReviewForBooking = async (booking, opts = {}) => {
   }
 };
 
-module.exports = { requestReviewForBooking, decideReviewRequest, TYPE };
+module.exports = { requestReviewForBooking, decideReviewRequest, isServiceDone0412, TYPE };

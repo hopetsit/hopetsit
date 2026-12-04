@@ -28,6 +28,12 @@ import { ServiceConfirmationCard } from "@/components/ServiceConfirmation";
 import { useSocketEvent } from "@/lib/useSocket";
 import { localizedTimeSlot } from "@/lib/timeSlot";
 import { l1011 } from "@/lib/i18n/liens1011";
+// 04/12/2026 (analyse des paiements) — A1 : encart « Confirme ton e-mail pour payer » ; A3 : refus du serveur en
+// phrase locale + bouton ; A6 : pays déduit de la devise transmis à /pay.
+import { EmailVerifyBox0412 } from "@/components/EmailVerifyBox0412";
+import { trackSiteEvent } from "@/components/SiteAnalytics";
+import { p0412 } from "@/lib/i18n/pay0412";
+import { isBookingReleased0412, isEmailNotVerified0412, payIntentErrorText0412, payPageHref0412 } from "@/lib/pay0412";
 
 // v569 — la carte affichait la valeur TECHNIQUE du backend (« house_sitting »),
 // une date formatée dans la locale du NAVIGATEUR (et non celle du site) et un
@@ -97,6 +103,11 @@ export default function BookingsPage() {
   const [error, setError] = useState<string | null>(null);
   const [respondingId, setRespondingId] = useState<string | null>(null);
   const [payingId, setPayingId] = useState<string | null>(null);
+  // 04/12 — réservation dont le paiement attend le code e-mail ; réservation qui ne peut plus être payée.
+  const [verifyBooking, setVerifyBooking] = useState<Booking | null>(null);
+  const [payGone, setPayGone] = useState(false);
+  // 04/12 — chargement en panne : un bouton « Réessayer », pas « Aucune réservation » (faux).
+  const [loadFailed, setLoadFailed] = useState(false);
 
   useEffect(() => {
     const u = getStoredUser();
@@ -111,6 +122,7 @@ export default function BookingsPage() {
   async function refresh() {
     setLoading(true);
     setError(null);
+    setLoadFailed(false);
     try {
       const list = await getMyBookings();
       // Tri : pending d'abord (pour les sitter/walker), puis par date
@@ -127,7 +139,9 @@ export default function BookingsPage() {
         router.replace("/login");
         return;
       }
-      setError(e instanceof Error ? e.message : "Failed to load bookings");
+      // 04/12 — phrase locale (plus « Failed to load bookings » ni le texte anglais du serveur) ; « ↻ » relance.
+      setError(p0412(lang, "bookings_load_fail"));
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -144,7 +158,9 @@ export default function BookingsPage() {
         list.map((b) => (b.id === id ? { ...b, ...updated } : b)),
       );
     } catch (e) {
-      alert(e instanceof Error ? e.message : "Failed to respond");
+      // 04/12 — plus de fenêtre du navigateur en anglais : phrase locale dans la page.
+      setError(p0412(lang, e instanceof ApiError && e.status === 0 ? "err_network" : "bookings_respond_fail"));
+      try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch { /* sans défilement */ }
     } finally {
       setRespondingId(null);
     }
@@ -156,10 +172,12 @@ export default function BookingsPage() {
   async function handlePay(booking: Booking) {
     setPayingId(booking.id);
     setError(null);
+    setPayGone(false);
+    trackSiteEvent("cta_click", { label: "resa_payer" });
     try {
       const intent = await createBookingPaymentIntent(booking.id);
       if (!intent.clientSecret || !intent.paymentIntentId) {
-        throw new Error(intent.savedCardError || g1011(lang, "pay_unavailable"));
+        throw new Error(g1011(lang, "pay_unavailable"));
       }
       const currency = (
         intent.currency ||
@@ -167,21 +185,24 @@ export default function BookingsPage() {
         booking.currency ||
         "EUR"
       ).toUpperCase();
-      const qs = new URLSearchParams({
-        intent: intent.paymentIntentId,
-        secret: intent.clientSecret,
-        currency,
-        purpose: "booking",
-        booking: booking.id,
-      });
       // 16/10 (LEO) — le montant s'affiche sur /pay pendant la redirection.
       // ⚠️ `intent.amount` est en CENTIMES (mesuré 16/10) → prix de la réservation, en euros.
       const amt = booking.pricing?.totalPrice ?? booking.totalAmount ?? booking.basePrice ?? 0;
-      if (amt > 0) qs.set("amount", String(amt));
-      router.push(`/pay?${qs.toString()}`);
+      // 04/12 (A6) — le pays suit la devise (USD → US…), /pay ne met plus « FR » d'office.
+      router.push(payPageHref0412({ intentId: intent.paymentIntentId, secret: intent.clientSecret, currency, bookingId: booking.id, amount: amt }));
     } catch (e) {
-      setError(e instanceof Error ? e.message : g1011(lang, "paydone_fail_title"));
       setPayingId(null);
+      if (e instanceof ApiError && e.status === 401) { router.replace("/login?redirect=/bookings"); return; }
+      // 04/12 (A1) — e-mail non vérifié : l'encart du code, puis le paiement reprend seul.
+      if (isEmailNotVerified0412(e)) {
+        setVerifyBooking(booking);
+        try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch { /* sans défilement */ }
+        return;
+      }
+      trackSiteEvent("cta_click", { label: "resa_payer_echec" });
+      if (isBookingReleased0412(e)) { setPayGone(true); void refresh(); }
+      // 04/12 (A3) — phrase locale, jamais le texte anglais du serveur ni « Network error ».
+      setError(e instanceof ApiError ? payIntentErrorText0412(lang, e, "page") : e instanceof Error && e.message ? e.message : p0412(lang, "err_generic"));
     }
   }
 
@@ -229,12 +250,35 @@ export default function BookingsPage() {
       </p>
 
       {error && (
-        <div className="mt-6 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
+        <div className="mt-6 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
           {error}
+          {payGone && (
+            <Link href="/posts" className="mt-2 flex min-h-[44px] items-center justify-center rounded-full bg-[#C92A12] px-5 py-2 text-sm font-extrabold text-white">
+              {p0412(lang, "open_requests")}
+            </Link>
+          )}
         </div>
       )}
 
-      {bookings.length === 0 ? (
+      {verifyBooking && (
+        <div className="mt-6 max-w-md">
+          <EmailVerifyBox0412
+            lang={lang}
+            onVerified={() => { const b = verifyBooking; setVerifyBooking(null); void handlePay(b); }}
+            onClose={() => setVerifyBooking(null)}
+          />
+        </div>
+      )}
+
+      {loadFailed && bookings.length === 0 ? (
+        <button
+          type="button"
+          onClick={refresh}
+          className="mt-4 inline-flex min-h-[48px] w-full max-w-sm items-center justify-center rounded-full bg-[#C92A12] px-6 py-3 text-sm font-extrabold text-white"
+        >
+          ↻ {p0412(lang, "retry")}
+        </button>
+      ) : bookings.length === 0 ? (
         <div className="mt-12 rounded-3xl border border-dashed border-ink/15 px-6 py-16 text-center">
           <p className="text-2xl">📭</p>
           <p className="mt-3 font-semibold text-ink">{t("bookings_empty_title")}</p>

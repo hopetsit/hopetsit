@@ -44,6 +44,11 @@ const onBookingCompleted = async (booking) => {
     booking.sitterId
       ? sendNotification({ userId: String(booking.sitterId), role: 'sitter', type: 'BOOKING_COMPLETED', data })
       : Promise.resolve(),
+    // 0412 (B4) — le PROMENEUR était oublié : une promenade n'a pas de `sitterId`, donc « Réservation terminée »
+    // ne partait qu'au propriétaire. Coupe-circuit : WALKER_COMPLETED_NOTIFY_0412=off.
+    booking.walkerId && !booking.sitterId && String(process.env.WALKER_COMPLETED_NOTIFY_0412 || '').trim().toLowerCase() !== 'off'
+      ? sendNotification({ userId: String(booking.walkerId), role: 'walker', type: 'BOOKING_COMPLETED', data })
+      : Promise.resolve(),
   ]).catch(() => {});
 
   // Sprint 7 step 2 — also recompute sitter Top status.

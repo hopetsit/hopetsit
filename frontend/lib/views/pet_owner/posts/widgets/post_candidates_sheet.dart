@@ -19,6 +19,8 @@ import 'package:hopetsit/views/pet_owner/posts/widgets/dates620_candidates.dart'
 import 'package:hopetsit/views/pet_owner/posts/widgets/post_dates_sheet2610.dart';
 import 'package:hopetsit/views/pet_owner/chat/individual_chat_screen.dart';
 import 'package:hopetsit/services/deep_link_service.dart';
+import 'package:hopetsit/services/funnel654.dart';
+import 'package:hopetsit/widgets/notif_nudge654.dart';
 import 'package:hopetsit/views/service_provider/service_provider_detail_screen.dart';
 import 'package:hopetsit/views/service_provider/walker_detail_screen.dart';
 import 'package:hopetsit/data/network/api_client.dart';
@@ -50,6 +52,7 @@ class PostCandidatesSheet {
     bool chooseNow = false,
   }) async {
     markCandidatesViewed2610(postId, source);
+    track654(kEvCandSeen654); // 654 — mesure du parcours dans l'app
     // 644 — la feuille renvoie l'id de réservation quand le propriétaire appuie
     // sur « Payer maintenant » (réservation « payer plus tard »).
     final String? payNow = await showModalBottomSheet<String>(
@@ -79,6 +82,30 @@ class PostCandidatesSheet {
             postId);
     if (bookingId != null) await openBookingPayment628(bookingId);
   }
+}
+
+/// 654 — identifiant de la réservation créée, lu dans la réponse de
+/// `POST /applications/:id/respond` (`booking.id` / `booking._id`, sinon
+/// `application.bookingId`). `null` si absent ou mal formé : l'appelant
+/// retombe alors sur la liste des candidatures. Pure, testée.
+String? bookingIdFromRespond654(Map<String, dynamic>? response) {
+  if (response == null) return null;
+  final re = RegExp(r'^[0-9a-fA-F]{24}$');
+  String pick(dynamic v) {
+    if (v is Map) return (v['id'] ?? v['_id'] ?? '').toString();
+    return (v ?? '').toString();
+  }
+
+  final b = response['booking'];
+  final a = response['application'];
+  for (final c in <String>[
+    pick(b),
+    pick(response['bookingId']),
+    if (a is Map) pick(a['bookingId']),
+  ]) {
+    if (re.hasMatch(c)) return c;
+  }
+  return null;
 }
 
 /// 628 — réservation créée par le choix d'un candidat de [postId] (statut
@@ -212,6 +239,7 @@ List<String> guaranteeLines628({DateTime? start, DateTime? end, DateTime? now}) 
 Future<void> Function(ApplicationModel app) openCandidateProfile628 = (app) async {
   final id = app.sitter.id;
   if (id.isEmpty) return;
+  track654(kEvCandProfile654); // 654 — mesure
   if (app.providerRole == 'walker') {
     await Get.to(() => WalkerDetailScreen(walkerId: id));
   } else {
@@ -518,6 +546,7 @@ class _CandidatesSheetBodyState extends State<_CandidatesSheetBody> {
       warnStale620(); // 621 — tarif à venir : rien à choisir encore
       return;
     }
+    track654(kEvCandChoose654); // 654 — mesure : a appuyé sur « Choisir »
     if (applicationIsIndicative620(app) || _postIsTbd([app])) {
       await _chooseDatesThenPay(app); // 628 — dates puis paiement
       return;
@@ -535,11 +564,18 @@ class _CandidatesSheetBodyState extends State<_CandidatesSheetBody> {
     if (confirmed != true) return;
     _busy.value = true;
     try {
-      await _controller.respondToApplication(
+      final res = await _controller.respondToApplicationFull(
         applicationId: app.id,
         action: 'accept',
       );
-      if (mounted) Navigator.of(context).pop();
+      // 654 — la feuille ne se ferme que si le choix est passé (avant : elle
+      // se fermait aussi sur un refus, le propriétaire revenait à l'accueil
+      // avec un message furtif). Refus : il reste devant ses candidats.
+      // Elle renvoie la réservation créée : le paiement s'ouvre même si le
+      // rechargement de la liste a échoué entre-temps.
+      if (res != null && mounted) {
+        Navigator.of(context).pop(bookingIdFromRespond654(res));
+      }
     } finally {
       _busy.value = false;
     }
@@ -550,13 +586,17 @@ class _CandidatesSheetBodyState extends State<_CandidatesSheetBody> {
   /// feuille se ferme ; l'appelant ouvre le paiement de la réservation créée.
   Future<void> _acceptAndPay(ApplicationModel app) async {
     if (_busy.value) return;
+    track654(kEvCandChoose654); // 654 — mesure
     _busy.value = true;
     try {
-      final ok = await _controller.respondToApplication(
+      final res = await _controller.respondToApplicationFull(
         applicationId: app.id,
         action: 'accept',
       );
-      if (ok && mounted) Navigator.of(context).pop();
+      // 654 — renvoie la réservation créée (voir [_accept]).
+      if (res != null && mounted) {
+        Navigator.of(context).pop(bookingIdFromRespond654(res));
+      }
     } finally {
       _busy.value = false;
     }
@@ -673,6 +713,13 @@ class _CandidatesSheetBodyState extends State<_CandidatesSheetBody> {
             ),
             _header(context, list.length),
             SizedBox(height: 10.h),
+            // 654 — rappel doux « Active les notifications » (propriétaire
+            // sans autorisation, au plus une fois par jour, jamais bloquant).
+            if (list.isNotEmpty)
+              NotifNudge654(
+                surface: 'candidats',
+                padding: EdgeInsets.only(bottom: 10.h),
+              ),
             Flexible(
               child: Builder(builder: (context) {
                 if (loading && list.isEmpty) return const _CandidatesSkeleton();

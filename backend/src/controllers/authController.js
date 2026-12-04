@@ -60,7 +60,7 @@ const verifyLang = (a, b) => {
 const { sanitizeUser } = require('../utils/sanitize');
 const firebaseAdmin = require('../config/firebaseAdmin');
 const { normalizeCurrency, DEFAULT_CURRENCY } = require('../utils/currency');
-const { countryToCurrency, resolveSignupCountry } = require('../utils/countryCurrency'); // 17/10 devise du pays
+const { countryToCurrency, resolveSignupCountry, socialSignupCurrency } = require('../utils/countryCurrency'); // 17/10 devise du pays
 const logger = require('../utils/logger');
 
 // v532 — meme source que PATCH /users/me/accept-terms (userController)
@@ -1242,7 +1242,8 @@ const googleAuth = async (req, res) => {
     const location = processLocationData(user?.location);
 
     // Currency: validate when provided, otherwise default for backwards compatibility
-    let baseCurrency = DEFAULT_CURRENCY;
+    // 0412 (A7) — sans devise explicite : celle du pays (comme l'inscription par e-mail), plus EUR pour tous.
+    let baseCurrency = socialSignupCurrency(user, DEFAULT_CURRENCY);
     if (user && Object.prototype.hasOwnProperty.call(user, 'currency')) {
       baseCurrency = normalizeCurrency(user.currency, { required: true });
     }
@@ -1585,7 +1586,8 @@ const appleAuth = async (req, res) => {
     const location = processLocationData(user?.location);
 
     // Currency: validate when provided, otherwise default for backwards compatibility
-    let baseCurrency = DEFAULT_CURRENCY;
+    // 0412 (A7) — sans devise explicite : celle du pays (comme l'inscription par e-mail), plus EUR pour tous.
+    let baseCurrency = socialSignupCurrency(user, DEFAULT_CURRENCY);
     if (user && Object.prototype.hasOwnProperty.call(user, 'currency')) {
       baseCurrency = normalizeCurrency(user.currency, { required: true });
     }

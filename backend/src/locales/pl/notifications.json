@@ -552,5 +552,53 @@
   "owner_viewed_2411": {"title": "👀 {{ownerName}} obejrzał(a) Twoją ofertę", "body": "Napisz teraz: przedstaw się w dwóch zdaniach i powiedz, dlaczego jesteś właściwą osobą. Ci, którzy piszą, są wybierani częściej.", "emailSubject": "{{ownerName}} obejrzał(a) Twoją ofertę: napisz teraz", "emailBody": "<p><strong>{{ownerName}}</strong> właśnie obejrzał(a) Twoją ofertę{{whereWhen}}, ale jeszcze nikogo nie wybrał(a).</p><p>To dobry moment, żeby napisać: przedstaw się w dwóch zdaniach (gdzie mieszkasz, Twoje doświadczenie ze zwierzęciem) i zaproponuj odpowiedź na pytania.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#2563EB;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Napisz wiadomość</a></p>"},
   "rate_to_confirm_2511": {"title": "💶 Dodaj swoją cenę za dzień", "body": "Zgłoszenie wysłane. Wpisz cenę w „Moje stawki”: zaktualizuje się samo.", "emailSubject": "Brakuje Twojej stawki dziennej (20 sekund)", "emailBody": "<p>Dobra wiadomość: Twoje zgłoszenie zostało wysłane 🎉 Właściciel widzi jednak „Stawka wkrótce”, bo nie masz jeszcze stawki dziennej.</p><p><strong>3 kroki, 20 sekund:</strong></p><ol style=\"padding-left:20px;line-height:1.6\"><li>Otwórz <strong>„Moje stawki”</strong> (w aplikacji: Profil; na stronie: Panel, „Moje stawki i IBAN”).</li><li>Przejdź do sekcji ceny za dzień — w aplikacji: <strong>„Opieka — za dzień lub za noc”</strong>; na stronie: <strong>„Opieka w domu”</strong> („Za dzień · za noc…”).</li><li>Wpisz <strong>swoją cenę za jeden dzień</strong> i zapisz.</li></ol><p>To wszystko: zgłoszenie zaktualizuje się samo, a właściciel dostanie powiadomienie. Nie zajmujesz się opieką kilkudniową? Zostaw puste i wycofaj zgłoszenie.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#2563EB;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Zobacz zgłoszenie</a></p>"},
   "application_new_stale_2511": {"title": "{{candidateName}} odpowiedział(a)", "body": "Stawka pojawi się wkrótce: wybierzesz, gdy zostanie dodana. Damy Ci znać.", "emailSubject": "{{candidateName}} odpowiedział(a) — stawka wkrótce — HoPetSit", "emailBody": "<p><strong>{{candidateName}}</strong> odpowiedział(a) na Twoje zgłoszenie. Stawka pojawi się wkrótce: wybierzesz i zapłacisz, gdy zostanie dodana. Od razu damy Ci znać.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Zobacz zgłoszenie</a></p>"},
-  "owner_publish_nudge_2711": {"title": "🐾 Szukasz opieki dla swojego zwierzaka?", "body": "Dodaj ogłoszenie w 1 minutę: opiekunowie odpowiadają, wybierasz i płacisz dopiero potem.", "emailSubject": "🐾 Szukasz opieki dla swojego zwierzaka?", "emailBody": "<p>Dodaj ogłoszenie w 1 minutę: opiekunowie odpowiadają, wybierasz i płacisz dopiero potem.</p>"}
+  "owner_publish_nudge_2711": {"title": "🐾 Szukasz opieki dla swojego zwierzaka?", "body": "Dodaj ogłoszenie w 1 minutę: opiekunowie odpowiadają, wybierasz i płacisz dopiero potem.", "emailSubject": "🐾 Szukasz opieki dla swojego zwierzaka?", "emailBody": "<p>Dodaj ogłoszenie w 1 minutę: opiekunowie odpowiadają, wybierasz i płacisz dopiero potem.</p>"},
+  "payment_failed": {
+    "title": "Płatność nie przeszła",
+    "body": "Płatność nie przeszła. Nic nie zostało pobrane. Możesz spróbować ponownie.",
+    "emailSubject": "Płatność nie przeszła — HoPetSit",
+    "emailBody": "<p>Płatność nie przeszła. Nic nie zostało pobrane. Możesz spróbować ponownie.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Spróbuj zapłacić ponownie</a></p>"
+  },
+  "booking_cancelled_unpaid_0412": {
+    "title": "Rezerwacja anulowana",
+    "body": "Właściciel anulował tę rezerwację przed płatnością. Nie musisz nic robić.",
+    "emailSubject": "Rezerwacja anulowana — HoPetSit",
+    "emailBody": "<p>Właściciel anulował tę rezerwację przed płatnością. Nie musisz nic robić.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Zobacz rezerwację</a></p>"
+  },
+  "booking_request_cancelled_0412": {
+    "title": "Zgłoszenie anulowane",
+    "body": "Właściciel anulował swoje zgłoszenie. Nie musisz nic robić.",
+    "emailSubject": "Zgłoszenie anulowane — HoPetSit",
+    "emailBody": "<p>Właściciel anulował swoje zgłoszenie. Nie musisz nic robić.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Zobacz zgłoszenie</a></p>"
+  },
+  "booking_cancelled_mutual_owner_0412": {
+    "title": "Rezerwacja anulowana za obopólną zgodą",
+    "body": "Oboje się zgodziliście: rezerwacja jest anulowana. Twój zwrot {{refundAmount}} został zlecony i dotrze w ciągu 5–10 dni.",
+    "emailSubject": "Rezerwacja anulowana, zwrot zlecony — HoPetSit",
+    "emailBody": "<p>Oboje się zgodziliście: rezerwacja jest anulowana. Twój zwrot {{refundAmount}} został zlecony i dotrze w ciągu 5–10 dni.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Zobacz rezerwację</a></p>"
+  },
+  "booking_cancelled_mutual_owner_noamount_0412": {
+    "title": "Rezerwacja anulowana za obopólną zgodą",
+    "body": "Oboje się zgodziliście: rezerwacja jest anulowana. Twój zwrot został zlecony i dotrze w ciągu 5–10 dni.",
+    "emailSubject": "Rezerwacja anulowana, zwrot zlecony — HoPetSit",
+    "emailBody": "<p>Oboje się zgodziliście: rezerwacja jest anulowana. Twój zwrot został zlecony i dotrze w ciągu 5–10 dni.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Zobacz rezerwację</a></p>"
+  },
+  "booking_cancelled_mutual_provider_0412": {
+    "title": "Rezerwacja anulowana za obopólną zgodą",
+    "body": "Oboje się zgodziliście: rezerwacja jest anulowana, a właściciel dostaje zwrot. Nie musisz nic robić.",
+    "emailSubject": "Rezerwacja anulowana za obopólną zgodą — HoPetSit",
+    "emailBody": "<p>Oboje się zgodziliście: rezerwacja jest anulowana, a właściciel dostaje zwrot. Nie musisz nic robić.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Zobacz rezerwację</a></p>"
+  },
+  "booking_cancelled_mutual_norefund_0412": {
+    "title": "Rezerwacja anulowana za obopólną zgodą",
+    "body": "Oboje się zgodziliście: rezerwacja jest anulowana. Nic nie zostało pobrane.",
+    "emailSubject": "Rezerwacja anulowana za obopólną zgodą — HoPetSit",
+    "emailBody": "<p>Oboje się zgodziliście: rezerwacja jest anulowana. Nic nie zostało pobrane.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Zobacz rezerwację</a></p>"
+  },
+  "refund_manual_0412": {
+    "title": "Twój zwrot jest w trakcie realizacji",
+    "body": "Twoja rezerwacja jest anulowana. Zwrot nie mógł zostać wysłany automatycznie: nasz zespół zajmuje się nim ręcznie. Nie musisz nic robić.",
+    "emailSubject": "Twój zwrot jest w trakcie realizacji — HoPetSit",
+    "emailBody": "<p>Twoja rezerwacja jest anulowana. Zwrot nie mógł zostać wysłany automatycznie: nasz zespół zajmuje się nim ręcznie. Nie musisz nic robić.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Zobacz rezerwację</a></p>"
+  }
 }

@@ -32,6 +32,28 @@ const _roleModel = (role) =>
   role === 'walker' ? Walker :
   null;
 
+// 0412 (A6) — pays par défaut de la page de paiement, déduit de la devise quand le client ne l'envoie pas.
+// L'euro couvre plusieurs pays : faute de mieux il reste « FR » (comportement d'avant).
+const CURRENCY_COUNTRY_0412 = { USD: 'US', GBP: 'GB', CHF: 'CH', KRW: 'KR', JPY: 'JP', PLN: 'PL', CAD: 'CA', AUD: 'AU', EUR: 'FR' };
+const bridgeCountry0412 = (rawCountry, currency) => {
+  const given = String(rawCountry || '').trim().toUpperCase();
+  if (/^[A-Z]{2}$/.test(given)) return given;
+  if (String(process.env.BRIDGE_COUNTRY_FROM_CURRENCY_0412 || '').trim().toLowerCase() === 'off') return 'FR';
+  return CURRENCY_COUNTRY_0412[String(currency || '').trim().toUpperCase()] || 'FR';
+};
+
+/** Devise de la réservation liée à une intention ('' si inconnue). Lue seulement quand l'URL n'a ni devise ni pays. */
+const bookingCurrencyForIntent0412 = async (intent, query = {}) => {
+  try {
+    if (!intent || query.currency || query.country) return '';
+    if (String(process.env.BRIDGE_COUNTRY_FROM_CURRENCY_0412 || '').trim().toLowerCase() === 'off') return '';
+    const Booking = require('../models/Booking');
+    if (Booking.db && Booking.db.readyState !== 1) return '';
+    const b = await Booking.findOne({ airwallexPaymentIntentId: String(intent) }).select('pricing.currency').lean();
+    return String((b && b.pricing && b.pricing.currency) || '').trim().toUpperCase();
+  } catch (_) { return ''; }
+};
+
 // ─── Self-hosted bridge HTML page ────────────────────────────────────────────
 //
 // The Flutter WebView opens this URL with query params :
@@ -48,11 +70,16 @@ const _roleModel = (role) =>
 // to a browser context that won't carry the user's JWT in headers ; the
 // security comes from the unguessable `client_secret` query param, exactly
 // like the previous external bridge.
-router.get('/checkout', (req, res) => {
+router.get('/checkout', async (req, res) => {
   const intent = String(req.query.intent || '').trim();
   const secret = String(req.query.secret || '').trim();
-  const currency = String(req.query.currency || 'EUR').toUpperCase();
-  const country = String(req.query.country || 'FR').toUpperCase();
+  // 0412 (A6) — devise absente de l'URL : celle de la RÉSERVATION qui porte cette intention (lecture seule),
+  // avant de retomber sur EUR. Sert aussi à déduire le pays ci-dessous.
+  const currency = String(req.query.currency || (await bookingCurrencyForIntent0412(intent, req.query)) || 'EUR').toUpperCase();
+  // 0412 (A6) — sans `country`, le pays n'est plus « FR » en dur : il est déduit de la devise de la réservation /
+  // de l'intention (USD → US, GBP → GB…). Une demande en dollars partait vers la page de paiement avec « France ».
+  // Un `country` fourni par le client reste prioritaire. Coupe-circuit : BRIDGE_COUNTRY_FROM_CURRENCY_0412=off.
+  const country = bridgeCountry0412(req.query.country, currency);
   const env = String(req.query.env || 'prod').toLowerCase() === 'demo' ? 'demo' : 'prod';
   // v568 — CAUSE RACINE de « ma carte n'est pas proposée au paiement ».
   // La page appelait redirectToCheckout SANS `customer_id`, en supposant
@@ -439,3 +466,5 @@ router.get('/customer-debug', requireAuth, async (req, res) => {
 });
 
 module.exports = router;
+module.exports.bookingCurrencyForIntent0412 = bookingCurrencyForIntent0412;
+module.exports.bridgeCountry0412 = bridgeCountry0412; // 0412 — exposé pour les tests

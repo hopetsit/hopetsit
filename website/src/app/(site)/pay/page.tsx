@@ -27,6 +27,14 @@ import { PromoCodeBox } from "@/components/PromoCodeBox";
 import { useAuth } from "@/lib/useAuth";
 import { ApiError, createBookingPaymentIntent } from "@/lib/api";
 import { l1011 } from "@/lib/i18n/liens1011";
+// 04/12/2026 (analyse des paiements) — A1 : encart « Confirme ton e-mail pour payer » au lieu d'un échec muet ;
+// A3 : refus du serveur en phrase locale + bouton ; A6 : pays déduit de la devise (plus « FR » d'office) ;
+// mesure : pay_vu / pay_clic (pay_vu_app quand la page est ouverte par l'app), suite sur /pay/done.
+import { EmailVerifyBox0412 } from "@/components/EmailVerifyBox0412";
+import { trackSiteEvent } from "@/components/SiteAnalytics";
+import { countryForCurrency3110 } from "@/lib/cand3110";
+import { p0412 } from "@/lib/i18n/pay0412";
+import { isBookingReleased0412, isEmailNotVerified0412, payIntentErrorText0412, payPageHref0412 } from "@/lib/pay0412";
 
 // Allow `Airwallex` global from the loaded script.
 declare global {
@@ -78,6 +86,10 @@ export default function PayPage() {
   const [payBookingId, setPayBookingId] = useState("");
   const [payBusy, setPayBusy] = useState(false);
   const [payMsg, setPayMsg] = useState("");
+  // 04/12 — e-mail non vérifié : l'encart du code remplace le bouton, puis le paiement reprend seul.
+  const [needVerify, setNeedVerify] = useState(false);
+  // 04/12 — réservation qui ne peut plus être payée (libérée, annulée) : bouton « Voir mes demandes ».
+  const [payGone, setPayGone] = useState(false);
   const [status, setStatus] = useState<"loading" | "redirecting" | "error">("loading");
   const [errorMsg, setErrorMsg] = useState<string>("");
   // v565 (point 29) — `/pay?bookingId=` est la route « thème » des e-mails
@@ -96,7 +108,10 @@ export default function PayPage() {
     const intentId     = params.get("intent")   || params.get("intent_id")   || "";
     const clientSecret = params.get("secret")   || params.get("client_secret") || "";
     const currency     = (params.get("currency") || "EUR").toUpperCase();
-    const countryCode  = (params.get("country")  || "FR").toUpperCase();
+    // 04/12 (A6) — sans `country`, le pays suit la devise (USD → US, GBP → GB…) au lieu de « FR » pour tout le monde.
+    const countryCode  = (params.get("country")  || countryForCurrency3110(currency)).toUpperCase();
+    // 04/12 — mesure : `src=web` est posé par le site (pay0412) ; sans lui (et sans lien d'e-mail), c'est l'app.
+    const fromWeb = params.get("src") === "web" || !!params.get("bookingId");
     const envParam     = (params.get("env") || "prod").toLowerCase();
     const env: "prod" | "demo" | "staging" =
       envParam === "demo" ? "demo" :
@@ -128,6 +143,9 @@ export default function PayPage() {
     if (currency) extraParams.set("currency", currency);
     if (intentId) extraParams.set("id", intentId);
     if (purpose === "booking" && bookingParam) extraParams.set("booking", bookingParam);
+    // 04/12 — relayés à /pay/done pour la mesure (pay_ok…) et le Purchase du pixel (montant + devise).
+    if (params.get("src") === "web") extraParams.set("src", "web");
+    if (Number.isFinite(amountParam) && amountParam > 0) extraParams.set("amount", String(amountParam));
     const extra = extraParams.toString();
     const extraQs = extra ? `&${extra}` : "";
 
@@ -143,8 +161,11 @@ export default function PayPage() {
       const bid = params.get("bookingId") || bookingParam;
       if (/^[A-Za-z0-9_-]{6,64}$/.test(bid)) setPayBookingId(bid);
       setErrorMsg(fromEmail ? "" : "Missing payment parameters.");
+      if (fromEmail) trackSiteEvent("cta_click", { label: "pay_vu" });
       return;
     }
+    // `again=1` : on arrive du bouton « Payer maintenant » de cette même page (déjà compté).
+    if (params.get("again") !== "1") trackSiteEvent("cta_click", { label: fromWeb ? "pay_vu" : "pay_vu_app" });
 
     (async () => {
       try {
@@ -178,23 +199,27 @@ export default function PayPage() {
     if (!payBookingId || payBusy) return;
     setPayBusy(true);
     setPayMsg("");
+    setPayGone(false);
+    trackSiteEvent("cta_click", { label: "pay_clic" });
     try {
       const intent = await createBookingPaymentIntent(payBookingId);
-      if (!intent.clientSecret || !intent.paymentIntentId) throw new Error(intent.savedCardError || l1011(lang, "pay_error"));
+      if (!intent.clientSecret || !intent.paymentIntentId) throw new Error(l1011(lang, "pay_error"));
       const bk = intent.booking;
       const currency = (intent.currency || bk?.pricing?.currency || bk?.currency || "EUR").toUpperCase();
-      const qs = new URLSearchParams({ intent: intent.paymentIntentId, secret: intent.clientSecret, currency, purpose: "booking", booking: payBookingId });
       // `intent.amount` est en centimes : on n'affiche que le prix de la réservation quand il est connu.
       const amt = bk?.pricing?.totalPrice ?? bk?.totalAmount ?? 0;
-      if (amt > 0) qs.set("amount", String(amt));
-      window.location.assign(`/pay?${qs.toString()}`);
+      window.location.assign(`${payPageHref0412({ intentId: intent.paymentIntentId, secret: intent.clientSecret, currency, bookingId: payBookingId, amount: amt })}&again=1`);
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) {
         window.location.assign(`/login?redirect=${encodeURIComponent(`/pay?bookingId=${payBookingId}`)}`);
         return;
       }
-      setPayMsg(e instanceof ApiError && e.status === 409 ? l1011(lang, "pay_done") : l1011(lang, "pay_error"));
       setPayBusy(false);
+      // 04/12 (A1) — e-mail non vérifié : l'encart du code, pas une phrase d'échec.
+      if (isEmailNotVerified0412(e)) { setNeedVerify(true); return; }
+      trackSiteEvent("cta_click", { label: "pay_clic_echec" });
+      if (isBookingReleased0412(e)) setPayGone(true);
+      setPayMsg(e instanceof ApiError ? (e.status === 409 ? l1011(lang, "pay_done") : payIntentErrorText0412(lang, e, "page")) : l1011(lang, "pay_error"));
     }
   }
 
@@ -223,7 +248,11 @@ export default function PayPage() {
             <div data-pay-booking-1011="" className="flex w-full max-w-sm flex-col items-center">
               <p className="text-xl font-extrabold text-ink">{l1011(lang, "pay_title")}</p>
               <p className="mt-2 text-sm font-semibold" style={{ color: "#15803D" }}>{l1011(lang, "pay_sub")}</p>
-              {user ? (
+              {user && needVerify ? (
+                <div className="mt-5 w-full">
+                  <EmailVerifyBox0412 lang={lang} onVerified={() => { setNeedVerify(false); void payThisBooking(); }} onClose={() => setNeedVerify(false)} />
+                </div>
+              ) : user ? (
                 <button
                   type="button"
                   onClick={payThisBooking}
@@ -244,6 +273,11 @@ export default function PayPage() {
                 </>
               )}
               {payMsg && <p role="alert" className="mt-3 text-sm font-bold" style={{ color: "#9E1F0B" }}>{payMsg}</p>}
+              {payGone && (
+                <Link href="/posts" className="mt-3 inline-flex min-h-[48px] w-full items-center justify-center rounded-full border-2 px-6 py-2.5 text-sm font-extrabold" style={{ borderColor: "#C92A12", color: "#9E1F0B" }}>
+                  {p0412(lang, "open_requests")}
+                </Link>
+              )}
               <Link href="/bookings" className="mt-4 text-sm font-semibold underline" style={{ color: "#6E4F48" }}>
                 {t("pay_open_bookings")} →
               </Link>
@@ -261,8 +295,18 @@ export default function PayPage() {
           ) : (
             <>
               <p className="text-lg font-semibold text-owner-dark">{t("c1610_pay_fail")}</p>
-              <p className="mt-2 max-w-sm text-sm text-ink-muted">{errorMsg}</p>
-              <p className="mt-6 text-xs text-ink-soft">{t("c1610_pay_retry")}</p>
+              {/* 04/12 — le détail technique (anglais) n'est plus affiché ; une phrase claire et un bouton. */}
+              <p className="mt-2 max-w-sm text-sm text-ink-muted" data-pay-error={errorMsg}>{p0412(lang, "err_generic")}</p>
+              <p className="mt-2 text-xs text-ink-soft">{t("c1610_pay_retry")}</p>
+              {/* Seulement avec une session du site : dans la fenêtre de l'app, on ferme simplement la fenêtre. */}
+              {ready && user && (
+                <Link
+                  href="/bookings"
+                  className="mt-5 inline-flex min-h-[48px] items-center justify-center rounded-full bg-[#231715] px-6 py-3 text-sm font-semibold text-white transition hover:bg-black"
+                >
+                  {p0412(lang, "open_bookings")} →
+                </Link>
+              )}
             </>
           )}
         </>

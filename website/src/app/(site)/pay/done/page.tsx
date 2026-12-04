@@ -16,6 +16,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "@/components/SiteLink";
 import {
+  ApiError,
   BoostTier,
   confirmBoost,
   confirmBookingPayment,
@@ -25,7 +26,12 @@ import {
 // 1011 (ZOE, ordre de Daniel « les pages ne sont pas à jour dans les autres langues ») — textes en 9 langues.
 import { useT } from "@/lib/i18n/LanguageProvider";
 import { g1011 } from "@/lib/i18n/langues1011";
-import type { Lang } from "@/lib/i18n/langs";
+// 04/12/2026 (analyse des paiements, « Mesure ») — cette page n'envoyait aucun repère et la mesure retire `?status=` :
+// un paiement fait par la page de repli était invisible. Repères pay_ok / pay_echec / pay_annule (suffixe _app quand
+// la page est ouverte par l'app, sans `src=web`) ; pay_ok d'une réservation porte montant, devise et id de
+// réservation pour le Purchase du pixel Meta (jamais envoyés à notre serveur).
+import { trackSiteEvent } from "@/components/SiteAnalytics";
+import { p0412 } from "@/lib/i18n/pay0412";
 
 type Status = "success" | "fail" | "cancel" | "unknown";
 type Purpose = "" | "subscription" | "boost" | "mapboost" | "pawspot" | "booking";
@@ -40,8 +46,6 @@ const PURPOSE_LABEL: Record<Exclude<Purpose, "">, string> = {
 
 export default function PayDonePage() {
   const { lang } = useT();
-  const langRef = useRef<Lang>(lang);
-  langRef.current = lang;
   const g = (k: string) => g1011(lang, k);
   const [status, setStatus] = useState<Status>("unknown");
   const [intentId, setIntentId] = useState<string>("");
@@ -52,10 +56,27 @@ export default function PayDonePage() {
   const [confirming, setConfirming] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
   const [confirmError, setConfirmError] = useState<string | null>(null);
+  const measuredRef = useRef(false);
+  const attemptedRef = useRef(false);
 
   useEffect(() => {
     const url = new URL(window.location.href);
     const s = (url.searchParams.get("status") || "").toLowerCase();
+    if (!measuredRef.current && (s === "success" || s === "fail" || s === "cancel")) {
+      measuredRef.current = true;
+      const web = url.searchParams.get("src") === "web";
+      const label = `${s === "success" ? "pay_ok" : s === "fail" ? "pay_echec" : "pay_annule"}${web ? "" : "_app"}`;
+      const amount = Number(url.searchParams.get("amount") || "");
+      const bk = url.searchParams.get("booking") || "";
+      const isBk = (url.searchParams.get("purpose") || "") === "booking";
+      trackSiteEvent("cta_click", {
+        label,
+        ...(s === "success" && web && isBk && bk ? { eventId: bk } : {}),
+        ...(s === "success" && web && isBk && Number.isFinite(amount) && amount > 0
+          ? { value: amount, currency: (url.searchParams.get("currency") || "EUR").toUpperCase() }
+          : {}),
+      });
+    }
     if (s === "success" || s === "fail" || s === "cancel") {
       setStatus(s as Status);
     } else {
@@ -91,12 +112,19 @@ export default function PayDonePage() {
       return;
     }
     if (confirming || confirmed) return;
+    // 04/12 — UNE seule série d'essais par affichage : avant, un échec remettait `confirming` à false, l'effet
+    // repartait et rappelait le serveur sans fin (l'écran clignotait entre « activation » et l'erreur).
+    if (attemptedRef.current) return;
+    attemptedRef.current = true;
 
     setConfirming(true);
     setConfirmError(null);
 
     (async () => {
-      try {
+      // 04/12 — le paiement A RÉUSSI chez Airwallex : si notre confirmation échoue (réseau, serveur qui se réveille),
+      // on réessaie deux fois, puis on affiche « Paiement reçu, on finalise » — jamais « échec », jamais le texte
+      // anglais du serveur. La confirmation est idempotente et le webhook serveur la fait aussi de son côté.
+      const once = async () => {
         if (purpose === "booking") {
           // POST /bookings/:id/confirm-payment/:paymentIntentId — le backend
           // retrieve le PI Airwallex et marque la réservation payée si SUCCEEDED
@@ -113,19 +141,31 @@ export default function PayDonePage() {
           const { confirmPawSpot } = await import("@/lib/api");
           await confirmPawSpot(planOrTier, intentId);
         }
-        setConfirmed(true);
-      } catch (e) {
-        // Si confirm fail, l'argent est déjà débité côté Airwallex mais la DB
-        // backend ne sait pas. Le user devra recharger ou un cron backend
-        // peut reconcilier. On affiche un message clair.
-        setConfirmError(
-          e instanceof Error
-            ? e.message
-            : g1011(langRef.current, "paydone_confirm_fallback"),
-        );
-      } finally {
-        setConfirming(false);
+      };
+      let ok = false;
+      // 04/12 (ZOE) — « non payé » CERTAIN : le serveur a relu l'intention chez Airwallex et répond 400 avec son
+      // état (elle attend encore une carte, est annulée, a échoué ou a expiré). Si c'est encore vrai au DERNIER
+      // essai, rien n'a été débité : on n'écrit pas « Paiement reçu », on affiche l'échec ordinaire.
+      let notPaid = false;
+      for (let i = 0; i < 3 && !ok; i += 1) {
+        try {
+          await once();
+          ok = true;
+        } catch (e) {
+          const d = e instanceof ApiError && e.status === 400 && e.details && typeof e.details === "object" ? (e.details as { status?: unknown }) : null;
+          notPaid = purpose === "booking" && !!d && ["requires_payment_method", "cancelled", "failed", "expired"].includes(String(d.status || "").toLowerCase());
+          if (i < 2) await new Promise((r) => window.setTimeout(r, 2500));
+        }
       }
+      if (ok) setConfirmed(true);
+      else if (notPaid) {
+        trackSiteEvent("cta_click", { label: "pay_confirm_non_paye" });
+        setStatus("fail");
+      } else {
+        trackSiteEvent("cta_click", { label: "pay_confirm_ko" });
+        setConfirmError("ko");
+      }
+      setConfirming(false);
     })();
   }, [status, purpose, intentId, planOrTier, bookingId, currency, confirming, confirmed]);
 
@@ -157,13 +197,9 @@ export default function PayDonePage() {
             </>
           ) : confirmError ? (
             <>
-              <p className="text-xl font-semibold text-amber-700">{g("paydone_received")}</p>
+              <p className="text-2xl font-display font-extrabold text-walker" data-paydone-finalizing="">{p0412(lang, "done_received")}</p>
               <p className="mt-3 max-w-md text-sm text-ink-muted">
-                {g("paydone_act_failed")} {confirmError}
-                <br />
-                <span className="mt-2 block">
-                  {g("paydone_retry_shop")}
-                </span>
+                {p0412(lang, isBooking ? "done_finalizing_booking" : "done_finalizing_shop")}
               </p>
             </>
           ) : (
@@ -172,9 +208,12 @@ export default function PayDonePage() {
                 {purposeLabel ? g(`paydone_ok_${purpose}`) : g("paydone_app_received")}
               </p>
               <p className="mt-2 text-sm text-ink-muted">
-                {purposeLabel
-                  ? g("paydone_thanks")
-                  : g("paydone_app_thanks")}
+                {/* 04/12 — réservation : plus « retourne à la boutique », mais ce qui se passe et où aller. */}
+                {isBooking
+                  ? p0412(lang, "done_booking_thanks")
+                  : purposeLabel
+                    ? g("paydone_thanks")
+                    : g("paydone_app_thanks")}
               </p>
             </>
           )}

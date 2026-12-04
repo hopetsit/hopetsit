@@ -334,7 +334,8 @@ const registerChatHandlers = (io, socket) => {
       if (!walk) throw new HttpError(404, 'Walk not found');
       const uid = String(userId);
       const isParticipant =
-        (role === 'sitter' && String(walk.sitterId) === uid) ||
+        // 0412 (B4) — le prestataire d'une promenade peut être un promeneur (rôle `walker`), stocké dans `sitterId`.
+        ((role === 'sitter' || role === 'walker') && String(walk.sitterId) === uid) ||
         (role === 'owner' && String(walk.ownerId) === uid);
       if (!isParticipant) throw new HttpError(403, 'Not a walk participant');
       socket.join(walkRoom(walkId));

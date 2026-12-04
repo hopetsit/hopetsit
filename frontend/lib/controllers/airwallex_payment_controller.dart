@@ -1,6 +1,7 @@
 import 'dart:async' show unawaited;
 import 'dart:developer';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:hopetsit/utils/storage_keys.dart';
@@ -10,6 +11,7 @@ import 'package:hopetsit/data/network/api_exception.dart';
 import 'package:hopetsit/models/booking_model.dart';
 import 'package:hopetsit/repositories/owner_repository.dart';
 import 'package:hopetsit/services/airwallex_payment_service.dart';
+import 'package:hopetsit/services/funnel654.dart';
 import 'package:hopetsit/services/meta_events_636.dart';
 import 'package:hopetsit/utils/logger.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
@@ -19,6 +21,7 @@ import 'package:hopetsit/controllers/loyalty_controller.dart';
 import 'package:hopetsit/controllers/bookings_controller.dart';
 import 'package:hopetsit/controllers/applications_controller.dart';
 import 'package:hopetsit/controllers/notifications_controller.dart';
+import 'package:hopetsit/controllers/profile_controller.dart';
 
 /// v23.1 part 64 — Pure Airwallex payment controller.
 ///
@@ -42,6 +45,124 @@ class AirwallexPaymentController extends GetxController {
   final RxBool isProcessing = false.obs;
   String? _paymentIntentId;
   String? _clientSecret;
+
+  /// 654 (A2) — le serveur refuse le paiement tant que l'e-mail n'est pas
+  /// confirmé. Tant que c'est vrai, l'écran de paiement RESTE ouvert et
+  /// affiche « Confirmer mon e-mail » (avant : il se refermait, et refermait
+  /// en fait l'écran du code posé par-dessus).
+  final RxBool emailNeeded = false.obs;
+  bool _emailFlow654 = false;
+
+  /// 654 — vrai dès qu'un paiement a été accepté par la banque pendant cet
+  /// écran (succès affiché ou « on finalise ») : sa fermeture n'est alors
+  /// pas un abandon.
+  bool gatewaySucceeded654 = false;
+
+  /// ZOE 654 — un écran de résultat (succès, « on finalise » ou échec) a
+  /// remplacé l'écran de paiement : celui-ci ne doit plus ni annuler
+  /// l'intention ni faire `Get.back()` (il refermerait le résultat).
+  bool resultShown654 = false;
+
+  /// 654 — pays envoyé à la page de paiement, déduit de la devise.
+  String get countryCode654 => countryForCurrency654(currency);
+
+  // ── Points de branchement (tests) ─────────────────────────────────────────
+  /// Ouvre l'écran du code et renvoie `true` (code validé), `'check'`
+  /// (« j'ai déjà validé par le lien ») ou `null` (retour sans rien faire).
+  @visibleForTesting
+  Future<Object?> Function(String email)? emailVerifier654;
+
+  /// Ouvre la page de paiement sécurisée.
+  @visibleForTesting
+  Future<AirwallexPaymentResult> Function({
+    required String intentId,
+    required String clientSecret,
+    required double amount,
+    required String currency,
+    required String countryCode,
+    String? customerId,
+    String? directUrl,
+  })? gateway654;
+
+  /// Affiche l'écran de résultat.
+  @visibleForTesting
+  void Function(PayOutcome654 outcome, String? transactionId)? resultOpener654;
+
+  /// Attentes entre deux lectures de l'état réel de la réservation quand la
+  /// confirmation a échoué après un paiement accepté (A5).
+  @visibleForTesting
+  List<Duration> settleDelays654 = const <Duration>[
+    Duration(seconds: 2),
+    Duration(seconds: 3),
+    Duration(seconds: 5),
+  ];
+
+  Future<AirwallexPaymentResult> _openGateway654({
+    required String intentId,
+    required String clientSecret,
+    String? customerId,
+    String? directUrl,
+  }) {
+    final g = gateway654;
+    if (g != null) {
+      return g(
+        intentId: intentId,
+        clientSecret: clientSecret,
+        amount: totalAmount,
+        currency: currency,
+        countryCode: countryCode654,
+        customerId: customerId,
+        directUrl: directUrl,
+      );
+    }
+    return AirwallexPaymentService.confirmPaymentIntent(
+      intentId: intentId,
+      clientSecret: clientSecret,
+      amount: totalAmount,
+      currency: currency,
+      // 654 (A6) — avant : jamais transmis, donc « FR » même pour une
+      // demande en dollars.
+      countryCode: countryCode654,
+      customerId: customerId,
+      directUrl: directUrl,
+    );
+  }
+
+  void _showResult654(PayOutcome654 outcome, {String? transactionId}) {
+    gatewaySucceeded654 = outcome != PayOutcome654.failed;
+    resultShown654 = true;
+    track654(
+      outcome == PayOutcome654.paid ? kEvPayOk654 : (outcome == PayOutcome654.failed ? kEvPayFail654 : 'app_pay_en_attente'),
+      path: kFunnelPathPayment654,
+    );
+    final o = resultOpener654;
+    if (o != null) {
+      o(outcome, transactionId);
+      return;
+    }
+    Get.off(
+      () => PaymentResultScreen(
+        isSuccess: outcome == PayOutcome654.paid,
+        pending654: outcome == PayOutcome654.pending,
+        // « On finalise » : le bouton relit l'état réel de la réservation.
+        onRecheck654: outcome == PayOutcome654.pending && transactionId != null
+            ? () => recheckPaid654(paymentIntentId: transactionId)
+            : null,
+        message: outcome == PayOutcome654.paid
+            ? 'payment_success_message'.tr
+            : (outcome == PayOutcome654.pending
+                ? 'pay654_pending_body'.tr
+                : 'payment_confirmation_failed_retry'.tr),
+        transactionId: transactionId,
+        amount: totalAmount,
+        currency: currency,
+        booking: booking,
+        onContinue: outcome == PayOutcome654.failed
+            ? () => Get.back()
+            : () => Get.until((route) => route.isFirst),
+      ),
+    );
+  }
 
   /// v21.1.1 — Flux unifié pure Airwallex.
   ///   1. POST /create-payment-intent (loyalty flag included)
@@ -95,6 +216,7 @@ class AirwallexPaymentController extends GetxController {
       if (Get.isRegistered<LoyaltyController>()) {
         Get.find<LoyaltyController>().useLoyaltyCreditForNextPayment.value = false;
       }
+      emailNeeded.value = false; // 654 — l'intention existe : e-mail confirmé
 
       _clientSecret =
           paymentIntentResponse['clientSecret'] as String? ??
@@ -146,6 +268,7 @@ class AirwallexPaymentController extends GetxController {
       // re-enter the same broken card.
       if (savedCardError != null && savedCardError.isNotEmpty) {
         AppLogger.logError('Saved card unusable', error: savedCardError);
+        track654(kEvPayFail654, path: kFunnelPathPayment654);
         CustomSnackbar.showError(
           title: 'payment_failed_title'.tr,
           message: savedCardError,
@@ -165,17 +288,17 @@ class AirwallexPaymentController extends GetxController {
         // handles a direct URL when clientSecret looks like a full https
         // URL (rather than the bridge query). See airwallex_payment_service
         // for the dispatch.
-        final result3ds = await AirwallexPaymentService.confirmPaymentIntent(
+        final result3ds = await _openGateway654(
           intentId: _paymentIntentId ?? '',
           clientSecret: _clientSecret!,
-          amount: totalAmount,
-          currency: currency,
           customerId: customerId,
           directUrl: nextActionUrl,
         );
         if (result3ds.isSuccess && _paymentIntentId != null) {
+          gatewaySucceeded654 = true; // ZOE 654 — dès l'accord de la banque : plus aucune annulation d'intention
           await confirmPayment(paymentIntentId: _paymentIntentId!);
         } else if (result3ds.outcome == AirwallexPaymentOutcome.failed) {
+          track654(kEvPayFail654, path: kFunnelPathPayment654);
           CustomSnackbar.showError(
             title: 'payment_failed_title'.tr,
             message: result3ds.errorMessage ?? 'common_error_message'.tr,
@@ -187,14 +310,13 @@ class AirwallexPaymentController extends GetxController {
         return;
       }
 
-      final result = await AirwallexPaymentService.confirmPaymentIntent(
+      final result = await _openGateway654(
         intentId: _paymentIntentId ?? '',
         clientSecret: _clientSecret!,
-        amount: totalAmount,
-        currency: currency,
         customerId: customerId,
       );
       if (result.isSuccess) {
+        gatewaySucceeded654 = true; // ZOE 654 — dès l'accord de la banque : plus aucune annulation d'intention
         AppLogger.logUserAction(
           'Airwallex Payment Confirmed',
           data: {'bookingId': booking.id, 'paymentIntentId': _paymentIntentId},
@@ -202,20 +324,12 @@ class AirwallexPaymentController extends GetxController {
         if (_paymentIntentId != null && _paymentIntentId!.isNotEmpty) {
           await confirmPayment(paymentIntentId: _paymentIntentId!);
         } else {
-          Get.off(
-            () => PaymentResultScreen(
-              isSuccess: true,
-              message: 'payment_success_message'.tr,
-              amount: totalAmount,
-              currency: currency,
-              booking: booking,
-              onContinue: () => Get.until((route) => route.isFirst),
-            ),
-          );
+          _showResult654(PayOutcome654.paid);
           isProcessing.value = false;
         }
       } else if (result.outcome == AirwallexPaymentOutcome.failed) {
         AppLogger.logError('Airwallex payment failed', error: result.errorMessage);
+        track654(kEvPayFail654, path: kFunnelPathPayment654);
         CustomSnackbar.showError(
           title: 'payment_failed_title'.tr,
           message: result.errorMessage ?? 'common_error_message'.tr,
@@ -246,21 +360,20 @@ class AirwallexPaymentController extends GetxController {
       // saisie du code (déjà re-envoyé par email) au lieu d'un message d'erreur.
       if (code == 'EMAIL_NOT_VERIFIED') {
         isProcessing.value = false;
-        // L'email vit dans le profil persisté (userProfile) — pas de clé dédiée.
-        String storedEmail = '';
+        emailNeeded.value = true;
+        // 654 (A2) — on ATTEND l'écran du code (avant : `Get.to` non attendu,
+        // puis l'écran de paiement faisait `Get.back()` et refermait le code
+        // à peine ouvert). Code validé → le paiement repart tout seul.
+        if (_emailFlow654) return; // relance : toujours pas confirmé
+        _emailFlow654 = true;
         try {
-          final p = GetStorage().read(StorageKeys.userProfile);
-          if (p is Map) storedEmail = (p['email'] ?? '').toString();
-        } catch (_) {/* champ facultatif pour l'écran OTP */}
-        Get.to(() => OtpVerificationScreen(
-              email: storedEmail,
-              verificationType: VerificationType.signup,
-              userType: 'pet_owner',
-            ));
-        CustomSnackbar.showWarning(
-          title: 'common_info'.tr,
-          message: 'Please verify your email to continue.'.tr,
-        );
+          await _verifyEmailThenRetry654(
+            saveCard: saveCard,
+            selectedConsentId: selectedConsentId,
+          );
+        } finally {
+          _emailFlow654 = false;
+        }
         return;
       }
       if (code != null && code != 'UNKNOWN') {
@@ -294,10 +407,12 @@ class AirwallexPaymentController extends GetxController {
         }
       }
 
+      track654(kEvPayFail654, path: kFunnelPathPayment654);
       CustomSnackbar.showError(title: errorTitle, message: errorMessage);
       isProcessing.value = false;
     } catch (e) {
       AppLogger.logError('Payment initiation failed', error: e);
+      track654(kEvPayFail654, path: kFunnelPathPayment654);
       CustomSnackbar.showError(
         title: 'common_error'.tr,
         message: 'payment_initiate_error'.tr,
@@ -319,89 +434,211 @@ class AirwallexPaymentController extends GetxController {
     return initiateAndConfirmPayment();
   }
 
-  /// Confirms payment with backend after successful payment.
-  Future<void> confirmPayment({required String paymentIntentId}) async {
+  /// 654 (A2) — e-mail du compte (profil gardé sur l'appareil).
+  String _accountEmail654() {
+    try {
+      final p = GetStorage().read(StorageKeys.userProfile);
+      if (p is Map) {
+        final String e = (p['email'] ?? '').toString().trim();
+        if (e.isNotEmpty) return e;
+      }
+    } catch (_) {/* facultatif */}
+    // Repli : le profil chargé en mémoire (compte ouvert par un lien).
+    try {
+      if (Get.isRegistered<ProfileController>()) {
+        return Get.find<ProfileController>().email.value.trim();
+      }
+    } catch (_) {/* facultatif */}
+    return '';
+  }
+
+  /// 654 (A2) — ouvre l'écran du code, attend sa réponse, puis relance le
+  /// paiement UNE fois. Toujours pas confirmé (ou retour sans code) : on
+  /// reste sur l'écran de paiement, avec un message clair et son bouton.
+  Future<void> _verifyEmailThenRetry654({
+    required bool saveCard,
+    String? selectedConsentId,
+  }) async {
+    final String email = _accountEmail654();
+    CustomSnackbar.showInfo(
+      title: 'pay654_email_title'.tr,
+      message: 'pay654_email_snack'.tr,
+    );
+    final verifier = emailVerifier654 ??
+        (String e) async => await Get.to<Object>(() => OtpVerificationScreen(
+              email: e,
+              verificationType: VerificationType.signup,
+              userType: 'pet_owner',
+              returnOnVerified: true,
+              sendCodeOnOpen: true,
+            ));
+    Object? answer;
+    try {
+      answer = await verifier(email);
+    } catch (e) {
+      AppLogger.logError('654 email check failed', error: e);
+    }
+    if (answer != true && answer != 'check') {
+      // Retour sans code : l'écran de paiement reste là, bouton compris.
+      return;
+    }
+    await initiateAndConfirmPayment(
+      saveCard: saveCard,
+      selectedConsentId: selectedConsentId,
+    );
+    if (emailNeeded.value) {
+      CustomSnackbar.showWarning(
+        title: 'pay654_email_title'.tr,
+        message: 'pay654_email_still'.tr,
+      );
+    }
+  }
+
+  /// Après un paiement ACCEPTÉ par la banque : met à jour l'app (événement
+  /// Meta, listes, bandeaux). Jamais bloquant.
+  Future<void> _afterPaid654(String paymentIntentId) async {
+    AppLogger.logUserAction(
+      'Payment Confirmed',
+      data: {'bookingId': booking.id, 'paymentIntentId': paymentIntentId},
+    );
+    // 636 — réservation PAYÉE côté propriétaire → Meta `fb_mobile_purchase`
+    // (montant + devise, pour l'optimisation ROAS). Non bloquant.
+    unawaited(
+      MetaEvents636.instance.logBookingPaid(
+        amount: totalAmount,
+        currency: currency,
+        bookingId: booking.id,
+        paymentIntentId: paymentIntentId,
+      ),
+    );
+    // v23.1 part 24 — fix Daniel : après confirmPayment, recharger
+    // immédiatement BookingsController + ApplicationsController + Notifs
+    // pour que le bandeau home owner reflète le nouveau status (le booking
+    // passe de "à payer" à "payé"). Sinon le bandeau "X a accepté ! Payer"
+    // restait visible jusqu'au prochain refresh périodique 30s.
+    try {
+      if (Get.isRegistered<BookingsController>()) {
+        await Get.find<BookingsController>().loadBookings();
+      }
+      if (Get.isRegistered<ApplicationsController>()) {
+        await Get.find<ApplicationsController>().loadApplications();
+      }
+      if (Get.isRegistered<NotificationsController>()) {
+        Get.find<NotificationsController>().refreshUnreadCount();
+      }
+    } catch (e) {
+      AppLogger.logDebug('Post-payment refresh skipped: $e');
+    }
+  }
+
+  /// 654 (A5) — la réservation est-elle payée côté serveur ? On retente
+  /// d'abord la confirmation (c'est elle qui finalise), puis on lit l'état
+  /// réel (`GET /bookings/:id/payment-status`). Ne lève jamais.
+  Future<bool> _isPaidNow654(String paymentIntentId) async =>
+      (await _settleNow654(paymentIntentId)) == Settle654.paid;
+
+  /// ZOE 654 — même lecture, à trois issues : payée, NON payée de façon
+  /// certaine (la banque dit que l'intention attend encore une carte, est
+  /// annulée ou a échoué), ou inconnu (panne, état intermédiaire).
+  Future<Settle654> _settleNow654(String paymentIntentId) async {
     try {
       await _ownerRepository.confirmPayment(
         bookingId: booking.id,
         paymentIntentId: paymentIntentId,
       );
+      return Settle654.paid;
+    } catch (_) {/* on lit l'état ci-dessous */}
+    try {
+      final st = await _ownerRepository.getPaymentStatus(bookingId: booking.id);
+      return settleFromStatus654(st, paymentIntentId: paymentIntentId);
+    } catch (_) {
+      return Settle654.unknown;
+    }
+  }
 
-      AppLogger.logUserAction(
-        'Payment Confirmed',
-        data: {'bookingId': booking.id, 'paymentIntentId': paymentIntentId},
-      );
-      // 636 — réservation PAYÉE côté propriétaire → Meta `fb_mobile_purchase`
-      // (montant + devise, pour l'optimisation ROAS). Non bloquant.
-      unawaited(
-        MetaEvents636.instance.logBookingPaid(
-          amount: totalAmount,
-          currency: currency,
+  /// 654 — bouton « Voir si c'est prêt » de l'écran « on finalise » : vrai
+  /// si la réservation est payée (l'écran de succès est alors affiché).
+  Future<bool> recheckPaid654({required String paymentIntentId}) async {
+    final bool paid = await _isPaidNow654(paymentIntentId);
+    if (!paid) return false;
+    await _afterPaid654(paymentIntentId);
+    _showResult654(PayOutcome654.paid, transactionId: paymentIntentId);
+    return true;
+  }
+
+  /// Confirms payment with backend after successful payment.
+  ///
+  /// 654 (A5) — cette méthode n'est appelée qu'APRÈS un paiement accepté par
+  /// la banque. Si la confirmation échoue (réseau, serveur occupé), l'écran
+  /// ne dit plus jamais « échec » : on relit l'état réel de la réservation,
+  /// quelques essais espacés. Payée → succès. Toujours inconnu → « Paiement
+  /// reçu, on finalise ta réservation ».
+  Future<void> confirmPayment({required String paymentIntentId}) async {
+    try {
+      bool paid = false;
+      Settle654 last = Settle654.unknown;
+      try {
+        await _ownerRepository.confirmPayment(
           bookingId: booking.id,
           paymentIntentId: paymentIntentId,
-        ),
-      );
-
-      // v23.1 part 24 — fix Daniel : après confirmPayment, recharger
-      // immédiatement BookingsController + ApplicationsController + Notifs
-      // pour que le bandeau home owner reflète le nouveau status (le booking
-      // passe de "à payer" à "payé"). Sinon le bandeau "X a accepté ! Payer"
-      // restait visible jusqu'au prochain refresh périodique 30s.
-      try {
-        if (Get.isRegistered<BookingsController>()) {
-          await Get.find<BookingsController>().loadBookings();
+        );
+        paid = true;
+      } catch (error) {
+        AppLogger.logError('Payment confirmation failed (654 : on relit l\'état réel)',
+            error: error is ApiException ? error.message : error);
+        for (final Duration wait in settleDelays654) {
+          await Future<void>.delayed(wait);
+          last = await _settleNow654(paymentIntentId);
+          if (last == Settle654.paid) {
+            paid = true;
+            break;
+          }
         }
-        if (Get.isRegistered<ApplicationsController>()) {
-          await Get.find<ApplicationsController>().loadApplications();
-        }
-        if (Get.isRegistered<NotificationsController>()) {
-          Get.find<NotificationsController>().refreshUnreadCount();
-        }
-      } catch (e) {
-        AppLogger.logDebug('Post-payment refresh skipped: $e');
       }
-
-      Get.off(
-        () => PaymentResultScreen(
-          isSuccess: true,
-          message: 'payment_success_message'.tr,
-          transactionId: paymentIntentId,
-          amount: totalAmount,
-          currency: currency,
-          booking: booking,
-          onContinue: () => Get.until((route) => route.isFirst),
-        ),
-      );
-    } on ApiException catch (error) {
-      AppLogger.logError('Payment confirmation failed', error: error.message);
-      Get.off(
-        () => PaymentResultScreen(
-          isSuccess: false,
-          message: error.message.isNotEmpty
-              ? error.message
-              : 'payment_confirmation_failed_retry'.tr,
-          transactionId: paymentIntentId,
-          amount: totalAmount,
-          currency: currency,
-          booking: booking,
-          onContinue: () => Get.back(),
-        ),
-      );
-    } catch (error) {
-      AppLogger.logError('Payment confirmation failed', error: error);
-      Get.off(
-        () => PaymentResultScreen(
-          isSuccess: false,
-          message: 'payment_unexpected_error_retry'.tr,
-          transactionId: paymentIntentId,
-          amount: totalAmount,
-          currency: currency,
-          booking: booking,
-          onContinue: () => Get.back(),
-        ),
-      );
+      if (paid) {
+        await _afterPaid654(paymentIntentId);
+        _showResult654(PayOutcome654.paid, transactionId: paymentIntentId);
+      } else if (last == Settle654.notPaid) {
+        // ZOE 654 — après tous les essais, la banque dit ELLE-MÊME que rien
+        // n'a été payé : jamais « Paiement reçu » dans ce cas (rien n'est
+        // débité). Écran d'échec ordinaire, avec « Réessayer ».
+        _showResult654(PayOutcome654.failed, transactionId: paymentIntentId);
+      } else {
+        _showResult654(PayOutcome654.pending, transactionId: paymentIntentId);
+      }
     } finally {
       isProcessing.value = false;
     }
   }
+}
+
+/// 654 — issue affichée après la page de paiement.
+enum PayOutcome654 { paid, pending, failed }
+
+/// ZOE 654 — issue de la lecture de l'état réel après un paiement accepté.
+enum Settle654 { paid, notPaid, unknown }
+
+/// ZOE 654 — `notPaid` seulement quand la banque le dit sans ambiguïté POUR
+/// CETTE intention : elle attend encore un moyen de paiement, est annulée, a
+/// échoué ou a expiré. Tout le reste (panne, capture en cours, intention
+/// détachée, autre intention) reste `unknown` → « on finalise ». Pure, testée.
+Settle654 settleFromStatus654(Map<String, dynamic> status, {String? paymentIntentId}) {
+  if (paidFromStatus654(status)) return Settle654.paid;
+  final String attached = (status['paymentIntentId'] ?? '').toString().trim();
+  if (paymentIntentId != null && paymentIntentId.isNotEmpty && attached != paymentIntentId) {
+    return Settle654.unknown;
+  }
+  final String i = (status['paymentIntentStatus'] ?? '').toString().toLowerCase().trim();
+  const Set<String> dead = <String>{'requires_payment_method', 'cancelled', 'canceled', 'failed', 'expired'};
+  return dead.contains(i) ? Settle654.notPaid : Settle654.unknown;
+}
+
+/// 654 (A5) — lecture de `GET /bookings/:id/payment-status` : payée si la
+/// réservation est marquée payée OU si la banque déclare l'intention réussie.
+/// Pure, testée.
+bool paidFromStatus654(Map<String, dynamic> status) {
+  final String p = (status['paymentStatus'] ?? '').toString().toLowerCase().trim();
+  if (p == 'paid') return true;
+  final String i = (status['paymentIntentStatus'] ?? '').toString().toLowerCase().trim();
+  return i == 'succeeded';
 }

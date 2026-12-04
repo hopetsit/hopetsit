@@ -22,6 +22,7 @@ const {
   completeBooking,
 } = require('../controllers/bookingController');
 const { requireAuth, requireRole, requireVerifiedEmail } = require('../middleware/auth');
+const { track: trackPayment0412 } = require('../services/paymentAttempt0412');
 const { attachOwnerFromToken, attachUserFromToken } = require('../middleware/ownerContext');
 
 const router = express.Router();
@@ -629,7 +630,9 @@ router.put('/:id/agree', requireAuth, attachUserFromToken, agreeToBooking);
  *       404:
  *         description: Booking not found
  */
-router.post('/:id/create-payment-intent', requireAuth, requireRole('owner'), requireVerifiedEmail, createBookingPaymentIntent);
+// 0412 (A9) — `trackPayment0412` observe la réponse et journalise tout refus (statut ≥ 400), y compris celui de
+// requireVerifiedEmail (EMAIL_NOT_VERIFIED). Il ne change aucune réponse.
+router.post('/:id/create-payment-intent', requireAuth, requireRole('owner'), trackPayment0412('create-payment-intent'), requireVerifiedEmail, createBookingPaymentIntent);
 router.post('/:id/cancel-payment-intent', requireAuth, requireRole('owner'), cancelBookingPaymentIntent);
 
 /**
@@ -690,7 +693,7 @@ router.post('/:id/cancel-payment-intent', requireAuth, requireRole('owner'), can
  *       404:
  *         description: Booking or payment intent not found
  */
-router.post('/:id/confirm-payment/:paymentIntentId', requireAuth, requireRole('owner'), confirmBookingPayment);
+router.post('/:id/confirm-payment/:paymentIntentId', requireAuth, requireRole('owner'), trackPayment0412('confirm'), confirmBookingPayment);
 
 /**
  * @docs
