@@ -231,6 +231,15 @@ describe('pastilles et étapes', () => {
     expect(it.status).toBe('expired');
     expect(it.stages.end.state).toBe('expired');
   });
+
+  test('0512 — demande « pour aujourd hui » (minuit UTC passé de quelques heures) : PAS expirée, encore proposée', async () => {
+    const jour = new Date(NOW - 12 * 3600000);
+    const pid = await mkPost(ids.owner, { startDate: jour, endDate: jour });
+    await notif(pid, 'walker', ids.w1, true);
+    const it = (await get(`/admin/requests613/summary?ids=${pid}`)).body.items[pid];
+    expect(it.status).not.toBe('expired');
+    expect(it.stages.end.state).not.toBe('expired');
+  });
 });
 
 describe('Tableau de bord : demandes des vrais comptes seulement', () => {

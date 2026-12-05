@@ -243,7 +243,10 @@ async function journeys(posts, { now = new Date(), detail = false } = {}) {
     const svcEnd = serviceEndOf(p);
     let end = bs.end || { state: 'none' };
     if (end.state === 'none' && decision.state !== 'accepted') {
-      if ((svcEnd && new Date(svcEnd) < now) || p.status === 'closed') {
+      // 05/12 (BOB, signalé par Daniel : la demande de Derek, publiée la veille au soir à New York pour le lendemain,
+      // n'apparaissait pas) — les dates sont à minuit UTC : une demande « pour aujourd'hui » était dite expirée dès
+      // minuit UTC alors que les prestataires la voient encore (marge du jour de début, utils/openRequest1111).
+      if ((svcEnd && new Date(svcEnd) < now && !stillProposed(p, now)) || p.status === 'closed') {
         end = { state: 'expired', at: svcEnd || p.closedAt || null };
       }
     }
@@ -393,6 +396,12 @@ const POST_FIELDS = 'ownerId postType location serviceTypes startDate endDate wa
  * quand l'annonce sera supprimée (postCleanupScheduler : 48 h après la fin).
  *   state : 'online' | 'reserved' | 'expired' | 'closed' | 'hidden'
  */
+/** 05/12 (BOB) — vrai tant que la demande datée est encore proposée aux prestataires (même règle que le feed et la PawMap). */
+function stillProposed(p, now) {
+  if (!p || p.status === 'closed' || p.hidden === true || !(p.startDate || p.endDate)) return false;
+  return require('../utils/openRequest1111').isDateOpen(p, now);
+}
+
 function visibilityOf(p, { svcEnd, decision, bs, now }) {
   const endAt = svcEnd ? new Date(svcEnd) : null;
   const deleteAt = (from) => (from ? new Date(new Date(from).getTime() + PURGE_GRACE_MS) : null);
@@ -400,7 +409,7 @@ function visibilityOf(p, { svcEnd, decision, bs, now }) {
   if (p.status === 'closed') return { state: 'closed', since: p.closedAt || null, deleteAt: deleteAt(p.closedAt || endAt) };
   const reserved = !!(p.reservedBy && p.reservedBy.bookingId) || decision.state === 'accepted' || (bs && bs.payment && bs.payment.state === 'paid');
   if (reserved) return { state: 'reserved', since: (p.reservedBy && p.reservedBy.reservedAt) || decision.at || null, deleteAt: deleteAt(endAt) };
-  if (endAt && endAt < now) return { state: 'expired', since: endAt, deleteAt: deleteAt(endAt) };
+  if (endAt && endAt < now && !stillProposed(p, now)) return { state: 'expired', since: endAt, deleteAt: deleteAt(endAt) };
   // 27/11 (BOB, ordre de Daniel « seulement les annonces valides en cours ») — même règle que la PawMap et le feed
   // (utils/openRequest1111) : jour de début passé = plus proposée aux prestataires. Avant, l'admin la disait « en ligne »
   // jusqu'à sa date de fin. Une demande sans aucune date reste « online » (règle inchangée côté prestataires).
