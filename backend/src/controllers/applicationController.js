@@ -991,6 +991,10 @@ const listApplications = async (req, res) => {
       } catch (e) {
         logger.warn(`[listApplications] payer plus tard 2211 : ${e?.message || e}`);
       }
+      // 655 — P2 vie privée : carte de candidat (position floutée comme la fiche publique,
+      // liste blanche des champs, + distanceKm655 calculée sur le point affiché — ZOE 05/12).
+      // Pas de try/catch silencieux : en cas d'erreur, 500 plutôt qu'une position exacte.
+      out = await require('../services/ownerCandidateView655').applyOwnerView(out, ordered);
     }
     res.json({ applications: out });
   } catch (error) {
@@ -1462,8 +1466,11 @@ const respondToApplication = async (req, res) => {
         }
       }
 
+      // 655 — P2 : même carte de candidat que GET /applications/my (position floutée, liste blanche).
+      const [accepted655] = await require('../services/ownerCandidateView655')
+        .applyOwnerView([sanitizeApplication(application)], [application]);
       res.json({
-        application: sanitizeApplication(application),
+        application: accepted655,
         booking: sanitizeBooking(booking),
         conversation: conversation ? sanitizeConversation(conversation) : null,
         payment, // { clientSecret, paymentIntentId, ... } | { error } | null
@@ -1488,7 +1495,10 @@ const respondToApplication = async (req, res) => {
         actor: { role: 'owner', id: ownerId },
       }).catch(() => {});
 
-      res.json({ application: sanitizeApplication(application) });
+      // 655 — P2 : même carte de candidat que GET /applications/my (position floutée, liste blanche).
+      const [rejected655] = await require('../services/ownerCandidateView655')
+        .applyOwnerView([sanitizeApplication(application)], [application]);
+      res.json({ application: rejected655 });
     }
   } catch (error) {
     logger.error('Respond to application error', error);

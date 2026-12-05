@@ -87,6 +87,18 @@ const listWalkers = async (req, res) => {
         mapBoostTier: isMapBoosted ? (w.mapBoostTier || null) : null,
       };
     });
+    // ZOE 05/12 (point (a) de BOB) — liste PUBLIQUE (sans compte) : champs internes retirés,
+    // comme /walkers/nearby (isStaff, lastSeenAt, billingMandate*, kycFreeRetries,
+    // hiddenFromPublic, status…). Aucun n'est lu par l'app 654 (WalkerModel.fromJson) ni par
+    // le site (normalizeProvider) — vérifié sur 1e8e6311 et c87a0217.
+    const INTERNAL_655 = ['isStaff', 'lastSeenAt', 'kycFreeRetries', 'hiddenFromPublic', 'status',
+      'oldId', 'deletedAt', 'suspendedAt', 'suspensionReason', 'banReason', 'bannedAt',
+      'loginAttempts', 'lockUntil', 'lastLoginAt', '__v'];
+    for (const e of enriched) {
+      for (const k of INTERNAL_655) delete e[k];
+      for (const k of Object.keys(e)) if (/^billingMandate/.test(k)) delete e[k];
+    }
+
     enriched.sort((a, b) => {
       const aRank = (a.isMapBoosted ? 2 : 0) + (a.isBoosted ? 1 : 0);
       const bRank = (b.isMapBoosted ? 2 : 0) + (b.isBoosted ? 1 : 0);
@@ -202,6 +214,10 @@ const findNearbyWalkers = async (req, res) => {
     // v585 (lot D) — règle UNIQUE du rayon (utils/searchRadius) : plafond
     // 500 km comme les curseurs (avant : 200 000 m), défaut 10 km.
     const radiusInMeters = parseRadiusKm(req.query, { defaultKm: 10 }) * 1000;
+    // ZOE 05/12 — oracle du rayon : requête élargie de la marge du floutage, rayon demandé
+    // jugé ensuite sur le point AFFICHÉ pour les non-amis (coarseLocation.keepInRadius655).
+    const { QUERY_MARGIN_M_655, keepInRadius655, byPublicDistance655 } = require('../utils/coarseLocation');
+    const queryRadiusM655 = radiusInMeters + QUERY_MARGIN_M_655;
     if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
       return res.status(400).json({ error: 'Query params `lat` and `lng` are required.' });
     }
@@ -226,7 +242,7 @@ const findNearbyWalkers = async (req, res) => {
           $geoNear: {
             near: { type: 'Point', coordinates: [lng, lat] },
             distanceField: 'distanceInMeters',
-            maxDistance: radiusInMeters,
+            maxDistance: queryRadiusM655, // ZOE 05/12
             spherical: true,
             query: baseStatusFilter,
             key: 'location',
@@ -239,7 +255,7 @@ const findNearbyWalkers = async (req, res) => {
           $geoNear: {
             near: { type: 'Point', coordinates: [lng, lat] },
             distanceField: 'distanceInMeters',
-            maxDistance: radiusInMeters,
+            maxDistance: queryRadiusM655, // ZOE 05/12
             spherical: true,
             query: {
               ...baseStatusFilter,
@@ -338,14 +354,41 @@ const findNearbyWalkers = async (req, res) => {
         // mais le walker endpoint NE LES EXPOSAIT PAS → la WalkerCard tombait
         // sur distanceKm=null et affichait juste la ville sans km. On
         // expose maintenant les 2 champs pour parite avec sitter.
-        distance: typeof w.distanceInMeters === 'number'
-          ? (w.distanceInMeters / 1000).toFixed(2)
-          : null,
-        distanceInMeters: typeof w.distanceInMeters === 'number'
-          ? w.distanceInMeters
-          : null,
+        // 655 — P1 : position floutée → distance calculée sur le point affiché (jamais au mètre près).
+        ...(() => {
+          const blurred655 = !!(w.location && w.location.approxKm);
+          const exactM = typeof w.distanceInMeters === 'number' ? w.distanceInMeters : null;
+          const dm = require('../utils/coarseLocation').publicDistanceMeters(
+            lat, lng, displayLocation && displayLocation.coordinates, exactM, blurred655);
+          return {
+            distance: typeof dm === 'number' ? (dm / 1000).toFixed(2) : null,
+            distanceInMeters: typeof dm === 'number' ? dm : null,
+            // ZOE 05/12 — rayon jugé sur le point affiché (retiré avant l'envoi).
+            _keep655: keepInRadius655(dm, exactM, blurred655, radiusInMeters),
+          };
+        })(),
+        isTopWalker: w.isTopWalker === true,
       };
     });
+
+    // ZOE 05/12 — rayon sur le point affiché, tri sur la distance publique, et (point (a) de
+    // BOB) champs internes retirés : cette route est PUBLIQUE (sans compte) et renvoyait
+    // isStaff, lastSeenAt, billingMandate*, kycFreeRetries, hiddenFromPublic, status…
+    // Aucun n'est lu par l'app 654 (WalkerModel.fromJson) ni par le site (normalizeProvider,
+    // PublicPawMap) — vérifié sur les commits 1e8e6311 et c87a0217. `mapBoostExpiry` /
+    // `boostExpiry` restent (WalkerModel lit mapBoostExpiry).
+    const INTERNAL_655 = ['isStaff', 'lastSeenAt', 'kycFreeRetries', 'hiddenFromPublic', 'status',
+      'oldId', 'deletedAt', 'suspendedAt', 'suspensionReason', 'banReason', 'bannedAt',
+      'loginAttempts', 'lockUntil', 'lastLoginAt', '_matchedBy', '__v'];
+    for (let i = enriched.length - 1; i >= 0; i -= 1) {
+      const e = enriched[i];
+      const keep = e._keep655 !== false;
+      delete e._keep655;
+      for (const k of INTERNAL_655) delete e[k];
+      for (const k of Object.keys(e)) if (/^billingMandate/.test(k)) delete e[k];
+      if (!keep) enriched.splice(i, 1);
+    }
+    enriched.sort(byPublicDistance655);
 
     enriched.sort((a, b) => {
       const aRank = (a.isMapBoosted ? 2 : 0) + (a.isBoosted ? 1 : 0);

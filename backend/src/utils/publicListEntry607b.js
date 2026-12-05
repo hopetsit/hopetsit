@@ -27,18 +27,15 @@ function toPublicListEntry(raw, safe) {
   const plain = raw && typeof raw.toObject === 'function' ? raw.toObject() : raw;
   const shown = displayLocationOf(plain || {});
   const c = shown && Array.isArray(shown.coordinates) ? shown.coordinates : null;
-  if (c && c.length >= 2) {
-    const id = String((plain && plain._id) || safe.id || '');
-    const blurred = coarsenLocation({ coordinates: c }, id, false);
-    if (blurred && blurred.approxKm) {
-      safe.location = {
-        ...(safe.location || {}),
-        coordinates: blurred.coordinates,
-        lng: blurred.coordinates[0],
-        lat: blurred.coordinates[1],
-        approxKm: blurred.approxKm,
-      };
-    }
+  const id = String((plain && plain._id) || safe.id || '');
+  // 655 — P1 : le bloc entier passe par coarsenLocation (liste blanche) ; plus de
+  // `...safe.location` qui recopiait tout champ exact. Sans point « affiché »,
+  // la position de sanitizeUser (lat / lng) est floutée elle aussi.
+  const base = safe.location && typeof safe.location === 'object' ? safe.location : {};
+  const src = c && c.length >= 2 ? { ...base, coordinates: c } : base;
+  const blurred = coarsenLocation(src, id, false);
+  if (blurred && blurred.approxKm) {
+    safe.location = blurred;
   }
   return safe;
 }

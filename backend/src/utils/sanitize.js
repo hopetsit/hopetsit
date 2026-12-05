@@ -134,6 +134,10 @@ const sanitizeUser = (userDoc, { includeCard = false, includeEmail = false, incl
       'pendingEmail', 'pendingEmailExpiresAt', 'pendingEmailSentAt', 'pendingEmailCodeHash',
       'marketingOptOut', 'twoFactorEnabled', 'referralCode', 'referredBy',
       'favoriteProviders', 'homeLocation',
+      // 655 — P1 : dernière position GPS (`lastGps`, exacte, réservée aux amis) et centre-ville
+      // de secours (`positionFromCity`) sont `select: false`, mais les agrégations $geoNear
+      // (promeneurs proches) les lisent quand même : jamais dans une réponse publique.
+      'lastGps', 'positionFromCity',
     ]) {
       delete sanitized[k];
     }
@@ -238,9 +242,27 @@ const sanitizeUser = (userDoc, { includeCard = false, includeEmail = false, incl
   return sanitized;
 };
 
+// ZOE (05/12/2026, point (b) de BOB) — réservation et conversation : la position de PROFIL
+// de l'autre partie (domicile) sortait au mètre près dès l'acceptation, avant tout paiement
+// (et dans toute conversation, même sans réservation). Aucun écran ne lit ces coordonnées
+// (app 654 : BookingUser / BookingSitter / chat ne lisent que `location.city` ; site
+// c87a0217 : aucune lecture de owner|sitter|walker.location.lat/lng) — vérifié.
+// Limite retenue : floutée (~1 km, même point que la fiche publique) tant que la
+// réservation n'est pas PAYÉE ; exacte une fois payée (le contrat est conclu, une garde à
+// domicile a besoin du lieu). Dans une conversation, toujours floutée : l'adresse se donne
+// dans le chat, par la personne. La forme du bloc (objet { lat, lng, city, coordinates })
+// ne change pas.
+function blurParty655(party, keepExact) {
+  if (keepExact || !party || typeof party !== 'object' || !party.location) return;
+  const { coarsenLocation } = require('./coarseLocation');
+  const out = coarsenLocation(party.location, String(party.id || party._id || ''), false);
+  if (out && out !== party.location) party.location = out;
+}
+
 const sanitizeBooking = (bookingDoc) => {
   if (!bookingDoc) return null;
   const booking = sanitizeDoc(bookingDoc);
+  const paid655 = String((bookingDoc && bookingDoc.paymentStatus) || '').toLowerCase() === 'paid';
   // 30/11/2026 (build 650) — jour du calendrier toujours présent ('' / null = inconnu : document ancien, app ≤ 649).
   {
     const sd650 = require('./serviceDay650');
@@ -264,6 +286,10 @@ const sanitizeBooking = (bookingDoc) => {
     booking.walker = sanitizeUser(booking.walkerId);
     delete booking.walkerId;
   }
+  // ZOE 05/12 — position de l'autre partie floutée tant que la réservation n'est pas payée.
+  blurParty655(booking.owner, paid655);
+  blurParty655(booking.sitter, paid655);
+  blurParty655(booking.walker, paid655);
   // Include pet details if available (petIds array)
   if (bookingDoc.petIds && Array.isArray(bookingDoc.petIds)) {
     booking.pets = bookingDoc.petIds.map(pet => {
@@ -695,6 +721,10 @@ const sanitizeConversation = (conversationDoc) => {
   } else if (conversation.walkerId) {
     conversation.walkerId = conversation.walkerId.toString();
   }
+  // ZOE 05/12 — conversation : position de profil des participants toujours floutée.
+  blurParty655(conversation.owner, false);
+  blurParty655(conversation.sitter, false);
+  blurParty655(conversation.walker, false);
   conversation.ownerUnreadCount = conversation.ownerUnreadCount || 0;
   conversation.sitterUnreadCount = conversation.sitterUnreadCount || 0;
   return conversation;

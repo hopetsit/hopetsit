@@ -54,16 +54,46 @@ function blurLngLat(lat, lng, idStr) {
  * @param {string} idStr identifiant de la fiche (décalage déterministe)
  * @param {boolean} isSelf le lecteur est-il cette personne ?
  */
-function coarsenLocation(location, idStr, isSelf) {
-  if (isSelf || !location) return location;
+// 655 (05/12/2026) — P1 vie privée : l'ancienne version faisait
+// `{ ...location, coordinates: flouté }` et gardait donc `lat` / `lng` EXACTS
+// (posés par formatLocationForResponse) : GET /walkers/:id, public, servait le
+// point exact de 15 fiches sur 15. Désormais, dès qu'il y a un point à flouter,
+// on renvoie une LISTE BLANCHE : coordonnées, lat et lng prennent tous la même
+// valeur floutée, et seuls des champs qui ne situent personne sont recopiés
+// (ville, type de position, état du partage). Tout autre champ — adresse, code
+// postal, `geo`, horodatages… — est laissé de côté.
+// Le point se lit dans `coordinates` [lng, lat] ou, à défaut, dans `lat` / `lng`.
+const SAFE_LOCATION_KEYS_655 = ['type', 'city', 'locationType', 'liveShareActive'];
+
+function _pointOf655(location) {
   const c = location.coordinates;
-  if (!Array.isArray(c) || c.length < 2) return location;
-  const lng = Number(c[0]);
-  const lat = Number(c[1]);
-  if (!Number.isFinite(lat) || !Number.isFinite(lng) || (lat === 0 && lng === 0)) {
-    return location;
+  if (Array.isArray(c) && c.length >= 2) {
+    const lng = Number(c[0]);
+    const lat = Number(c[1]);
+    if (Number.isFinite(lat) && Number.isFinite(lng) && !(lat === 0 && lng === 0)) return { lat, lng };
   }
-  return { ...location, coordinates: blurLngLat(lat, lng, idStr), approxKm: WORLD_APPROX_KM };
+  if (location.lat != null && location.lng != null) {
+    const lat = Number(location.lat);
+    const lng = Number(location.lng);
+    if (Number.isFinite(lat) && Number.isFinite(lng) && !(lat === 0 && lng === 0)) return { lat, lng };
+  }
+  return null;
+}
+
+function coarsenLocation(location, idStr, isSelf) {
+  if (isSelf || !location || typeof location !== 'object') return location;
+  const p = _pointOf655(location);
+  if (!p) return location; // aucun point exploitable : rien à protéger
+  const blurred = blurLngLat(p.lat, p.lng, idStr);
+  const out = {};
+  for (const k of SAFE_LOCATION_KEYS_655) {
+    if (location[k] !== undefined) out[k] = location[k];
+  }
+  out.coordinates = blurred;
+  out.lng = blurred[0];
+  out.lat = blurred[1];
+  out.approxKm = WORLD_APPROX_KM;
+  return out;
 }
 
 
@@ -144,4 +174,52 @@ function blurTowardAnchor(lat, lng, idStr, anchor) {
   return [Math.round(outLng * 1e5) / 1e5, Math.round(outLat * 1e5) / 1e5];
 }
 
-module.exports = { WORLD_APPROX_KM, KM_PER_DEG_LAT, jitterKm, blurLngLat, blurTowardAnchor, coarsenLocation, spreadAroundCenter, isEmulatorDefault, SPREAD_MIN_KM, SPREAD_MAX_KM };
+// 655 — P1 : une distance EXACTE au mètre, servie depuis trois points de recherche,
+// suffit à retrouver le domicile (trilatération). Quand la fiche est floutée, la
+// distance publique est recalculée sur le point AFFICHÉ (flouté ou PawSpot choisi
+// par la personne) ; pour soi-même et ses amis, la distance exacte reste.
+function publicDistanceMeters(searchLat, searchLng, shownCoords, exactMeters, isBlurred) {
+  if (!isBlurred) return exactMeters;
+  if (!Array.isArray(shownCoords) || shownCoords.length < 2) return null;
+  const lng = Number(shownCoords[0]);
+  const lat = Number(shownCoords[1]);
+  const sLat = Number(searchLat);
+  const sLng = Number(searchLng);
+  if (![lat, lng, sLat, sLng].every(Number.isFinite)) return null;
+  const { haversineKm } = require('./searchRadius');
+  return Math.round(haversineKm(sLat, sLng, lat, lng) * 1000);
+}
+
+// ZOE (05/12/2026) — ORACLE DU RAYON. Flouter le point affiché ne suffit pas tant que
+// le FILTRE « dans le rayon » et l'ORDRE des résultats se calculent sur le domicile
+// exact : un visiteur sans compte cherchait le plus petit rayon où la personne apparaît,
+// depuis 3 centres, et retrouvait le domicile à 1 m près en ~45 requêtes
+// (tests/zoe655ViePrivee.test.js, A2). Règle : pour un lecteur qui n'est ni la personne
+// ni son ami, la présence dans le rayon et l'ordre se jugent sur le point AFFICHÉ.
+// La requête géographique est donc élargie de cette marge (> erreur max du floutage,
+// ≈ 1 km), puis chaque fiche floutée est gardée seulement si son point affiché est dans
+// le rayon demandé.
+const QUERY_MARGIN_M_655 = 2000;
+
+/**
+ * Garder une fiche dans une réponse « dans un rayon de R » ?
+ * @param {number|null} shownMeters distance centre → point AFFICHÉ (null = pas de point)
+ * @param {number|null} exactMeters distance centre → position exacte
+ * @param {boolean} isBlurred la fiche est floutée pour ce lecteur
+ * @param {number} radiusMeters rayon demandé
+ */
+function keepInRadius655(shownMeters, exactMeters, isBlurred, radiusMeters) {
+  if (!Number.isFinite(Number(radiusMeters))) return true;
+  const m = isBlurred ? shownMeters : exactMeters;
+  if (m === null || m === undefined || !Number.isFinite(Number(m))) return true; // sans point : rien à juger
+  return Number(m) <= Number(radiusMeters) + 1; // borne inclusive (1 m), comme searchRadius.withinRadiusKm
+}
+
+/** Tri stable par distance publique croissante (sans distance en dernier). */
+function byPublicDistance655(a, b) {
+  const da = typeof a.distanceInMeters === 'number' ? a.distanceInMeters : Infinity;
+  const db = typeof b.distanceInMeters === 'number' ? b.distanceInMeters : Infinity;
+  return da - db;
+}
+
+module.exports = { QUERY_MARGIN_M_655, keepInRadius655, byPublicDistance655, WORLD_APPROX_KM, KM_PER_DEG_LAT, jitterKm, blurLngLat, blurTowardAnchor, coarsenLocation, publicDistanceMeters, spreadAroundCenter, isEmulatorDefault, SPREAD_MIN_KM, SPREAD_MAX_KM };

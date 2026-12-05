@@ -305,7 +305,8 @@ function applyPublicPrivacy(docs, { viewerIds, friendIds } = {}) {
     if (!visibleToViewer(d, { viewerIds, friendIds })) continue;
     // v585 — `homeLocation` (position de profil exacte) ne sort jamais :
     // les agrégations ($geoNear) ignorent le `select: false` du schéma.
-    const { homeLocation, ...rest } = d;
+    // 655 — idem pour la dernière position GPS (`lastGps`) et le centre-ville de secours.
+    const { homeLocation, lastGps, positionFromCity, ...rest } = d;
     out.push({ ...rest, location: publicLocationFor(d, { viewerIds, friendIds }) });
   }
   return out;

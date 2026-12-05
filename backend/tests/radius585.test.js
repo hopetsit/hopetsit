@@ -134,21 +134,27 @@ describe('/walkers/nearby — la valeur du curseur est celle appliquée', () => 
     expect(ids(r3.body)).toEqual(['w1']);
   });
 
-  test('exactement 4 km (borne inclusive) : le promeneur à 4 km est là', async () => {
+  // ZOE 05/12 — pour un lecteur qui n'est pas ami, la borne se juge sur le point AFFICHÉ (flouté
+  // ~1 km) et la requête géographique est élargie de 2 km (oracle du rayon, zoe655ViePrivee A1/A2).
+  test('borne inclusive sur la distance AFFICHÉE : le promeneur à 4 km est là', async () => {
     const Walker = require('../src/models/Walker');
-    // La distance réelle du point construit vaut 4 000 m à ±10 m : on demande 4 010 m.
-    const r = await call({ lat: String(LAT), lng: String(LNG), radiusInMeters: '4010' });
+    const all = await call({ lat: String(LAT), lng: String(LNG), radiusInMeters: '10000' });
+    const shownM = all.body.walkers.find((w) => String(w.id || w._id) === 'w4').distanceInMeters;
+    expect(Math.abs(shownM - 4000)).toBeLessThanOrEqual(1000);
+    const r = await call({ lat: String(LAT), lng: String(LNG), radiusInMeters: String(shownM) });
     expect(ids(r.body)).toContain('w4');
+    const out = await call({ lat: String(LAT), lng: String(LNG), radiusInMeters: String(shownM - 5) });
+    expect(ids(out.body)).not.toContain('w4');
     expect(Walker.aggregate).toHaveBeenCalled();
     const lastPipeline = Walker.aggregate.mock.calls.at(-1)[0];
-    expect(lastPipeline[0].$geoNear.maxDistance).toBe(4010);
+    expect(lastPipeline[0].$geoNear.maxDistance).toBe(shownM - 5 + 2000);
   });
 
   test('500 km : plus de plafond à 200 km, le promeneur à 300 km est là', async () => {
     const r = await call({ lat: String(LAT), lng: String(LNG), radiusInMeters: '500000' });
     expect(ids(r.body)).toEqual(['w1', 'w4', 'w300']);
     const Walker = require('../src/models/Walker');
-    expect(Walker.aggregate.mock.calls.at(-1)[0][0].$geoNear.maxDistance).toBe(500000);
+    expect(Walker.aggregate.mock.calls.at(-1)[0][0].$geoNear.maxDistance).toBe(500000 + 2000); // ZOE 05/12 — marge du floutage
   });
 
   test('sans rayon : défaut 10 km ; rayon en km (`radius=5`) accepté aussi', async () => {

@@ -161,8 +161,12 @@ const findNearbySitters = async (req, res) => {
     };
 
     // Add maxDistance only if radius is provided
+    // ZOE 05/12 — requête élargie de la marge du floutage ; le rayon demandé est appliqué
+    // plus bas sur le point AFFICHÉ (coarseLocation.keepInRadius655).
+    const { QUERY_MARGIN_M_655, keepInRadius655, byPublicDistance655 } = require('../utils/coarseLocation');
+    const queryRadiusM655 = radiusInMeters !== null ? radiusInMeters + QUERY_MARGIN_M_655 : null;
     if (radiusInMeters !== null) {
-      geoNearStage.$geoNear.maxDistance = radiusInMeters;
+      geoNearStage.$geoNear.maxDistance = queryRadiusM655;
     }
 
     // Use MongoDB's $geoNear aggregation to find sitters with distance
@@ -199,7 +203,7 @@ const findNearbySitters = async (req, res) => {
         },
       },
     };
-    if (radiusInMeters !== null) mbStage.$geoNear.maxDistance = radiusInMeters;
+    if (radiusInMeters !== null) mbStage.$geoNear.maxDistance = queryRadiusM655; // ZOE 05/12
     // v23.1 part 220 — Daniel : "owner ne voit pas sitter dans la meme
     // ville". 3eme passe : sitters qui n'ont PAS de location.coordinates
     // (donc rates par $geoNear) mais qui ont la meme city que le viewer.
@@ -274,8 +278,9 @@ const findNearbySitters = async (req, res) => {
           realDistanceMeters = km * 1000;
           // Respecter le filtre radius si l'owner en a demande un.
           // v585 — borne INCLUSIVE (« à 4 km » reste visible à 4 km).
+          // ZOE 05/12 — marge du floutage ici aussi ; le rayon exact est jugé plus bas.
           if (radiusInMeters !== null &&
-              !searchRadius.withinRadiusKm(realDistanceMeters / 1000, radiusInMeters / 1000)) {
+              !searchRadius.withinRadiusKm(realDistanceMeters / 1000, queryRadiusM655 / 1000)) {
             continue;
           }
         }
@@ -383,8 +388,21 @@ const findNearbySitters = async (req, res) => {
             : {}),
         },
         pawSpotLabel: customCoords ? (sitter.mapBoostLocation?.label || '') : null,
-        distance: sitter.distance ? (sitter.distance / 1000).toFixed(2) : null,
-        distanceInMeters: sitter.distance || null,
+        // 655 — P1 : position floutée → distance calculée sur le point affiché (jamais au mètre près).
+        ...(() => {
+          const blurred655 = !!sitter.location?.approxKm;
+          const dm = require('../utils/coarseLocation').publicDistanceMeters(
+            latitude, longitude, displayCoords, sitter.distance, blurred655);
+          return {
+            // ZOE 05/12 — 0 m (recherche centrée sur le point affiché) reste une distance.
+            distance: typeof dm === 'number' ? (dm / 1000).toFixed(2) : null,
+            distanceInMeters: typeof dm === 'number' ? dm : null,
+            // ZOE 05/12 — rayon jugé sur le point affiché (retiré avant l'envoi).
+            _keep655: keepInRadius655(dm, sitter.distance, blurred655, radiusInMeters),
+          };
+        })(),
+        // 655 — P3 : badge Top (commission 15 % au lieu de 20 %), comme sur la fiche.
+        isTopSitter: sitter.isTopSitter === true,
         verified: sitter.verified || false,
         isBoosted: isBoosted || false,
         boostTier: isBoosted ? (sitter.boostTier || null) : null,
@@ -397,6 +415,16 @@ const findNearbySitters = async (req, res) => {
         })(),
       };
     });
+
+    // ZOE 05/12 — oracle du rayon / de l'ordre : on ne garde que les fiches dont le point
+    // AFFICHÉ est dans le rayon demandé, puis on trie sur la distance PUBLIQUE (avant : ordre
+    // du $geoNear = distance exacte).
+    for (let i = nearbySitters.length - 1; i >= 0; i -= 1) {
+      const keep = nearbySitters[i]._keep655 !== false;
+      delete nearbySitters[i]._keep655;
+      if (!keep) nearbySitters.splice(i, 1);
+    }
+    nearbySitters.sort(byPublicDistance655);
 
     // Sort: mapBoosted (PawSpot — paid for map visibility) > Profile
     // Boosted > distance. PawSpot is the more recent / higher-tier buy.

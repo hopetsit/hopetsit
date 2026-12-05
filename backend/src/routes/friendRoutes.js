@@ -376,6 +376,13 @@ function rolePriceAlt605(d, role, priceFrom) {
   return null;
 }
 
+// 655 — P3 : badge Top d'un rôle (le prix affiché inclut 15 % au lieu de 20 %).
+function topFields655(doc, role) {
+  if (role === 'sitter') return { isTopSitter: doc.isTopSitter === true };
+  if (role === 'walker') return { isTopWalker: doc.isTopWalker === true };
+  return {};
+}
+
 router.get('/members/nearby', requireAuth, async (req, res) => {
   try {
     const lat = parseFloat(req.query.lat);
@@ -399,11 +406,15 @@ router.get('/members/nearby', requireAuth, async (req, res) => {
     const selfEmail = viewer?.email || null;
     const selfOldId = viewer?.oldId != null ? String(viewer.oldId) : null;
 
+    // ZOE 05/12 — oracle du rayon : requête élargie de la marge du floutage ; le rayon
+    // demandé est jugé plus bas sur le point AFFICHÉ (non-amis) ou exact (amis).
+    const { QUERY_MARGIN_M_655, keepInRadius655 } = require('../utils/coarseLocation');
+    const { haversineKm: hav655 } = require('../utils/searchRadius');
     const geo = {
       location: {
         $near: {
           $geometry: { type: 'Point', coordinates: [lng, lat] },
-          $maxDistance: radius,
+          $maxDistance: radius + QUERY_MARGIN_M_655,
         },
       },
     };
@@ -422,7 +433,9 @@ router.get('/members/nearby', requireAuth, async (req, res) => {
       + 'hourlyRate dailyRate weeklyRate monthlyRate walkRates currency rating reviewsCount '
       + 'visitRate visitDurationMinutes ' // 620 — prix par visite
       // 611 (PAM) — rang : PawPoints gagnés depuis toujours.
-      + 'pawPoints';
+      + 'pawPoints '
+      // 655 — P3 : badge Top (commission 15 % au lieu de 20 % sur le prix affiché).
+      + 'isTopSitter isTopWalker';
     // v565 §6 — présence RÉELLE (sockets connectés, identité complète), plus
     // le champ figé `isOnline` du doc. Index construit une fois par requête.
     let presenceIdx = null;
@@ -553,12 +566,28 @@ router.get('/members/nearby', requireAuth, async (req, res) => {
         return Array.isArray(c) && c.length >= 2
           && Math.abs(Number(c[0]) - pos.coordinates[0]) < 1e-6 && Math.abs(Number(c[1]) - pos.coordinates[1]) < 1e-6;
       });
+      // 655 — P1 : un non-ami ne reçoit plus jamais le point exact (direct ou
+      // position de profil) : même floutage ~1 km que les fiches publiques.
+      // Mes amis (règle mapVisibility 610) gardent l'exact.
+      const isFriend655 = ids.some((x) => friendIds.has(x));
+      const blurred655 = !fromCity && !isFriend655;
       const shownCoords = fromCity
         ? require('../utils/coarseLocation').spreadAroundCenter(pos.coordinates[1], pos.coordinates[0], idStr)
-        : pos.coordinates;
+        : (blurred655
+          ? require('../utils/coarseLocation').coarsenLocation({ coordinates: pos.coordinates }, idStr, false).coordinates
+          : pos.coordinates);
+      // ZOE 05/12 — dans le rayon ? Non-ami : sur le point AFFICHÉ (flouté ou centre-ville).
+      // Ami : comme avant (une de ses positions de profil dans le rayon).
+      const shownM655 = Math.round(hav655(lat, lng, Number(shownCoords[1]), Number(shownCoords[0])) * 1000);
+      const exactM655 = Math.min(...entries.map((e) => {
+        const c = e.d.location && e.d.location.coordinates;
+        return Array.isArray(c) && c.length >= 2 ? hav655(lat, lng, Number(c[1]), Number(c[0])) * 1000 : Infinity;
+      }));
+      if (!keepInRadius655(shownM655, exactM655, !isFriend655, radius)) continue;
       const anyStaff = flags.some((f) => f.staff);
       const ordered = [pos.entry, ...entries.filter((e) => e !== pos.entry)];
       members.push({
+        _sortM655: isFriend655 ? exactM655 : shownM655,
         id: idStr,
         role,
         // v604 (PAM) — tarif, note et devise PAR RÔLE (bulles duo / simple).
@@ -571,6 +600,7 @@ router.get('/members/nearby', requireAuth, async (req, res) => {
           priceAlt: rolePriceAlt605(e.d, e.role, rolePriceFrom604(e.d, e.role)),
           ...prices620.priceFields(e.d, e.role), // 620 — prices par service + priceUnit
           currency: e.d.currency || 'EUR',
+          ...topFields655(e.d, e.role), // 655 — P3
         })),
         priceFrom: role === 'owner' ? 0 : rolePriceFrom604(d, role),
         priceAlt: rolePriceAlt605(d, role, rolePriceFrom604(d, role)),
@@ -585,6 +615,13 @@ router.get('/members/nearby', requireAuth, async (req, res) => {
           || entries.map((e) => avatarUrl(e.d.avatar) || avatarUrl(e.d.profilePicture)).find(Boolean) || '',
         location: { coordinates: shownCoords },
         ...(fromCity ? { approx: true, approxKm: WORLD_APPROX_KM } : {}),
+        // 655 — point flouté à ~1 km (non-ami). `approx` n'est PAS posé : dans l'app il
+        // remplace « en ligne · 2 km » par « position approximative » (couche monde) ;
+        // la couche des membres actifs garde son affichage, seul le point est flouté.
+        ...(blurred655 ? { positionApproxKm655: WORLD_APPROX_KM } : {}),
+        // 655 — P3 : badge Top de la personne (gardien / promeneur), comme sur la fiche.
+        isTopSitter: entries.some((e) => e.role === 'sitter' && e.d.isTopSitter === true),
+        isTopWalker: entries.some((e) => e.role === 'walker' && e.d.isTopWalker === true),
         positionSource: pos.source,
         // couronne 👑 si Premium/staff ; anneau/halo rose pour tous les membres.
         isPremium: flags.some((f) => f.premiumSub) || anyStaff,
@@ -616,6 +653,9 @@ router.get('/members/nearby', requireAuth, async (req, res) => {
         rank: require('../services/ranks611').rankOfDocs(entries.map((e) => e.d)),
       });
     }
+    // ZOE 05/12 — ordre sur la distance publique (avant : ordre du $near = distance exacte).
+    members.sort((a, b) => a._sortM655 - b._sortM655);
+    for (const m of members) delete m._sortM655;
     // 618 (ZOE) — pins par membre (podium général, 1er Chef de meute).
     let pinned = members;
     try { pinned = await require('../services/pins618').withMemberPins(members); } catch (_) { /* sans pins */ }
@@ -912,7 +952,7 @@ router.get('/members/world', requireAuth, async (req, res) => {
       + 'boostExpiry kycStatus identityVerification.status availableDates '
       + 'unavailableDates availableTimeSlots availableDays '
       // 611 (PAM) — rang : PawPoints gagnés depuis toujours.
-      + 'pawPoints '
+      + 'pawPoints isTopSitter isTopWalker ' // 655 — P3 : badge Top
       // 639 — dernière présence : sert UNIQUEMENT à calculer `availableDot`
       // (jamais recopiée dans la réponse de la couche monde).
       + 'lastSeenAt';
@@ -1011,6 +1051,7 @@ router.get('/members/world', requireAuth, async (req, res) => {
         ...prices620.priceFields(rd, rr), // 620 — prices par service + priceUnit
         currency: rd.currency || 'EUR',
         isPremium: subSet.has(String(rd._id)) || rd.isStaff === true,
+        ...topFields655(rd, rr), // 655 — P3
       }));
       members.push({
         id: idStr,
@@ -1026,6 +1067,8 @@ router.get('/members/world', requireAuth, async (req, res) => {
         positionSource: pos.source,
         isPremium: roles.some((r) => r.isPremium),
         isPawSpot: !!pawspot,
+        isTopSitter: entries.some((e) => e.role === 'sitter' && e.d.isTopSitter === true), // 655 — P3
+        isTopWalker: entries.some((e) => e.role === 'walker' && e.d.isTopWalker === true),
         approx: true,
         approxKm: WORLD_APPROX_KM,
         rating: Number(d.rating) > 0 ? Number(d.rating) : 0,
