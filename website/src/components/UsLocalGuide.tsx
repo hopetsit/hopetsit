@@ -134,6 +134,18 @@ const GUIDES: Record<string, Guide> = {
         { q: "Do I need a car to pet sit in Seattle?", a: "Not necessarily. Set your service area to what you can reach on foot, by bike or by bus and light rail; most visits and walks happen around the owner's home." },
       ],
     },
+    // 05/12/2026 (GUS) — priorité USA (Seattle d'abord) : le bloc chat de la page Seattle était
+    // le même que dans les autres villes. Détail propre à Seattle, faits durables seulement
+    // (licence des chats, pluie, maisons souvent sans climatisation). Aucun chiffre, aucun tarif.
+    cat: {
+      lead: "What a cat sitter in Seattle looks after, beyond food and the litter box:",
+      points: [
+        "Cat license: Seattle asks owners to license cats as well as dogs. Leave the tag on your cat's collar and the license details with your sitter, so a cat that slips out can be traced back to you.",
+        "Rainy, dark months: from fall to spring an indoor cat spends long hours alone in a dim home. Ask your sitter to leave a lamp on, open the curtains on a window perch and spend a few minutes playing on each visit.",
+        "Summer heat waves: many Seattle homes have no air conditioning. On hot days, ask your sitter to close the blinds on sunny windows, refresh the water bowls and check that your cat has found a cool spot.",
+        "Apartments in Capitol Hill, Queen Anne or South Lake Union: add the building entry code, the key fob or the front-desk instructions to your request, and say which windows must stay closed so your cat cannot get out.",
+      ],
+    },
   },
   // 08/10/2026 — Search Console : 44 pages rattachées par Google à des sites
   // étrangers (747live.bet, marcustheatres.com…). Ces pages étaient identiques
@@ -160,6 +172,17 @@ const GUIDES: Record<string, Guide> = {
       recruit: [
         { q: "Who needs a pet sitter in Frisco?", a: "Families who commute to Dallas or travel often, and owners of puppies who cannot stay alone all day. Drop-in visits and overnight stays are the most common requests." },
         { q: "Do I need a car to pet sit in Frisco?", a: "Yes in most cases: distances between subdivisions are long. Keep your service area to the neighborhoods you can reach in a few minutes." },
+      ],
+    },
+    // 05/12/2026 (GUS) — Search Console 28 j : « cat sitter frisco » et « cat sitting frisco »
+    // 59 affichages chacun en 16e-17e place, 0 clic ; bloc chat identique aux autres villes.
+    cat: {
+      lead: "What a cat sitter in Frisco looks after, beyond food and the litter box:",
+      points: [
+        "Family homes with kids and other pets: tell the sitter which pets live together and which must be fed apart, so the dog does not finish the cat's food.",
+        "Smart locks and HOA communities: share a temporary door code rather than a key, and add any gate or community-entrance instructions to your request.",
+        "New kittens: young cats need two visits a day, with play and a check that nothing has been chewed or knocked over. Say so in your request.",
+        "Texas summer: from June to September, ask your cat sitter to check the thermostat and the water bowls on every visit.",
       ],
     },
   },
@@ -774,6 +797,17 @@ const GUIDES: Record<string, Guide> = {
         { q: "What do Arlington owners expect?", a: "Reliable visits while they work or travel, walks at cool hours in summer and a short update after each visit. HoPetSit shares the walk live on the map." },
       ],
     },
+    // 05/12/2026 (GUS) — Search Console 28 j : « cat sitting arlington » 56 affichages en 12e place,
+    // « cat sitter arlington » 51 en 14e-15e place, 0 clic ; bloc chat identique aux autres villes.
+    cat: {
+      lead: "What a cat sitter in Arlington looks after, beyond food and the litter box:",
+      points: [
+        "Houses with a garage and a yard: say which door the sitter uses, where the spare key or the garage code is, and whether your cat is allowed in the garage or the backyard while you are away.",
+        "Game days and big events: traffic around AT&T Stadium and Globe Life Field can delay a visit. If you live near the Entertainment District, agree with your cat sitter on a visit time before or after the crowds.",
+        "Hail and spring storms: a scared cat hides for hours. List the usual hiding spots, and ask the sitter to check that windows and doors are shut after a storm.",
+        "Summer heat: from June to September, the air conditioning must stay on. Ask your sitter to check it and refill the water bowls on every visit.",
+      ],
+    },
   },
   "st-louis": {
     hoods: ["Central West End", "Tower Grove South", "Soulard", "The Hill", "Lafayette Square", "Dogtown", "Shaw", "Benton Park"],
@@ -950,6 +984,17 @@ const GUIDES: Record<string, Guide> = {
       recruit: [
         { q: "Where should I start as a pet sitter in Irving?", a: "In Las Colinas or Valley Ranch if you live nearby, where apartments are dense and midday walks are in demand. Keep your service area small so you can chain visits." },
         { q: "What do Irving owners expect?", a: "Reliable visits while they travel, walks early or late in summer heat, and a short update after each visit. HoPetSit shares the walk live on the map." },
+      ],
+    },
+    // 05/12/2026 (GUS) — Search Console 28 j : « cat sitting irving » 70 affichages en 13e place,
+    // « cat sitter irving » 51 en 13e-14e place, 0 clic ; bloc chat identique aux autres villes.
+    cat: {
+      lead: "What a cat sitter in Irving looks after, beyond food and the litter box:",
+      points: [
+        "Short business trips: with DFW Airport next door, many Irving owners leave for two or three days at a time. Book one visit a day for a short trip, and ask for an update after each visit so you can check on your cat from the road.",
+        "Gated apartments in Las Colinas and Valley Ranch: add the gate code, the key fob and your unit number to the request, so the cat sitter is not stuck at the entrance on the first visit.",
+        "Texas heat: from June to September, ask the sitter to check that the air conditioning is on and that every water bowl is full — a closed apartment heats up fast.",
+        "Flight delays happen: tell your sitter how to reach you, and agree in the chat on an extra visit if your return flight is late.",
       ],
     },
   },
