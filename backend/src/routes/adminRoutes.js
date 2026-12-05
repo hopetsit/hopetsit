@@ -3702,6 +3702,8 @@ router.get('/conversations', requireAdmin, async (req, res) => {
     const oMap = new Map(owners.map((u) => [String(u._id), nameOf(u)]));
     const sMap = new Map(sitters.map((u) => [String(u._id), nameOf(u)]));
     const wMap = new Map(walkers.map((u) => [String(u._id), nameOf(u)]));
+    // 05/12 (BOB, Daniel) — un fil ouvert d'office à la candidature n'a aucun message : l'admin le range à part.
+    const withMsg = new Set((await Message.distinct('conversationId', { conversationId: { $in: rows.map((c) => c._id) } })).map(String));
     res.json({
       conversations: rows.map((c) => {
         const providerRole = c.walkerId ? 'walker' : (c.sitterId ? 'sitter' : null);
@@ -3717,6 +3719,7 @@ router.get('/conversations', requireAdmin, async (req, res) => {
           providerName,
           providerRole,
           lastMessage: c.lastMessage || '',
+          hasMessages: withMsg.has(String(c._id)),
           lastMessageAt: c.lastMessageAt || c.updatedAt,
           ownerUnreadCount: c.ownerUnreadCount || 0,
           sitterUnreadCount: c.sitterUnreadCount || 0,
