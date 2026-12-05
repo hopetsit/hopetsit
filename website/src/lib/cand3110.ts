@@ -83,14 +83,8 @@ export function sortCandidates3110(items: ApplicationItem[], postPoint: LatLng |
     const dx = isFar2211(x, postPoint, postServices) ? 1 : 0;
     const dy = isFar2211(y, postPoint, postServices) ? 1 : 0;
     if (dx !== dy) return dx - dy;
-    // 22/11 (mesure : 42 % des gardiens ont une photo, 5 % une identité vérifiée) — la photo d'abord, puis
-    // l'identité vérifiée (17/11) ; entre profils de même niveau, l'ordre d'avant ne change pas.
-    const px = hasPhoto2211(x) ? 0 : 1;
-    const py = hasPhoto2211(y) ? 0 : 1;
-    if (px !== py) return px - py;
-    const vx = verified1711(x) ? 0 : 1;
-    const vy = verified1711(y) ? 0 : 1;
-    if (vx !== vy) return vx - vy;
+    // 05/12 (BOB, ordre de Daniel : « classe-les par km, les plus près d'abord ») — la distance passe AVANT la photo
+    // et l'identité vérifiée (22/11, 17/11), qui ne départagent plus que deux candidats à la même distance.
     const kx = kmOf3110(x, postPoint);
     const ky = kmOf3110(y, postPoint);
     if (kx !== ky) {
@@ -98,6 +92,12 @@ export function sortCandidates3110(items: ApplicationItem[], postPoint: LatLng |
       if (ky == null) return -1;
       return kx - ky;
     }
+    const px = hasPhoto2211(x) ? 0 : 1;
+    const py = hasPhoto2211(y) ? 0 : 1;
+    if (px !== py) return px - py;
+    const vx = verified1711(x) ? 0 : 1;
+    const vy = verified1711(y) ? 0 : 1;
+    if (vx !== vy) return vx - vy;
     const tx = totalOf3110(x);
     const ty = totalOf3110(y);
     if (tx !== ty) {

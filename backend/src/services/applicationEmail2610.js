@@ -115,7 +115,11 @@ async function sendFor({ post, ownerId, apps, send, j10Days }) {
   const pool = newest.slice(0, MAX_CARDS * 2);
   let cards = await cardsFor(pool, post);
   const boostOf = (c) => { const a = pool.find((x) => String(x._id) === String(c.applicationId)); return a && boostedIds.has(String(idOf(a.walkerId || a.sitterId))) ? 1 : 0; };
-  cards = cards.map((c, i) => ({ c, i, b: boostOf(c) })).sort((x, y) => (y.b - x.b) || (Number(!!y.c.identityVerified) - Number(!!x.c.identityVerified)) || (x.i - y.i)).map((x) => x.c).slice(0, MAX_CARDS);
+  // 0512 (BOB, ordre de Daniel : « classe-les par km, les plus près d'abord ») — après le boost : le plus proche
+  // (distance inconnue en dernier), puis identité vérifiée, puis date.
+  const kmRank = (c) => (typeof c.km === 'number' && Number.isFinite(c.km) ? c.km : Infinity);
+  const byKm = (x, y) => { const a = kmRank(x.c); const b = kmRank(y.c); return a === b ? 0 : (a < b ? -1 : 1); };
+  cards = cards.map((c, i) => ({ c, i, b: boostOf(c) })).sort((x, y) => (y.b - x.b) || byKm(x, y) || (Number(!!y.c.identityVerified) - Number(!!x.c.identityVerified)) || (x.i - y.i)).map((x) => x.c).slice(0, MAX_CARDS);
   if (!cards.length) return { sent: false, reason: 'no_provider' };
   // 2411 (BOB, ordre de Daniel « une raison de revenir ») — repère « Le moins cher » sur la carte d'un candidat dont le
   // total est le plus bas de TOUTES les candidatures en attente de la demande (au moins deux, et seul à ce prix).

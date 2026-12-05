@@ -110,8 +110,8 @@ bool isHeld644(ApplicationModel a) =>
 /// Ordre de la page (site : `sortCandidates3110`, « confiance d'abord ») :
 /// 1) le candidat de la notification ; 2) promenade / visite : les candidats à
 /// plus de 10 km après tous les autres ; 3) PawBoost actif (règle de l'app,
-/// build 628, gardée au-dessus du reste) ; 4) photo ; 5) identité vérifiée ;
-/// 6) le plus proche (distance inconnue en dernier) ; 7) le moins cher (total
+/// build 628, gardée au-dessus du reste) ; 4) le plus proche (05/12, distance
+/// inconnue en dernier) ; 5) photo ; 6) identité vérifiée ; 7) le moins cher (total
 /// inconnu en dernier) ; 8) ordre du serveur (tri stable).
 /// [kmOf] donne la distance arrondie d'un candidat (null = inconnue).
 List<ApplicationModel> sortCandidates644(
@@ -133,16 +133,18 @@ List<ApplicationModel> sortCandidates644(
     if (dx != dy) return dx - dy;
     final bx = flag(x.sitter.isBoosted), by = flag(y.sitter.isBoosted);
     if (bx != by) return bx - by;
-    final px = flag(hasPhoto644(x)), py = flag(hasPhoto644(y));
-    if (px != py) return px - py;
-    final vx = flag(x.sitter.identityVerified), vy = flag(y.sitter.identityVerified);
-    if (vx != vy) return vx - vy;
+    // 05/12 (BOB, ordre de Daniel : « classe-les par km, les plus près d'abord ») — la
+    // distance avant la photo et l'identité vérifiée (même règle que le site).
     final kx = km[x.id], ky = km[y.id];
     if (kx != ky) {
       if (kx == null) return 1;
       if (ky == null) return -1;
       return kx - ky;
     }
+    final px = flag(hasPhoto644(x)), py = flag(hasPhoto644(y));
+    if (px != py) return px - py;
+    final vx = flag(x.sitter.identityVerified), vy = flag(y.sitter.identityVerified);
+    if (vx != vy) return vx - vy;
     final tx = candidateTotalValue644(x), ty = candidateTotalValue644(y);
     if (tx != ty) {
       if (tx == null) return 1;

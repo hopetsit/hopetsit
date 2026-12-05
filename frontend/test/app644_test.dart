@@ -267,20 +267,20 @@ void main() {
       expect(candidateTotalValue644(_m(_app('o', total: 64.8))), 64.8);
     });
 
-    test('identité vérifiée d\'abord, puis l\'ordre d\'avant', () {
+    test('05/12 — le plus proche d\'abord ; l\'identité vérifiée départage à distance égale', () {
       final items = [
         _m(_app('pres', dlat: 0.01, total: 30)),
         _m(_app('loinV', dlat: 0.5, total: 90, verified: true)),
         _m(_app('moyen', dlat: 0.1, total: 20)),
         _m(_app('presV', dlat: 0.02, total: 80, verified: true, role: 'walker')),
       ];
-      expect(_sorted(items), ['presV', 'loinV', 'pres', 'moyen']);
-      expect(_sorted(items, focus: 'moyen'), ['moyen', 'presV', 'loinV', 'pres']);
+      expect(_sorted(items), ['pres', 'presV', 'moyen', 'loinV']);
+      expect(_sorted(items, focus: 'moyen'), ['moyen', 'pres', 'presV', 'loinV']);
       final none = [_m(_app('a', dlat: 0.3, total: 50)), _m(_app('b', dlat: 0.01, total: 90)), _m(_app('c', dlat: 0.01, total: 60))];
       expect(_sorted(none), ['c', 'b', 'a']);
     });
 
-    test('photo d\'abord, puis identité vérifiée, puis le plus proche', () {
+    test('05/12 — le plus proche d\'abord, puis photo, puis identité vérifiée', () {
       final items = [
         _m(_app('presRien', dlat: 0.01, total: 30)),
         _m(_app('loinPhoto', dlat: 0.5, total: 90, photo: true)),
@@ -288,14 +288,14 @@ void main() {
         _m(_app('moyenPhotoVerif', dlat: 0.1, total: 80, photo: true, verified: true, role: 'walker')),
         _m(_app('presPhoto', dlat: 0.02, total: 70, photo: true)),
       ];
-      expect(_sorted(items), ['moyenPhotoVerif', 'presPhoto', 'loinPhoto', 'moyenVerif', 'presRien']);
-      expect(_sorted(items, focus: 'presRien'), ['presRien', 'moyenPhotoVerif', 'presPhoto', 'loinPhoto', 'moyenVerif']);
+      expect(_sorted(items), ['presRien', 'presPhoto', 'moyenPhotoVerif', 'moyenVerif', 'loinPhoto']);
+      expect(_sorted(items, focus: 'presRien'), ['presRien', 'presPhoto', 'moyenPhotoVerif', 'moyenVerif', 'loinPhoto']);
       final all = [
         _m(_app('a', dlat: 0.3, total: 50, photo: true)),
         _m(_app('b', dlat: 0.01, total: 90, photo: true)),
         _m(_app('c', dlat: 0.2, total: 60, photo: true, verified: true)),
       ];
-      expect(_sorted(all), ['c', 'b', 'a']);
+      expect(_sorted(all), ['b', 'c', 'a']);
     });
 
     test('promenade / visite : plus de 10 km après tous les autres ; inconnue = proche ; personne masqué', () {
@@ -319,7 +319,7 @@ void main() {
       expect(_sorted(items, services: ['dog_walking']).length, items.length);
       expect(_sorted(items, focus: 'loin2', services: ['dog_walking']), ['loin2', 'pres', 'limite', 'inconnu', 'loinPV']);
       for (final svcs in <List<String>?>[['house_sitting'], ['day_care'], ['house_sitting', 'dog_walking'], [], null]) {
-        expect(_sorted(items, services: svcs), ['loinPV', 'pres', 'limite', 'loin2', 'inconnu'], reason: '$svcs');
+        expect(_sorted(items, services: svcs), ['pres', 'limite', 'loinPV', 'loin2', 'inconnu'], reason: '$svcs');
         expect(isFar644(items[0], _km(items[0]), svcs), isFalse);
       }
       // le service de la CANDIDATURE prime sur ceux de la demande
@@ -848,7 +848,7 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     });
 
-    testWidgets('promenade : intertitre « Plus loin de chez toi » avant le 1er candidat à plus de 10 km ; identité vérifiée d\'abord',
+    testWidgets('promenade : intertitre « Plus loin de chez toi » avant le 1er candidat à plus de 10 km ; le plus proche d\'abord',
         timeout: const Timeout(Duration(minutes: 2)), (tester) async {
       await open(tester, [
         _app('loin', name: 'Luc Loin', dlat: 0.2, verified: true),
@@ -859,8 +859,9 @@ void main() {
       final yRien = tester.getTopLeft(find.byKey(const Key('cand2610_card_rien'))).dy;
       final yHead = tester.getTopLeft(find.byKey(const Key('cand644_far_header'))).dy;
       final yLoin = tester.getTopLeft(find.byKey(const Key('cand2610_card_loin'))).dy;
-      expect(yPhoto, lessThan(yRien));
-      expect(yRien, lessThan(yHead));
+      // 05/12 — le plus proche d'abord (2 km sans photo avant 6 km vérifié)
+      expect(yRien, lessThan(yPhoto));
+      expect(yPhoto, lessThan(yHead));
       expect(yHead, lessThan(yLoin));
       expect(find.text('Plus loin de chez toi · à plus de 10 km'), findsOneWidget);
       expect(find.text('Tes candidats (3)'), findsOneWidget, reason: 'personne n\'est masqué');
