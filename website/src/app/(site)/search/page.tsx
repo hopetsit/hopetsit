@@ -9,8 +9,9 @@ import { useEffect, useState } from "react";
 import { useT } from "@/lib/i18n/LanguageProvider";
 // 1011 (ZOE, ordre de Daniel « les pages ne sont pas à jour dans les autres langues ») — textes en 9 langues.
 import { g1011 } from "@/lib/i18n/langues1011";
-import { formatMoney, providerCurrency, providerFrom, type ProviderRateSource } from "@/lib/providerRates";
+import { formatMoney, ownerPays0512, providerCurrency, providerFrom, type ProviderRateSource } from "@/lib/providerRates";
 import BackLink from "@/components/BackLink";
+import { AppIcon } from "@/components/AppIcon";
 import {
   ApiError,
   getStoredUser,
@@ -98,7 +99,7 @@ export default function SearchPage() {
               : "text-ink-muted hover:text-ink"
           }`}
         >
-          {g("search_tab_sitters")}
+          <span className="inline-flex items-center gap-1.5"><AppIcon name="home" size={15} color={kind === "sitter" ? "#fff" : "#2563EB"} />{g("search_tab_sitters")}</span>
         </button>
         <button
           type="button"
@@ -109,7 +110,7 @@ export default function SearchPage() {
               : "text-ink-muted hover:text-ink"
           }`}
         >
-          {g("search_tab_walkers")}
+          <span className="inline-flex items-center gap-1.5"><AppIcon name="walker" size={15} color={kind === "walker" ? "#fff" : "#16A34A"} />{g("search_tab_walkers")}</span>
         </button>
       </div>
 
@@ -175,8 +176,9 @@ function ProviderCard({
   const g = (k: string) => g1011(lang, k);
   const from = providerFrom(kind === "walker" ? "walker" : "sitter", provider as ProviderRateSource);
   const startingPrice = from
-    ? `${formatMoney(from.value, providerCurrency(provider as ProviderRateSource), lang)}/${t(from.unitKey)}`
-    : cheapestWalk ? `${cheapestWalk} €` : null;
+    // 05/12 (audit #12) — prix payé par le propriétaire, frais compris (20 %, 15 % pour un « Top »).
+    ? `${formatMoney(ownerPays0512(from.value, provider.isTopSitter === true || provider.isTopWalker === true), providerCurrency(provider as ProviderRateSource), lang)}/${t(from.unitKey)}`
+    : cheapestWalk ? formatMoney(ownerPays0512(cheapestWalk, provider.isTopWalker === true), providerCurrency(provider as ProviderRateSource), lang) : null;
   const color = kind === "walker" ? "walker" : "sitter";
 
   return (

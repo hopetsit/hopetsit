@@ -12,7 +12,8 @@ export type AppIconName =
   | "coins" | "megaphone" | "bell" | "rocket" | "crown" | "eye-off" | "people"
   | "pin" | "star" | "shield-check" | "wallet" | "arrow-right" | "question"
   | "moon" | "sun" | "locate" | "logout" | "check" | "lock" | "globe" | "clock"
-  | "phone" | "download" | "layers" | "route" | "play" | "close";
+  | "phone" | "download" | "layers" | "route" | "play" | "close"
+  | "heart" | "heart-fill" | "camera" | "gallery"; // 05/12 (655) — cœur : « Garder » un profil (contour / plein) ; camera = Filmer maintenant ; gallery = Choisir une vidéo
 
 const PATHS: Record<AppIconName, string> = {
   close: "M6.5 6.5l11 11M17.5 6.5l-11 11",
@@ -57,10 +58,14 @@ const PATHS: Record<AppIconName, string> = {
   layers: "M12 3.5l9 4.5-9 4.5-9-4.5zM3 12.5l9 4.5 9-4.5M3 16.5l9 4.5 9-4.5",
   route: "M6 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM18 8.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM6 13c0-4 3.5-4.5 6-4.5s6-.5 6-4",
   play: "M8 5.5v13l10-6.5z",
+  gallery: "M4.5 5.5h15v13h-15zM4.5 15.5l4.2-4.2 3.3 3.3 2.4-2.4 5.1 5.1M15.2 9.8a1.3 1.3 0 1 0 0-.01",
+  camera: "M4.5 8h3l1.6-2.5h5.8L16.5 8h3v11.5h-15zM12 16.5a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4z",
+  heart: "M12 19.6s-7.5-4.4-7.5-9.9A4.2 4.2 0 0 1 12 7.2a4.2 4.2 0 0 1 7.5 2.5c0 5.5-7.5 9.9-7.5 9.9z",
+  "heart-fill": "M12 19.6s-7.5-4.4-7.5-9.9A4.2 4.2 0 0 1 12 7.2a4.2 4.2 0 0 1 7.5 2.5c0 5.5-7.5 9.9-7.5 9.9z",
 };
 
 // Icônes remplies (pas de trait) : la patte et les petites pattes.
-const FILLED = new Set<AppIconName>(["paw", "pets", "star"]); // 26/09 : « walker » est un dessin au trait — rempli, il paraissait coupé
+const FILLED = new Set<AppIconName>(["paw", "pets", "star", "heart-fill"]); // 26/09 : « walker » est un dessin au trait — rempli, il paraissait coupé
 
 export function AppIcon({
   name,

@@ -13,6 +13,7 @@
 //   - aucune donnée personnelle : ville, code postal (arrondissement), pays, langue, dates ;
 //   - zéro gris : encres brunes de la charte, orange propriétaire ; tous les hooks avant tout retour.
 
+import { ownerPays0512 } from "@/lib/providerRates"; // 05/12 (audit #12) — « à partir de » frais compris, comme le total
 import { useEffect, useMemo, useState } from "react";
 import { AppIcon } from "@/components/AppIcon";
 import { trackSiteEvent, withCampaign } from "@/components/SiteAnalytics";
@@ -54,7 +55,7 @@ function money(v: number, currency: string, lang: string): string {
 }
 
 function fromLine(lang: Lang, est: Estimate620): string {
-  return d620(lang, "est_from").replace("{price}", money(est.fromRate as number, est.currency || "EUR", lang)).replace("{unit}", unitShort620(lang, est.unit));
+  return d620(lang, "est_from").replace("{price}", money(ownerPays0512(est.fromRate as number, false), est.currency || "EUR", lang)).replace("{unit}", unitShort620(lang, est.unit));
 }
 
 function basedLine(lang: Lang, est: Estimate620, walk: boolean, city: string): string {

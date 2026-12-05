@@ -67,3 +67,11 @@ export function formatMoney(value: number, currency: string, lang: string): stri
     return `${value} ${currency}`;
   }
 }
+
+/** 05/12/2026 (LEO, audit premium #12) — le propriétaire voit partout le prix QU'IL PAIE : tarif du prestataire
+ *  + commission HoPetSit (20 %, 15 % pour un prestataire « Top »), même règle que le serveur
+ *  (backend/src/utils/pricing.js, commissionRateForProvider). Arrondi au centime. */
+export function ownerPays0512(value: number, isTop?: boolean | null): number {
+  const rate = isTop === true ? 0.15 : 0.2;
+  return Math.round(value * (1 + rate) * 100) / 100;
+}

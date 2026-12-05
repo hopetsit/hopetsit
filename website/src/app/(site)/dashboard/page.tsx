@@ -1,5 +1,7 @@
 "use client";
 
+import { MyProfiles0512 } from "@/components/MyProfiles0512";
+import { MyVideoBlock0512 } from "@/components/MyVideoBlock0512";
 import Link from "@/components/SiteLink";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -26,6 +28,12 @@ import { parsePins1910, type Pins1910 } from "@/lib/pins1910";
 import { parseRank611, type Rank611 } from "@/lib/ranks611";
 import { d620 } from "@/lib/i18n/dates620";
 import { dz } from "@/lib/i18n/dash3110";
+import { l0512 } from "@/lib/i18n/leo0512";
+import { parseReach0512, type Reach0512 } from "@/lib/reach0512";
+import { pendingOffer0512 } from "@/lib/providerOffer0512";
+import { trackSiteEvent } from "@/components/SiteAnalytics";
+const trackSiteEvent0512 = (label: string) => trackSiteEvent("cta_click", { label });
+import { ApiError as ApiError0512, answerPriceOffer0512, apiErrorCode as apiErrorCode0512 } from "@/lib/api";
 import { point3110, sortCandidates3110, totalOf3110 } from "@/lib/cand3110";
 
 // v493 — barre latérale + zone principale. 24/09 — centre de réservation (À faire aujourd'hui).
@@ -97,6 +105,8 @@ type ReqCard = {
   href: string;
   /** 3011 (ZOE) : demande de promenade seule → « Choisis ton promeneur ». */
   walk?: boolean;
+  /** 05/12 (audit P1 n°5) — personnes prévenues / candidats (serveur, reach0512) ; null = on n'écrit rien. */
+  reach?: Reach0512 | null;
 };
 const STATE_ORDER: Record<ReqState, number> = { topay: 0, cands: 1, dates: 2, none: 3, booked: 4 };
 
@@ -178,6 +188,8 @@ export default function DashboardPage() {
   // propositions envoyées pour un gardien / promeneur) + mes demandes (propriétaire).
   const [apps, setApps] = useState<ApplicationItem[]>([]);
   const [posts, setPosts] = useState<RequestPost[]>([]);
+  // 05/12 (audit #18) — réponse du prestataire à une proposition de prix, par candidature.
+  const [offerAns, setOfferAns] = useState<Record<string, "busy" | "ok" | "no" | "gone" | "err">>({});
   const [mainLoaded, setMainLoaded] = useState(false);
   const [nearbyCount, setNearbyCount] = useState<number | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -260,7 +272,7 @@ export default function DashboardPage() {
     if (!isOwner) return [];
     const paidBookingIds = new Set(bookings.filter((b) => b.paymentStatus === "paid" || b.status === "paid" || b.status === "completed").map((b) => b.id));
     const svcOf = (types?: string[], fallback?: string) => {
-      const list = (types && types.length ? types : fallback ? [fallback] : []).map((s) => d620(lang, `svc_${s}`)).filter((x) => !x.startsWith("svc_"));
+      const list = (types && types.length ? types : fallback ? [fallback] : []).map((s) => d620(lang, `svc_${s === "pet_sitting" ? "house_sitting" : s}`)).filter((x) => !x.startsWith("svc_"));
       return list.join(" · ");
     };
     const out: ReqCard[] = [];
@@ -272,7 +284,7 @@ export default function DashboardPage() {
       const pet = (p.pets || []).map((x) => x.petName).filter(Boolean).join(", ");
       const tbd = (p.dateMode || "") === "tbd" || !p.startDate;
       const dates = tbd ? dz(lang, "dates_tbd") : [fmtDay(p.startDate), fmtDay(p.endDate)].filter(Boolean).filter((x, i, arr) => arr.indexOf(x) === i).join(" → ");
-      const base = { pid, svc: svcOf(p.serviceTypes), pet, dates, walk: (p.serviceTypes || []).length > 0 && (p.serviceTypes || []).every((s) => s === "dog_walking") };
+      const base = { pid, reach: parseReach0512(p), svc: svcOf(p.serviceTypes), pet, dates, walk: (p.serviceTypes || []).length > 0 && (p.serviceTypes || []).every((s) => s === "dog_walking") };
       const accepted = mine.find((a) => a.status === "accepted");
       if (accepted) {
         const lb = linkedBooking(accepted);
@@ -621,9 +633,33 @@ export default function DashboardPage() {
                             <p className="text-[15px] font-bold text-[#231715]">{c.svc}{c.pet ? <span className="font-semibold text-[#6E4F48]"> · {c.pet}</span> : null}</p>
                             {c.state !== "booked" && <p className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-semibold text-[#6E4F48]"><AppIcon name="calendar" size={13} color={INK2} />{c.dates}</p>}
                           </div>
+                          {!((c.state === "none" || (c.state === "cands" && (c.reach?.candidates ?? 0) > 0)) && c.reach) && (
                           <p className="mt-1.5 flex items-start gap-1.5 text-sm font-bold" style={{ color: st.color }}>
                             <AppIcon name={st.icon} size={16} color={st.color} className="mt-0.5 shrink-0" />{st.text}
                           </p>
+                          )}
+                          {/* 05/12 (audit P1 n°5) — « 12 personnes prévenues · 2 candidats → Voir mes candidats » (chiffres du serveur). */}
+                          {c.reach && (c.state === "none" || c.state === "cands" || c.state === "dates") && (
+                            <p className="mt-1.5 flex items-start gap-1.5 text-[13px] font-bold leading-snug text-[#231715]" data-dash-reach={`${c.reach.notified}/${c.reach.candidates}`}>
+                              <AppIcon name="people" size={15} color="#C92A12" className="mt-[1px] shrink-0" />
+                              <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                              {c.reach.notified === 0 && c.reach.candidates === 0 ? (
+                                <span className="font-semibold text-[#6E4F48]">{l0512(lang, "reach_none")}</span>
+                              ) : c.reach.notified === 0 ? (
+                                // 05/12 (ZOE) — jamais « 0 personnes prévenues · 1 candidat » : seulement les candidats.
+                                <span>{c.reach.candidates === 1 ? l0512(lang, "reach_cands_one") : l0512(lang, "reach_cands_many", { n: c.reach.candidates })}</span>
+                              ) : (
+                                <span>{l0512(lang, "reach_line", {
+                                  notified: c.reach.notified === 1 ? l0512(lang, "reach_notified_one") : l0512(lang, "reach_notified_many", { n: c.reach.notified }),
+                                  cands: c.reach.candidates === 0 ? l0512(lang, "reach_cands_zero") : c.reach.candidates === 1 ? l0512(lang, "reach_cands_one") : l0512(lang, "reach_cands_many", { n: c.reach.candidates }),
+                                })}</span>
+                              )}
+                              {c.reach.candidates > 0 && c.state === "none" && (
+                                <Link href="/posts" className="whitespace-nowrap text-[#9E1F0B] underline underline-offset-2">{l0512(lang, "reach_cta")} →</Link>
+                              )}
+                              </span>
+                            </p>
+                          )}
                           <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center">
                             {best && c.state !== "none" && (
                               <div className="flex min-w-0 flex-1 items-center gap-3">
@@ -665,6 +701,9 @@ export default function DashboardPage() {
             </section>
           )}
 
+          {/* 05/12 (655) — « Tes profils » : préférés + vus récemment (absent tant que les deux listes sont vides). */}
+          {isOwner && <div className="mt-4"><MyProfiles0512 /></div>}
+
           {/* ── GARDIEN / PROMENEUR : CANDIDATURES + DEMANDES PRÈS DE MOI ── */}
           {isProvider && (
             <section className="mt-4 grid gap-3 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]" data-dash="provider">
@@ -680,18 +719,56 @@ export default function DashboardPage() {
                     {apps.slice(0, 6).map((a) => {
                       const pill = appPill(a.status);
                       const owner = (a as ApplicationItem & { owner?: { name?: string } }).owner;
-                      const svc = a.serviceType ? d620(lang, `svc_${a.serviceType}`) : "";
+                      const svc = a.serviceType ? d620(lang, `svc_${a.serviceType === "pet_sitting" ? "house_sitting" : a.serviceType}`) : ""; // 05/12 (audit #25) — un seul nom par service
                       const when = fmtDay(a.startDate || a.serviceDate);
                       return (
                         <li key={applicationId(a)}>
                           <Link href={a.status === "accepted" ? "/bookings" : "/posts"} className="flex items-center gap-3 py-2.5">
                             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-xs font-bold text-white" style={{ background: ROLE_COLOR.owner }}>{(owner?.name || "?").slice(0, 1).toUpperCase()}</span>
                             <span className="min-w-0 flex-1">
-                              <span className="block truncate text-sm font-bold text-[#231715]">{dz(lang, "app_for", { name: (owner?.name || "").split(" ")[0] || "—", svc: svc.startsWith("svc_") ? "" : svc })}</span>
-                              <span className="block truncate text-xs text-[#6E4F48]">{[a.petName, when].filter(Boolean).join(" · ")}</span>
+                              <span className="block text-sm font-bold leading-snug text-[#231715]">{dz(lang, "app_for", { name: (owner?.name || "").split(" ")[0] || "—", svc: svc.startsWith("svc_") ? "" : svc })}</span>
+                              <span className="block text-xs leading-snug text-[#6E4F48]">{[a.petName, when].filter(Boolean).join(" · ")}</span>
                             </span>
                             <span className="shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-bold" style={{ background: pill.bg, color: pill.fg }}>{pill.text}</span>
                           </Link>
+                          {(() => {
+                            // 05/12 (audit #18) — proposition de prix du propriétaire : Accepter / Garder mon prix, ici.
+                            const id = applicationId(a);
+                            const ans = offerAns[id];
+                            const po = pendingOffer0512(a);
+                            if (ans === "ok" || ans === "no" || ans === "gone") {
+                              return <p className="mb-2 rounded-xl px-3 py-2 text-[12px] font-bold" style={ans === "ok" ? { background: "#DEF7E5", color: "#0F7C37" } : { background: "#FAF1EC", color: "#6E4F48" }} data-dash-offer-done={ans}>
+                                {ans === "ok" ? l0512(lang, "offer_done_ok") : ans === "no" ? l0512(lang, "offer_done_no", { name: (owner?.name || "").split(" ")[0] || "—" }) : l0512(lang, "offer_err_gone")}
+                              </p>;
+                            }
+                            if (!po) return null;
+                            const until = po.expiresAt ? new Date(po.expiresAt).toLocaleString(lang === "en" ? "en-US" : lang, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+                            const answer = async (v: "accept" | "decline") => {
+                              setOfferAns((m) => ({ ...m, [id]: "busy" }));
+                              try {
+                                await answerPriceOffer0512(id, v);
+                                setOfferAns((m) => ({ ...m, [id]: v === "accept" ? "ok" : "no" }));
+                                trackSiteEvent0512(`dash_offre_${v === "accept" ? "acceptee" : "refusee"}`);
+                              } catch (e) {
+                                const code = apiErrorCode0512(e);
+                                const gone = code === "OFFER_EXPIRED" || code === "OFFER_ANSWERED" || code === "OFFER_GONE" || code === "NO_OFFER" || (e instanceof ApiError0512 && (e.status === 404 || e.status === 410));
+                                setOfferAns((m) => ({ ...m, [id]: gone ? "gone" : "err" }));
+                                trackSiteEvent0512(`dash_offre_echec_${String(code || (e instanceof ApiError0512 ? e.status : "reseau")).toLowerCase().slice(0, 30)}`);
+                              }
+                            };
+                            return (
+                              <div className="mb-2 rounded-2xl p-3" style={{ background: tint.light }} data-dash-offer="">
+                                <p className="text-[13px] font-extrabold" style={{ color: tint.dark }}>{l0512(lang, "offer_title")}</p>
+                                <p className="mt-0.5 text-[13px] font-semibold leading-snug text-[#231715]">{l0512(lang, "offer_line", { name: (owner?.name || "").split(" ")[0] || "—", price: money(po.amount, po.currency, lang), gain: money(po.net, po.currency, lang) })}</p>
+                                {until && <p className="mt-0.5 text-[12px] font-semibold text-[#6E4F48]">{l0512(lang, "offer_until", { date: until })}</p>}
+                                <div className="mt-2 flex flex-wrap gap-2">
+                                  <SignatureButton tone={role === "walker" ? "walker" : "sitter"} icon="check" label={l0512(lang, "offer_accept")} loading={ans === "busy"} disabled={ans === "busy"} onClick={() => void answer("accept")} className="min-w-0 flex-[1_1_auto] whitespace-nowrap" />
+                                  <SignatureButton tone={role === "walker" ? "walker" : "sitter"} kind="secondary" label={l0512(lang, "offer_keep")} disabled={ans === "busy"} onClick={() => void answer("decline")} className="min-w-0 flex-[1_1_auto] whitespace-nowrap !px-3" />
+                                </div>
+                                {ans === "err" && <p className="mt-1.5 text-[12px] font-bold text-[#9E1F0B]" role="alert">{l0512(lang, "offer_err")}</p>}
+                              </div>
+                            );
+                          })()}
                         </li>
                       );
                     })}
@@ -700,7 +777,7 @@ export default function DashboardPage() {
               </div>
               <div className="flex flex-col rounded-[24px] p-4 md:p-5" style={{ background: tint.light }}>
                 <h2 className="font-display text-xl font-bold tracking-[-0.02em]" style={{ color: tint.dark }}>{dz(lang, "nearby_title")}</h2>
-                <p className="mt-1 text-sm text-[#231715]">{nearbyCount ? dz(lang, "nearby_sub_n", { n: nearbyCount }) : dz(lang, "nearby_sub_0")}</p>
+                <p className="mt-1 text-sm text-[#231715]">{nearbyCount ? dz(lang, nearbyCount === 1 ? "nearby_sub_1" : "nearby_sub_n", { n: nearbyCount }) : dz(lang, "nearby_sub_0")}</p>
                 <div className="mt-auto pt-4">
                   <Link href="/posts" className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-full px-5 text-[15px] font-extrabold text-white" style={{ background: accent }}>
                     {dz(lang, "nearby_cta")}<AppIcon name="arrow-right" size={16} color="#fff" />
@@ -709,6 +786,9 @@ export default function DashboardPage() {
               </div>
             </section>
           )}
+
+          {/* 05/12 (655) — « Ma présentation vidéo » (disparaît si la fonction est coupée côté serveur). */}
+          {isProvider && <div className="mt-4"><MyVideoBlock0512 role={role as "sitter" | "walker"} /></div>}
 
           {/* ── À FAIRE AUJOURD'HUI ── (masqué pour un propriétaire sans demande : la grande carte EST l'action) */}
           {!(isOwner && mainLoaded && reqCards.length === 0 && todo.length === 0) && (
@@ -732,8 +812,8 @@ export default function DashboardPage() {
                         )}
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-bold leading-tight text-[#231715]">{it.label}</span>
-                        {it.sub && <span className="block truncate text-xs text-[#6E4F48]">{it.sub}</span>}
+                        <span className="block text-sm font-bold leading-tight text-[#231715]">{it.label}</span>
+                        {it.sub && <span className="mt-0.5 block text-xs leading-snug text-[#6E4F48]">{it.sub}</span>}
                       </span>
                       <span className="shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-bold text-white" style={{ background: it.color }}>{it.cta}</span>
                     </Link>
@@ -764,7 +844,7 @@ export default function DashboardPage() {
               <img src="/pawpremium_logo.svg" alt="" width={34} height={34} />
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-bold text-[#6B4A00]">PawPremium</span>
-                <span className="block truncate text-xs text-[#8A6100]">{dz(lang, "premium_sub", { left: premiumLeft < 0 ? dz(lang, "unlimited") : dz(lang, "days", { n: premiumLeft }) })}</span>
+                <span className="block text-xs leading-snug text-[#8A6100]">{dz(lang, "premium_sub", { left: premiumLeft < 0 ? dz(lang, "unlimited") : dz(lang, "days", { n: premiumLeft }) })}</span>
               </span>
               <span className="whitespace-nowrap text-xs font-bold text-[#8A6100]">{dz(lang, "premium_cta")} ›</span>
             </Link>
@@ -821,7 +901,7 @@ function SideLink({ href, icon, label, badge, tint, small }: { href: string; ico
           <span className="absolute -right-2 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#C92A12] px-1 text-[10px] font-bold text-white">{badge > 99 ? "99+" : badge}</span>
         ) : null}
       </span>
-      <span className="min-w-0 flex-1 truncate whitespace-nowrap">{label}</span>
+      <span className="min-w-0 flex-1 leading-tight">{label}</span>
     </Link>
   );
 }

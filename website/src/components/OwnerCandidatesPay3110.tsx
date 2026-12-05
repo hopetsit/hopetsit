@@ -68,6 +68,12 @@ import { c3110 } from "@/lib/i18n/cand3110";
 import { markCandidatesViewed } from "@/lib/candidatesView2610";
 import { MagicLinkBox0611 } from "@/components/MagicLinkBox0611";
 import { trackSiteEvent } from "@/components/SiteAnalytics";
+import { offerErrPlan0512, type OfferErrAct0512 } from "@/lib/offerErr0512";
+import { CandidatesMapBox0512 } from "@/components/CandidatesMapBox0512";
+import { FavHeart0512, PresentationVideo0512, VideoBadge0512 } from "@/components/V655";
+import { loadFavs0512, useFavs0512 } from "@/lib/favStore0512";
+import { v655 } from "@/lib/i18n/v655";
+import type { CandPin0512 } from "@/components/CandidatesMap0512";
 import { k1011 } from "@/lib/i18n/conclure1011";
 import { EmailVerifyBox0412 } from "@/components/EmailVerifyBox0412";
 import { p0412 } from "@/lib/i18n/pay0412";
@@ -91,6 +97,8 @@ import {
   respondToApplication,
   sendMessage as sendChatMessage,
   startProviderConversation,
+  markProviderViewed0512,
+  videoOf0512,
 } from "@/lib/api";
 
 const ROLE = {
@@ -167,6 +175,13 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [writingId, setWritingId] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  // 05/12 (LEO, audit P1 n°4) — action proposée sous l'erreur de « Proposer mon prix » (Lui parler, Recharger…).
+  const [errAct, setErrAct] = useState<Record<string, OfferErrAct0512>>({});
+  // 05/12 (655) — cœurs « Garder », filtre « Mes préférés », vidéo lancée depuis le badge de la ligne.
+  const favs = useFavs0512();
+  const [favOnly, setFavOnly] = useState(false);
+  const [videoStart, setVideoStart] = useState<Record<string, number>>({});
+  useEffect(() => { loadFavs0512(); }, []);
   const [brokenAvatars, setBrokenAvatars] = useState<Record<string, boolean>>({});
   const [editingDates, setEditingDates] = useState(false);
   const [pickId, setPickId] = useState<string | null>(null);
@@ -200,6 +215,15 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
   const seenRef = useRef("");
   const elementRef = useRef<AwxElement | null>(null);
   const confirmedRef = useRef(false);
+  // 05/12 (LEO, chantier BOB) — liste courte : lignes repliées ; choix manuel par ligne (sinon règle d'ouverture d'office).
+  const [openRows, setOpenRows] = useState<Record<string, boolean>>({});
+  // Repère « cand_carte_vue » : une seule fois par page.
+  const mapSeenRef = useRef(false);
+  const onMapShown = useCallback(() => {
+    if (mapSeenRef.current) return;
+    mapSeenRef.current = true;
+    trackSiteEvent("cta_click", { label: "cand_carte_vue" });
+  }, []);
 
   const viewPostId = post ? String(postIdOf(post) || "") : "";
 
@@ -345,6 +369,11 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
     autoAskRef.current = "done";
     let q: URLSearchParams | null = null;
     try { q = new URLSearchParams(window.location.search); } catch { q = null; }
+    // 05/12 (audit P1 n°3) — retour du profil (« Choisir {prénom} » / « Mes candidats ») : la fiche du candidat, dépliée, en vue.
+    if (q && q.get("from") === "profil" && q.get("ask") !== "1") {
+      window.setTimeout(() => { try { document.getElementById(`application-${focusId}`)?.scrollIntoView({ behavior: "smooth", block: "start" }); } catch { /* sans défilement */ } }, 300);
+      return;
+    }
     if (!q || q.get("ask") !== "1") return;
     const a = items.find((x) => applicationId(x) === focusId && x.status === "pending");
     if (!a) return;
@@ -393,6 +422,61 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
     return f && visible.some((a) => !isFar2211(a, postPoint, post?.serviceTypes)) ? applicationId(f) : "";
   })();
   const pendingCount = visible.filter((a) => a.status === "pending").length;
+  // 05/12 — ligne dépliée d'office : candidat de l'e-mail ou choisi, candidature acceptée / réservée / payée, zone ouverte
+  // (question, prix, payer plus tard), message d'erreur, ou un seul candidat. Le choix manuel (openRows) l'emporte.
+  const rowOpen = (a: ApplicationItem): boolean => {
+    const id = applicationId(a);
+    if (errors[id] || busyId === id) return true;
+    if (openRows[id] !== undefined) return openRows[id];
+    return visible.length === 1
+      || (!!focusId && focusId === id) || pickId === id
+      || a.status === "accepted" || !!linkedBooking(a)
+      || askId === id || offerId === id || laterId === id
+      || !!errors[id] || busyId === id || pay?.appId === id;
+  };
+  // 05/12 — carte : une pastille par candidat EN ATTENTE dont la position est connue (prix total, sinon distance).
+  // 05/12 (655) — « Mes préférés (n) » / « Tous » : le filtre ne garde que les candidats dont le cœur est allumé.
+  const favReady = favs.status === "ready";
+  const isFavApp = (a: ApplicationItem) => { const w = applicationProvider(a).who; const p = String(w?.id || w?._id || ""); return !!p && !!favs.ids[p]; };
+  const favCount = favReady ? visible.filter(isFavApp).length : 0;
+  const shown = favReady && favOnly ? visible.filter(isFavApp) : visible;
+  const mapPins: CandPin0512[] = postPoint ? shown.flatMap((a) => {
+    if (a.status !== "pending") return [];
+    const { role, who } = applicationProvider(a);
+    const pt = point3110(who?.location);
+    if (!pt) return [];
+    const total = totalOf3110(a);
+    const km = kmOf3110(a, postPoint);
+    const cur = (a.pricing?.currency || post?.budgetCurrency || post?.currency || "EUR").toUpperCase();
+    const label = total != null ? moneyCompact(total, cur, lang) : km != null ? c3110(lang, "map_km", { km }) : "";
+    if (!label) return [];
+    const id = applicationId(a);
+    const pidF = String(who?.id || who?._id || "");
+    return [{ id, lat: pt.lat, lng: pt.lng, label, role, active: rowOpen(a), fav: favReady && !!favs.ids[pidF], ariaLabel: c3110(lang, "map_pin", { name: nameOf(a), label }) }];
+  }) : [];
+  function onPinPick(id: string) {
+    setOpenRows((m) => ({ ...m, [id]: true }));
+    seen0512(id);
+    trackSiteEvent("cta_click", { label: "cand_carte_pastille" });
+    window.setTimeout(() => {
+      try { document.getElementById(`application-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" }); } catch { /* sans défilement */ }
+    }, 60);
+  }
+  function toggleRow(id: string, open: boolean) {
+    setOpenRows((m) => ({ ...m, [id]: !open }));
+    if (!open) {
+      trackSiteEvent("cta_click", { label: "cand_ligne_ouvrir" });
+      seen0512(id);
+    }
+  }
+  // 05/12 (655) — « Vus récemment » : le serveur note la fiche dépliée (jamais bloquant).
+  function seen0512(id: string) {
+    const a = visible.find((x) => applicationId(x) === id);
+    if (!a) return;
+    const { role: r, who: w } = applicationProvider(a);
+    const p = String(w?.id || w?._id || "");
+    if (p && (r === "sitter" || r === "walker")) void markProviderViewed0512(r, p, id);
+  }
   const startMs = post?.startDate ? new Date(post.startDate).getTime() : NaN;
   const freeCancel = !tbd && Number.isFinite(startMs) && startMs - Date.now() > 72 * 3600 * 1000;
   const unitOf = (a: ApplicationItem): string => {
@@ -497,8 +581,26 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
     setOfferId(id);
     setOfferText("");
     setErrors((er) => ({ ...er, [id]: "" }));
+    setErrAct((m) => ({ ...m, [id]: "none" }));
     trackSiteEvent("cta_click", { label: "cand_prix_ouvrir" });
     window.setTimeout(() => { try { offerRef.current?.focus({ preventScroll: true }); } catch { /* sans focus */ } }, 60);
+  }
+
+  /** 05/12 (LEO) — relit les candidatures de la demande SANS l'écran de chargement (la carte et son message restent). */
+  async function refreshQuiet0512(keepId: string) {
+    try {
+      const all = await getMyApplications();
+      const pid = String((post && postIdOf(post)) || viewPostId || "");
+      const mine = pid ? all.filter((x) => String(x.postId || "") === pid) : [];
+      if (mine.length) setItems(mine);
+      if (!mine.some((x) => applicationId(x) === keepId)) setErrAct((m) => ({ ...m, [keepId]: "none" }));
+    } catch { /* la carte garde son message ; « Recharger » reste possible */ }
+  }
+  /** 05/12 — « 7 déc. 14:00 » dans la langue du propriétaire (échéance d'une proposition). */
+  function fmtWhen0512(iso: string): string {
+    const d = new Date(iso);
+    if (!Number.isFinite(d.getTime())) return "";
+    try { return d.toLocaleString(dtLocale, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); } catch { return ""; }
   }
 
   /** 22/11 — envoie la proposition : le serveur vérifie les bornes, écrit au gardien (conversation + e-mail avec
@@ -512,11 +614,18 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
     const max = a.priceOffer2211View?.currentTotal ?? totalOf3110(a);
     const lowMsg = min != null ? c3110(lang, "offer_err_low", { min: money(min, currency, lang) }) : c3110(lang, "offer_err");
     const highMsg = max != null ? c3110(lang, "offer_err_high", { max: money(max, currency, lang) }) : c3110(lang, "offer_err");
-    if (!Number.isFinite(amount) || !(amount > 0)) { setErrors((er) => ({ ...er, [id]: lowMsg })); return; }
+    // 05/12 (audit #32) — le bouton reste PLEIN même champ vide : un appui sans montant explique quoi écrire.
+    if (!Number.isFinite(amount) || !(amount > 0)) {
+      const ex = money(Math.max(1, Math.round(((min ?? 0) + (max ?? 0)) / 2) || 50), currency, lang);
+      setErrors((er) => ({ ...er, [id]: c3110(lang, "offer_err_invalid", { example: ex }) }));
+      setErrAct((m) => ({ ...m, [id]: "none" }));
+      return;
+    }
     if (max != null && amount >= max) { setErrors((er) => ({ ...er, [id]: highMsg })); return; }
     if (min != null && amount < min) { setErrors((er) => ({ ...er, [id]: lowMsg })); return; }
     setOfferBusy(true);
     setErrors((er) => ({ ...er, [id]: "" }));
+    setErrAct((m) => ({ ...m, [id]: "none" }));
     trackSiteEvent("cta_click", { label: "cand_prix_envoyer" });
     try {
       const res = await proposeApplicationPrice(id, Math.round(amount * 100) / 100);
@@ -531,13 +640,27 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
       trackSiteEvent("cta_click", { label: "cand_prix_echec" });
       // 05/12 (BOB) — la cause de l'échec, pour ne plus chercher à l'aveugle (un échec fin novembre est resté sans explication).
       trackSiteEvent("cta_click", { label: `cand_prix_echec_${String(code || (e instanceof ApiError ? e.status : "reseau")).toLowerCase().slice(0, 40)}` });
-      const msg = code === "OFFER_TOO_LOW" ? lowMsg : code === "OFFER_NOT_LOWER" ? highMsg : code === "OFFER_LIMIT" ? c3110(lang, "offer_err_limit") : c3110(lang, "offer_err");
+      // 05/12 (LEO, audit P1 n°4) — un message par code (table E) ; « Réessaie » seulement pour le réseau / une panne.
+      const det = e instanceof ApiError && e.details && typeof e.details === "object" ? (e.details as Record<string, unknown>) : null;
+      const plan = offerErrPlan0512(code, e instanceof ApiError ? e.status : null, det);
+      const view = a.priceOffer2211View || null;
+      const untilIso = view?.status === "pending" && view.expiresAt ? view.expiresAt : "";
+      const until = untilIso ? fmtWhen0512(untilIso) : "";
+      const msg = plan.key === "offer_err_low" ? lowMsg
+        : plan.key === "offer_err_high" ? highMsg
+        : plan.key === "offer_err_wait" && !until ? c3110(lang, "offer_err_wait_nodate", { name: nameOf(a) })
+        : c3110(lang, plan.key, {
+          name: nameOf(a), date: until, n: Number(det?.max) > 0 ? Number(det?.max) : 2,
+          price: max != null ? money(max, currency, lang) : "", example: money(Math.max(1, Math.round(((min ?? 0) + (max ?? 0)) / 2) || 50), currency, lang),
+        });
       setErrors((er) => ({ ...er, [id]: msg }));
-      // Limite atteinte ou fonction coupée côté serveur : le lien disparaît de cette carte.
-      if (code === "OFFER_LIMIT" || code === "OFFER_DISABLED") {
-        setItems((prev) => prev.map((x) => (applicationId(x) === id ? { ...x, priceOffer2211View: { ...(x.priceOffer2211View || {}), canOffer: false } } : x)));
-        setOfferId(null);
-      }
+      setErrAct((m) => ({ ...m, [id]: plan.act }));
+      if (plan.hideLink) setItems((prev) => prev.map((x) => (applicationId(x) === id ? { ...x, priceOffer2211View: { ...(x.priceOffer2211View || {}), canOffer: false } } : x)));
+      if (plan.act !== "none") { setOfferId(null); setOfferText(""); }
+      // Dates exigées par le serveur alors que la page croyait la demande datée : on relit la demande (l'éditeur des dates
+      // s'affiche alors pré-rempli) et on l'ouvre.
+      if (plan.act === "dates") { setEditingDates(true); if (!tbd) void load(); window.setTimeout(() => { try { datesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); } catch { /* sans défilement */ } }, 400); }
+      if (plan.act === "reload") void refreshQuiet0512(id);
     } finally {
       setOfferBusy(false);
     }
@@ -901,7 +1024,40 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
             {visible.length === 1 ? c3110(lang, "count_one") : c3110(lang, "count_many", { n: visible.length })}
             {pendingCount > 0 && pendingCount !== visible.length && <span className="font-semibold" style={{ color: "#6E4F48" }}>· {pendingCount}</span>}
           </p>
-          <ul className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2" data-cand3110-list={visible.length}>
+          {favReady && visible.length > 0 && (
+            <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={v655(lang, "row_fav")} data-fav-filter-0512={favOnly ? "fav" : "all"}>
+              {([false, true] as const).map((onlyFav) => {
+                const sel = favOnly === onlyFav;
+                return (
+                  <button key={String(onlyFav)} type="button" aria-pressed={sel} onClick={() => { setFavOnly(onlyFav); trackSiteEvent("cta_click", { label: onlyFav ? "cand_filtre_preferes" : "cand_filtre_tous" }); }}
+                    className="inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[13px] font-extrabold transition active:scale-95"
+                    style={sel ? { background: "#FBE9E5", color: "#9E1F0B", boxShadow: "inset 0 0 0 1.5px #F3C9BE" } : { background: "#fff", color: "#231715", boxShadow: "inset 0 0 0 1.5px #EAD6CB" }}>
+                    {onlyFav && <AppIcon name={favCount > 0 ? "heart-fill" : "heart"} size={14} color="#C92A12" />}
+                    {onlyFav ? v655(lang, "filter_fav", { n: favCount }) : v655(lang, "filter_all", { n: visible.length })}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          {favReady && favOnly && shown.length === 0 && (
+            <div className="mt-3 rounded-2xl bg-white p-4 text-center" data-fav-empty-0512="">
+              <span className="mx-auto grid h-11 w-11 place-items-center rounded-full" style={{ background: "#FBE9E5" }}><AppIcon name="heart" size={20} color="#C92A12" /></span>
+              <p className="mt-2 text-[14px] font-semibold leading-snug" style={{ color: "#231715" }}>{v655(lang, "filter_empty")}</p>
+              <button type="button" onClick={() => setFavOnly(false)} className="mt-3 inline-flex min-h-[44px] items-center justify-center rounded-full px-5 text-[14px] font-extrabold text-white" style={{ background: "#C92A12" }}>{v655(lang, "filter_all", { n: visible.length })}</button>
+            </div>
+          )}
+          {postPoint && mapPins.length > 0 && (
+            <CandidatesMapBox0512
+              home={postPoint}
+              homeLabel={c3110(lang, "map_home")}
+              pins={mapPins}
+              ariaLabel={c3110(lang, "map_aria")}
+              note={c3110(lang, "map_note")}
+              onPick={onPinPick}
+              onShown={onMapShown}
+            />
+          )}
+          <ul className="mt-3 grid grid-cols-1 gap-2.5" data-cand3110-list={visible.length}>
             {(() => {
               // 24/11 (BOB, ordre de Daniel « fais le tri à sa place ») — repères « Le plus proche » et « Le moins cher »
               // parmi les candidats EN ATTENTE, seulement s'il y en a au moins deux et que le premier est seul en tête.
@@ -916,7 +1072,7 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
               };
               return null;
             })()}
-            {visible.map((a) => {
+            {shown.map((a) => {
               const id = applicationId(a);
               const { role, who } = applicationProvider(a);
               const firstName = nameOf(a);
@@ -944,13 +1100,14 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
               const isFocus = !!focusId && focusId === id;
               const isPick = pickId === id;
               const pid = String(who?.id || who?._id || "");
+              const vid = videoOf0512(who);
               const err = errors[id];
               const chosenHere = pay?.appId === id && step === "paid";
               const avatar = who?.avatar && !brokenAvatars[id] ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={who.avatar} alt="" className="h-14 w-14 shrink-0 rounded-full object-cover" style={{ boxShadow: `0 0 0 2.5px ${tone.dark}` }} onError={() => setBrokenAvatars((m) => ({ ...m, [id]: true }))} />
+                <img src={who.avatar} alt="" className="h-12 w-12 shrink-0 rounded-full object-cover" style={{ boxShadow: `0 0 0 2.5px ${tone.dark}` }} onError={() => setBrokenAvatars((m) => ({ ...m, [id]: true }))} />
               ) : (
-                <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full text-lg font-bold text-white" style={{ background: tone.dark }}>{firstName.slice(0, 1).toUpperCase()}</span>
+                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full text-lg font-bold text-white" style={{ background: tone.dark }}>{firstName.slice(0, 1).toUpperCase()}</span>
               );
               const canPay = !stale && (tbd || total != null) && !(bk?.paid) && !chosenHere;
               // 22/11 — « Proposer mon prix » : seulement sur une candidature en attente au total connu, si le serveur l'autorise.
@@ -964,12 +1121,17 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
                 : offer.status === "expired" ? c3110(lang, "offer_expired", { price: offerPrice })
                 : offer.status === "cancelled" ? c3110(lang, "offer_cancelled") : "";
               const offerGood = offer?.status === "pending" || offer?.status === "accepted";
+              // 05/12 (audit P2 n°9 / #11, #29) — proposition en attente : échéance écrite, et « Choisir » dit qu'il paie le prix
+              // affiché et annule la proposition (le serveur l'annule : services/priceOffer2211.dropNegotiated).
+              const offerWait = offer?.status === "pending" && a.status === "pending" && !(bk?.paid || chosenHere);
+              const offerUntil = offerWait && offer?.expiresAt ? fmtWhen0512(offer.expiresAt) : "";
               // 22/11 (lot B) — « payer plus tard » : bouton si le serveur l'autorise ; état « réservé jusqu'au … » ensuite.
               const later = a.payLater2211View || null;
               const held = accepted && later?.status === "waiting" && !!later.deadline && !(bk?.paid || chosenHere);
               const heldDate = held && later?.deadline ? new Date(later.deadline).toLocaleString(dtLocale, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
               const canLater = later?.canReserve === true && a.status === "pending" && !tbd && total != null && !stale && !(bk?.paid || chosenHere);
               const payBusy = step === "card" || step === "accepting" || step === "intent";
+              const open = rowOpen(a);
               // 04/12 — bouton grisé : la raison est écrite sous le bouton (hors « tarif à venir », déjà expliqué au toucher).
               const whyOff = bk?.paid || chosenHere || stale ? ""
                 : !tbd && total == null ? p0412(lang, "why_no_price")
@@ -981,66 +1143,152 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
                     <AppIcon name="pin" size={15} color="#6E4F48" />{c3110(lang, "far_title", { km: FAR_KM_2211 })}
                   </li>
                 )}
-                <li id={`application-${id}`} className="flex min-w-0 flex-col rounded-2xl bg-white p-3" data-candidate-3110={role} data-candidate-km={km ?? ""} data-candidate-total={total ?? ""}
+                <li id={`application-${id}`} className="flex min-w-0 scroll-mt-20 flex-col rounded-2xl bg-white p-3" data-candidate-3110={role} data-candidate-km={km ?? ""} data-candidate-total={total ?? ""} data-cand-open-0512={open ? "1" : "0"}
                     style={{ boxShadow: isFocus || isPick ? "0 0 0 2px #C92A12, 0 6px 16px -10px rgba(35,23,21,.35)" : "0 6px 16px -10px rgba(35,23,21,.35)" }}>
-                  <div className="flex items-start gap-3">
-                    {pid ? <a href={`/p/${role}/${pid}`} target="_blank" rel="noopener" aria-label={firstName} className="shrink-0 rounded-full" onClick={() => trackSiteEvent("cta_click", { label: "cand_profil" })}>{avatar}</a> : avatar}
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-baseline justify-between gap-2">
-                        <p className="truncate text-[17px] font-extrabold" style={{ color: "#231715" }}>{firstName}</p>
-                        {priceLabel ? (
-                          <span className="shrink-0 text-right">
-                            <span className="block text-[18px] font-extrabold leading-tight" style={{ color: "#9E1F0B" }} data-total-3110="">{priceLabel}</span>
-                            <span className="block text-[10px] font-bold uppercase tracking-wide" style={{ color: "#8A6B64" }}>{c3110(lang, "total")}</span>
-                            {detailLabel && <span className="block text-[11px] font-bold" style={{ color: "#6E4F48" }} data-detail-2411="">{detailLabel}</span>}
+                  {/* 05/12 (retouche BOB) — LIGNE REPLIÉE COMPACTE (~100 px) : photo (+ lecture posée dessus), prénom, UNE ligne
+                      d'infos courtes, au plus UN badge ; à droite le total et le chevron ; cœur discret. Le reste est dans la fiche. */}
+                  <div className="flex items-center gap-2.5" data-cand-head-0512="">
+                    <span className="relative shrink-0">
+                      {pid ? <a href={`/p/${role}/${pid}?cand=${encodeURIComponent(id)}`} aria-label={firstName} className="block rounded-full" onClick={(e) => { e.stopPropagation(); trackSiteEvent("cta_click", { label: "cand_profil" }); }}>{avatar}</a> : avatar}
+                      {vid && (
+                        <button type="button" aria-label={v655(lang, "vid_play", { name: firstName })} data-cand-play-0512={id}
+                          onClick={() => { setOpenRows((m) => ({ ...m, [id]: true })); setVideoStart((m) => ({ ...m, [id]: Date.now() })); if (!open) seen0512(id); window.setTimeout(() => { try { document.querySelector(`#cand-body-${CSS.escape(id)} [data-video-0512]`)?.scrollIntoView({ behavior: "smooth", block: "center" }); } catch { /* rien */ } }, 80); }}
+                          className="absolute -bottom-2 -right-2 grid h-9 w-9 place-items-center rounded-full transition active:scale-90">
+                          <span className="grid h-[22px] w-[22px] place-items-center rounded-full" style={{ background: tone.dark, boxShadow: "0 0 0 2px #fff, 0 3px 8px -3px rgba(35,23,21,.5)" }}>
+                            <AppIcon name="play" size={10} color="#fff" style={{ marginLeft: 1 }} />
                           </span>
-                        ) : rateLabel ? (
-                          <span className="shrink-0 text-right">
-                            <span className="block text-[16px] font-extrabold leading-tight" style={{ color: "#9E1F0B" }} data-rate-3110="">{rateLabel}</span>
-                            <span className="block text-[10px] font-bold uppercase tracking-wide" style={{ color: "#8A6B64" }}>{c3110(lang, "rate")}</span>
-                          </span>
-                        ) : (
-                          <span className="shrink-0 text-[12px] font-extrabold" style={{ color: "#9E1F0B" }}>{c3110(lang, "stale")}</span>
-                        )}
-                      </div>
-                      <div className="mt-0.5 flex flex-wrap items-center gap-1">
-                        {a.status === "pending" && km != null && badges2411.current.km === km && (
-                          <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-extrabold" style={{ background: "#EAF6EE", color: "#15803D" }} data-badge-2411="closest">📍 {c3110(lang, "badge_closest")}</span>
-                        )}
-                        {a.status === "pending" && total != null && badges2411.current.total === total && (
-                          <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-extrabold" style={{ background: "#FFF4D6", color: "#7A4B00" }} data-badge-2411="cheapest">💶 {c3110(lang, "badge_cheapest")}</span>
-                        )}
-                        <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ background: tone.pale, color: tone.dark }}>
-                          <AppIcon name={role === "walker" ? "walker" : "home"} size={11} color={tone.dark} />{t(role === "walker" ? "role_walker" : "role_sitter")}
+                        </button>
+                      )}
+                    </span>
+                    <button type="button" className="flex min-h-[44px] min-w-0 flex-1 items-center gap-1.5 rounded-xl text-left outline-none focus-visible:ring-2 focus-visible:ring-[#C92A12]" aria-expanded={open} aria-controls={`cand-body-${id}`} onClick={() => toggleRow(id, open)} data-cand-row-0512="">
+                      <span className="block min-w-0 flex-1">
+                        <span className="block min-w-0 break-words text-[16px] font-extrabold leading-tight" style={{ color: "#231715" }}>{firstName}</span>
+                        <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[12px] font-semibold leading-snug" style={{ color: "#6E4F48" }} data-cand-info-0512="">
+                          {km != null ? <span className="whitespace-nowrap">{v655(lang, "row_km", { km })}</span> : (who?.city || who?.location?.city) ? <span className="whitespace-nowrap">{who?.city || who?.location?.city}</span> : null}
+                          {km != null || who?.city || who?.location?.city ? <span aria-hidden="true">·</span> : null}
+                          <span className="whitespace-nowrap">{rating > 0 ? `★ ${rating.toFixed(1)}` : v655(lang, "row_new")}</span>
+                          {who?.identityVerified && <span className="inline-flex shrink-0" role="img" aria-label={t("trust_id_title")} title={t("trust_id_title")}><AppIcon name="shield-check" size={14} color="#15803D" /></span>}
                         </span>
-                        {who?.identityVerified && (
-                          <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ background: "#DCEFE3", color: "#15803D" }}>
-                            <AppIcon name="shield-check" size={11} color="#15803D" />{t("trust_id_title")}
-                          </span>
-                        )}
-                        {/* 1011 — « Véhiculé » : seulement si le gardien l'a dit (true). Demande « sans voiture » → mis en avant. */}
-                        {who?.hasVehicle === true && (
-                          post?.ownerNoCar === true ? (
-                            <span data-vehicle-1011="pickup" className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-extrabold text-white" style={{ background: "#C92A12" }}>
-                              <span aria-hidden>🚗</span>{k1011(lang, "vehicle_pickup")}
-                            </span>
-                          ) : (
-                            <span data-vehicle-1011="badge" className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ background: "#FFE9E2", color: "#9E1F0B" }}>
-                              <span aria-hidden>🚗</span>{k1011(lang, "vehicle_badge")}
-                            </span>
-                          )
-                        )}
-                        {isFocus && a.status === "pending" && <span className="rounded-full px-2 py-0.5 text-[11px] font-bold text-white" style={{ background: "#C92A12" }}>{t("c1610_new")}</span>}
-                      </div>
-                      <p className="mt-1 text-[12px] font-semibold leading-snug" style={{ color: "#6E4F48" }}>
-                        {[rating > 0 ? `★ ${rating.toFixed(1)}${reviews > 0 ? ` (${reviews})` : ""}` : c3110(lang, "new_here"), km != null ? c3110(lang, "km", { km }) : (who?.city || who?.location?.city || "")].filter(Boolean).join(" · ")}
-                      </p>
-                    </div>
+                        {(() => {
+                          const closest = a.status === "pending" && km != null && badges2411.current.km === km;
+                          const cheapest = !closest && a.status === "pending" && total != null && badges2411.current.total === total;
+                          if (closest) return <span className="mt-1 inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-extrabold" style={{ background: "#EAF6EE", color: "#15803D" }} data-badge-2411="closest"><AppIcon name="pin" size={11} color="#15803D" />{c3110(lang, "badge_closest")}</span>;
+                          if (cheapest) return <span className="mt-1 inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-extrabold" style={{ background: "#FFF4D6", color: "#7A4B00" }} data-badge-2411="cheapest"><AppIcon name="coins" size={11} color="#7A4B00" />{c3110(lang, "badge_cheapest")}</span>;
+                          return null;
+                        })()}
+                      </span>
+                      {priceLabel ? (
+                        <span className="shrink-0 text-right">
+                          <span className="block whitespace-nowrap text-[17px] font-extrabold leading-tight" style={{ color: "#9E1F0B" }} data-total-3110="">{priceLabel}</span>
+                          <span className="flex items-center justify-end gap-0.5 text-[10px] font-bold uppercase tracking-wide" style={{ color: "#8A6B64" }}>{c3110(lang, "total")}<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" className="shrink-0 transition-transform duration-200" style={{ transform: open ? "rotate(180deg)" : "none" }} data-cand-chev-0512=""><path d="M6 9l6 6 6-6" fill="none" stroke="#9E1F0B" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
+                        </span>
+                      ) : rateLabel ? (
+                        <span className="shrink-0 text-right">
+                          <span className="block whitespace-nowrap text-[15px] font-extrabold leading-tight" style={{ color: "#9E1F0B" }} data-rate-3110="">{rateLabel}</span>
+                          <span className="flex items-center justify-end gap-0.5 text-[10px] font-bold uppercase tracking-wide" style={{ color: "#8A6B64" }}>{c3110(lang, "rate")}<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" className="shrink-0 transition-transform duration-200" style={{ transform: open ? "rotate(180deg)" : "none" }} data-cand-chev-0512=""><path d="M6 9l6 6 6-6" fill="none" stroke="#9E1F0B" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
+                        </span>
+                      ) : (
+                        <span className="flex max-w-[96px] shrink-0 items-center gap-0.5 text-right text-[12px] font-extrabold leading-tight" style={{ color: "#9E1F0B" }}>{c3110(lang, "stale")}<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" className="shrink-0 transition-transform duration-200" style={{ transform: open ? "rotate(180deg)" : "none" }} data-cand-chev-0512=""><path d="M6 9l6 6 6-6" fill="none" stroke="#9E1F0B" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
+                      )}
+                    </button>
+                    {pid && (role === "sitter" || role === "walker") && <FavHeart0512 id={pid} role={role} name={firstName} where="ligne" size={44} quiet className="shrink-0" />}
                   </div>
+                  {open && (
+                  <div id={`cand-body-${id}`} data-cand-body-0512="">
+                  <div className="mt-3 flex flex-wrap items-center gap-1" data-cand-badges-0512="">
+                    {detailLabel && <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ background: "#FBF3EF", color: "#6E4F48" }} data-detail-2411="">{detailLabel}</span>}
+                    {vid && (role === "sitter" || role === "walker") && <VideoBadge0512 role={role} sec={vid.durationSec} />}
+                    <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ background: tone.pale, color: tone.dark }}>
+                      <AppIcon name={role === "walker" ? "walker" : "home"} size={11} color={tone.dark} />{t(role === "walker" ? "role_walker" : "role_sitter")}
+                    </span>
+                    {who?.identityVerified && (
+                      <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ background: "#DCEFE3", color: "#15803D" }}>
+                        <AppIcon name="shield-check" size={11} color="#15803D" />{t("trust_id_title")}
+                      </span>
+                    )}
+                    {rating > 0 && reviews > 0 && <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ background: "#FFF4D6", color: "#7A4B00" }}>★ {rating.toFixed(1)} · {reviews}</span>}
+                    {rating <= 0 && <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ background: "#FBF3EF", color: "#6E4F48" }}>{c3110(lang, "new_here")}</span>}
+                    {who?.hasVehicle === true && (
+                      post?.ownerNoCar === true ? (
+                        <span data-vehicle-1011="pickup" className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-extrabold text-white" style={{ background: "#C92A12" }}>
+                          <AppIcon name="route" size={12} color="#fff" />{k1011(lang, "vehicle_pickup")}
+                        </span>
+                      ) : (
+                        <span data-vehicle-1011="badge" className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ background: "#FFE9E2", color: "#9E1F0B" }}>
+                          <AppIcon name="route" size={12} color="#9E1F0B" />{k1011(lang, "vehicle_badge")}
+                        </span>
+                      )
+                    )}
+                    {isFocus && a.status === "pending" && <span className="rounded-full px-2 py-0.5 text-[11px] font-bold text-white" style={{ background: "#C92A12" }}>{t("c1610_new")}</span>}
+                  </div>
+                  {vid && pid && (role === "sitter" || role === "walker") && (
+                    <PresentationVideo0512 video={vid} name={firstName} role={role} providerId={pid} where="cand" start={videoStart[id] || 0} className="mt-3" />
+                  )}
                   {a.description && a.description.trim() && (
                     <p className="mt-2 line-clamp-3 whitespace-pre-wrap text-[13px] leading-snug" style={{ color: "#231715" }}>« {a.description.trim()} »</p>
                   )}
-                  <div className="mt-auto pt-3">
+                  <div className="pt-3">
+                    {/* 05/12 (Daniel : « consulter le profil, lui parler sur le chat, que ce soit facile ») — deux boutons de même
+                        largeur en tête : « Voir le profil » (même onglet depuis le 05/12 : profil avec « Choisir » et « ← Mes candidats ») et « Lui parler » (zone de question, ou « Lui écrire » une
+                        fois réservé). Ils remplacent le lien « Voir le profil » du bas et le bouton « Lui parler avant de réserver ». */}
+                    {(() => {
+                      const talk = !(bk?.paid || chosenHere) && (!held || !!pid);
+                      if (!pid && !talk) return null;
+                      return (
+                        <div className={`mb-2 grid gap-2 ${pid && talk ? "grid-cols-2" : "grid-cols-1"}`} data-cand-top-0512="">
+                          {pid && (
+                            <a href={`/p/${role}/${pid}?cand=${encodeURIComponent(id)}`} data-cand-profile-0512="" aria-label={`${c3110(lang, "profile")} · ${firstName}`}
+                              className="hps-btn relative inline-flex min-h-[48px] w-full min-w-0 cursor-pointer select-none items-center justify-center gap-2 overflow-hidden rounded-[16px] px-2.5 transition-transform active:scale-[0.97]"
+                              style={{ background: "#ffffff", color: tone.dark, border: `1.5px solid ${tone.dark}` }}
+                              onClick={() => trackSiteEvent("cta_click", { label: "cand_profil" })}>
+                              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full" style={{ background: tone.pale }} aria-hidden="true"><AppIcon name="profile" size={16} color={tone.dark} /></span>
+                              <span className="min-w-0 whitespace-nowrap text-center font-display text-[14px] font-bold leading-[1.15]">{c3110(lang, "profile_short")}</span>
+                            </a>
+                          )}
+                          {talk && (
+                            <div className="min-w-0" data-ask-3110="btn">
+                              {held ? (
+                                <SignatureButton tone={role} kind="secondary" icon="chat" label={c3110(lang, "later_write")} loading={writingId === id} disabled={writingId !== null} onClick={() => void write(a)} className="!gap-2 !px-2.5 whitespace-nowrap" ariaLabel={`${c3110(lang, "later_write")} · ${firstName}`} />
+                              ) : (
+                                <SignatureButton tone={role} kind="secondary" icon="chat" label={c3110(lang, "talk_btn")} disabled={askBusy} onClick={() => askOpen(a)} className="!gap-2 !px-2.5 whitespace-nowrap" ariaLabel={c3110(lang, "ask_btn", { name: firstName })} />
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })()}
+                    {/* 05/11 — « Poser une question à <prénom> » AVANT de payer : bouton → zone sous la carte (3 questions prêtes +
+                        champ libre) → « Question envoyée · la réponse arrive par e-mail » + « Voir la conversation ». */}
+                    {!(bk?.paid || chosenHere) && (askId === id ? (
+                      <div className="mb-2 rounded-xl p-3" style={{ background: tone.pale }} data-ask-3110="open">
+                        <p className="text-[13px] font-extrabold leading-snug" style={{ color: tone.dark }}>{c3110(lang, "ask_title", { name: firstName })}</p>
+                        <p className="mt-0.5 text-[11px] font-semibold leading-snug" style={{ color: "#6E4F48" }}>{c3110(lang, "ask_hint", { name: firstName })}</p>
+                        <div className="mt-2 flex flex-wrap gap-1.5" data-ask-3110-questions="">
+                          {questionsFor(a).map((q) => (
+                            <button key={q} type="button" className="min-h-[36px] max-w-full rounded-2xl bg-white px-3 py-1.5 text-left text-[12px] font-bold leading-snug" style={{ color: tone.dark, boxShadow: askText === q ? `0 0 0 2px ${tone.dark}` : `inset 0 0 0 1px ${tone.dark}` }} onClick={() => { setAskText(q); trackSiteEvent("cta_click", { label: "cand_parler_pret" }); try { askRef.current?.focus({ preventScroll: true }); } catch { /* sans focus */ } }}>
+                              {q}
+                            </button>
+                          ))}
+                        </div>
+                        <textarea ref={askRef} value={askText} onChange={(e) => setAskText(e.target.value)} rows={2} maxLength={1000} placeholder={c3110(lang, "ask_placeholder")} aria-label={c3110(lang, "ask_title", { name: firstName })}
+                          className="mt-2 w-full resize-none rounded-xl bg-white px-3 py-2 text-[14px] leading-snug outline-none placeholder:text-[#8A6B64]" style={{ color: "#231715", boxShadow: `inset 0 0 0 1px ${tone.dark}` }} data-ask-3110-input="" />
+                        <div className="mt-2 flex items-center gap-3">
+                          <div className="min-w-0 flex-1">
+                            <SignatureButton tone={role} icon="chat" label={askBusy ? c3110(lang, "ask_sending") : c3110(lang, "ask_send")} loading={askBusy} disabled={!askText.trim() || askBusy} onClick={() => void askSend(a)} />
+                          </div>
+                          <button type="button" className="min-h-[36px] shrink-0 text-[12px] font-bold underline-offset-2 hover:underline" style={{ color: "#6E4F48" }} onClick={() => { setAskId(null); setAskText(""); }}>{c3110(lang, "ask_close")}</button>
+                        </div>
+                      </div>
+                    ) : askSent[id] ? (
+                      <div className="mb-2 rounded-xl px-3 py-2" style={{ background: "#DCEFE3" }} data-ask-3110="sent">
+                        <p className="flex items-start gap-1.5 text-[12px] font-bold leading-snug" style={{ color: "#15803D" }}>
+                          <AppIcon name="check" size={14} color="#15803D" /><span>{c3110(lang, "ask_sent")}</span>
+                        </p>
+                        <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] font-bold" style={{ color: tone.dark }}>
+                          <Link href={`/chat?c=${encodeURIComponent(askSent[id])}`} className="min-h-[32px] leading-[32px] underline underline-offset-2" onClick={() => trackSiteEvent("cta_click", { label: "cand_question_conv" })}>{c3110(lang, "ask_see")}</Link>
+                        </p>
+                      </div>
+                    ) : null)}
                     {bk?.paid || chosenHere ? (
                       <p className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-[13px] font-bold" style={{ background: "#DCEFE3", color: "#15803D" }}>
                         <AppIcon name="check" size={15} color="#15803D" />{t("bookings_payment_received")}
@@ -1056,20 +1304,29 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
                             <p className="mt-0.5 text-[11px] font-semibold leading-snug" style={{ color: "#6E4F48" }}>{c3110(lang, "later_held_sub", { name: firstName })}</p>
                           </div>
                         )}
+                        {/* 05/12 (audit P2 n°9) — proposition en attente : AU-DESSUS de « Choisir », avec son échéance. */}
+                        {offerNote && offerWait && (
+                          <p className="mb-2 flex items-start gap-1.5 rounded-xl px-3 py-2 text-[12px] font-bold leading-snug" style={offerGood ? { background: "#DCEFE3", color: "#15803D" } : { background: "#FBE9E5", color: "#9E1F0B" }} data-offer-2211={offer?.status || ""}>
+                            {offerGood && <AppIcon name="check" size={14} color="#15803D" />}<span>{offerNote}{offerUntil ? <span className="block font-semibold" data-offer-until-0512="">{c3110(lang, "offer_wait_until", { date: offerUntil })}</span> : null}</span>
+                          </p>
+                        )}
                         <SignatureButton
                           tone="owner"
                           icon="wallet"
-                          label={held ? c3110(lang, "later_pay") : accepted ? c3110(lang, "pay") : tbd ? c3110(lang, "dates_first") : c3110(lang, "choose_pay", { name: firstName })}
+                          label={held ? c3110(lang, "later_pay") : accepted ? c3110(lang, "pay") : tbd ? c3110(lang, "dates_first") : offerWait ? c3110(lang, "choose_now") : c3110(lang, "choose_pay", { name: firstName })}
                           price={priceLabel || undefined}
                           loading={busyId === id}
                           disabled={!canPay || (busyId !== null && busyId !== id) || payBusy || laterBusy}
                           disabledReason={stale ? d620(lang, "cand_stale_hint") : whyOff || undefined}
                           earns={!tbd}
                           onClick={() => void chooseAndPay(a)}
-                          ariaLabel={`${held ? c3110(lang, "later_pay") : c3110(lang, "choose_pay", { name: firstName })}${priceLabel ? ` · ${priceLabel}` : ""}`}
+                          ariaLabel={`${held ? c3110(lang, "later_pay") : offerWait && !accepted ? `${c3110(lang, "choose_pay", { name: firstName })} · ${c3110(lang, "choose_now")}` : c3110(lang, "choose_pay", { name: firstName })}${priceLabel ? ` · ${priceLabel}` : ""}`}
                         />
                         {whyOff && (
                           <p className="mt-1.5 text-[12px] font-semibold leading-snug" style={{ color: "#6E4F48" }} data-cand3110-why="">{whyOff}</p>
+                        )}
+                        {offerWait && !tbd && canPay && priceLabel && (
+                          <p className="mt-1.5 text-[12px] font-semibold leading-snug" style={{ color: "#9E1F0B" }} data-offer-choose-note-0512="">{c3110(lang, "offer_choose_note", { price: priceLabel })}</p>
                         )}
                         {/* 22/11 (lot B) — second bouton, plus discret : réserver sans carte, payer dans le délai annoncé. */}
                         {canLater && laterId !== id && (
@@ -1093,54 +1350,10 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
                         )}
                       </>
                     )}
-                    {/* 05/11 — « Poser une question à <prénom> » AVANT de payer : bouton → zone sous la carte (3 questions prêtes +
-                        champ libre) → « Question envoyée · la réponse arrive par e-mail » + « Voir la conversation ». */}
-                    {!(bk?.paid || chosenHere) && (askId === id ? (
-                      <div className="mt-2 rounded-xl p-3" style={{ background: tone.pale }} data-ask-3110="open">
-                        <p className="text-[13px] font-extrabold leading-snug" style={{ color: tone.dark }}>{c3110(lang, "ask_title", { name: firstName })}</p>
-                        <p className="mt-0.5 text-[11px] font-semibold leading-snug" style={{ color: "#6E4F48" }}>{c3110(lang, "ask_hint", { name: firstName })}</p>
-                        <div className="mt-2 flex flex-wrap gap-1.5" data-ask-3110-questions="">
-                          {questionsFor(a).map((q) => (
-                            <button key={q} type="button" className="min-h-[36px] max-w-full rounded-2xl bg-white px-3 py-1.5 text-left text-[12px] font-bold leading-snug" style={{ color: tone.dark, boxShadow: askText === q ? `0 0 0 2px ${tone.dark}` : `inset 0 0 0 1px ${tone.dark}` }} onClick={() => { setAskText(q); trackSiteEvent("cta_click", { label: "cand_parler_pret" }); try { askRef.current?.focus({ preventScroll: true }); } catch { /* sans focus */ } }}>
-                              {q}
-                            </button>
-                          ))}
-                        </div>
-                        <textarea ref={askRef} value={askText} onChange={(e) => setAskText(e.target.value)} rows={2} maxLength={1000} placeholder={c3110(lang, "ask_placeholder")} aria-label={c3110(lang, "ask_title", { name: firstName })}
-                          className="mt-2 w-full resize-none rounded-xl bg-white px-3 py-2 text-[14px] leading-snug outline-none placeholder:text-[#8A6B64]" style={{ color: "#231715", boxShadow: `inset 0 0 0 1px ${tone.dark}` }} data-ask-3110-input="" />
-                        <div className="mt-2 flex items-center gap-3">
-                          <div className="min-w-0 flex-1">
-                            <SignatureButton tone={role} icon="chat" label={askBusy ? c3110(lang, "ask_sending") : c3110(lang, "ask_send")} loading={askBusy} disabled={!askText.trim() || askBusy} onClick={() => void askSend(a)} />
-                          </div>
-                          <button type="button" className="min-h-[36px] shrink-0 text-[12px] font-bold underline-offset-2 hover:underline" style={{ color: "#6E4F48" }} onClick={() => { setAskId(null); setAskText(""); }}>{c3110(lang, "ask_close")}</button>
-                        </div>
-                      </div>
-                    ) : askSent[id] ? (
-                      <div className="mt-2 rounded-xl px-3 py-2" style={{ background: "#DCEFE3" }} data-ask-3110="sent">
-                        <p className="flex items-start gap-1.5 text-[12px] font-bold leading-snug" style={{ color: "#15803D" }}>
-                          <AppIcon name="check" size={14} color="#15803D" /><span>{c3110(lang, "ask_sent")}</span>
-                        </p>
-                        <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] font-bold" style={{ color: tone.dark }}>
-                          <Link href={`/chat?c=${encodeURIComponent(askSent[id])}`} className="min-h-[32px] leading-[32px] underline underline-offset-2" onClick={() => trackSiteEvent("cta_click", { label: "cand_question_conv" })}>{c3110(lang, "ask_see")}</Link>
-                          <button type="button" className="min-h-[32px] underline-offset-2 hover:underline" onClick={() => askOpen(a)}>{c3110(lang, "ask_again")}</button>
-                        </p>
-                      </div>
-                    ) : held ? (
-                      // ZOE 22/11 — déjà réservé : « Lui parler avant de réserver » n'a plus de sens ; un seul bouton « Lui écrire ».
-                      pid ? (
-                        <div className="mt-2" data-later-2211="write">
-                          <SignatureButton tone={role} kind="secondary" icon="chat" label={c3110(lang, "later_write")} loading={writingId === id} disabled={writingId !== null} onClick={() => void write(a)} />
-                        </div>
-                      ) : null
-                    ) : (
-                      <div className="mt-2" data-ask-3110="btn">
-                        <SignatureButton tone={role} kind="secondary" icon="chat" label={c3110(lang, "ask_btn", { name: firstName })} disabled={askBusy} onClick={() => askOpen(a)} />
-                      </div>
-                    ))}
                     {/* 22/11 — état de la proposition de prix (en attente / acceptée / refusée / sans réponse). */}
-                    {offerNote && (
+                    {offerNote && !offerWait && (
                       <p className="mt-2 flex items-start gap-1.5 rounded-xl px-3 py-2 text-[12px] font-bold leading-snug" style={offerGood ? { background: "#DCEFE3", color: "#15803D" } : { background: "#FBE9E5", color: "#9E1F0B" }} data-offer-2211={offer?.status || ""}>
-                        {offerGood && <AppIcon name="check" size={14} color="#15803D" />}<span>{offerNote}</span>
+                        {offerGood && <AppIcon name="check" size={14} color="#15803D" />}<span>{offerNote}{offerUntil ? <span className="block font-semibold" data-offer-until-0512="">{c3110(lang, "offer_wait_until", { date: offerUntil })}</span> : null}</span>
                       </p>
                     )}
                     {canOffer && offerId === id && (
@@ -1155,29 +1368,48 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
                             className="min-h-[44px] w-full min-w-0 flex-1 bg-transparent text-[16px] font-bold outline-none placeholder:font-semibold placeholder:text-[#8A6B64]" style={{ color: "#231715" }} data-offer-2211-input="" />
                           <span className="shrink-0 text-[13px] font-extrabold" style={{ color: tone.dark }}>{currency}</span>
                         </div>
-                        <div className="mt-2 flex items-center gap-3">
-                          <div className="min-w-0 flex-1">
-                            <SignatureButton tone={role} icon="wallet" label={offerBusy ? c3110(lang, "offer_sending") : c3110(lang, "offer_send")} loading={offerBusy} disabled={!offerText.trim() || offerBusy} onClick={() => void offerSend(a)} />
+                        {/* 05/12 (audit #32) — bouton plein, sur toute la largeur (titre sur une ligne), « Fermer » dessous. */}
+                        <div className="mt-2 flex flex-col items-stretch gap-1">
+                          <div className="min-w-0">
+                            <SignatureButton tone={role} icon="wallet" label={offerBusy ? c3110(lang, "offer_sending") : c3110(lang, "offer_send")} loading={offerBusy} disabled={offerBusy} onClick={() => void offerSend(a)} className="whitespace-nowrap" />
                           </div>
-                          <button type="button" className="min-h-[36px] shrink-0 text-[12px] font-bold underline-offset-2 hover:underline" style={{ color: "#6E4F48" }} onClick={() => { setOfferId(null); setOfferText(""); setErrors((er) => ({ ...er, [id]: "" })); }}>{c3110(lang, "ask_close")}</button>
+                          <button type="button" className="mx-auto min-h-[36px] shrink-0 text-[12px] font-bold underline-offset-2 hover:underline" style={{ color: "#6E4F48" }} onClick={() => { setOfferId(null); setOfferText(""); setErrors((er) => ({ ...er, [id]: "" })); }}>{c3110(lang, "ask_close")}</button>
                         </div>
                       </div>
                     )}
-                    <div className="mt-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-0 text-[12px] font-bold" style={{ color: tone.dark }}>
-                      {pid && <a href={`/p/${role}/${pid}`} target="_blank" rel="noopener" className="min-h-[36px] leading-[36px] underline-offset-2 hover:underline" onClick={() => trackSiteEvent("cta_click", { label: "cand_profil" })}>{c3110(lang, "profile")}</a>}
-                      {canOffer && offerId !== id && (
+                    {canOffer && offerId !== id && (
+                      <div className="mt-2 flex flex-wrap items-center justify-center text-[12px] font-bold" style={{ color: tone.dark }}>
                         <button type="button" className="min-h-[36px] underline underline-offset-2" disabled={offerBusy || busyId !== null} onClick={() => offerOpen(a)} data-offer-2211="btn">{c3110(lang, "offer_btn")}</button>
-                      )}
-                    </div>
-                    {err && <p className="mt-2 rounded-xl px-3 py-2 text-[12px] font-bold" style={{ background: "#FBE9E5", color: "#9E1F0B" }} role="alert">{err}</p>}
+                      </div>
+                    )}
+                    {err && (
+                      <div className="mt-2 rounded-xl px-3 py-2" style={{ background: "#FBE9E5" }} data-offer-err-0512={errAct[id] || "none"}>
+                        <p className="text-[12px] font-bold leading-snug" style={{ color: "#9E1F0B" }} role="alert">{err}</p>
+                        {/* 05/12 (audit P1 n°4) — l'action qui a un sens pour ce refus, à côté du message. */}
+                        {errAct[id] === "talk" && !(bk?.paid || chosenHere) && askId !== id && (
+                          <button type="button" className="mt-1 min-h-[36px] text-[12px] font-extrabold underline underline-offset-2" style={{ color: tone.dark }}
+                            onClick={() => { setErrors((er) => ({ ...er, [id]: "" })); setErrAct((m) => ({ ...m, [id]: "none" })); held ? void write(a) : askOpen(a); }} data-offer-err-action="talk">
+                            {c3110(lang, "talk_btn")}
+                          </button>
+                        )}
+                        {errAct[id] === "reload" && (
+                          <button type="button" className="mt-1 min-h-[36px] text-[12px] font-extrabold underline underline-offset-2" style={{ color: "#9E1F0B" }}
+                            onClick={() => { setErrors((er) => ({ ...er, [id]: "" })); setErrAct((m) => ({ ...m, [id]: "none" })); void load(); }} data-offer-err-action="reload">
+                            {c3110(lang, "offer_err_reload")}
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
+                  </div>
+                  )}
                 </li>
                 </Fragment>
               );
             })}
           </ul>
-          {!tbd && pendingCount > 0 && step === "idle" && (
-            <div className="mt-4 rounded-2xl bg-white p-3" style={{ boxShadow: "0 6px 16px -10px rgba(35,23,21,.35)" }}>{guarantees(nameOf(visible[0]))}</div>
+          {!tbd && pendingCount > 0 && step === "idle" && shown.length > 0 && (
+            <div className="mt-4 rounded-2xl bg-white p-3" style={{ boxShadow: "0 6px 16px -10px rgba(35,23,21,.35)" }}>{guarantees(nameOf(shown[0]))}</div>
           )}
         </>
       )}

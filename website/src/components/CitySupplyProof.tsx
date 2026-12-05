@@ -3,7 +3,7 @@
 import { useEffect, useState, type MouseEvent } from "react";
 import { API_BASE } from "@/lib/api";
 import { trackSiteEvent, withCampaign } from "@/components/SiteAnalytics";
-import { providerCurrency, providerFrom, formatMoney, type ProviderRateSource } from "@/lib/providerRates";
+import { providerCurrency, providerFrom, formatMoney, ownerPays0512, type ProviderRateSource } from "@/lib/providerRates";
 
 // 22/09/2026 — PREUVE D'OFFRE RÉELLE sur les pages villes propriétaires.
 //
@@ -95,7 +95,9 @@ async function tarif(f: Face, lang: string, units: Record<string, string>, signa
     if (!src) return undefined;
     const des = providerFrom(f.role, src);
     if (!des) return undefined;
-    return `${formatMoney(des.value, providerCurrency(src), lang)}/${units[des.unitKey] || ""}`;
+    // 05/12 (audit #12) — le visiteur est un propriétaire : prix frais compris, le même que sur le profil.
+    const top = (src as { isTopSitter?: boolean; isTopWalker?: boolean }).isTopSitter === true || (src as { isTopWalker?: boolean }).isTopWalker === true;
+    return `${formatMoney(ownerPays0512(des.value, top), providerCurrency(src), lang)}/${units[des.unitKey] || ""}`;
   } catch {
     return undefined;
   }

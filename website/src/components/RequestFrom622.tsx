@@ -9,6 +9,8 @@
 // Rien quand basedOn vaut 0 ou que le serveur ne répond pas : jamais de prix inventé.
 // Tous les hooks avant le moindre retour.
 
+import { viewerSeesFees0512 } from "@/lib/api";
+import { ownerPays0512 } from "@/lib/providerRates";
 import { useEffect, useMemo, useState } from "react";
 import { useT } from "@/lib/i18n/LanguageProvider";
 import { estimatePublic2410 } from "@/lib/api";
@@ -73,7 +75,7 @@ export function useRequestFromLabels622(items: (MapRequestPricing622 | null | un
       const next: Record<string, string> = {};
       for (const [k, e] of pairs) {
         if (!e || e.fromRate == null) continue;
-        const txt = formatPriceUnit(e.fromRate, e.currency || "EUR", null, units, e.unit);
+        const txt = formatPriceUnit(viewerSeesFees0512() ? ownerPays0512(e.fromRate, false) : e.fromRate, e.currency || "EUR", null, units, e.unit); // 05/12 (audit #12) — frais compris pour un propriétaire
         if (txt) next[k] = fromText(txt);
       }
       setLabels((p) => (JSON.stringify(p) === JSON.stringify(next) ? p : next));
@@ -102,7 +104,7 @@ export function RequestFromLine622({ pricing, color = "#C92A12" }: { pricing: Ma
   const money = (v: number) => {
     try { return new Intl.NumberFormat(lang, { style: "currency", currency: cur, maximumFractionDigits: Number.isInteger(v) ? 0 : 2 }).format(v); } catch { return `${v} ${cur}`; }
   };
-  const from = d620(lang, "est_from").replace("{price}", money(est.fromRate)).replace("{unit}", unitShort620(lang, est.unit));
+  const from = d620(lang, "est_from").replace("{price}", money(viewerSeesFees0512() ? ownerPays0512(est.fromRate, false) : est.fromRate)).replace("{unit}", unitShort620(lang, est.unit));
   const total = est.ownerTotalFrom != null && est.ownerTotalFrom > 0 ? d620(lang, "est_from_total").replace("{total}", money(est.ownerTotalFrom)) : null;
   return (
     <div data-request-from-622="" className="mt-0.5 text-xs font-bold" style={{ color }}>

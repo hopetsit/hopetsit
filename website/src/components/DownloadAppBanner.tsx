@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "@/components/SiteLink";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useT } from "@/lib/i18n/LanguageProvider";
 import { AppIcon } from "@/components/AppIcon";
@@ -29,7 +29,16 @@ export function DownloadAppBanner() {
   // 26/10 (LEO — retour de FLO) : sur la page des candidats et du paiement, le bouton flottant
   // recouvrait les cartes et « Choisir » ; on n'y propose pas l'app (on y paie sur le web).
   const pathname = usePathname() || "";
-  const noFloat = /^\/(posts|application|pay)(\/|$)/.test(pathname);
+  const noFloat0 = /^\/(posts|application|pay)(\/|$)/.test(pathname);
+  // 05/12 (BOB, capture 05) — profil ouvert depuis un candidat (?cand=) : le propriétaire est en train de choisir,
+  // pas de rappel « Télécharger l'app ». Ailleurs : le bouton s'efface dès qu'il passerait sur un prix ou un bouton.
+  const [candProfile, setCandProfile] = useState(false);
+  const [covers, setCovers] = useState(false);
+  const floatRef = useRef<HTMLAnchorElement | null>(null);
+  useEffect(() => {
+    try { setCandProfile(/^\/p\//.test(pathname) && new URLSearchParams(window.location.search).has("cand")); } catch { setCandProfile(false); }
+  }, [pathname]);
+  const noFloat = noFloat0 || candProfile;
 
   // Bande bureau : décidée après le montage (mémoire du navigateur + présence du formulaire dans la page).
   const [showBar, setShowBar] = useState(false);
@@ -53,11 +62,20 @@ export function DownloadAppBanner() {
   }
 
   useEffect(() => {
-    const onScroll = () => setShown(window.scrollY > 420);
-    onScroll();
+    let raf = 0;
+    const check = () => {
+      raf = 0;
+      setShown(window.scrollY > 420);
+      setCovers(coversSomething0512(floatRef.current));
+    };
+    const onScroll = () => { if (!raf) raf = window.setTimeout(check, 60); };
+    check();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+    window.addEventListener("resize", onScroll, { passive: true });
+    const id = window.setInterval(onScroll, 1200); // contenu chargé après coup (prix, boutons)
+    return () => { window.removeEventListener("scroll", onScroll); window.removeEventListener("resize", onScroll); window.clearInterval(id); if (raf) window.clearTimeout(raf); };
+  }, [pathname]);
+  const visible = shown && !covers;
 
   return (
     <>
@@ -89,18 +107,48 @@ export function DownloadAppBanner() {
 
       {/* Mobile : bouton flottant en bas à droite, après le héro (jamais sur les candidats / le paiement). */}
       {!noFloat && <Link
+        ref={floatRef}
         href="/download"
-        aria-hidden={!shown}
-        tabIndex={shown ? 0 : -1}
+        aria-hidden={!visible}
+        tabIndex={visible ? 0 : -1}
+        data-dl-float-0512={visible ? "on" : "off"}
         className={
           "fixed bottom-4 right-4 z-30 inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-owner px-4 py-2.5 text-sm font-semibold text-white shadow-cta transition-all duration-300 md:hidden " +
-          (shown ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-6 opacity-0")
+          (visible ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-6 opacity-0")
         }
       >
         <AppIcon name="download" size={16} color="#fff" /> {t("dl_float")}
       </Link>}
     </>
   );
+}
+
+/** 05/12 — vrai si, sous la zone du bouton flottant, il y a un bouton, un lien, un champ ou un prix. */
+const PRICE_RE_0512 = /(\d[\d\s.,]*\s?(€|\$|£|₩|¥|zł))|((€|\$|£|₩|¥)\s?\d)/;
+export function coversSomething0512(el: HTMLElement | null): boolean {
+  if (!el || typeof document === "undefined") return false;
+  // Position au repos (fixed bottom-4 right-4), sans l'effet de glissement de l'animation d'apparition.
+  const w = el.offsetWidth, h0 = el.offsetHeight;
+  if (!w || !h0) return false;
+  const pad = 8;
+  const right = window.innerWidth - 16 + pad, bottom = window.innerHeight - 16 + pad;
+  const r = { left: right - w - 2 * pad, right, top: bottom - h0 - 2 * pad, bottom };
+  // 05/12 — test GÉOMÉTRIQUE (rectangles), pas elementsFromPoint : le test par point rate un lien placé entre deux points
+  // de la grille et dépend du dernier affichage peint. Un bouton, un lien, un champ ou un prix sous le bouton → on le cache.
+  const hits = (e: Element) => {
+    if (e === el || el.contains(e) || e.contains(el)) return false;
+    const b = e.getBoundingClientRect();
+    if (b.width < 2 || b.height < 2) return false;
+    if (!(b.left < r.right && b.right > r.left && b.top < r.bottom && b.bottom > r.top)) return false;
+    const st = window.getComputedStyle(e);
+    return st.visibility !== "hidden" && st.opacity !== "0";
+  };
+  for (const e of Array.from(document.querySelectorAll("a,button,input,select,textarea,[role=button],[data-price]"))) if (hits(e)) return true;
+  for (const e of Array.from(document.querySelectorAll("span,p,strong,b,dd,td,li,div"))) {
+    if (e.children.length > 0 || !PRICE_RE_0512.test(e.textContent || "")) continue;
+    if (hits(e)) return true;
+  }
+  return false;
 }
 
 export default DownloadAppBanner;

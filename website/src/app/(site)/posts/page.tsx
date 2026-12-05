@@ -24,24 +24,28 @@ import {
   type ApplicationItem,
   RequestPost,
   getMyApplications,
-  addPostComment,
   contactOwnerAboutPost,
   deletePost,
+  estimateMyGain0512,
   getMyPosts,
+  getMyProfile,
   getRequestPosts,
   getStoredUser,
   postId,
-  toggleLikePost,
 } from "@/lib/api";
+import { AppIcon, type AppIconName } from "@/components/AppIcon";
+import { l0512 } from "@/lib/i18n/leo0512";
+import { trackSiteEvent } from "@/components/SiteAnalytics";
+import { dateSpan0512, sortByKm0512, viewerPoint0512 } from "@/lib/postsFeed0512";
+import { haversineKm3110, point3110 } from "@/lib/cand3110";
 
 // v402 — Annonces sur le SITE (parité app), 100% additif :
 //   • Owner   : ses annonces + bouton "Publier une annonce".
-//   • Sitter/Walker : feed des demandes (filtré par rôle côté backend) avec
-//     Contacter (→ chat), like et commentaire.
-// v404 — emoji + libellé des types d'animaux (annonce).
-const ANIMAL_EMOJI: Record<string, string> = {
-  dog: "🐶", cat: "🐱", nac: "🐹", bird: "🐦", reptile: "🦎", other: "🐾",
-};
+//   • Sitter/Walker : feed des demandes (filtré par rôle côté backend).
+// 05/12/2026 (LEO, audit premium P1 n°2) — prestataire : plus de fil « social » (J'aime, commentaire public).
+//   Une carte COURTE par demande (service · animal, dates, « à 2 km », « Tu reçois 600 € »), triée du plus
+//   proche au plus loin ; la demande complète (et « Proposer mes services ») s'ouvre au toucher.
+// v404 — libellé des types d'animaux (annonce). 05/12 : plus d'emoji, icônes maison (NORME_DESIGN).
 function animalLabel(t: (k: string) => string, k: string): string {
   const map: Record<string, string> = {
     dog: t("posts_animal_dog"),
@@ -55,7 +59,7 @@ function animalLabel(t: (k: string) => string, k: string): string {
 }
 
 export default function PostsPage() {
-  const { t } = useT();
+  const { t, lang } = useT();
   const router = useRouter();
 
   const [role, setRole] = useState<string | null>(null);
@@ -67,6 +71,10 @@ export default function PostsPage() {
   const [chooseNow, setChooseNow] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // 05/12 (P1 n°2) — prestataire : distance de chaque demande (km) et gain (« Tu reçois »), demande ouverte.
+  const [kmById, setKmById] = useState<Record<string, number | null>>({});
+  const [gainById, setGainById] = useState<Record<string, { amount: number; currency: string } | null>>({});
+  const [openId, setOpenId] = useState<string>("");
 
   useEffect(() => {
     const u = getStoredUser();
@@ -86,7 +94,7 @@ export default function PostsPage() {
       setLoading(true);
       setError(null);
       try {
-        const list = u.role === "owner" ? await getMyPosts() : await getRequestPosts();
+        let list = u.role === "owner" ? await getMyPosts() : await getRequestPosts();
         if (u.role === "owner") {
           const mine = await getMyApplications().catch(() => [] as ApplicationItem[]);
           setApps(mine);
@@ -98,6 +106,29 @@ export default function PostsPage() {
           const fid = new URLSearchParams(window.location.search).get("application") || "";
           const fpost = fid ? mine.find((a) => String(a.id || a._id || "") === fid)?.postId : null;
           if (fpost) list.sort((a, b) => Number(postId(b) === fpost) - Number(postId(a) === fpost));
+        }
+        if (u.role !== "owner") {
+          // Distances : ma position de profil → la position de chaque demande (même calcul que le serveur).
+          // 05/12 (ZOE) — plus d'appel à GET /posts/requests/nearby : sans lat/lng le VRAI serveur répond 400 (le faux
+          // serveur du banc répondait 200), et il compte 0 km pour une demande sans position.
+          const me = await getMyProfile().catch(() => null);
+          const vp = viewerPoint0512(me);
+          const km: Record<string, number | null> = {};
+          for (const p of list) {
+            const id = String(postId(p) || "");
+            const pp = point3110(p.location || null);
+            km[id] = vp && pp ? haversineKm3110(vp, pp) : null;
+          }
+          setKmById(km);
+          list = sortByKm0512(list, (p) => km[String(postId(p) || "")] ?? null);
+          // Gain : même moteur que l'app (POST /pricing/estimate { postId }), 3 demandes à la fois.
+          const ids = list.slice(0, 40).map((p) => ({ id: String(postId(p) || ""), svc: (p.serviceTypes || [])[0] || null }));
+          void (async () => {
+            for (let i = 0; i < ids.length; i += 3) {
+              const part = await Promise.all(ids.slice(i, i + 3).map(async (x) => [x.id, await estimateMyGain0512(x.id, x.svc)] as const));
+              setGainById((m) => { const n = { ...m }; for (const [id, g] of part) n[id] = g; return n; });
+            }
+          })();
         }
         setPosts(list);
       } catch (e) {
@@ -121,7 +152,7 @@ export default function PostsPage() {
       </div>
       <div className="flex items-center justify-between gap-3">
         <h1 className="font-display text-2xl font-extrabold tracking-tight md:text-3xl">
-          {isOwner ? t("posts_my_title") : t("posts_feed_title")}
+          {isOwner ? t("posts_my_title") : l0512(lang, "feed_title")}
         </h1>
         {isOwner && (
           <Link
@@ -142,7 +173,33 @@ export default function PostsPage() {
         </p>
       )}
 
-      <div className="mt-8 space-y-4">
+      {!isOwner && role && !loading && posts.length > 0 && (
+        <p className="mt-1 text-sm text-[#6E4F48]">{l0512(lang, "feed_sub")}</p>
+      )}
+
+      {!isOwner && role && (
+        <ul className="mt-6 space-y-3" data-posts-feed-0512="">
+          {posts.map((p) => {
+            const id = String(postId(p) || "");
+            return (
+              <ProviderRow0512
+                key={id}
+                post={p}
+                role={role === "walker" ? "walker" : "sitter"}
+                km={kmById[id] ?? null}
+                gain={gainById[id]}
+                open={openId === id}
+                onToggle={() => {
+                  setOpenId((cur) => (cur === id ? "" : id));
+                  if (openId !== id) trackSiteEvent("cta_click", { label: "annonce_ouvrir" });
+                }}
+              />
+            );
+          })}
+        </ul>
+      )}
+
+      {isOwner && <div className="mt-8 space-y-4">
         {posts.map((p) => (
           <PostCard
             key={postId(p)}
@@ -154,7 +211,7 @@ export default function PostsPage() {
             onDeleted={() => setPosts((prev) => prev.filter((x) => postId(x) !== postId(p)))}
           />
         ))}
-      </div>
+      </div>}
     </div>
   );
 }
@@ -179,8 +236,9 @@ function PostCard({
   // v450 — Daniel : dates/heures de la publication suivent la LANGUE choisie
   // (avant : locale du navigateur → ex. site en FR mais date « 6/17/2026 »
   // façon US, perçu comme une erreur de traduction).
+  // 05/12 (audit #26) — les 9 langues (pl, ko, ja tombaient sur le format français).
   const dtLocale =
-    { fr: "fr-FR", en: "en-GB", es: "es-ES", de: "de-DE", it: "it-IT", pt: "pt-PT" }[
+    { fr: "fr-FR", en: "en-GB", es: "es-ES", de: "de-DE", it: "it-IT", pt: "pt-PT", pl: "pl-PL", ko: "ko-KR", ja: "ja-JP" }[
       lang as string
     ] || "fr-FR";
 
@@ -210,10 +268,6 @@ function PostCard({
   const [contacting, setContacting] = useState(false);
   const [contactMsg, setContactMsg] = useState<string | null>(null);
   const [locked, setLocked] = useState(false);
-  const [liked, setLiked] = useState(false);
-  const [likeBusy, setLikeBusy] = useState(false);
-  const [comment, setComment] = useState("");
-  const [commentSent, setCommentSent] = useState(false);
   const [deleting, setDeleting] = useState(false);
   // 620 — dates posées depuis la carte (propriétaire, demande « à prévoir »).
   const [datesNow, setDatesNow] = useState<{ dateMode?: string | null; startDate?: string; endDate?: string } | null>(null);
@@ -262,27 +316,6 @@ function PostCard({
     }
   }
 
-  async function onLike() {
-    setLikeBusy(true);
-    try {
-      await toggleLikePost(id);
-      setLiked((v) => !v);
-    } catch { /* ignore */ } finally {
-      setLikeBusy(false);
-    }
-  }
-
-  async function onComment(e: React.FormEvent) {
-    e.preventDefault();
-    if (!comment.trim()) return;
-    try {
-      await addPostComment(id, comment.trim());
-      setComment("");
-      setCommentSent(true);
-      setTimeout(() => setCommentSent(false), 2500);
-    } catch { /* ignore */ }
-  }
-
   async function onDelete() {
     if (!window.confirm(t("posts_delete_confirm"))) return;
     setDeleting(true);
@@ -292,10 +325,8 @@ function PostCard({
     } catch { setDeleting(false); }
   }
 
-  const dateRangeRaw = [post620.startDate, post620.endDate]
-    .filter(Boolean)
-    .map((d) => new Date(d as string).toLocaleDateString(dtLocale))
-    .join(" → ");
+  // 05/12 (audit #26) — un seul format de date sur l'écran : « 15 déc. → 18 janv. » (plus de « 15/12/2026 »).
+  const dateRangeRaw = dateSpan0512(post620.startDate, post620.endDate, dtLocale);
   // 620 — « Dates à prévoir » quand il n'y en a pas ; « Période approximative · 2/11 → 6/11 ».
   const dateRange = mode620 === "tbd" ? d620(lang, "card_tbd") : mode620 === "approx" && dateRangeRaw ? `${d620(lang, "card_approx")} · ${dateRangeRaw}` : dateRangeRaw;
   const visitsLabel = post620.visitsPerDay && (post620.serviceTypes || []).includes("home_visit") ? d620(lang, "card_visits").replace("{n}", String(post620.visitsPerDay)) : "";
@@ -345,7 +376,7 @@ function PostCard({
   // Résumé animaux pour la grille : nombre + types (legacy animalTypes quand
   // aucun animal détaillé n'est attaché au post).
   const animalTypesLabel = (post.animalTypes || [])
-    .map((k) => `${ANIMAL_EMOJI[k] || "🐾"} ${animalLabel(t, k)}`)
+    .map((k) => animalLabel(t, k))
     .join(" · ");
   const animalsSummary =
     pets.length > 0
@@ -420,19 +451,19 @@ function PostCard({
           {t("posts_reservation_title")}
         </p>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {dateRange && <ResCell icon="📅" label={t("posts_field_dates")} value={dateRange} />}
-          {visitsLabel && <ResCell icon="🔁" label={d620(lang, "visits_title")} value={visitsLabel} />}
-          {locationLabel && <ResCell icon="📍" label={t("posts_field_location")} value={locationLabel} />}
-          {animalsSummary && <ResCell icon="🐾" label={t("posts_field_animals")} value={animalsSummary} />}
-          {serviceLabels && <ResCell icon="🛎️" label={t("posts_field_service")} value={serviceLabels} />}
-          {timeLabel && <ResCell icon="🕑" label={t("posts_field_time")} value={timeLabel} />}
+          {dateRange && <ResCell icon="calendar" label={t("posts_field_dates")} value={dateRange} />}
+          {visitsLabel && <ResCell icon="clock" label={d620(lang, "visits_title")} value={visitsLabel} />}
+          {locationLabel && <ResCell icon="pin" label={t("posts_field_location")} value={locationLabel} />}
+          {animalsSummary && <ResCell icon="pets" label={t("posts_field_animals")} value={animalsSummary} />}
+          {serviceLabels && <ResCell icon="paw" label={t("posts_field_service")} value={serviceLabels} />}
+          {timeLabel && <ResCell icon="clock" label={t("posts_field_time")} value={timeLabel} />}
         {post.ownerNoCar === true && (
-          <ResCell icon="🚗" label={k1011(lang, "c_transport")} value={k1011(lang, "c_no_car_short")} />
+          <ResCell icon="route" label={k1011(lang, "c_transport")} value={k1011(lang, "c_no_car_short")} />
         )}
-        {foodLabel && <ResCell icon="🍽️" label={k1011(lang, "f639_food_label")} value={foodLabel} />}
+        {foodLabel && <ResCell icon="paw" label={k1011(lang, "f639_food_label")} value={foodLabel} />}
           {/* v587 — budget saisi par le propriétaire (absent sans budget, jamais « 0 € »). */}
-          {budgetLabel && <ResCell icon="💶" label={t("b587_field")} value={budgetLabel} />}
-          {post.notes && <ResCell icon="📝" label={t("posts_field_details")} value={post.notes} />}
+          {budgetLabel && <ResCell icon="coins" label={t("b587_field")} value={budgetLabel} />}
+          {post.notes && <ResCell icon="chat" label={t("posts_field_details")} value={post.notes} />}
         </div>
       </div>
 
@@ -448,7 +479,7 @@ function PostCard({
           <PostDatesEditor620 post={post620} lang={lang} onSaved={(u) => { setDatesNow({ dateMode: u.dateMode, startDate: u.startDate, endDate: u.endDate }); setShowDates(false); }} onCancel={() => setShowDates(false)} startLabel={t("posts_start_label")} endLabel={t("posts_end_label")} />
         ) : (
           <button type="button" onClick={() => setShowDates(true)} data-testid="set-dates-620" className="mt-3 inline-flex min-h-[44px] items-center gap-2 rounded-full border-2 border-owner bg-white px-4 text-sm font-bold text-owner-dark transition hover:bg-owner-light">
-            📅 {d620(lang, "cand_set_dates")}
+            <AppIcon name="calendar" size={16} color="#C92A12" /> {d620(lang, "cand_set_dates")}
           </button>
         )
       )}
@@ -480,8 +511,8 @@ function PostCard({
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={p.avatar} alt="" className="h-10 w-10 rounded-full object-cover" />
                 ) : (
-                  <span className="grid h-10 w-10 place-items-center rounded-full bg-white text-lg">
-                    {ANIMAL_EMOJI[p.category || "other"] || "🐾"}
+                  <span className="grid h-10 w-10 place-items-center rounded-full bg-white">
+                    <AppIcon name="pets" size={20} color="#C92A12" />
                   </span>
                 )}
                 <div className="min-w-0 flex-1">
@@ -505,7 +536,7 @@ function PostCard({
             {petsWithCharacter.map((p) => (
               <div key={`char-${p.id || p.petName}`}>
                 <p className="text-sm font-semibold text-ink">
-                  {ANIMAL_EMOJI[p.category || "other"] || "🐾"} {p.petName}
+                  {p.petName}
                   {p.breed && <span className="font-normal text-ink-muted"> · {p.breed}</span>}
                 </p>
                 {p.characterTraits && p.characterTraits.length > 0 && (
@@ -534,7 +565,7 @@ function PostCard({
         </div>
       )}
 
-      {/* Actions provider : Contacter + like + commentaire */}
+      {/* Actions provider : Proposer mes services + Contacter (05/12 : plus de J'aime ni de commentaire public). */}
       {!isOwner && (
         <div className="mt-4 space-y-3 border-t border-ink/5 pt-4">
           {/* 3011 (ZOE, cas Nisus) — le fil n'offrait que « Contacter » (un message, pas une candidature) : le
@@ -546,17 +577,10 @@ function PostCard({
               type="button"
               onClick={onContact}
               disabled={contacting || !ownerId}
-              className="rounded-full bg-owner px-4 py-2 text-sm font-semibold text-white shadow-cta hover:bg-owner-dark disabled:opacity-60"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-[16px] border-2 border-[#F1D9D2] bg-white px-4 text-sm font-bold text-[#231715] transition hover:bg-[#FBE9E5] active:scale-[0.97] disabled:opacity-60"
             >
-              {contacting ? t("common_loading") : `💬 ${t("posts_contact")}`}
-            </button>
-            <button
-              type="button"
-              onClick={onLike}
-              disabled={likeBusy}
-              className="rounded-full border border-ink/15 px-3 py-2 text-sm font-semibold text-ink hover:border-ink/30 disabled:opacity-60"
-            >
-              {liked ? "❤️" : "🤍"} {t("posts_like")}
+              <AppIcon name="chat" size={16} color="#C92A12" />
+              {contacting ? t("common_loading") : t("posts_contact")}
             </button>
           </div>
 
@@ -570,33 +594,79 @@ function PostCard({
           )}
           {contactMsg && <p className="text-sm text-owner-dark">{contactMsg}</p>}
 
-          <form onSubmit={onComment} className="flex gap-2">
-            <input
-              value={comment}
-              onChange={(e) => setComment(e.target.value)}
-              placeholder={t("posts_comment_ph")}
-              className="min-w-0 flex-1 rounded-full border border-ink/15 bg-bg-soft px-3.5 py-2 text-sm text-ink focus:border-owner focus:outline-none"
-            />
-            <button
-              type="submit"
-              className="rounded-full border border-ink/15 px-3 py-2 text-sm font-semibold text-ink hover:border-ink/30"
-            >
-              {t("posts_comment_send")}
-            </button>
-          </form>
-          {commentSent && <p className="text-xs text-green-600">{t("posts_comment_done")}</p>}
+
         </div>
       )}
     </div>
   );
 }
 
+/** 05/12 (P1 n°2) — carte courte d'une demande pour un gardien / promeneur ; la demande complète au toucher. */
+function ProviderRow0512({ post, role, km, gain, open, onToggle }: {
+  post: RequestPost;
+  role: "sitter" | "walker";
+  km: number | null;
+  gain: { amount: number; currency: string } | null | undefined;
+  open: boolean;
+  onToggle: () => void;
+}) {
+  const { t, lang } = useT();
+  const id = String(postId(post) || "");
+  const color = role === "walker" ? "#16A34A" : "#2563EB";
+  const dark = role === "walker" ? "#0F7C37" : "#1E4FB0";
+  const light = role === "walker" ? "#E8F8EE" : "#EAF1FE";
+  const dtLocale = ({ fr: "fr-FR", en: "en-GB", es: "es-ES", de: "de-DE", it: "it-IT", pt: "pt-PT", pl: "pl-PL", ko: "ko-KR", ja: "ja-JP" } as Record<string, string>)[lang as string] || "fr-FR";
+  const svcKey = (post.serviceTypes || [])[0] || "";
+  const svc = svcKey === "house_sitting" || svcKey === "pet_sitting" ? t("posts_svc_house_sitting")
+    : svcKey === "day_care" ? t("posts_svc_day_care")
+      : svcKey === "dog_walking" ? t("posts_svc_dog_walking")
+        : svcKey === "home_visit" ? d620(lang, "svc_home_visit") : "";
+  const pets = post.pets || [];
+  const animal = pets.length ? pets.map((p) => p.petName).filter(Boolean).slice(0, 2).join(", ")
+    : (post.animalTypes || []).map((k) => animalLabel(t, k)).slice(0, 2).join(", ");
+  const mode = dateModeOf620(post);
+  const dates = mode === "tbd" ? d620(lang, "card_tbd") : dateSpan0512(post.startDate, post.endDate, dtLocale);
+  const icon = svcKey === "dog_walking" ? "walker" : "home";
+  const fmtMoney = (v: number, c: string) => { try { return new Intl.NumberFormat(lang, { style: "currency", currency: c, maximumFractionDigits: Number.isInteger(v) ? 0 : 2 }).format(v); } catch { return `${v} ${c}`; } };
+  return (
+    <li className="overflow-hidden rounded-[22px] bg-white" style={{ boxShadow: open ? `0 0 0 2px ${color}, 0 8px 22px -14px rgba(35,23,21,.45)` : "0 6px 18px -12px rgba(35,23,21,.4)" }} data-post-row-0512={id} data-post-km={km ?? ""}>
+      <button type="button" onClick={onToggle} aria-expanded={open} aria-controls={`post-body-${id}`} className="block w-full min-h-[64px] p-3.5 text-left md:p-4">
+        <span className="flex items-start gap-3">
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full" style={{ background: light }}><AppIcon name={icon} size={20} color={color} /></span>
+          <span className="min-w-0 flex-1 pt-0.5">
+            <span className="block text-[15px] font-bold leading-snug text-[#231715]">{svc || t("posts_reservation_title")}{animal ? <span className="font-semibold text-[#6E4F48]"> · {animal}</span> : null}</span>
+            <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[13px] font-semibold text-[#6E4F48]">
+              {dates && <span className="inline-flex items-center gap-1 whitespace-nowrap"><AppIcon name="calendar" size={13} color="#6E4F48" />{dates}</span>}
+              <span className="inline-flex items-center gap-1 whitespace-nowrap" data-post-km-label=""><AppIcon name="pin" size={13} color="#6E4F48" />{km != null ? l0512(lang, "km", { km: km < 1 ? "<1" : Math.round(km) }) : l0512(lang, "km_unknown")}</span>
+            </span>
+          </span>
+          <svg className="mt-1 shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={dark} strokeWidth="2.4" strokeLinecap="round" aria-hidden="true" style={{ transform: open ? "rotate(180deg)" : "none", transition: "transform .2s" }}><path d="M6 9l6 6 6-6" /></svg>
+        </span>
+        {(gain || (gain === null && mode === "tbd")) && (
+          <span className="mt-2.5 flex items-center pl-14">
+            {gain ? (
+              <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-[14px] font-extrabold" style={{ background: light, color: dark }} data-post-gain=""><AppIcon name="wallet" size={15} color={dark} />{l0512(lang, "you_get", { price: fmtMoney(gain.amount, gain.currency) })}</span>
+            ) : (
+              <span className="text-[12px] font-semibold text-[#6E4F48]">{l0512(lang, "no_gain")}</span>
+            )}
+          </span>
+        )}
+      </button>
+      {open && (
+        <div id={`post-body-${id}`} className="border-t px-1 pb-1" style={{ borderColor: light }}>
+          <PostCard post={post} isOwner={false} applications={[]} focusId="" onDeleted={() => {}} />
+        </div>
+      )}
+    </li>
+  );
+}
+
 // Cellule de la grille « Demande de réservation » (icône + libellé + valeur).
-function ResCell({ icon, label, value }: { icon: string; label: string; value: string }) {
+function ResCell({ icon, label, value }: { icon: AppIconName; label: string; value: string }) {
   return (
     <div className="rounded-xl bg-white px-2.5 py-2">
-      <p className="text-[11px] font-medium uppercase tracking-wide text-ink-soft">
-        <span aria-hidden="true">{icon}</span> {label}
+      <p className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-[#6E4F48]">
+        <AppIcon name={icon} size={13} color="#C92A12" /> {label}
       </p>
       <p className="mt-0.5 break-words text-sm font-semibold text-ink">{value}</p>
     </div>

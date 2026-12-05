@@ -14,6 +14,7 @@ import CityDistricts3110 from "@/components/CityDistricts3110";
 import FrOwnerBlocks0711 from "@/components/FrOwnerBlocks0711";
 import type { RecruitCity, RecruitLang } from "@/lib/recruit-cities";
 import { cityMedian } from "@/lib/recruit-cities";
+import { ownerPays0512 } from "@/lib/providerRates"; // 05/12 — médiane frais compris
 
 // v560 — moteur de croissance : pages « trouver un pet sitter à <ville> »
 // (intention PROPRIÉTAIRE : « pet sitter Paris 11 », « cuidador de perros
@@ -500,6 +501,29 @@ export function ownerMetadata(c: RecruitCity, canonical: string) {
   };
 }
 
+/** 05/12 (LEO, accord BOB) — médiane de la ville affichée frais compris, en 9 langues. */
+const MEDIAN_0512: Record<string, { head: string; day: string; walk: string; tail: string }> = {
+  fr: { head: "Tarif médian des gardiens HoPetSit à {city}, frais compris : ", day: "{p} par jour ({n} gardiens)", walk: "{p} la promenade ({n} promeneurs)", tail: " — profils publics HoPetSit au {d}." },
+  en: { head: "Median rate of HoPetSit sitters in {city}, fees included: ", day: "{p} per day ({n} sitters)", walk: "{p} per walk ({n} walkers)", tail: " — public HoPetSit profiles as of {d}." },
+  es: { head: "Tarifa mediana de los cuidadores HoPetSit en {city}, gastos incluidos: ", day: "{p} por día ({n} cuidadores)", walk: "{p} por paseo ({n} paseadores)", tail: " — perfiles públicos de HoPetSit a {d}." },
+  de: { head: "Medianpreis der HoPetSit-Sitter in {city}, inkl. Gebühren: ", day: "{p} pro Tag ({n} Sitter)", walk: "{p} pro Gassirunde ({n} Gassigeher)", tail: " — öffentliche HoPetSit-Profile, Stand {d}." },
+  it: { head: "Tariffa mediana dei pet sitter HoPetSit a {city}, commissioni incluse: ", day: "{p} al giorno ({n} pet sitter)", walk: "{p} a passeggiata ({n} dog sitter)", tail: " — profili pubblici HoPetSit al {d}." },
+  pt: { head: "Preço mediano dos pet sitters HoPetSit em {city}, taxas incluídas: ", day: "{p} por dia ({n} pet sitters)", walk: "{p} por passeio ({n} passeadores)", tail: " — perfis públicos HoPetSit em {d}." },
+  pl: { head: "Mediana stawek opiekunów HoPetSit w {city}, z opłatami: ", day: "{p} za dzień (opiekunowie: {n})", walk: "{p} za spacer (wyprowadzający: {n})", tail: " — publiczne profile HoPetSit, stan na {d}." },
+  ko: { head: "{city} HoPetSit 펫시터 중간 요금(수수료 포함): ", day: "하루 {p} (펫시터 {n}명)", walk: "산책 1회 {p} (산책 도우미 {n}명)", tail: " — {d} 기준 HoPetSit 공개 프로필." },
+  ja: { head: "{city}のHoPetSitシッター料金の中央値（手数料込み）：", day: "1日{p}（シッター{n}人）", walk: "散歩1回{p}（散歩代行{n}人）", tail: " — {d}時点のHoPetSit公開プロフィール。" },
+};
+const LOCALE_0512: Record<string, string> = { fr: "fr-FR", en: "en-US", es: "es-ES", de: "de-DE", it: "it-IT", pt: "pt-PT", pl: "pl-PL", ko: "ko-KR", ja: "ja-JP" };
+/** « 19 € » → « 22,80 € », « $60 » → « $72 » : prix gardien × 1,2 (ownerPays0512, hors Top). */
+function feesIncl0512(raw: string, lang: string): string {
+  const v = parseFloat(raw.replace(/[^0-9.,]/g, "").replace(",", "."));
+  if (!Number.isFinite(v) || v <= 0) return raw;
+  const cur = raw.includes("$") ? "USD" : raw.includes("£") ? "GBP" : "EUR";
+  const x = ownerPays0512(v, false);
+  const whole = Math.abs(x - Math.round(x)) < 0.005;
+  return new Intl.NumberFormat(LOCALE_0512[lang] ?? "en-US", { style: "currency", currency: cur, minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 }).format(x);
+}
+
 export default function OwnerCityPage({
   city,
   h1,
@@ -685,13 +709,14 @@ export default function OwnerCityPage({
       <div className="mt-14 rounded-2xl border border-ink/10 bg-bg-soft p-6">
         <h2 className="font-display text-xl font-extrabold text-ink">{copy.pricesTitle(city)}</h2>
         <p className="mt-2 text-sm leading-relaxed text-ink-muted">{copy.prices(city)}</p>
-        {/* 31/10 (GUS, décision BOB) — seul chiffre : la médiane réelle des gardiens HoPetSit (≥ 3 profils). */}
-        {(() => { const m = cityMedian(city); if (!m) return null; const fr = city.lang === "fr"; return (
+        {/* 31/10 (GUS, décision BOB) — seul chiffre : la médiane réelle des gardiens HoPetSit (≥ 3 profils).
+            05/12 (LEO, accord BOB) — affichée FRAIS COMPRIS (× 1,2), comme tous les prix vus par un
+            propriétaire sur le site et dans l'app ; les données (HPS_MEDIANS) ne changent pas. */}
+        {(() => { const m = cityMedian(city); if (!m) return null; const L = MEDIAN_0512[city.lang] ?? MEDIAN_0512.en; return (
           <p className="mt-3 text-sm font-semibold leading-relaxed text-ink" data-median-3110>
-            {fr ? `Tarif médian des gardiens HoPetSit à ${city.name}` : `Median rate of HoPetSit sitters in ${city.name}`}
-            {fr ? " : " : ": "}
-            {[m.day && (fr ? `${m.day} par jour (${m.dayN} gardiens)` : `${m.day} per day (${m.dayN} sitters)`), m.walk && (fr ? `${m.walk} la promenade (${m.walkN} promeneurs)` : `${m.walk} per walk (${m.walkN} walkers)`)].filter(Boolean).join(" · ")}
-            <span className="font-normal text-ink-muted">{fr ? ` — profils publics HoPetSit au ${m.asOf}.` : ` — public HoPetSit profiles as of ${m.asOf}.`}</span>
+            {L.head.replace("{city}", city.name)}
+            {[m.day && L.day.replace("{p}", feesIncl0512(m.day, city.lang)).replace("{n}", String(m.dayN)), m.walk && L.walk.replace("{p}", feesIncl0512(m.walk, city.lang)).replace("{n}", String(m.walkN))].filter(Boolean).join(" · ")}
+            <span className="font-normal text-ink-muted">{L.tail.replace("{d}", m.asOf)}</span>
           </p>); })()}
       </div>
 

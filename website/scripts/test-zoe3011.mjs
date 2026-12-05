@@ -60,7 +60,7 @@ await ok("OwnerRequestsCard filtre bien avec postId", () => {
 
 const feed = read("src/app/(site)/posts/page.tsx");
 await ok("/posts : bloc prestataire = « Proposer mes services » sur CETTE demande, puis Contacter", () => {
-  const i = feed.indexOf("Actions provider : Contacter");
+  const i = feed.indexOf("Actions provider :"); // 05/12 : commentaire devenu « Actions provider : Proposer mes services + Contacter »
   const block = feed.slice(i, i + 1500);
   assert.ok(/<OwnerRequestsCard ownerId=\{ownerId\} postId=\{id\} \/>/.test(block));
   assert.ok(block.indexOf("OwnerRequestsCard") < block.indexOf("onClick={onContact}"));

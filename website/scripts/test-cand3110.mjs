@@ -60,18 +60,18 @@ ok("tri : le candidat du lien (focus) passe devant, total incohérent compte com
   assert.equal(lib.totalOf3110(mk("i", 0, 0, 50, { pricing: { totalPrice: 50, indicative: true } })), null);
   assert.equal(lib.totalOf3110(mk("o", 0, 0, 64.8)), 64.8);
 });
-ok("tri 17/11 : identité vérifiée d'abord, puis l'ordre d'avant ; le focus reste devant", () => {
+ok("tri 05/12 : le plus proche d'abord, l'identité vérifiée départage à distance égale ; le focus reste devant", () => {
   const v = (id, dlat, total, role = "sitter") => { const x = mk(id, dlat, 0, total); x.sitter.identityVerified = true; if (role === "walker") { x.walker = x.sitter; delete x.sitter; } return x; };
   const items = [mk("pres", 0.01, 0.01, 30), v("loinV", 0.5, 90), mk("moyen", 0.1, 0.1, 20), v("presV", 0.02, 80, "walker")];
-  assert.deepEqual(lib.sortCandidates3110(items, P).map((x) => x.id), ["presV", "loinV", "pres", "moyen"]);
-  assert.deepEqual(lib.sortCandidates3110(items, P, "moyen").map((x) => x.id), ["moyen", "presV", "loinV", "pres"]);
+  assert.deepEqual(lib.sortCandidates3110(items, P).map((x) => x.id), ["pres", "presV", "moyen", "loinV"]);
+  assert.deepEqual(lib.sortCandidates3110(items, P, "moyen").map((x) => x.id), ["moyen", "pres", "presV", "loinV"]);
   assert.equal(lib.verified1711(items[0]), false);
   assert.equal(lib.verified1711(items[3]), true);
   // personne de vérifié : exactement l'ordre d'avant
   const none = [mk("a", 0.3, 0.3, 50), mk("b", 0.01, 0.01, 90), mk("c", 0.01, 0.01, 60)];
   assert.deepEqual(lib.sortCandidates3110(none, P).map((x) => x.id), ["c", "b", "a"]);
 });
-ok("tri 22/11 : photo d'abord, puis identité vérifiée, puis le plus proche ; le focus reste devant", () => {
+ok("tri 05/12 : le plus proche d'abord, puis photo, puis identité vérifiée ; le focus reste devant", () => {
   const w = (id, dlat, total, { photo = false, verif = false, role = "sitter" } = {}) => {
     const x = mk(id, dlat, 0, total);
     if (photo) x.sitter.avatar = "https://img.test/" + id + ".jpg";
@@ -87,8 +87,8 @@ ok("tri 22/11 : photo d'abord, puis identité vérifiée, puis le plus proche ; 
     w("presPhoto", 0.02, 70, { photo: true }),
   ];
   // avec photo : vérifié d'abord, puis du plus proche au plus loin ; sans photo ensuite : vérifié, puis le plus proche
-  assert.deepEqual(lib.sortCandidates3110(items, P).map((x) => x.id), ["moyenPhotoVerif", "presPhoto", "loinPhoto", "moyenVerif", "presRien"]);
-  assert.deepEqual(lib.sortCandidates3110(items, P, "presRien").map((x) => x.id), ["presRien", "moyenPhotoVerif", "presPhoto", "loinPhoto", "moyenVerif"]);
+  assert.deepEqual(lib.sortCandidates3110(items, P).map((x) => x.id), ["presRien", "presPhoto", "moyenPhotoVerif", "moyenVerif", "loinPhoto"]);
+  assert.deepEqual(lib.sortCandidates3110(items, P, "presRien").map((x) => x.id), ["presRien", "presPhoto", "moyenPhotoVerif", "moyenVerif", "loinPhoto"]);
   assert.equal(lib.hasPhoto2211(items[0]), false);
   assert.equal(lib.hasPhoto2211(items[3]), true);
   // photo vide, espaces ou objet : pas une photo (seul le champ texte `avatar` de la carte compte)
@@ -99,7 +99,7 @@ ok("tri 22/11 : photo d'abord, puis identité vérifiée, puis le plus proche ; 
   assert.equal(lib.hasPhoto2211({ id: "z", status: "pending" }), false);
   // tout le monde a une photo (ou personne) : exactement l'ordre du 17/11
   const all = [w("a", 0.3, 50, { photo: true }), w("b", 0.01, 90, { photo: true }), w("c", 0.2, 60, { photo: true, verif: true })];
-  assert.deepEqual(lib.sortCandidates3110(all, P).map((x) => x.id), ["c", "b", "a"]);
+  assert.deepEqual(lib.sortCandidates3110(all, P).map((x) => x.id), ["b", "c", "a"]);
 });
 ok("distance 22/11 : promenade / visite, plus de 10 km après tous les autres ; autres services inchangés ; inconnue = proche", () => {
   const w = (id, dlat, total, extra = {}) => { const x = mk(id, dlat, 0, total, extra); return x; };
@@ -121,7 +121,7 @@ ok("distance 22/11 : promenade / visite, plus de 10 km après tous les autres ; 
   assert.deepEqual(lib.sortCandidates3110(items, P, "loin2", ["dog_walking"]).map((x) => x.id), ["loin2", "pres", "limite", "inconnu", "loinPV"]);
   // garde à domicile, garderie, demande mixte, services inconnus : rien ne change (photo + vérifié d'abord)
   for (const svcs of [["house_sitting"], ["day_care"], ["house_sitting", "dog_walking"], [], undefined, null]) {
-    assert.deepEqual(lib.sortCandidates3110(items, P, undefined, svcs).map((x) => x.id), ["loinPV", "pres", "limite", "loin2", "inconnu"], String(svcs));
+    assert.deepEqual(lib.sortCandidates3110(items, P, undefined, svcs).map((x) => x.id), ["pres", "limite", "loinPV", "loin2", "inconnu"], String(svcs));
     assert.equal(lib.isFar2211(items[0], P, svcs), false);
   }
   // le service de la CANDIDATURE prime sur ceux de la demande

@@ -4,6 +4,7 @@
 // work seamlessly inside the app and vice-versa.
 
 import { priceAltFromRates } from "@/lib/priceUnit";
+import { ownerPays0512 } from "@/lib/providerRates";
 import type { PublicEstimateBody2410 } from "@/lib/publicEstimate2410";
 import { blurLatLng } from "@/lib/pawmapLegend";
 import { parseRanksCatalog611, type RanksCatalog611 } from "@/lib/ranks611";
@@ -2834,6 +2835,43 @@ export type NearbyMember = {
   pins?: unknown;
 };
 
+// 05/12 (audit #12, accord de BOB) — un propriétaire (ou un visiteur sans compte) voit TOUJOURS le prix frais compris,
+// le même partout (profil, carte, ville, recherche). Appliqué une seule fois, à l'entrée des données des cartes.
+// Un gardien / promeneur connecté voit les tarifs bruts (c'est son métier). Affichage seulement : rien n'est renvoyé au serveur.
+export function viewerSeesFees0512(): boolean {
+  try {
+    const active = typeof window !== "undefined" ? window.localStorage.getItem("hopetsit_role") : null;
+    const r = active || getStoredUser()?.role || "";
+    return r !== "sitter" && r !== "walker";
+  } catch { return true; }
+}
+type FeeAlt0512 = { amount: number; unit: "week" | "month" } | null | undefined;
+const fee0512 = (v: unknown, top: boolean) => (typeof v === "number" && v > 0 ? ownerPays0512(v, top) : v);
+const feeAlt0512 = (a: FeeAlt0512, top: boolean): FeeAlt0512 => (a && typeof a.amount === "number" && a.amount > 0 ? { ...a, amount: ownerPays0512(a.amount, top) } : a);
+const feePrices0512 = (p: ServicePrices620 | null | undefined, top: boolean): ServicePrices620 | null | undefined => {
+  if (!p || typeof p !== "object") return p;
+  const out: ServicePrices620 = {};
+  for (const [k, v] of Object.entries(p)) out[k] = v && typeof v.amount === "number" && v.amount > 0 ? { ...v, amount: ownerPays0512(v.amount, top) } : v;
+  return out;
+};
+const isTop0512 = (x: unknown) => { const o = (x || {}) as { isTopSitter?: unknown; isTopWalker?: unknown; isTop?: unknown }; return o.isTopSitter === true || o.isTopWalker === true || o.isTop === true; };
+export function withFeesMember0512(m: NearbyMember, on = viewerSeesFees0512()): NearbyMember {
+  if (!on) return m;
+  const top = isTop0512(m);
+  return {
+    ...m,
+    priceFrom: fee0512(m.priceFrom, top) as number | undefined,
+    priceAlt: feeAlt0512(m.priceAlt, top) ?? m.priceAlt,
+    prices: feePrices0512(m.prices, top),
+    roles: Array.isArray(m.roles) ? m.roles.map((r) => { const rt = top || isTop0512(r); return { ...r, priceFrom: fee0512(r.priceFrom, rt) as number | undefined, priceAlt: feeAlt0512(r.priceAlt, rt) ?? r.priceAlt, prices: feePrices0512(r.prices, rt) }; }) : m.roles,
+  };
+}
+export function withFeesProvider0512(p: PublicProvider, raw: unknown, on = viewerSeesFees0512()): PublicProvider {
+  if (!on) return p;
+  const top = isTop0512(raw);
+  return { ...p, priceFrom: fee0512(p.priceFrom, top) as number | null, priceAlt: (feeAlt0512(p.priceAlt, top) ?? null) as PublicProvider["priceAlt"] };
+}
+
 // v548 — Daniel : « quand on dézoome, voir TOUS les utilisateurs sur la carte
 // mondiale ». Tous les membres géolocalisés (position approximative), pour
 // tout membre connecté ; cache serveur 5 min.
@@ -2849,7 +2887,7 @@ export async function getWorldMembers(): Promise<NearbyMember[]> {
     )
     // v550 — le rayon d'imprécision vient du serveur (il dépend de la grille
     // de floutage) : ne jamais le réécrire en dur côté affichage.
-    .map((m) => ({ ...m, approxKm: m.approxKm ?? raw.approxKm ?? 1 }));
+    .map((m) => withFeesMember0512({ ...m, approxKm: m.approxKm ?? raw.approxKm ?? 1 }));
 }
 export async function getNearbyMembers(opts: {
   lat: number;
@@ -2865,11 +2903,12 @@ export async function getNearbyMembers(opts: {
   const raw = await request<{ members?: NearbyMember[] }>(
     `/friends/members/nearby?${qs.toString()}`,
   );
+  const fees = viewerSeesFees0512();
   return (raw.members || []).filter(
     (m) =>
       Array.isArray(m.location?.coordinates) &&
       m.location.coordinates.length >= 2,
-  );
+  ).map((m) => withFeesMember0512(m, fees));
 }
 
 // 616 (15/10) — présence des membres AFFICHÉS, relue toutes les 30 s par la
@@ -3025,8 +3064,9 @@ export async function getPublicProviders(opts: {
     request<{ walkers?: RawProvider[] }>(`/walkers/nearby?${qs.toString()}`),
   ]);
   const out: PublicProvider[] = [];
-  if (s.status === "fulfilled") for (const r of s.value.sitters || []) { const p = normalizeProvider(r, "sitter"); if (p) out.push(p); }
-  if (w.status === "fulfilled") for (const r of w.value.walkers || []) { const p = normalizeProvider(r, "walker"); if (p) out.push(p); }
+  const fees = viewerSeesFees0512();
+  if (s.status === "fulfilled") for (const r of s.value.sitters || []) { const p = normalizeProvider(r, "sitter"); if (p) out.push(withFeesProvider0512(p, r, fees)); }
+  if (w.status === "fulfilled") for (const r of w.value.walkers || []) { const p = normalizeProvider(r, "walker"); if (p) out.push(withFeesProvider0512(p, r, fees)); }
   return out;
 }
 
@@ -4203,4 +4243,156 @@ export async function saveMyRates620(patch: {
   walkRates?: { durationMinutes: number; basePrice: number; currency?: string; enabled: boolean }[];
 }): Promise<UserProfile> {
   return updateMyProfile(patch as Partial<UserProfile>);
+}
+
+// ─── 05/12/2026 (LEO, audit premium) ─────────────────────────────────────────
+/** Gain du prestataire connecté pour une demande : POST /pricing/estimate { postId } (son propre tarif, même
+ *  moteur que l'app). `unitTotal` = ce qu'il reçoit (commission payée par le propriétaire en plus). null = rien à afficher. */
+export async function estimateMyGain0512(postId: string, serviceType?: string | null): Promise<{ amount: number; currency: string } | null> {
+  if (!getStoredToken() || !postId) return null;
+  try {
+    const raw = await request<{ unitTotal?: number | null; indicative?: boolean; currency?: string }>("/pricing/estimate", {
+      method: "POST",
+      body: JSON.stringify({ postId, ...(serviceType ? { serviceType } : {}) }),
+    });
+    const v = Number(raw?.unitTotal);
+    if (raw?.indicative === true || !Number.isFinite(v) || !(v > 0)) return null;
+    return { amount: Math.round(v * 100) / 100, currency: String(raw?.currency || "EUR").toUpperCase() };
+  } catch {
+    return null;
+  }
+}
+
+/** Le gardien / promeneur répond à une proposition de prix (route du 651, même règle que le lien de l'e-mail). */
+export async function answerPriceOffer0512(applicationIdValue: string, answer: "accept" | "decline"): Promise<{ priceOffer2211View?: PriceOfferView2211 | null } & Record<string, unknown>> {
+  return await request(`/applications/${encodeURIComponent(applicationIdValue)}/price-offer/answer`, {
+    method: "POST",
+    body: JSON.stringify({ answer }),
+  });
+}
+
+// ─── 655 (05/12) — présentation vidéo (contrat ~/hopetsit-social/CONTRAT_VIDEO_655.md) ─────────────────────────
+export type PresentationVideo655 = { url: string; thumbUrl: string; durationSec: number; uploadedAt: string | null; status?: "visible" | "hidden"; hiddenReason?: string };
+/** https seulement ; le banc d'essai local (hors production) sert ses fichiers en http://localhost. */
+// 05/12 (ZOE) — en production, seulement le stockage du serveur (Cloudinary, vérifié sur une vraie vidéo de test) ;
+// hors production, toute adresse https et le banc local.
+export const okVideoUrl0512 = (u: string): boolean => (process.env.NODE_ENV === "production"
+  ? /^https:\/\/res\.cloudinary\.com\//.test(u)
+  : /^https:\/\//.test(u) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(u));
+/** Lit `presentationVideo655` d'un objet personne (absent, null ou mal formé → null). */
+export function videoOf0512(x: unknown): PresentationVideo655 | null {
+  const v = x && typeof x === "object" ? (x as { presentationVideo655?: unknown }).presentationVideo655 : null;
+  if (!v || typeof v !== "object") return null;
+  const o = v as Record<string, unknown>;
+  const url = typeof o.url === "string" ? o.url : "";
+  if (!okVideoUrl0512(url)) return null;
+  return {
+    url,
+    thumbUrl: typeof o.thumbUrl === "string" && okVideoUrl0512(o.thumbUrl) ? o.thumbUrl : "",
+    durationSec: Math.max(0, Math.round(Number(o.durationSec) || 0)),
+    uploadedAt: typeof o.uploadedAt === "string" ? o.uploadedAt : null,
+    status: o.status === "hidden" ? "hidden" : o.status === "visible" ? "visible" : undefined,
+    hiddenReason: typeof o.hiddenReason === "string" ? o.hiddenReason : "",
+  };
+}
+/** Ma vidéo (vue du prestataire : status + hiddenReason). `null` = aucune (ou fonction coupée). */
+export async function getMyPresentationVideo0512(): Promise<PresentationVideo655 | null> {
+  const raw = await request<Record<string, unknown>>("/users/me/profile");
+  const p = (raw && ((raw.profile as Record<string, unknown>) || (raw.user as Record<string, unknown>) || raw)) || {};
+  return videoOf0512(p) || videoOf0512(raw);
+}
+/** La fonction est-elle ouverte ? Envoi SANS fichier : 404 VIDEO_DISABLED = coupée ; 400 VIDEO_REQUIRED = ouverte (rien
+ *  n'est écrit ni compté : la place réservée est rendue par le serveur). Réseau en panne → on suppose ouverte. */
+export async function videoFeatureOn0512(): Promise<boolean> {
+  try {
+    await request("/users/me/presentation-video", { method: "POST", body: new FormData() });
+    return true;
+  } catch (e) {
+    return !(apiErrorCode(e) === "VIDEO_DISABLED");
+  }
+}
+/** Envoi avec progression (XMLHttpRequest : fetch ne donne pas l'avancement de l'envoi). */
+export function uploadPresentationVideo0512(file: File, onProgress: (pct: number) => void): { done: Promise<PresentationVideo655 | null>; abort: () => void } {
+  const xhr = new XMLHttpRequest();
+  const done = new Promise<PresentationVideo655 | null>((resolve, reject) => {
+    const fd = new FormData();
+    fd.append("video", file, file.name || "video.mp4");
+    xhr.open("POST", `${BASE}/users/me/presentation-video`);
+    const token = getStoredToken();
+    if (token) xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+    xhr.setRequestHeader("Accept", "application/json");
+    xhr.setRequestHeader("X-App-Version", "web");
+    xhr.upload.onprogress = (ev) => { if (ev.lengthComputable && ev.total > 0) onProgress(Math.min(100, Math.round((ev.loaded / ev.total) * 100))); };
+    xhr.onerror = () => reject(new ApiError("Network error. Please check your connection.", 0, null));
+    xhr.onabort = () => reject(new ApiError("aborted", -1, { code: "ABORTED" }));
+    xhr.onload = () => {
+      let data: unknown = null;
+      try { data = xhr.responseText ? JSON.parse(xhr.responseText) : null; } catch { data = xhr.responseText; }
+      if (xhr.status >= 200 && xhr.status < 300) return resolve(videoOf0512(data));
+      const msg = data && typeof data === "object" && (data as Json).error ? String((data as Json).error) : `Request failed (${xhr.status})`;
+      reject(new ApiError(msg, xhr.status, data));
+    };
+    xhr.send(fd);
+  });
+  return { done, abort: () => { try { xhr.abort(); } catch { /* déjà fini */ } } };
+}
+export async function deletePresentationVideo0512(): Promise<void> {
+  await request("/users/me/presentation-video", { method: "DELETE" });
+}
+export async function reportPresentationVideo0512(role: "sitter" | "walker", userId: string, reason: string): Promise<{ already: boolean }> {
+  const r = await request<{ already?: boolean }>("/users/presentation-video/report", { method: "POST", body: JSON.stringify({ role, userId, reason: reason.slice(0, 300) }) });
+  return { already: r?.already === true };
+}
+
+// ─── 655 (05/12) — « Tes profils » : préférés + vus récemment (contrat CONTRAT_RETROUVER_655.md) ─────────────────
+export type ProviderCard655 = { id: string; role: "sitter" | "walker"; name: string; firstName: string; avatar: string; city: string; rating: number; reviewsCount: number; identityVerified: boolean; profilePath: string; video: PresentationVideo655 | null };
+export type Candidacy655 = { applicationId: string; postId: string; total: number | null; currency: string; status: string };
+export type ProfileEntry655 = { providerId: string; providerRole: "sitter" | "walker"; at: string | null; provider: ProviderCard655 | null; candidacies: Candidacy655[] };
+function card655(x: unknown, fallbackId: string, fallbackRole: "sitter" | "walker"): ProviderCard655 | null {
+  if (!x || typeof x !== "object") return null;
+  const o = x as Record<string, unknown>;
+  const role = o.role === "walker" ? "walker" : o.role === "sitter" ? "sitter" : fallbackRole;
+  const id = String(o.id || fallbackId || "");
+  if (!id) return null;
+  const av = o.avatar && typeof o.avatar === "object" ? String((o.avatar as { url?: unknown }).url || "") : typeof o.avatar === "string" ? o.avatar : "";
+  const name = String(o.name || "");
+  const path = typeof o.profilePath === "string" && /^\/p\/(sitter|walker)\/[A-Za-z0-9_-]+$/.test(o.profilePath) ? o.profilePath : `/p/${role}/${encodeURIComponent(id)}`;
+  return {
+    id, role, name, firstName: String(o.firstName || name.split(" ")[0] || ""), avatar: /^https?:\/\//.test(av) ? av : "",
+    city: String(o.city || ""), rating: Number(o.rating) > 0 ? Number(o.rating) : 0, reviewsCount: Math.max(0, Number(o.reviewsCount) || 0),
+    identityVerified: o.identityVerified === true, profilePath: path, video: videoOf0512(o),
+  };
+}
+function entry655(x: unknown, atKey: string): ProfileEntry655 | null {
+  if (!x || typeof x !== "object") return null;
+  const o = x as Record<string, unknown>;
+  const role = o.providerRole === "walker" ? "walker" : o.providerRole === "sitter" ? "sitter" : null;
+  const pid = String(o.providerId || "");
+  if (!role || !pid) return null;
+  const cands = Array.isArray(o.candidacies) ? (o.candidacies as Record<string, unknown>[]).map((c) => ({
+    applicationId: String(c.applicationId || ""), postId: String(c.postId || ""),
+    total: typeof c.total === "number" && c.total > 0 ? c.total : null, currency: String(c.currency || "EUR").toUpperCase(), status: String(c.status || ""),
+  })).filter((c) => c.applicationId) : [];
+  return { providerId: pid, providerRole: role, at: typeof o[atKey] === "string" ? (o[atKey] as string) : null, provider: card655(o.provider, pid, role), candidacies: cands };
+}
+export const parseFavorites655 = (raw: unknown): ProfileEntry655[] => (Array.isArray((raw as { favorites?: unknown })?.favorites) ? ((raw as { favorites: unknown[] }).favorites.map((x) => entry655(x, "addedAt")).filter(Boolean) as ProfileEntry655[]) : []);
+export const parseViewed655 = (raw: unknown): ProfileEntry655[] => (Array.isArray((raw as { viewed?: unknown })?.viewed) ? ((raw as { viewed: unknown[] }).viewed.map((x) => entry655(x, "viewedAt")).filter(Boolean) as ProfileEntry655[]) : []);
+export async function getFavorites0512(detail = false): Promise<ProfileEntry655[]> {
+  return parseFavorites655(await request(`/users/me/favorites${detail ? "?detail=1" : ""}`));
+}
+export async function addFavorite0512(providerId: string, providerRole: "sitter" | "walker"): Promise<void> {
+  await request("/users/me/favorites", { method: "POST", body: JSON.stringify({ providerId, providerRole }) });
+}
+export async function removeFavorite0512(providerId: string): Promise<void> {
+  await request(`/users/me/favorites/${encodeURIComponent(providerId)}`, { method: "DELETE" });
+}
+export async function getViewedProviders0512(): Promise<ProfileEntry655[]> {
+  return parseViewed655(await request("/users/me/viewed-providers"));
+}
+/** Jamais bloquant : une vue non enregistrée ne doit rien casser. */
+export async function markProviderViewed0512(providerRole: "sitter" | "walker", providerId: string, applicationId?: string): Promise<void> {
+  if (!/^[A-Za-z0-9_-]{1,40}$/.test(providerId)) return;
+  try {
+    await request("/users/me/viewed-providers", { method: "POST", body: JSON.stringify({ providerRole, providerId, ...(applicationId ? { applicationId } : {}) }) });
+  } catch { /* rien */ }
 }

@@ -17,7 +17,9 @@ import { useAuth } from "@/lib/useAuth";
 import { AppIcon } from "@/components/AppIcon";
 import { trackSiteEvent } from "@/components/SiteAnalytics";
 import { askHref, askLabel, askNote } from "@/lib/i18n/demander2809";
-import { providerCurrency, providerFrom, providerRateLines, formatMoney } from "@/lib/providerRates";
+import { ownerPays0512, providerCurrency, providerFrom, providerRateLines, formatMoney } from "@/lib/providerRates";
+import { isMyProfile } from "@/lib/bookAsOwner";
+import { viewerSeesFees0512 } from "@/lib/api";
 import { RankPill611 } from "@/components/Rank611";
 import { parseRank611 } from "@/lib/ranks611";
 import { parsePins1910 } from "@/lib/pins1910";
@@ -35,6 +37,10 @@ export function ProviderLinkPage({ p }: { p: PublicProvider607 }) {
   const [copied, setCopied] = useState(false);
   const [canShare, setCanShare] = useState(false);
   useEffect(() => { setCanShare(typeof navigator !== "undefined" && (typeof navigator.share === "function" || !!navigator.clipboard)); }, []);
+  // 05/12 (audit #12) — le visiteur voit le prix qu'il PAIE (frais compris) ; le prestataire, sur sa propre page, son tarif.
+  const [mine0512, setMine0512] = useState(false);
+  const [fees0512, setFees0512] = useState(true); // n°12 : gardien / promeneur connecté → tarifs bruts, comme la carte
+  useEffect(() => { setMine0512(isMyProfile(p.id)); setFees0512(viewerSeesFees0512()); }, [p.id, user]);
 
   const r = ROLE[p.role];
   const src = rateSourceOf(p);
@@ -45,7 +51,9 @@ export function ProviderLinkPage({ p }: { p: PublicProvider607 }) {
   const prenom = p.firstName || p.name.split(" ")[0] || "";
   const roleLabel = t(p.role === "walker" ? "role_walker" : "role_sitter");
   const cible = `/book/${p.role}/${p.id}`;
-  const libelleReserver = des ? t("prov_book_from").replace("{price}", `${formatMoney(des.value, devise, lang)}/${t(des.unitKey)}`) : t("prov_book");
+  const top0512 = (p as { isTopSitter?: unknown; isTopWalker?: unknown }).isTopSitter === true || (p as { isTopWalker?: unknown }).isTopWalker === true;
+  const paid = (v: number) => (mine0512 || !fees0512 ? v : ownerPays0512(v, top0512));
+  const libelleReserver = des ? t("prov_book_from").replace("{price}", `${formatMoney(paid(des.value), devise, lang)}/${t(des.unitKey)}`) : t("prov_book");
   const services = serviceKeys(p.services);
   const pets = petKeys(p.acceptedPetTypes);
   const posterLang = ["fr", "en", "es", "de", "it", "pt", "pl"].includes(lang) ? lang : "en";
@@ -113,7 +121,7 @@ export function ProviderLinkPage({ p }: { p: PublicProvider607 }) {
               <span className="relative grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white"><AppIcon name={connecte ? "calendar" : "megaphone"} size={18} color={r.c} /></span>
               <span className="relative text-balance leading-tight">
                 {connecte ? libelleReserver : askLabel(lang, prenom)}
-                {!connecte && des && <span className="block text-[12px] font-semibold opacity-90">{t("map_member_price_from")} {formatMoney(des.value, devise, lang)}/{t(des.unitKey)}</span>}
+                {!connecte && des && <span className="block text-[12px] font-semibold opacity-90">{t("map_member_price_from")} {formatMoney(paid(des.value), devise, lang)}/{t(des.unitKey)}</span>}
               </span>
             </Link>
           )}
@@ -153,7 +161,7 @@ export function ProviderLinkPage({ p }: { p: PublicProvider607 }) {
                 {lignes.map((l) => (
                   <li key={l.key} className="flex items-center justify-between gap-3 border-b py-2.5 last:border-b-0" style={{ borderColor: `${r.c}33` }}>
                     <span className="text-sm font-medium text-[#231715]">{t(l.labelKey)}</span>
-                    <span className="font-display text-base font-bold tabular-nums" style={{ color: r.ink }}>{formatMoney(l.value, devise, lang)}</span>
+                    <span className="font-display text-base font-bold tabular-nums" style={{ color: r.ink }}>{formatMoney(paid(l.value), devise, lang)}</span>
                   </li>
                 ))}
               </ul>

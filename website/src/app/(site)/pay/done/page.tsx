@@ -15,11 +15,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "@/components/SiteLink";
+import { useRouter } from "next/navigation";
 import {
   ApiError,
   BoostTier,
   confirmBoost,
   confirmBookingPayment,
+  createBookingPaymentIntent,
   confirmMapBoost,
   confirmSubscription,
 } from "@/lib/api";
@@ -32,6 +34,7 @@ import { g1011 } from "@/lib/i18n/langues1011";
 // réservation pour le Purchase du pixel Meta (jamais envoyés à notre serveur).
 import { trackSiteEvent } from "@/components/SiteAnalytics";
 import { p0412 } from "@/lib/i18n/pay0412";
+import { payPageHref0412 } from "@/lib/pay0412";
 
 type Status = "success" | "fail" | "cancel" | "unknown";
 type Purpose = "" | "subscription" | "boost" | "mapboost" | "pawspot" | "booking";
@@ -58,6 +61,11 @@ export default function PayDonePage() {
   const [confirmError, setConfirmError] = useState<string | null>(null);
   const measuredRef = useRef(false);
   const attemptedRef = useRef(false);
+  // 05/12 (LEO, audit P2 n°8 / #10) — « Réessayer » sur un paiement annulé ou refusé : une NOUVELLE intention pour la
+  // MÊME réservation (même appel que « Payer » de /bookings), puis la page de paiement. Achat boutique : retour à /boutique.
+  const router = useRouter();
+  const [retrying, setRetrying] = useState(false);
+  const [amountParam, setAmountParam] = useState<number | null>(null);
 
   useEffect(() => {
     const url = new URL(window.location.href);
@@ -97,6 +105,8 @@ export default function PayDonePage() {
     // Paiement d'une réservation : l'id du booking est relayé sous `booking`.
     setBookingId(url.searchParams.get("booking") || "");
     setCurrency(url.searchParams.get("currency") || "EUR");
+    const am = Number(url.searchParams.get("amount") || "");
+    setAmountParam(Number.isFinite(am) && am > 0 ? am : null);
   }, []);
 
   // v23.1 part 146 — auto-confirmation backend.
@@ -175,6 +185,23 @@ export default function PayDonePage() {
   // Où renvoyer l'utilisateur après l'achat (booking → /bookings).
   const primaryHref = isBooking ? "/bookings" : "/boutique";
   const primaryLabel = isBooking ? g("paydone_my_bookings") : g("paydone_back_shop");
+  const canRetry = (status === "cancel" || status === "fail") && (isBooking ? !!bookingId : !!purposeLabel);
+  async function retryPay() {
+    if (retrying) return;
+    trackSiteEvent("cta_click", { label: `pay_reessayer_${status}` });
+    if (!isBooking) { router.push("/boutique"); return; }
+    setRetrying(true);
+    try {
+      const intent = await createBookingPaymentIntent(bookingId);
+      if (!intent.clientSecret || !intent.paymentIntentId) throw new Error("no_intent");
+      const cur = String(intent.currency || currency || "EUR").toUpperCase();
+      router.push(payPageHref0412({ intentId: intent.paymentIntentId, secret: intent.clientSecret, currency: cur, bookingId, amount: amountParam }));
+    } catch (e) {
+      // Session perdue, e-mail à vérifier, réservation libérée… : /bookings sait expliquer chaque cas et relancer « Payer ».
+      if (e instanceof ApiError && e.status === 401) router.push(`/login?redirect=${encodeURIComponent("/bookings")}`);
+      else router.push("/bookings");
+    }
+  }
 
   return (
     <div className="min-h-[60vh] flex flex-col items-center justify-center px-6 text-center">
@@ -243,10 +270,25 @@ export default function PayDonePage() {
       )}
 
       <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
+        {canRetry && (
+          <button
+            type="button"
+            onClick={() => void retryPay()}
+            disabled={retrying}
+            aria-busy={retrying}
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-owner px-6 py-2.5 text-sm font-semibold text-white shadow-cta hover:bg-owner-dark disabled:opacity-80"
+            data-paydone-retry=""
+          >
+            {retrying && <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" aria-hidden />}
+            {p0412(lang, "retry")}
+          </button>
+        )}
         {purposeLabel && (
           <Link
             href={primaryHref}
-            className="rounded-full bg-owner px-6 py-2.5 text-sm font-semibold text-white shadow-cta hover:bg-owner-dark"
+            className={canRetry
+              ? "rounded-full border-[1.5px] border-owner bg-white px-6 py-2.5 text-sm font-semibold text-owner-dark"
+              : "rounded-full bg-owner px-6 py-2.5 text-sm font-semibold text-white shadow-cta hover:bg-owner-dark"}
           >
             {primaryLabel}
           </Link>

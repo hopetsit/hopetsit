@@ -40,7 +40,8 @@ import {
   Pet,
   ProviderProfile,
 } from "@/lib/api";
-import { formatMoney, providerCurrency, providerFrom } from "@/lib/providerRates";
+import { formatMoney, ownerPays0512, providerCurrency, providerFrom } from "@/lib/providerRates";
+import { c3110 } from "@/lib/i18n/cand3110";
 import {
   SITTER_SERVICES,
   VISIT_DURATIONS,
@@ -189,6 +190,10 @@ export default function BookPage() {
       pets: Math.max(1, selectedPetIds.length),
     });
   }, [provider, providerType, service, startDate, startTime, endDate, multiDay, duration, durations.length, selectedPetIds.length]);
+  // 05/12 (audit #12) — le propriétaire voit le prix frais compris (20 %, 15 % pour un « Top »), comme sur le profil
+  // et la carte. Affichage seulement : rien de ce montant n'est envoyé au serveur, qui calcule le vrai prix.
+  const top0512 = !!provider && ((provider as { isTopSitter?: boolean }).isTopSitter === true || (provider as { isTopWalker?: boolean }).isTopWalker === true);
+  const paid0512 = (v: number) => ownerPays0512(v, top0512);
   const hasAnyRate = !!provider && (providerType === "walker"
     ? (provider.walkRates || []).some((r) => r.enabled !== false && (r.basePrice || 0) > 0) || (provider.hourlyRate || 0) > 0
     : [provider.hourlyRate, provider.dailyRate, provider.weeklyRate, provider.monthlyRate].some((x) => (x || 0) > 0));
@@ -303,7 +308,7 @@ export default function BookPage() {
             )}
             {from && (
               <div className="mt-1 text-sm font-semibold">
-                {t("book_from").replace("{price}", `${formatMoney(from.value, currency, lang)}/${t(from.unitKey)}`)}
+                {t("book_from").replace("{price}", `${formatMoney(paid0512(from.value), currency, lang)}/${t(from.unitKey)}`)}
               </div>
             )}
           </div>
@@ -435,14 +440,14 @@ export default function BookPage() {
           <div className="rounded-[20px] p-4" style={{ background: c.pale }}>
             <div className="flex items-baseline justify-between gap-3">
               <span className="text-sm font-bold" style={{ color: c.dark }}>{t("book_estimate_label")}</span>
-              <span className="font-display text-2xl font-extrabold" style={{ color: c.dark }}>{estimate != null ? formatMoney(estimate, currency, lang) : "—"}</span>
+              <span className="font-display text-2xl font-extrabold" style={{ color: c.dark }}>{estimate != null ? formatMoney(paid0512(estimate), currency, lang) : "—"}</span>
             </div>
             <p className="mt-1 text-xs leading-snug" style={{ color: c.dark }}>
               {!hasAnyRate
                 ? t("book_estimate_none").replace(/\{name\}/g, firstName)
                 : estimate == null
                   ? t("book_estimate_missing")
-                  : t("book_estimate_note").replace(/\{name\}/g, firstName)}
+                  : `${c3110(lang, "prof_fees")}. ${t("book_estimate_note").replace(/\{name\}/g, firstName)}`}
             </p>
           </div>
 
@@ -459,7 +464,7 @@ export default function BookPage() {
             earns
             loading={creating}
             label={creating ? t("book_sending") : t("book_submit").replace("{name}", firstName)}
-            price={estimate != null && !creating ? formatMoney(estimate, currency, lang) : undefined}
+            price={estimate != null && !creating ? formatMoney(paid0512(estimate), currency, lang) : undefined}
           />
         </form>
       )}

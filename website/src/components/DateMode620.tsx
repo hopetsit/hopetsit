@@ -10,6 +10,7 @@
 // Zéro gris : encres brunes de la charte, orange propriétaire #C92A12.
 // Tous les hooks en tête, aucun retour conditionnel avant.
 
+import { ownerPays0512 } from "@/lib/providerRates"; // 05/12 (audit #12) — « à partir de » frais compris, comme le total
 import { useEffect, useMemo, useState } from "react";
 import { AppIcon } from "@/components/AppIcon";
 import type { Lang } from "@/lib/i18n/langs";
@@ -138,7 +139,7 @@ export type EstimateLineProps = {
 function marketLines(lang: Lang, est: Estimate620, service: string, qtyFallback: number | null): { from: string; total: string; based: string } | null {
   if (!est.market || est.fromRate == null || !(est.basedOn && est.basedOn > 0)) return null;
   const cur = est.currency || "EUR";
-  const from = d620(lang, "est_from").replace("{price}", money(est.fromRate, cur, lang)).replace("{unit}", unitShort620(lang, est.unit));
+  const from = d620(lang, "est_from").replace("{price}", money(ownerPays0512(est.fromRate, false), cur, lang)).replace("{unit}", unitShort620(lang, est.unit));
   const total = est.ownerTotalFrom != null && (est.quantity ?? qtyFallback) != null
     ? d620(lang, "est_from_total").replace("{total}", money(est.ownerTotalFrom, cur, lang))
     : "";
