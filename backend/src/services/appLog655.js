@@ -1,0 +1,467 @@
+'use strict';
+
+/**
+ * 655 (06/12/2026, ordre de Daniel) — JOURNAL DE L'APP : réception, nettoyage, limite, lecture admin.
+ * Contrat : ~/hopetsit-social/CONTRAT_JOURNAL_655.md.
+ *
+ * Réception (POST /api/v1/app-log, avec ou sans compte) — la route est publique, donc une cible :
+ *   · corps ≤ 64 ko (ZOE 655, était 32 ko ; lu avant tout le reste, au-delà : rien n'est lu ni écrit), 20 événements au plus ;
+ *   · 120 événements / heure par compte ET par adresse IP, compteurs EN MÉMOIRE ; l'IP n'est jamais écrite
+ *     (seule son empreinte SHA-256 sert de clé au compteur) ; une requête refusée ne touche pas la base ;
+ *   · chaque champ validé (type, longueur, liste de valeurs pour level / platform / role) ; un événement invalide
+ *     est ignoré, les champs facultatifs invalides deviennent vides ;
+ *   · message / detail / route / os nettoyés : e-mails, téléphones, jetons (JWT, « Bearer … », longues clés),
+ *     identifiants Mongo (→ :id), adresses web (hôte seul : une adresse d'image signée ne sort jamais),
+ *     coordonnées GPS à décimales ; « < » et « > » remplacés (rien d'exécutable ne peut atteindre l'admin) ;
+ *   · réponse 204 TOUJOURS (l'app ne dépend jamais de ce journal). Interrupteur APP_LOG_655=off.
+ */
+const crypto = require('crypto');
+const logger = require('../utils/logger');
+
+// ZOE 655 : 32 ko ne suffisaient pas pour 20 événements au maximum permis (300 + 800 caractères, accents et
+// émojis comptant 2 à 4 octets, échappements JSON) : un lot plein dépassait et était perdu EN ENTIER, sans trace.
+// 64 ko couvrent ce pire cas ; le coût en base ne change pas (chaque champ est tronqué à l'écriture).
+const MAX_BODY_BYTES = 64 * 1024;
+const MAX_BODY = '64kb';
+const MAX_EVENTS = 20;
+const HOURLY_EVENTS = 120;
+const LEVELS = ['error', 'warn'];
+const PLATFORMS = ['ios', 'android', 'web'];
+const ROLES = ['owner', 'sitter', 'walker'];
+
+const enabled = () => String(process.env.APP_LOG_655 || '').trim().toLowerCase() !== 'off';
+
+// ── Limite en mémoire : fenêtre fixe d'une heure, clés « u:<compte> » et « ip:<empreinte> » ──
+const buckets = new Map();
+const MAX_KEYS = 50000;
+const hourWin = (now) => Math.floor(now / 3600000);
+function remaining(key, now) {
+  const b = buckets.get(key);
+  if (!b || b.win !== hourWin(now)) return HOURLY_EVENTS;
+  return Math.max(0, HOURLY_EVENTS - b.n);
+}
+function consume(key, n, now) {
+  if (!key || n <= 0) return;
+  const w = hourWin(now);
+  const b = buckets.get(key);
+  if (!b || b.win !== w) buckets.set(key, { win: w, n });
+  else b.n += n;
+  if (buckets.size > MAX_KEYS) {
+    for (const [k, v] of buckets) if (v.win !== w) buckets.delete(k);
+    // Encore trop (attaque par milliers d'adresses) : on garde les compteurs les plus chargés.
+    if (buckets.size > MAX_KEYS) {
+      const keep = [...buckets.entries()].sort((a, b2) => b2[1].n - a[1].n).slice(0, MAX_KEYS / 2);
+      buckets.clear();
+      for (const [k, v] of keep) buckets.set(k, v);
+    }
+  }
+}
+const ipKey = (ip) => `ip:${crypto.createHash('sha256').update(`applog655|${String(ip || '')}`).digest('hex').slice(0, 20)}`;
+
+// ZOE 655 — PLAFOND GLOBAL. La limite par IP ne suffit pas : derrière beaucoup d'adresses (réseau de machines,
+// ou en-tête X-Forwarded-For si le proxy ne l'écrase pas), 120 événements × N adresses / heure remplissaient la base
+// sans fin (~3,5 ko au plus par événement, gardé 30 jours). Plafond pour tout le serveur : 600 / heure et 3 000 / jour
+// (réglables par APP_LOG_655_GLOBAL_HOURLY / _DAILY). Pire cas : ~3 000 × 3,5 ko × 30 j ≈ 315 Mo, jamais au-delà.
+// Atteint : rien n'est écrit, une ligne d'alerte part dans les journaux (une fois par heure) et l'admin l'affiche.
+const envInt = (k, d) => { const n = parseInt(process.env[k], 10); return Number.isInteger(n) && n >= 0 ? n : d; };
+const globalHourly = () => envInt('APP_LOG_655_GLOBAL_HOURLY', 600);
+const globalDaily = () => envInt('APP_LOG_655_GLOBAL_DAILY', 3000);
+const g = { hw: -1, hn: 0, dw: -1, dn: 0, capAt: null, warnedWin: -1 };
+const dayWin = (now) => Math.floor(now / 86400000);
+function globalRemaining(now) {
+  const h = g.hw === hourWin(now) ? g.hn : 0;
+  const d = g.dw === dayWin(now) ? g.dn : 0;
+  return Math.max(0, Math.min(globalHourly() - h, globalDaily() - d));
+}
+function globalConsume(n, now) {
+  if (g.hw !== hourWin(now)) { g.hw = hourWin(now); g.hn = 0; }
+  if (g.dw !== dayWin(now)) { g.dw = dayWin(now); g.dn = 0; }
+  g.hn += n; g.dn += n;
+}
+function noteGlobalCap(now) {
+  g.capAt = new Date(now);
+  if (g.warnedWin !== hourWin(now)) {
+    g.warnedWin = hourWin(now);
+    logger.warn('[appLog655] plafond global atteint : journal de l\'app saturé (attaque ou panne en série), rien n\'est écrit jusqu\'à l\'heure suivante');
+  }
+}
+const resetLimits = () => { buckets.clear(); g.hw = -1; g.hn = 0; g.dw = -1; g.dn = 0; g.capAt = null; g.warnedWin = -1; }; // tests
+
+// ── Nettoyage du texte ──
+const RX = {
+  ctrl: /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u2028\u2029]/g,
+  // ZOE 655 : caractères invisibles et de sens d'écriture (RTL) : un texte qui se lit autrement à l'écran de l'admin.
+  invisible: /[\u00ad\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff\ufff9-\ufffb]/g,
+  // ZOE 655 : IBAN (FR76 3000 6000 …, avec ou sans espaces) — passait tel quel.
+  iban: /\b[A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]){11,30}\b/g,
+  jwt: /eyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}/g,
+  bearer: /\b(bearer|basic)(\s*[:=]?\s+)[A-Za-z0-9._~+/=-]{6,}/gi,
+  keyval: /\b(token|access_token|refresh_token|password|passwd|pwd|secret|api_?key|signature|sig)(["']?\s*[:=]\s*["']?)[^\s"'&,;]{3,}/gi,
+  url: /\b(?:https?|wss?|ftp):\/\/([A-Za-z0-9.-]+)(?::\d+)?[^\s"'‹›<>)\]]*/gi,
+  www: /\bwww\.[A-Za-z0-9.-]+\.[A-Za-z]{2,}[^\s"'‹›<>)\]]*/gi,
+  email: /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g,
+  mongo: /\b[0-9a-fA-F]{24}\b/g,
+  longTok: /\b[A-Za-z0-9_-]{32,}\b/g,
+  gps: /(?<![\d.])-?\d{1,3}\.\d{4,}(?![\d.])/g,
+  phone: /(?<![\w+(])(?:\+|\()?\d[\d ().-]{7,}\d(?!\w)/g,
+  // ZOE 655 : toute suite de 9 chiffres ou plus collée à des lettres (« user0612345678 », « FR76300… » sans IBAN valide).
+  digits: /\d{9,}/g,
+};
+function scrub(input, max) {
+  if (typeof input !== 'string' && typeof input !== 'number') return '';
+  let s = String(input).slice(0, max * 4); // borne le travail des expressions
+  s = s.replace(RX.ctrl, ' ').replace(RX.invisible, '');
+  s = s.replace(/</g, '‹').replace(/>/g, '›'); // jamais de balise : l'admin n'affiche que du texte
+  s = s.replace(RX.jwt, '[jeton]');
+  s = s.replace(RX.bearer, (m, w, sep) => `${w}${sep}[jeton]`);
+  s = s.replace(RX.keyval, (m, k, sep) => `${k}${sep}[masqué]`);
+  s = s.replace(RX.url, (m, host) => `${m.split('//')[0]}//${String(host).toLowerCase()}/…`);
+  s = s.replace(RX.www, (m) => `${m.split('/')[0].toLowerCase()}/…`);
+  s = s.replace(RX.email, '[e-mail]');
+  s = s.replace(RX.iban, '[iban]');
+  s = s.replace(RX.mongo, ':id');
+  s = s.replace(RX.longTok, '[jeton]');
+  s = s.replace(RX.gps, '[gps]');
+  s = s.replace(RX.phone, (m) => {
+    const digits = (m.match(/\d/g) || []).length;
+    if (digits < 9) return m;
+    if (/^\d{4}-\d{2}-\d{2}/.test(m) && digits <= 17) return m; // date ISO, pas un numéro
+    // ZOE 655 : au-delà de 15 chiffres (carte bancaire « 4242 4242 4242 4242 », IBAN sans lettres) : masqué aussi.
+    return digits > 15 ? '[numéro]' : '[tél]';
+  });
+  s = s.replace(RX.digits, '[numéro]');
+  s = s.replace(/\s{3,}/g, '  ').trim();
+  return s.length > max ? `${s.slice(0, max - 1)}…` : s;
+}
+/** Chemin d'API gabarit : sans requête, sans identifiant, caractères sûrs, ≤ 120. */
+function cleanRoute(input) {
+  if (typeof input !== 'string') return '';
+  let r = input.slice(0, 400).split(/[?#]/)[0].trim();
+  // ZOE 655 : une adresse complète garde son chemin (« https://hote/api/v1/a/b » → « /a/b »), l'hôte part.
+  r = r.replace(/^(?:https?|wss?):\/\/[^/]*/i, '').replace(/^\/?api\/v\d+/i, '');
+  if (!r.startsWith('/')) r = `/${r}`;
+  r = r.split('/').map((raw) => {
+    if (!raw) return raw;
+    let seg = raw;
+    try { seg = decodeURIComponent(raw); } catch (_) { /* « %E0 » isolé : on garde le brut */ }
+    if (/@/.test(seg)) return ':token';
+    if (/^eyJ/.test(seg)) return ':token';
+    seg = seg.replace(/[^A-Za-z0-9_:.-]/g, '');
+    if (!seg) return seg;
+    // ZOE 655 : identifiants, numéros (« +33612345678 », « 06.12.34.56.78 »), coordonnées (« 48.8566,2.3522 »),
+    // jetons à points : passaient au journal (vérifié). Un segment d'API est un mot, pas une valeur.
+    if (/^[0-9a-fA-F]{16,}$/.test(seg) && /\d/.test(seg)) return ':id';
+    if (!/[A-Za-z]/.test(seg) && /\d/.test(seg)) return ':n';
+    if (/\d{5,}/.test(seg)) return ':n';
+    if ((seg.match(/\./g) || []).length >= 2 && seg.length >= 16) return ':token';
+    if (seg.length >= 40) return ':token';
+    if (seg.length >= 24 && /\d/.test(seg) && /[A-Za-z]/.test(seg) && !/^[a-z]+(?:-[a-z0-9]+)+$/.test(seg)) return ':token';
+    return seg;
+  }).join('/');
+  r = r.replace(/\/{2,}/g, '/');
+  return r.length > 120 ? r.slice(0, 120) : (r === '/' ? '' : r);
+}
+
+/** ZOE 655 : un code ou un nom d'écran n'est jamais un numéro ni un identifiant (« 0612345678 », id Mongo). */
+const looksLikeValue = (v) => {
+  if (/\d{5,}/.test(v)) return true;
+  if ((v.match(/\d/g) || []).length >= 7) return true; // « 06.12.34.56.78 », « 415.555.2671 »
+  if (scrub(v, 80) !== v) return true; // tout ce que le nettoyage masquerait (téléphone, jeton, e-mail…)
+  const hex = v.match(/[0-9a-fA-F]{12,}/);
+  return !!(hex && /\d/.test(hex[0]));
+};
+const intIn = (v, min, max) => (Number.isInteger(v) && v >= min && v <= max ? v : null);
+const strMatch = (v, rx, max) => (typeof v === 'string' && v.length <= max && rx.test(v) ? v : '');
+
+/** Un événement validé, ou null (ignoré). */
+function cleanEvent(raw, now = new Date()) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  if (!LEVELS.includes(raw.level)) return null;
+  if (!PLATFORMS.includes(raw.platform)) return null;
+  if (typeof raw.code !== 'string' || !/^[A-Za-z0-9_.-]{1,40}$/.test(raw.code)) return null;
+  const code = looksLikeValue(raw.code) ? 'CODE_MASQUE' : raw.code.toUpperCase();
+  let screen = strMatch(raw.screen, /^[A-Za-z0-9_.:-]{1,60}$/, 60).toLowerCase();
+  if (screen && looksLikeValue(screen)) screen = '';
+  let at = null;
+  if (typeof raw.at === 'string' && raw.at.length <= 40) {
+    const t = Date.parse(raw.at);
+    if (Number.isFinite(t) && t > now.getTime() - 7 * 86400000 && t < now.getTime() + 86400000) at = new Date(t);
+  }
+  return {
+    level: raw.level,
+    code,
+    screen,
+    message: scrub(raw.message, 300),
+    detail: scrub(raw.detail, 800),
+    route: cleanRoute(raw.route),
+    status: intIn(raw.status, 0, 599),
+    build: intIn(raw.build, 0, 100000),
+    // ZOE 655 : « 23.1.619 », « 23.1.619+655 » — plus « +33612345678 » ni « 33612345678 » (vérifié : passaient).
+    version: ((v) => (/\d{5,}/.test(v) || scrub(v, 40) !== v ? '' : v))(strMatch(raw.version, /^\d{1,4}(?:\.\d{1,4}){0,3}(?:[+-][0-9A-Za-z.]{1,12})?$/, 30)),
+    platform: raw.platform,
+    os: scrub(raw.os, 40),
+    locale: strMatch(raw.locale, /^[a-z]{2}(?:[-_][A-Za-z]{2})?$/, 5),
+    role: ROLES.includes(raw.role) ? raw.role : null,
+    at,
+  };
+}
+
+function fingerprintOf(e) {
+  const k = [e.code, e.screen, e.route, e.status == null ? '' : e.status, e.build == null ? '' : e.build, e.platform].join('|');
+  return crypto.createHash('sha1').update(k).digest('hex').slice(0, 16);
+}
+
+/**
+ * Budget restant pour cette requête (sans rien lire du corps) : 0 → la requête est refusée sans parser ni écrire.
+ */
+function budgetFor({ ip, userId }, now = Date.now()) {
+  const a = remaining(ipKey(ip), now);
+  const b = userId ? remaining(`u:${userId}`, now) : HOURLY_EVENTS;
+  const c = globalRemaining(now);
+  if (c <= 0 && a > 0 && b > 0) noteGlobalCap(now);
+  return Math.min(a, b, c);
+}
+
+/**
+ * Traite un corps déjà lu (Buffer / chaîne, ≤ 64 ko). Ne lance jamais d'erreur.
+ * @returns {Promise<{accepted:number, rejected:number, reason?:string}>}
+ */
+async function ingest({ body, ip, user }, deps = {}) {
+  const now = deps.now instanceof Date ? deps.now : new Date();
+  try {
+    if (!enabled()) return { accepted: 0, rejected: 0, reason: 'off' };
+    let parsed = body;
+    if (Buffer.isBuffer(body)) body = body.toString('utf8');
+    if (typeof body === 'string') {
+      try { parsed = JSON.parse(body); } catch (_) { return { accepted: 0, rejected: 0, reason: 'json' }; }
+    }
+    const list = parsed && typeof parsed === 'object' && Array.isArray(parsed.events) ? parsed.events : null;
+    if (!list) return { accepted: 0, rejected: 0, reason: 'shape' };
+    const capped = list.slice(0, MAX_EVENTS);
+    const userId = user && typeof user.id === 'string' && /^[0-9a-fA-F]{24}$/.test(user.id) ? user.id : '';
+    const userRole = userId && ROLES.concat('admin').includes(user.role) ? user.role : '';
+    const budget = budgetFor({ ip, userId }, now.getTime());
+    const clean = capped.map((r) => cleanEvent(r, now)).filter(Boolean).slice(0, budget);
+    const rejected = list.length - clean.length;
+    if (!clean.length) return { accepted: 0, rejected, reason: budget <= 0 ? 'limit' : 'invalid' };
+    consume(ipKey(ip), clean.length, now.getTime());
+    globalConsume(clean.length, now.getTime());
+    if (userId) consume(`u:${userId}`, clean.length, now.getTime());
+    let who = userId ? `u:${userId}` : '';
+    if (!who && typeof parsed.device === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(parsed.device)) {
+      who = `d:${crypto.createHash('sha256').update(`applog655d|${parsed.device}`).digest('hex').slice(0, 16)}`;
+    }
+    const docs = clean.map((e) => ({ ...e, fp: fingerprintOf(e), who, userId, userRole, createdAt: now }));
+    const { AppLog655, AppLogFp655 } = require('../models/AppLog655');
+    await AppLog655.insertMany(docs, { ordered: false });
+    const byFp = new Map();
+    for (const d of docs) if (!byFp.has(d.fp)) byFp.set(d.fp, d);
+    await AppLogFp655.bulkWrite([...byFp.values()].map((d) => ({
+      updateOne: {
+        filter: { fp: d.fp },
+        update: {
+          $setOnInsert: { fp: d.fp, code: d.code, screen: d.screen, route: d.route, status: d.status, build: d.build, platform: d.platform, firstSeenAt: now },
+          $set: { lastSeenAt: now },
+        },
+        upsert: true,
+      },
+    })), { ordered: false });
+    return { accepted: docs.length, rejected };
+  } catch (e) {
+    logger.warn(`[appLog655] écriture impossible : ${e && e.message ? e.message : e}`);
+    return { accepted: 0, rejected: 0, reason: 'error' };
+  }
+}
+
+// ── Lecture admin ──
+function parisDayStart(now = new Date()) {
+  const f = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  const p = Object.fromEntries(f.formatToParts(now).map((x) => [x.type, x.value]));
+  const wallAsUtc = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute);
+  const offset = wallAsUtc - Math.floor(now.getTime() / 60000) * 60000; // décalage de Paris (1 h ou 2 h)
+  // ZOE 655 : le jour du changement d'heure, le décalage de minuit n'est pas celui de maintenant (vérifié : minuit
+  // trouvé à 23 h la veille le 29/03). On corrige avec le décalage réel à minuit.
+  let t = Date.UTC(+p.year, +p.month - 1, +p.day) - offset;
+  const q = Object.fromEntries(f.formatToParts(new Date(t)).map((x) => [x.type, x.value]));
+  const wallMidnight = Date.UTC(+q.year, +q.month - 1, +q.day, +q.hour, +q.minute);
+  t -= wallMidnight - Date.UTC(+p.year, +p.month - 1, +p.day);
+  return new Date(t);
+}
+
+async function aggregate(since, filters = {}) {
+  const { AppLog655 } = require('../models/AppLog655');
+  const match = { createdAt: { $gte: since } }; // index TTL sur createdAt : seule la fenêtre est lue
+  if (filters.build != null) match.build = filters.build;
+  if (filters.platform) match.platform = filters.platform;
+  if (filters.screen) match.screen = filters.screen;
+  const rows = await AppLog655.aggregate([
+    { $match: match },
+    { $sort: { createdAt: 1 } },
+    {
+      $group: {
+        _id: { fp: '$fp', day: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: 'Europe/Paris' } } },
+        n: { $sum: 1 },
+        who: { $addToSet: '$who' },
+        first: { $min: '$createdAt' },
+        last: { $max: '$createdAt' },
+        builds: { $addToSet: '$build' },
+        platforms: { $addToSet: '$platform' },
+        level: { $last: '$level' },
+        code: { $last: '$code' },
+        screen: { $last: '$screen' },
+        route: { $last: '$route' },
+        status: { $last: '$status' },
+        message: { $last: '$message' },
+        detail: { $last: '$detail' },
+        version: { $last: '$version' },
+      },
+    },
+    { $sort: { '_id.day': 1 } },
+    {
+      $group: {
+        _id: '$_id.fp',
+        count: { $sum: '$n' },
+        whoSets: { $push: '$who' },
+        first: { $min: '$first' },
+        last: { $max: '$last' },
+        builds: { $push: '$builds' },
+        platforms: { $push: '$platforms' },
+        byDay: { $push: { day: '$_id.day', count: '$n' } },
+        level: { $last: '$level' },
+        code: { $last: '$code' },
+        screen: { $last: '$screen' },
+        route: { $last: '$route' },
+        status: { $last: '$status' },
+        message: { $last: '$message' },
+        detail: { $last: '$detail' },
+        version: { $last: '$version' },
+      },
+    },
+    { $limit: 2000 },
+  ]).allowDiskUse(true);
+  return rows.map((r) => {
+    const who = new Set([].concat(...r.whoSets));
+    const anonymous = who.has('');
+    who.delete('');
+    return {
+      fingerprint: r._id,
+      level: r.level,
+      code: r.code,
+      screen: r.screen,
+      route: r.route,
+      status: r.status,
+      count: r.count,
+      accounts: who.size,
+      anonymousEvents: anonymous,
+      firstAt: r.first,
+      lastAt: r.last,
+      builds: [...new Set([].concat(...r.builds))].filter((b) => b != null).sort((a, b) => b - a),
+      platforms: [...new Set([].concat(...r.platforms))].sort(),
+      version: r.version,
+      message: r.message,
+      detail: r.detail,
+      byDay: r.byDay,
+    };
+  });
+}
+
+const sortRows = (a, b) => (b.accounts - a.accounts) || (b.count - a.count) || (new Date(b.lastAt) - new Date(a.lastAt));
+
+/**
+ * GET /admin/app-log-655?days=7[&build=&platform=&screen=][&summary=1]
+ */
+async function adminList({ days, build, platform, screen, summary } = {}, deps = {}) {
+  const now = deps.now instanceof Date ? deps.now : new Date();
+  const d = Math.min(30, Math.max(1, parseInt(days, 10) || 7));
+  const filters = {};
+  const b = parseInt(build, 10);
+  if (Number.isInteger(b) && b >= 0 && b <= 100000) filters.build = b;
+  if (PLATFORMS.includes(platform)) filters.platform = platform;
+  if (typeof screen === 'string' && /^[A-Za-z0-9_.:-]{1,60}$/.test(screen)) filters.screen = screen.toLowerCase();
+  const since = new Date(now.getTime() - d * 86400000);
+  const rows = await aggregate(since, filters);
+  const day0 = parisDayStart(now);
+  const since24 = new Date(now.getTime() - 86400000);
+  const rows24 = d === 1 ? rows : await aggregate(since24, filters);
+  const acc24 = new Map(rows24.map((r) => [r.fingerprint, r.accounts]));
+  const { AppLogFp655 } = require('../models/AppLog655');
+  const meta = await AppLogFp655.find({ fp: { $in: rows.map((r) => r.fingerprint) } }).lean();
+  const metaBy = new Map(meta.map((m) => [m.fp, m]));
+  for (const r of rows) {
+    const m = metaBy.get(r.fingerprint) || {};
+    r.firstSeenAt = m.firstSeenAt || r.firstAt;
+    r.newToday = new Date(r.firstSeenAt) >= day0;
+    r.today = new Date(r.lastAt) >= day0;
+    r.accounts24h = acc24.get(r.fingerprint) || 0;
+    r.ackAt = m.ackAt || null;
+    r.ackNote = m.ackNote || '';
+    r.acked = !!(m.ackAt && new Date(m.ackAt) >= new Date(r.lastAt));
+    r.toTreat = !r.acked && (r.newToday || r.accounts24h >= 3);
+  }
+  rows.sort(sortRows);
+  const total = rows.reduce((s, r) => s + r.count, 0);
+  const out = {
+    enabled: enabled(),
+    // ZOE 655 : dernière fois que le plafond global a bloqué des envois (sur cette instance du serveur), ou null.
+    saturatedAt: g.capAt && now.getTime() - g.capAt.getTime() < 86400000 ? g.capAt : null,
+    days: d,
+    since,
+    total,
+    fingerprints: rows.length,
+    newToday: rows.filter((r) => r.newToday).length,
+    toTreat: rows.filter((r) => r.toTreat).length,
+  };
+  const brief = (r) => ({ fingerprint: r.fingerprint, code: r.code, screen: r.screen, route: r.route, status: r.status, platforms: r.platforms, builds: r.builds, count: r.count, accounts: r.accounts, newToday: r.newToday, lastAt: r.lastAt, message: r.message });
+  if (summary) return { ...out, top: rows.slice(0, 5).map(brief) };
+  return { ...out, items: rows.slice(0, 300) };
+}
+
+/** GET /admin/app-log-655/:fingerprint — les 50 dernières occurrences. */
+async function adminOccurrences(fp) {
+  const { AppLog655, AppLogFp655 } = require('../models/AppLog655');
+  const [list, meta] = await Promise.all([
+    AppLog655.find({ fp }).sort({ createdAt: -1 }).limit(50).lean(),
+    AppLogFp655.findOne({ fp }).lean(),
+  ]);
+  if (!meta && !list.length) return null;
+  return {
+    fingerprint: fp,
+    meta: meta ? { code: meta.code, screen: meta.screen, route: meta.route, status: meta.status, build: meta.build, platform: meta.platform, firstSeenAt: meta.firstSeenAt, lastSeenAt: meta.lastSeenAt, ackAt: meta.ackAt, ackNote: meta.ackNote } : null,
+    items: list.map((e) => ({
+      at: e.createdAt,
+      phoneAt: e.at,
+      level: e.level,
+      code: e.code,
+      screen: e.screen,
+      route: e.route,
+      status: e.status,
+      build: e.build,
+      version: e.version,
+      platform: e.platform,
+      os: e.os,
+      locale: e.locale,
+      role: e.role,
+      message: e.message,
+      detail: e.detail,
+      account: e.userId ? { id: e.userId, role: e.userRole || e.role || '' } : null,
+      device: !e.userId && String(e.who || '').startsWith('d:') ? e.who.slice(2) : '',
+    })),
+  };
+}
+
+/** POST /admin/app-log-655/:fingerprint/ack — « vu / traité » + note courte. */
+async function adminAck(fp, { note, by } = {}) {
+  const { AppLogFp655 } = require('../models/AppLog655');
+  const r = await AppLogFp655.findOneAndUpdate(
+    { fp },
+    { $set: { ackAt: new Date(), ackNote: scrub(typeof note === 'string' ? note : '', 200), ackBy: String(by || '') } },
+    { new: true },
+  ).lean();
+  return r ? { fingerprint: fp, ackAt: r.ackAt, ackNote: r.ackNote } : null;
+}
+
+module.exports = {
+  MAX_BODY, MAX_BODY_BYTES, MAX_EVENTS, HOURLY_EVENTS, LEVELS, PLATFORMS,
+  enabled, scrub, globalHourly, globalDaily, cleanRoute, cleanEvent, fingerprintOf, budgetFor, ingest, resetLimits, parisDayStart,
+  adminList, adminOccurrences, adminAck,
+};

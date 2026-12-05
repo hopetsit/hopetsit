@@ -22,3 +22,21 @@ describe('nom public = prénom + initiale (28/09)', () => {
     expect(p).toEqual({ name: 'Ana R.', firstName: 'Ana', lastName: 'R.', dailyRate: 35 });
   });
 });
+
+// 0612 (BOB, contrôle de production) — nom complet tapé dans le champ « prénom », nom de famille vide :
+// 1 annonce réelle sur 53 sortait en deux mots entiers.
+describe('0612 — nom complet dans le champ prénom', () => {
+  test('prénom composé AVEC nom de famille : inchangé (« Marie Claire P. »)', () => {
+    expect(publicNameFields({ name: 'Marie Claire Petit', firstName: 'Marie Claire', lastName: 'Petit' }))
+      .toEqual({ name: 'Marie Claire P.', firstName: 'Marie Claire', lastName: 'P.' });
+  });
+  test('deux mots SANS nom de famille : « Camille D. »', () => {
+    expect(publicNameFields({ name: 'Camille Durand', firstName: 'Camille Durand', lastName: '' }))
+      .toEqual({ name: 'Camille D.', firstName: 'Camille', lastName: 'D.' });
+    expect(publicNameFields({ firstName: '  Camille   Durand ', lastName: '   ' }).name).toBe('Camille D.');
+  });
+  test('un seul mot sans nom de famille : inchangé', () => {
+    expect(publicNameFields({ name: 'Camille', firstName: 'Camille', lastName: '' }))
+      .toEqual({ name: 'Camille', firstName: 'Camille', lastName: '' });
+  });
+});

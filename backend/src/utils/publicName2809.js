@@ -19,6 +19,12 @@ const publicNameFields = ({ name, firstName, lastName }) => {
     first = parts[0] || '';
     if (!last) last = parts.slice(1).join(' ');
   }
+  // 0612 (BOB, contrôle de production) — nom complet tapé dans le champ « prénom » et nom de famille vide
+  // (« Camille Durand » + '') : sortait en entier pour les tiers. Le premier mot est le prénom, le reste donne l'initiale.
+  if (first && !last) {
+    const parts = first.split(/\s+/).filter(Boolean);
+    if (parts.length > 1) { first = parts[0]; last = parts.slice(1).join(' '); }
+  }
   const initial = initialOf(last);
   return {
     name: [first, initial].filter(Boolean).join(' '),
