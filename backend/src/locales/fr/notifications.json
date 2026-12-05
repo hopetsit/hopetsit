@@ -13,7 +13,7 @@
   },
   "new_request_nearby": {
     "title": "Nouvelle annonce près de chez toi",
-    "body": "{{ownerName}} cherche {{serviceLabel}} · {{cityLabel}}{{datesSep}}. Ouvre l'app pour postuler.",
+    "body": "{{ownerName}} cherche {{serviceLabel}} · {{cityLabel}}{{datesSep}}. Postule maintenant.",
     "emailSubject": "Nouvelle annonce : {{serviceName}} · {{cityLabel}}",
     "emailBody": "<p>{{ownerName}} cherche {{serviceLabel}} près de chez toi.</p><p><strong>Ville :</strong> {{cityLabel}}<br><strong>Service :</strong> {{serviceName}}<br><strong>Dates :</strong> {{dates}}</p><p>Sois parmi les premiers à répondre : ouvre l'annonce dans l'app.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Voir l'annonce</a></p>"
   },
@@ -24,10 +24,10 @@
     "emailBody": "<p>{{ownerName}} t'a choisi pour sa demande à {{city}}. Tu es prévenu·e en premier : réponds vite dans l'app.</p><p><strong>Ville :</strong> {{cityLabel}}<br><strong>Service :</strong> {{serviceName}}<br><strong>Dates :</strong> {{dates}}</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Ouvrir dans l'app</a></p>"
   },
   "booking_accepted": {
-    "title": "Réservation acceptée",
-    "body": "Ta demande de réservation a été acceptée. Procède au paiement.",
-    "emailSubject": "Ta réservation a été acceptée — HoPetSit",
-    "emailBody": "<p>Bonne nouvelle, ta demande de réservation vient d'être acceptée.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Payer maintenant</a></p><p style=\"color:#666;font-size:12px;\">Si le bouton ne fonctionne pas, copie-colle ce lien dans ton navigateur : {{emailLink}}</p>"
+    "title": "Il reste à payer",
+    "body": "Ta réservation est prête. Paie pour la confirmer.",
+    "emailSubject": "Ta réservation est prête : il reste à payer — HoPetSit",
+    "emailBody": "<p>Ta réservation est prête. Il ne reste qu'à payer pour la confirmer.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Payer maintenant</a></p><p style=\"color:#666;font-size:12px;\">Si le bouton ne fonctionne pas, copie-colle ce lien dans ton navigateur : {{emailLink}}</p>"
   },
   "booking_rejected": {
     "title": "Réservation refusée",

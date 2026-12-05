@@ -7,7 +7,7 @@
   },
   "new_request_nearby": {
     "title": "近くに新しい募集",
-    "body": "{{ownerName}}さんが{{serviceLabel}}を探しています · {{cityLabel}}{{datesSep}}。アプリから応募しましょう。",
+    "body": "{{ownerName}}さんが{{serviceLabel}}を探しています · {{cityLabel}}{{datesSep}}。今すぐ応募しましょう。",
     "emailSubject": "新しい募集：{{serviceName}} · {{cityLabel}}",
     "emailBody": "<p>{{ownerName}}さんがお近くで{{serviceLabel}}を探しています。</p><p><strong>エリア:</strong> {{cityLabel}}<br><strong>サービス:</strong> {{serviceName}}<br><strong>日程:</strong> {{dates}}</p><p>早めの返信がおすすめです。アプリで募集を開いてください。</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">募集を見る</a></p>"
   },
@@ -24,10 +24,10 @@
     "emailBody": "<p>HoPetSitに新しい予約リクエストが届いています。アプリを開いて確認してください。</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">リクエストを確認</a></p><p style=\"color:#666;font-size:12px;\">ボタンが動作しない場合は、このリンクをブラウザに貼り付けてください: {{emailLink}}</p>"
   },
   "booking_accepted": {
-    "title": "予約が承諾されました",
-    "body": "予約リクエストが承諾されました。お支払いにお進みください。",
-    "emailSubject": "予約が承諾されました — HoPetSit",
-    "emailBody": "<p>朗報です — 予約リクエストが承諾されました。</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">今すぐ支払う</a></p><p style=\"color:#666;font-size:12px;\">ボタンが動作しない場合は、このリンクをブラウザに貼り付けてください: {{emailLink}}</p>"
+    "title": "お支払いをお願いします",
+    "body": "予約の準備ができました。お支払いで確定します。",
+    "emailSubject": "予約の準備ができました：お支払いをお願いします — HoPetSit",
+    "emailBody": "<p>予約の準備ができました。あとはお支払いで確定します。</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">今すぐ支払う</a></p><p style=\"color:#666;font-size:12px;\">ボタンが動作しない場合は、このリンクをブラウザに貼り付けてください: {{emailLink}}</p>"
   },
   "booking_rejected": {
     "title": "予約が断られました",

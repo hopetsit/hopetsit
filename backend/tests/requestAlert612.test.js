@@ -190,7 +190,7 @@ describe('les 3 canaux', () => {
     expect(p.data.postId).toBe(String(post._id));
     expect(p.data.route).toBe(`/post/${post._id}`);
     expect(p.notification.title).toBe('New listing near you');
-    expect(p.notification.body).toBe('Camille Durand is looking for a dog walker · Paris · October 12 – October 14. Open the app to apply.');
+    expect(p.notification.body).toBe('Camille Durand is looking for a dog walker · Paris · October 12 – October 14. Apply now.');
   });
   test('e-mail : langue du destinataire, ville, service, dates, bouton vers l’annonce, lien de désabonnement', () => {
     const m = mockMails.find((x) => x.to === 'near612@example.test');

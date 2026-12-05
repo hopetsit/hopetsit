@@ -99,6 +99,11 @@ function toPublicProvider(doc, role, extra = {}) {
     // 611 (PAM, demande LEO) — rang Chiot → Légende ; champ absent = Chiot.
     rank: require('../services/ranks611').rankFor(d.pawPoints),
     indexable: extra.indexable !== false,
+    // 655 — présentation vidéo (absente si aucune, masquée ou interrupteur coupé).
+    ...(() => {
+      const v = require('../services/presentationVideo655').publicView(d.presentationVideo655);
+      return v ? { presentationVideo655: v } : {};
+    })(),
   };
 }
 
@@ -107,6 +112,7 @@ const PUBLIC_PROVIDER_KEYS = [
   'slug', 'url', 'role', 'id', 'profilePath', 'name', 'firstName', 'photo', 'city',
   'bio', 'services', 'acceptedPetTypes', 'rates', 'rating', 'reviewsCount',
   'reviews', 'verified', 'isPioneer', 'indexable', 'rank', // 611 — rang (Chiot → Légende)
+  'presentationVideo655', // 655 — présentation vidéo (vue publique seulement)
 ];
 
 module.exports = { toPublicProvider, ratesOf, cityOfDoc, PUBLIC_PROVIDER_KEYS, SITE };

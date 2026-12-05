@@ -222,6 +222,22 @@ const sitterSchema = new mongoose.Schema(
       url: { type: String, default: '' },
       publicId: { type: String, default: '' },
     },
+    // 655 (05/12/2026) — présentation vidéo (services/presentationVideo655.js). publicId ne sort jamais
+    // d'une réponse : utils/sanitize remplace ce bloc par la vue publique ou la vue du prestataire.
+    presentationVideo655: {
+      type: new mongoose.Schema({
+        url: { type: String, default: '' },
+        thumbUrl: { type: String, default: '' },
+        durationSec: { type: Number, default: 0 },
+        uploadedAt: { type: Date, default: null },
+        publicId: { type: String, default: '' },
+        status: { type: String, enum: ['visible', 'hidden'], default: 'visible' },
+        hiddenReason: { type: String, default: '' },
+        hiddenAt: { type: Date, default: null },
+        reviewedAt: { type: Date, default: null },
+      }, { _id: false }),
+      default: undefined,
+    },
     // PayPal payout destination email for this sitter
     paypalEmail: { type: String, default: '' },
     // IBAN bank transfer payout (like Vinted)

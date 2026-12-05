@@ -7,7 +7,7 @@
   },
   "new_request_nearby": {
     "title": "근처에 새 공고",
-    "body": "{{ownerName}}님이 {{serviceLabel}}를 찾고 있어요 · {{cityLabel}}{{datesSep}}. 앱에서 지원해 보세요.",
+    "body": "{{ownerName}}님이 {{serviceLabel}}를 찾고 있어요 · {{cityLabel}}{{datesSep}}. 지금 지원해 보세요.",
     "emailSubject": "새 공고: {{serviceName}} · {{cityLabel}}",
     "emailBody": "<p>{{ownerName}}님이 근처에서 {{serviceLabel}}를 찾고 있어요.</p><p><strong>지역:</strong> {{cityLabel}}<br><strong>서비스:</strong> {{serviceName}}<br><strong>날짜:</strong> {{dates}}</p><p>가장 먼저 답장해 보세요. 앱에서 공고를 열어 주세요.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">공고 보기</a></p>"
   },
@@ -24,10 +24,10 @@
     "emailBody": "<p>HoPetSit에 새로운 예약 요청이 도착했습니다. 앱에서 확인해 주세요.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">요청 확인하기</a></p><p style=\"color:#666;font-size:12px;\">버튼이 작동하지 않으면 이 링크를 브라우저에 붙여넣어 주세요: {{emailLink}}</p>"
   },
   "booking_accepted": {
-    "title": "예약이 수락됐어요",
-    "body": "예약 요청이 수락됐어요. 결제를 진행해 주세요.",
-    "emailSubject": "예약이 수락되었습니다 — HoPetSit",
-    "emailBody": "<p>좋은 소식입니다 — 예약 요청이 수락되었습니다.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">지금 결제하기</a></p><p style=\"color:#666;font-size:12px;\">버튼이 작동하지 않으면 이 링크를 브라우저에 붙여넣어 주세요: {{emailLink}}</p>"
+    "title": "결제만 남았어요",
+    "body": "예약이 준비됐어요. 결제하면 확정돼요.",
+    "emailSubject": "예약이 준비됐어요: 결제만 남았어요 — HoPetSit",
+    "emailBody": "<p>예약이 준비됐어요. 결제만 하면 확정돼요.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">지금 결제하기</a></p><p style=\"color:#666;font-size:12px;\">버튼이 작동하지 않으면 이 링크를 브라우저에 붙여넣어 주세요: {{emailLink}}</p>"
   },
   "booking_rejected": {
     "title": "예약이 거절됐어요",

@@ -10,6 +10,10 @@ const { identityGroup } = require('../utils/identityGroup');
 
 const router = express.Router();
 
+// 655 (05/12/2026) — présentation vidéo : POST/DELETE /me/presentation-video, POST /presentation-video/report
+// (routes/presentationVideo655.js). Monté en tête : aucune route `/:id` ne doit l'intercepter.
+router.use(require('./presentationVideo655'));
+
 // ─── v575 — P0-3 SÉCURITÉ : les routes `/users/:id/*` ────────────────────────
 // Les 4 routes qui prennent un id dans l'URL (`PUT /:id/service`,
 // `PUT /:id/profile`, `PUT /:id/card`, `DELETE /:id`) étaient montées SANS
@@ -761,6 +765,25 @@ router.get('/me/referrals', requireAuth, refuseReferralCodesOnIos607, getMyRefer
 // middleware ci-dessous résout le document Owner DU GROUPE D'IDENTITÉ et
 // présente le contrôleur avec ce profil — aucune donnée n'est déplacée, la
 // liste reste unique et vit toujours sur le document Owner.
+// 655 — même résolution que `asOwnerProfile` (document Owner du GROUPE D'IDENTITÉ) pour « Vus
+// récemment », mais sans profil propriétaire : GET → `emptyGet`, POST → 204 sans rien écrire.
+// `asOwnerProfile` (favoris) n'est pas modifié.
+const ownerProfileOr = (emptyGet) => async (req, res, next) => {
+  try {
+    if (String(req.user?.role || '').toLowerCase() === 'owner') return next();
+    const Owner = require('../models/Owner');
+    const g = await identityGroup(req.user.id);
+    const ownerDoc = g.docs.find((d) => d.model === 'Owner')
+      || (await Owner.findOne({ _id: { $in: g.ids } }).select('_id').lean()
+        .then((d) => (d ? { id: String(d._id) } : null)));
+    if (!ownerDoc) return req.method === 'GET' ? res.json(emptyGet) : res.status(204).end();
+    req.user = { ...req.user, id: String(ownerDoc.id), role: 'owner' };
+    return next();
+  } catch (e) {
+    return res.status(500).json({ error: 'Unable to resolve owner profile.' });
+  }
+};
+
 const asOwnerProfile = async (req, res, next) => {
   try {
     if (String(req.user?.role || '').toLowerCase() === 'owner') return next();
@@ -785,7 +808,49 @@ const asOwnerProfile = async (req, res, next) => {
   }
 };
 
-router.get('/me/favorites', requireAuth, asOwnerProfile, getFavoriteProviders);
+// 655 — `?detail=1` : en plus, la carte du prestataire et ses candidatures en cours sur MES demandes
+// (services/ownerProviders655). Sans `detail`, la réponse est EXACTEMENT celle d'avant (l'app en ligne s'en sert).
+router.get('/me/favorites', requireAuth, asOwnerProfile, (req, res, next) => {
+  if (String(req.query.detail || '') !== '1') return getFavoriteProviders(req, res, next);
+  if (req.user?.role !== 'owner') return res.status(403).json({ error: 'Only owners can have favorite providers.' });
+  return require('../services/ownerProviders655').favoritesDetail(req.user.id)
+    .then((favorites) => res.json({ favorites }))
+    .catch((e) => {
+      require('../utils/logger').error('[favorites detail 655]', e);
+      res.status(500).json({ error: 'Unable to load favorites. Please try again later.' });
+    });
+});
+
+// 655 — « Vus récemment » (propriétaire). Interrupteur VIEWED_PROVIDERS_655=off → POST 204 sans écrire, GET vide.
+router.post('/me/viewed-providers', requireAuth, ownerProfileOr({ viewed: [] }), async (req, res) => {
+  try {
+    const svc = require('../services/ownerProviders655');
+    const b = req.body || {};
+    const providerRole = String(b.providerRole || '').trim().toLowerCase();
+    const providerId = String(b.providerId || '').trim();
+    if (!['sitter', 'walker'].includes(providerRole) || !svc.isOid(providerId)) {
+      return res.status(400).json({ error: 'providerRole (sitter|walker) and providerId are required.', code: 'VIEWED_INVALID' });
+    }
+    if (!svc.viewedEnabled()) return res.status(204).end();
+    let selfIds = null;
+    try { selfIds = (await identityGroup(req.user.id)).set; } catch (_) { selfIds = null; }
+    await svc.recordView(req.user.id, { providerRole, providerId, applicationId: b.applicationId }, { selfIds });
+    return res.status(204).end();
+  } catch (e) {
+    require('../utils/logger').error('[viewed-providers 655] POST', e);
+    return res.status(500).json({ error: 'Unable to save. Please try again later.' });
+  }
+});
+router.get('/me/viewed-providers', requireAuth, ownerProfileOr({ viewed: [] }), async (req, res) => {
+  try {
+    const viewed = await require('../services/ownerProviders655').viewedList(req.user.id);
+    return res.json({ viewed });
+  } catch (e) {
+    require('../utils/logger').error('[viewed-providers 655] GET', e);
+    return res.status(500).json({ error: 'Unable to load. Please try again later.' });
+  }
+});
+
 router.post('/me/favorites', requireAuth, asOwnerProfile, addFavoriteProvider);
 router.delete('/me/favorites/:providerId', requireAuth, asOwnerProfile, removeFavoriteProvider);
 

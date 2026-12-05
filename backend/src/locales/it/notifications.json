@@ -7,7 +7,7 @@
   },
   "new_request_nearby": {
     "title": "Nuovo annuncio vicino a te",
-    "body": "{{ownerName}} cerca {{serviceLabel}} · {{cityLabel}}{{datesSep}}. Apri l'app per candidarti.",
+    "body": "{{ownerName}} cerca {{serviceLabel}} · {{cityLabel}}{{datesSep}}. Candidati ora.",
     "emailSubject": "Nuovo annuncio: {{serviceName}} · {{cityLabel}}",
     "emailBody": "<p>{{ownerName}} cerca {{serviceLabel}} vicino a te.</p><p><strong>Città:</strong> {{cityLabel}}<br><strong>Servizio:</strong> {{serviceName}}<br><strong>Date:</strong> {{dates}}</p><p>Rispondi tra i primi: apri l'annuncio nell'app.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Vedi l'annuncio</a></p>"
   },
@@ -24,10 +24,10 @@
     "emailBody": "<p>Hai ricevuto una nuova richiesta di prenotazione su HoPetSit. Apri l'app per visualizzarla.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Vedi richiesta</a></p><p style=\"color:#666;font-size:12px;\">Se il pulsante non funziona, copia questo link nel tuo browser: {{emailLink}}</p>"
   },
   "booking_accepted": {
-    "title": "Prenotazione accettata",
-    "body": "La tua richiesta è stata accettata. Procedi al pagamento.",
-    "emailSubject": "La tua prenotazione è stata accettata — HoPetSit",
-    "emailBody": "<p>Buone notizie! La tua richiesta di prenotazione è stata accettata.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Paga ora</a></p><p style=\"color:#666;font-size:12px;\">Se il pulsante non funziona, copia questo link nel tuo browser: {{emailLink}}</p>"
+    "title": "Manca il pagamento",
+    "body": "La tua prenotazione è pronta. Paga per confermarla.",
+    "emailSubject": "La tua prenotazione è pronta: manca il pagamento — HoPetSit",
+    "emailBody": "<p>La tua prenotazione è pronta. Manca solo il pagamento per confermarla.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Paga ora</a></p><p style=\"color:#666;font-size:12px;\">Se il pulsante non funziona, copia questo link nel tuo browser: {{emailLink}}</p>"
   },
   "booking_rejected": {
     "title": "Prenotazione rifiutata",

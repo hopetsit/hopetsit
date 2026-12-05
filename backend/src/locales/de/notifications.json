@@ -7,7 +7,7 @@
   },
   "new_request_nearby": {
     "title": "Neue Anzeige in deiner Nähe",
-    "body": "{{ownerName}} sucht {{serviceLabel}} · {{cityLabel}}{{datesSep}}. Öffne die App, um dich zu bewerben.",
+    "body": "{{ownerName}} sucht {{serviceLabel}} · {{cityLabel}}{{datesSep}}. Bewirb dich jetzt.",
     "emailSubject": "Neue Anzeige: {{serviceName}} · {{cityLabel}}",
     "emailBody": "<p>{{ownerName}} sucht {{serviceLabel}} in deiner Nähe.</p><p><strong>Ort:</strong> {{cityLabel}}<br><strong>Leistung:</strong> {{serviceName}}<br><strong>Termine:</strong> {{dates}}</p><p>Antworte als eine·r der Ersten: Öffne die Anzeige in der App.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Anzeige ansehen</a></p>"
   },
@@ -24,10 +24,10 @@
     "emailBody": "<p>Du hast eine neue Buchungsanfrage auf HoPetSit erhalten. Öffne die App, um sie zu sehen.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Anfrage anzeigen</a></p><p style=\"color:#666;font-size:12px;\">Wenn der Button nicht funktioniert, kopiere diesen Link in deinen Browser: {{emailLink}}</p>"
   },
   "booking_accepted": {
-    "title": "Buchung akzeptiert",
-    "body": "Deine Buchungsanfrage wurde akzeptiert. Bitte bezahle.",
-    "emailSubject": "Deine Buchung wurde akzeptiert — HoPetSit",
-    "emailBody": "<p>Gute Nachrichten! Deine Buchungsanfrage wurde akzeptiert.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Jetzt zahlen</a></p><p style=\"color:#666;font-size:12px;\">Wenn der Button nicht funktioniert, kopiere diesen Link in deinen Browser: {{emailLink}}</p>"
+    "title": "Zahlung offen",
+    "body": "Deine Buchung ist bereit. Bezahle, um sie zu bestätigen.",
+    "emailSubject": "Deine Buchung ist bereit: Zahlung offen — HoPetSit",
+    "emailBody": "<p>Deine Buchung ist bereit. Es fehlt nur noch die Zahlung, um sie zu bestätigen.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Jetzt zahlen</a></p><p style=\"color:#666;font-size:12px;\">Wenn der Button nicht funktioniert, kopiere diesen Link in deinen Browser: {{emailLink}}</p>"
   },
   "booking_rejected": {
     "title": "Buchung abgelehnt",

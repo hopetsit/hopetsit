@@ -390,6 +390,11 @@ const findNearbySitters = async (req, res) => {
         boostTier: isBoosted ? (sitter.boostTier || null) : null,
         isMapBoosted: isMapBoosted || false,
         mapBoostTier: isMapBoosted ? (sitter.mapBoostTier || null) : null,
+        // 655 — présentation vidéo (vue publique ; absente si aucune, masquée ou interrupteur coupé).
+        ...(() => {
+          const v655 = require('../services/presentationVideo655').publicView(sitter.presentationVideo655);
+          return v655 ? { presentationVideo655: v655 } : {};
+        })(),
       };
     });
 
@@ -644,7 +649,11 @@ const getSitterProfile = async (req, res) => {
       } : {}),
       createdAt: sitter.createdAt,
       updatedAt: sitter.updatedAt,
+      // 655 — présentation vidéo. Hand-built → SANS cette ligne la fiche /p/sitter/:id ne la montre pas.
+      // Soi-même : + status / hiddenReason ; les autres : vue publique (absente si masquée ou interrupteur coupé).
+      presentationVideo655: sitter.presentationVideo655,
     };
+    require('../services/presentationVideo655').applyToSanitized(sitterProfile, { self: isSelf === true });
 
     // 28/09/2026 — prénom + initiale pour tout autre lecteur que soi.
     if (!isSelf) require('../utils/publicName2809').applyPublicName(sitterProfile);

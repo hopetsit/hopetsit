@@ -7,7 +7,7 @@
   },
   "new_request_nearby": {
     "title": "Nowe ogłoszenie w Twojej okolicy",
-    "body": "{{ownerName}} szuka {{serviceLabel}} · {{cityLabel}}{{datesSep}}. Otwórz aplikację, aby się zgłosić.",
+    "body": "{{ownerName}} szuka {{serviceLabel}} · {{cityLabel}}{{datesSep}}. Zgłoś się teraz.",
     "emailSubject": "Nowe ogłoszenie: {{serviceName}} · {{cityLabel}}",
     "emailBody": "<p>{{ownerName}} szuka {{serviceLabel}} w Twojej okolicy.</p><p><strong>Miasto:</strong> {{cityLabel}}<br><strong>Usługa:</strong> {{serviceName}}<br><strong>Termin:</strong> {{dates}}</p><p>Odpowiedz jako jedna z pierwszych osób: otwórz ogłoszenie w aplikacji.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Zobacz ogłoszenie</a></p>"
   },
@@ -24,10 +24,10 @@
     "emailBody": "<p>Masz nową prośbę o rezerwację w HoPetSit. Otwórz aplikację, aby ją sprawdzić.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Przejrzyj prośbę</a></p><p style=\"color:#666;font-size:12px;\">Jeśli przycisk nie działa, skopiuj ten link do swojej przeglądarki: {{emailLink}}</p>"
   },
   "booking_accepted": {
-    "title": "Rezerwacja zaakceptowana",
-    "body": "Twoja prośba o rezerwację została zaakceptowana. Przejdź do płatności.",
-    "emailSubject": "Twoja rezerwacja została zaakceptowana — HoPetSit",
-    "emailBody": "<p>Dobra wiadomość — Twoja prośba o rezerwację została zaakceptowana.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Zapłać teraz</a></p><p style=\"color:#666;font-size:12px;\">Jeśli przycisk nie działa, skopiuj ten link do swojej przeglądarki: {{emailLink}}</p>"
+    "title": "Pozostała płatność",
+    "body": "Twoja rezerwacja jest gotowa. Zapłać, aby ją potwierdzić.",
+    "emailSubject": "Twoja rezerwacja jest gotowa: pozostała płatność — HoPetSit",
+    "emailBody": "<p>Twoja rezerwacja jest gotowa. Wystarczy zapłacić, aby ją potwierdzić.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Zapłać teraz</a></p><p style=\"color:#666;font-size:12px;\">Jeśli przycisk nie działa, skopiuj ten link do swojej przeglądarki: {{emailLink}}</p>"
   },
   "booking_rejected": {
     "title": "Rezerwacja odrzucona",

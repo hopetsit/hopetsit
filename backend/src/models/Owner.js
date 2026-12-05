@@ -196,6 +196,21 @@ const ownerSchema = new mongoose.Schema(
       ],
       default: [],
     },
+    // 655 (05/12/2026) — « Vus récemment » (services/ownerProviders655.js) : 20 au plus, le plus
+    // récent d'abord, sans doublon. select:false → jamais chargé ni renvoyé avec le profil.
+    viewedProviders655: {
+      type: [
+        {
+          _id: false,
+          providerId: { type: String, required: true },
+          providerRole: { type: String, enum: ['sitter', 'walker'], required: true },
+          applicationId: { type: String, default: null },
+          viewedAt: { type: Date, default: Date.now },
+        },
+      ],
+      default: undefined,
+      select: false,
+    },
     // ─── v405 refonte — préférences owner (toggles maquette) + recherche.
     // 100% ADDITIF, tous avec défauts → aucune casse.
     preferences: {

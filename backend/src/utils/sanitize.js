@@ -217,6 +217,13 @@ const sanitizeUser = (userDoc, { includeCard = false, includeEmail = false, incl
     require('./personName').withDerivedNameParts(sanitized);
   }
 
+  // 655 (05/12/2026) — présentation vidéo : jamais le bloc brut (publicId = chemin de stockage).
+  // Profil propre / admin (includeEmail) → + status et hiddenReason ; ailleurs → vue publique,
+  // absente si masquée ou interrupteur PRESENTATION_VIDEO_655=off.
+  require('../services/presentationVideo655').applyToSanitized(sanitized, { self: includeEmail === true });
+  // 655 — « Vus récemment » du propriétaire : donnée de navigation, jamais renvoyée avec un profil.
+  delete sanitized.viewedProviders655;
+
   // Format location for API response (lat, lng, city) - always include for consistent API shape
   const rawLocation = sanitized.location;
   const formattedLocation = formatLocationForResponse(rawLocation);

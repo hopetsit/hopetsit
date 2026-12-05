@@ -297,7 +297,7 @@ describe('cloche : le texte relu par l\'app (GET /notifications/my) est le bon',
   test('alerte 612 relue : plus de « cherche  · . » (bug mesuré sur le banc le 07/10)', () => {
     const data = { ownerName: 'Camille Durand', serviceType: 'dog_walking', city: 'Paris', startDate: '2026-10-09T18:30:00.000Z', endDate: '2026-10-09T19:00:00.000Z', postId: 'p' };
     const fr = renderNotificationContent('new_request_nearby', data, 'fr');
-    expect(fr.body).toBe("Camille Durand cherche un promeneur · Paris · 9 octobre. Ouvre l'app pour postuler.");
+    expect(fr.body).toBe("Camille Durand cherche un promeneur · Paris · 9 octobre. Postule maintenant.");
     expect(fr.body).not.toMatch(/ {2}|· \./);
   });
 });

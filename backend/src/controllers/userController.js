@@ -798,10 +798,18 @@ const deleteAccount = async (req, res) => {
       try { await require('../models/PostArchive1111').deleteMany({ ownerId: userId }); } catch (e) { logger.warn(`[deleteAccount] historique des demandes non purgé : ${e?.message || e}`); }
       await Task.deleteMany({ ownerId: userId });
       await Owner.deleteOne({ _id: userId });
-    } else if (role === 'sitter') {
-      await Sitter.deleteOne({ _id: userId });
     } else {
-      await Walker.deleteOne({ _id: userId });
+      // 655 — présentation vidéo : effacée du stockage avec le compte, signalements retirés (jamais bloquant).
+      try {
+        const v655 = require('../services/presentationVideo655');
+        const pv = account.presentationVideo655;
+        if (pv && pv.publicId) {
+          await v655.destroyStored(pv.publicId);
+          await require('../models/PresentationVideo655').PresentationVideoReport655.deleteMany({ providerRole: role, providerId: String(userId) });
+        }
+      } catch (e) { logger.warn(`[deleteAccount] vidéo de présentation non purgée : ${e?.message || e}`); }
+      if (role === 'sitter') await Sitter.deleteOne({ _id: userId });
+      else await Walker.deleteOne({ _id: userId });
     }
 
     res.json({ message: 'Account and related data deleted successfully.' });

@@ -848,6 +848,21 @@ const listPosts = async (req, res) => {
       })
     );
 
+    // 0512 (BOB, audit ZOE P1 n°5, Daniel « visibilité premium ») — « Mes demandes » du propriétaire (GET /posts/my
+    // seulement) : pour chaque demande, combien de gardiens / promeneurs ont été prévenus et combien de candidatures
+    // attendent. Avant, le nombre de prévenus n'existait que dans la réponse de publication. Jamais bloquant.
+    if (req.ownerId) {
+      try {
+        const reach = await require('../services/ownerReach0512').reachFor(enhancedPosts.map((p) => String(p.id || p._id || '')));
+        for (const p of enhancedPosts) {
+          const r = reach.get(String(p.id || p._id || ''));
+          if (r) p.reach0512 = r;
+        }
+      } catch (e) {
+        logger.warn(`[listPosts] reach0512 indisponible : ${e && e.message}`);
+      }
+    }
+
     // v23.1 part 116 — tri : boosted-first puis createdAt desc.
     // Stable : on garde l'ordre createdAt initial entre posts du même rang.
     const tierRank = { platinum: 4, gold: 3, silver: 2, bronze: 1 };

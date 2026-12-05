@@ -59,6 +59,14 @@ const notificationSchema = new mongoose.Schema(
 
 notificationSchema.index({ recipientRole: 1, recipientId: 1, createdAt: -1 });
 notificationSchema.index({ recipientRole: 1, recipientId: 1, readAt: 1, createdAt: -1 });
+// ZOE 05/12/2026 (lot 655) — « prévenus » d'une demande (services/ownerReach0512, lu à CHAQUE ouverture de
+// « Mes demandes » ; aussi admin Demandes publiées) : sans cet index la base parcourait toutes les alertes
+// `new_request_nearby` (mesuré : 134 ms → 2,8 ms pour 200 000 alertes). Partiel : seules les notifications qui
+// portent une demande sont indexées.
+notificationSchema.index(
+  { 'data.postId': 1, type: 1 },
+  { name: 'data_postId_type_0512', partialFilterExpression: { 'data.postId': { $exists: true } } },
+);
 
 module.exports = mongoose.model('Notification', notificationSchema);
 
