@@ -1879,6 +1879,10 @@ const _formatBookingForUser = async (booking, userRole) => {
         timeline: _buildHandoverTimeline(booking),
         payoutStatus: booking.payoutStatus || 'pending',
         ownerConfirmedAt: booking.ownerConfirmedAt || null,
+        // 655 (PAM) — « réserver, payer plus tard » : échéance lisible par l'app (même forme que sur les candidatures).
+        payLater2211View: (() => {
+          try { return require('../services/payLater2211').bookingView(booking); } catch (_) { return null; }
+        })(),
       };
 };
 

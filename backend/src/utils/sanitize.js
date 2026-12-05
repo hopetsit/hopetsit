@@ -469,6 +469,14 @@ const sanitizeApplication = (applicationDoc) => {
   if (application.ownerId && typeof application.ownerId === 'object' && application.ownerId._id) {
     application.owner = sanitizeUser(application.ownerId);
     delete application.ownerId;
+    // 655 — position de PROFIL du propriétaire (son domicile, le plus souvent) : floutée
+    // pour le prestataire tant que la réservation liée n'est pas PAYÉE — même limite que
+    // les réservations (blurParty655). Aucun écran ne lit ces coordonnées dans une
+    // candidature (app 654 : ApplicationUser ne lit aucune position ; site c87a0217 non plus).
+    const bk655 = applicationDoc && applicationDoc.bookingId;
+    const paid655 = !!(bk655 && typeof bk655 === 'object'
+      && String(bk655.paymentStatus || '').toLowerCase() === 'paid');
+    blurParty655(application.owner, paid655);
   }
   // 628 (PAM, 29/10) — PawBoost ACTIF du candidat (boostExpiry > maintenant), même calcul que
   // sitterController / walkerController : l'app met les candidats boostés en tête (tri stable).
@@ -535,8 +543,15 @@ const sanitizePet = (petDoc) => {
   return sanitizeDoc(petDoc);
 };
 
-const sanitizePost = (postDoc) => {
+// 655 (05/12/2026) — `opts.exact` : le lecteur a droit à la position EXACTE de la demande
+// (son propriétaire, ou le prestataire dont la réservation liée est payée). Par défaut
+// (oubli compris) : position FLOUTÉE ~1 km et position de profil du propriétaire peuplé
+// floutée — voir utils/postPrivacy655.js.
+const sanitizePost = (postDoc, opts) => {
   if (!postDoc) return null;
+  const exact655 = !!(opts && typeof opts === 'object' && opts.exact === true);
+  // 655 (point 5) — fiche propriétaire complète pour LUI seul ; tout autre lecteur : liste blanche.
+  const self655 = !!(opts && typeof opts === 'object' && opts.self === true);
   const post = sanitizeDoc(postDoc);
   // Only treat as populated owner document when it looks like a user (has name/email), not a raw ObjectId
   const isOwnerDocument =
@@ -682,6 +697,7 @@ const sanitizePost = (postDoc) => {
   }
 
   // Return location object as-is (or null) so frontend gets exactly what it sent
+  // 655 — tel quel pour le propriétaire / prestataire payé seulement ; flouté sinon (fin de fonction).
   post.location = postDoc.location || null;
 
   if (postDoc.notes !== undefined && postDoc.notes !== null) {
@@ -695,6 +711,12 @@ const sanitizePost = (postDoc) => {
   // courante (mots blancs + ancrage mot entier) → fini les faux positifs figés.
   post.body = _cleanPostText(post.body);
   post.notes = _cleanPostText(post.notes);
+
+  // 655 — vie privée de la demande (postPrivacy655) : flouté sauf lecteur autorisé.
+  require('./postPrivacy655').applyPostPrivacy(post, postDoc, exact655);
+  if (!self655 && post.owner && typeof post.owner === 'object') {
+    post.owner = require('./postPrivacy655').publicPostOwner655(post.owner);
+  }
 
   return post;
 };

@@ -403,6 +403,11 @@ const findNearbySitters = async (req, res) => {
         })(),
         // 655 — P3 : badge Top (commission 15 % au lieu de 20 %), comme sur la fiche.
         isTopSitter: sitter.isTopSitter === true,
+        // 655 (PAM) — « dès » frais compris pour le propriétaire : `priceFrom` de cette épingle + 20 % (15 % Top).
+        ownerPriceFrom655: require('../utils/pricing').ownerPriceFrom655(
+          require('../utils/prices620').priceFromFor(sitter, 'sitter', req.query.priceService || req.query.service).priceFrom,
+          sitter.isTopSitter === true,
+        ),
         verified: sitter.verified || false,
         isBoosted: isBoosted || false,
         boostTier: isBoosted ? (sitter.boostTier || null) : null,

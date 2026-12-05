@@ -105,6 +105,17 @@ router.get('/owners/:id/public', requireAuth, async (req, res) => {
     const { ownerPublicProfile } = require('../utils/ownerPublic594');
     const owner = await ownerPublicProfile(req.params.id);
     if (!owner) return res.status(404).json({ error: 'Profil introuvable.' });
+    // 655 (ZOE, contrôle de nuit) — même règle que les annonces (point 5) : pour tout autre lecteur que la personne
+    // elle-même, prénom + initiale. Avant, l'id du propriétaire (présent sur chaque carte d'annonce) suffisait à
+    // relire ici son nom de famille complet.
+    let self655 = false;
+    try { self655 = (await require('../utils/identityGroup').selfIdSet(req)).has(String(req.params.id)); } catch (_) { self655 = false; }
+    if (!self655) {
+      const pub = require('../utils/publicName2809').publicNameFields(owner);
+      owner.name = pub.name;
+      if (owner.firstName !== undefined) owner.firstName = pub.firstName;
+      if (owner.lastName !== undefined) owner.lastName = pub.lastName;
+    }
     return res.json({ owner });
   } catch (e) {
     return res.status(500).json({ error: 'Profil indisponible.' });

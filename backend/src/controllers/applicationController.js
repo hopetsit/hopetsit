@@ -966,6 +966,12 @@ const listApplications = async (req, res) => {
     // `pricing.priceToConfirm` (+ raison et libellé « prix à confirmer par le gardien ») ;
     // l'acceptation le refuse (409 PRICE_TO_CONFIRM). Aucun prix stocké n'est modifié.
     let out = ordered.map(sanitizeApplication);
+    // 655 (point 5, BOB) — côté prestataire, le propriétaire en liste BLANCHE (prénom + initiale, photo, ville
+    // floutée, note, identité vérifiée) : avant, nom de famille, statut, dernière connexion, compte staff… sortaient.
+    if (userRole !== 'owner' && out.length) {
+      const pp655 = require('../utils/postPrivacy655');
+      out = out.map((a) => (a && a.owner ? { ...a, owner: pp655.applicationOwner655(a.owner) } : a));
+    }
     if (userRole === 'owner' && out.length) {
       try {
         out = await annotatePriceChecks(out, req.user && req.user.id);

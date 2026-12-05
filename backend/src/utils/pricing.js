@@ -43,6 +43,21 @@ const TOP_PROVIDER_COMMISSION_RATE = 0.15; // 15%
 const commissionRateForProvider = (isTopProvider) =>
   isTopProvider === true ? TOP_PROVIDER_COMMISSION_RATE : PLATFORM_COMMISSION_RATE;
 
+// 655 (PAM) — prix « à partir de » vu par le PROPRIÉTAIRE sur les épingles de la carte : tarif de base du prestataire
+// + frais (20 %, 15 % pour un Top), arrondis comme le moteur de prix (pricingEngine620.estimate : commission
+// arrondie au centime, puis total). 0 sans tarif.
+const round2_655 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+// 655 (ZOE, contrôle de nuit) — le prix PAYÉ sort de calculateTotalWithAddOns → calculatePricingBreakdown
+// (total = base + base × taux, arrondi une seule fois) et non de la somme des deux arrondis : mesuré sur 200 000 tarifs
+// (0,01 → 1 000 €, Top et non-Top), l'ancienne formule s'écartait d'un centime 1 921 fois (Top 1,50 € : 1,72 affiché,
+// 1,73 payé). Même fonction que le paiement, désormais.
+const ownerPriceFrom655 = (base, isTopProvider) => {
+  const b = round2_655(base);
+  if (!(b > 0)) return 0;
+  // eslint-disable-next-line no-use-before-define
+  return calculatePricingBreakdown(b, DEFAULT_CURRENCY, commissionRateForProvider(isTopProvider === true)).ownerTotal;
+};
+
 /**
  * Recommended Price Ranges as per client requirements
  */
@@ -389,6 +404,7 @@ module.exports = {
   // v23.1.302 — commission réduite Top (#69).
   TOP_PROVIDER_COMMISSION_RATE,
   commissionRateForProvider,
+  ownerPriceFrom655,
   RECOMMENDED_PRICE_RANGES,
   getRecommendedPriceRange,
   calculatePricingBreakdown,

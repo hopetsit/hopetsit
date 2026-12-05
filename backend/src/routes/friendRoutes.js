@@ -383,6 +383,14 @@ function topFields655(doc, role) {
   return {};
 }
 
+// 655 (PAM) — prix « dès » frais compris pour le propriétaire : même base que `priceFrom` de l'épingle,
+// + 20 % (15 % pour un Top du rôle). 0 pour un propriétaire ou sans tarif.
+function ownerPrice655(doc, role, base) {
+  if (role !== 'sitter' && role !== 'walker') return 0;
+  const top = role === 'sitter' ? doc.isTopSitter === true : doc.isTopWalker === true;
+  return require('../utils/pricing').ownerPriceFrom655(base, top);
+}
+
 router.get('/members/nearby', requireAuth, async (req, res) => {
   try {
     const lat = parseFloat(req.query.lat);
@@ -597,12 +605,14 @@ router.get('/members/nearby', requireAuth, async (req, res) => {
           rating: Number(e.d.rating) > 0 ? Number(e.d.rating) : 0,
           reviewsCount: Number(e.d.reviewsCount) > 0 ? Number(e.d.reviewsCount) : 0,
           priceFrom: e.role === 'owner' ? 0 : rolePriceFrom604(e.d, e.role),
+          ownerPriceFrom655: ownerPrice655(e.d, e.role, rolePriceFrom604(e.d, e.role)),
           priceAlt: rolePriceAlt605(e.d, e.role, rolePriceFrom604(e.d, e.role)),
           ...prices620.priceFields(e.d, e.role), // 620 — prices par service + priceUnit
           currency: e.d.currency || 'EUR',
           ...topFields655(e.d, e.role), // 655 — P3
         })),
         priceFrom: role === 'owner' ? 0 : rolePriceFrom604(d, role),
+        ownerPriceFrom655: ownerPrice655(d, role, rolePriceFrom604(d, role)),
         priceAlt: rolePriceAlt605(d, role, rolePriceFrom604(d, role)),
         ...prices620.priceFields(d, role), // 620
         currency: d.currency || 'EUR',
@@ -1047,6 +1057,7 @@ router.get('/members/world', requireAuth, async (req, res) => {
         rating: Number(rd.rating) > 0 ? Number(rd.rating) : 0,
         reviewsCount: Number(rd.reviewsCount) > 0 ? Number(rd.reviewsCount) : 0,
         priceFrom: rr === 'owner' ? 0 : priceFrom(rd, rr),
+        ownerPriceFrom655: ownerPrice655(rd, rr, priceFrom(rd, rr)),
         priceAlt: rolePriceAlt605(rd, rr, priceFrom(rd, rr)),
         ...prices620.priceFields(rd, rr), // 620 — prices par service + priceUnit
         currency: rd.currency || 'EUR',
@@ -1074,6 +1085,7 @@ router.get('/members/world', requireAuth, async (req, res) => {
         rating: Number(d.rating) > 0 ? Number(d.rating) : 0,
         reviewsCount: Number(d.reviewsCount) > 0 ? Number(d.reviewsCount) : 0,
         priceFrom: role === 'owner' ? 0 : priceFrom(d, role),
+        ownerPriceFrom655: ownerPrice655(d, role, priceFrom(d, role)),
         priceAlt: rolePriceAlt605(d, role, priceFrom(d, role)),
         ...prices620.priceFields(d, role), // 620
         currency: d.currency || 'EUR',

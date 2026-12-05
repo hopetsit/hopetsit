@@ -126,8 +126,12 @@ const getOwnerActiveRequests = async (req, res) => {
     const hasViewer = Number.isFinite(vLat) && Number.isFinite(vLng) && !(vLat === 0 && vLng === 0);
 
     const posts = visible.map((p) => {
-      const lat = Number(p.location?.lat);
-      const lng = Number(p.location?.lng);
+      // 655 — distance depuis le point AFFICHÉ de la demande : le point de recherche est
+      // libre (?lat=&lng=), une distance au km sur le domicile se trianguleait en déplaçant
+      // ce point jusqu'à la bascule d'arrondi.
+      const shown655 = require('../utils/postPrivacy655').shownPointOf(p.location, String(p._id));
+      const lat = shown655 ? shown655.lat : NaN;
+      const lng = shown655 ? shown655.lng : NaN;
       let distanceKm = null;
       if (hasViewer && Number.isFinite(lat) && Number.isFinite(lng) && !(lat === 0 && lng === 0)) {
         // Arrondi au km : jamais une distance qui trahirait l'adresse.

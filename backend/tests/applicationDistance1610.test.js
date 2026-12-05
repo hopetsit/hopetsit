@@ -83,11 +83,16 @@ describe('utilitaire', () => {
   test('message dans les 9 langues de l’API, avec les km et la limite', () => {
     for (const l of dist.LANGS) {
       const m = dist.tooFarMessage(l, 11017.4, 100);
-      expect(m).toContain('11,017');
+      // 655 — séparateur des milliers de la langue du message (« 11 017 » en français, jamais « 11,017 »).
+      const want = { fr: '11\u00a0017', pl: '11\u00a0017', de: '11.017', es: '11.017', it: '11.017', pt: '11.017', en: '11,017', ko: '11,017', ja: '11,017' }[l];
+      expect(m).toContain(`${want} km`);
+      if (['fr', 'pl', 'de', 'es', 'it', 'pt'].includes(l)) expect(m).not.toContain('11,017');
       expect(m).toContain('100');
       expect(m).not.toContain('{km}');
     }
     expect(dist.tooFarMessage('zz', 12.34, 100)).toBe(dist.tooFarMessage('en', 12.3, 100));
+    expect(dist.tooFarMessage('fr', 12.34, 100)).toContain('12,3 km');
+    expect(dist.tooFarMessage('en', 12.34, 100)).toContain('12.3 km');
     expect(dist.localeOf({ appLocale: 'ko-KR' })).toBe('ko');
     expect(dist.localeOf({ language: 'Français' })).toBe('fr');
     expect(dist.localeOf({})).toBe('en');

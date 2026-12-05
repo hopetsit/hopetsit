@@ -178,6 +178,23 @@ function ownerView(app, ctx = {}) {
   return out;
 }
 
+/**
+ * 655 (PAM) — même bloc que `ownerView`, lu sur UNE réservation (GET /bookings/my et /bookings/:id), pour que l'app
+ * écrive « À payer avant le lun. 7 déc. 19:39 ». Lecture pure. Sans « payer plus tard » : status et deadline null.
+ *   status — 'waiting' (à payer avant `deadline`) | 'paid' | 'released' | null.
+ */
+function bookingView(bk) {
+  const out = { enabled: enabled(), canReserve: false, status: null, deadline: null, at: null, holdHours: null };
+  const pl = bk && bk.payLater2211 && bk.payLater2211.at ? bk.payLater2211 : null;
+  if (!pl) return out;
+  out.at = new Date(pl.at).toISOString();
+  out.deadline = pl.deadline ? new Date(pl.deadline).toISOString() : null;
+  if (isPaid(bk)) out.status = 'paid';
+  else if (pl.releasedAt) out.status = 'released';
+  else if (OPEN_STATUSES.includes(bk.status)) out.status = 'waiting';
+  return out;
+}
+
 /** Les candidatures (parmi `ids`) déjà réservées « plus tard » puis libérées : une requête pour toute la liste. */
 async function releasedApplicationIds(ids) {
   const list = (ids || []).filter(Boolean);
@@ -404,6 +421,6 @@ const stopPayLaterScheduler = () => { if (timer) { clearInterval(timer); timer =
 module.exports = {
   HOLD_MS, BEFORE_START_MS, MIN_LEAD_MS, TICK_MS, TEMPLATES,
   enabled, switchedOn, startMs, computeDeadline, checkAccept, block, holdHours, alreadyReleased,
-  R1_SHARE, R2_SHARE, dueReminderSlot, reminderExtras, ownerView, releasedApplicationIds, runRelease, adminSummary,
+  R1_SHARE, R2_SHARE, dueReminderSlot, reminderExtras, ownerView, bookingView, releasedApplicationIds, runRelease, adminSummary,
   startPayLaterScheduler, stopPayLaterScheduler,
 };

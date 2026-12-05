@@ -681,7 +681,7 @@ const createPost = async (req, res) => {
     // 1617 — `alertRadiusKm` à côté de `notified` : le site et l'app n'écrivent
     // pas « 100 » en dur (rayon = ALERT_RADIUS_KM de requestAlert612).
     res.status(201).json({
-      post: sanitizePost(newPost),
+      post: sanitizePost(newPost, { exact: true, self: true }),
       ...(notified === null ? {} : { notified }),
       alertRadiusKm: require('../services/requestAlert612').ALERT_RADIUS_KM,
     });
@@ -717,20 +717,17 @@ const listPosts = async (req, res) => {
     const now = new Date();
 
     // Enhanced posts with pet information
+    // 655 — demandes dont ce lecteur reçoit la position exacte (les siennes, ou réservation payée).
+    const exact655 = await require('../utils/postPrivacy655').exactPostIdsForReq(req, visiblePosts);
     const enhancedPosts = await Promise.all(
       visiblePosts.map(async (post) => {
-        const sanitizedPost = sanitizePost(post);
+        const sanitizedPost = sanitizePost(post, { exact: exact655.has(String(post._id)), self: exact655.self.has(String(post._id)) });
 
         // Get owner information
         const owner = post.ownerId;
-        const ownerData = {
-          id: owner?._id?.toString() || '',
-          name: owner?.name || '',
-          email: owner?.email || '',
-          avatar: owner?.avatar?.url || '',
-          // v420 — bio owner pour la section "À propos de moi" du détail d'annonce.
-          bio: owner?.bio || '',
-        };
+        // 655 (point 5) — e-mail et nom complet pour le propriétaire LUI-MÊME seulement ; tiers : prénom + initiale,
+        // e-mail vide (chaîne présente : l'app 654 PostOwner la lit).
+        const ownerData = require('../utils/postPrivacy655').ownerCard655(owner, exact655.self.has(String(post._id)));
 
         // v23.1 part 116 — owner boost annotation. On lit les champs
         // boostExpiry/boostTier directement sur le doc owner populé.
@@ -902,20 +899,17 @@ const getMediaPosts = async (req, res) => {
     visiblePosts = await hideOwnPostsForProviders(req, visiblePosts);
     
     // Enhanced posts with pet information
+    // 655 — demandes dont ce lecteur reçoit la position exacte (les siennes, ou réservation payée).
+    const exact655 = await require('../utils/postPrivacy655').exactPostIdsForReq(req, visiblePosts);
     const enhancedPosts = await Promise.all(
       visiblePosts.map(async (post) => {
-        const sanitizedPost = sanitizePost(post);
+        const sanitizedPost = sanitizePost(post, { exact: exact655.has(String(post._id)), self: exact655.self.has(String(post._id)) });
         
         // Get owner information
         const owner = post.ownerId;
-        const ownerData = {
-          id: owner?._id?.toString() || '',
-          name: owner?.name || '',
-          email: owner?.email || '',
-          avatar: owner?.avatar?.url || '',
-          // v420 — bio owner pour la section "À propos de moi" du détail d'annonce.
-          bio: owner?.bio || '',
-        };
+        // 655 (point 5) — e-mail et nom complet pour le propriétaire LUI-MÊME seulement ; tiers : prénom + initiale,
+        // e-mail vide (chaîne présente : l'app 654 PostOwner la lit).
+        const ownerData = require('../utils/postPrivacy655').ownerCard655(owner, exact655.self.has(String(post._id)));
         
         // v435 — uniquement les animaux SÉLECTIONNÉS pour ce post (fallback
         // legacy = tous les animaux de l'owner si petIds absent). Cf resolvePostPets.
@@ -1031,7 +1025,8 @@ const getPublicRequestPosts = async (req, res) => {
         createdAt: p.createdAt,
         owner: p.ownerId
           ? {
-              name: p.ownerId.name || '',
+              // 655 (point 5) — page publique : prénom + initiale, jamais le nom de famille.
+              name: require('../utils/publicName2809').publicNameFields(p.ownerId).name,
               avatar:
                 (p.ownerId.avatar && p.ownerId.avatar.url) || p.ownerId.avatar || '',
             }
@@ -1171,8 +1166,10 @@ const getRequestPosts = async (req, res) => {
         );
       } catch (_) { hideNoCoords640 = new Set(); }
       visiblePosts = visiblePosts.filter((post) => {
-        const plat = Number(post.location?.lat);
-        const plng = Number(post.location?.lng);
+        // 655 — plafond jugé sur le point AFFICHÉ de la demande (jamais un oracle du domicile).
+        const shown655 = require('../utils/postPrivacy655').shownPointOf(post.location, String(post._id));
+        const plat = shown655 ? shown655.lat : Number(post.location?.lat);
+        const plng = shown655 ? shown655.lng : Number(post.location?.lng);
         if (!Number.isFinite(plat) || !Number.isFinite(plng) || (plat === 0 && plng === 0)) {
           return !hideNoCoords640.has(post);
         }
@@ -1188,20 +1185,17 @@ const getRequestPosts = async (req, res) => {
     const now = new Date();
 
     // Enhanced posts with pet information
+    // 655 — demandes dont ce lecteur reçoit la position exacte (les siennes, ou réservation payée).
+    const exact655 = await require('../utils/postPrivacy655').exactPostIdsForReq(req, visiblePosts);
     const enhancedPosts = await Promise.all(
       visiblePosts.map(async (post) => {
-        const sanitizedPost = sanitizePost(post);
+        const sanitizedPost = sanitizePost(post, { exact: exact655.has(String(post._id)), self: exact655.self.has(String(post._id)) });
 
         // Get owner information
         const owner = post.ownerId;
-        const ownerData = {
-          id: owner?._id?.toString() || '',
-          name: owner?.name || '',
-          email: owner?.email || '',
-          avatar: owner?.avatar?.url || '',
-          // v420 — bio owner pour la section "À propos de moi" du détail d'annonce.
-          bio: owner?.bio || '',
-        };
+        // 655 (point 5) — e-mail et nom complet pour le propriétaire LUI-MÊME seulement ; tiers : prénom + initiale,
+        // e-mail vide (chaîne présente : l'app 654 PostOwner la lit).
+        const ownerData = require('../utils/postPrivacy655').ownerCard655(owner, exact655.self.has(String(post._id)));
 
         // v23.1 part 120 — owner Boost annotation (boostExpiry/Tier).
         // v23.1.176 — Daniel : ruban URGENT s'affiche aussi pour le map_boost
@@ -1436,8 +1430,13 @@ const getNearbyRequestPosts = async (req, res) => {
           p.location &&
           Number.isFinite(p.location.lat) &&
           Number.isFinite(p.location.lng);
-        const distanceKm = hasCoords
-          ? haversine(lat, lng, p.location.lat, p.location.lng)
+        // 655 — rayon, tri et distance sur le point AFFICHÉ (flouté, graine = id de la demande),
+        // jamais sur le domicile : sinon trois sondages suffisent à le retrouver.
+        const shown655 = hasCoords
+          ? require('../utils/postPrivacy655').shownPointOf(p.location, String(p._id))
+          : null;
+        const distanceKm = shown655
+          ? haversine(lat, lng, shown655.lat, shown655.lng)
           : null;
         const postCity = String(
           require('../utils/canonicalCity0410').canonicalCityName(
@@ -1459,13 +1458,36 @@ const getNearbyRequestPosts = async (req, res) => {
         return { post: p, distanceKm: distanceKm ?? 0, isNearby };
       })
       .filter((x) => x.isNearby)
-      .sort((a, b) => a.distanceKm - b.distanceKm)
-      .slice(0, 200); // hard cap for the map payload
+      .sort((a, b) => a.distanceKm - b.distanceKm);
 
-    const posts = withDistance.map(({ post, distanceKm }) => ({
+    // 655 (PAM au simulateur) — une demande à 12 698 km était listée puis refusée à la candidature (TOO_FAR).
+    // Même règle et même calcul que le refus (utils/applicationDistance1610.checkApplicantDistance : position EXACTE
+    // de la demande ↔ position de profil du prestataire, limite APPLY_MAX_KM) : on ne propose jamais une demande
+    // qu'on refusera. Sans position d'un côté, le refus laisse passer : la liste aussi.
+    let applicable655 = withDistance;
+    if (req.user && (req.user.role === 'sitter' || req.user.role === 'walker')) {
+      try {
+        const dist655 = require('../utils/applicationDistance1610');
+        if (dist655.maxKm() > 0) {
+          const PM = req.user.role === 'sitter' ? Sitter : Walker;
+          const meProv = await PM.findById(req.user.id).select('location').lean();
+          if (meProv && dist655.profileCoords(meProv)) {
+            const checks = await Promise.all(withDistance.map((x) => dist655
+              .checkApplicantDistance({ post: x.post, provider: meProv })
+              .catch(() => ({ ok: true }))));
+            applicable655 = withDistance.filter((_, i) => checks[i].ok);
+          }
+        }
+      } catch (e) {
+        logger.warn(`[posts/requests/nearby] limite de candidature non appliquée : ${e?.message || e}`);
+      }
+    }
+
+    const posts = applicable655.slice(0, 200).map(({ post, distanceKm }) => ({ // hard cap for the map payload
       id: post._id.toString(),
       ownerId: post.ownerId?._id?.toString() || '',
-      ownerName: post.ownerId?.name || '',
+      // 655 (point 5) — prénom + initiale (ses propres demandes ne sont jamais dans cette liste).
+      ownerName: post.ownerId ? require('../utils/publicName2809').publicNameFields(post.ownerId).name : '',
       ownerAvatar: post.ownerId?.avatar?.url || '',
       // v469 — censure NON-DESTRUCTIVE à la lecture (cet endpoint sérialise à la
       // main sans passer par sanitizePost).
@@ -1487,13 +1509,14 @@ const getNearbyRequestPosts = async (req, res) => {
       // position d'une demande est APPROXIMATIVE (~1 km), jamais l'adresse
       // exacte du propriétaire (même floutage que la couche monde).
       location: (() => {
-        const lat = Number(post.location.lat);
-        const lng = Number(post.location.lng);
+        const lat = Number(post.location && post.location.lat);
+        const lng = Number(post.location && post.location.lng);
         if (Number.isFinite(lat) && Number.isFinite(lng) && !(lat === 0 && lng === 0)) {
           const [bLng, bLat] = blurLngLat(lat, lng, String(post._id));
-          return { city: post.location.city || '', lat: bLat, lng: bLng, approx: true, approxKm: WORLD_APPROX_KM };
+          return { city: (post.location && post.location.city) || '', lat: bLat, lng: bLng, approx: true, approxKm: WORLD_APPROX_KM };
         }
-        return { city: post.location.city || '', lat: post.location.lat, lng: post.location.lng };
+        // 655 — sans point valide, jamais la valeur brute (ex. 0 / chaîne) : ville seule.
+        return { city: (post.location && post.location.city) || '', lat: null, lng: null };
       })(),
       // v584 — « Proposer mes services » en un appui depuis la carte : une
       // candidature porte un animal ; on renvoie les ids de l'annonce.
@@ -1502,7 +1525,8 @@ const getNearbyRequestPosts = async (req, res) => {
         : (post.petId ? [String(post.petId)] : []),
       // v587 — budget saisi par le propriétaire (0 / '' sans budget).
       ...publicBudget(post, post.ownerId && post.ownerId.currency),
-      distanceKm: Number(distanceKm.toFixed(2)),
+      // 655 — distance vers le point affiché (±1 km de la vraie), au dixième de km.
+      distanceKm: Number(distanceKm.toFixed(1)),
       createdAt: post.createdAt,
     }));
 
@@ -1616,7 +1640,7 @@ const toggleLike = async (req, res) => {
     }
 
     res.json({ 
-      post: sanitizePost(post),
+      post: sanitizePost(post, await require('../utils/postPrivacy655').privacyOptsForReq(req, post)),
       action: action,
       message: action === 'liked' ? 'Post liked successfully' : 'Post disliked successfully'
     });
@@ -1714,7 +1738,7 @@ const addComment = async (req, res) => {
 
     res.status(201).json({ 
       message: 'Comment added successfully.',
-      post: sanitizePost(post) 
+      post: sanitizePost(post, await require('../utils/postPrivacy655').privacyOptsForReq(req, post)) 
     });
   } catch (error) {
     logger.error('Add comment error', error);
@@ -1768,7 +1792,7 @@ const deleteComment = async (req, res) => {
     await post.save();
     await post.populate('ownerId');
 
-    res.json({ post: sanitizePost(post) });
+    res.json({ post: sanitizePost(post, await require('../utils/postPrivacy655').privacyOptsForReq(req, post)) });
   } catch (error) {
     logger.error('Delete comment error', error);
     if (error.name === 'CastError') {
@@ -2121,7 +2145,7 @@ const createPostWithMedia = async (req, res) => {
 
     res.status(201).json({ 
       message: 'Post created successfully.',
-      post: sanitizePost(newPost),
+      post: sanitizePost(newPost, { exact: true, self: true }),
       ...(notified === null ? {} : { notified }),
       // 1617 — rayon réel de l'alerte (jamais « 100 » en dur côté client).
       ...(resolvedPostType === 'request' ? { alertRadiusKm: require('../services/requestAlert612').ALERT_RADIUS_KM } : {}),
@@ -2282,6 +2306,12 @@ const updatePost = async (req, res) => {
       let nextLocation640 = parsedLocation && typeof parsedLocation === 'object'
         ? parsedLocation
         : null;
+      // 655 — un point FLOUTÉ relu ailleurs et renvoyé tel quel par le formulaire ne
+      // remplace jamais la position exacte enregistrée (postPrivacy655).
+      if (nextLocation640) {
+        nextLocation640 = require('../utils/postPrivacy655')
+          .restoreEchoedPoint(post.location, nextLocation640, String(post._id));
+      }
       // 640 — une modification ne doit jamais faire perdre la position de
       // l'annonce (l'app renvoie la ville seule quand le GPS est absent) :
       // même ville → on garde les coordonnées ; autre ville → on la géocode.
@@ -2363,7 +2393,7 @@ const updatePost = async (req, res) => {
 
     return res.json({
       message: 'Post updated successfully.',
-      post: sanitizePost(post),
+      post: sanitizePost(post, { exact: true, self: true }),
       ...(repriced620 && repriced620.repriced.length ? { repricedApplications: repriced620.repriced.length } : {}),
       ...(serviceChanged620b ? { serviceChanged: { repriced: serviceChanged620b.repriced.length, stale: serviceChanged620b.stale.length, aligned: serviceChanged620b.aligned.length } } : {}),
     });
@@ -2444,7 +2474,7 @@ const addPostMedia = async (req, res) => {
       await post.save();
     }
     await post.populate('ownerId');
-    return res.json({ message: 'Media added.', post: sanitizePost(post) });
+    return res.json({ message: 'Media added.', post: sanitizePost(post, { exact: true, self: true }) });
   } catch (error) {
     logger.error('Add post media error', error);
     if (error.name === 'CastError') {
@@ -2485,15 +2515,11 @@ const getPostById = async (req, res) => {
     // Additif : sanitizePost ne portait ni owner.bio ni pets ; cet endpoint
     // renvoyait donc une annonce « nue » (cause possible d'animaux/bio absents
     // quand l'annonce est ouverte hors du feed enrichi).
-    const sanitizedPost = sanitizePost(post);
+    const sanitizedPost = sanitizePost(post, await require('../utils/postPrivacy655').privacyOptsForReq(req, post));
     const owner = post.ownerId;
-    const ownerData = {
-      id: owner?._id?.toString() || sanitizedPost.ownerId || '',
-      name: owner?.name || '',
-      email: owner?.email || '',
-      avatar: owner?.avatar?.url || '',
-      bio: owner?.bio || '',
-    };
+    // 655 (point 5) — e-mail et nom complet pour le propriétaire lui-même seulement.
+    const ownerData = require('../utils/postPrivacy655').ownerCard655(
+      owner, (await require('../utils/postPrivacy655').privacyOptsForReq(req, post)).self, sanitizedPost.ownerId || '');
     const pets = await resolvePostPets(post, owner?._id || owner);
     const petsData = pets.map((pet) => ({
       id: pet._id.toString(),

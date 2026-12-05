@@ -102,7 +102,10 @@ async function computeStats({ city = '', lat = null, lng = null, radiusKm = DEFA
   let label = String(city || '').trim();
   for (const p of rows) {
     if (!isRealOwner(p.ownerId)) continue;
-    const c = coordsOfPost(p);
+    const exact = coordsOfPost(p);
+    // 655 (ZOE, contrôle de nuit) — le cercle est jugé sur le point AFFICHÉ (le même que la bulle), jamais sur le
+    // domicile : mesuré au banc, sans compte, la frontière du compteur retrouvait le domicile à 4 m en 54 requêtes.
+    const c = exact ? (() => { const [bLng, bLat] = blurLngLat(exact.lat, exact.lng, String(p._id)); return { lat: bLat, lng: bLng }; })() : null;
     let inside = false;
     if (wantCity) inside = foldCity(cityOfPost(p)) === wantCity;
     else if (hasCircle) inside = !!c && haversineKm(lat, lng, c.lat, c.lng) <= r;
@@ -110,7 +113,7 @@ async function computeStats({ city = '', lat = null, lng = null, radiusKm = DEFA
     count += 1;
     if (!label && cityOfPost(p)) label = cityOfPost(p);
     if (c && bubbles.length < MAX_BUBBLES) {
-      const [bLng, bLat] = blurLngLat(c.lat, c.lng, String(p._id));
+      const bLat = c.lat; const bLng = c.lng; // déjà flouté (ci-dessus)
       const services = Array.isArray(p.serviceTypes) ? p.serviceTypes : [];
       bubbles.push({
         lat: Math.round(bLat * 1e5) / 1e5,

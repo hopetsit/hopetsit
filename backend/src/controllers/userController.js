@@ -1043,7 +1043,8 @@ const getOwnerProfile = async (req, res) => {
       ...ownerOut,
       pets: pets.map((pet) => sanitizePet(pet)),
       bookings: bookings.map((booking) => sanitizeBooking(booking)),
-      posts: posts.map((post) => sanitizePost(post)),
+      // 655 — « mon profil » : ce sont SES demandes, position exacte (son formulaire la relit).
+      posts: posts.map((post) => sanitizePost(post, { exact: true, self: true })),
       tasks: tasks.map((task) => sanitizeDoc(task)),
       reviewsGiven: reviewsGiven.map((review) => sanitizeReview(review)),
       reviewsReceived: reviewsReceived.map((review) => sanitizeReview(review)),

@@ -196,6 +196,13 @@ const getWalkerProfile = async (req, res) => {
         payload.isTopWalker = loyalty.isTopWalker ?? payload.isTopWalker;
       }
     } catch (_) {}
+    // 0512 (BOB, contrôle de production du lot vie privée) — la FICHE publique gardait les champs internes que ZOE a
+    // retirés des listes (isStaff, lastSeenAt, hiddenFromPublic, status…). Même liste, pour tout autre lecteur que soi.
+    if (!isSelfWalker) {
+      for (const k of ['isStaff', 'lastSeenAt', 'kycFreeRetries', 'hiddenFromPublic', 'status', 'oldId', 'deletedAt',
+        'suspendedAt', 'suspensionReason', 'banReason', 'bannedAt', 'loginAttempts', 'lockUntil', 'lastLoginAt', '__v',
+        'billingMandateAcceptedAt', 'billingMandateVersion']) delete payload[k];
+    }
     res.json({ walker: payload });
   } catch (error) {
     logger.error('getWalkerProfile error', error);
@@ -368,6 +375,11 @@ const findNearbyWalkers = async (req, res) => {
           };
         })(),
         isTopWalker: w.isTopWalker === true,
+        // 655 (PAM) — « dès » frais compris pour le propriétaire : `priceFrom` de cette épingle + 20 % (15 % Top).
+        ownerPriceFrom655: require('../utils/pricing').ownerPriceFrom655(
+          require('../utils/prices620').priceFromFor(w, 'walker', req.query.priceService || req.query.service).priceFrom,
+          w.isTopWalker === true,
+        ),
       };
     });
 

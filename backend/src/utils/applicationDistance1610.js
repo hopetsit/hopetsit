@@ -27,6 +27,8 @@ const { haversineKm } = require('./searchRadius');
 // 100 km = le rayon d'alerte : on ne refuse donc toujours personne qu'on a prévenu. L'app affiche encore « 200 km »
 // (constante kApplyMaxKm617) jusqu'à sa prochaine version : entre 100 et 200 km, le serveur répond TOO_FAR avec le bon chiffre.
 const DEFAULT_MAX_KM = 100;
+// 655 (ZOE) — erreur maximale du point affiché d'une demande (coarseLocation : grille 1 km + décalage ±0,2 km).
+const SHOWN_MARGIN_KM = 1;
 
 const LANGS = ['fr', 'en', 'es', 'de', 'it', 'pt', 'ko', 'ja', 'pl'];
 
@@ -94,8 +96,13 @@ function localeOf(doc) {
 
 function tooFarMessage(lang, km, limitKm) {
   const tpl = MESSAGES[LANGS.includes(lang) ? lang : 'en'];
-  const shown = km >= 100 ? Math.round(km).toLocaleString('en-US') : String(Math.round(km * 10) / 10);
-  return tpl.replace('{km}', shown).replace('{max}', String(Math.round(limitKm)));
+  const l = LANGS.includes(lang) ? lang : 'en';
+  // 655 (PAM au simulateur) — « 12,698 km » dans un texte français : nombres au format de la langue du message
+  // (fr/pl « 12 698 », de/es/it/pt « 12.698 », en/ko/ja « 12,698 » ; décimale « 12,5 » ou « 12.5 »). L'espace fine
+  // insécable d'ICU devient une espace insécable ordinaire (présente dans toutes les polices).
+  const fmt = (n, dec) => Number(n).toLocaleString(l, { maximumFractionDigits: dec }).replace(/\u202f/g, '\u00a0');
+  const shown = km >= 100 ? fmt(Math.round(km), 0) : fmt(Math.round(km * 10) / 10, 1);
+  return tpl.replace('{km}', shown).replace('{max}', fmt(Math.round(limitKm), 0));
 }
 
 /**
@@ -108,7 +115,21 @@ async function checkApplicantDistance({ post, provider, geocode } = {}) {
   if (limitKm <= 0) return { ok: true, km: null, limitKm, reason: 'disabled' };
   const here = profileCoords(provider);
   if (!here) return { ok: true, km: null, limitKm, reason: 'no_provider_position' };
-  let center = postCenter(post);
+  // 655 (ZOE, contrôle de nuit) — jugé sur le point AFFICHÉ de la demande (flouté ~1 km, graine = id), jamais sur le
+  // domicile. Mesuré au banc : le `km` au dixième de ce refus, depuis 3 positions de profil, retrouvait le domicile à
+  // 39 m en 9 requêtes ; la liste /posts/requests/nearby, qui applique ce même test, le retrouvait à 0 m en déplaçant
+  // sa position de profil autour de la frontière des 100 km. Marge = erreur maximale du floutage (≤ 0,99 km) : une
+  // personne à moins de `limitKm` du vrai point (donc prévenue par l'alerte, même rayon) n'est jamais refusée.
+  let center = null;
+  let margin = 0;
+  const exact = postCenter(post);
+  if (exact && post && post._id) {
+    const [bLng, bLat] = require('./coarseLocation').blurLngLat(exact.lat, exact.lng, String(post._id));
+    center = { lat: bLat, lng: bLng };
+    margin = SHOWN_MARGIN_KM;
+  } else {
+    center = exact;
+  }
   if (!center) {
     const city = postCityOf(post);
     if (city) {
@@ -121,7 +142,8 @@ async function checkApplicantDistance({ post, provider, geocode } = {}) {
   }
   if (!center) return { ok: true, km: null, limitKm, reason: 'no_post_position' };
   const km = Math.round(haversineKm(center.lat, center.lng, here.lat, here.lng) * 10) / 10;
-  return { ok: km <= limitKm, km, limitKm, reason: km <= limitKm ? 'within' : 'too_far' };
+  const ok = km <= limitKm + margin;
+  return { ok, km, limitKm, reason: ok ? 'within' : 'too_far' };
 }
 
 /** Distance (km, 1 décimale) entre une annonce et un profil, ou null. Sans géocodage. */
@@ -132,5 +154,5 @@ function distanceKm(post, doc) {
 }
 
 module.exports = {
-  DEFAULT_MAX_KM, LANGS, MESSAGES, maxKm, postCenter, profileCoords, localeOf, tooFarMessage, checkApplicantDistance, distanceKm,
+  DEFAULT_MAX_KM, SHOWN_MARGIN_KM, LANGS, MESSAGES, maxKm, postCenter, profileCoords, localeOf, tooFarMessage, checkApplicantDistance, distanceKm,
 };
