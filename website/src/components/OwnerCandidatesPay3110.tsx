@@ -529,6 +529,8 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
       if (e instanceof ApiError && e.status === 401) { router.replace(`/login?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}`); return; }
       const code = apiErrorCode(e);
       trackSiteEvent("cta_click", { label: "cand_prix_echec" });
+      // 05/12 (BOB) — la cause de l'échec, pour ne plus chercher à l'aveugle (un échec fin novembre est resté sans explication).
+      trackSiteEvent("cta_click", { label: `cand_prix_echec_${String(code || (e instanceof ApiError ? e.status : "reseau")).toLowerCase().slice(0, 40)}` });
       const msg = code === "OFFER_TOO_LOW" ? lowMsg : code === "OFFER_NOT_LOWER" ? highMsg : code === "OFFER_LIMIT" ? c3110(lang, "offer_err_limit") : c3110(lang, "offer_err");
       setErrors((er) => ({ ...er, [id]: msg }));
       // Limite atteinte ou fonction coupée côté serveur : le lien disparaît de cette carte.
