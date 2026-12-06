@@ -13,8 +13,10 @@
  * floutés sur une grille de ~1 km (ils ne bougent pas tant que la position réelle reste dans la même case) : en
  * déplaçant sa demande ou sa position de profil, on ne retrouve que ces points publics, jamais le domicile.
  *
- * Le filtre « on peut postuler » (APPLY_MAX_KM) et le refus TOO_FAR lisent toujours les positions exactes en base :
- * ils ne passent pas par ici.
+ * Le filtre « on peut postuler » (APPLY_MAX_KM) et le refus TOO_FAR ne passent pas par ici : ils jugent
+ * (utils/applicationDistance1610.checkApplicantDistance) sur le point AFFICHÉ de la demande (flouté, plus une marge
+ * de 0,99 km) et la position de PROFIL exacte du prestataire, au dixième de km. Ils peuvent donc différer de cette
+ * distance publique de 1 à 2 km près d'une limite.
  */
 const mongoose = require('mongoose');
 const { coarsenLocation } = require('./coarseLocation');

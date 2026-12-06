@@ -136,14 +136,17 @@ async function exactPostIdsForReq(req, posts) {
     if (req && req.user && req.user.id) selfIds = await require('./identityGroup').selfIdSet(req);
   } catch (_) { selfIds = new Set(); }
   if (req && req.user && req.user.id) selfIds.add(String(req.user.id));
-  return exactPostIdsFor(selfIds, posts);
+  const out = await exactPostIdsFor(selfIds, posts);
+  // 655e — staff : textes libres de la demande intacts (la position reste floutée).
+  out.staff = await require('./postText655e').isStaffReader655e(req);
+  return out;
 }
 
 /** Options de `sanitizePost` pour UNE demande et la requête courante : { exact, self }. */
 async function privacyOptsForReq(req, post) {
   const set = await exactPostIdsForReq(req, [post]);
   const id = String((post && (post._id || post.id)) || '');
-  return { exact: set.has(id), self: set.self.has(id) };
+  return { exact: set.has(id), self: set.self.has(id), staff: set.staff === true };
 }
 
 /**

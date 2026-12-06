@@ -356,6 +356,8 @@ function noteLine1111(post) {
   if (!breedOn1111()) return '';
   let v = String((post && post.body) || '').replace(/\s+/g, ' ').trim();
   if (!v) return '';
+  // 655e (BOB) — e-mail à des gardiens / promeneurs (jamais le propriétaire) : même nettoyage que partout ailleurs.
+  v = String(require('./postText655e').cleanText655e(v) || '');
   v = v
     .replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g, '…')
     .replace(/(?:https?:\/\/|www\.)\S+/gi, '…')

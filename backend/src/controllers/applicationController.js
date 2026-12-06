@@ -859,7 +859,9 @@ const createApplication = async (req, res) => {
       logger.warn(`[createApplication] socket emit failed: ${e.message}`);
     }
 
-    res.status(201).json({ application: sanitizeApplication(application) });
+    // 655e — même champ sur la réponse de candidature (le propriétaire a pu retenir quelqu'un d'autre avant).
+    const [created655e] = await require('../services/otherChosen655').addOtherChosen655([sanitizeApplication(application)]);
+    res.status(201).json({ application: created655e });
   } catch (error) {
     logger.error('Create application error', error);
     if (error.name === 'CastError') {
@@ -1001,6 +1003,9 @@ const listApplications = async (req, res) => {
       } catch (e) {
         logger.warn(`[listApplications] distance 655 : ${e?.message || e}`);
       }
+      // 655e (BOB, PAM) — `otherChosen655` : le propriétaire a retenu un AUTRE candidat de la même demande, sans
+      // payer encore (aucun nom ni prix de l'autre ; aucun statut modifié). Deux lectures groupées pour la liste.
+      out = await require('../services/otherChosen655').addOtherChosen655(out);
     }
     if (userRole === 'owner' && out.length) {
       try {

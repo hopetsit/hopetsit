@@ -25,8 +25,11 @@ function applyMeetingPoint655(obj, allowed) {
     if ('meetingPoint' in obj) obj.meetingPointHidden655 = false;
     return obj;
   }
+  // ZOE / BOB (contrôle de production 655d) : `true` seulement si un point de rendez-vous EXISTE et est masqué ;
+  // une garde à domicile (aucun point) → false, sinon l'app affichait « communiqué après la réservation » pour rien.
+  const had = typeof obj.meetingPoint === 'string' && obj.meetingPoint.trim() !== '';
   obj.meetingPoint = '';
-  obj.meetingPointHidden655 = true;
+  obj.meetingPointHidden655 = had;
   return obj;
 }
 

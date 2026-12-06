@@ -150,9 +150,11 @@ const getOwnerActiveRequests = async (req, res) => {
         serviceLocation: p.serviceLocation || '',
         // v587 (point 8) — adresse du point de rendez-vous d'une promenade.
         // 655 (06/12, BOB) — point de rendez-vous (texte libre, souvent l'adresse) : position toujours floutée ici,
-        // donc jamais le texte (champ présent, vide). Le prestataire payé le lit dans sa réservation.
+        // donc jamais le texte (champ présent, vide). Le texte n'est rendu qu'aux lecteurs « exact » de la demande
+        // (propriétaire, prestataire dont la réservation liée est payée) par GET /posts/by-id/:id, et au prestataire dans
+        // sa candidature et sa réservation (copie serviceLocation587), où il reste masqué avant paiement (meetingPoint655).
         ...(require('../utils/meetingPoint655').enabled()
-          ? { meetingPoint: '', meetingPointHidden655: true }
+          ? { meetingPoint: '', meetingPointHidden655: !!String(p.meetingPoint || '').trim() }
           : { meetingPoint: p.meetingPoint || '' }),
         startDate: p.startDate || null,
         endDate: p.endDate || null,

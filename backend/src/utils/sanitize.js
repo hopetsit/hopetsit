@@ -715,6 +715,13 @@ const sanitizePost = (postDoc, opts) => {
 
   // 655 — vie privée de la demande (postPrivacy655) : flouté sauf lecteur autorisé.
   require('./postPrivacy655').applyPostPrivacy(post, postDoc, exact655);
+  // 655e — texte libre de la DEMANDE (body, notes, traductions) : intact pour le propriétaire, le prestataire payé
+  // (exact) et le staff ; nettoyé (téléphone, e-mail, lien, pseudo, adresse) pour tout autre lecteur.
+  const staff655e = !!(opts && typeof opts === 'object' && opts.staff === true);
+  if (!exact655 && !staff655e && post.postType === 'request') {
+    require('./postText655e').cleanPostTexts655e(post);
+    require('./postText655e').cleanPostComments655e(post); // ZOE 655e — commentaires d'une demande
+  }
   if (!self655 && post.owner && typeof post.owner === 'object') {
     post.owner = require('./postPrivacy655').publicPostOwner655(post.owner);
   }

@@ -25,6 +25,12 @@ const publicNameFields = ({ name, firstName, lastName }) => {
     const parts = first.split(/\s+/).filter(Boolean);
     if (parts.length > 1) { first = parts[0]; last = parts.slice(1).join(' '); }
   }
+  // 655e (BOB, contrôle de production) — prénom rempli, nom de famille vide, mais `name` complet (« Test Sitter ») :
+  // l'initiale vient du reste de `name` (avant : « Test » seul, ou le `name` complet laissé tel quel ailleurs).
+  if (first && !last && name) {
+    const parts = String(name).trim().split(/\s+/).filter(Boolean);
+    if (parts.length > 1 && parts[0].toLowerCase() === first.split(/\s+/)[0].toLowerCase()) last = parts.slice(1).join(' ');
+  }
   const initial = initialOf(last);
   return {
     name: [first, initial].filter(Boolean).join(' '),

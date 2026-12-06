@@ -304,7 +304,8 @@ describe('5. publicName2809 — cas limites', () => {
     [{ firstName: 'C', lastName: '' }, 'C'],
     [{ firstName: 'Élodie', lastName: 'Ébrard' }, 'Élodie É.'],
     [{ firstName: '', lastName: '', name: 'Sasha Bernard' }, 'Sasha B.'],
-    [{ firstName: 'Camille', lastName: '', name: 'Camille Durand' }, 'Camille'],
+    // 655e (BOB, contrôle de production « Test Sitter » → attendu « Test S. ») : l'initiale vient du reste de `name`.
+    [{ firstName: 'Camille', lastName: '', name: 'Camille Durand' }, 'Camille D.'],
     [{}, ''],
   ])('%j → %s', (input, out) => {
     const r = publicNameFields(input);

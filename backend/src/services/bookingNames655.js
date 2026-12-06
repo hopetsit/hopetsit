@@ -9,10 +9,9 @@
  *
  * Règle : tant que rien n'est payé entre les deux personnes, chacune voit
  * l'autre en « Prénom X. » (utils/publicName2809). Nom complet dès que le
- * verrou contacts est levé — EXACTEMENT la décision de contactsAllowedForBooking /
- * share-phone (chatAccessService.evaluateContactsAccess) : sous le seuil
- * CONTACTS_FREE_UNTIL_USERS, staff, abonnement actif, add-on chat, ou une
- * réservation PAYÉE entre les deux personnes. Une réservation dont la réponse
+ * lecteur est staff, ou dès qu'une réservation PAYÉE lie les deux personnes
+ * (655e : plus d'exception « sous le seuil CONTACTS_FREE_UNTIL_USERS » ni par
+ * abonnement — le nom n'est pas une coordonnée, la règle est la même dans les deux sens). Une réservation dont la réponse
  * dit elle-même `paymentStatus: 'paid'` suffit aussi.
  * Soi-même (toutes ses identités de rôle) : toujours son nom complet.
  * Conversation entre AMIS (friendChat) : inchangée (ils se connaissent).
@@ -33,6 +32,9 @@ const idOf = (v) => {
 };
 
 const PARTY_KEYS = ['owner', 'sitter', 'walker', 'otherParty', 'provider'];
+// 655e — champs de nom « à plat » → rôle de la personne qu'ils désignent.
+const FLAT_NAME_KEYS = [['ownerName', 'owner'], ['sitterName', 'sitter'], ['walkerName', 'walker'], ['providerName', 'provider'],
+  ['candidateName', 'provider'], ['otherPartyName', 'other']];
 const NAME_KEYS = ['name', 'firstName', 'lastName', 'fullName', 'displayName'];
 
 const isPaidContainer = (node) => {
@@ -70,7 +72,6 @@ const publicNameOf = (name) => publicNameFields({ name: String(name || '') }).na
  */
 function accessFor(viewerId) {
   const cas = require('./chatAccessService');
-  let globalP = null;
   let unlockP = null;
   let selfP = null;
   const pairs = new Map();
@@ -91,9 +92,12 @@ function accessFor(viewerId) {
   const allowed = async (otherId) => {
     if (!viewerId) return false;
     try {
-      if (!globalP) globalP = cas.isContactsLockedGlobally();
-      if (!(await globalP)) return true;
-      if (!unlockP) unlockP = cas.hasContactsUnlock(viewerId).then((u) => !!(u && u.unlocked));
+      // 655e (BOB, contrôle de production) — plus de nom complet « sous le seuil » ni par abonnement : un gardien
+      // voyait « Test Sitter » sans rien de payé, quand le propriétaire, lui, était déjà « Camille D. ». Règle unique,
+      // dans les deux sens : nom complet seulement au staff et entre deux personnes liées par une réservation PAYÉE.
+      // Base non connectée (scripts, tests unitaires) : aucune lecture possible → « Prénom X. » sans attendre.
+      if (require('mongoose').connection.readyState !== 1) return false;
+      if (!unlockP) unlockP = cas.hasContactsUnlock(viewerId).then((u) => !!(u && u.unlocked && u.reason === 'staff'));
       if (await unlockP) return true;
       if (!otherId) return false;
       if (!pairs.has(otherId)) pairs.set(otherId, cas.hasPaidBookingBetween(viewerId, otherId).then(Boolean));
@@ -109,8 +113,9 @@ function accessFor(viewerId) {
  * Parcourt une réponse JSON et masque le nom de chaque partie (owner / sitter /
  * walker / otherParty / provider) qui n'est pas le lecteur, sauf accès accordé.
  */
-async function maskBody655(body, viewerId, access) {
+async function maskBody655(body, viewerId, access, role) {
   if (!enabled() || !body || typeof body !== 'object' || !viewerId) return body;
+  const viewerRole = String(role || '').toLowerCase();
   const acc = access || accessFor(String(viewerId));
   const self = await acc.selfIds();
   const seen = new Set();
@@ -132,6 +137,20 @@ async function maskBody655(body, viewerId, access) {
       if (await acc.allowed(pid)) continue;
       maskPartyName(party);
     }
+    // 655e (BOB, contrôle de production) — noms « à plat » (sitterName, providerName, ownerName…) : même règle.
+    if (!paid) {
+      for (const [k, role] of FLAT_NAME_KEYS) {
+        const v = node[k];
+        if (typeof v !== 'string' || !v.trim() || v === 'HoPetSit') continue;
+        const pid = role === 'provider'
+          ? (idOf(node.providerId) || idOf(node.sitterId) || idOf(node.walkerId) || idOf(node.provider) || idOf(node.sitter) || idOf(node.walker))
+          : role === 'other' ? idOf(node.otherParty) || idOf(node.otherPartyId) : (idOf(node[`${role}Id`]) || idOf(node[role]));
+        if (pid && self.has(pid)) continue;
+        if (!pid && role !== 'other' && (role === viewerRole || (role === 'provider' && (viewerRole === 'sitter' || viewerRole === 'walker')))) continue;
+        if (pid && await acc.allowed(pid)) continue;
+        node[k] = publicNameOf(v);
+      }
+    }
     for (const [k, v] of Object.entries(node)) {
       if (v && typeof v === 'object' && !PARTY_KEYS.includes(k)) await visit(v, depth + 1, paid);
     }
@@ -152,11 +171,13 @@ function namesMiddleware655(req, res, next) {
     if (!viewerId || !body || typeof body !== 'object' || res.statusCode >= 400) return json(body);
     const acc = accessFor(viewerId);
     (async () => {
-      await maskBody655(body, viewerId, acc);
+      await maskBody655(body, viewerId, acc, req.user && req.user.role);
       // 655 — point de rendez-vous (texte libre) : même limite que la position exacte.
       await require('../utils/meetingPoint655').maskBodyMeetingPoint655(body, req, await acc.selfIds());
       // 655 — animaux peuplés (passeport, puce, vétérinaires) : même règle que GET /pets/:id.
       await require('../utils/petPrivate655').maskBodyPets655(body, req);
+      // 655e — description des candidatures / réservations (texte libre) : nettoyée avant paiement pour l'autre partie.
+      await require('../utils/postText655e').maskBodyTexts655e(body, req);
     })().then(() => json(body), () => json(body));
     return res;
   };
