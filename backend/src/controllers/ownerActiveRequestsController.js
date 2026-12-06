@@ -101,7 +101,8 @@ const getOwnerActiveRequests = async (req, res) => {
     const allPetIds = [...new Set(visible.flatMap(petIdsOf))]
       .filter((id) => mongoose.Types.ObjectId.isValid(id));
     const pets = allPetIds.length
-      ? await Pet.find({ _id: { $in: allPetIds } }).select('_id petName category').lean()
+      // 655 — + champs de la fiche de l'animal (même lecture unique, utils/petCard655).
+      ? await Pet.find({ _id: { $in: allPetIds } }).select(`_id ${require('../utils/petCard655').PET_CARD_SELECT}`).lean()
       : [];
     const petById = new Map(pets.map((p) => [String(p._id), p]));
 
@@ -125,6 +126,9 @@ const getOwnerActiveRequests = async (req, res) => {
     const vLng = parseFloat(req.query.lng);
     const hasViewer = Number.isFinite(vLat) && Number.isFinite(vLng) && !(vLat === 0 && vLng === 0);
 
+    // 06/12 (Daniel, ZOE, PAM) — `distanceKm655` : distance PUBLIQUE demande ↔ profil du lecteur (utils/pairDistance655),
+    // la même que lit le propriétaire. `distanceKm` (depuis ?lat=&lng=) ne change pas.
+    const rd655 = await require('../utils/pairDistance655').readerDistanceFn(req);
     const posts = visible.map((p) => {
       // 655 — distance depuis le point AFFICHÉ de la demande : le point de recherche est
       // libre (?lat=&lng=), une distance au km sur le domicile se trianguleait en déplaçant
@@ -145,7 +149,11 @@ const getOwnerActiveRequests = async (req, res) => {
         serviceTypes: services(p),
         serviceLocation: p.serviceLocation || '',
         // v587 (point 8) — adresse du point de rendez-vous d'une promenade.
-        meetingPoint: p.meetingPoint || '',
+        // 655 (06/12, BOB) — point de rendez-vous (texte libre, souvent l'adresse) : position toujours floutée ici,
+        // donc jamais le texte (champ présent, vide). Le prestataire payé le lit dans sa réservation.
+        ...(require('../utils/meetingPoint655').enabled()
+          ? { meetingPoint: '', meetingPointHidden655: true }
+          : { meetingPoint: p.meetingPoint || '' }),
         startDate: p.startDate || null,
         endDate: p.endDate || null,
         walkDurationMinutes: typeof p.walkDurationMinutes === 'number' ? p.walkDurationMinutes : null,
@@ -154,12 +162,19 @@ const getOwnerActiveRequests = async (req, res) => {
         ...(() => { const x = require('../utils/postExtras1011').publicExtras(p); return { dayOnly: x.dayOnly, startDay: x.startDay, endDay: x.endDay, timeFrom: x.timeFrom, timeTo: x.timeTo }; })(),
         city: String(p.location?.city || '').trim(),
         distanceKm,
+        ...(rd655 ? { distanceKm655: rd655(p) } : {}),
         // v587 — budget saisi par le propriétaire (0 / '' sans budget).
         ...require('../utils/postBudget587').publicBudget(p, owner?.currency),
         currency: String(owner?.currency || 'EUR'),
         petIds: ids,
+        // 655 (06/12, « l'animal est essentiel dans l'annonce ») — `id`, `name`, `category` inchangés (app 654) ; la fiche
+        // complète s'AJOUTE (utils/petCard655 : textes libres nettoyés, le lecteur n'est jamais le propriétaire ici).
         pets: ids.map((id) => petById.get(id)).filter(Boolean)
-          .map((pet) => ({ id: String(pet._id), name: pet.petName || '', category: pet.category || '' })),
+          .map((pet) => ({
+            ...require('../utils/petCard655').petEntry655(pet, { owner: false }),
+            id: String(pet._id), name: pet.petName || '', category: pet.category || '',
+          })),
+        ...require('../utils/petCard655').animalSummary655(p, ids.map((id) => petById.get(id)).filter(Boolean)),
         myApplication: appByPost.get(String(p._id)) || null,
         createdAt: p.createdAt || null,
       };

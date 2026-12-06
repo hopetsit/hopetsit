@@ -93,7 +93,7 @@ async function computeStats({ city = '', lat = null, lng = null, radiusKm = DEFA
   const hasCircle = Number.isFinite(lat) && Number.isFinite(lng);
   const r = Math.min(MAX_RADIUS_KM, Math.max(1, Number(radiusKm) || DEFAULT_RADIUS_KM));
   const rows = await Post.find(mongoFilter(now))
-    .select('_id ownerId location serviceTypes startDate endDate createdAt')
+    .select('_id ownerId location serviceTypes startDate endDate createdAt animalTypes animalCount petIds petId')
     .sort({ createdAt: -1 }).limit(2000)
     .populate('ownerId', 'email isStaff status')
     .lean();
@@ -120,9 +120,23 @@ async function computeStats({ city = '', lat = null, lng = null, radiusKm = DEFA
         lng: Math.round(bLng * 1e5) / 1e5,
         service: services.length && services.every((s) => isWalkingService(s)) ? 'walk' : 'sitting',
         days: daysOf(p),
+        _post655: p,
       });
     }
   }
+  // 655 (06/12, « l'animal est essentiel dans l'annonce ») — bulles publiques (sans compte) : SEULEMENT le type et le
+  // nombre d'animaux (champs de la demande, sinon déduits de ses animaux : une lecture groupée, espèce seule).
+  try {
+    const petCard655 = require('./petCard655');
+    const posts655 = bubbles.map((b) => b._post655);
+    const needPets = petCard655.enabled() && posts655.some((x) => !(Array.isArray(x.animalTypes) && x.animalTypes.length) || !(Number(x.animalCount) > 0));
+    const pets655 = needPets ? await petCard655.petsForPosts655(posts655, 'ownerId category createdAt') : new Map();
+    for (const b of bubbles) {
+      const post = b._post655;
+      if (petCard655.enabled()) Object.assign(b, petCard655.animalSummary655(post, pets655.get(String(post._id)) || []));
+    }
+  } catch (_) { /* jamais bloquant */ }
+  for (const b of bubbles) delete b._post655;
   return { city: label, count, bubbles, radiusKm: ALERT_RADIUS_KM, approxKm: 1 };
 }
 

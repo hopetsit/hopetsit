@@ -305,6 +305,9 @@ app.use(
 // à l'inscription et à la modification du profil (400 CITY_INVALID, 9 langues).
 app.use(require('./middleware/cityGuard607').cityGuard607);
 
+// 655 (06/12, BOB) — réservations, candidatures, conversations : le nom de l'autre partie
+// sort en « Prénom X. » tant que rien n'est payé entre les deux (services/bookingNames655).
+const namesMw655 = require('./services/bookingNames655').namesMiddleware655;
 const versionedRoutes = [
   { path: '/health', mw: [], router: healthRoutes },
   // v23.1 part 229 — Daniel : "chat revient erreur 403 cherche en
@@ -319,7 +322,7 @@ const versionedRoutes = [
   { path: '/pets', mw: [], router: petRoutes },
   { path: '/sitters', mw: [], router: sitterRoutes },
   { path: '/walkers', mw: [], router: walkerRoutes },
-  { path: '/bookings', mw: [sensitiveLimiter], router: bookingRoutes },
+  { path: '/bookings', mw: [sensitiveLimiter, namesMw655], router: bookingRoutes },
   { path: '/posts', mw: [], router: postRoutes },
   // v402 — Chantier 2 : redemption code promo (l'app l'appellera plus tard).
   { path: '/promo', mw: [], router: promoRoutes },
@@ -329,8 +332,8 @@ const versionedRoutes = [
   { path: '/site-events', mw: [], router: siteEventRoutes },
   // 26/10 (ADA, décision de Daniel) — repère « le propriétaire a ouvert ses candidats » (site + app).
   { path: '/owner-signals', mw: [], router: require('./routes/candidatesView2610') },
-  { path: '/applications', mw: [], router: applicationRoutes },
-  { path: '/conversations', mw: [], router: conversationRoutes },
+  { path: '/applications', mw: [namesMw655], router: applicationRoutes },
+  { path: '/conversations', mw: [namesMw655], router: conversationRoutes },
   { path: '/tasks', mw: [], router: taskRoutes },
   { path: '/blocks', mw: [], router: blockRoutes },
   { path: '/reviews', mw: [], router: reviewRoutes },

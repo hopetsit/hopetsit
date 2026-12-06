@@ -314,13 +314,16 @@ describe('P2 — GET /applications/my côté propriétaire', () => {
   });
   // ZOE 05/12 — distanceKm655 calculée sur le point AFFICHÉ (sur l'exact, déplacer sa demande
   // retrouvait le domicile à 0 m : tests/zoe655ViePrivee.test.js, A3).
-  test('distance avec la position floutée : à ±1 km de la vraie ; distanceKm655 sur le point affiché', () => {
+  // 655 (06/12, ordre de Daniel « même distance des deux côtés ») — distanceKm655 = point PUBLIC de la
+  // demande ↔ point PUBLIC du candidat (utils/pairDistance655), la valeur que le prestataire lit aussi.
+  test('distance avec la position floutée : à ±1 km de la vraie ; distanceKm655 entre les deux points publics', () => {
+    const shownPost = require('../src/utils/postPrivacy655').shownPointOf(POST_EXACT, String(P1));
     for (const [id, exact, key] of [[A1, S1_EXACT, 'sitter'], [A2, W1_EXACT, 'walker']]) {
       const p = appOf(id)[key];
       const real = kmBetween(POST_EXACT, exact);
       const viaBlur = kmBetween(POST_EXACT, p.location);
       expect(Math.abs(viaBlur - real)).toBeLessThanOrEqual(1);
-      expect(p.distanceKm655).toBe(Math.max(1, Math.round(viaBlur)));
+      expect(p.distanceKm655).toBe(Math.max(1, Math.round(kmBetween(shownPost, p.location))));
     }
   });
   test('distanceKm655 : null quand la demande n’a pas de position', () => {

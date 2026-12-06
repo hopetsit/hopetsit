@@ -257,7 +257,9 @@ describe('retrouver ses profils (favoris détaillés, vus récemment)', () => {
     const f = r.body.favorites[0];
     expect(f.provider).toEqual(expect.objectContaining({ id: String(S1), role: 'sitter', name: 'Alice M.', city: 'Paris', rating: expect.any(Number), identityVerified: false }));
     expect(f.provider.presentationVideo655).toBeDefined();
-    expect(f.candidacies).toEqual([{ applicationId: String(A1), postId: String(P1), total: 48, currency: 'EUR', status: 'pending' }]);
+    // 06/12 — + distanceKm655 (même valeur des deux côtés, utils/pairDistance655 ; null : point manquant).
+    expect(f.candidacies).toEqual([{ applicationId: String(A1), postId: String(P1), total: 48, currency: 'EUR', status: 'pending', distanceKm655: f.candidacies[0].distanceKm655 }]);
+    expect(f.candidacies[0].distanceKm655 === null || Number.isInteger(f.candidacies[0].distanceKm655)).toBe(true);
     const raw = JSON.stringify(r.body);
     expect(raw).not.toMatch(/example\.test|\+33600|FR7600|password|coordinates/);
   });

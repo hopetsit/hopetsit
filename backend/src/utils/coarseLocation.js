@@ -36,11 +36,16 @@ function jitterKm(idStr) {
 
 /** Renvoie [lng, lat] flouté. */
 function blurLngLat(lat, lng, idStr) {
-  const cosLat = Math.max(0.05, Math.cos((lat * Math.PI) / 180));
   const stepLat = WORLD_APPROX_KM / KM_PER_DEG_LAT;
+  // ZOE 06/12 (contrôle 655d) — P1 : le cosinus était pris sur la latitude EXACTE. La largeur de la case en
+  // longitude (et le décalage) en dépendaient donc continûment : depuis le point flouté et l'id (hash public),
+  // on retrouvait la latitude EXACTE à 6 m près (médiane, max 12 m, 1 987 cas sur 2 000). Le cosinus est
+  // maintenant celui de la latitude ARRONDIE à la grille : la sortie ne dépend plus que de la case.
+  const gLat = Math.round(lat / stepLat) * stepLat;
+  const cosLat = Math.max(0.05, Math.cos((gLat * Math.PI) / 180));
   const stepLng = WORLD_APPROX_KM / (KM_PER_DEG_LAT * cosLat);
   const [kLng, kLat] = jitterKm(String(idStr || ''));
-  const outLat = Math.round(lat / stepLat) * stepLat + kLat / KM_PER_DEG_LAT;
+  const outLat = gLat + kLat / KM_PER_DEG_LAT;
   const outLng = Math.round(lng / stepLng) * stepLng
     + kLng / (KM_PER_DEG_LAT * cosLat);
   return [Math.round(outLng * 1e5) / 1e5, Math.round(outLat * 1e5) / 1e5];

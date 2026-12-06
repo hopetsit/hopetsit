@@ -696,6 +696,8 @@ const createPost = async (req, res) => {
 
 const listPosts = async (req, res) => {
   try {
+    // 655 — fiche de l'animal : le propriétaire lit ses textes intacts, les autres nettoyés (utils/petCard655).
+    const isOwn655 = await require('../utils/petCard655').ownerReaderFn655(req);
     const { ownerId } = req.query;
     const filter = ownerId ? { ownerId } : { ownerId: { $ne: null } };
     const posts = await Post.find(filter).sort({ createdAt: -1 }).populate('ownerId');
@@ -719,9 +721,13 @@ const listPosts = async (req, res) => {
     // Enhanced posts with pet information
     // 655 — demandes dont ce lecteur reçoit la position exacte (les siennes, ou réservation payée).
     const exact655 = await require('../utils/postPrivacy655').exactPostIdsForReq(req, visiblePosts);
+    // 06/12 (Daniel, ZOE, PAM) — lecteur gardien / promeneur : `distanceKm655` = distance PUBLIQUE entre la demande
+    // et SON profil (utils/pairDistance655), la même que le propriétaire lit sur sa carte de candidat.
+    const rd655 = await require('../utils/pairDistance655').readerDistanceFn(req);
     const enhancedPosts = await Promise.all(
       visiblePosts.map(async (post) => {
         const sanitizedPost = sanitizePost(post, { exact: exact655.has(String(post._id)), self: exact655.self.has(String(post._id)) });
+        if (rd655) sanitizedPost.distanceKm655 = rd655(post);
 
         // Get owner information
         const owner = post.ownerId;
@@ -801,7 +807,8 @@ const listPosts = async (req, res) => {
             : [],
           // v429 — race + bio pour la carte "Caractère des animaux" (maquette 221).
           breed: pet.breed || '',
-          bio: pet.bio || '',
+          // 655 — texte libre : intact pour le propriétaire, nettoyé (téléphones, e-mails, adresses…) pour les autres.
+          bio: isOwn655(owner) ? (pet.bio || '') : require('../utils/petCard655').cleanPetText655(pet.bio),
           // v449 — Daniel : poids/taille manquaient quand walker/sitter ouvrent
           // la fiche animal depuis l'annonce (affichait N/D + « 0m »). Ajoutés
           // (comme getPetById) → synchro avec le profil/inscription.
@@ -822,6 +829,8 @@ const listPosts = async (req, res) => {
           vaccinationStatus: pet.vaccinationStatus || '',
           sterilized: pet.sterilized === true,
           microchipped: pet.microchipped === true,
+          // 655 (06/12, « l'animal est essentiel dans l'annonce ») — fiche complète, AJOUTS seulement (utils/petCard655).
+          ...require('../utils/petCard655').petCardExtras655(pet, { owner: isOwn655(owner) }),
         }));
 
         // v441 — verrou paiement : l'owner peut éditer son annonce tant que la
@@ -1018,8 +1027,15 @@ const getPublicRequestPosts = async (req, res) => {
       .limit(limit)
       .populate('ownerId', 'name avatar')
       .lean();
+    // 655 (06/12) — visiteur sans compte : espèce, prénom, race, âge et UNE photo de chaque animal ; rien de médical,
+    // aucun texte libre. Une lecture groupée (utils/petCard655).
+    const petCard655 = require('../utils/petCard655');
+    const pets655 = petCard655.enabled()
+      ? await petCard655.petsForPosts655(posts, petCard655.PUBLIC_PET_SELECT).catch(() => null)
+      : null;
     res.json({
       requests: posts.map((p) => ({
+        ...(pets655 ? { pets: (pets655.get(String(p._id)) || []).map(petCard655.publicPetCard655) } : {}),
         id: p._id,
         body: (p.body || '').slice(0, 280),
         startDate: p.startDate,
@@ -1034,7 +1050,9 @@ const getPublicRequestPosts = async (req, res) => {
           typeof p.walkDurationMinutes === 'number' ? p.walkDurationMinutes : null,
         animalCount: p.animalCount || 0,
         animalTypes: p.animalTypes || [],
-        city: (p.location && (p.location.city || p.location.label)) || '',
+        // ZOE 06/12 (contrôle 655d) — page publique sans compte : `label` seulement s'il ne contient aucun chiffre
+        // (même règle que postPrivacy655.publicPostLocation ; « 12 rue … » ne sort plus quand la ville manque).
+        city: (p.location && (p.location.city || (typeof p.location.label === 'string' && !/\d/.test(p.location.label) ? p.location.label : ''))) || '',
         createdAt: p.createdAt,
         owner: p.ownerId
           ? {
@@ -1054,6 +1072,8 @@ const getPublicRequestPosts = async (req, res) => {
 
 const getRequestPosts = async (req, res) => {
   try {
+    // 655 — fiche de l'animal : le propriétaire lit ses textes intacts, les autres nettoyés (utils/petCard655).
+    const isOwn655 = await require('../utils/petCard655').ownerReaderFn655(req);
     const { ownerId } = req.query;
     // hidden=true means an admin has banned/hidden the post — never surface
     // those on normal user feeds (admin has its own endpoint for that).
@@ -1200,9 +1220,13 @@ const getRequestPosts = async (req, res) => {
     // Enhanced posts with pet information
     // 655 — demandes dont ce lecteur reçoit la position exacte (les siennes, ou réservation payée).
     const exact655 = await require('../utils/postPrivacy655').exactPostIdsForReq(req, visiblePosts);
+    // 06/12 (Daniel, ZOE, PAM) — lecteur gardien / promeneur : `distanceKm655` = distance PUBLIQUE entre la demande
+    // et SON profil (utils/pairDistance655), la même que le propriétaire lit sur sa carte de candidat.
+    const rd655 = await require('../utils/pairDistance655').readerDistanceFn(req);
     const enhancedPosts = await Promise.all(
       visiblePosts.map(async (post) => {
         const sanitizedPost = sanitizePost(post, { exact: exact655.has(String(post._id)), self: exact655.self.has(String(post._id)) });
+        if (rd655) sanitizedPost.distanceKm655 = rd655(post);
 
         // Get owner information
         const owner = post.ownerId;
@@ -1272,7 +1296,8 @@ const getRequestPosts = async (req, res) => {
             : [],
           // v429 — race + bio pour la carte "Caractère des animaux" (maquette 221).
           breed: pet.breed || '',
-          bio: pet.bio || '',
+          // 655 — texte libre : intact pour le propriétaire, nettoyé (téléphones, e-mails, adresses…) pour les autres.
+          bio: isOwn655(owner) ? (pet.bio || '') : require('../utils/petCard655').cleanPetText655(pet.bio),
           // v449 — Daniel : poids/taille manquaient quand walker/sitter ouvrent
           // la fiche animal depuis l'annonce (affichait N/D + « 0m »). Ajoutés
           // (comme getPetById) → synchro avec le profil/inscription.
@@ -1293,6 +1318,8 @@ const getRequestPosts = async (req, res) => {
           vaccinationStatus: pet.vaccinationStatus || '',
           sterilized: pet.sterilized === true,
           microchipped: pet.microchipped === true,
+          // 655 (06/12, « l'animal est essentiel dans l'annonce ») — fiche complète, AJOUTS seulement (utils/petCard655).
+          ...require('../utils/petCard655').petCardExtras655(pet, { owner: isOwn655(owner) }),
         }));
 
         return {
@@ -1496,7 +1523,21 @@ const getNearbyRequestPosts = async (req, res) => {
       }
     }
 
+    // 06/12 (Daniel, ZOE, PAM) — `distanceKm655` (distance PUBLIQUE demande ↔ mon profil) ; `distanceKm` (centre de
+    // la recherche) ne change pas.
+    const rd655 = await require('../utils/pairDistance655').readerDistanceFn(req);
+    // 655 (06/12, « l'animal est essentiel dans l'annonce ») — fiche des animaux : UNE lecture groupée pour toute la
+    // liste (jamais une par demande). Ses propres demandes ne sont jamais ici → textes libres nettoyés.
+    const petCard655 = require('../utils/petCard655');
+    const pets655 = petCard655.enabled()
+      ? await petCard655.petsForPosts655(applicable655.slice(0, 200).map((x) => x.post)).catch(() => null)
+      : null;
     const posts = applicable655.slice(0, 200).map(({ post, distanceKm }) => ({ // hard cap for the map payload
+      ...(rd655 ? { distanceKm655: rd655(post) } : {}),
+      ...(pets655 ? (() => {
+        const list655 = pets655.get(String(post._id)) || [];
+        return { pets: list655.map((pet) => petCard655.petEntry655(pet, { owner: false })), ...petCard655.animalSummary655(post, list655) };
+      })() : {}),
       id: post._id.toString(),
       ownerId: post.ownerId?._id?.toString() || '',
       // 655 (point 5) — prénom + initiale (ses propres demandes ne sont jamais dans cette liste).
@@ -1508,7 +1549,11 @@ const getNearbyRequestPosts = async (req, res) => {
         .moderateText(post.body || '').clean,
       serviceTypes: post.serviceTypes || [],
       serviceLocation: post.serviceLocation || '',
-      meetingPoint: post.meetingPoint || '',
+      // 655 (06/12, BOB) — point de rendez-vous (texte libre, souvent l'adresse) : position toujours floutée ici,
+      // donc jamais le texte (champ présent, vide). Le prestataire payé le lit dans sa réservation.
+      ...(require('../utils/meetingPoint655').enabled()
+        ? { meetingPoint: '', meetingPointHidden655: true }
+        : { meetingPoint: post.meetingPoint || '' }),
       startDate: post.startDate,
       endDate: post.endDate,
       // 620 — mode de dates (exact | approx | tbd) et visites par jour.
@@ -2505,6 +2550,8 @@ const addPostMedia = async (req, res) => {
  */
 const getPostById = async (req, res) => {
   try {
+    // 655 — fiche de l'animal : le propriétaire lit ses textes intacts, les autres nettoyés (utils/petCard655).
+    const isOwn655 = await require('../utils/petCard655').ownerReaderFn655(req);
     const { id } = req.params;
     if (!id) {
       return res.status(400).json({ error: 'Post id is required.' });
@@ -2550,7 +2597,8 @@ const getPostById = async (req, res) => {
         ? pet.characterTraits
         : [],
       breed: pet.breed || '',
-      bio: pet.bio || '',
+      // 655 — texte libre : intact pour le propriétaire, nettoyé (téléphones, e-mails, adresses…) pour les autres.
+      bio: isOwn655(owner) ? (pet.bio || '') : require('../utils/petCard655').cleanPetText655(pet.bio),
       // v449 — poids/taille (cf 3 autres maps) → fiche animal côté prestataire.
       weight: pet.weight || '',
       height: pet.height || '',
@@ -2565,11 +2613,16 @@ const getPostById = async (req, res) => {
       vaccinationStatus: pet.vaccinationStatus || '',
       sterilized: pet.sterilized === true,
       microchipped: pet.microchipped === true,
+      // 655 (06/12, « l'animal est essentiel dans l'annonce ») — fiche complète, AJOUTS seulement (utils/petCard655).
+      ...require('../utils/petCard655').petCardExtras655(pet, { owner: isOwn655(owner) }),
     }));
 
+    // 06/12 (Daniel, ZOE, PAM) — lecteur gardien / promeneur : distance PUBLIQUE demande ↔ son profil.
+    const rd655 = await require('../utils/pairDistance655').readerDistanceFn(req);
     return res.json({
       post: {
         ...sanitizedPost,
+        ...(rd655 ? { distanceKm655: rd655(post) } : {}),
         owner: ownerData,
         pets: petsData,
       },

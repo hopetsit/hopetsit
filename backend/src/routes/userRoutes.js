@@ -115,6 +115,12 @@ router.get('/owners/:id/public', requireAuth, async (req, res) => {
       owner.name = pub.name;
       if (owner.firstName !== undefined) owner.firstName = pub.firstName;
       if (owner.lastName !== undefined) owner.lastName = pub.lastName;
+      // ZOE 06/12 (contrôle 655d) — la bio des animaux sortait brute pour tout lecteur connecté : même nettoyage
+      // que la fiche de l'animal (utils/petCard655 : téléphones, e-mails, adresses, digicodes).
+      if (Array.isArray(owner.pets)) {
+        const { cleanPetText655 } = require('../utils/petCard655');
+        owner.pets = owner.pets.map((p) => (p && typeof p === 'object' ? { ...p, bio: cleanPetText655(p.bio) } : p));
+      }
     }
     return res.json({ owner });
   } catch (e) {

@@ -487,7 +487,10 @@ const listSitters = async (req, res) => {
       sanitized.boostTier = isBoosted ? (s.boostTier || null) : null;
       // 607b (ZOE, 01/10) — prénom + initiale et position floutée ~1 km,
       // comme la fiche et /nearby (cette liste renvoyait l'exact).
-      return require('../utils/publicListEntry607b').toPublicListEntry(s, sanitized);
+      // 06/12 (ZOE) — champs internes (isStaff, status, lastSeenAt, kycFreeRetries, billingMandate*…) retirés, comme
+      // GET /walkers. Liste publique sans session : il n'y a pas de « soi-même » ici.
+      return require('../utils/providerInternal655').stripInternal655(
+        require('../utils/publicListEntry607b').toPublicListEntry(s, sanitized));
     }) });
   } catch (error) {
     logger.error('Fetch sitters error', error);
@@ -499,7 +502,12 @@ const getSitterProfile = async (req, res) => {
   try {
     const { id } = req.params;
     
-    const sitter = await Sitter.findById(id);
+    // 06/12 (Daniel, ZOE, PAM) — `+homeLocation` : la position de PROFIL (select:false) n'était pas lue ici, donc
+    // `displayLocationOf` plus bas retombait sur la dernière position connue (parfois un ancien partage en direct)
+    // au lieu de la position de profil des listes et de la carte. Le point public de la fiche est maintenant celui de
+    // utils/pairDistance655 (distance demande ↔ prestataire). La position exacte ne sort toujours pas (floutée).
+    const q655 = Sitter.findById(id);
+    const sitter = await (q655 && typeof q655.select === 'function' ? q655.select('+homeLocation') : q655);
     if (!sitter) {
       return res.status(404).json({ error: 'Sitter not found.' });
     }

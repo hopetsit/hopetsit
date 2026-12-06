@@ -80,7 +80,10 @@ function publicPostLocation(loc, postId) {
  * @param {boolean} exact le lecteur a droit à l'exact (propriétaire, prestataire payé)
  */
 function applyPostPrivacy(post, raw, exact) {
-  if (!post || typeof post !== 'object' || exact) return post;
+  if (!post || typeof post !== 'object') return post;
+  // 655 (06/12, BOB) — point de rendez-vous (texte libre) : même limite que la position exacte.
+  require('./meetingPoint655').applyMeetingPoint655(post, !!exact);
+  if (exact) return post;
   const id = String((raw && raw._id) || post.id || post._id || '');
   const loc = raw && raw.location !== undefined ? raw.location : post.location;
   post.location = loc ? publicPostLocation(loc, id) : (loc || null);

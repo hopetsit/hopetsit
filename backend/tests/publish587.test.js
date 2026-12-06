@@ -145,13 +145,16 @@ describe('createPost → base → feed prestataire (vrais gestionnaires)', () =>
     expect(res.body.post.meetingPoint).toBe('Gare de Lyon');
   });
 
-  test('le feed promeneur porte le lieu et le point de rendez-vous', async () => {
+  // 655 (06/12, décision de BOB) — le point de rendez-vous (texte libre, souvent l'adresse) n'est plus servi à un
+  // promeneur tiers : le lieu reste, le texte est vide + `meetingPointHidden655: true` (tests/names655.test.js).
+  test('le feed promeneur porte le lieu ; le point de rendez-vous est masqué pour un tiers', async () => {
     const res = mockRes();
     await postController.getRequestPosts({ user: { id: new mongoose.Types.ObjectId().toString(), role: 'walker' }, query: {} }, res);
     const posts = (res.body && res.body.posts) || [];
     const walk = posts.find((p) => p.serviceLocation === 'meeting_point');
     expect(walk).toBeTruthy();
-    expect(walk.meetingPoint).toBeTruthy();
+    expect(walk.meetingPoint).toBe('');
+    expect(walk.meetingPointHidden655).toBe(true);
   });
 
   test('modifier l\'annonce : pickup → meeting_point', async () => {

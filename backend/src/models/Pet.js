@@ -132,6 +132,10 @@ const petSchema = new mongoose.Schema(
     // v440 — santé additive : stérilisé / pucé / restrictions alimentaires.
     sterilized: { type: Boolean, default: false },
     microchipped: { type: Boolean, default: false },
+    // 655 (06/12) — trois états (« oui » / « non » / « pas dit ») : l'app 654 envoie toujours le booléen (false par
+    // défaut du formulaire), il ne distingue pas « non » de « non renseigné ». null = jamais dit (utils/petCard655).
+    sterilizedState655: { type: String, enum: ['yes', 'no', 'unknown', null], default: null },
+    microchippedState655: { type: String, enum: ['yes', 'no', 'unknown', null], default: null },
     foodRestrictions: { type: String, default: '', trim: true },
     deworming: {
       lastDate: { type: Date, default: null },

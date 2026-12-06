@@ -648,7 +648,8 @@ const sanitizePost = (postDoc, opts) => {
       bookingId: rb.bookingId.toString(),
       providerRole: rb.providerRole || null,
       providerId: rb.providerId ? rb.providerId.toString() : null,
-      providerName: rb.providerName || '',
+      // 655 (06/12, BOB) — demande publique : jamais le nom complet du prestataire retenu (« Prénom X. »).
+      providerName: rb.providerName ? require('./publicName2809').publicNameFields({ name: rb.providerName }).name : '',
       reservedAt: rb.reservedAt instanceof Date
         ? rb.reservedAt.toISOString()
         : (rb.reservedAt || null),

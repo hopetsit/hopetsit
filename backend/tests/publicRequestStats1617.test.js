@@ -75,7 +75,8 @@ test('Paris 11e compte pour Paris ; comptes de test, staff et sonde exclus ; bul
   const km = haversineKm(48.8575, 2.3797, b.lat, b.lng);
   expect(km).toBeGreaterThan(0);
   expect(km).toBeLessThan(1.6);
-  for (const x of r.body.bubbles) expect(Object.keys(x).sort()).toEqual(['days', 'lat', 'lng', 'service']);
+  // 655 (06/12) — + type et nombre d'animaux, rien d'autre (tests/petCard655.test.js).
+  for (const x of r.body.bubbles) expect(Object.keys(x).sort()).toEqual(['animalCount', 'animalTypes', 'days', 'lat', 'lng', 'service']);
   expect(JSON.stringify(r.body)).not.toMatch(/Camille|Léo|ownerId|body/);
   // Déterministe : même id → même position.
   const again = await stats('city=paris');

@@ -972,6 +972,36 @@ const listApplications = async (req, res) => {
       const pp655 = require('../utils/postPrivacy655');
       out = out.map((a) => (a && a.owner ? { ...a, owner: pp655.applicationOwner655(a.owner) } : a));
     }
+    // 06/12 (Daniel, ZOE, PAM) — côté prestataire, `distanceKm655` sur chaque candidature (la candidature porte
+    // `postId`, pas d'objet demande) : distance PUBLIQUE entre la demande et SON profil, la même que celle de la
+    // carte de candidat chez le propriétaire. Une lecture groupée des demandes.
+    if ((userRole === 'sitter' || userRole === 'walker') && out.length) {
+      try {
+        const pd655 = require('../utils/pairDistance655');
+        const rd655 = await pd655.readerDistanceFn(req);
+        // 655 (« l'animal est essentiel dans l'annonce ») — la même lecture groupée des demandes sert aussi la fiche
+        // des animaux : `pets[]`, `animalTypes`, `animalCount` à la racine de chaque candidature (AJOUTS ; une
+        // lecture groupée des animaux, textes libres nettoyés — le prestataire n'est pas le propriétaire).
+        const petCard655 = require('../utils/petCard655');
+        const posts655 = await pd655.postDocsFor(out.map((a) => a && a.postId), 'location ownerId petIds petId animalTypes animalCount');
+        const pets655 = petCard655.enabled() ? await petCard655.petsForPosts655([...posts655.values()]).catch(() => null) : null;
+        out = out.map((a) => {
+          if (!a) return a;
+          const post = a.postId ? posts655.get(String(a.postId)) : null;
+          const list655 = post && pets655 ? (pets655.get(String(post._id)) || []) : null;
+          return {
+            ...a,
+            ...(rd655 ? { distanceKm655: post ? rd655(post) : null } : {}),
+            ...(list655 ? {
+              pets: list655.map((pet) => petCard655.petEntry655(pet, { owner: false })),
+              ...petCard655.animalSummary655(post, list655),
+            } : {}),
+          };
+        });
+      } catch (e) {
+        logger.warn(`[listApplications] distance 655 : ${e?.message || e}`);
+      }
+    }
     if (userRole === 'owner' && out.length) {
       try {
         out = await annotatePriceChecks(out, req.user && req.user.id);

@@ -92,7 +92,8 @@ describe('GET /posts/requests/by-owner/:ownerId', () => {
     expect(body.posts.map((p) => p.id)).toEqual([mockOID(101)]); // passée, réservée, promenade exclues
     const p = body.posts[0];
     expect(p.city).toBe('Paris');
-    expect(p.pets).toEqual([{ id: mockOID(201), name: 'Rex', category: 'dog' }]);
+    // 655 (06/12) — clés lues par l'app 654 inchangées ; la fiche de l'animal s'AJOUTE (tests/petCard655.test.js).
+    expect(p.pets).toEqual([expect.objectContaining({ id: mockOID(201), name: 'Rex', category: 'dog' })]);
     expect(Number.isInteger(p.distanceKm)).toBe(true);
     const json = JSON.stringify(body);
     expect(json).not.toMatch(/Secrète|48\.86|2\.34|lat|lng|email|phone/);

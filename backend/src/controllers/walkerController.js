@@ -123,7 +123,7 @@ const listWalkers = async (req, res) => {
 const getWalkerProfile = async (req, res) => {
   try {
     const walker = await Walker.findById(req.params.id)
-      .select('-password -ibanNumber -insuranceCertUrl -paypalEmail')
+      .select('-password -ibanNumber -insuranceCertUrl -paypalEmail +homeLocation') // 06/12 — position de profil
       .lean();
     if (!walker) {
       return res.status(404).json({ error: 'Walker not found.' });
@@ -168,12 +168,21 @@ const getWalkerProfile = async (req, res) => {
     }
     // v585 — hors direct actif : la position de PROFIL (personMapPosition).
     if (!isSelfWalker && payload.location) {
-      payload.location = require('../utils/personMapPosition').displayLocationOf(payload);
+      // 06/12 (Daniel, ZOE, PAM) — position de PROFIL lue sur le document brut (`+homeLocation` ajouté à la lecture,
+      // sanitizeUser la retire) : même point public que les listes, la carte et utils/pairDistance655.
+      payload.location = require('../utils/personMapPosition').displayLocationOf(walker) || payload.location;
     }
     delete payload.homeLocation;
     payload.location = coarsenLocation(payload.location, req.params.id, isSelfWalker);
     // 28/09/2026 — prénom + initiale pour tout autre lecteur que soi.
     if (!isSelfWalker) require('../utils/publicName2809').applyPublicName(payload);
+    // 655 (06/12, balayage du point 2 de ZOE) — fiche publique d'un promeneur : mandat de facturation,
+    // essais KYC et compteurs de connexion sortaient pour tout lecteur. Aucun lecteur (app 654 : seul l'écran
+    // portefeuille lit billingMandate*, sur SA route ; site c87a0217 : aucun). La personne elle-même garde tout.
+    if (!isSelfWalker) {
+      for (const k of Object.keys(payload)) if (/^billingMandate/.test(k)) delete payload[k];
+      for (const k of ['kycFreeRetries', 'loginAttempts', 'lockUntil', 'lastLoginAt']) delete payload[k];
+    }
     // 02/10 (NEO) — ville non publiable (e-mail, lien, numéro) retirée pour les autres.
     if (!isSelfWalker) require('../utils/publicCity607').scrubCities(payload);
     payload.reviews = formattedReviews;

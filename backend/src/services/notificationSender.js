@@ -627,7 +627,7 @@ const _roleModelForPurge = (role) =>
 // enregistré (rappel « tu as N candidats » envoyé sous le type `application_new`
 // pour que les apps déjà installées ouvrent les candidats de la demande).
 // Absent → gabarit = type (comportement inchangé).
-const prepareNotification = async ({ userId, role, type, rawData = {}, emailExtras = null, templateType = null }) => {
+const prepareNotification = async ({ userId, role, type, rawData = {}, emailExtras = null, templateType = null, actor = null }) => {
   const user = await resolveUser(role, userId);
   if (!user) {
     logger.warn(
@@ -660,7 +660,12 @@ const prepareNotification = async ({ userId, role, type, rawData = {}, emailExtr
   // (buildAppRoute) et sert au bouton du mail (lien universel) ET au push
   // (champ `route`). Un `data.emailLink` fourni par l'appelant n'est gardé
   // que si le type n'a pas de route dédiée.
-  const data = await ensureSenderName(type, rawData && typeof rawData === 'object' ? rawData : {});
+  // 655 (06/12, BOB) — nom de l'AUTRE personne en « Prénom X. » tant que rien n'est payé entre
+  // elles (même décision que le verrou contacts) ; le nom du destinataire n'est pas touché.
+  const data = await require('./bookingNames655').maskNotificationData655({
+    userId, role, actor,
+    data: await ensureSenderName(type, rawData && typeof rawData === 'object' ? rawData : {}),
+  });
   // 620c (ZOE, 24/10) — le gabarit « autre que le type » est MÉMORISÉ dans `data.templateKey` :
   // la cloche re-rend titre/corps à la lecture (getMyNotifications → renderNotificationContent)
   // et, sans cette clé, affichait le texte du type de base (mesuré en prod le 24/10 : « Tes dates
@@ -815,7 +820,7 @@ const sendNotification = async ({
     );
     return;
   }
-  const prepared = await prepareNotification({ userId, role, type, rawData, emailExtras, templateType });
+  const prepared = await prepareNotification({ userId, role, type, rawData, emailExtras, templateType, actor });
   if (!prepared) return;
   const {
     user, locale, data, appRoute, renderData, title, body, emailSubject, emailBody, emailText,

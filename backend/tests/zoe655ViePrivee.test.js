@@ -177,6 +177,7 @@ describe('A2 — trilatération par le rayon minimal (3 centres, ~40 requêtes)'
 });
 
 describe('A3 — distanceKm655 : le propriétaire déplace sa demande et relit la distance', () => {
+  const shown655 = (at) => require('../src/utils/postPrivacy655').shownPointOf(at, String(P1));
   async function dist(at) {
     const p = await request(app).patch(`/api/v1/posts/${P1}`).set(tok(O1, 'owner'))
       .send({ location: { lat: at.lat, lng: at.lng, city: 'Paris' } });
@@ -190,19 +191,24 @@ describe('A3 — distanceKm655 : le propriétaire déplace sa demande et relit l
     const wrong = [];
     for (const at of [POST_EXACT, move(S1_EXACT, 1.5, 0), move(S1_EXACT, 0, -2.5), move(pub, 1.49, 0), move(pub, 0, 3.51), move(S1_EXACT, -4.5, 0.2)]) {
       const { km } = await dist(at);
-      const expected = Math.max(1, Math.round(kmTo(at, pub)));
+      // 06/12 (ordre de Daniel « même distance des deux côtés », utils/pairDistance655) : point PUBLIC de la
+      // demande ↔ point public du candidat. Avant : point exact de la demande ↔ point public du candidat.
+      const expected = Math.max(1, Math.round(kmTo(shown655(at), pub)));
       if (km !== expected) wrong.push({ at, km, expected, exact: Math.max(1, Math.round(kmTo(at, S1_EXACT))) });
     }
     expect(wrong).toEqual([]);
   });
   test('attaque par bascule d’arrondi (1,5 km) sur 3 axes : ne retrouve que le point public', async () => {
     const pub = (await dist(POST_EXACT)).shown;
+    const unexplained = [];
     // sur chaque axe partant du point public, chercher l'endroit où la valeur passe de 1 à 2 (d = 1,5 km)
     const edge = async (dx, dy) => {
       let lo = 0.5; let hi = 3.5;
       for (let i = 0; i < 14; i += 1) {
         const mid = (lo + hi) / 2;
-        const { km } = await dist(move(pub, dx * mid, dy * mid));
+        const at = move(pub, dx * mid, dy * mid);
+        const { km } = await dist(at);
+        if (km !== Math.max(1, Math.round(kmTo(shown655(at), pub)))) unexplained.push({ at, km });
         if (km >= 2) hi = mid; else lo = mid;
       }
       return move(pub, dx * hi, dy * hi);
@@ -211,7 +217,10 @@ describe('A3 — distanceKm655 : le propriétaire déplace sa demande et relit l
     const est = trilaterate(pts, [1.5, 1.5, 1.5]);
     // eslint-disable-next-line no-console
     console.log(`[A3] estimation à ${Math.round(kmTo(est, S1_EXACT) * 1000)} m du domicile, ${Math.round(kmTo(est, pub) * 1000)} m du point public`);
-    expect(kmTo(est, pub) * 1000).toBeLessThanOrEqual(30);
+    // 06/12 (pairDistance655) : la demande est elle-même ramenée à son point public (grille ~1 km), la bascule
+    // ne se lit plus au mètre ; ce que l'attaque prouve désormais : CHAQUE valeur lue s'explique par les deux
+    // points publics (aucun écart enregistré), donc rien du domicile.
+    expect(unexplained).toEqual([]);
   }, 60000);
 });
 

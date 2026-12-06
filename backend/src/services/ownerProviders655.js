@@ -94,6 +94,18 @@ async function loadCandidacies(ownerId, refs) {
     .lean();
   const { filterVisibleApplications } = require('../utils/applicationsVisible3110');
   const visible = await filterVisibleApplications(apps);
+  // 06/12 (Daniel, ZOE, PAM) — `distanceKm655` de chaque candidature = distance PUBLIQUE demande ↔ prestataire
+  // (utils/pairDistance655), la même que sur la carte de candidat et que celle que voit le prestataire.
+  // Deux lectures groupées (demandes, positions de profil), jamais une par candidature.
+  const pd655 = require('../utils/pairDistance655');
+  let posts655 = new Map();
+  let provs655 = new Map();
+  try {
+    [posts655, provs655] = await Promise.all([
+      pd655.postDocsFor(visible.map((a) => a.postId)),
+      pd655.providerDocsFor(visible.map((a) => (a.walkerId ? { role: 'walker', id: String(a.walkerId) } : { role: 'sitter', id: String(a.sitterId) }))),
+    ]);
+  } catch (_) { /* sans distance : null */ }
   for (const a of visible) {
     const k = a.walkerId ? keyOf('walker', a.walkerId) : keyOf('sitter', a.sitterId);
     const p = a.pricing || {};
@@ -105,6 +117,11 @@ async function loadCandidacies(ownerId, refs) {
       total,
       currency: p.currency || 'EUR',
       status: a.status,
+      distanceKm655: (() => {
+        const post = a.postId ? posts655.get(String(a.postId)) : null;
+        const prov = provs655.get(k);
+        return post && prov ? pd655.pairDistanceKm655(post, prov) : null;
+      })(),
     });
   }
   return out;

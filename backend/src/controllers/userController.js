@@ -1058,6 +1058,8 @@ const getOwnerProfile = async (req, res) => {
       },
     };
 
+    // 655 (06/12, BOB) — ses réservations : nom du gardien en « Prénom X. » tant que rien n'est payé.
+    await require('../services/bookingNames655').maskBody655({ bookings: profile.bookings }, String(ownerId));
     res.json({ profile });
   } catch (error) {
     logger.error('Get owner profile error', error);

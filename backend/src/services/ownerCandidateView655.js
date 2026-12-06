@@ -75,9 +75,14 @@ function distanceKm655(postLoc, providerLoc) {
  * @param {object} sanitized   sortie de sanitizeApplication (application.sitter / .walker)
  * @param {object|null} postLoc bloc `location` exact de la demande
  */
-function ownerCandidateCard(rawProvider, sanitized, postLoc) {
+function ownerCandidateCard(rawProvider, sanitized, postLoc, opts = {}) {
   if (!sanitized || typeof sanitized !== 'object') return sanitized;
-  const raw = _plain(rawProvider) || {};
+  // 06/12 (Daniel, ZOE, PAM) — `opts.positionDoc` : le même prestataire relu avec sa position de PROFIL
+  // (+homeLocation, absente du document peuplé) → exactement le point de sa fiche publique ; `opts.post` :
+  // la demande ({ _id, location }) → distance PUBLIC ↔ PUBLIC, la même que voit le prestataire.
+  const base = _plain(rawProvider) || {};
+  const pos = _plain(opts.positionDoc);
+  const raw = pos ? { ...base, location: pos.location, homeLocation: pos.homeLocation } : base;
   const id = String(raw._id || sanitized.id || '');
   const card = {};
   for (const k of CANDIDATE_KEYS_655) {
@@ -101,8 +106,12 @@ function ownerCandidateCard(rawProvider, sanitized, postLoc) {
     card.location = { city, lat: null, lng: null, coordinates: [] };
   }
   // ZOE 05/12 — jamais sur le domicile exact (voir l'en-tête) : sur le point affiché.
-  card.distanceKm655 = distanceKm655(postLoc, card.location && card.location.coordinates && card.location.coordinates.length >= 2
-    ? { coordinates: card.location.coordinates } : null);
+  // 06/12 — et côté demande aussi sur le point PUBLIC (utils/pairDistance655) : la valeur est celle que reçoit le
+  // prestataire pour la même demande. Sans `opts.post` (appel ancien), règle du 05/12 inchangée.
+  card.distanceKm655 = opts.post
+    ? require('../utils/pairDistance655').pairDistanceKm655(opts.post, { ...raw, _id: raw._id || id })
+    : distanceKm655(postLoc, card.location && card.location.coordinates && card.location.coordinates.length >= 2
+      ? { coordinates: card.location.coordinates } : null);
   return card;
 }
 
@@ -119,20 +128,41 @@ async function applyOwnerView(out, raws) {
     .map((r) => (r && r.postId ? String(r.postId._id || r.postId) : ''))
     .filter((x) => /^[a-f0-9]{24}$/i.test(x)))];
   const postLocById = new Map();
+  const postById = new Map();
   if (postIds.length) {
     try {
       const Post = require('../models/Post');
       const posts = await Post.find({ _id: { $in: postIds } }).select('location').lean();
-      for (const p of posts) postLocById.set(String(p._id), p.location || null);
+      for (const p of posts) { postLocById.set(String(p._id), p.location || null); postById.set(String(p._id), p); }
     } catch (_) { /* sans distance */ }
   }
+  // 06/12 — positions de PROFIL des candidats (une lecture par modèle) : point de la fiche publique.
+  let positions = new Map();
+  try {
+    const refs = [];
+    for (const r of raws || []) {
+      if (r && r.sitterId) refs.push({ role: 'sitter', id: r.sitterId });
+      if (r && r.walkerId) refs.push({ role: 'walker', id: r.walkerId });
+    }
+    positions = await require('../utils/pairDistance655').providerDocsFor(refs);
+  } catch (_) { positions = new Map(); }
+  const idOf = (v) => (v && typeof v === 'object' ? String(v._id || v.id || '') : String(v || ''));
   return out.map((a) => {
     if (!a || typeof a !== 'object') return a;
     const raw = rawById.get(String(a.id || a._id || '')) || null;
     const postLoc = a.postId ? postLocById.get(String(a.postId)) || null : null;
+    const post = a.postId ? postById.get(String(a.postId)) || null : null;
     const next = { ...a };
-    if (next.sitter) next.sitter = ownerCandidateCard(raw && raw.sitterId, next.sitter, postLoc);
-    if (next.walker) next.walker = ownerCandidateCard(raw && raw.walkerId, next.walker, postLoc);
+    if (next.sitter) {
+      next.sitter = ownerCandidateCard(raw && raw.sitterId, next.sitter, postLoc, {
+        post, positionDoc: positions.get(`sitter:${idOf(raw && raw.sitterId)}`) || null,
+      });
+    }
+    if (next.walker) {
+      next.walker = ownerCandidateCard(raw && raw.walkerId, next.walker, postLoc, {
+        post, positionDoc: positions.get(`walker:${idOf(raw && raw.walkerId)}`) || null,
+      });
+    }
     return next;
   });
 }

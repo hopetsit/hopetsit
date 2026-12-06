@@ -24,6 +24,8 @@ const normalizeMediaEntry = (entry) => {
 
 const normalizePetPayload = (payload = {}) => {
   const result = { ...payload };
+  // 655 — stérilisé / pucé en trois états (sterilizedState655 / microchippedState655), booléens inchangés.
+  require('../utils/petCard655').normalizeStates655(payload, result);
   if (payload.avatar) {
     result.avatar = normalizeMediaEntry(payload.avatar);
   }
@@ -246,6 +248,13 @@ const listPets = async (req, res) => {
       return res.status(403).json({ error: 'Pets can only be listed for your own account.' });
     }
     const pets = await Pet.find(query).sort({ createdAt: -1 });
+    // 655 — BOB : un prestataire qui lit les animaux d'un propriétaire (?ownerId=)
+    // n'a la fiche complète qu'avec une réservation payée, jamais passeport ni puce.
+    const { petReaderLevel655, redactPet655 } = require('../utils/petPrivate655');
+    const level655 = await petReaderLevel655(req, query.ownerId);
+    if (level655 !== 'full') {
+      return res.json({ pets: pets.map((p) => redactPet655(p && typeof p.toJSON === 'function' ? p.toJSON() : p, level655)) });
+    }
     res.json({ pets });
   } catch (error) {
     logger.error('Fetch pets error', error);
@@ -407,6 +416,9 @@ const getPetById = async (req, res) => {
       vaccinationStatus: pet.vaccinationStatus || '',
       sterilized: pet.sterilized === true,
       microchipped: pet.microchipped === true,
+      // 655 — trois états ('yes' | 'no' | 'unknown').
+      sterilizedState655: require('../utils/petCard655').triState655(pet, 'sterilized'),
+      microchippedState655: require('../utils/petCard655').triState655(pet, 'microchipped'),
       foodRestrictions: pet.foodRestrictions || '',
       deworming: {
         lastDate: pet.deworming?.lastDate || null,
@@ -461,7 +473,12 @@ const getPetById = async (req, res) => {
       updatedAt: pet.updatedAt,
     };
 
-    res.json({ pet: petResponse });
+    // 655 — BOB : propriétaire / staff → tout ; prestataire payé → sans passeport ni
+    // puce ; tout autre lecteur → la vue petCard655 (PET_PRIVATE_655=off pour couper).
+    const { petReaderLevel655, redactPet655 } = require('../utils/petPrivate655');
+    const ownerRef655 = (typeof pet.populated === 'function' && pet.populated('ownerId')) || (owner && owner._id) || pet.ownerId;
+    const level655 = await petReaderLevel655(req, ownerRef655);
+    res.json({ pet: redactPet655(petResponse, level655) });
   } catch (error) {
     logger.error('Get pet error', error);
     if (error.name === 'CastError') {
@@ -664,6 +681,9 @@ const updatePetProfile = async (req, res) => {
       'emergencyVet',
       'emergencyInterventionAuthorization',
       'emergencyAuthorizationText',
+      // 655 — trois états (normalisés par normalizePetPayload).
+      'sterilizedState655',
+      'microchippedState655',
     ];
     for (const key of ENRICHED_PASSTHROUGH) {
       if (normalizedData[key] !== undefined) {
