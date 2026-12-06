@@ -104,16 +104,25 @@ beforeAll(async () => {
   } });
 
   pd = require('../src/utils/pairDistance655');
-  app = express();
-  app.use(express.json());
-  app.use('/api/v1/posts', require('../src/routes/postRoutes'));
-  app.use('/api/v1/applications', require('../src/routes/applicationRoutes'));
-  app.use('/api/v1/users', require('../src/routes/userRoutes'));
-  app.use('/api/v1/sitters', require('../src/routes/sitterRoutes'));
-  app.use('/api/v1/walkers', require('../src/routes/walkerRoutes'));
+  const api = express();
+  api.use(express.json());
+  api.use('/api/v1/posts', require('../src/routes/postRoutes'));
+  api.use('/api/v1/applications', require('../src/routes/applicationRoutes'));
+  api.use('/api/v1/users', require('../src/routes/userRoutes'));
+  api.use('/api/v1/sitters', require('../src/routes/sitterRoutes'));
+  api.use('/api/v1/walkers', require('../src/routes/walkerRoutes'));
+  // Stabilité (06/12/2026) : UN seul serveur, lié à 127.0.0.1. Avec `request(app)`, supertest rouvre à chaque
+  // requête un serveur sur un port éphémère en adresse générique (::) ; macOS peut alors donner un port déjà
+  // écouté en 127.0.0.1 par un autre processus (le mongod en mémoire, une app locale) et la requête partait
+  // chez lui (réponse non JSON, parfois 403) : ~1 requête sur 1 600, soit 1 passage sur 4 en échec.
+  app = await new Promise((resolve, reject) => {
+    const srv = require('http').createServer(api);
+    srv.once('error', reject);
+    srv.listen(0, '127.0.0.1', () => resolve(srv));
+  });
 }, 180000);
 
-afterAll(async () => { await mongoose.disconnect(); if (mongo) await mongo.stop(); }, 60000);
+afterAll(async () => { if (app && app.close) await new Promise((r) => app.close(r)); await mongoose.disconnect(); if (mongo) await mongo.stop(); }, 60000);
 
 /** Valeurs lues par chaque propriétaire : Map appId → distanceKm655. */
 async function ownerSide() {

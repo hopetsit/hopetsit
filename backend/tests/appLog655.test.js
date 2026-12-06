@@ -276,3 +276,32 @@ describe('lecture admin', () => {
     expect(idx.some((i) => i.key.fp === 1 && i.key.createdAt === -1)).toBe(true);
   });
 });
+
+describe('appLog655 — nature des erreurs (06/12)', () => {
+  const { kindOf0612 } = require('../src/services/appLog655');
+  test('connexion du téléphone', () => {
+    expect(kindOf0612({ code: 'NO_NETWORK', route: '/bookings/my' })).toBe('network');
+    expect(kindOf0612({ code: 'TIMEOUT', route: '/posts' })).toBe('network');
+    expect(kindOf0612({ code: 'LOAD_FAILED', message: 'TimeoutException' })).toBe('network');
+    expect(kindOf0612({ code: 'LOAD_FAILED', message: 'NetworkUnreachableException(No internet connection)' })).toBe('network');
+  });
+  test('étape normale : nouveau compte Google', () => {
+    expect(kindOf0612({ code: 'API_400', route: '/auth/google', message: 'POST /auth/google → 400 (ROLE_REQUIRED)' })).toBe('expected');
+    expect(kindOf0612({ code: 'API_400', route: '/auth/google', message: 'POST /auth/google → 400 (AUTRE)' })).toBe('bug');
+  });
+  test('le reste est un défaut', () => {
+    expect(kindOf0612({ code: 'API_500', route: '/pets/create-pet-profile', message: 'POST … → 500' })).toBe('bug');
+    expect(kindOf0612({ code: 'LOAD_FAILED', message: 'ApiException(-) jeton manquant' })).toBe('bug');
+    expect(kindOf0612({ code: 'ERROR_SHOWN', message: 'texte / texte' })).toBe('bug');
+  });
+  test('ZOE — pas de réponse sur une route d\'argent : reste un défaut', () => {
+    expect(kindOf0612({ code: 'TIMEOUT', route: '/bookings/:id/create-payment-intent' })).toBe('bug');
+    expect(kindOf0612({ code: 'TIMEOUT', route: '/stripe-connect/onboarding' })).toBe('bug');
+    expect(kindOf0612({ code: 'NO_NETWORK', route: '/bookings/:id/create-payment-intent' })).toBe('network');
+  });
+  test('coupe-circuit', () => {
+    process.env.APP_LOG_KIND_0612 = 'off';
+    expect(kindOf0612({ code: 'NO_NETWORK' })).toBe('bug');
+    delete process.env.APP_LOG_KIND_0612;
+  });
+});

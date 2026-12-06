@@ -7738,6 +7738,7 @@ async function applogLoad() {
     sum.appendChild(card('Nouvelles aujourd\'hui', d.newToday || 0, '#F59E0B'));
     sum.appendChild(card('Erreurs différentes', d.fingerprints || 0));
     sum.appendChild(card('Occurrences', d.total || 0));
+    if (d.networkAccounts24h != null) sum.appendChild(card('Comptes sans connexion (24 h)', d.networkAccounts24h || 0, '#6B7280'));
     if (d.enabled === false) sum.appendChild(card('Journal', 'Coupé', '#6E4F48'));
     // ZOE 655 : plafond global atteint dans les 24 h (rafale anormale) : des erreurs ont pu ne pas être enregistrées.
     if (d.saturatedAt) sum.appendChild(card('Journal plein', applogWhen(d.saturatedAt), '#EF4324'));
@@ -7766,6 +7767,8 @@ function applogRender() {
     title.appendChild(applogEl('strong', null, (r.level === 'warn' ? '⚠️ ' : '🔴 ') + (r.code || '')));
     if (r.newToday) title.appendChild(applogBadge('Nouvelle', '#FCE4DC', '#8A1D0C'));
     if (r.toTreat) title.appendChild(applogBadge('À traiter', '#FEF3C7', '#7A4B00'));
+    if (r.kind === 'network') title.appendChild(applogBadge('Connexion', '#E5E7EB', '#374151'));
+    if (r.kind === 'expected') title.appendChild(applogBadge('Étape normale', '#E5E7EB', '#374151'));
     if (r.acked) title.appendChild(applogBadge('Traité', '#DCFCE7', '#14532D'));
     c1.appendChild(title);
     // ZOE 655 — en clair pour Daniel : combien de personnes, sur quel écran, et quoi faire.
@@ -7787,6 +7790,8 @@ function applogRender() {
     who.appendChild(applogEl('span', null, (r.count || 0) > 1 ? 'fois en tout' : 'fois'));
     c1.appendChild(who);
     if (r.toTreat) c1.appendChild(applogEl('div', { style: 'font-size:12px;margin-top:4px;color:#7A4B00;font-weight:600' }, 'Que faire : envoyer ce code à BOB, puis cliquer « Traité ».'));
+    if (r.kind === 'network') c1.appendChild(applogEl('div', { style: 'font-size:12px;margin-top:4px;color:#374151' }, "Connexion coupée ou pas de réponse en 30 secondes — le plus souvent le téléphone. Devient « à traiter » si 3 comptes différents l'ont au même endroit en 24 h (le serveur peut alors être en cause)."));
+    if (r.kind === 'expected') c1.appendChild(applogEl('div', { style: 'font-size:12px;margin-top:4px;color:#374151' }, "Nouveau compte Google ou Apple : l'app demande ensuite de choisir un profil. Rien à corriger."));
     if (r.message) c1.appendChild(applogEl('div', { 'data-no-i18n': '1', style: 'font-size:13px;margin-top:4px;white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere' }, r.message));
     if (r.detail) c1.appendChild(applogEl('div', { 'data-no-i18n': '1', style: 'font-size:12px;color:var(--text-muted);margin-top:4px;white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere;font-family:ui-monospace,Menlo,monospace' }, r.detail));
     if (r.acked && r.ackNote) {

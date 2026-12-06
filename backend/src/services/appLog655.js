@@ -343,7 +343,7 @@ async function aggregate(since, filters = {}) {
     const who = new Set([].concat(...r.whoSets));
     const anonymous = who.has('');
     who.delete('');
-    return {
+    const row = {
       fingerprint: r._id,
       level: r.level,
       code: r.code,
@@ -362,7 +362,34 @@ async function aggregate(since, filters = {}) {
       detail: r.detail,
       byDay: r.byDay,
     };
+    // ZOE 06/12 — gardé hors JSON (non énumérable) : sert à compter les comptes distincts entre plusieurs lignes.
+    Object.defineProperty(row, 'whoSet0612', { value: who, enumerable: false });
+    return row;
   });
+}
+
+/**
+ * 06/12 — nature d'une erreur, pour ne pas demander à Daniel de « traiter » ce qui n'est pas un défaut :
+ *  - 'network'  : connexion coupée ou pas de réponse en 30 s. Le plus souvent le téléphone, MAIS l'app ne sait pas faire
+ *                 la différence avec un serveur lent ou arrêté (TIMEOUT = 30 s sans réponse ; NO_NETWORK = aussi
+ *                 « connexion refusée » et échec TLS). ZOE 06/12 : seuil ramené de 5 à 3 comptes en 24 h AU MÊME ENDROIT
+ *                 (même seuil qu'un défaut — 5 comptes sur la même route + écran + build n'arrive jamais avec notre
+ *                 trafic, une route lente serait restée cachée). Seul « nouveau aujourd'hui » ne compte plus.
+ *                 `networkAccounts24h` (comptes distincts touchés, toutes routes) est renvoyé pour voir une panne.
+ *  - 'expected' : étape normale du parcours (nouveau compte Google : le serveur demande de choisir un profil) ;
+ *  - 'bug'      : tout le reste.
+ * Coupe-circuit : APP_LOG_KIND_0612=off (tout redevient 'bug').
+ */
+function kindOf0612(r) {
+  if (String(process.env.APP_LOG_KIND_0612 || '').toLowerCase() === 'off' || !r) return 'bug';
+  const code = String(r.code || '').toUpperCase();
+  const msg = String(r.message || '');
+  // ZOE 06/12 — pas de réponse sur une route d'argent : jamais rangé « connexion », même pour un seul compte.
+  if (code === 'TIMEOUT' && /pay|stripe|checkout|paypal|iap|purchase|payout|wallet/i.test(String(r.route || ''))) return 'bug';
+  if (code === 'NO_NETWORK' || code === 'TIMEOUT') return 'network';
+  if (code === 'LOAD_FAILED' && /TimeoutException|NetworkUnreachable|SocketException|No internet|Connection (closed|refused|reset)|Failed host lookup/i.test(msg)) return 'network';
+  if (code === 'API_400' && /^\/auth\/(google|apple)$/.test(String(r.route || '')) && /ROLE_REQUIRED/.test(msg)) return 'expected';
+  return 'bug';
 }
 
 const sortRows = (a, b) => (b.accounts - a.accounts) || (b.count - a.count) || (new Date(b.lastAt) - new Date(a.lastAt));
@@ -396,10 +423,16 @@ async function adminList({ days, build, platform, screen, summary } = {}, deps =
     r.ackAt = m.ackAt || null;
     r.ackNote = m.ackNote || '';
     r.acked = !!(m.ackAt && new Date(m.ackAt) >= new Date(r.lastAt));
-    r.toTreat = !r.acked && (r.newToday || r.accounts24h >= 3);
+    // 06/12 (BOB) — Daniel voyait 23 « à traiter » dont 13 étaient la connexion du téléphone ou une étape normale.
+    r.kind = kindOf0612(r);
+    if (r.kind === 'network') r.toTreat = !r.acked && r.accounts24h >= 3;
+    else if (r.kind === 'expected') r.toTreat = false;
+    else r.toTreat = !r.acked && (r.newToday || r.accounts24h >= 3);
   }
   rows.sort(sortRows);
   const total = rows.reduce((s, r) => s + r.count, 0);
+  const netWho = new Set();
+  for (const r of rows24) if (kindOf0612(r) === 'network' && r.whoSet0612) for (const w of r.whoSet0612) netWho.add(w);
   const out = {
     enabled: enabled(),
     // ZOE 655 : dernière fois que le plafond global a bloqué des envois (sur cette instance du serveur), ou null.
@@ -410,6 +443,7 @@ async function adminList({ days, build, platform, screen, summary } = {}, deps =
     fingerprints: rows.length,
     newToday: rows.filter((r) => r.newToday).length,
     toTreat: rows.filter((r) => r.toTreat).length,
+    networkAccounts24h: netWho.size,
   };
   const brief = (r) => ({ fingerprint: r.fingerprint, code: r.code, screen: r.screen, route: r.route, status: r.status, platforms: r.platforms, builds: r.builds, count: r.count, accounts: r.accounts, newToday: r.newToday, lastAt: r.lastAt, message: r.message });
   if (summary) return { ...out, top: rows.slice(0, 5).map(brief) };
@@ -463,5 +497,5 @@ async function adminAck(fp, { note, by } = {}) {
 module.exports = {
   MAX_BODY, MAX_BODY_BYTES, MAX_EVENTS, HOURLY_EVENTS, LEVELS, PLATFORMS,
   enabled, scrub, globalHourly, globalDaily, cleanRoute, cleanEvent, fingerprintOf, budgetFor, ingest, resetLimits, parisDayStart,
-  adminList, adminOccurrences, adminAck,
+  adminList, adminOccurrences, adminAck, kindOf0612,
 };

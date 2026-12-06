@@ -67,6 +67,8 @@ const normalizePetPayload = (payload = {}) => {
       result.passportImage = undefined;
     }
   }
+  // 06/12 — une date tapée « JJ/MM/AAAA », un âge hors bornes ou un texte trop long ne font plus perdre la fiche.
+  require('../utils/petInput0612').cleanPetInput0612(result);
   return result;
 };
 
@@ -125,6 +127,10 @@ const createOrUpdatePet = async (req, res) => {
     logger.error('Create pet error', error);
     if (error.name === 'CastError') {
       return res.status(400).json({ error: 'Invalid owner id.' });
+    }
+    if (error.name === 'ValidationError') {
+      // 06/12 — une saisie refusée par le modèle est une erreur de saisie (400 + champs), jamais un 500 muet.
+      return res.status(400).json({ error: 'Some pet details are invalid.', fields: Object.keys(error.errors || {}) });
     }
     res.status(500).json({ error: 'Unable to create pet profile. Please try again later.' });
   }
@@ -602,15 +608,18 @@ const updatePetProfile = async (req, res) => {
 
     // Build update object with only provided fields
     const updateData = {};
+    // ZOE 06/12 — `null` (liste « catégorie » non choisie dans l'app) ou un nombre faisaient planter `.trim()` → 500.
+    // null = champ non fourni (la valeur enregistrée est gardée) ; un nombre est lu comme du texte ; un objet est ignoré.
+    const hasText0612 = (v) => typeof v === 'string' || typeof v === 'number';
     
-    if (normalizedData.petName !== undefined) {
-      updateData.petName = normalizedData.petName.trim();
+    if (hasText0612(normalizedData.petName)) {
+      updateData.petName = String(normalizedData.petName).trim();
     }
-    if (normalizedData.breed !== undefined) {
-      updateData.breed = normalizedData.breed.trim();
+    if (hasText0612(normalizedData.breed)) {
+      updateData.breed = String(normalizedData.breed).trim();
     }
-    if (normalizedData.dob !== undefined) {
-      updateData.dob = normalizedData.dob.trim();
+    if (hasText0612(normalizedData.dob)) {
+      updateData.dob = String(normalizedData.dob).trim();
     }
     // v451 — Daniel : « l'âge ne se met pas à jour ». L'app envoie l'âge en
     // NOMBRE D'ANNÉES (champ `age`) mais il n'était PAS dans la whitelist →
@@ -621,35 +630,35 @@ const updatePetProfile = async (req, res) => {
         updateData.age = a;
       }
     }
-    if (normalizedData.weight !== undefined) {
-      updateData.weight = normalizedData.weight.trim();
+    if (hasText0612(normalizedData.weight)) {
+      updateData.weight = String(normalizedData.weight).trim();
     }
-    if (normalizedData.height !== undefined) {
-      updateData.height = normalizedData.height.trim();
+    if (hasText0612(normalizedData.height)) {
+      updateData.height = String(normalizedData.height).trim();
     }
-    if (normalizedData.passportNumber !== undefined) {
-      updateData.passportNumber = normalizedData.passportNumber.trim();
+    if (hasText0612(normalizedData.passportNumber)) {
+      updateData.passportNumber = String(normalizedData.passportNumber).trim();
     }
-    if (normalizedData.chipNumber !== undefined) {
-      updateData.chipNumber = normalizedData.chipNumber.trim();
+    if (hasText0612(normalizedData.chipNumber)) {
+      updateData.chipNumber = String(normalizedData.chipNumber).trim();
     }
-    if (normalizedData.medicationAllergies !== undefined) {
-      updateData.medicationAllergies = normalizedData.medicationAllergies.trim();
+    if (hasText0612(normalizedData.medicationAllergies)) {
+      updateData.medicationAllergies = String(normalizedData.medicationAllergies).trim();
     }
-    if (normalizedData.category !== undefined) {
-      updateData.category = normalizedData.category.trim();
+    if (hasText0612(normalizedData.category)) {
+      updateData.category = String(normalizedData.category).trim();
     }
-    if (normalizedData.vaccination !== undefined) {
-      updateData.vaccination = normalizedData.vaccination.trim();
+    if (hasText0612(normalizedData.vaccination)) {
+      updateData.vaccination = String(normalizedData.vaccination).trim();
     }
-    if (normalizedData.bio !== undefined) {
-      updateData.bio = normalizedData.bio.trim();
+    if (hasText0612(normalizedData.bio)) {
+      updateData.bio = String(normalizedData.bio).trim();
     }
-    if (normalizedData.colour !== undefined) {
-      updateData.colour = normalizedData.colour.trim();
+    if (hasText0612(normalizedData.colour)) {
+      updateData.colour = String(normalizedData.colour).trim();
     }
-    if (normalizedData.profileView !== undefined) {
-      updateData.profileView = normalizedData.profileView.trim();
+    if (hasText0612(normalizedData.profileView)) {
+      updateData.profileView = String(normalizedData.profileView).trim();
     }
 
     // v440 — refonte fiche animal : la fiche À propos / Santé / Habitudes
@@ -688,6 +697,20 @@ const updatePetProfile = async (req, res) => {
     for (const key of ENRICHED_PASSTHROUGH) {
       if (normalizedData[key] !== undefined) {
         updateData[key] = normalizedData[key];
+      }
+    }
+    // ZOE 06/12 — le site n'envoie que `habits: { remarks }` : posé en entier, il effaçait toutes les habitudes saisies
+    // dans l'app (énergie, cases cochées…). On écrit donc clé par clé. L'app envoie toujours toutes les clés : rien ne
+    // change pour elle. (Si `habits` vaut null en base, Mongo refuse l'écriture pointée : on garde alors l'ancien geste.)
+    if (updateData.habits && typeof updateData.habits === 'object' && !Array.isArray(updateData.habits)
+      && require('../utils/petInput0612').enabled()) {
+      const nullHabits = await Pet.exists({ _id: id, habits: { $type: 'null' } });
+      if (!nullHabits) {
+        const habits = updateData.habits;
+        delete updateData.habits;
+        for (const k of Object.keys(habits)) {
+          if (/^[A-Za-z][A-Za-z0-9]*$/.test(k) && habits[k] !== undefined) updateData[`habits.${k}`] = habits[k];
+        }
       }
     }
     // Note: Media fields (avatar, photos, videos, passportImage) should be updated via updatePetMedia endpoint

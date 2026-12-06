@@ -262,6 +262,30 @@ describe('4. justesse', () => {
     expect(a.body.items[0].acked).toBe(false);
     expect(a.body.items[0].toTreat).toBe(true);
   });
+  test('ZOE 06/12 — connexion : nouvelle = pas à traiter ; 3 comptes au même endroit = à traiter ; étape normale = jamais ; comptes distincts comptés', async () => {
+    await AppLog655.deleteMany({}); await AppLogFp655.deleteMany({});
+    const net = (route) => ev({ code: 'TIMEOUT', route, status: null, message: `GET ${route} → TIMEOUT`, detail: '' });
+    const U1 = tok(oid(), 'owner'); const U2 = tok(oid(), 'owner'); const U3 = tok(oid(), 'sitter');
+    await send({ events: [net('/posts'), net('/bookings/my')] }, { auth: U1, ip: '10.2.0.1' });
+    await send({ events: [ev({ code: 'API_400', route: '/auth/google', status: 400, message: 'POST /auth/google → 400 (ROLE_REQUIRED)' })] }, { ip: '10.2.0.9', auth: U1 });
+    let a = await request(app).get('/api/v1/admin/app-log-655?days=1').set('Authorization', ADMIN);
+    expect(a.body.toTreat).toBe(0); // nouvelles aujourd'hui, mais connexion / étape normale
+    expect(a.body.networkAccounts24h).toBe(1); // un seul compte, deux routes
+    expect(a.body.items.map((r) => r.kind).sort()).toEqual(['expected', 'network', 'network']);
+    expect(JSON.stringify(a.body)).not.toMatch(/whoSet0612/);
+    await send({ events: [net('/posts')] }, { auth: U2, ip: '10.2.0.2' });
+    a = await request(app).get('/api/v1/admin/app-log-655?days=1').set('Authorization', ADMIN);
+    expect(a.body.toTreat).toBe(0);
+    await send({ events: [net('/posts')] }, { auth: U3, ip: '10.2.0.3' });
+    a = await request(app).get('/api/v1/admin/app-log-655?days=1').set('Authorization', ADMIN);
+    expect(a.body.toTreat).toBe(1); // 3 comptes sans réponse sur la même route : le serveur peut être en cause
+    expect(a.body.items.find((r) => r.toTreat)).toMatchObject({ code: 'TIMEOUT', route: '/posts', kind: 'network', accounts24h: 3 });
+    expect(a.body.networkAccounts24h).toBe(3);
+    // une seule personne sans réponse au paiement : défaut, tout de suite
+    await send({ events: [net('/bookings/:id/create-payment-intent')] }, { auth: U1, ip: '10.2.0.1' });
+    a = await request(app).get('/api/v1/admin/app-log-655?days=1').set('Authorization', ADMIN);
+    expect(a.body.toTreat).toBe(2);
+  });
   test('début du jour à Paris juste, y compris les jours de changement d’heure', () => {
     expect(svc.parisDayStart(new Date('2026-03-29T01:30:00Z')).toISOString()).toBe('2026-03-28T23:00:00.000Z');
     expect(svc.parisDayStart(new Date('2026-10-25T10:00:00Z')).toISOString()).toBe('2026-10-24T22:00:00.000Z');
