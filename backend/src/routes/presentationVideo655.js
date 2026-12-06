@@ -166,6 +166,7 @@ router.post(
         { $set: { presentationVideo655: next } },
         { new: false, projection: { presentationVideo655: 1 } },
       ).lean();
+      video.markChanged655(); // 655 (PAM) — épingles de la PawMap relues
       if (!before) {
         // compte supprimé pendant l'envoi : rien ne doit rester stocké
         await video.destroyStored(uploaded.publicId);
@@ -200,6 +201,7 @@ router.delete('/me/presentation-video', requireAuth, requireRole('sitter', 'walk
       { new: false, projection: { presentationVideo655: 1 } },
     ).lean();
     const oldId = before && before.presentationVideo655 && before.presentationVideo655.publicId;
+    video.markChanged655(); // 655 (PAM) — épingles de la PawMap relues
     if (oldId) {
       await video.destroyStored(oldId);
       await PresentationVideoReport655.deleteMany({ providerRole: req.user.role, providerId: String(req.user.id), videoKey: oldId }).catch(() => {});

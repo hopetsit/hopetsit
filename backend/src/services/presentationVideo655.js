@@ -186,6 +186,117 @@ function cleanText(v, max = REASON_MAX) {
 
 const modelFor = (role) => (role === 'walker' ? require('../models/Walker') : role === 'sitter' ? require('../models/Sitter') : null);
 
+/*
+ * 655 (PAM) — ÉPINGLES DE LA PAWMAP (couches /friends/members/nearby et /friends/members/world).
+ * Même vue publique que sur les fiches, posée sur la personne et sur chaque rôle prestataire de `roles[]`.
+ * La couche monde est servie depuis un cache partagé de 5 min : la vidéo n'y entre PAS, elle est ajoutée à chaque
+ * réponse par une lecture groupée (une requête par modèle, gardien puis promeneur, sur les seuls ids absents d'un
+ * petit cache de 60 s). Toute écriture (envoi, suppression, masquage ou retour par l'admin) vide ce cache : une
+ * vidéo masquée ou effacée ne reste pas affichée (au plus 60 s sur une autre instance du serveur).
+ */
+const PIN_TTL_MS = 60 * 1000;
+const PIN_CACHE_MAX = 20000;
+let pinCache = new Map(); // `${role}:${id}` → { at, view }
+// ZOE 06/12 — génération : une lecture partie AVANT une écriture ne remplit pas le cache vidé (sinon une vidéo
+// masquée pendant la lecture restait servie 60 s : 16 fois sur 20 au banc race655).
+let pinGen = 0;
+
+/** À appeler après toute écriture d'une présentation vidéo (jamais bloquant). */
+function markChanged655() {
+  pinGen += 1;
+  pinCache = new Map();
+}
+
+const pinKey = (role, id) => `${role}:${String(id)}`;
+const OID_RE = /^[a-f0-9]{24}$/i;
+
+/**
+ * Vues publiques des prestataires donnés, sans requête par épingle.
+ * @param {Array<{id:string, role:string}>} refs  rôles 'sitter' / 'walker' (les autres sont ignorés)
+ * @returns {Promise<Map<string, object>>} clé `${role}:${id}` → vue publique (seulement quand il y a une vidéo visible)
+ */
+async function publicViewsFor(refs, { now = Date.now() } = {}) {
+  const out = new Map();
+  if (!enabled() || !Array.isArray(refs) || !refs.length) return out;
+  const missing = { sitter: new Set(), walker: new Set() };
+  for (const r of refs) {
+    if (!r || (r.role !== 'sitter' && r.role !== 'walker')) continue;
+    const id = String(r.id || '');
+    if (!OID_RE.test(id)) continue;
+    const hit = pinCache.get(pinKey(r.role, id));
+    if (hit && now - hit.at < PIN_TTL_MS) {
+      if (hit.view) out.set(pinKey(r.role, id), hit.view);
+    } else {
+      missing[r.role].add(id);
+    }
+  }
+  const roles = ['sitter', 'walker'].filter((role) => missing[role].size);
+  if (roles.length) {
+    const gen = pinGen;
+    const found = await Promise.all(roles.map((role) => modelFor(role)
+      .find({ _id: { $in: [...missing[role]] }, 'presentationVideo655.url': { $nin: ['', null] } })
+      .select('presentationVideo655')
+      .lean()));
+    if (pinCache.size > PIN_CACHE_MAX) pinCache = new Map();
+    roles.forEach((role, i) => {
+      const views = new Map(found[i].map((d) => [String(d._id), publicView(d.presentationVideo655)]));
+      for (const id of missing[role]) {
+        const view = views.get(id) || null;
+        if (gen === pinGen) pinCache.set(pinKey(role, id), { at: now, view });
+        if (view) out.set(pinKey(role, id), view);
+      }
+    });
+  }
+  return out;
+}
+
+/** Même table, à partir de documents déjà lus (couche « proches » : le champ est dans la requête principale). */
+function publicViewsFromDocs(tagged) {
+  const out = new Map();
+  if (!enabled()) return out;
+  for (const t of tagged || []) {
+    if (!t || !t.d || (t.role !== 'sitter' && t.role !== 'walker')) continue;
+    const v = publicView(t.d.presentationVideo655);
+    if (v) out.set(pinKey(t.role, t.d._id), v);
+  }
+  return out;
+}
+
+/** Rôles prestataires d'une épingle (pour publicViewsFor). */
+function pinRefs(members) {
+  const refs = [];
+  for (const m of members || []) {
+    const roles = Array.isArray(m && m.roles) && m.roles.length ? m.roles : (m ? [{ id: m.id, role: m.role }] : []);
+    for (const r of roles) if (r && (r.role === 'sitter' || r.role === 'walker')) refs.push({ id: r.id, role: r.role });
+  }
+  return refs;
+}
+
+/**
+ * Pose `presentationVideo655` sur chaque rôle prestataire de `roles[]` qui en a une, et sur la personne : la vidéo
+ * du rôle de l'épingle, sinon celle du premier rôle (ordre de `roles[]`) qui en a une. Champ ABSENT sinon.
+ * Ne modifie jamais les objets reçus (la couche monde vient d'un cache partagé) : renvoie de nouveaux objets.
+ */
+function decoratePins655(members, views) {
+  if (!Array.isArray(members) || !views || !views.size) return members;
+  return members.map((m) => {
+    if (!m || typeof m !== 'object') return m;
+    const hasRoles = Array.isArray(m.roles) && m.roles.length;
+    let personView = null;
+    let changed = false;
+    const roles = hasRoles ? m.roles.map((r) => {
+      const v = r && views.get(pinKey(r.role, r.id));
+      if (!v) return r;
+      changed = true;
+      if (!personView) personView = v;
+      return { ...r, presentationVideo655: v };
+    }) : m.roles;
+    if (!hasRoles) personView = views.get(pinKey(m.role, m.id)) || null;
+    if (!personView && !changed) return m;
+    return { ...m, ...(hasRoles ? { roles } : {}), ...(personView ? { presentationVideo655: personView } : {}) };
+  });
+}
+
 module.exports = {
   FOLDER,
   MAX_SEC,
@@ -208,4 +319,10 @@ module.exports = {
   uploadToStorage,
   cleanText,
   modelFor,
+  markChanged655,
+  publicViewsFor,
+  publicViewsFromDocs,
+  pinRefs,
+  decoratePins655,
+  PIN_TTL_MS,
 };

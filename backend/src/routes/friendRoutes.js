@@ -443,7 +443,9 @@ router.get('/members/nearby', requireAuth, async (req, res) => {
       // 611 (PAM) — rang : PawPoints gagnés depuis toujours.
       + 'pawPoints '
       // 655 — P3 : badge Top (commission 15 % au lieu de 20 % sur le prix affiché).
-      + 'isTopSitter isTopWalker';
+      + 'isTopSitter isTopWalker '
+      // 655 (PAM) — présentation vidéo (vue publique posée plus bas ; publicId ne sort jamais).
+      + 'presentationVideo655';
     // v565 §6 — présence RÉELLE (sockets connectés, identité complète), plus
     // le champ figé `isOnline` du doc. Index construit une fois par requête.
     let presenceIdx = null;
@@ -666,9 +668,15 @@ router.get('/members/nearby', requireAuth, async (req, res) => {
     // ZOE 05/12 — ordre sur la distance publique (avant : ordre du $near = distance exacte).
     members.sort((a, b) => a._sortM655 - b._sortM655);
     for (const m of members) delete m._sortM655;
+    // 655 (PAM) — présentation vidéo sur la personne et sur chaque rôle prestataire (déjà lue avec les épingles).
+    let withVideo655 = members;
+    try {
+      const pv655 = require('../services/presentationVideo655');
+      withVideo655 = pv655.decoratePins655(members, pv655.publicViewsFromDocs(eligible));
+    } catch (_) { /* sans vidéo */ }
     // 618 (ZOE) — pins par membre (podium général, 1er Chef de meute).
-    let pinned = members;
-    try { pinned = await require('../services/pins618').withMemberPins(members); } catch (_) { /* sans pins */ }
+    let pinned = withVideo655;
+    try { pinned = await require('../services/pins618').withMemberPins(withVideo655); } catch (_) { /* sans pins */ }
     return res.json({ members: pinned, count: pinned.length });
   } catch (e) {
     logger.error('[friends/members/nearby]', e);
@@ -922,6 +930,21 @@ async function _withHiddenFriends(req, payload) {
   }
 }
 
+// 655 (PAM) — présentation vidéo posée APRÈS le cache partagé (5 min) : une vidéo masquée ou effacée ne reste pas
+// en cache. Une lecture groupée par modèle (services/presentationVideo655.publicViewsFor), jamais une par épingle.
+async function _withVideos655(payload) {
+  try {
+    const pv655 = require('../services/presentationVideo655');
+    if (!pv655.enabled()) return payload;
+    const views = await pv655.publicViewsFor(pv655.pinRefs(payload.members));
+    if (!views.size) return payload;
+    return { ...payload, members: pv655.decoratePins655(payload.members || [], views) };
+  } catch (e) {
+    logger.warn(`[friends/members/world] vidéos 655 : ${e?.message || e}`);
+    return payload;
+  }
+}
+
 // 618 (ZOE, 19/10) — pins posés APRÈS le cache partagé (5 min) : le podium
 // suit l'instantané de 60 s, sans jamais modifier l'objet en cache.
 async function _withPins618(payload) {
@@ -939,7 +962,7 @@ router.get('/members/world', requireAuth, async (req, res) => {
     await require('../utils/geocodeCity').ensureAnchorsLoaded();
     const now = Date.now();
     if (_worldCache.payload && now - _worldCache.at < WORLD_TTL_MS) {
-      return res.json(await _withPins618(await _withHiddenFriends(req, _worldCache.payload)));
+      return res.json(await _withPins618(await _withVideos655(await _withHiddenFriends(req, _worldCache.payload))));
     }
     const nowDate = new Date();
     const UserSubscription = require('../models/UserSubscription');
@@ -1111,7 +1134,7 @@ router.get('/members/world', requireAuth, async (req, res) => {
       approxKm: WORLD_APPROX_KM,
     };
     _worldCache = { at: now, payload };
-    return res.json(await _withPins618(await _withHiddenFriends(req, payload)));
+    return res.json(await _withPins618(await _withVideos655(await _withHiddenFriends(req, payload))));
   } catch (e) {
     logger.error('[friends/members/world]', e);
     return res.status(500).json({ error: 'Unable to fetch world members.' });

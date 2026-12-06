@@ -112,6 +112,7 @@ const setStatus = (status) => async (req, res) => {
       { _id: t.userId, 'presentationVideo655.url': { $nin: ['', null] } },
       { $set: set },
     );
+    video.markChanged655(); // 655 (PAM) — épingles de la PawMap relues
     if (!r.matchedCount) return res.status(404).json({ error: 'Video not found.', code: 'VIDEO_NOT_FOUND' });
     return res.json({ ok: true, status });
   } catch (e) {
@@ -133,6 +134,7 @@ router.delete('/:role/:userId', requireAdmin, async (req, res) => {
       { new: false, projection: { presentationVideo655: 1 } },
     ).lean();
     const oldId = before && before.presentationVideo655 && before.presentationVideo655.publicId;
+    video.markChanged655(); // 655 (PAM) — épingles de la PawMap relues
     if (!oldId) return res.status(404).json({ error: 'Video not found.', code: 'VIDEO_NOT_FOUND' });
     const removed = await video.destroyStored(oldId);
     await PresentationVideoReport655.deleteMany({ providerRole: t.role, providerId: t.userId });

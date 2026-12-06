@@ -848,13 +848,25 @@ const listPosts = async (req, res) => {
     // 0512 (BOB, audit ZOE P1 n°5, Daniel « visibilité premium ») — « Mes demandes » du propriétaire (GET /posts/my
     // seulement) : pour chaque demande, combien de gardiens / promeneurs ont été prévenus et combien de candidatures
     // attendent. Avant, le nombre de prévenus n'existait que dans la réponse de publication. Jamais bloquant.
+    // 655 (PAM) — + `reachSummary655` à la racine : résumé des demandes OUVERTES (« sur tes 2 demandes »), prévenus
+    // comptés une seule fois sur l'ensemble. Même lecture groupée que reach0512 (aucune requête de plus).
+    let reachSummary655 = null;
     if (req.ownerId) {
       try {
-        const reach = await require('../services/ownerReach0512').reachFor(enhancedPosts.map((p) => String(p.id || p._id || '')));
+        const ownerReach = require('../services/ownerReach0512');
+        const detail = await ownerReach.reachDetail655(enhancedPosts.map((p) => String(p.id || p._id || '')));
+        const reach = detail.byPost;
         for (const p of enhancedPosts) {
           const r = reach.get(String(p.id || p._id || ''));
           if (r) p.reach0512 = r;
         }
+        reachSummary655 = ownerReach.summaryFor655(
+          visiblePosts.map((d) => ({
+            _id: d._id, postType: d.postType, status: d.status, reservedBy: d.reservedBy, hidden: d.hidden,
+            startDate: d.startDate, endDate: d.endDate, createdAt: d.createdAt,
+          })),
+          detail,
+        );
       } catch (e) {
         logger.warn(`[listPosts] reach0512 indisponible : ${e && e.message}`);
       }
@@ -875,6 +887,7 @@ const listPosts = async (req, res) => {
 
     res.json({
       posts: enhancedPosts,
+      ...(reachSummary655 ? { reachSummary655 } : {}),
     });
   } catch (error) {
     logger.error('Fetch posts error', error);

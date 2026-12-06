@@ -9,18 +9,29 @@ const NOTIF_TYPES = ['new_request_nearby', 'new_request_for_you'];
 const OID = /^[a-f0-9]{24}$/i;
 
 async function reachFor(postIds) {
+  return (await reachDetail655(postIds)).byPost;
+}
+
+/**
+ * 655 (PAM) — même lecture que `reachFor` (2 requêtes groupées, rien de plus), avec en plus, par demande, les
+ * prestataires prévenus (ensemble d'ids) et la date de la candidature la plus récente : de quoi faire le résumé
+ * « sur tes N demandes » sans compter deux fois une personne prévenue pour deux demandes.
+ * @returns {Promise<{byPost: Map, recipients: Map<string, Set<string>>, lastApplicationAt: Map<string, number>}>}
+ */
+async function reachDetail655(postIds) {
   const ids = [...new Set((postIds || []).map(String).filter((x) => OID.test(x)))].slice(0, 300);
   const out = new Map();
-  if (!ids.length) return out;
+  const people = new Map();
+  const lastApplicationAt = new Map();
+  if (!ids.length) return { byPost: out, recipients: people, lastApplicationAt };
   const Notification = require('../models/Notification');
   const Application = require('../models/Application');
   const oids = ids.map((x) => new mongoose.Types.ObjectId(x));
   const [notifs, apps] = await Promise.all([
     Notification.find({ 'data.postId': { $in: ids }, type: { $in: NOTIF_TYPES } }).select('data.postId recipientId').lean(),
-    Application.find({ postId: { $in: oids }, archivedAt: null }).select('postId status').lean(),
+    Application.find({ postId: { $in: oids }, archivedAt: null }).select('postId status createdAt').lean(),
   ]);
   for (const id of ids) out.set(id, { notified: 0, candidates: 0, pending: 0 });
-  const people = new Map();
   for (const n of notifs) {
     const id = String((n.data && n.data.postId) || '');
     if (!out.has(id)) continue;
@@ -33,8 +44,67 @@ async function reachFor(postIds) {
     if (!r) continue;
     if (a.status === 'pending' || a.status === 'accepted') r.candidates += 1;
     if (a.status === 'pending') r.pending += 1;
+    // 655 — candidature la plus récente (en attente ou choisie) : sert à `latestPostId` du résumé.
+    if (a.status === 'pending' || a.status === 'accepted') {
+      const t = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+      const id = String(a.postId);
+      if (Number.isFinite(t) && t > (lastApplicationAt.get(id) || 0)) lastApplicationAt.set(id, t);
+    }
   }
-  return out;
+  return { byPost: out, recipients: people, lastApplicationAt };
 }
 
-module.exports = { reachFor, NOTIF_TYPES };
+/**
+ * 655 (PAM) — demande encore OUVERTE pour son propriétaire = encore proposée aux prestataires : une demande (pas
+ * une photo), ni fermée, ni réservée, ni masquée par la modération, et dont le jour de début n'est pas passé
+ * (même règle que le feed et la PawMap : utils/openRequest1111).
+ */
+function isOpenRequest655(post, now = new Date()) {
+  if (!post) return false;
+  if ((post.postType || 'request') !== 'request') return false;
+  if (post.status === 'closed') return false;
+  if (post.reservedBy && post.reservedBy.bookingId) return false;
+  if (post.hidden === true) return false;
+  return require('../utils/openRequest1111').isDateOpen(post, now);
+}
+
+/**
+ * 655 (PAM) — résumé de la racine de GET /posts/my (`reachSummary655`), calculé sur les demandes OUVERTES :
+ *   requests     : nombre de demandes ouvertes ;
+ *   notified     : prestataires distincts prévenus sur l'ensemble (une personne prévenue pour 2 demandes compte 1) ;
+ *   candidates   : candidatures en attente + choisies, additionnées (une par demande et par prestataire) ;
+ *   pending      : candidatures en attente, additionnées ;
+ *   latestPostId : la demande ouverte qui a la candidature la plus récente, sinon la demande ouverte la plus
+ *                  récente, sinon null.
+ * @param {Array<object>} posts  documents de demande (postType, status, reservedBy, hidden, startDate, endDate,
+ *                               createdAt, _id)
+ * @param {{byPost: Map, recipients: Map, lastApplicationAt: Map}} detail  résultat de reachDetail655
+ */
+function summaryFor655(posts, detail, now = new Date()) {
+  const open = (posts || []).filter((p) => isOpenRequest655(p, now));
+  const people = new Set();
+  let candidates = 0;
+  let pending = 0;
+  let latestApp = null;
+  let latestCreated = null;
+  for (const p of open) {
+    const id = String(p._id || p.id || '');
+    const r = detail && detail.byPost && detail.byPost.get(id);
+    if (r) { candidates += r.candidates; pending += r.pending; }
+    const set = detail && detail.recipients && detail.recipients.get(id);
+    if (set) for (const x of set) people.add(x);
+    const ta = (detail && detail.lastApplicationAt && detail.lastApplicationAt.get(id)) || 0;
+    if (ta > 0 && (!latestApp || ta > latestApp.t)) latestApp = { id, t: ta };
+    const tc = p.createdAt ? new Date(p.createdAt).getTime() : 0;
+    if (!latestCreated || (Number.isFinite(tc) && tc > latestCreated.t)) latestCreated = { id, t: Number.isFinite(tc) ? tc : 0 };
+  }
+  return {
+    requests: open.length,
+    notified: people.size,
+    candidates,
+    pending,
+    latestPostId: latestApp ? latestApp.id : (latestCreated ? latestCreated.id : null),
+  };
+}
+
+module.exports = { reachFor, reachDetail655, isOpenRequest655, summaryFor655, NOTIF_TYPES };
