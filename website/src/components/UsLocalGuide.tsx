@@ -15,6 +15,8 @@ type Guide = {
   faq: Record<Mode, { q: string; a: string }[]>;
   /** 04/12/2026 (GUS) — détail local de la garde de chat (page propriétaire EN). Optionnel. */
   cat?: { lead: string; points: string[] };
+  /** 06/12/2026 (GUS) — un paragraphe par quartier (page propriétaire EN). Optionnel. */
+  areas?: { name: string; note: string }[];
 };
 
 const GUIDES: Record<string, Guide> = {
@@ -146,6 +148,19 @@ const GUIDES: Record<string, Guide> = {
         "Apartments in Capitol Hill, Queen Anne or South Lake Union: add the building entry code, the key fob or the front-desk instructions to your request, and say which windows must stay closed so your cat cannot get out.",
       ],
     },
+    // 06/12/2026 (GUS) — Search Console 28 j USA : « pet sitters capitol hill » 8e place,
+    // « cat sitters capitol hill » 11e, « dog sitting capitol hill » 15e, « pet sitters / cat
+    // sitters ballard » 17e-19e, Queen Anne et Belltown 16e-18e, 0 clic. La page ne citait ces
+    // quartiers que dans une liste. Un paragraphe vrai par quartier (type de logement, lieux de
+    // promenade publics), aucun chiffre, aucun avis, aucun tarif.
+    areas: [
+      { name: "Capitol Hill", note: "Pet sitters in Capitol Hill mostly look after apartment pets: cats in studios and one-bedrooms, and dogs that need a midday walk while their owners are at work. The I-5 Colonnade off-leash area in nearby Eastlake is under cover, so it stays usable on rainy days. In a building with a front door code or a key fob, put the entry details in your request so your cat sitter or dog walker can get in without you." },
+      { name: "Ballard", note: "Ballard mixes older houses with yards and newer apartment buildings along Market Street. Dog sitters here often walk the Burke-Gilman Trail or head to the Golden Gardens off-leash area, where dogs stay in the fenced upland part and off the beach. If you have a yard, say whether your dog may stay outside alone or should be walked on leash." },
+      { name: "Queen Anne", note: "Queen Anne is steep: a walk up or down the hill is a real workout for an older or short-legged dog. Tell your dog sitter if your dog should keep to flat blocks on top of the hill. For cats in Upper or Lower Queen Anne apartments, a cat sitter usually comes once or twice a day for food, water, the litter box and some play." },
+      { name: "Belltown", note: "Belltown is high-rise living downtown: many dogs here have no yard at all, so a dog walker for a midday break matters on workdays. Regrade Park has a small off-leash area in the middle of the neighborhood. Leave the concierge or front-desk instructions in your request, and name your pet sitter in advance if the building asks for it." },
+      { name: "Fremont and Wallingford", note: "Fremont and Wallingford are walkable neighborhoods of houses and small buildings, with the Burke-Gilman Trail and Gas Works Park on the canal side. Dogs stay on leash on the trail and in the park. A pet sitter living nearby can often come on foot or by bike for drop-in visits, cat sitting or daily walks." },
+      { name: "West Seattle", note: "West Seattle is a bridge away from downtown, so a sitter who lives on the peninsula is the easiest choice. Westcrest Park has a large off-leash area with trails. Dogs are not allowed on the sand at Alki: a beach walk means the paved path along the water, on leash." },
+    ],
   },
   // 08/10/2026 — Search Console : 44 pages rattachées par Google à des sites
   // étrangers (747live.bet, marcustheatres.com…). Ces pages étaient identiques
@@ -1772,6 +1787,20 @@ export default function UsLocalGuide({ slug, lang, name, mode }: { slug: string;
             </Link>
             .
           </p>
+        </div>
+      )}
+      {!fr && mode === "owner" && g.areas && (
+        <div className="mt-8" aria-labelledby="us-areas">
+          <h2 id="us-areas" className="font-display text-2xl font-extrabold text-ink">{`Pet sitters by neighborhood in ${name}`}</h2>
+          <p className="mt-3 text-sm leading-relaxed text-ink-muted">
+            {`Your request is shown to the pet sitters, cat sitters and dog walkers who live around your address, so the neighborhood matters. What to expect in each part of ${name}:`}
+          </p>
+          {g.areas.map((a) => (
+            <div key={a.name}>
+              <h3 className="mt-5 text-base font-bold text-ink">{`Pet sitters in ${a.name}`}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-ink-muted">{a.note}</p>
+            </div>
+          ))}
         </div>
       )}
     </section>
