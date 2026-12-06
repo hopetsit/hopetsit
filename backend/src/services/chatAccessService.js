@@ -190,6 +190,10 @@ function _staffEmailSet() {
  * staff (drapeau ou e-mail) OU abonnement actif (PawPremium / PawFollow /
  * Famille / PawSpot, par date) OU add-on chat actif — cherché sur les 3 docs
  * de la personne (identityGroup).
+ *
+ * 06/12 — « abonnement actif » = abonnement PAYÉ (utils/paidSubscription0612) :
+ * un Premium offert (admin, promo, PawPoints) n'ouvre plus. CONTACTS_PAID_SUB_0612=off
+ * revient à « tout abonnement actif ».
  */
 async function hasContactsUnlock(userId) {
   const { identityGroup } = require('../utils/identityGroup');
@@ -206,7 +210,15 @@ async function hasContactsUnlock(userId) {
   } catch (_) { /* on continue avec les abonnements */ }
   try {
     const { hasAnyActiveSubscription } = require('../models/UserSubscription');
-    for (const id of g.ids) {
+    const paid0612 = require('../utils/paidSubscription0612');
+    if (paid0612.enabled()) {
+      // 06/12 — un abonnement OFFERT (cadeau admin, code promo, PawPoints) n'ouvre plus
+      // les contacts. Décision sur l'ENSEMBLE des profils de la personne : la synchro
+      // entre profils recopie les dates sans les lignes d'historique.
+      const subs = await UserSubscription.find({ userId: { $in: g.ids } })
+        .select('currentPeriodEnd familyExpiry pawspotExpiry premiumExpiry history payments').lean();
+      if (paid0612.isPaidActivePerson(subs, now)) return { unlocked: true, reason: 'subscription' };
+    } else for (const id of g.ids) {
       // eslint-disable-next-line no-await-in-loop
       if (await hasAnyActiveSubscription(id)) return { unlocked: true, reason: 'subscription' };
     }
