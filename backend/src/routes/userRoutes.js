@@ -666,6 +666,11 @@ router.put('/:id/card', requireAuth, requireSelfId, updateCard);
  *       404:
  *         description: User not found
  */
+// 0612b (BOB, journal de l'app) — DOIT rester AVANT `DELETE /:id` : déclarée après, Express prenait « fcm-token » pour un
+// identifiant de compte → 403 FORBIDDEN_NOT_SELF à CHAQUE déconnexion, le téléphone n'était jamais retiré des
+// notifications de l'ancien compte.
+router.delete('/fcm-token', requireAuth, unregisterFcmToken);
+
 // v575 P0-3 — authentification + cible = soi-même (cf. `requireSelfId`).
 router.delete('/:id', requireAuth, requireSelfId, deleteAccount);
 
@@ -732,7 +737,7 @@ router.get('/me/staff', requireAuth, async (req, res) => {
 
 // Sprint 4 step 1 — FCM device token registration
 router.post('/fcm-token', requireAuth, registerFcmToken);
-router.delete('/fcm-token', requireAuth, unregisterFcmToken);
+// DELETE /fcm-token : déclarée plus haut, avant `DELETE /:id` (0612b).
 
 // Sprint 5 step 4 — accept current T&C (records date + version)
 router.patch('/accept-terms', requireAuth, acceptTerms);

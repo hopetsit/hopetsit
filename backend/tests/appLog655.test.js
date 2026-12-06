@@ -260,6 +260,29 @@ describe('lecture admin', () => {
     s = await admin('?days=7&summary=1');
     expect(s.body.toTreat).toBe(1);
   });
+  // ZOE 0612b — bout en bout : seuils des erreurs de saisie et du refus « sans tarif », et résumé cohérent.
+  test('0612b : erreur de saisie et refus « sans tarif » à traiter à 10 comptes en 24 h, pas à 9 ; résumé = une erreur à traiter d’abord', async () => {
+    const login = { code: 'ERROR_SHOWN', screen: 'connexion', route: undefined, status: undefined, message: 'login_failed_title / signup_failed_generic_message' };
+    const rate = { code: 'API_400', screen: 'demande', route: '/applications', status: 400, message: 'POST /applications → 400 (RATE_REQUIRED)' };
+    for (let i = 0; i < 9; i += 1) {
+      // eslint-disable-next-line no-await-in-loop
+      await send({ events: [ev(login), ev(rate)] }, tok(oid(), 'sitter'));
+    }
+    await send({ events: [ev({ code: 'API_500', route: '/pets', status: 500, message: 'GET /pets → 500' })] }, tok(O1, 'owner'));
+    let l = await admin('?days=1');
+    const by = (code) => l.body.items.find((r) => r.code === code);
+    expect(by('ERROR_SHOWN')).toMatchObject({ kind: 'user', accounts24h: 9, toTreat: false });
+    expect(by('API_400')).toMatchObject({ kind: 'expected', accounts24h: 9, toTreat: false });
+    let s = await admin('?days=1&summary=1');
+    expect(s.body.toTreat).toBe(1);
+    expect(s.body.top[0].code).toBe('API_500'); // 1 compte, mais c'est LA ligne à traiter
+    await send({ events: [ev(login), ev(rate)] }, tok(oid(), 'sitter'));
+    l = await admin('?days=1');
+    expect(by('ERROR_SHOWN')).toMatchObject({ kind: 'user', accounts24h: 10, toTreat: true });
+    expect(by('API_400')).toMatchObject({ kind: 'expected', accounts24h: 10, toTreat: true });
+    s = await admin('?days=1&summary=1');
+    expect(s.body.toTreat).toBe(3);
+  });
   test('index : la lecture admin ne balaie pas toute la collection', async () => {
     await send({ events: [ev()] }, tok(O1, 'owner'));
     const since = new Date(Date.now() - 86400000);
@@ -293,6 +316,14 @@ describe('appLog655 — nature des erreurs (06/12)', () => {
     expect(kindOf0612({ code: 'API_500', route: '/pets/create-pet-profile', message: 'POST … → 500' })).toBe('bug');
     expect(kindOf0612({ code: 'LOAD_FAILED', message: 'ApiException(-) jeton manquant' })).toBe('bug');
     expect(kindOf0612({ code: 'ERROR_SHOWN', message: 'texte / texte' })).toBe('bug');
+    // 0612b — cas connus qui revenaient « à traiter » toutes les heures
+    expect(kindOf0612({ code: 'LOAD_FAILED', screen: 'notifications', message: 'ApiException(-) jeton manquant' })).toBe('expected');
+    expect(kindOf0612({ code: 'LOAD_FAILED', screen: 'reservations', message: 'ApiException(-) jeton manquant' })).toBe('bug');
+    expect(kindOf0612({ code: 'API_400', route: '/applications', message: 'POST /applications → 400 (VISIT_RATE_REQUIRED)' })).toBe('expected');
+    expect(kindOf0612({ code: 'API_400', route: '/applications', message: 'POST /applications → 400 (OWN_POST)' })).toBe('bug');
+    expect(kindOf0612({ code: 'ERROR_SHOWN', screen: 'connexion', message: 'login_failed_title / signup_failed_generic_message' })).toBe('user');
+    expect(kindOf0612({ code: 'ERROR_SHOWN', screen: 'edit_pet', message: 'login_failed_title / x' })).toBe('bug');
+    expect(kindOf0612({ code: 'API_403', route: '/users/fcm-token', message: 'DELETE /users/fcm-token → 403 (FORBIDDEN_NOT_SELF)' })).toBe('bug');
   });
   test('ZOE — pas de réponse sur une route d\'argent : reste un défaut', () => {
     expect(kindOf0612({ code: 'TIMEOUT', route: '/bookings/:id/create-payment-intent' })).toBe('bug');

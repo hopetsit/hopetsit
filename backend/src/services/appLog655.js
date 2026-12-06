@@ -380,6 +380,9 @@ async function aggregate(since, filters = {}) {
  *  - 'bug'      : tout le reste.
  * Coupe-circuit : APP_LOG_KIND_0612=off (tout redevient 'bug').
  */
+/** 0612b — erreur de saisie (mauvais mot de passe) : à traiter à partir de ce nombre de comptes / téléphones en 24 h. */
+const USER_ERROR_ACCOUNTS_0612 = 10;
+
 function kindOf0612(r) {
   if (String(process.env.APP_LOG_KIND_0612 || '').toLowerCase() === 'off' || !r) return 'bug';
   const code = String(r.code || '').toUpperCase();
@@ -389,6 +392,15 @@ function kindOf0612(r) {
   if (code === 'NO_NETWORK' || code === 'TIMEOUT') return 'network';
   if (code === 'LOAD_FAILED' && /TimeoutException|NetworkUnreachable|SocketException|No internet|Connection (closed|refused|reset)|Failed host lookup/i.test(msg)) return 'network';
   if (code === 'API_400' && /^\/auth\/(google|apple)$/.test(String(r.route || '')) && /ROLE_REQUIRED/.test(msg)) return 'expected';
+  // 0612b (BOB) — trois cas CONNUS qui revenaient « à traiter » toutes les heures après avoir été classés :
+  //  - l'app demande les notifications alors que personne n'est connecté (rien ne s'affiche ; retiré dans la 656) ;
+  //  - un prestataire sans tarif répond à une demande : refus voulu, l'app lui dit où ajouter son prix ;
+  //  - mauvais e-mail ou mot de passe : erreur de saisie → 'user', à traiter seulement si BEAUCOUP de comptes
+  //    l'ont le même jour (la connexion elle-même serait alors en panne).
+  const screen = String(r.screen || '').toLowerCase();
+  if (code === 'LOAD_FAILED' && screen === 'notifications' && /jeton manquant/i.test(msg)) return 'expected';
+  if (code === 'API_400' && /^\/applications$/.test(String(r.route || '')) && /\((VISIT_RATE_REQUIRED|RATE_REQUIRED)\)/.test(msg)) return 'expected';
+  if (code === 'ERROR_SHOWN' && screen === 'connexion' && /login_failed_title/.test(msg)) return 'user';
   return 'bug';
 }
 
@@ -426,7 +438,10 @@ async function adminList({ days, build, platform, screen, summary } = {}, deps =
     // 06/12 (BOB) — Daniel voyait 23 « à traiter » dont 13 étaient la connexion du téléphone ou une étape normale.
     r.kind = kindOf0612(r);
     if (r.kind === 'network') r.toTreat = !r.acked && r.accounts24h >= 3;
-    else if (r.kind === 'expected') r.toTreat = false;
+    // ZOE 0612b — filet : le refus « sans tarif » sort AUSSI quand le calcul du prix échoue (applicationController :
+    // `!priced` → RATE_REQUIRED). Beaucoup de prestataires refusés le même jour = le calcul est peut-être cassé.
+    else if (r.kind === 'expected') r.toTreat = !r.acked && /RATE_REQUIRED\)/.test(String(r.message || '')) && r.accounts24h >= USER_ERROR_ACCOUNTS_0612;
+    else if (r.kind === 'user') r.toTreat = !r.acked && r.accounts24h >= USER_ERROR_ACCOUNTS_0612;
     else r.toTreat = !r.acked && (r.newToday || r.accounts24h >= 3);
   }
   rows.sort(sortRows);
@@ -446,7 +461,10 @@ async function adminList({ days, build, platform, screen, summary } = {}, deps =
     networkAccounts24h: netWho.size,
   };
   const brief = (r) => ({ fingerprint: r.fingerprint, code: r.code, screen: r.screen, route: r.route, status: r.status, platforms: r.platforms, builds: r.builds, count: r.count, accounts: r.accounts, newToday: r.newToday, lastAt: r.lastAt, message: r.message });
-  if (summary) return { ...out, top: rows.slice(0, 5).map(brief) };
+  // ZOE 0612b — la carte « À traiter » cite « la plus fréquente » : une erreur À TRAITER d'abord (sinon elle nommait
+  // une erreur de saisie ou de connexion du téléphone, qui n'est pas comptée).
+  const first = rows.filter((r) => r.toTreat);
+  if (summary) return { ...out, top: first.concat(rows.filter((r) => !r.toTreat)).slice(0, 5).map(brief) };
   return { ...out, items: rows.slice(0, 300) };
 }
 

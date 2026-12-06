@@ -1599,6 +1599,23 @@ const unregisterFcmToken = async (req, res) => {
       { new: true }
     ).select('fcmTokens');
     if (!result) return res.status(404).json({ error: 'User not found.' });
+    // 0612b — « un compte, trois profils » : les notifications partent aux jetons des 3 profils de la personne.
+    // Se déconnecter retire donc ce téléphone des 3 (avant : seulement du profil courant → il sonnait encore).
+    try {
+      // ZOE 0612b — le groupe est gardé 60 s en mémoire : un profil créé il y a moins d'une minute (changement de
+      // profil puis déconnexion) n'y est pas encore. On relit, la déconnexion est rare.
+      require('../utils/identityGroup').invalidateIdentityGroup(String(req.user.id));
+      const g = await identityGroup(String(req.user.id));
+      const ids = Array.from((g && g.set) || []).filter((x) => String(x) !== String(req.user.id));
+      if (ids.length) {
+        await Promise.all([Owner, Sitter, Walker].map((M) => M.updateMany(
+          { _id: { $in: ids } },
+          { $pull: { fcmTokens: token.trim(), fcmDevices: { token: token.trim() } } },
+        )));
+      }
+    } catch (e) {
+      logger.warn(`unregisterFcmToken cross-role cleanup failed: ${e?.message || e}`);
+    }
     return res.json({ ok: true, count: result.fcmTokens.length });
   } catch (e) {
     logger.error('unregisterFcmToken error', e);
