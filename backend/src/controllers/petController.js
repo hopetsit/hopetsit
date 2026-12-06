@@ -759,7 +759,8 @@ const updatePetProfile = async (req, res) => {
       return res.status(400).json({ error: 'Invalid pet id or owner id.' });
     }
     if (error.name === 'ValidationError') {
-      return res.status(400).json({ error: error.message });
+      // 656 — mêmes `fields` qu'à la création : l'app nomme le champ refusé dans la langue de l'utilisateur.
+      return res.status(400).json({ error: error.message, fields: Object.keys(error.errors || {}) });
     }
     res.status(500).json({ error: 'Unable to update pet profile. Please try again later.' });
   }
@@ -891,27 +892,65 @@ const updatePetMedia = async (req, res) => {
     }
 
     // Handle deletion if action is 'delete'
-    if (action === 'delete' && mediaType && publicId) {
-      try {
-        const cloudinary = require('cloudinary').v2;
-        await cloudinary.uploader.destroy(publicId);
-
-        if (mediaType === 'avatar') {
+    // 656 (ZOE, 06/12/2026) — deux défauts corrigés :
+    //  1. si Cloudinary échouait, la photo restait sur la fiche MAIS on répondait
+    //     « Media deleted successfully » (l'app affichait « Photo supprimée ») ;
+    //     la fiche est maintenant nettoyée dans tous les cas, le fichier distant
+    //     est supprimé « au mieux » (une vidéo demande resource_type: 'video') ;
+    //  2. une ancienne photo sans publicId ne pouvait pas être supprimée : on
+    //     accepte aussi son adresse (`url`).
+    let deletedCount = 0;
+    const deleteUrl = typeof req.body?.url === 'string' ? req.body.url.trim() : '';
+    // L'avatar et le passeport n'ont qu'UNE place : « supprimer l'avatar » sans identifiant
+    // (ce qu'envoient les apps 654/655 depuis « Modifier l'animal ») désigne celui en place.
+    // Avant : rien n'était supprimé et l'app affichait « Photo supprimée ».
+    const singleSlot = mediaType === 'avatar' || mediaType === 'passportImage';
+    if (action === 'delete' && mediaType && (publicId || deleteUrl || singleSlot)) {
+      const matches = (m) => !!m && (
+        (publicId && m.publicId === publicId)
+        || (!publicId && deleteUrl && m.url === deleteUrl)
+        || (!publicId && !deleteUrl && singleSlot && !!(m.url || m.publicId))
+      );
+      let remoteId = publicId || '';
+      if (mediaType === 'avatar') {
+        if (matches(pet.avatar)) {
+          remoteId = pet.avatar.publicId || remoteId;
           pet.avatar = { url: '', publicId: '' };
-        } else if (mediaType === 'passportImage') {
-          pet.passportImage = { url: '', publicId: '', uploadedAt: null };
-        } else if (mediaType === 'photo') {
-          pet.photos = Array.isArray(pet.photos) 
-            ? pet.photos.filter(photo => photo.publicId !== publicId)
-            : [];
-        } else if (mediaType === 'video') {
-          pet.videos = Array.isArray(pet.videos)
-            ? pet.videos.filter(video => video.publicId !== publicId)
-            : [];
+          deletedCount = 1;
         }
-      } catch (deleteError) {
-        logger.error('Error deleting media from Cloudinary:', deleteError);
-        // Continue even if deletion fails
+      } else if (mediaType === 'passportImage') {
+        if (matches(pet.passportImage)) {
+          remoteId = pet.passportImage.publicId || remoteId;
+          pet.passportImage = { url: '', publicId: '', uploadedAt: null };
+          deletedCount = 1;
+        }
+      } else if (mediaType === 'photo' || mediaType === 'video') {
+        const key = mediaType === 'photo' ? 'photos' : 'videos';
+        const list = Array.isArray(pet[key]) ? pet[key] : [];
+        if (publicId) {
+          const kept = list.filter((m) => !matches(m));
+          deletedCount = list.length - kept.length;
+          pet[key] = kept;
+        } else {
+          // Par adresse : UNE seule entrée, de préférence celle sans identifiant.
+          let idx = list.findIndex((m) => matches(m) && !m.publicId);
+          if (idx < 0) idx = list.findIndex(matches);
+          if (idx >= 0) {
+            remoteId = list[idx].publicId || '';
+            pet[key] = list.filter((_, i) => i !== idx);
+            deletedCount = 1;
+          }
+        }
+      }
+      // Le fichier distant n'est supprimé que s'il appartenait bien à CET animal.
+      if (deletedCount > 0 && remoteId) {
+        try {
+          const cloudinary = require('cloudinary').v2;
+          await cloudinary.uploader.destroy(remoteId, mediaType === 'video' ? { resource_type: 'video' } : {});
+        } catch (deleteError) {
+          logger.error('Error deleting media from Cloudinary:', deleteError);
+          // La fiche est déjà nettoyée : un fichier orphelin ne gêne personne.
+        }
       }
     }
 
@@ -931,8 +970,9 @@ const updatePetMedia = async (req, res) => {
       message: uploadedMedia.length > 0 
         ? 'Pet media updated successfully.' 
         : action === 'delete' 
-          ? 'Media deleted successfully.' 
+          ? (deletedCount > 0 ? 'Media deleted successfully.' : 'Media not found.')
           : 'Pet media updated successfully.',
+      deletedCount: action === 'delete' ? deletedCount : undefined,
       pet: petResponse,
       uploadedMedia: uploadedMedia.length > 0 ? uploadedMedia : undefined,
     });

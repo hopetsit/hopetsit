@@ -95,4 +95,15 @@ function isPaidActiveSubscription(sub, now = new Date()) {
   return isPaidActivePerson([sub], now);
 }
 
-module.exports = { enabled, isPaidActiveSubscription, isPaidActivePerson, FREE_PROVIDERS };
+/**
+ * 656 — la personne a un abonnement EN COURS, mais seulement OFFERT (cadeau admin, code
+ * promo, PawPoints) : sert à l'app pour ne pas lui proposer « Voir les abonnements » sur
+ * la feuille « contacts verrouillés » (elle en a déjà un). Aucun abonnement → false.
+ */
+function isOfferedOnlyPerson(subs, now = new Date()) {
+  const list = (Array.isArray(subs) ? subs : [subs]).filter(Boolean);
+  if (!list.some((sub) => hasActiveDate(sub, now))) return false;
+  return !isPaidActivePerson(list, now);
+}
+
+module.exports = { enabled, isPaidActiveSubscription, isPaidActivePerson, isOfferedOnlyPerson, FREE_PROVIDERS };

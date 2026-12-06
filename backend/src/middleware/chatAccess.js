@@ -299,12 +299,23 @@ const checkContactsLock = async (req, conversation) => {
       `locked=${verdict.locked} reason=${verdict.reason}`,
     );
     if (!verdict.locked) return null;
+    // 656 — abonnement en cours mais OFFERT : l'app masque « Voir les abonnements »
+    // (la personne en a déjà un). Champ d'affichage seulement, false au moindre doute.
+    let offeredSubscription = false;
+    try {
+      const { hasOfferedSubscriptionOnly } = require('../services/chatAccessService');
+      if (typeof hasOfferedSubscriptionOnly === 'function') {
+        offeredSubscription = (await hasOfferedSubscriptionOnly(req.user?.id)) === true;
+      }
+    } catch (_) { /* affichage seulement */ }
     return {
       status: 402,
       body: {
-        error: 'Le partage de contacts est réservé aux membres ayant une réservation payée ou un abonnement actif.',
+        // 656 — « abonnement payé » : un Premium offert n'ouvre pas le partage (règle du 06/12).
+        error: 'Le partage de contacts est réservé aux membres ayant une réservation payée ou un abonnement payé.',
         code: 'CONTACTS_LOCKED',
         threshold: verdict.threshold,
+        offeredSubscription,
       },
     };
   } catch (e) {

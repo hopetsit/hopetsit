@@ -236,6 +236,26 @@ async function hasContactsUnlock(userId) {
   return { unlocked: false, reason: null };
 }
 
+/**
+ * 656 — la personne a-t-elle un abonnement en cours mais seulement OFFERT ? Information
+ * d'affichage pour la feuille « contacts verrouillés » de l'app (bouton « Voir les
+ * abonnements » masqué). Ne décide de rien : le verrou reste evaluateContactsAccess.
+ * Tout doute → false (le bouton reste affiché, comme avant).
+ */
+async function hasOfferedSubscriptionOnly(userId) {
+  try {
+    const paid0612 = require('../utils/paidSubscription0612');
+    if (!paid0612.enabled()) return false;
+    const { identityGroup } = require('../utils/identityGroup');
+    const g = await identityGroup(userId);
+    const subs = await UserSubscription.find({ userId: { $in: g.ids } })
+      .select('currentPeriodEnd familyExpiry pawspotExpiry premiumExpiry history payments').lean();
+    return paid0612.isOfferedOnlyPerson(subs, new Date());
+  } catch (_) {
+    return false;
+  }
+}
+
 /** Réservation PAYÉE entre deux personnes, quel que soit le rôle de chacune. */
 async function hasPaidBookingBetween(userIdA, userIdB) {
   if (!userIdA || !userIdB) return false;
@@ -309,6 +329,7 @@ module.exports = {
   CONTACTS_FREE_UNTIL_USERS,
   isContactsLockedGlobally,
   hasContactsUnlock,
+  hasOfferedSubscriptionOnly,
   hasPaidBookingBetween,
   evaluateContactsAccess,
 };
