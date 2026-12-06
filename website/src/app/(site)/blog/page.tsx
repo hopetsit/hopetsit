@@ -15,6 +15,22 @@ export const metadata: Metadata = {
 };
 
 const POSTS = [
+  // 2026-W49 (marketing hebdo, dimanche) — semaine impaire = recrutement : Paris 17e + Seattle
+  // (rotation USA du 29/11/2026, priorité Seattle/Dallas de Daniel ; semaine 49 mod 8 = 1 = Seattle).
+  {
+    slug: "devenir-pet-sitter-paris-17e",
+    lang: "🇫🇷",
+    title: "Devenir pet sitter dans le 17e arrondissement de Paris : le guide",
+    excerpt:
+      "Batignolles, Ternes, parc Martin-Luther-King : un arrondissement plein de nouveaux chiots à sociabiliser — comment y trouver ses premiers clients.",
+  },
+  {
+    slug: "become-a-pet-sitter-in-seattle",
+    lang: "🇺🇸",
+    title: "How to become a pet sitter or dog walker in Seattle",
+    excerpt:
+      "HoPetSit is brand new in Seattle: how dog walking and pet sitting work here, what owners need, and how to land your first clients as one of the first sitters in the city.",
+  },
   // 30/11/2026 (GUS) — semaine 49 = Seattle (priorité USA de Daniel) : article manquant du dimanche.
   {
     slug: "finding-a-pet-sitter-in-seattle",

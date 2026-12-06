@@ -31,6 +31,9 @@ const PUBLIC_PATHS = [
   "/remboursement",
   // v531 — SEO : blog + pages villes (contenu statique indexable).
   "/blog",
+  // 2026-W49 (marketing hebdo) — recrutement Paris 17e + Seattle (rotation USA du 29/11/2026).
+  "/blog/devenir-pet-sitter-paris-17e",
+  "/blog/become-a-pet-sitter-in-seattle",
   // 30/11/2026 (GUS) — Seattle (semaine 49, priorité USA).
   "/blog/finding-a-pet-sitter-in-seattle",
   // 2026-W48 (marketing hebdo) — rotation des 4 pôles : Paris (transports) + New York (licence de chien).
