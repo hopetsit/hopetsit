@@ -1124,7 +1124,7 @@ export const CAND3110: Record<Lang, D> = {
   },
   ja: {
     magic_title: "パスワードがない？メールでリンクを受け取る",
-    magic_sub: "ワンタップでOK。候補者をすぐ開けるボタン付きのメールをお送りします。見るだけなら無料です。",
+    magic_sub: "ワンタップでOK。応募者をすぐ開けるボタン付きのメールをお送りします。見るだけなら無料です。",
     magic_email: "メールアドレス",
     magic_send: "リンクを送る",
     magic_sending: "送信中…",
@@ -1212,7 +1212,7 @@ export const CAND3110: Record<Lang, D> = {
     offer_cancelled: "依頼内容が変更されたため、提案は無効になりました",
     offer_err_low: "料金が低すぎます。{min}以上でご提案ください。",
     offer_err_high: "{max}より低い料金をご提案ください。",
-    offer_err_limit: "この候補者への提案回数の上限に達しました。",
+    offer_err_limit: "この応募者への提案回数の上限に達しました。",
     offer_err: "提案を送れませんでした。少し待ってからもう一度お試しください。",
     later_btn: "{name}さんを予約して後で支払う",
     later_text: "{name}さんに通知されます。{hours}時間以内に支払って確定してください。お支払いがない場合、予約は解除されます。今は何も請求されません。",
@@ -1227,9 +1227,9 @@ export const CAND3110: Record<Lang, D> = {
     later_err: "予約できませんでした。少し待ってからもう一度試すか、選択してそのままお支払いください。",
 
     // 05/12 (LEO) — carte des candidats.
-    map_aria: "依頼の周りの候補者マップ",
+    map_aria: "依頼の周りの応募者マップ",
     map_home: "あなたの依頼",
-    map_note: "おおよその位置です（数百メートルの誤差）。料金をタップすると候補者が表示されます。",
+    map_note: "おおよその位置です（数百メートルの誤差）。料金をタップすると応募者が表示されます。",
     map_km: "{km}km",
     map_pin: "{name} · {label}",
     // 05/12 (LEO) — rangée « Voir le profil » / « Lui parler » de la ligne dépliée (libellés courts : demi-largeur à 375 px).
@@ -1255,7 +1255,7 @@ export const CAND3110: Record<Lang, D> = {
     offer_choose_note: "今選ぶと表示価格（{price}）を支払います。提案は取り消されます。",
     choose_now: "現在の価格で選ぶ",
     prof_choose: "{name}さんを選ぶ",
-    prof_back: "私の候補者",
+    prof_back: "私の応募者",
     prof_note: "{name}さんがあなたの依頼に応募しました。手数料込みの応募価格です。",
     prof_fees: "支払う金額（手数料込み）",
     prof_reviews: "最新のレビュー",

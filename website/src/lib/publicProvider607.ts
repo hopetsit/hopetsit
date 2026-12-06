@@ -2,6 +2,7 @@
 // (CONTRAT_607_lien_perso.md) et petites fonctions pures partagées entre la
 // page serveur (métadonnées, JSON-LD) et l'affichage client.
 import type { ProviderRateSource } from "@/lib/providerRates";
+import { deepMask655 } from "./masked655";
 
 export type PublicRate = { unit: "hour" | "day" | "week" | "month" | "walk"; durationMinutes?: number; amount: number; currency?: string };
 export type PublicReview = { rating: number; comment: string; reviewerName: string; createdAt: string | null };
@@ -44,7 +45,10 @@ export async function fetchPublicProvider(slug: string): Promise<PublicProvider6
   if (r.status === 404) return null;
   if (!r.ok) throw new Error(`public/providers ${r.status}`);
   const d = (await r.json()) as { provider?: PublicProvider607 };
-  const p = d.provider;
+  // 06/12 (ZOE, serveur 655) — ce fetch ne passe pas par request() : sans ceci, « [MASQUÉ] » sortait brut dans le
+  // HTML de la page (bio, avis) et dans sa meta description. Libellé français ici ; startMaskedSync655 le met ensuite
+  // dans la langue de la personne à l'écran.
+  const p = d.provider ? deepMask655(d.provider, "fr") : d.provider;
   if (!p || !p.slug || (p.role !== "sitter" && p.role !== "walker")) return null;
   // 02/10 — garde-fou vie privée : une « ville » qui contient une adresse
   // e-mail (vu en prod : l'e-mail saisi dans le champ ville) n'est jamais

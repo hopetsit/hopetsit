@@ -203,7 +203,7 @@ export default function PawMapPage() {
           <button
             type="submit"
             disabled={searching || !cityQuery.trim()}
-            className="min-h-[40px] shrink-0 rounded-full bg-[#231715] px-4 text-sm font-semibold text-white transition hover:bg-black disabled:cursor-not-allowed disabled:opacity-40"
+            className="min-h-[40px] shrink-0 rounded-full bg-[#231715] px-4 text-sm font-semibold text-white transition hover:bg-black disabled:cursor-not-allowed disabled:bg-[#D98A78] disabled:hover:bg-[#D98A78]"
           >
             {searching ? "…" : t("map_search_city_btn")}
           </button>
@@ -214,11 +214,11 @@ export default function PawMapPage() {
           <p className="mt-4 inline-flex flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-full bg-[#FAF1EC] px-4 py-2 text-sm font-semibold text-[#231715]">
             <span className="inline-flex items-center gap-1.5" style={{ color: ROLE_COLOR.sitter }}>
               <AppIcon name="home" size={16} color={ROLE_COLOR.sitter} />
-              {t("pawmap_public_sitters").replace("{count}", String(supply.sitters))}
+              {supply.sitters === 1 ? t("pawmap_public_sitters_1") : t("pawmap_public_sitters").replace("{count}", String(supply.sitters))}
             </span>
             <span className="inline-flex items-center gap-1.5" style={{ color: ROLE_COLOR.walker }}>
               <AppIcon name="walker" size={16} color={ROLE_COLOR.walker} />
-              {t("pawmap_public_walkers").replace("{count}", String(supply.walkers))}
+              {supply.walkers === 1 ? t("pawmap_public_walkers_1") : t("pawmap_public_walkers").replace("{count}", String(supply.walkers))}
             </span>
             {cityLabel && <span className="text-[#6E4F48]">· {cityLabel}</span>}
           </p>

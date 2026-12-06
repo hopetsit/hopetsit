@@ -1,5 +1,6 @@
 "use client";
 
+import { PetHeadText0612, PetNudge0612, PetThumbs0612, petHead0612, petsOf0612, useSpeciesLabel0612 } from "@/components/Pet0612";
 import { MyProfiles0512 } from "@/components/MyProfiles0512";
 import { MyVideoBlock0512 } from "@/components/MyVideoBlock0512";
 import Link from "@/components/SiteLink";
@@ -16,6 +17,7 @@ import { disconnectSocket } from "@/lib/socket";
 import NotificationBanner from "@/components/NotificationBanner";
 import { PawMapLogo } from "@/components/PawMapLogo";
 import { AppIcon, type AppIconName } from "@/components/AppIcon";
+import { pt0612 } from "@/lib/i18n/pet0612";
 import { PageTitle } from "@/components/PageTitle";
 import { ROLE_COLOR } from "@/lib/pawmapLegend";
 import { FeedbackBox } from "@/components/FeedbackBox";
@@ -96,6 +98,8 @@ type ReqCard = {
   state: ReqState;
   svc: string;
   pet: string;
+  /** 06/12 — l'animal de la demande (vignette + « Rex · Corgi · 3 ans »). */
+  petData: ReturnType<typeof petsOf0612>;
   dates: string;
   count: number;
   best: ApplicationItem | null;
@@ -192,6 +196,8 @@ export default function DashboardPage() {
   const [offerAns, setOfferAns] = useState<Record<string, "busy" | "ok" | "no" | "gone" | "err">>({});
   const [mainLoaded, setMainLoaded] = useState(false);
   const [nearbyCount, setNearbyCount] = useState<number | null>(null);
+  const [nearbyList, setNearbyList] = useState<RequestPost[]>([]);
+  const speciesLabel0612 = useSpeciesLabel0612();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   useEffect(() => {
     let alive = true;
@@ -208,7 +214,7 @@ export default function DashboardPage() {
     }).finally(() => { if (alive) setMainLoaded(true); });
     if (!owner) {
       getRequestPosts()
-        .then((list) => { if (alive) setNearbyCount(list.filter((x) => (x.status || "open") !== "closed").length); })
+        .then((list) => { if (alive) { const open = list.filter((x) => (x.status || "open") !== "closed"); setNearbyCount(open.length); setNearbyList(open.slice(0, 3)); } })
         .catch(() => { if (alive) setNearbyCount(null); });
       getMyProfile().then((pr) => { if (alive) setProfile(pr); }).catch(() => {});
     }
@@ -284,7 +290,7 @@ export default function DashboardPage() {
       const pet = (p.pets || []).map((x) => x.petName).filter(Boolean).join(", ");
       const tbd = (p.dateMode || "") === "tbd" || !p.startDate;
       const dates = tbd ? dz(lang, "dates_tbd") : [fmtDay(p.startDate), fmtDay(p.endDate)].filter(Boolean).filter((x, i, arr) => arr.indexOf(x) === i).join(" → ");
-      const base = { pid, reach: parseReach0512(p), svc: svcOf(p.serviceTypes), pet, dates, walk: (p.serviceTypes || []).length > 0 && (p.serviceTypes || []).every((s) => s === "dog_walking") };
+      const base = { pid, reach: parseReach0512(p), svc: svcOf(p.serviceTypes), pet, petData: petsOf0612(p), dates, walk: (p.serviceTypes || []).length > 0 && (p.serviceTypes || []).every((s) => s === "dog_walking") };
       const accepted = mine.find((a) => a.status === "accepted");
       if (accepted) {
         const lb = linkedBooking(accepted);
@@ -629,10 +635,17 @@ export default function DashboardPage() {
                       const bw = best ? applicationProvider(best).who : null;
                       return (
                         <li key={c.pid} className="rounded-[24px] bg-white p-4 md:p-5" style={{ boxShadow: `inset 0 0 0 1.5px ${c.state === "booked" ? "#BFE8CC" : "#F3D3CB"}` }} data-dash-state={c.state}>
-                          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                            <p className="text-[15px] font-bold text-[#231715]">{c.svc}{c.pet ? <span className="font-semibold text-[#6E4F48]"> · {c.pet}</span> : null}</p>
-                            {c.state !== "booked" && <p className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-semibold text-[#6E4F48]"><AppIcon name="calendar" size={13} color={INK2} />{c.dates}</p>}
+                          <div className="flex items-start gap-3" data-dash-req-pet-0612="">
+                            {(c.petData.pets.length > 0 || c.petData.species.length > 0) && <PetThumbs0612 pets={c.petData.pets} species={c.petData.species} count={c.petData.count} tone="owner" size={52} />}
+                            <div className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                              <div className="min-w-0">
+                                {(c.petData.pets.length > 0 || c.petData.species.length > 0) && <PetHeadText0612 data={c.petData} className="text-[16px] font-extrabold leading-snug text-[#231715]" />}
+                                <p className={c.petData.pets.length || c.petData.species.length ? "text-[14px] font-bold text-[#9E1F0B]" : "text-[15px] font-bold text-[#231715]"}>{c.svc}</p>
+                              </div>
+                              {c.state !== "booked" && <p className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-semibold text-[#6E4F48]"><AppIcon name="calendar" size={13} color={INK2} />{c.dates}</p>}
+                            </div>
                           </div>
+                          {c.petData.pets.slice(0, 2).map((pp) => <PetNudge0612 key={pp.id} pet={pp} />)}
                           {!((c.state === "none" || (c.state === "cands" && (c.reach?.candidates ?? 0) > 0)) && c.reach) && (
                           <p className="mt-1.5 flex items-start gap-1.5 text-sm font-bold" style={{ color: st.color }}>
                             <AppIcon name={st.icon} size={16} color={st.color} className="mt-0.5 shrink-0" />{st.text}
@@ -706,7 +719,7 @@ export default function DashboardPage() {
 
           {/* ── GARDIEN / PROMENEUR : CANDIDATURES + DEMANDES PRÈS DE MOI ── */}
           {isProvider && (
-            <section className="mt-4 grid gap-3 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]" data-dash="provider">
+            <section className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]" data-dash="provider">
               <div className="rounded-[24px] bg-white p-4 md:p-5" style={{ boxShadow: `inset 0 0 0 1.5px ${tint.line}` }}>
                 <h2 className="font-display text-xl font-bold tracking-[-0.02em] text-[#231715]">{dz(lang, "my_apps")}</h2>
                 <p className="text-[13px] text-[#6E4F48]">{dz(lang, "my_apps_sub")}</p>
@@ -731,6 +744,11 @@ export default function DashboardPage() {
                             </span>
                             <span className="shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-bold" style={{ background: pill.bg, color: pill.fg }}>{pill.text}</span>
                           </Link>
+                          {a.status === "pending" && a.otherChosen655 === true && (
+                            <p className="mb-2 flex items-start gap-1.5 rounded-xl px-3 py-2 text-[12px] font-bold leading-snug" style={{ background: "#FFF1D6", color: "#8A4B00" }} data-dash-other-chosen-655="">
+                              <AppIcon name="clock" size={13} color="#8A4B00" /><span>{pt0612(lang, "m_other_chosen")}</span>
+                            </p>
+                          )}
                           {(() => {
                             // 05/12 (audit #18) — proposition de prix du propriétaire : Accepter / Garder mon prix, ici.
                             const id = applicationId(a);
@@ -778,6 +796,31 @@ export default function DashboardPage() {
               <div className="flex flex-col rounded-[24px] p-4 md:p-5" style={{ background: tint.light }}>
                 <h2 className="font-display text-xl font-bold tracking-[-0.02em]" style={{ color: tint.dark }}>{dz(lang, "nearby_title")}</h2>
                 <p className="mt-1 text-sm text-[#231715]">{nearbyCount ? dz(lang, nearbyCount === 1 ? "nearby_sub_1" : "nearby_sub_n", { n: nearbyCount }) : dz(lang, "nearby_sub_0")}</p>
+                {/* 06/12 — les 3 premières demandes, l'animal d'abord (photo + « Rex · Corgi · 3 ans ») ; toucher = la demande ouverte. */}
+                {nearbyList.length > 0 && (
+                  <ul className="mt-3 space-y-2" data-dash-nearby-0612="">
+                    {nearbyList.map((p) => {
+                      const id = String(postIdOf(p) || "");
+                      const d = petsOf0612(p);
+                      const line = petHead0612(lang, speciesLabel0612, d);
+                      const svc = (p.serviceTypes || []).map((x) => d620(lang, `svc_${x === "pet_sitting" ? "house_sitting" : x}`)).filter((x) => !x.startsWith("svc_")).join(" · ");
+                      const tbd = (p.dateMode || "") === "tbd" || !p.startDate;
+                      const dates = tbd ? dz(lang, "dates_tbd") : [fmtDay(p.startDate), fmtDay(p.endDate)].filter(Boolean).filter((x, i, arr) => arr.indexOf(x) === i).join(" → ");
+                      return (
+                        <li key={id}>
+                          <Link href={`/posts?open=${encodeURIComponent(id)}`} className="flex items-center gap-3 rounded-[18px] bg-white p-2.5 transition hover:-translate-y-px" style={{ boxShadow: "0 6px 16px -12px rgba(35,23,21,.5)" }} data-dash-nearby-row-0612={id}>
+                            <PetThumbs0612 pets={d.pets} species={d.species} count={d.count} tone={role === "walker" ? "walker" : "sitter"} size={46} />
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate text-[15px] font-extrabold text-[#231715]">{line || svc}</span>
+                              <span className="block truncate text-[12.5px] font-bold" style={{ color: tint.dark }}>{[line ? svc : "", dates].filter(Boolean).join(" · ")}</span>
+                            </span>
+                            <AppIcon name="arrow-right" size={16} color={tint.dark} />
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
                 <div className="mt-auto pt-4">
                   <Link href="/posts" className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-full px-5 text-[15px] font-extrabold text-white" style={{ background: accent }}>
                     {dz(lang, "nearby_cta")}<AppIcon name="arrow-right" size={16} color="#fff" />

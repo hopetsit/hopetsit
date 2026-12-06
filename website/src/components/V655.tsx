@@ -4,6 +4,7 @@
 // de mise en page), lien « Signaler cette vidéo » (connecté seulement), et cœur « Garder » partagé (favStore0512).
 // Tous les hooks avant le moindre retour.
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { AppIcon } from "@/components/AppIcon";
 import { trackSiteEvent } from "@/components/SiteAnalytics";
 import { useT } from "@/lib/i18n/LanguageProvider";
@@ -41,8 +42,78 @@ export function VideoBadge0512({ role, sec, onClick }: { role: "sitter" | "walke
   );
 }
 
+/** 06/12 (LEO, décision BOB) — où la vidéo a été lue : repère d'analyse « <où>_video_lue ». */
+export type VideoWhere0512 = "cand" | "profil" | "map" | "search" | "lien";
+const LUE_0512: Record<VideoWhere0512, string> = { cand: "cand_video_lue", profil: "profil_video_lue", map: "map_video_lue", search: "search_video_lue", lien: "lien_video_lue" };
+
+/**
+ * 06/12 (LEO, décision BOB validée par Daniel) — LE signe vidéo, unique et discret, partout où la photo d'un gardien /
+ * promeneur s'affiche : petit rond lecture posé en bas à droite de la photo (zone de toucher 36 px, disque 22 px couleur
+ * du rôle, liseré blanc). `onPlay` absent = simple repère (dans un lien qui ouvre déjà la fiche). Rien sur l'épingle.
+ * À poser dans un parent `relative` qui contient la photo.
+ */
+export function VideoDot0512({ role, name, onPlay, size = 22, className = "", attrs }: { role: "sitter" | "walker"; name: string; onPlay?: () => void; size?: number; className?: string; attrs?: Record<string, string> }) {
+  const { lang } = useT();
+  const tone = TONE_0512[role];
+  const disc = (
+    <span className="grid place-items-center rounded-full" style={{ width: size, height: size, background: tone.dark, boxShadow: "0 0 0 2px #fff, 0 3px 8px -3px rgba(35,23,21,.5)" }}>
+      <AppIcon name="play" size={Math.round(size * 0.45)} color="#fff" style={{ marginLeft: 1 }} />
+    </span>
+  );
+  const pos = `absolute -bottom-2 -right-2 grid h-9 w-9 place-items-center rounded-full ${className}`;
+  if (!onPlay) return <span aria-hidden="true" className={`pointer-events-none ${pos}`} data-video-dot-0512="mark" {...attrs}>{disc}</span>;
+  return (
+    <button type="button" aria-label={v655(lang, "vid_play", { name })} data-video-dot-0512="play" {...attrs}
+      onClick={(e) => { e.preventDefault(); e.stopPropagation(); onPlay(); }}
+      className={`${pos} transition active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C92A12]`}>
+      {disc}
+    </button>
+  );
+}
+
+/**
+ * 06/12 — le lecteur dans une fenêtre posée au-dessus de la page (portail sur <body> : une bulle Leaflet est
+ * transformée, un `fixed` y serait faux). La lecture part tout de suite (l'appui sur le rond vaut le toucher de la
+ * miniature) ; « Signaler » pour un compte connecté ; Échap, le fond ou × referment. On ne quitte pas la page.
+ */
+export function VideoModal0512({ video, name, role, providerId, where, onClose }: { video: PresentationVideo655; name: string; role: "sitter" | "walker"; providerId: string; where: VideoWhere0512; onClose: () => void }) {
+  const { lang } = useT();
+  const [mounted, setMounted] = useState(false);
+  const [start] = useState(() => Date.now());
+  const closeRef = useRef<HTMLButtonElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose; // parent qui passe une fonction neuve à chaque rendu : l'effet ne se relance pas
+  useEffect(() => { setMounted(true); }, []);
+  useEffect(() => {
+    if (!mounted) return;
+    const prev = document.activeElement as HTMLElement | null;
+    closeRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onCloseRef.current(); };
+    window.addEventListener("keydown", onKey);
+    const ov = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { window.removeEventListener("keydown", onKey); document.body.style.overflow = ov; try { prev?.focus(); } catch { /* rien */ } };
+  }, [mounted]);
+  if (!mounted) return null;
+  return createPortal(
+    <div role="dialog" aria-modal="true" aria-label={v655(lang, "vid_play", { name })} data-video-modal-0512={where}
+      className="fixed inset-0 z-[5000] flex items-end justify-center p-3 sm:items-center" style={{ background: "rgba(35,23,21,.62)" }}
+      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="relative max-h-[94vh] w-full max-w-[380px] overflow-y-auto rounded-[26px] bg-[#FFF8F5] px-3 pb-3 pt-12" style={{ boxShadow: "0 24px 60px -20px rgba(0,0,0,.6)" }}>
+        <p className="absolute left-4 top-3.5 max-w-[calc(100%-72px)] truncate text-[15px] font-extrabold" style={{ color: INK }}>{name}</p>
+        <button ref={closeRef} type="button" onClick={onClose} aria-label={v655(lang, "vid_close")} data-video-modal-close=""
+          className="absolute right-2 top-2 grid h-11 w-11 place-items-center rounded-full bg-white" style={{ boxShadow: "inset 0 0 0 1px #EAD6CB" }}>
+          <AppIcon name="close" size={16} color={INK} />
+        </button>
+        <PresentationVideo0512 video={video} name={name} role={role} providerId={providerId} where={where} start={start} />
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
 export function PresentationVideo0512({ video, name, role, providerId, where, start = 0, className = "" }: {
-  video: PresentationVideo655; name: string; role: "sitter" | "walker"; providerId: string; where: "cand" | "profil"; start?: number; className?: string;
+  video: PresentationVideo655; name: string; role: "sitter" | "walker"; providerId: string; where: VideoWhere0512; start?: number; className?: string;
 }) {
   const { lang } = useT();
   const tone = TONE_0512[role];
@@ -62,7 +133,7 @@ export function PresentationVideo0512({ video, name, role, providerId, where, st
   function play() {
     setBroken(false);
     setPlaying(true);
-    if (!counted.current) { counted.current = true; trackSiteEvent("cta_click", { label: where === "cand" ? "cand_video_lue" : "profil_video_lue" }); }
+    if (!counted.current) { counted.current = true; trackSiteEvent("cta_click", { label: LUE_0512[where] }); }
   }
   async function sendReport() {
     setRep("busy");

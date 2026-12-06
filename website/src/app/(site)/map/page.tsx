@@ -939,6 +939,10 @@ export default function MapPage() {
             // 590 — carte focus : « Léo · Demande » + sa photo.
             ownerName: p.owner?.name || "",
             ownerAvatar: p.owner?.avatar || "",
+            // 06/12 (LEO) — l'animal de la demande dans la bulle (fiches telles que le serveur les envoie).
+            pets: Array.isArray(p.pets) ? p.pets : [],
+            animalTypes: p.animalTypes || [],
+            animalCount: p.animalCount,
             // 26/10 (2610, règle visiblePrices) — le rond du propriétaire porte le budget de sa demande.
             ownerId: String(p.owner?.id || (typeof p.ownerId === "string" ? p.ownerId : p.ownerId?._id || p.ownerId?.id) || ""),
             // 622 (25/10) — « à partir de » quand il n'y a pas de budget : service, devise, dates de la
@@ -2486,7 +2490,7 @@ export default function MapPage() {
               >
                 <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-white" style={{ background: roleColor }}><AppIcon name="people" size={18} color="#fff" /></span>
                 <span className="min-w-0 flex-1">
-                  <span className={`block text-sm font-bold ${roleTextDark}`}>{t("map_members_around").replace("{count}", String(membersAround))}</span>
+                  <span className={`block text-sm font-bold ${roleTextDark}`}>{membersAround === 1 ? t("map_members_around_1") : t("map_members_around").replace("{count}", String(membersAround))}</span>
                   <span className="block text-xs text-[#6E4F48]">{t("map_panel_members_title")}</span>
                 </span>
                 <AppIcon name="arrow-right" size={18} color={roleColor} />

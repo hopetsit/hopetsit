@@ -12,12 +12,15 @@ import { g1011 } from "@/lib/i18n/langues1011";
 import { formatMoney, ownerPays0512, providerCurrency, providerFrom, type ProviderRateSource } from "@/lib/providerRates";
 import BackLink from "@/components/BackLink";
 import { AppIcon } from "@/components/AppIcon";
+// 06/12 (LEO, décision BOB) — signe vidéo unique sur la photo, lecture sans quitter la recherche.
+import { VideoDot0512, VideoModal0512 } from "@/components/V655";
 import {
   ApiError,
   getStoredUser,
   listSitters,
   listWalkers,
   ProviderProfile,
+  videoOf0512,
 } from "@/lib/api";
 
 type ProviderKind = "sitter" | "walker";
@@ -174,6 +177,9 @@ function ProviderCard({
   // toujours avec son unité (providerFrom : jour, heure, semaine, mois).
   const { t, lang } = useT();
   const g = (k: string) => g1011(lang, k);
+  const [vidOpen, setVidOpen] = useState(false);
+  const video = videoOf0512(provider);
+  const firstName = (provider.name || "").split(" ")[0] || provider.name || "";
   const from = providerFrom(kind === "walker" ? "walker" : "sitter", provider as ProviderRateSource);
   const startingPrice = from
     // 05/12 (audit #12) — prix payé par le propriétaire, frais compris (20 %, 15 % pour un « Top »).
@@ -182,6 +188,13 @@ function ProviderCard({
   const color = kind === "walker" ? "walker" : "sitter";
 
   return (
+    <div className="relative">
+    {video && (
+      <span className="pointer-events-none absolute left-5 top-5 z-[1] h-14 w-14">
+        <VideoDot0512 className="pointer-events-auto" role={kind} name={firstName} onPlay={() => setVidOpen(true)} attrs={{ "data-search-play-0612": String(provider.id) }} />
+      </span>
+    )}
+    {video && vidOpen && <VideoModal0512 video={video} name={firstName} role={kind} providerId={String(provider.id)} where="search" onClose={() => setVidOpen(false)} />}
     <Link
       href={`/book/${kind}/${provider.id}`}
       className="group block rounded-2xl border border-ink/5 bg-white p-5 shadow-card transition hover:border-ink/15 hover:shadow-lg"
@@ -247,5 +260,6 @@ function ProviderCard({
         </span>
       </div>
     </Link>
+    </div>
   );
 }

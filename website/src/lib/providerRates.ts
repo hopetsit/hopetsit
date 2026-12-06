@@ -73,5 +73,10 @@ export function formatMoney(value: number, currency: string, lang: string): stri
  *  (backend/src/utils/pricing.js, commissionRateForProvider). Arrondi au centime. */
 export function ownerPays0512(value: number, isTop?: boolean | null): number {
   const rate = isTop === true ? 0.15 : 0.2;
-  return Math.round(value * (1 + rate) * 100) / 100;
+  // 06/12 (ZOE) — exactement la formule du paiement (pricing.js calculatePricingBreakdown, via ownerPriceFrom655) :
+  // base au centime, puis base + base × taux arrondi UNE fois avec toFixed(2). L'ancien Math.round(v × 1,15 × 100)
+  // s'écartait d'un centime 2 191 fois sur 100 000 tarifs Top (0,01 → 1 000 €) : 1,10 € → 1,26 affiché, 1,27 payé.
+  const b = Math.round((Number(value) || 0) * 100) / 100;
+  if (!(b > 0)) return b;
+  return parseFloat((b + b * rate).toFixed(2));
 }

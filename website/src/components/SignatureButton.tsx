@@ -62,7 +62,8 @@ export function SignatureButton({
   const [busy, setBusy] = useState(false);
   const [hint, setHint] = useState<string | null>(null);
   const t = TONES[tone];
-  const text = price ? `${label} · ${price}` : label;
+  // 06/12 (ZOE) — espace insécable avant « · » : sur un bouton étroit (de, 375 px), la 2e ligne ne commence plus par « · ».
+  const text = price ? `${label}\u00a0· ${price}` : label;
   const isBusy = Boolean(loading) || busy;
   const inactive = Boolean(disabled) || isBusy;
   const primary = kind === "primary";

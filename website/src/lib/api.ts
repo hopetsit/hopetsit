@@ -6,6 +6,7 @@
 import { priceAltFromRates } from "@/lib/priceUnit";
 import { ownerPays0512 } from "@/lib/providerRates";
 import type { PublicEstimateBody2410 } from "@/lib/publicEstimate2410";
+import { deepMask655, uiLang655 } from "@/lib/masked655";
 import { blurLatLng } from "@/lib/pawmapLegend";
 import { parseRanksCatalog611, type RanksCatalog611 } from "@/lib/ranks611";
 
@@ -160,6 +161,8 @@ async function request<T>(
         : `Request failed (${res.status})`;
     throw new ApiError(message, res.status, data);
   }
+  // 06/12 (655e) — « [MASQUÉ] » dans les textes libres → « (coordonnées masquées) » dans la langue affichée.
+  if (text.includes("[MASQU")) data = deepMask655(data, uiLang655()); // « É » brut ou échappé (\u00c9) : même début
   return data as T;
 }
 
@@ -1098,7 +1101,10 @@ export type BookingPet = {
   petName?: string;
   breed?: string;
   category?: string;
-  avatar?: { url?: string; publicId?: string };
+  avatar?: { url?: string; publicId?: string } | string;
+  /** 06/12 (LEO) — lus s'ils arrivent (fiche de l'animal en tête de la réservation). */
+  age?: number | string | null;
+  photos?: Array<{ url?: string }>;
 };
 
 // Contrepartie d'une réservation (sitter/walker vue par l'owner, ou owner vu
@@ -1149,6 +1155,8 @@ export type Booking = {
     currency?: string;
   };
   houseSittingVenue?: string | null;
+  /** 06/12 (serveur 655) — « réserver, payer plus tard » : échéance (status waiting + deadline). */
+  payLater2211View?: PayLaterView2211 | null;
   // Souvent populé côté backend pour faciliter l'UI :
   ownerName?: string;
   sitterName?: string;
@@ -1520,9 +1528,12 @@ export type ApplicationProvider = {
   reviewsCount?: number;
   totalReviews?: number;
   identityVerified?: boolean;
-  location?: { lat?: number; lng?: number; city?: string } | null;
+  location?: { lat?: number | null; lng?: number | null; city?: string } | null;
   /** 1011 (CONTRAT_1011) — véhiculé : true | false | null (jamais renseigné). */
   hasVehicle?: boolean | null;
+  /** 06/12 (serveur 655) — distance demande ↔ point AFFICHÉ (flouté) du candidat, km entier ≥ 1 ; null si inconnue.
+   *  Prime sur le calcul du site (lib/cand3110.kmOf3110). */
+  distanceKm655?: number | null;
 };
 
 export type ApplicationItem = {
@@ -1530,6 +1541,8 @@ export type ApplicationItem = {
   _id?: string;
   postId: string | null;
   status: "pending" | "accepted" | "rejected" | "cancelled" | string;
+  /** 06/12 — serveur 655e : le propriétaire a retenu une AUTRE candidature, non payée ; la mienne reste ouverte. */
+  otherChosen655?: boolean;
   createdAt?: string;
   serviceType?: string;
   serviceDate?: string | null;
@@ -2224,7 +2237,22 @@ export type PostPet = {
   vaccinationStatus?: string;
   sterilized?: boolean;
   microchipped?: boolean;
+  /** 06/12 — serveur 655 : état à trois valeurs, prime sur le booléen. */
+  sterilizedState655?: "yes" | "no" | "unknown";
+  microchippedState655?: "yes" | "no" | "unknown";
+  /** 06/12 — serveur 655 : galerie complète de l’animal. */
+  gallery655?: Array<{ url?: string } | string>;
   photos?: Array<{ url?: string; publicId?: string }>;
+  /** 06/12 (LEO, fiche de l'animal) — champs de la fiche de l'app, lus s'ils arrivent (pas encore envoyés par le
+   *  serveur dans une demande : liste transmise à BOB). Absents = rien d'affiché. */
+  weight?: string | number;
+  height?: string | number;
+  compatibilities?: { withChildren?: string; withDogs?: string; withCats?: string; withNac?: string } | null;
+  currentTreatments?: string;
+  medicationAllergies?: string;
+  foodRestrictions?: string;
+  habits?: { tags?: string[]; sleep?: string; housetrained?: string; leashBehaviour?: string; fears?: string; energyLevel?: string; food?: string } | null;
+  particularities?: string[];
 };
 
 export type RequestPost = {
@@ -2241,6 +2269,10 @@ export type RequestPost = {
   // v587 — + pickup | meeting_point (promenade) et l'adresse du rendez-vous.
   serviceLocation?: string;
   meetingPoint?: string;
+  /** 06/12 (serveur, décision BOB) — lieu de rendez-vous masqué pour un promeneur sans réservation payée. */
+  meetingPointHidden655?: boolean;
+  /** 06/12 — serveur 655 : distance (km) calculée côté serveur, identique des deux côtés. */
+  distanceKm655?: number | null;
   animalCount?: number;
   animalTypes?: string[];
   postType?: string;
@@ -2392,7 +2424,7 @@ export async function createPostWithMediaMeta(input: CreatePostInput, files: Fil
 // 1617 (LEO, 16/10, §B.5) — « N propriétaires cherchent un gardien à Paris cette
 // semaine » : lecture publique, propriétaires réels seulement, positions floutées
 // par le serveur (~1 km), jamais de nom. count = 0 → le site n'affiche rien.
-export type PublicRequestBubble = { lat: number; lng: number; service: "sitting" | "walk"; days: number | null };
+export type PublicRequestBubble = { lat: number; lng: number; service: "sitting" | "walk"; days: number | null; animalTypes?: string[]; animalCount?: number | null };
 export type PublicRequestStats = { city: string; count: number; bubbles: PublicRequestBubble[] };
 export async function getPublicRequestStats(opts: { city?: string; lat?: number; lng?: number; radiusKm?: number }): Promise<PublicRequestStats> {
   const qs = new URLSearchParams();
@@ -2403,7 +2435,10 @@ export async function getPublicRequestStats(opts: { city?: string; lat?: number;
     const raw = await request<Partial<PublicRequestStats>>(`/posts/requests/public-stats?${qs.toString()}`);
     const bubbles = Array.isArray(raw.bubbles)
       ? raw.bubbles.filter((b) => Number.isFinite(Number(b.lat)) && Number.isFinite(Number(b.lng)))
-        .map((b) => ({ lat: Number(b.lat), lng: Number(b.lng), service: b.service === "walk" ? "walk" as const : "sitting" as const, days: Number.isFinite(Number(b.days)) ? Number(b.days) : null }))
+        .map((b) => ({ lat: Number(b.lat), lng: Number(b.lng), service: b.service === "walk" ? "walk" as const : "sitting" as const, days: Number.isFinite(Number(b.days)) ? Number(b.days) : null,
+          // 06/12 (LEO) — espèces seulement (jamais une photo ni un nom en public), si le serveur les envoie.
+          animalTypes: Array.isArray(b.animalTypes) ? b.animalTypes.map(String).slice(0, 6) : undefined,
+          animalCount: Number.isFinite(Number(b.animalCount)) && Number(b.animalCount) > 0 ? Number(b.animalCount) : null }))
       : [];
     const count = Number(raw.count);
     return { city: String(raw.city || opts.city || ""), count: Number.isFinite(count) ? count : 0, bubbles };
@@ -2807,6 +2842,8 @@ export type NearbyMember = {
   rating?: number;
   reviewsCount?: number;
   priceFrom?: number;
+  /** 06/12 (serveur 655) — « dès » frais compris pour le propriétaire, égal au centime au prix payé (0 = sans tarif). */
+  ownerPriceFrom655?: number;
   currency?: string;
   /** 30/09 (605) — tarif semaine / mois quand `priceFrom` = 0 (serveur a3d3a01a). */
   priceAlt?: { amount: number; unit: "week" | "month" } | null;
@@ -2823,7 +2860,7 @@ export type NearbyMember = {
   /** v585 (serveur) — une PERSONNE = UN point : tous ses profils. Couche
    *  monde : note/prix par rôle ; couche proches : {id, role} seulement.
    *  Absents sur un ancien serveur (lib/memberPersons.ts gère le repli). */
-  roles?: { id: string; role: string; rating?: number; reviewsCount?: number; priceFrom?: number; currency?: string; isPremium?: boolean; priceAlt?: { amount: number; unit: "week" | "month" } | null; priceUnit?: string | null; prices?: ServicePrices620 | null }[];
+  roles?: { id: string; role: string; rating?: number; reviewsCount?: number; priceFrom?: number; ownerPriceFrom655?: number; isTopSitter?: boolean; isTopWalker?: boolean; presentationVideo655?: unknown; currency?: string; isPremium?: boolean; priceAlt?: { amount: number; unit: "week" | "month" } | null; priceUnit?: string | null; prices?: ServicePrices620 | null }[];
   personIds?: string[];
   /** v585 — l'un de ses profils est ami de l'un des miens (à lire en priorité). */
   isFriend?: boolean;
@@ -2855,21 +2892,28 @@ const feePrices0512 = (p: ServicePrices620 | null | undefined, top: boolean): Se
   return out;
 };
 const isTop0512 = (x: unknown) => { const o = (x || {}) as { isTopSitter?: unknown; isTopWalker?: unknown; isTop?: unknown }; return o.isTopSitter === true || o.isTopWalker === true || o.isTop === true; };
+/** 06/12 — le serveur donne le « dès » frais compris au centime (ownerPriceFrom655) : il prime sur notre calcul, à condition
+ *  de porter sur le même tarif de base (base > 0 et valeur > 0). Absent / 0 → null (on calcule comme avant). */
+export const owner655 = (base: unknown, server: unknown): number | null =>
+  typeof base === "number" && base > 0 && typeof server === "number" && Number.isFinite(server) && server > 0 ? Math.round(server * 100) / 100 : null;
 export function withFeesMember0512(m: NearbyMember, on = viewerSeesFees0512()): NearbyMember {
   if (!on) return m;
   const top = isTop0512(m);
   return {
     ...m,
-    priceFrom: fee0512(m.priceFrom, top) as number | undefined,
+    priceFrom: (owner655(m.priceFrom, m.ownerPriceFrom655) ?? fee0512(m.priceFrom, top)) as number | undefined,
     priceAlt: feeAlt0512(m.priceAlt, top) ?? m.priceAlt,
     prices: feePrices0512(m.prices, top),
-    roles: Array.isArray(m.roles) ? m.roles.map((r) => { const rt = top || isTop0512(r); return { ...r, priceFrom: fee0512(r.priceFrom, rt) as number | undefined, priceAlt: feeAlt0512(r.priceAlt, rt) ?? r.priceAlt, prices: feePrices0512(r.prices, rt) }; }) : m.roles,
+    roles: Array.isArray(m.roles) ? m.roles.map((r) => { const rt = top || isTop0512(r); return { ...r, priceFrom: (owner655(r.priceFrom, r.ownerPriceFrom655) ?? fee0512(r.priceFrom, rt)) as number | undefined, priceAlt: feeAlt0512(r.priceAlt, rt) ?? r.priceAlt, prices: feePrices0512(r.prices, rt) }; }) : m.roles,
   };
 }
 export function withFeesProvider0512(p: PublicProvider, raw: unknown, on = viewerSeesFees0512()): PublicProvider {
   if (!on) return p;
   const top = isTop0512(raw);
-  return { ...p, priceFrom: fee0512(p.priceFrom, top) as number | null, priceAlt: (feeAlt0512(p.priceAlt, top) ?? null) as PublicProvider["priceAlt"] };
+  // 06/12 — `ownerPriceFrom655` porte sur le `priceFrom` du serveur : seulement quand c'est lui qu'on affiche.
+  const r = (raw || {}) as { priceFrom?: unknown; ownerPriceFrom655?: unknown };
+  const sv = owner655(r.priceFrom === p.priceFrom ? p.priceFrom : null, r.ownerPriceFrom655);
+  return { ...p, priceFrom: (sv ?? fee0512(p.priceFrom, top)) as number | null, priceAlt: (feeAlt0512(p.priceAlt, top) ?? null) as PublicProvider["priceAlt"] };
 }
 
 // v548 — Daniel : « quand on dézoome, voir TOUS les utilisateurs sur la carte
@@ -2955,6 +2999,8 @@ export type PublicProvider = {
   /** 639 (contrat §5) — point vert « disponible aujourd'hui » de la carte : vrai UNIQUEMENT si le serveur a
    *  renvoyé `availableDot: true`. Champ absent (ancien serveur, route sans le drapeau) = false = pas de point. */
   availableDot: boolean;
+  /** 06/12 — présentation vidéo publique (seulement si le serveur l'envoie : /sitters/nearby aujourd'hui). */
+  video: PresentationVideo655 | null;
 };
 
 type RawProvider = {
@@ -2983,6 +3029,11 @@ type RawProvider = {
   priceFrom?: number | null;
   priceUnit?: string | null;
   visitRate?: number;
+  /** 06/12 (serveur 655) — « dès » frais compris, badge Top, présentation vidéo. */
+  ownerPriceFrom655?: number;
+  isTopSitter?: boolean;
+  isTopWalker?: boolean;
+  presentationVideo655?: unknown;
 };
 
 function normalizeProvider(r: RawProvider, role: "sitter" | "walker"): PublicProvider | null {
@@ -3028,6 +3079,7 @@ function normalizeProvider(r: RawProvider, role: "sitter" | "walker"): PublicPro
     boosted: r.isBoosted === true || r.isMapBoosted === true,
     availableToday: Array.isArray(r.availableDates) && r.availableDates.some((d) => String(d).slice(0, 10) === today),
     availableDot: r.availableDot === true,
+    video: videoOf0512(r),
   };
 }
 

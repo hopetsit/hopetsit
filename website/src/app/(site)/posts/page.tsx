@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useT } from "@/lib/i18n/LanguageProvider";
 import BackLink from "@/components/BackLink";
-import { petTraitLabel } from "@/lib/petTraits";
 import { locationDisplay } from "@/lib/i18n/publish587";
 import { formatPrice } from "@/lib/pawmapLegend";
 import { localizedTimeSlot } from "@/lib/timeSlot";
@@ -38,6 +37,8 @@ import { l0512 } from "@/lib/i18n/leo0512";
 import { trackSiteEvent } from "@/components/SiteAnalytics";
 import { dateSpan0512, sortByKm0512, viewerPoint0512 } from "@/lib/postsFeed0512";
 import { haversineKm3110, point3110 } from "@/lib/cand3110";
+import { PetHeadText0612, PetNudge0612, PetReminder0612, PetSheet0612, PetThumbs0612, petHead0612, petsOf0612, useSpeciesLabel0612, type PetTone0612 } from "@/components/Pet0612";
+import { pt0612 } from "@/lib/i18n/pet0612";
 
 // v402 — Annonces sur le SITE (parité app), 100% additif :
 //   • Owner   : ses annonces + bouton "Publier une annonce".
@@ -108,6 +109,8 @@ export default function PostsPage() {
           if (fpost) list.sort((a, b) => Number(postId(b) === fpost) - Number(postId(a) === fpost));
         }
         if (u.role !== "owner") {
+          // 06/12 (BOB, 655e) — mes candidatures : « le propriétaire regarde un autre profil » sur la carte courte.
+          getMyApplications().then(setApps).catch(() => { /* rien à afficher */ });
           // Distances : ma position de profil → la position de chaque demande (même calcul que le serveur).
           // 05/12 (ZOE) — plus d'appel à GET /posts/requests/nearby : sans lat/lng le VRAI serveur répond 400 (le faux
           // serveur du banc répondait 200), et il compte 0 km pour une demande sans position.
@@ -117,7 +120,9 @@ export default function PostsPage() {
           for (const p of list) {
             const id = String(postId(p) || "");
             const pp = point3110(p.location || null);
-            km[id] = vp && pp ? haversineKm3110(vp, pp) : null;
+            // 06/12 (BOB) — serveur 655 : distanceKm655, la même des deux côtés ; repli = calcul local.
+            const srv = Number(p.distanceKm655);
+            km[id] = p.distanceKm655 != null && Number.isFinite(srv) && srv >= 0 ? srv : vp && pp ? haversineKm3110(vp, pp) : null;
           }
           setKmById(km);
           list = sortByKm0512(list, (p) => km[String(postId(p) || "")] ?? null);
@@ -131,6 +136,14 @@ export default function PostsPage() {
           })();
         }
         setPosts(list);
+        // 06/12 — arrivée depuis « Demandes près de moi » du tableau de bord (?open=<id>) : la demande ouverte, en tête.
+        if (u.role !== "owner") {
+          const oid = new URLSearchParams(window.location.search).get("open") || "";
+          if (oid && list.some((p) => String(postId(p) || "") === oid)) {
+            setPosts([...list].sort((a, b) => Number(String(postId(b) || "") === oid) - Number(String(postId(a) || "") === oid)));
+            setOpenId(oid);
+          }
+        }
       } catch (e) {
         if (e instanceof ApiError && e.status === 401) {
           router.replace("/login");
@@ -188,6 +201,7 @@ export default function PostsPage() {
                 role={role === "walker" ? "walker" : "sitter"}
                 km={kmById[id] ?? null}
                 gain={gainById[id]}
+                otherChosen={apps.some((a) => String(a.postId || "") === id && a.status === "pending" && a.otherChosen655 === true)}
                 open={openId === id}
                 onToggle={() => {
                   setOpenId((cur) => (cur === id ? "" : id));
@@ -223,7 +237,9 @@ function PostCard({
   focusId,
   chooseNow,
   onDeleted,
+  providerTone,
 }: {
+  providerTone?: PetTone0612;
   post: RequestPost;
   isOwner: boolean;
   applications: ApplicationItem[];
@@ -385,13 +401,18 @@ function PostCard({
         ? `${post.animalCount}${animalTypesLabel ? ` · ${animalTypesLabel}` : ""}`
         : animalTypesLabel || "";
 
-  // Animaux ayant des données de caractère (bio ou traits) → carte « Caractère ».
-  const petsWithCharacter = pets.filter(
-    (p) => (p.bio && p.bio.trim()) || (p.characterTraits && p.characterTraits.length > 0),
-  );
+  // 06/12 (Daniel : « l'animal est essentiel dans l'annonce ») — une vraie fiche par animal, en tête de la demande.
+  const petData = petsOf0612(post);
+  const tone0612: PetTone0612 = isOwner ? "owner" : (post.serviceTypes || []).includes("dog_walking") && !(post.serviceTypes || []).some((x) => x !== "dog_walking") ? "walker" : "sitter";
 
   return (
-    <div className="rounded-2xl border border-ink/5 bg-white p-5 shadow-card">
+    <div className="rounded-2xl border border-ink/5 bg-white p-5 shadow-card" data-post-card-0612={id}>
+      {/* 06/12 — prestataire : « Fiche de Rex » EN HAUT de la demande ouverte, une par animal. */}
+      {!isOwner && petData.pets.length > 0 && (
+        <div className="mb-4 space-y-3" data-pet-sheets-0612="provider">
+          {petData.pets.map((p) => <PetSheet0612 key={p.id} pet={p} tone={providerTone ?? tone0612} />)}
+        </div>
+      )}
       {/* En-tête : propriétaire + badge boost + supprimer (owner). */}
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2.5">
@@ -428,6 +449,9 @@ function PostCard({
 
       {/* 16/10 → 26/10 (LEO, décision de Daniel, proposition B de SAM) — propriétaire : les CANDIDATS
           en tête de la demande (« Écrire à … » d'abord, « Choisir » ensuite, payer après). */}
+      {isOwner && (petData.pets.length > 0 || petData.species.length > 0) && (
+        <PetReminder0612 data={petData} dates={dateRange || undefined} />
+      )}
       {isOwner && applications.length > 0 && (
         <PostCandidates1610 post={post620} applications={applications} focusId={focusId} chooseNow={chooseNow} />
       )}
@@ -444,28 +468,33 @@ function PostCard({
         </div>
       )}
 
-      {/* Grille « Demande de réservation » : Dates / Lieu / Animaux / Service /
-          Horaire (parité maquette app). */}
-      <div className="mt-3 rounded-2xl border border-owner/15 bg-owner/5 p-3">
-        <p className="mb-2 text-xs font-bold uppercase tracking-wide text-owner-dark">
-          {t("posts_reservation_title")}
-        </p>
+      {/* 06/12 — « Où et quand » d'abord (dates, lieu — rendez-vous masqué tant que rien n'est payé —, horaire), puis
+          le reste de la demande. L'animal a sa propre fiche, plus de cellule « Animaux ». */}
+      <div className="mt-3 rounded-2xl border border-owner/15 bg-owner/5 p-3" data-post-where-0612="">
+        <p className="mb-2 text-xs font-bold uppercase tracking-wide text-owner-dark">{pt0612(lang, "m_where_when")}</p>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {dateRange && <ResCell icon="calendar" label={t("posts_field_dates")} value={dateRange} />}
           {visitsLabel && <ResCell icon="clock" label={d620(lang, "visits_title")} value={visitsLabel} />}
-          {locationLabel && <ResCell icon="pin" label={t("posts_field_location")} value={locationLabel} />}
-          {animalsSummary && <ResCell icon="pets" label={t("posts_field_animals")} value={animalsSummary} />}
-          {serviceLabels && <ResCell icon="paw" label={t("posts_field_service")} value={serviceLabels} />}
+          {locationLabel && <ResCell icon="pin" label={t("posts_field_location")} value={locationLabel} wide={locationLabel.length > 22} hidden={post.meetingPointHidden655 === true && !String(post.meetingPoint || "").trim()} />}
           {timeLabel && <ResCell icon="clock" label={t("posts_field_time")} value={timeLabel} />}
-        {post.ownerNoCar === true && (
-          <ResCell icon="route" label={k1011(lang, "c_transport")} value={k1011(lang, "c_no_car_short")} />
-        )}
-        {foodLabel && <ResCell icon="paw" label={k1011(lang, "f639_food_label")} value={foodLabel} />}
-          {/* v587 — budget saisi par le propriétaire (absent sans budget, jamais « 0 € »). */}
-          {budgetLabel && <ResCell icon="coins" label={t("b587_field")} value={budgetLabel} />}
-          {post.notes && <ResCell icon="chat" label={t("posts_field_details")} value={post.notes} />}
+          {post.ownerNoCar === true && (
+            <ResCell icon="route" label={k1011(lang, "c_transport")} value={k1011(lang, "c_no_car_short")} />
+          )}
         </div>
       </div>
+      {(serviceLabels || foodLabel || budgetLabel || post.notes || (!petData.pets.length && animalsSummary)) && (
+        <div className="mt-2 rounded-2xl border border-owner/15 bg-owner/5 p-3">
+          <p className="mb-2 text-xs font-bold uppercase tracking-wide text-owner-dark">{t("posts_reservation_title")}</p>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {!petData.pets.length && animalsSummary && <ResCell icon="pets" label={t("posts_field_animals")} value={animalsSummary} />}
+            {serviceLabels && <ResCell icon="paw" label={t("posts_field_service")} value={serviceLabels} />}
+            {foodLabel && <ResCell icon="paw" label={k1011(lang, "f639_food_label")} value={foodLabel} />}
+            {/* v587 — budget saisi par le propriétaire (absent sans budget, jamais « 0 € »). */}
+            {budgetLabel && <ResCell icon="coins" label={t("b587_field")} value={budgetLabel} />}
+            {post.notes && <ResCell icon="chat" label={t("posts_field_details")} value={post.notes} />}
+          </div>
+        </div>
+      )}
 
       {/* 620b — propriétaire, demande encore ouverte : « à partir de 12 €/visite · estimation ~86 € (d'après N gardiens
           près de chez toi) », calculé par le serveur (même source que l'app). Rien sans prestataire autour. */}
@@ -485,75 +514,16 @@ function PostCard({
       )}
 
 
-      {/* Bande animaux : nom · race · âge · sexe + nombre de photos. */}
-      {pets.length > 0 && (
-        <div className="mt-3 space-y-2">
-          {pets.map((p) => {
-            const photosCount = (p.photos || []).filter((x) => x?.url).length;
-            // v465 — n'afficher l'âge que s'il est > 0 (un âge inconnu = 0 ou
-            // « 0m » ne doit rien afficher, comme dans l'app).
-            const ageNum =
-              typeof p.age === "number"
-                ? p.age
-                : parseInt(String(p.age ?? "").replace(/[^\d]/g, ""), 10);
-            const meta = [
-              p.breed,
-              Number.isFinite(ageNum) && ageNum > 0
-                ? t("posts_age_years").replace("@n", String(ageNum))
-                : "",
-              p.sex === "male" ? t("posts_sex_male") : p.sex === "female" ? t("posts_sex_female") : "",
-            ]
-              .filter(Boolean)
-              .join(" · ");
-            return (
-              <div key={p.id || p.petName} className="flex items-center gap-3 rounded-xl border border-ink/5 bg-bg-soft px-3 py-2">
-                {p.avatar ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={p.avatar} alt="" className="h-10 w-10 rounded-full object-cover" />
-                ) : (
-                  <span className="grid h-10 w-10 place-items-center rounded-full bg-white">
-                    <AppIcon name="pets" size={20} color="#C92A12" />
-                  </span>
-                )}
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-ink">{p.petName || t("posts_animal_other")}</p>
-                  {meta && <p className="truncate text-xs text-ink-muted">{meta}</p>}
-                </div>
-                {photosCount > 0 && (
-                  <span className="shrink-0 text-xs font-medium text-ink-muted">📷 {photosCount}</span>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      {/* Caractère des animaux (bio + traits). */}
-      {petsWithCharacter.length > 0 && (
-        <div className="mt-3 rounded-2xl border border-ink/5 bg-white p-3 shadow-card">
-          <p className="mb-2 text-sm font-bold text-ink">{t("posts_character_title")}</p>
-          <div className="space-y-2.5">
-            {petsWithCharacter.map((p) => (
-              <div key={`char-${p.id || p.petName}`}>
-                <p className="text-sm font-semibold text-ink">
-                  {p.petName}
-                  {p.breed && <span className="font-normal text-ink-muted"> · {p.breed}</span>}
-                </p>
-                {p.characterTraits && p.characterTraits.length > 0 && (
-                  <div className="mt-1 flex flex-wrap gap-1.5">
-                    {p.characterTraits.map((tr) => (
-                      <span key={tr} className="rounded-full bg-bg-soft px-2 py-0.5 text-xs text-ink">
-                        {petTraitLabel(tr, lang as string)}
-                      </span>
-                    ))}
-                  </div>
-                )}
-                {p.bio && p.bio.trim() && (
-                  <p className="mt-1 text-xs text-ink-muted">{p.bio}</p>
-                )}
-              </div>
-            ))}
-          </div>
+      {/* 06/12 — propriétaire : sa fiche, telle que les gardiens la voient, + invitation douce si la photo ou les infos
+          clés manquent (→ la fiche de l'animal à compléter). */}
+      {isOwner && petData.pets.length > 0 && (
+        <div className="mt-4 space-y-3" data-pet-sheets-0612="owner">
+          {petData.pets.map((p) => (
+            <div key={p.id}>
+              <PetSheet0612 pet={p} tone="owner" />
+              <PetNudge0612 pet={p} />
+            </div>
+          ))}
         </div>
       )}
 
@@ -602,8 +572,9 @@ function PostCard({
 }
 
 /** 05/12 (P1 n°2) — carte courte d'une demande pour un gardien / promeneur ; la demande complète au toucher. */
-function ProviderRow0512({ post, role, km, gain, open, onToggle }: {
+function ProviderRow0512({ post, role, km, gain, open, onToggle, otherChosen }: {
   post: RequestPost;
+  otherChosen?: boolean;
   role: "sitter" | "walker";
   km: number | null;
   gain: { amount: number; currency: string } | null | undefined;
@@ -621,20 +592,24 @@ function ProviderRow0512({ post, role, km, gain, open, onToggle }: {
     : svcKey === "day_care" ? t("posts_svc_day_care")
       : svcKey === "dog_walking" ? t("posts_svc_dog_walking")
         : svcKey === "home_visit" ? d620(lang, "svc_home_visit") : "";
-  const pets = post.pets || [];
-  const animal = pets.length ? pets.map((p) => p.petName).filter(Boolean).slice(0, 2).join(", ")
-    : (post.animalTypes || []).map((k) => animalLabel(t, k)).slice(0, 2).join(", ");
+  // 06/12 (Daniel : « l'animal est essentiel dans l'annonce ») — la photo de l'animal à gauche, « Rex · Golden retriever ·
+  // 3 ans » en première ligne, puis le service et les dates.
+  const petData = petsOf0612(post);
+  const speciesLabel = useSpeciesLabel0612();
+  const petLine = petHead0612(lang, speciesLabel, petData);
   const mode = dateModeOf620(post);
   const dates = mode === "tbd" ? d620(lang, "card_tbd") : dateSpan0512(post.startDate, post.endDate, dtLocale);
-  const icon = svcKey === "dog_walking" ? "walker" : "home";
   const fmtMoney = (v: number, c: string) => { try { return new Intl.NumberFormat(lang, { style: "currency", currency: c, maximumFractionDigits: Number.isInteger(v) ? 0 : 2 }).format(v); } catch { return `${v} ${c}`; } };
   return (
     <li className="overflow-hidden rounded-[22px] bg-white" style={{ boxShadow: open ? `0 0 0 2px ${color}, 0 8px 22px -14px rgba(35,23,21,.45)` : "0 6px 18px -12px rgba(35,23,21,.4)" }} data-post-row-0512={id} data-post-km={km ?? ""}>
       <button type="button" onClick={onToggle} aria-expanded={open} aria-controls={`post-body-${id}`} className="block w-full min-h-[64px] p-3.5 text-left md:p-4">
         <span className="flex items-start gap-3">
-          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full" style={{ background: light }}><AppIcon name={icon} size={20} color={color} /></span>
+          <PetThumbs0612 pets={petData.pets} species={petData.species} count={petData.count} tone={role} size={60} />
           <span className="min-w-0 flex-1 pt-0.5">
-            <span className="block text-[15px] font-bold leading-snug text-[#231715]">{svc || t("posts_reservation_title")}{animal ? <span className="font-semibold text-[#6E4F48]"> · {animal}</span> : null}</span>
+            {petLine ? (
+              <PetHeadText0612 data={petData} className="text-[16px] font-extrabold leading-snug text-[#231715]" attrs={{ "data-post-pet-line-0612": "" }} />
+            ) : null}
+            <span className={`block leading-snug ${petLine ? "mt-0.5 text-[14px] font-bold" : "text-[15px] font-bold text-[#231715]"}`} style={petLine ? { color: dark } : undefined}>{svc || t("posts_reservation_title")}</span>
             <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[13px] font-semibold text-[#6E4F48]">
               {dates && <span className="inline-flex items-center gap-1 whitespace-nowrap"><AppIcon name="calendar" size={13} color="#6E4F48" />{dates}</span>}
               <span className="inline-flex items-center gap-1 whitespace-nowrap" data-post-km-label=""><AppIcon name="pin" size={13} color="#6E4F48" />{km != null ? l0512(lang, "km", { km: km < 1 ? "<1" : Math.round(km) }) : l0512(lang, "km_unknown")}</span>
@@ -643,7 +618,7 @@ function ProviderRow0512({ post, role, km, gain, open, onToggle }: {
           <svg className="mt-1 shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={dark} strokeWidth="2.4" strokeLinecap="round" aria-hidden="true" style={{ transform: open ? "rotate(180deg)" : "none", transition: "transform .2s" }}><path d="M6 9l6 6 6-6" /></svg>
         </span>
         {(gain || (gain === null && mode === "tbd")) && (
-          <span className="mt-2.5 flex items-center pl-14">
+          <span className="mt-2.5 flex items-center" style={{ paddingLeft: 72 }}>
             {gain ? (
               <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-[14px] font-extrabold" style={{ background: light, color: dark }} data-post-gain=""><AppIcon name="wallet" size={15} color={dark} />{l0512(lang, "you_get", { price: fmtMoney(gain.amount, gain.currency) })}</span>
             ) : (
@@ -651,10 +626,15 @@ function ProviderRow0512({ post, role, km, gain, open, onToggle }: {
             )}
           </span>
         )}
+        {otherChosen && (
+          <span className="mt-2 flex items-start gap-1.5 rounded-2xl px-3 py-2 text-[12.5px] font-bold leading-snug" style={{ marginLeft: 72, background: "#FFF1D6", color: "#8A4B00" }} data-post-other-chosen-655="">
+            <AppIcon name="clock" size={14} color="#8A4B00" /><span>{pt0612(lang, "m_other_chosen")}</span>
+          </span>
+        )}
       </button>
       {open && (
         <div id={`post-body-${id}`} className="border-t px-1 pb-1" style={{ borderColor: light }}>
-          <PostCard post={post} isOwner={false} applications={[]} focusId="" onDeleted={() => {}} />
+          <PostCard post={post} isOwner={false} applications={[]} focusId="" onDeleted={() => {}} providerTone={role} />
         </div>
       )}
     </li>
@@ -662,9 +642,9 @@ function ProviderRow0512({ post, role, km, gain, open, onToggle }: {
 }
 
 // Cellule de la grille « Demande de réservation » (icône + libellé + valeur).
-function ResCell({ icon, label, value }: { icon: AppIconName; label: string; value: string }) {
+function ResCell({ icon, label, value, hidden, wide }: { icon: AppIconName; label: string; value: string; hidden?: boolean; wide?: boolean }) {
   return (
-    <div className="rounded-xl bg-white px-2.5 py-2">
+    <div className={`rounded-xl bg-white px-2.5 py-2 ${wide ? "col-span-2" : ""}`} data-meeting-hidden-0612={hidden ? "" : undefined}>
       <p className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-[#6E4F48]">
         <AppIcon name={icon} size={13} color="#C92A12" /> {label}
       </p>

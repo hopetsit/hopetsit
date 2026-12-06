@@ -3,6 +3,8 @@
 // v23.1 part 146 — Page "Mes animaux" : liste + création/édition/suppression.
 // Owner only. Les autres rôles voient un message d'invitation à utiliser l'app.
 
+import { PetPhoto0612, speciesOf0612 } from "@/components/Pet0612";
+import { AppIcon } from "@/components/AppIcon";
 import Link from "@/components/SiteLink";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -50,6 +52,22 @@ export default function PetsPage() {
     }
     refresh();
   }, [router]);
+
+  // 06/12 (LEO) — arrivée depuis l'invitation d'une demande (« Ajoute une photo de Rex ») : /pets?pet=<id>[&edit=1].
+  // La fiche de l'animal est mise en valeur ; avec edit=1, son formulaire s'ouvre directement.
+  const [focusPet, setFocusPet] = useState("");
+  const focusDone = useRef(false);
+  useEffect(() => {
+    if (loading || focusDone.current || !pets.length) return;
+    const q = new URLSearchParams(window.location.search);
+    const id = q.get("pet") || "";
+    const hit = id ? pets.find((x) => String(x.id) === id) : undefined;
+    if (!hit) return;
+    focusDone.current = true;
+    setFocusPet(hit.id);
+    if (q.get("edit") === "1") setEditMode({ mode: "edit", pet: hit });
+    else window.setTimeout(() => document.querySelector(`[data-pet-card-0612="${hit.id}"]`)?.scrollIntoView({ block: "center", behavior: "smooth" }), 150);
+  }, [loading, pets]);
 
   async function refresh() {
     setLoading(true);
@@ -130,7 +148,7 @@ export default function PetsPage() {
 
       {pets.length === 0 ? (
         <div className="mt-12 rounded-3xl border border-dashed border-ink/15 px-6 py-16 text-center">
-          <p className="text-2xl">🐾</p>
+          <span className="inline-block"><PetPhoto0612 species="dog" tone="owner" size={72} radius={22} /></span>
           <p className="mt-3 font-semibold text-ink">{g("pets_empty")}</p>
           <p className="mt-1 text-sm text-ink-muted">
             {g("pets_empty_sub")}
@@ -149,6 +167,7 @@ export default function PetsPage() {
             <PetCard
               key={pet.id}
               pet={pet}
+              focus={focusPet === pet.id}
               onEdit={() => setEditMode({ mode: "edit", pet })}
               onDelete={() => handleDelete(pet.id, pet.petName)}
               onPhotoChanged={(updated) => {
@@ -185,16 +204,18 @@ export default function PetsPage() {
 
 function PetCard({
   pet,
+  focus = false,
   onEdit,
   onDelete,
   onPhotoChanged,
 }: {
   pet: Pet;
+  focus?: boolean;
   onEdit: () => void;
   onDelete: () => void;
   onPhotoChanged: (updated: Pet) => void;
 }) {
-  const { lang } = useT();
+  const { lang, t } = useT();
   const g = (k: string, vars?: Record<string, string | number>) => g1011(lang, k, vars);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
@@ -218,27 +239,28 @@ function PetCard({
   }
 
   return (
-    <div className="rounded-2xl border border-ink/5 bg-white p-5 shadow-card">
+    <div className="rounded-2xl border border-ink/5 bg-white p-5 shadow-card transition" data-pet-card-0612={pet.id} data-pet-focus-0612={focus ? "" : undefined} style={focus ? { boxShadow: "0 0 0 3px #C92A12, 0 14px 30px -18px rgba(201,42,18,.7)" } : undefined}>
       <div className="flex items-start gap-4">
         <button
           type="button"
           onClick={() => fileInputRef.current?.click()}
           disabled={uploading}
-          className="group relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-ink/10 transition hover:opacity-90"
+          className="group relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-[#FDECE7] transition hover:opacity-90"
           aria-label={g("pets_photo_aria", { name: pet.petName })}
         >
           {pet.avatar?.url ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={pet.avatar.url} alt="" className="h-full w-full object-cover" />
           ) : (
-            <span className="flex h-full w-full items-center justify-center text-2xl">🐶</span>
+            // 06/12 (LEO) — plus d'emoji ni de gris : l'illustration de l'espèce aux couleurs du propriétaire.
+            <PetPhoto0612 species={speciesOf0612(pet.category)} tone="owner" size={64} radius={12} ring={false} />
           )}
           <span
             className={`absolute inset-0 flex items-center justify-center bg-black/40 text-[10px] font-semibold text-white transition ${
               uploading ? "opacity-100" : "opacity-0 group-hover:opacity-100"
             }`}
           >
-            {uploading ? "…" : "📸"}
+            {uploading ? "…" : <AppIcon name="camera" size={20} color="#fff" />}
           </span>
         </button>
         <input
@@ -251,7 +273,7 @@ function PetCard({
         <div className="min-w-0 flex-1">
           <div className="truncate text-base font-bold text-ink">{pet.petName}</div>
           <div className="mt-0.5 text-xs text-ink-muted">
-            {pet.category}
+            {t(`posts_animal_${speciesOf0612(pet.category)}`)}
             {pet.breed ? ` · ${pet.breed}` : ""}
           </div>
           {pet.bio && (

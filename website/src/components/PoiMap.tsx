@@ -16,6 +16,7 @@
 //   violet PawFollow, pause au geste), mode sombre, prix sur l'épingle au
 //   zoom rue. Tous les dessins viennent de lib/pawmapLegend.ts.
 
+import { PetHeadRow0612, petsOf0612 } from "@/components/Pet0612";
 import { boostOffsets1111 } from "@/lib/pawmapBoost1111";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -34,7 +35,8 @@ import {
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import type { RouteStep } from "@/lib/api";
-import { getProviderBadge607 } from "@/lib/api";
+import { getProviderBadge607, videoOf0512 } from "@/lib/api";
+import { VideoDot0512, VideoModal0512 } from "@/components/V655";
 import { CollisionPass607 } from "@/components/CollisionPass607";
 import { VerifiedPill } from "@/components/VerifiedPill";
 import {
@@ -128,7 +130,21 @@ export { clusterize } from "@/lib/mapCluster";
 
 // 25/09 — une fiche (popup) ne passe plus sous le rail de gauche ni sous les
 // boutons du haut : Leaflet décale la carte pour la laisser entièrement libre.
-L.Popup.mergeOptions({ autoPanPaddingTopLeft: L.point(72, 64), autoPanPaddingBottomRight: L.point(64, 24) });
+// 06/12 (BOB, capture 104) — le recadrage automatique de Leaflet est remplacé par celui de PoiMap (useEffect
+// « une bulle ouverte finit TOUJOURS entre les deux rails ») : Leaflet le relançait à chaque nouveau rendu de la bulle
+// (Popup.update → _adjustPan → déplacement → nouveau rendu…), d'où une carte qui glissait toute seule et l'alerte
+// React « Maximum update depth exceeded » après l'ouverture d'un lieu. Mêmes marges qu'avant.
+L.Popup.mergeOptions({ autoPan: false, autoPanPaddingTopLeft: L.point(72, 64), autoPanPaddingBottomRight: L.point(64, 24) });
+
+// 06/12 (BOB, capture 104) — sur une carte étroite (téléphone), une bulle tient TOUJOURS entre les deux rails :
+// largeur max = largeur de la carte − rails (2 × 62 px) − marges de Leaflet (44 px) − respiration (16 px).
+// Mesuré sur la carte elle-même (container query), pas sur l'écran. Le min-width d'une fiche (200 px…) cède
+// la place sous 560 px de carte, sinon il l'emporterait sur le max-width. Bouton et croix entièrement visibles.
+const POPUP_FIT_0612_CSS = `
+.hps-map-cq{container-type:inline-size}
+.hps-map-cq .leaflet-popup-content{max-width:calc(100cqw - 184px)}
+@container (max-width:560px){.hps-map-cq .leaflet-popup-content>*{min-width:0!important;max-width:100%!important}}
+`;
 
 // v559 — pictogramme d'une manœuvre Valhalla (info-bulle des repères de virage).
 function stepGlyph(type: number): string {
@@ -170,6 +186,10 @@ export type MapRequest = {
   ownerId?: string;
   /** 622 — de quoi demander « à partir de » (POST /pricing/estimate/public) : service, devise, dates. */
   pricing?: MapRequestPricing622 | null;
+  /** 06/12 (LEO) — l'animal de la demande : fiches `pets[]` (prestataire connecté) ou espèces seules. */
+  pets?: unknown[];
+  animalTypes?: string[];
+  animalCount?: number;
 };
 
 // ── Icônes (un dessin par famille, dans lib/pawmapLegend) ────────────────────
@@ -217,6 +237,22 @@ const FRIEND_PASTILLE_639 = !FRIEND_PHOTO_640;
 const FRIEND_PX_640 = FRIEND_PHOTO_640 ? FRIEND_PHOTO_PX_641 : 50;
 /** Rayon réservé à un ami à sa position de profil (photo 56 px, ou halo 43 px de la pastille). */
 const FRIEND_R_639 = FRIEND_PASTILLE_639 ? 43 / 2 : FRIEND_PX_640 / 2;
+/**
+ * 06/12 (ZOE, contrôle sur le vrai serveur) — vidéo d'UN rôle prestataire d'une personne de la carte. Le serveur la pose
+ * sur chaque rôle de `roles[]`, mais `memberPersons.rolesOf` (cleanRole) ne la recopie pas : lue sur `rolesOf(m)`, elle
+ * disparaissait pour toute personne à plusieurs profils dont l'épingle n'est pas ce rôle (mesuré : propriétaire + gardien
+ * avec vidéo → aucun rond). Celle de la personne vaut « le rôle de l'épingle, sinon le premier rôle qui en a une » :
+ * elle ne sert que s'il n'y a pas de `roles[]` (sinon elle collerait la vidéo du promeneur sur le gardien).
+ */
+function roleVideo0612(m: NearbyMember, k: string, id?: string) {
+  const raw = Array.isArray(m.roles) ? m.roles : [];
+  if (raw.length) {
+    const hit = raw.find((x) => x && roleKey(x.role) === k && (!id || String(x.id) === String(id))) ?? raw.find((x) => x && roleKey(x.role) === k);
+    return videoOf0512(hit);
+  }
+  return roleKey(m.role) === k ? videoOf0512(m) : null;
+}
+
 function memberIcon(m: NearbyMember, caption: string | null, roles: PersonRole[], dark: boolean, o: { selected?: boolean; dim?: boolean; prices?: Price2610[]; live?: boolean; off?: { x: number; y: number } | null; rating?: string | null; friend?: boolean; captionAbove?: boolean; premium?: boolean } = {}): L.DivIcon {
   const ox = Math.round(o.off?.x ?? 0);
   const oy = Math.round(o.off?.y ?? 0);
@@ -575,6 +611,8 @@ type Focus = {
   liveId?: string;
   /** 02/10 (609) — identité vérifiée : pastille « ✓ Vérifié ». */
   verified?: boolean;
+  /** 06/12 (LEO) — présentation vidéo du rôle montré : même repère discret que partout. */
+  video?: "sitter" | "walker" | null;
   /** 04/10 (611) — rang de la personne (Découvreur → Légende) ; null = rien affiché. */
   rank?: Rank611 | null;
   /** 19/10 (618) — pins podium / « 1er Ambassadeur » ; null = rien affiché. */
@@ -1161,6 +1199,42 @@ export default function PoiMap({
   // de résumé restent visibles (avant, la fiche les recouvrait à 375 px).
   const [mapObj, setMapObj] = useState<L.Map | null>(null);
   useEffect(() => { if (mapObj) onMapReady?.(mapObj); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [mapObj]);
+  // 06/12 (BOB, capture 104) — une bulle ouverte finit TOUJOURS entre les deux rails, même quand l'ouverture
+  // s'accompagne d'un déplacement de la carte (fiche d'un lieu, carte de focus) qui annule le recadrage de Leaflet :
+  // une fois la carte immobile, on mesure la bulle et on décale la carte du nécessaire.
+  useEffect(() => {
+    if (!mapObj) return;
+    let timer: number | undefined;
+    const fit = (popup: L.Popup) => {
+      const el = popup.getElement();
+      if (!el || !mapObj.hasLayer(popup)) return;
+      const box = el.querySelector(".leaflet-popup-content-wrapper")?.getBoundingClientRect();
+      const map = mapObj.getContainer().getBoundingClientRect();
+      if (!box) return;
+      const padL = 72, padR = 64, padT = 64, padB = 24;
+      let dx = 0, dy = 0;
+      if (box.left - map.left < padL) dx = box.left - map.left - padL;
+      else if (map.right - box.right < padR) dx = padR - (map.right - box.right);
+      if (box.top - map.top < padT) dy = box.top - map.top - padT;
+      else if (map.bottom - box.bottom < padB) dy = padB - (map.bottom - box.bottom);
+      if (dx || dy) mapObj.panBy([dx, dy], { animate: true, duration: 0.25 });
+    };
+    // Tant que la bulle est ouverte : après CHAQUE fin de mouvement (recadrage de Leaflet, vol de caméra d'une
+    // carte de focus qui se referme…), on remesure ; plus rien à faire dès qu'elle tient.
+    // Seulement dans les 3 s qui suivent l'ouverture : ensuite, c'est la personne qui déplace la carte, on la laisse faire.
+    let current: L.Popup | null = null;
+    let openedAt = 0;
+    const onMoveEnd = () => { window.clearTimeout(timer); if (current && Date.now() - openedAt < 3000) { const p = current; timer = window.setTimeout(() => fit(p), 80); } };
+    const onOpen = (e: L.PopupEvent) => { current = e.popup; openedAt = Date.now(); onMoveEnd(); };
+    const onClose = (e: L.PopupEvent) => { if (e.popup === current) current = null; };
+    // 06/12 (ZOE) — la personne prend la carte en main (glisser) pendant ces 3 s : on ne la ramène plus de force.
+    const onDrag = () => { current = null; window.clearTimeout(timer); };
+    mapObj.on("popupopen", onOpen);
+    mapObj.on("popupclose", onClose);
+    mapObj.on("moveend", onMoveEnd);
+    mapObj.on("dragstart", onDrag);
+    return () => { mapObj.off("popupopen", onOpen); mapObj.off("popupclose", onClose); mapObj.off("moveend", onMoveEnd); mapObj.off("dragstart", onDrag); window.clearTimeout(timer); };
+  }, [mapObj]);
   // Ouvrir une fiche : le point reste visible au-dessus de la carte du bas.
   const openSheet = (next: Sheet | null, at?: [number, number] | null) => {
     setSheet(next);
@@ -1311,6 +1385,7 @@ export default function PoiMap({
       friend,
       icon: k === "walker" ? "walk" : k === "sitter" ? "home" : "paw",
       verified: m.identityVerified === true,
+      video: (k === "sitter" || k === "walker") && roleVideo0612(m, k) ? k : null,
       rank: parseRank611(m.rank),
       pins: parsePins1910(m.pins),
       open,
@@ -1340,8 +1415,8 @@ export default function PoiMap({
   const trackedId = walkId ?? followUserId ?? null;
 
   return (
-    <div className="relative h-full min-h-[420px] w-full overflow-hidden rounded-[28px] max-lg:rounded-none">
-      <style dangerouslySetInnerHTML={{ __html: PAWMAP_KEYFRAMES + PAWMAP_2610_CSS }} />
+    <div className="hps-map-cq relative h-full min-h-[420px] w-full overflow-hidden rounded-[28px] max-lg:rounded-none">
+      <style dangerouslySetInnerHTML={{ __html: PAWMAP_KEYFRAMES + PAWMAP_2610_CSS + POPUP_FIT_0612_CSS }} />
       <MapContainer ref={setMapObj} center={center} zoom={initialZoom} minZoom={3} maxZoom={19} zoomSnap={0.5} style={{ height: "100%", width: "100%" }} scrollWheelZoom zoomControl={false}>
         {satellite ? (
           <TileLayer
@@ -1502,8 +1577,9 @@ export default function PoiMap({
                   lng: r.lng,
                   name: r.ownerName ? `${firstOf(r.ownerName)} · ${focusLabels.request}` : requestLabels?.title || focusLabels.request,
                   role: "owner",
-                  avatar: r.ownerAvatar || null,
-                  info: [r.service === "walk" ? focusLabels.walk : focusLabels.sitting, r.priceLabel || reqFromOf(r)].filter(Boolean).join(" · "),
+                  // 06/12 (LEO) — l'animal d'abord : sa photo dans le rond, son prénom en tête de la ligne.
+                  avatar: petsOf0612(r).pets.find((x) => x.photos[0])?.photos[0] || r.ownerAvatar || null,
+                  info: [petsOf0612(r).pets.map((x) => x.name).filter(Boolean).slice(0, 2).join(", "), r.service === "walk" ? focusLabels.walk : focusLabels.sitting, r.priceLabel || reqFromOf(r)].filter(Boolean).join(" · "),
                   icon: r.service === "walk" ? "walk" : "home",
                   open: () => setOpenReq(r),
                 });
@@ -1513,8 +1589,10 @@ export default function PoiMap({
         ))}
         {openReq && (
           <RequestPopup key={`rp-${openReq.id}`} r={openReq} onClose={() => setOpenReq(null)}>
-            <div className="text-sm" style={{ minWidth: 180 }}>
+            <div className="text-sm" style={{ minWidth: 200, maxWidth: 260 }}>
               <div className="font-bold" style={{ color: ROLE_COLOR.owner }}>{openReq.mine ? requestLabels?.mine : requestLabels?.title}</div>
+              {/* 06/12 (Daniel : « l'animal est essentiel ») — l'animal d'abord : photo + « Rex · Corgi · 3 ans ». */}
+              <div className="mt-1.5"><PetHeadRow0612 data={petsOf0612(openReq)} tone={openReq.mine ? "owner" : userRole === "walker" ? "walker" : "sitter"} size={46} /></div>
               <div className="mt-0.5 text-xs font-semibold text-ink">
                 {openReq.service === "walk" ? requestLabels?.walk : requestLabels?.sitting}
                 {openReq.priceLabel ? ` · ${openReq.priceLabel}` : ""}
@@ -1747,7 +1825,7 @@ function FocusCard({ f, labels, dark, top, faded, onClose, onOpen }: { f: Focus;
         }}
       >
         <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 items-center gap-2.5 text-left">
-          <span className="grid h-[42px] w-[42px] shrink-0 place-items-center rounded-full p-[2.5px]" style={{ background: ringGrad }}>
+          <span className="relative grid h-[42px] w-[42px] shrink-0 place-items-center rounded-full p-[2.5px]" style={{ background: ringGrad }}>
             <span className="relative block h-full w-full overflow-hidden rounded-full border-[1.5px] border-white" style={{ background: jewelGrad(pal) }}>
               <span className="absolute inset-[22%] block" dangerouslySetInnerHTML={{ __html: glyph }} />
               {f.avatar && imgOk ? (
@@ -1755,6 +1833,7 @@ function FocusCard({ f, labels, dark, top, faded, onClose, onOpen }: { f: Focus;
                 <img src={f.avatar} alt="" className="absolute inset-0 h-full w-full object-cover" onError={() => setImgOk(false)} />
               ) : null}
             </span>
+            {f.video && <VideoDot0512 role={f.video} name={f.name} attrs={{ "data-map-focus-video-0612": f.key }} />}
           </span>
           <span className="min-w-0 flex-1">
             <span className="flex min-w-0 items-center gap-1.5">
@@ -1863,7 +1942,11 @@ function PersonSheet({ sheet, setSheet, labels, roleLabels, wantedRoles, distanc
     return (
       <li>
         <button type="button" onClick={onSee} className="flex min-h-[60px] w-full items-center gap-3 rounded-2xl bg-[#FDF8F7] px-2.5 py-2 text-left transition hover:bg-[#FAF1EC]">
-          <Avatar src={m.avatar} name={m.name} role={k} size={42} friend={friend} />
+          <span className="relative shrink-0">
+            <Avatar src={m.avatar} name={m.name} role={k} size={42} friend={friend} />
+            {/* 06/12 (LEO) — repère vidéo (la ligne entière ouvre la fiche, où on la lit). */}
+            {(k === "sitter" || k === "walker") && roleVideo0612(m, k, r.id) && <VideoDot0512 role={k} name={m.name || roleName(k)} attrs={{ "data-map-row-video-0612": r.id }} />}
+          </span>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[14px] font-bold text-[#231715]">{firstName(m.name) || roleName(k)}</span>
             <span className="block truncate text-[12px] font-bold" style={{ color: ROLE_DARK[k] }}>
@@ -1990,6 +2073,7 @@ function RoleCard({ m, r, backBtn, closeBtn, labels, roleName, dist, friend, fri
   useEffect(() => { setAsOwner(needsOwnerSwitch()); setMine(isMyProfile(r.id)); }, [r.id]);
   // 25/09 (586, point 9) — fiche propriétaire : ses demandes en cours.
   const [reqCount, setReqCount] = useState(0);
+  const [vidOpen0612, setVidOpen0612] = useState(false);
   const k = roleKey(r.role);
   const provider = k === "sitter" || k === "walker";
   // 02/10 (607, NEO) — lien personnel /s/<slug> quand il existe (sinon /p).
@@ -2021,11 +2105,18 @@ function RoleCard({ m, r, backBtn, closeBtn, labels, roleName, dist, friend, fri
   const age = seenIso ? Math.max(0, now - new Date(seenIso).getTime()) : null;
   const msgMember = !friend && onMessageMember ? onMessageMember(asRole) : null;
   const rating = (r.rating ?? 0) > 0 ? `★ ${(r.rating ?? 0).toFixed(1)}${(r.reviewsCount ?? 0) > 0 ? ` (${r.reviewsCount})` : ""}` : null;
+  // 06/12 (LEO) — même rond vidéo discret que les lignes candidats : vidéo DU RÔLE affiché
+  // (sinon celle de la personne si elle n'a que ce rôle). Champ absent → rien.
+  const video0612 = provider ? roleVideo0612(m, k, r.id) : null;
   return (
     <>
       <div className="flex items-center gap-3">
         {backBtn}
-        <Avatar src={m.avatar} name={m.name} role={k} size={52} friend={friend} />
+        <span className="relative shrink-0" data-map-photo-0612="membre">
+          <Avatar src={m.avatar} name={m.name} role={k} size={52} friend={friend} />
+          {video0612 && <VideoDot0512 role={k as "sitter" | "walker"} name={m.name || roleName(k)} onPlay={() => setVidOpen0612(true)} attrs={{ "data-map-play-0612": r.id }} />}
+        </span>
+        {video0612 && vidOpen0612 && <VideoModal0512 video={video0612} name={m.name || roleName(k)} role={k as "sitter" | "walker"} providerId={r.id} where="map" onClose={() => setVidOpen0612(false)} />}
         <div className="min-w-0 flex-1">
           <p className="truncate font-display text-[16px] font-bold leading-tight text-[#231715]">{m.name || roleName(k)}</p>
           <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[12px] font-bold" style={{ color: ROLE_DARK[k] }}>

@@ -33,7 +33,10 @@ import { l1011 } from "@/lib/i18n/liens1011";
 import { EmailVerifyBox0412 } from "@/components/EmailVerifyBox0412";
 import { trackSiteEvent } from "@/components/SiteAnalytics";
 import { p0412 } from "@/lib/i18n/pay0412";
+import { v655 } from "@/lib/i18n/v655";
+import { AppIcon } from "@/components/AppIcon";
 import { isBookingReleased0412, isEmailNotVerified0412, payIntentErrorText0412, payPageHref0412 } from "@/lib/pay0412";
+import { PetHeadText0612, PetThumbs0612, petHead0612, petsOf0612, useSpeciesLabel0612, type PetTone0612 } from "@/components/Pet0612";
 
 // v569 — la carte affichait la valeur TECHNIQUE du backend (« house_sitting »),
 // une date formatée dans la locale du NAVIGATEUR (et non celle du site) et un
@@ -69,6 +72,13 @@ function money(amount: number, currency: string, lang: string): string {
   } catch {
     return `${amount.toFixed(2)} ${currency}`;
   }
+}
+
+/** 06/12 — « lun. 7 déc., 19:39 » dans la langue du site (vide si la date est illisible). */
+function dueText0612(iso: string, lang: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  try { return d.toLocaleString(lang === "en" ? "en-US" : lang, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); } catch { return d.toISOString().slice(0, 16).replace("T", " "); }
 }
 
 function localDate(value: string, lang: string, withYear = true): string {
@@ -364,10 +374,22 @@ function BookingCard({
   const currency = booking.pricing?.currency || booking.currency || "EUR";
   const serviceDate = booking.serviceDate || booking.startDate || booking.date;
   const paid = (booking.paymentStatus || "").toLowerCase() === "paid";
-  const pets = booking.pets || [];
+  const petData = petsOf0612(booking);
+  const speciesLabel = useSpeciesLabel0612();
+  const petTone: PetTone0612 = isOwner ? "owner" : role === "walker" ? "walker" : "sitter";
+  // 06/12 (serveur 655) — « réserver, payer plus tard » : échéance écrite sur la carte, des deux côtés, tant que ce n'est pas payé.
+  const later = booking.payLater2211View || null;
+  const dueDate = !paid && later?.status === "waiting" && later.deadline ? dueText0612(later.deadline, lang) : "";
 
   return (
-    <div className="rounded-2xl border border-ink/5 bg-white p-5 shadow-card">
+    <div className="rounded-2xl border border-ink/5 bg-white p-5 shadow-card" data-booking-card-0612={booking.id}>
+      {/* 06/12 (Daniel : « l'animal est essentiel ») — l'animal en tête de chaque réservation : vignette + prénom. */}
+      {petData.pets.length > 0 && (
+        <div className="mb-3 flex items-center gap-3" data-booking-pet-0612="">
+          <PetThumbs0612 pets={petData.pets} count={petData.count} tone={petTone} size={48} />
+          <PetHeadText0612 data={petData} className="min-w-0 flex-1 text-[16px] font-extrabold leading-snug text-[#231715]" />
+        </div>
+      )}
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -403,19 +425,11 @@ function BookingCard({
               </>
             )}
           </div>
-          {/* Animaux concernés (nom · race). */}
-          {pets.length > 0 && (
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {pets.map((p) => (
-                <span
-                  key={p.id}
-                  className="inline-flex items-center gap-1 rounded-full bg-bg-soft px-2.5 py-1 text-xs font-medium text-ink"
-                >
-                  🐾 {p.petName || t("bookings_pet")}
-                  {p.breed && <span className="text-ink-muted">· {p.breed}</span>}
-                </span>
-              ))}
-            </div>
+          {dueDate && (
+            <p className="mt-2 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold" style={{ background: "#FFF4D6", color: "#7A4B00" }} data-paylater-due-0612={isOwner ? "owner" : "provider"}>
+              <AppIcon name="clock" size={13} color="#7A4B00" />
+              {v655(lang, isOwner ? "pay_before" : "pay_expected", { date: dueDate })}
+            </p>
           )}
         </div>
         <div className="text-xs text-ink-muted">#{booking.id.slice(-6)}</div>

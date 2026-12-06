@@ -10,6 +10,7 @@ import {
   useState,
   ReactNode,
 } from "react";
+import { startMaskedSync655 } from "@/lib/masked655";
 import { DEFAULT_LANG, Lang, LANGUAGES } from "./langs";
 import { getStoredUser, syncAppLocale } from "@/lib/api";
 import { localeToPushOnLoad } from "./localeSync3011";
@@ -213,6 +214,9 @@ export function LanguageProvider({
     },
     [lang, baseDict]
   );
+
+  // 06/12 (655e) — « (coordonnées masquées) » suit la langue affichée sans rechargement (lib/masked655.ts).
+  useEffect(() => startMaskedSync655(lang), [lang]);
 
   const value = useMemo(() => ({ lang, setLang, t }), [lang, setLang, t]);
 

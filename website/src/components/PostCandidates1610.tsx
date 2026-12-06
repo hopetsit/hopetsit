@@ -69,7 +69,7 @@ function haversineKm(a: { lat: number; lng: number }, b: { lat: number; lng: num
   return 2 * R * Math.asin(Math.sqrt(s));
 }
 
-function point(o?: { lat?: number; lng?: number } | null): { lat: number; lng: number } | null {
+function point(o?: { lat?: number | null; lng?: number | null } | null): { lat: number; lng: number } | null {
   if (!o || typeof o.lat !== "number" || typeof o.lng !== "number") return null;
   if (!Number.isFinite(o.lat) || !Number.isFinite(o.lng)) return null;
   return { lat: o.lat, lng: o.lng };
@@ -459,7 +459,8 @@ export function PostCandidates1610({
           const rating = typeof who?.rating === "number" && who.rating > 0 ? who.rating : 0;
           const city = who?.city || who?.location?.city || "";
           const pp = point(who?.location);
-          const km = postPoint && pp ? Math.max(1, Math.round(haversineKm(postPoint, pp))) : null;
+          // 06/12 (serveur 655) — la distance du serveur (point affiché, flouté) prime sur notre calcul.
+          const km = typeof who?.distanceKm655 === "number" && who.distanceKm655 > 0 ? Math.max(1, Math.round(who.distanceKm655)) : postPoint && pp ? Math.max(1, Math.round(haversineKm(postPoint, pp))) : null;
           const total = a.pricing?.totalPrice ?? null;
           const currency = (a.pricing?.currency || cur.budgetCurrency || cur.currency || "EUR").toUpperCase();
           // 620 — indicatif (dates à prévoir) : « 12 €/visite » au lieu d'un total.

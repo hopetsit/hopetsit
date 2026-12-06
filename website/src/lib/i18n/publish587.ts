@@ -5,6 +5,7 @@
 //   promenade (dog_walking) : pickup | meeting_point (+ meetingPoint = adresse / quartier)
 //   visites (home_visit) : at_owner, fixé
 // Fichier autonome (pas de fusion dans translations.ts) : `p587(lang, clé)`.
+import { pt0612 } from "@/lib/i18n/pet0612";
 import type { Lang } from "./translations";
 
 type D = Record<string, string>;
@@ -284,18 +285,23 @@ export function locationToSend(service: string | null | undefined, value: string
 /** Libellé NEUTRE (lu par le propriétaire et le prestataire). */
 export function locationDisplay(
   lang: Lang,
-  post: { serviceLocation?: string | null; meetingPoint?: string | null; houseSittingVenue?: string | null },
+  post: { serviceLocation?: string | null; meetingPoint?: string | null; houseSittingVenue?: string | null; meetingPointHidden655?: boolean | null },
 ): string {
   const sl = String(post.serviceLocation || "");
+  // 06/12 (BOB) — le serveur vide `meetingPoint` pour un promeneur sans réservation payée (meetingPointHidden655) :
+  // on le dit, jamais un champ vide.
+  const hiddenMp = post.meetingPointHidden655 === true && !String(post.meetingPoint || "").trim();
   if (sl === "at_owner") return p587(lang, "svc587_show_at_owner");
   if (sl === "at_sitter") return p587(lang, "svc587_show_at_sitter");
   if (sl === "both") return p587(lang, "svc587_show_both");
   if (sl === "pickup") return p587(lang, "svc587_show_pickup");
   if (sl === "meeting_point") {
     const place = String(post.meetingPoint || "").trim();
+    if (hiddenMp) return `${p587(lang, "svc587_show_meeting")} · ${pt0612(lang, "m_meeting_hidden")}`;
     return place ? `${p587(lang, "svc587_show_meeting")} · ${place}` : p587(lang, "svc587_show_meeting");
   }
   if (post.houseSittingVenue === "owners_home") return p587(lang, "svc587_show_at_owner");
   if (post.houseSittingVenue === "sitters_home") return p587(lang, "svc587_show_at_sitter");
+  if (hiddenMp) return pt0612(lang, "m_meeting_hidden");
   return "";
 }

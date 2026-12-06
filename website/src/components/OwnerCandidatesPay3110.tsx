@@ -55,6 +55,7 @@
 //   · A6 — le pays (déduit de la devise) part aussi vers la page de repli /pay ;
 //   · Purchase du pixel Meta : montant, devise et id de réservation transmis.
 
+import { PetReminder0612, petsOf0612 } from "@/components/Pet0612";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "@/components/SiteLink";
@@ -70,7 +71,7 @@ import { MagicLinkBox0611 } from "@/components/MagicLinkBox0611";
 import { trackSiteEvent } from "@/components/SiteAnalytics";
 import { offerErrPlan0512, type OfferErrAct0512 } from "@/lib/offerErr0512";
 import { CandidatesMapBox0512 } from "@/components/CandidatesMapBox0512";
-import { FavHeart0512, PresentationVideo0512, VideoBadge0512 } from "@/components/V655";
+import { FavHeart0512, PresentationVideo0512, VideoBadge0512, VideoDot0512 } from "@/components/V655";
 import { loadFavs0512, useFavs0512 } from "@/lib/favStore0512";
 import { v655 } from "@/lib/i18n/v655";
 import type { CandPin0512 } from "@/components/CandidatesMap0512";
@@ -887,6 +888,7 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
   }
 
   const paying = step !== "idle" && pay;
+  const petRem0612 = (() => { const d = petsOf0612(post as never); return d.pets.length || d.species.length ? d : null; })();
 
   return (
     <div className="mx-auto w-full max-w-2xl px-4 pb-28 pt-5 md:pt-8" data-cand3110="" style={{ colorScheme: "light" }}>
@@ -896,10 +898,12 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
       <h1 className="mt-2 font-display text-[26px] font-extrabold leading-tight tracking-tight md:text-[32px]" style={{ color: "#231715" }}>
         {c3110(lang, walkOnly ? "title_walk" : "title")}
       </h1>
+      {/* 06/12 (Daniel : « l'animal est essentiel ») — rappel discret : « Pour Rex · 15 → 18 déc. ». */}
+      {post && petRem0612 && <PetReminder0612 data={petRem0612} dates={dateLabel || undefined} />}
       {post && (
         <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] font-bold" style={{ color: "#9E1F0B" }} data-cand3110-post="">
           {svcLabel && <span>{svcLabel}</span>}
-          {dateLabel && <span className="rounded-full bg-white px-2 py-0.5 text-[12px]" style={{ boxShadow: "inset 0 0 0 1px #F6D9CF" }}>{dateLabel}</span>}
+          {dateLabel && !petRem0612 && <span className="rounded-full bg-white px-2 py-0.5 text-[12px]" style={{ boxShadow: "inset 0 0 0 1px #F6D9CF" }}>{dateLabel}</span>}
           {post.location?.city && <span className="text-[12px] font-semibold" style={{ color: "#6E4F48" }}>{post.location.city}</span>}
         </p>
       )}
@@ -1150,14 +1154,9 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
                   <div className="flex items-center gap-2.5" data-cand-head-0512="">
                     <span className="relative shrink-0">
                       {pid ? <a href={`/p/${role}/${pid}?cand=${encodeURIComponent(id)}`} aria-label={firstName} className="block rounded-full" onClick={(e) => { e.stopPropagation(); trackSiteEvent("cta_click", { label: "cand_profil" }); }}>{avatar}</a> : avatar}
-                      {vid && (
-                        <button type="button" aria-label={v655(lang, "vid_play", { name: firstName })} data-cand-play-0512={id}
-                          onClick={() => { setOpenRows((m) => ({ ...m, [id]: true })); setVideoStart((m) => ({ ...m, [id]: Date.now() })); if (!open) seen0512(id); window.setTimeout(() => { try { document.querySelector(`#cand-body-${CSS.escape(id)} [data-video-0512]`)?.scrollIntoView({ behavior: "smooth", block: "center" }); } catch { /* rien */ } }, 80); }}
-                          className="absolute -bottom-2 -right-2 grid h-9 w-9 place-items-center rounded-full transition active:scale-90">
-                          <span className="grid h-[22px] w-[22px] place-items-center rounded-full" style={{ background: tone.dark, boxShadow: "0 0 0 2px #fff, 0 3px 8px -3px rgba(35,23,21,.5)" }}>
-                            <AppIcon name="play" size={10} color="#fff" style={{ marginLeft: 1 }} />
-                          </span>
-                        </button>
+                      {vid && (role === "sitter" || role === "walker") && (
+                        <VideoDot0512 role={role} name={firstName} attrs={{ "data-cand-play-0512": id }}
+                          onPlay={() => { setOpenRows((m) => ({ ...m, [id]: true })); setVideoStart((m) => ({ ...m, [id]: Date.now() })); if (!open) seen0512(id); window.setTimeout(() => { try { document.querySelector(`#cand-body-${CSS.escape(id)} [data-video-0512]`)?.scrollIntoView({ behavior: "smooth", block: "center" }); } catch { /* rien */ } }, 80); }} />
                       )}
                     </span>
                     <button type="button" className="flex min-h-[44px] min-w-0 flex-1 items-center gap-1.5 rounded-xl text-left outline-none focus-visible:ring-2 focus-visible:ring-[#C92A12]" aria-expanded={open} aria-controls={`cand-body-${id}`} onClick={() => toggleRow(id, open)} data-cand-row-0512="">

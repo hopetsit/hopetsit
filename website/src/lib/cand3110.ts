@@ -15,7 +15,7 @@ export function haversineKm3110(a: LatLng, b: LatLng): number {
   return 2 * R * Math.asin(Math.sqrt(s));
 }
 
-export function point3110(o?: { lat?: number; lng?: number } | null): LatLng | null {
+export function point3110(o?: { lat?: number | null; lng?: number | null } | null): LatLng | null {
   if (!o || typeof o.lat !== "number" || typeof o.lng !== "number") return null;
   if (!Number.isFinite(o.lat) || !Number.isFinite(o.lng)) return null;
   return { lat: o.lat, lng: o.lng };
@@ -24,6 +24,10 @@ export function point3110(o?: { lat?: number; lng?: number } | null): LatLng | n
 /** Distance arrondie (≥ 1 km, jamais l'adresse) entre la demande et le prestataire, sinon null. */
 export function kmOf3110(a: ApplicationItem, postPoint: LatLng | null): number | null {
   const { who } = applicationProvider(a);
+  // 06/12 (serveur 655) — la distance du serveur (sur le point affiché du candidat) prime : la position reçue est
+  // floutée (~1 km), notre calcul ne serait qu'une approximation de la sienne.
+  const sv = who?.distanceKm655;
+  if (typeof sv === "number" && Number.isFinite(sv) && sv > 0) return Math.max(1, Math.round(sv));
   const pp = point3110(who?.location);
   if (!postPoint || !pp) return null;
   return Math.max(1, Math.round(haversineKm3110(postPoint, pp)));

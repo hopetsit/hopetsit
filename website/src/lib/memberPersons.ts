@@ -30,6 +30,9 @@ export type PersonRole = {
   priceUnit?: string | null;
   /** 24/10 (620) — prix par service (serveur). */
   prices?: NearbyMember["prices"];
+  /** 06/12 (ZOE) — présentation vidéo de CE rôle (serveur 655, épingles). Sans elle, la fusion proches + monde
+   *  (mergePersons → rolesOf → cleanRole) la perdait et la carte connectée n'affichait aucun rond vidéo. */
+  presentationVideo655?: unknown;
 };
 
 export function normRole(r: string | undefined | null): RoleName {
@@ -106,6 +109,7 @@ function cleanRole(r: NonNullable<NearbyMember["roles"]>[number]): Partial<Perso
   if (r.priceAlt && typeof r.priceAlt === "object") o.priceAlt = r.priceAlt;
   if (typeof r.priceUnit === "string" && r.priceUnit) o.priceUnit = r.priceUnit;
   if (r.prices && typeof r.prices === "object") o.prices = r.prices;
+  if (r.presentationVideo655 && typeof r.presentationVideo655 === "object") o.presentationVideo655 = r.presentationVideo655;
   return o;
 }
 

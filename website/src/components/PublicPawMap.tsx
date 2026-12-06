@@ -10,6 +10,7 @@
 // Chargée en `dynamic(..., { ssr: false })` par les pages : Leaflet touche
 // `window` et ne se rend pas côté serveur.
 
+import { PetHeadRow0612, petsOf0612 } from "@/components/Pet0612";
 import { boostOffsets1111 } from "@/lib/pawmapBoost1111";
 import Link from "@/components/SiteLink";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -18,6 +19,8 @@ import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import { useT } from "@/lib/i18n/LanguageProvider";
 import { useAuth } from "@/lib/useAuth";
+// 06/12 (LEO, décision BOB) — signe vidéo unique sur la photo de la fiche / de la liste, lecture sans quitter la carte.
+import { VideoDot0512, VideoModal0512 } from "@/components/V655";
 import { getPublicProviders, getPublicPawSpots, getPublicRequestStats, type PublicProvider, type PublicPawSpot, type PublicRequestBubble } from "@/lib/api";
 // 1617 (LEO, 16/10, §B.5) — demandes des propriétaires en bulles floutées sans nom.
 import { p1617, statsSentence } from "@/lib/i18n/publier1617";
@@ -226,6 +229,8 @@ export default function PublicPawMap({ center, zoom = 12, height = "60vh", compa
   const [sel, setSel] = useState<string | null>(null);
   const [spider, setSpider] = useState<{ ids: string[]; center: [number, number]; key: string } | null>(null);
   const [fiche, setFiche] = useState<string | null>(null);
+  const [vidOf, setVidOf] = useState<PublicProvider | null>(null);
+  const closeVid = useCallback(() => setVidOf(null), []);
   const [cam, setCam] = useState<{ lat: number; lng: number; dz: number; ts: number } | null>(null);
   const prevView = useRef<{ c: [number, number]; z: number } | null>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -255,6 +260,20 @@ export default function PublicPawMap({ center, zoom = 12, height = "60vh", compa
     if (!fiche) return;
     const mk = markerRefs.current.get(fiche);
     try { mk?.openPopup(); } catch { /* marqueur pas prêt */ }
+  }, [fiche]);
+  // 06/12 (LEO) — mesuré : après un zoom de groupe, la fiche s'ouvrait puis disparaissait ~0,2 s plus tard (react-leaflet
+  // démonte et rebranche la bulle — effet « removePopup » — sans la rouvrir ni prévenir : pas d'événement « remove »).
+  // Pendant 1,5 s après l'ouverture demandée, on la rouvre si elle s'est refermée toute seule. Une fermeture par
+  // l'utilisateur (×, clic sur la carte) passe par « remove » → fiche = null → cette surveillance s'arrête.
+  useEffect(() => {
+    if (!fiche) return;
+    const t0 = Date.now();
+    const iv = window.setInterval(() => {
+      const mk = markerRefs.current.get(fiche);
+      try { if (mk && !mk.isPopupOpen()) mk.openPopup(); } catch { /* marqueur pas prêt */ }
+      if (Date.now() - t0 > 1500) window.clearInterval(iv);
+    }, 120);
+    return () => window.clearInterval(iv);
   }, [fiche]);
 
   // Chargement des prestataires autour du centre courant (recharge quand on a
@@ -421,6 +440,8 @@ export default function PublicPawMap({ center, zoom = 12, height = "60vh", compa
             {/* Marge haute 112 px : la fiche passe sous la rangée de boutons ET sous la phrase « N propriétaires… ». */}
             <Popup autoPan autoPanPaddingTopLeft={[12, 112]} autoPanPaddingBottomRight={[12, 12]}>
               <div style={{ minWidth: 180, maxWidth: 230 }} data-public-request="">
+                {/* 06/12 (LEO) — l'espèce seulement (jamais une photo ni un prénom sans compte), si le serveur l'envoie. */}
+                {(b.animalTypes?.length || 0) > 0 && <div className="mb-1.5"><PetHeadRow0612 data={petsOf0612(b)} tone="owner" size={40} /></div>}
                 <div className="text-[13px] font-bold text-[#231715]">{p1617(lang, b.service === "walk" ? "bubble_walk" : "bubble_sitting")}{b.days ? ` · ${p1617(lang, "bubble_days").replace("{n}", String(b.days))}` : ""}</div>
                 {reqPricing[i] && <RequestFromLine622 pricing={reqPricing[i]} />}
                 <div className="mt-1 text-xs leading-snug text-[#6E4F48]">{p1617(lang, "bubble_note")}</div>
@@ -479,6 +500,7 @@ export default function PublicPawMap({ center, zoom = 12, height = "60vh", compa
               {fiche === p.id && <Popup autoPan autoPanPaddingTopLeft={[12, 112]} autoPanPaddingBottomRight={[12, 12]} eventHandlers={{ remove: () => setFiche((f) => (f === p.id ? null : f)) }}>
                 <div style={{ minWidth: 200 }}>
                   <div className="flex items-center gap-3">
+                    <span className="relative shrink-0" data-map-photo-0612="">
                     {p.avatar ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={p.avatar} alt="" width={44} height={44} className="rounded-full object-cover" style={{ width: 44, height: 44, border: `2.5px solid ${color}` }} onError={(e) => { e.currentTarget.style.display = "none"; }} />
@@ -487,6 +509,8 @@ export default function PublicPawMap({ center, zoom = 12, height = "60vh", compa
                         <AppIcon name={p.role === "walker" ? "walker" : "home"} size={22} color="#fff" />
                       </span>
                     )}
+                    {p.video && <VideoDot0512 role={p.role} name={p.name || roleLabel[p.role]} onPlay={() => setVidOf(p)} attrs={{ "data-map-play-0612": p.id }} />}
+                    </span>
                     <div className="min-w-0">
                       <div className="truncate text-[15px] font-bold text-[#231715]">{p.name || roleLabel[p.role]}</div>
                       <div className="text-xs font-semibold" style={{ color }}>{roleLabel[p.role]}{p.city ? ` · ${p.city}` : ""}</div>
@@ -567,7 +591,7 @@ export default function PublicPawMap({ center, zoom = 12, height = "60vh", compa
         )}
         {visibleCount > 0 && (
           <span className="rounded-full bg-white/95 px-3 py-2 text-xs font-bold text-[#231715] shadow-lg">
-            {t("map_members_around").replace("{count}", String(visibleCount))}
+            {visibleCount === 1 ? t("map_members_around_1") : t("map_members_around").replace("{count}", String(visibleCount))}
           </span>
         )}
         {loading && <span className="h-5 w-5 animate-spin rounded-full border-2 border-[#C92A12] border-t-transparent" />}
@@ -609,7 +633,7 @@ export default function PublicPawMap({ center, zoom = 12, height = "60vh", compa
       {clusterList && (
         <div className="absolute inset-x-3 bottom-3 z-[1100] max-h-[60%] overflow-y-auto rounded-[20px] bg-white p-3 shadow-xl sm:inset-x-auto sm:left-3 sm:w-80">
           <div className="mb-2 flex items-center justify-between px-1">
-            <p className="text-sm font-bold text-[#231715]">{t("map_members_around").replace("{count}", String(clusterList.length))}</p>
+            <p className="text-sm font-bold text-[#231715]">{clusterList.length === 1 ? t("map_members_around_1") : t("map_members_around").replace("{count}", String(clusterList.length))}</p>
             <button type="button" onClick={() => setClusterList(null)} aria-label={t("common_close")} className="grid h-9 w-9 place-items-center rounded-full bg-[#FAF1EC] text-[#231715]">
               <AppIcon name="close" size={16} />
             </button>
@@ -621,7 +645,8 @@ export default function PublicPawMap({ center, zoom = 12, height = "60vh", compa
               // 28/09 (LEO) — sans compte : le profil public, qui porte « Demander à <prénom> ».
               const href = ready && user ? bookHref : `/p/${p.role}/${p.id}`;
               return (
-                <li key={`cl-${p.id}`}>
+                <li key={`cl-${p.id}`} className="relative">
+                  {p.video && <span className="pointer-events-none absolute left-2 top-1.5 z-[1] h-10 w-10"><VideoDot0512 className="pointer-events-auto" role={p.role} name={p.name || roleLabel[p.role]} onPlay={() => setVidOf(p)} attrs={{ "data-map-play-0612": p.id }} /></span>}
                   <Link href={href} onClick={() => { if (!(ready && user)) trackSiteEvent("cta_click", { label: "profil_grappe" }); }} className="flex min-h-[52px] items-center gap-3 rounded-2xl px-2 py-1.5 transition hover:bg-[#FAF1EC]">
                     <span className="h-10 w-10 shrink-0 overflow-hidden rounded-full" style={{ border: `2.5px solid ${color}`, background: color }}>
                       {p.avatar ? (
@@ -645,6 +670,7 @@ export default function PublicPawMap({ center, zoom = 12, height = "60vh", compa
       )}
 
       <PawMapLegendModal open={legendOpen} onClose={() => setLegendOpen(false)} />
+      {vidOf?.video && <VideoModal0512 video={vidOf.video} name={vidOf.name || roleLabel[vidOf.role]} role={vidOf.role} providerId={vidOf.id} where="map" onClose={closeVid} />}
     </div>
   );
 }

@@ -10,7 +10,7 @@ import { trackSiteEvent } from "@/components/SiteAnalytics";
 import { useT } from "@/lib/i18n/LanguageProvider";
 import { v655 } from "@/lib/i18n/v655";
 import { getFavorites0512, getViewedProviders0512, type ProfileEntry655 } from "@/lib/api";
-import { TONE_0512 } from "@/components/V655";
+import { TONE_0512, VideoDot0512 } from "@/components/V655";
 import { useFavs0512, loadFavs0512 } from "@/lib/favStore0512";
 
 const INK = "#231715";
@@ -42,7 +42,7 @@ function Card({ e, lang, fav, row }: { e: ProfileEntry655; lang: string; fav: bo
             <span className="grid h-16 w-16 place-items-center rounded-full text-xl font-bold text-white" style={{ background: tone.dark }}>{name.slice(0, 1).toUpperCase()}</span>
           )}
           {fav && <span className="absolute -right-1 -top-1 grid h-6 w-6 place-items-center rounded-full bg-white" style={{ boxShadow: "0 2px 6px rgba(35,23,21,.25)" }}><AppIcon name="heart-fill" size={13} color="#C92A12" /></span>}
-          {p?.video && <span className="absolute -bottom-1 -right-1 grid h-6 w-6 place-items-center rounded-full" style={{ background: tone.c, boxShadow: "0 0 0 2px #fff" }}><AppIcon name="play" size={10} color="#fff" /></span>}
+          {p?.video && <VideoDot0512 role={e.providerRole} name={name} />}
         </span>
         <span className="mt-2 block w-full text-[14px] font-extrabold leading-tight" style={{ color: INK }}>{name}</span>
         <span className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-bold" style={{ color: tone.dark }}>

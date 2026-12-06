@@ -19,7 +19,9 @@ import { trackSiteEvent } from "@/components/SiteAnalytics";
 import { askHref, askLabel, askNote } from "@/lib/i18n/demander2809";
 import { ownerPays0512, providerCurrency, providerFrom, providerRateLines, formatMoney } from "@/lib/providerRates";
 import { isMyProfile } from "@/lib/bookAsOwner";
-import { viewerSeesFees0512 } from "@/lib/api";
+import { viewerSeesFees0512, videoOf0512 } from "@/lib/api";
+// 06/12 (LEO, décision BOB) — signe vidéo unique sur la photo, lecture sans quitter la page.
+import { VideoDot0512, VideoModal0512 } from "@/components/V655";
 import { RankPill611 } from "@/components/Rank611";
 import { parseRank611 } from "@/lib/ranks611";
 import { parsePins1910 } from "@/lib/pins1910";
@@ -39,6 +41,7 @@ export function ProviderLinkPage({ p }: { p: PublicProvider607 }) {
   useEffect(() => { setCanShare(typeof navigator !== "undefined" && (typeof navigator.share === "function" || !!navigator.clipboard)); }, []);
   // 05/12 (audit #12) — le visiteur voit le prix qu'il PAIE (frais compris) ; le prestataire, sur sa propre page, son tarif.
   const [mine0512, setMine0512] = useState(false);
+  const [vidOpen0612, setVidOpen0612] = useState(false);
   const [fees0512, setFees0512] = useState(true); // n°12 : gardien / promeneur connecté → tarifs bruts, comme la carte
   useEffect(() => { setMine0512(isMyProfile(p.id)); setFees0512(viewerSeesFees0512()); }, [p.id, user]);
 
@@ -49,6 +52,7 @@ export function ProviderLinkPage({ p }: { p: PublicProvider607 }) {
   const des = providerFrom(p.role, src);
   const connecte = ready && !!user;
   const prenom = p.firstName || p.name.split(" ")[0] || "";
+  const video0612 = videoOf0512(p);
   const roleLabel = t(p.role === "walker" ? "role_walker" : "role_sitter");
   const cible = `/book/${p.role}/${p.id}`;
   const top0512 = (p as { isTopSitter?: unknown; isTopWalker?: unknown }).isTopSitter === true || (p as { isTopWalker?: unknown }).isTopWalker === true;
@@ -82,10 +86,13 @@ export function ProviderLinkPage({ p }: { p: PublicProvider607 }) {
                 {prenom.charAt(0).toUpperCase() || <AppIcon name={r.icon} size={40} color="#fff" />}
               </span>
             )}
-            <span className="absolute -bottom-1 -right-1 grid h-10 w-10 place-items-center rounded-full border-[2.5px] border-white" style={{ background: r.c }}>
+            {/* 06/12 — avec une vidéo, le rond lecture prend le coin bas droit (même signe partout) et le rôle passe à gauche. */}
+            <span className={`absolute -bottom-1 grid h-10 w-10 place-items-center rounded-full border-[2.5px] border-white ${video0612 ? "-left-1" : "-right-1"}`} style={{ background: r.c }}>
               <AppIcon name={r.icon} size={18} color="#fff" />
             </span>
+            {video0612 && <VideoDot0512 role={p.role} name={prenom || p.name} onPlay={() => setVidOpen0612(true)} className="!-bottom-1 !-right-1 !h-11 !w-11" attrs={{ "data-lien-play-0612": p.id }} />}
           </div>
+          {video0612 && vidOpen0612 && <VideoModal0512 video={video0612} name={prenom || p.name} role={p.role} providerId={p.id} where="lien" onClose={() => setVidOpen0612(false)} />}
 
           <h1 className="mt-4 text-balance font-display text-[1.85rem] font-bold leading-tight tracking-[-0.02em] text-[#231715]">{p.name}</h1>
           <p className="mt-1 text-sm font-semibold" style={{ color: r.c }}>
