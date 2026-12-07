@@ -110,16 +110,17 @@ void main() {
     for (final b in <Brightness>[Brightness.dark, Brightness.light]) {
       testWidgets('${b.name} : 14:00 choisi dans l\'horloge s\'affiche aussitôt, contraste ≥ 4,5', (t) async {
         final c = await _open(t, brightness: b);
-        expect(find.text('08:00'), findsOneWidget, reason: 'heure par défaut de la garde');
-        await _pickTimeVia(t, '08:00', '14', '00');
+        // raccord657 : heure affichée par TimePhrase656 (fr : « 8 h »), plus « 08:00 ».
+        expect(find.text('8 h'), findsOneWidget, reason: 'heure par défaut de la garde');
+        await _pickTimeVia(t, '8 h', '14', '00');
         expect(c.startTime.value, const TimeOfDay(hour: 14, minute: 0));
-        final shown = find.text('14:00');
+        final shown = find.text('14 h');
         expect(shown, findsOneWidget, reason: 'l\'heure apparaît dans la case, sans rien valider d\'autre');
         final ratio = _contrast(_colorOf(t, shown), _bgBehind(t, shown));
         expect(ratio, greaterThanOrEqualTo(4.5),
             reason: 'heure lisible (${b.name}) : contraste mesuré ${ratio.toStringAsFixed(2)}');
-        // Même règle pour la fin (20:00 par défaut).
-        final end = find.text('20:00');
+        // Même règle pour la fin (20 h par défaut).
+        final end = find.text('20 h');
         expect(_contrast(_colorOf(t, end), _bgBehind(t, end)), greaterThanOrEqualTo(4.5));
       });
     }

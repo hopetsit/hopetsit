@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:intl/intl.dart';
 import 'package:hopetsit/models/pet_model.dart';
 
 /// v406 refonte — état de formulaire partagé pour les champs enrichis de la
@@ -37,6 +38,11 @@ class EnrichedPetFormState {
   final RxBool microchipped = false.obs;
   final TextEditingController foodRestrictionsController =
       TextEditingController();
+  /// 656 — « Dernier vermifuge » se choisit au calendrier. La date fait foi
+  /// ici, au format ISO `AAAA-MM-JJ` ('' = pas de date) ; c'est elle qui part
+  /// au serveur. [dewormingLastDateController] ne porte plus que le texte
+  /// AFFICHÉ (date localisée), jamais envoyé.
+  final RxString dewormingLastDateIso = ''.obs;
   final TextEditingController dewormingLastDateController =
       TextEditingController();
   final TextEditingController dewormingFrequencyController =
@@ -150,10 +156,10 @@ class EnrichedPetFormState {
     sterilized.value = p.sterilized;
     microchipped.value = p.microchipped;
     foodRestrictionsController.text = p.foodRestrictions;
-    // Backend renvoie une ISO date ; on garde juste la partie YYYY-MM-DD.
-    final dw = p.deworming.lastDate;
-    dewormingLastDateController.text =
-        dw.length >= 10 ? dw.substring(0, 10) : dw;
+    // 656 — le serveur renvoie une date ISO (minuit UTC) : on garde le jour
+    // tel quel (`AAAA-MM-JJ`, sans conversion de fuseau) et on l'affiche
+    // dans la langue de l'app.
+    _applyDewormingIso(dewormingIsoFrom(p.deworming.lastDate));
     dewormingFrequencyController.text = p.deworming.frequency;
     currentTreatmentsController.text = p.currentTreatments;
     // v444 — yes/no dérivé : un détail non vide ⇒ traitement en cours.
@@ -203,8 +209,11 @@ class EnrichedPetFormState {
       'microchipped': microchipped.value,
       'foodRestrictions': foodRestrictionsController.text.trim(),
       'deworming': {
-        if (dewormingLastDateController.text.trim().isNotEmpty)
-          'lastDate': dewormingLastDateController.text.trim(),
+        // 656 — toujours ISO `AAAA-MM-JJ` ; `null` = date effacée exprès
+        // (le serveur vide alors le champ, cf. petInput0612).
+        'lastDate': dewormingLastDateIso.value.isNotEmpty
+            ? dewormingLastDateIso.value
+            : null,
         'frequency': dewormingFrequencyController.text.trim(),
       },
       // v444 — si « Non » sélectionné → pas de traitement (détail vidé) ;
@@ -240,6 +249,72 @@ class EnrichedPetFormState {
       },
       'documentTypes': documentTypes.toList(),
     };
+  }
+
+  // ── 656 — date du dernier vermifuge ─────────────────────────────────────
+  /// Valeur enregistrée → `AAAA-MM-JJ`, ou '' si rien de lisible. Accepte
+  /// l'ISO du serveur (avec ou sans heure) et, par prudence, une ancienne
+  /// saisie `JJ/MM/AAAA`. Fonction pure (testée).
+  static String dewormingIsoFrom(String? raw) {
+    final t = (raw ?? '').trim();
+    if (t.isEmpty) return '';
+    final iso = RegExp(r'^(\d{4})-(\d{2})-(\d{2})').firstMatch(t);
+    if (iso != null) {
+      return _validIso(int.parse(iso.group(1)!), int.parse(iso.group(2)!),
+          int.parse(iso.group(3)!));
+    }
+    final dmy = RegExp(r'^(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4})$').firstMatch(t);
+    if (dmy != null) {
+      return _validIso(int.parse(dmy.group(3)!), int.parse(dmy.group(2)!),
+          int.parse(dmy.group(1)!));
+    }
+    return '';
+  }
+
+  static String _validIso(int y, int m, int d) {
+    if (y < 1990 || y > 2100 || m < 1 || m > 12 || d < 1 || d > 31) return '';
+    final dt = DateTime(y, m, d);
+    if (dt.year != y || dt.month != m || dt.day != d) return '';
+    return isoOfDay(dt);
+  }
+
+  /// Jour choisi au calendrier → `AAAA-MM-JJ` (jour local, sans fuseau).
+  static String isoOfDay(DateTime day) =>
+      '${day.year.toString().padLeft(4, '0')}-'
+      '${day.month.toString().padLeft(2, '0')}-'
+      '${day.day.toString().padLeft(2, '0')}';
+
+  /// `AAAA-MM-JJ` → date lisible dans la langue [lang] (« 15 oct. 2026 »).
+  /// '' si [iso] est vide ou illisible.
+  static String dewormingDisplay(String iso, String lang) {
+    final v = dewormingIsoFrom(iso);
+    if (v.isEmpty) return '';
+    final day = DateTime(int.parse(v.substring(0, 4)),
+        int.parse(v.substring(5, 7)), int.parse(v.substring(8, 10)));
+    try {
+      return DateFormat.yMMMd(lang).format(day);
+    } catch (_) {
+      // Langue dont les formats ne sont pas chargés : le jour reste lisible.
+      return v;
+    }
+  }
+
+  /// Jour actuellement enregistré dans le formulaire (null si aucun).
+  DateTime? get dewormingLastDay {
+    final v = dewormingLastDateIso.value;
+    if (v.isEmpty) return null;
+    return DateTime(int.parse(v.substring(0, 4)),
+        int.parse(v.substring(5, 7)), int.parse(v.substring(8, 10)));
+  }
+
+  /// Pose (ou efface avec `null`) la date du dernier vermifuge.
+  void setDewormingLastDate(DateTime? day) =>
+      _applyDewormingIso(day == null ? '' : isoOfDay(day));
+
+  void _applyDewormingIso(String iso) {
+    dewormingLastDateIso.value = iso;
+    dewormingLastDateController.text =
+        dewormingDisplay(iso, Get.locale?.languageCode ?? 'en');
   }
 
   void toggleTrait(String token) {

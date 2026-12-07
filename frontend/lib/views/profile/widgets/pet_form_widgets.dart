@@ -3,12 +3,14 @@
 // carte ; choisie = pleine couleur du rôle (owner #C92A12) + coche blanche ;
 // retour haptique à chaque tap ; alignées en `Wrap` bien espacé.
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/controllers/enriched_pet_form_state.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/widgets/app_text.dart';
+import 'package:hopetsit/widgets/paw_icons.dart';
 
 /// Pilule de base (sélectionnable).
 class PetPill extends StatelessWidget {
@@ -17,6 +19,8 @@ class PetPill extends StatelessWidget {
   final Color accent;
   final VoidCallback onTap;
   final String? emoji;
+  /// Lot 10 — icône maison (famille PawIcon) à la place d'un émoji.
+  final PawIcon? pawIcon;
   final IconData? icon;
 
   const PetPill({
@@ -26,6 +30,7 @@ class PetPill extends StatelessWidget {
     required this.accent,
     required this.onTap,
     this.emoji,
+    this.pawIcon,
     this.icon,
   });
 
@@ -58,6 +63,9 @@ class PetPill extends StatelessWidget {
             ] else if (icon != null) ...[
               Icon(icon, size: 15.sp, color: accent),
               SizedBox(width: 5.w),
+            ] else if (pawIcon != null) ...[
+              PawIconWidget(pawIcon!, size: 15.sp, color: accent),
+              SizedBox(width: 5.w),
             ] else if (emoji != null && emoji!.isNotEmpty) ...[
               Text(emoji!, style: TextStyle(fontSize: 14.sp)),
               SizedBox(width: 5.w),
@@ -67,14 +75,13 @@ class PetPill extends StatelessWidget {
               SizedBox(width: 5.w),
             ],
             Flexible(
-              child: InterText(
+              child: OneLine657(child: InterText(
                 text: label,
                 fontSize: 13.sp,
                 fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                 color: fg,
                 maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+              )),
             ),
           ],
         ),
@@ -219,8 +226,6 @@ class PetFieldLabel extends StatelessWidget {
               fontSize: 12.5.sp,
               fontWeight: FontWeight.w600,
               color: AppColors.textSecondary(context),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
             ),
           ),
           if (required)
@@ -278,8 +283,6 @@ class PetToggleRow extends StatelessWidget {
                 fontSize: 14.sp,
                 fontWeight: FontWeight.w600,
                 color: AppColors.textPrimary(context),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
               ),
             ),
             SizedBox(width: 8.w),

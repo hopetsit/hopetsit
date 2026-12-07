@@ -2,7 +2,9 @@ import 'package:hopetsit/widgets/active_benefits_row.dart';
 import 'package:hopetsit/widgets/bring_clients607.dart';
 import 'package:hopetsit/views/profile/widgets/profile_load_reveal.dart';
 import 'package:hopetsit/widgets/paw_pattern_background.dart';
+import 'package:hopetsit/views/shared/widgets/scroll_veil656.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:hopetsit/widgets/boost_profile_card.dart';
 import 'package:hopetsit/widgets/kyc_status_banner.dart';
@@ -58,7 +60,10 @@ class WalkerProfileScreen extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: AppColors.scaffold(context),
-      body: PawPatternBackground(
+      body: ScrollVeil656(
+        // 656 — plus rien ne passe sous l'heure du téléphone en défilant.
+        color: AppColors.scaffold(context),
+        child: PawPatternBackground(
  color: AppColors.activeRoleAccent(),
  child: SingleChildScrollView(
         child: Column(
@@ -153,6 +158,7 @@ class WalkerProfileScreen extends StatelessWidget {
         ),
       ),
 ),
+      ),
     );
   }
 
@@ -215,14 +221,13 @@ class WalkerProfileScreen extends StatelessWidget {
               Text(emoji, style: TextStyle(fontSize: 18.sp)),
               SizedBox(width: 8.w),
               Flexible(
-                child: InterText(
+                child: OneLine657(child: InterText(
                   text: label,
                   fontSize: 13.sp,
                   fontWeight: FontWeight.w600,
                   color: labelColor,
                   maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                )),
               ),
             ],
           ),

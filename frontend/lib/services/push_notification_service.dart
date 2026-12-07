@@ -1,3 +1,4 @@
+import 'package:hopetsit/services/perf657.dart';
 import 'dart:async' show Completer, unawaited;
 import 'dart:convert';
 import 'dart:io' show Platform;
@@ -568,6 +569,9 @@ class PushNotificationService extends GetxService {
 
   Future<void> _onForegroundMessage(RemoteMessage message) async {
     debugPrint('FCM foreground: ${message.messageId}');
+    // 657 — une notification arrive : une donnée a changé côté serveur,
+    // plus aucune lecture « tout juste faite » n'est resservie.
+    Perf657.touch();
     // v566 — push « badge seul » (notification lue / supprimée sur un autre appareil) :
     // rien à afficher, on recale seulement la cloche et le badge de l'icône.
     if ((message.data['type'] ?? '').toString() == 'badge_sync') {

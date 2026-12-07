@@ -22,6 +22,7 @@
 // pastilles de statut sont éclaircies en sombre pour rester lisibles.
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -58,12 +59,20 @@ class BookingStatusStyle {
     String status, {
     String? paymentStatus,
     Color? accent,
+    String viewer = '',
   }) {
     final st = status.toLowerCase().trim();
     final pay = (paymentStatus ?? '').toLowerCase().trim();
     String primary = st;
     if (pay == 'paid') primary = 'paid';
     if (pay == 'failed') primary = 'payment_failed';
+    // 655 (audit 31) — acceptée mais pas encore payée : UN statut qui dit la
+    // suite, selon qui regarde (« À payer » / « Paiement attendu »).
+    if ((primary == 'agreed' || primary == 'accepted') && pay != 'paid' && viewer.isNotEmpty) {
+      return BookingStatusStyle(const Color(0xFFF59E0B),
+          viewer == 'owner' ? 'bk655_to_pay'.tr : 'bk655_awaiting_pay'.tr,
+          viewer == 'owner' ? Icons.credit_card_rounded : Icons.hourglass_top_rounded);
+    }
     switch (primary) {
       case 'paid':
         return BookingStatusStyle(const Color(0xFF16A34A),
@@ -110,17 +119,21 @@ class BookingStatusChip extends StatelessWidget {
   final String status;
   final String? paymentStatus;
   final Color? accent;
+  /// 655 — 'owner' | 'provider' : statut unique « À payer » / « Paiement
+  /// attendu » pour une réservation acceptée non payée ('' = comme avant).
+  final String viewer;
   const BookingStatusChip({
     super.key,
     required this.status,
     this.paymentStatus,
     this.accent,
+    this.viewer = '',
   });
 
   @override
   Widget build(BuildContext context) {
     final s = BookingStatusStyle.resolve(status,
-        paymentStatus: paymentStatus, accent: accent);
+        paymentStatus: paymentStatus, accent: accent, viewer: viewer);
     final Color fg = bookingToneForeground(context, s.color);
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
@@ -134,14 +147,13 @@ class BookingStatusChip extends StatelessWidget {
           Icon(s.icon, size: 12.sp, color: fg),
           SizedBox(width: 5.w),
           Flexible(
-            child: InterText(
+            child: OneLine657(child: InterText(
               text: s.label,
               fontSize: 11.sp,
               fontWeight: FontWeight.w700,
               color: fg,
               maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
+            )),
           ),
         ],
       ),
@@ -206,13 +218,13 @@ class BookingFilterBar extends StatelessWidget {
                         size: 14.sp, color: AppColors.textPrimary(context)),
                     SizedBox(width: 5.w),
                   ],
-                  InterText(
+                  OneLine657(child: InterText(
                     text: label(v),
                     fontSize: 12.5.sp,
                     fontWeight: FontWeight.w600,
                     color: isSel ? Colors.white : AppColors.textPrimary(context),
                     maxLines: 1,
-                  ),
+                  )),
                   if (c != null && c > 0) ...[
                     SizedBox(width: 6.w),
                     Container(
@@ -463,24 +475,22 @@ class BookingAppBarTitle extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        PoppinsText(
+        OneLine657(child: PoppinsText(
           text: title,
           fontSize: 18.sp,
           fontWeight: FontWeight.w700,
           color: AppColors.textPrimary(context),
           maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
+        )),
         if ((subtitle ?? '').trim().isNotEmpty) ...<Widget>[
           SizedBox(height: 1.h),
-          InterText(
+          OneLine657(child: InterText(
             text: subtitle!,
             fontSize: 11.5.sp,
             fontWeight: FontWeight.w500,
             color: AppColors.textSecondary(context),
             maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
+          )),
         ],
       ],
     );
@@ -494,6 +504,12 @@ class BookingPartyHeader extends StatelessWidget {
   final String? subtitle;
   final Color accent;
   final Widget? trailing;
+
+  /// 656 — appui sur la photo ou le nom (côté propriétaire, réservation
+  /// payée : feuille « écrire / garder / noter / voir le profil »). Nul =
+  /// rien de changé : l'appui remonte à la carte, comme avant.
+  final VoidCallback? onPartyTap;
+  final String? partyTapLabel;
   const BookingPartyHeader({
     super.key,
     required this.name,
@@ -501,7 +517,22 @@ class BookingPartyHeader extends StatelessWidget {
     this.avatarUrl,
     this.subtitle,
     this.trailing,
+    this.onPartyTap,
+    this.partyTapLabel,
   });
+
+  Widget _tap(Widget child) => onPartyTap == null
+      ? child
+      : Semantics(
+          button: true,
+          label: partyTapLabel,
+          child: GestureDetector(
+            key: const ValueKey<String>('booking_party_tap656'),
+            behavior: HitTestBehavior.opaque,
+            onTap: onPartyTap,
+            child: child,
+          ),
+        );
 
   Widget _placeholder(BuildContext context) {
     return Container(
@@ -520,7 +551,7 @@ class BookingPartyHeader extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: <Widget>[
-        Container(
+        _tap(Container(
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             border: Border.all(color: accent.withValues(alpha: 0.30), width: 2),
@@ -539,34 +570,50 @@ class BookingPartyHeader extends StatelessWidget {
                   )
                 : _placeholder(context),
           ),
-        ),
+        )),
         SizedBox(width: 11.w),
         Expanded(
-          child: Column(
+          child: _tap(Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              InterText(
-                text: name.trim().isNotEmpty ? name : '—',
-                fontSize: 15.sp,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary(context),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+              // 657 — indice sobre « ça se touche » : un petit chevron après
+              // le nom, seulement quand la feuille peut s'ouvrir.
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Flexible(
+                    child: InterText(
+                      text: name.trim().isNotEmpty ? name : '—',
+                      fontSize: 15.sp,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textPrimary(context),
+                      // 655 (lot 5) — « Camille Dura… » coupé à côté du statut
+                    ),
+                  ),
+                  if (onPartyTap != null) ...<Widget>[
+                    SizedBox(width: 2.w),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      key: const ValueKey<String>('booking_party_hint657'),
+                      size: 18.sp,
+                      color: bookingToneForeground(context, accent),
+                    ),
+                  ],
+                ],
               ),
               if ((subtitle ?? '').trim().isNotEmpty) ...<Widget>[
                 SizedBox(height: 2.h),
-                InterText(
+                OneLine657(child: InterText(
                   text: subtitle!,
                   fontSize: 12.sp,
                   fontWeight: FontWeight.w500,
                   color: AppColors.textSecondary(context),
                   maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                )),
               ],
             ],
-          ),
+          )),
         ),
         if (trailing != null) ...<Widget>[
           SizedBox(width: 8.w),
@@ -609,8 +656,10 @@ class BookingMetaChip extends StatelessWidget {
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: 9.w, vertical: 6.h),
         decoration: BoxDecoration(
-          color: AppColors.textSecondary(context)
-              .withValues(alpha: _isDark(context) ? 0.16 : 0.07),
+          // Lot 10 (NORME : zéro gris) — fond teinté chaud (ou couleur
+          // passée), plus le gris neutre du texte secondaire.
+          color: (tint ?? const Color(0xFF8A6C64))
+              .withValues(alpha: _isDark(context) ? 0.18 : 0.09),
           borderRadius: BorderRadius.circular(10.r),
         ),
         child: Row(
@@ -620,14 +669,13 @@ class BookingMetaChip extends StatelessWidget {
             SizedBox(width: 6.w),
             ConstrainedBox(
               constraints: BoxConstraints(maxWidth: 190.w),
-              child: InterText(
+              child: OneLine657(child: InterText(
                 text: value.trim().isNotEmpty ? value : '—',
                 fontSize: 12.sp,
                 fontWeight: FontWeight.w600,
                 color: AppColors.textPrimary(context),
                 maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+              )),
             ),
           ],
         ),
@@ -675,14 +723,13 @@ class BookingPriceRow extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
               if ((caption ?? '').trim().isNotEmpty) ...<Widget>[
-                InterText(
+                OneLine657(child: InterText(
                   text: caption!,
                   fontSize: 11.sp,
                   fontWeight: FontWeight.w500,
                   color: AppColors.textSecondary(context),
                   maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                )),
                 SizedBox(height: 1.h),
               ],
               InterText(
@@ -690,8 +737,6 @@ class BookingPriceRow extends StatelessWidget {
                 fontSize: 15.5.sp,
                 fontWeight: FontWeight.w800,
                 color: fg,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
               ),
             ],
           ),
@@ -794,8 +839,6 @@ class BookingInfoRow extends StatelessWidget {
               text: label,
               fontSize: 12.sp,
               color: AppColors.textSecondary(context),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
             ),
           ),
           SizedBox(width: 6.w),
@@ -805,8 +848,6 @@ class BookingInfoRow extends StatelessWidget {
               fontSize: 12.5.sp,
               fontWeight: FontWeight.w600,
               color: AppColors.textPrimary(context),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
             ),
           ),
         ],
@@ -951,8 +992,6 @@ class BookingErrorState extends StatelessWidget {
           fontSize: 13.sp,
           color: AppColors.textSecondary(context),
           textAlign: TextAlign.center,
-          maxLines: 4,
-          overflow: TextOverflow.ellipsis,
         ),
         SizedBox(height: 20.h),
         Center(

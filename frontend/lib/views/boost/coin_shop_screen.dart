@@ -1,7 +1,9 @@
+import 'dart:math' as math;
 import 'dart:convert';
 import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:hopetsit/utils/paw_menu_theme.dart';
 import 'package:hopetsit/widgets/paw_icons.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -30,12 +32,17 @@ import 'package:hopetsit/views/boost/widgets/shop_ui_kit.dart';
 import 'package:hopetsit/controllers/pawspot_controller.dart' show PawSpotTypes;
 import 'package:hopetsit/widgets/active_benefits_row.dart';
 import 'package:hopetsit/widgets/app_text.dart';
+import 'package:hopetsit/widgets/fit_text657.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 import 'package:hopetsit/widgets/golden_paw_coin.dart';
 // v504 — refus 3.1.2(c) : liens CGU (EULA) + confidentialité dans la boutique.
 import 'package:url_launcher/url_launcher.dart';
 import 'package:hopetsit/widgets/paw_pattern_background.dart';
 import 'package:hopetsit/widgets/paw_rank611.dart';
+import 'package:hopetsit/services/app_log655.dart';
+
+/// 657 (raccord 8) — hauteur des 4 tuiles du haut : 150.h, jamais moins de 150 px.
+double get _shopTabH657 => math.max(150.0, 150.h);
 
 /// v491 — VRAI logo « membre Paw Map proche » : cercle rose dégradé + patte
 /// blanche (réplique du badge de la carte). Fonction TOP-LEVEL → partagée par
@@ -172,13 +179,13 @@ class _PromoBadge extends StatelessWidget {
         color: accent.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(6.r),
       ),
-      child: InterText(
+      child: OneLine657(child: InterText(
         text: 'shop_promo_discount_note'.trParams({'percent': '$percent'}),
         fontSize: 9.sp,
         fontWeight: FontWeight.w700,
         color: accent,
         maxLines: 1,
-      ),
+      )),
     );
   }
 }
@@ -284,7 +291,9 @@ class _CoinShopScreenState extends State<CoinShopScreen> {
     Color titleColor = Colors.white,
   }) {
     return Tab(
-      height: 150.h,
+      // 657 (raccord 8) — 150.h = 100 px sur un écran de 568 pt : les
+      // descriptions des tuiles s'arrêtaient. Jamais moins de 150 px.
+      height: _shopTabH657,
       child: Builder(builder: (context) {
         final ctl = DefaultTabController.of(context);
         return AnimatedBuilder(
@@ -325,7 +334,7 @@ class _CoinShopScreenState extends State<CoinShopScreen> {
                         left: 0,
                         right: 0,
                         top: 0,
-                        height: 150.h * 0.45,
+                        height: _shopTabH657 * 0.45,
                         child: DecoratedBox(
                           decoration: BoxDecoration(
                             gradient: LinearGradient(
@@ -369,30 +378,37 @@ class _CoinShopScreenState extends State<CoinShopScreen> {
                               child: SvgPicture.string(svg, width: 26, height: 26),
                             ),
                             SizedBox(height: 10.h),
-                            Text(
-                              title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -0.26,
-                                color: titleColor,
-                                height: 1.1,
+                            // 657 — aucun « … » : le nom se réduit s'il le
+                            // faut, le sous-titre passe à la ligne puis se
+                            // réduit pour tenir dans la tuile (allemand :
+                            // « Deine Anzeige UND dein Profil kommen nach vo… »).
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                title,
+                                maxLines: 1,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -0.26,
+                                  color: titleColor,
+                                  height: 1.1,
+                                ),
                               ),
                             ),
                             SizedBox(height: 4.h),
-                            Text(
-                              subtitle,
-                              maxLines: 3,
-                              overflow: TextOverflow.ellipsis,
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 9,
-                                fontWeight: FontWeight.w700,
-                                height: 1.25,
-                                color: Colors.white.withValues(alpha: 0.88),
+                            Flexible(
+                              child: FitText657(
+                                subtitle,
+                                key: ValueKey<String>('shop657_tab_sub_$index'),
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.w700,
+                                  height: 1.25,
+                                  color: Colors.white.withValues(alpha: 0.88),
+                                ),
                               ),
                             ),
                           ],
@@ -431,14 +447,13 @@ class _CoinShopScreenState extends State<CoinShopScreen> {
               PawIconWidget(PawIcon.bag, size: 24.sp, color: AppColors.primaryColor),
               SizedBox(width: 8.w),
               Flexible(
-                child: InterText(
+                child: OneLine657(child: InterText(
                   text: 'boost_shop_title'.tr,
                   fontSize: 18.sp,
                   fontWeight: FontWeight.w700,
                   color: AppColors.textPrimary(context),
                   maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                )),
               ),
             ],
           ),
@@ -450,7 +465,7 @@ class _CoinShopScreenState extends State<CoinShopScreen> {
           // (PawBoost orange, PawFollow violet, PawSpot or, PawPremium noir)
           // avec logo, nom et sous-titre ; la carte active est plus vive.
           bottom: PreferredSize(
-            preferredSize: Size.fromHeight(150.h + 18.h),
+            preferredSize: Size.fromHeight(_shopTabH657 + 18.h),
             child: Container(
               margin: EdgeInsets.fromLTRB(10.w, 4.h, 10.w, 10.h),
               padding: EdgeInsets.all(6.w),
@@ -665,10 +680,10 @@ class _BoostTabState extends State<_BoostTab> with AutomaticKeepAliveClientMixin
   // la locale active → plus jamais de "pendant 3 days" côté FR.
   static const List<Map<String, dynamic>> _fallbackPackages = [
     // v23.1.393 — baisse PawBoost (Daniel) : -20%, alignée backend.
-    {'tier': 'bronze',   'amount': 3.99,  'days': 3,  'icon': '🥉', 'color': Color(0xFFCD7F32)},
-    {'tier': 'silver',   'amount': 7.99,  'days': 7,  'icon': '🥈', 'color': Color(0xFFC9BBB7)},
-    {'tier': 'gold',     'amount': 11.99, 'days': 15, 'icon': '🥇', 'color': Color(0xFFFFD700)},
-    {'tier': 'platinum', 'amount': 19.99, 'days': 30, 'icon': '💎', 'color': Color(0xFFEBDFDC)},
+    {'tier': 'bronze',   'amount': 3.99,  'days': 3,  'color': Color(0xFFCD7F32)},
+    {'tier': 'silver',   'amount': 7.99,  'days': 7,  'color': Color(0xFFC9BBB7)},
+    {'tier': 'gold',     'amount': 11.99, 'days': 15, 'color': Color(0xFFFFD700)},
+    {'tier': 'platinum', 'amount': 19.99, 'days': 30, 'color': Color(0xFFEBDFDC)},
   ];
 
   /// v18.9.8 — libellé de durée localisé. Remplace les labels EN hardcodés
@@ -796,7 +811,8 @@ class _BoostTabState extends State<_BoostTab> with AutomaticKeepAliveClientMixin
         _remainingDays = (map['remainingDays'] as num?)?.toInt() ?? 0;
         _history = map['purchaseHistory'] as List<dynamic>? ?? [];
       });
-    } catch (_) {
+    } catch (e, st) {
+      AppLog655.warn('LOAD_FAILED', screen: 'coin_shop_screen', error: e, stack: st);
       // No boost yet
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -1370,7 +1386,10 @@ class _PremiumTabState extends State<_PremiumTab> with AutomaticKeepAliveClientM
           .get('/users/me/benefits', requiresAuth: true);
       if (!mounted) return;
       if (r is Map) setState(() => _benefits = Map<String, dynamic>.from(r));
-    } catch (_) {/* defensive */}
+    } catch (e, st) {
+      AppLog655.warn('LOAD_FAILED', screen: 'coin_shop_screen', error: e, stack: st);
+      /* defensive */
+    }
   }
 
   @override
@@ -2095,7 +2114,8 @@ class _PawSpotTabState extends State<_PawSpotTab>
       }
       if (!mounted) return;
       setState(() => _serverPlans = out);
-    } catch (_) {
+    } catch (e, st) {
+      AppLog655.warn('LOAD_FAILED', screen: 'coin_shop_screen', error: e, stack: st);
       if (mounted) setState(() => _serverPlans = const {});
     }
   }
@@ -2135,7 +2155,8 @@ class _PawSpotTabState extends State<_PawSpotTab>
           _loadFailed = false;
         });
       }
-    } catch (_) {
+    } catch (e, st) {
+      AppLog655.warn('LOAD_FAILED', screen: 'coin_shop_screen', error: e, stack: st);
       // On garde l'état précédent ; si rien n'a jamais été chargé, l'onglet
       // affiche un état d'erreur avec « Réessayer » (avant : page à 0 point
       // et bouton d'essai, comme si le compte était vierge).
@@ -2523,15 +2544,14 @@ class _PawSpotTabState extends State<_PawSpotTab>
                       ),
                       SizedBox(width: 8.w),
                       Expanded(
-                        child: Text(
+                        child: OneLine657(child: Text(
                           'pawspot_type_short_$t'.tr,
                           maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 12.5.sp,
                             fontWeight: FontWeight.w600,
                           ),
-                        ),
+                        )),
                       ),
                     ],
                   ),
@@ -3069,7 +3089,8 @@ class _PawPremiumTabState extends State<_PawPremiumTab>
         }
       }
       if (mounted) setState(() => _spotAmounts = out);
-    } catch (_) {
+    } catch (e, st) {
+      AppLog655.warn('LOAD_FAILED', screen: 'coin_shop_screen', error: e, stack: st);
       if (mounted) setState(() => _spotAmounts = const {});
     }
   }
@@ -3122,7 +3143,8 @@ class _PawPremiumTabState extends State<_PawPremiumTab>
       if (data is Map) {
         setState(() => _benefits = Map<String, dynamic>.from(data));
       }
-    } catch (_) {
+    } catch (e, st) {
+      AppLog655.warn('LOAD_FAILED', screen: 'coin_shop_screen', error: e, stack: st);
       // Best-effort.
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -3835,8 +3857,6 @@ Widget shopValueCard(
               fontSize: 13.sp,
               fontWeight: FontWeight.w800,
               color: filled ? Colors.white : AppColors.textPrimary(context),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
             ),
             SizedBox(height: 4.h),
             InterText(
@@ -3848,8 +3868,6 @@ Widget shopValueCard(
                   : AppColors.textSecondary(context),
               // 6 lignes max : le texte le plus long (allemand, Paw Premium)
               // reste sous la hauteur plancher commune → colonnes à égalité.
-              maxLines: 6,
-              overflow: TextOverflow.ellipsis,
             ),
           ],
         ),

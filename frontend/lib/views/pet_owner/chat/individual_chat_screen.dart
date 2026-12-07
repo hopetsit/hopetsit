@@ -11,6 +11,7 @@ import 'package:hopetsit/repositories/chat_repository.dart';
 import 'package:hopetsit/repositories/owner_repository.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/storage_keys.dart';
+import 'package:hopetsit/controllers/bookings_controller.dart';
 import 'package:hopetsit/models/booking_model.dart';
 import 'package:hopetsit/utils/map_ui_state.dart';
 import 'package:hopetsit/views/pet_owner/chat/chat_choose_banner628.dart';
@@ -29,6 +30,7 @@ import 'package:hopetsit/views/chat_shared/chat_peer_map605.dart';
 import 'package:hopetsit/views/chat_shared/chat_models.dart';
 import 'package:hopetsit/views/chat_shared/chat_theme.dart';
 import 'package:hopetsit/views/chat_shared/contacts_locked_sheet.dart';
+import 'package:hopetsit/views/chat_shared/chat_follow655.dart';
 import 'package:hopetsit/views/chat_shared/pawfollow_state604.dart';
 import 'package:hopetsit/views/chat_shared/pawfollow_widgets.dart';
 import 'package:hopetsit/widgets/pawfollow_request_card.dart';
@@ -74,6 +76,12 @@ class _IndividualChatScreenState extends State<IndividualChatScreen> {
     // v604 (ZOE) — état SERVEUR du suivi en direct de ce fil (lu à
     // l'ouverture, puis socket `pawfollow:state` + relecture 15 s).
     PawFollowStateStore.watch(widget.conversationId);
+    // 655 — la pilule « Suivre en direct » lit les réservations du propriétaire.
+    if (kChatFollow655 && !Get.isRegistered<BookingsController>()) {
+      try {
+        Get.put(BookingsController());
+      } catch (_) {/* sans réservations lues : pas de pilule */}
+    }
     // Ensure ChatController is properly initialized
     if (!Get.isRegistered<ChatController>()) {
       final chatRepository = Get.find<ChatRepository>();
@@ -691,6 +699,21 @@ class _IndividualChatScreenState extends State<IndividualChatScreen> {
     return null;
   }
 
+  bool _ownerFollowAllowed655() {
+    final String peerId =
+        pawFollowContactId(chatController.conversations, widget.conversationId);
+    final h = pawFollowHeaderFor(chatController.currentChatMessages,
+        conversationId: widget.conversationId, contactId: peerId);
+    final bookings = Get.isRegistered<BookingsController>()
+        ? Get.find<BookingsController>().bookings.toList()
+        : const <BookingModel>[];
+    return ownerFollowMenuVisible655(
+      existingShare: h.kind != PawFollowHeaderKind.none,
+      paid: hasLivePaidBooking655(bookings,
+          contactId: peerId, contactName: widget.contactName),
+    );
+  }
+
   List<ChatMenuItem> _roleMenuItems() => [
         ChatMenuItem(
           icon: Icons.phone_rounded,
@@ -706,6 +729,10 @@ class _IndividualChatScreenState extends State<IndividualChatScreen> {
           color: _theme.accentDark,
           onTap: _onShareAddressTap,
         ),
+        // ZOE 655 (06/12) — même règle que la pastille de l'en-tête : avant
+        // une réservation payée, la demande arrivait chez un gardien qui n'a
+        // plus « Partager ma position » (cul-de-sac).
+        if (_ownerFollowAllowed655())
         ChatMenuItem(
           icon: Icons.location_on_rounded,
           label: 'follow_button_live_my_pet'.tr,
@@ -787,6 +814,21 @@ class _IndividualChatScreenState extends State<IndividualChatScreen> {
                   chatController.conversations, widget.conversationId),
             );
             final ChatMessageBase? m = h.message;
+            // 655 (ZOE P2 n°14) — pas de « Suivre en direct » avant une
+            // réservation payée en cours (sauf partage déjà existant).
+            if (kChatFollow655 && h.kind == PawFollowHeaderKind.none) {
+              final bookings = Get.isRegistered<BookingsController>()
+                  ? Get.find<BookingsController>().bookings.toList()
+                  : const <BookingModel>[];
+              final bool paid = hasLivePaidBooking655(
+                bookings,
+                contactId: pawFollowContactId(chatController.conversations, widget.conversationId),
+                contactName: widget.contactName,
+              );
+              if (!paid) {
+                return const SizedBox.shrink(key: ValueKey<String>('chat655_no_follow'));
+              }
+            }
             return PawFollowPill(
               key: ValueKey<String>('chat_pf_pill_${h.kind.name}'),
               icon: Icons.my_location_rounded,

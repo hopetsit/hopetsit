@@ -23,6 +23,7 @@ import 'package:hopetsit/repositories/owner_repository.dart';
 import 'package:hopetsit/repositories/user_repository.dart';
 import 'package:hopetsit/utils/app_images.dart';
 import 'package:hopetsit/utils/logger.dart';
+import 'package:hopetsit/utils/pick_image657.dart';
 import 'package:hopetsit/utils/storage_keys.dart';
 import 'package:hopetsit/utils/profile_display_cache.dart';
 import 'package:hopetsit/views/auth/login_screen.dart';
@@ -36,6 +37,7 @@ import 'package:hopetsit/views/auth/choose_service_screen.dart';
 import 'package:hopetsit/widgets/custom_confirmation_dialog.dart';
 import 'package:hopetsit/utils/server_error_message.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
+import 'package:hopetsit/utils/units657.dart';
 
 class ProfileController extends GetxController implements ProfileSettingsHost {
   ProfileController({
@@ -253,6 +255,9 @@ class ProfileController extends GetxController implements ProfileSettingsHost {
       }
       _storage.write(StorageKeys.userProfile, map);
     } catch (_) {/* defensive — non bloquant */}
+    // 657 — unités : pays du compte (champ `country`, ISO-2, jamais
+    // l'indicatif téléphonique) → miles / livres si anglais + US.
+    Units657.syncAccount(p.country);
   }
 
   Future<void> loadBlockedUsers() async {
@@ -588,6 +593,7 @@ class ProfileController extends GetxController implements ProfileSettingsHost {
       await _storage.remove(StorageKeys.authToken);
       await _storage.remove(StorageKeys.userProfile);
       await _storage.remove(StorageKeys.userRole);
+      Units657.clearAccount();
 
       CustomSnackbar.showSuccess(
         title: 'delete_account_success_title'.tr,
@@ -661,11 +667,15 @@ class ProfileController extends GetxController implements ProfileSettingsHost {
   /// Picks an image from gallery and uploads it as profile picture.
   Future<void> pickAndUploadProfilePicture() async {
     try {
-      final XFile? pickedFile = await _imagePicker.pickImage(
-        source: ImageSource.gallery,
-        imageQuality: 85,
-        // Ensure we only pick valid image formats
-        preferredCameraDevice: CameraDevice.rear,
+      // 657 — même sélecteur ; hors release, le banc peut fournir l'image.
+      final XFile? pickedFile = await pickImageOrBench657(
+        BenchPick657.profile,
+        () => _imagePicker.pickImage(
+          source: ImageSource.gallery,
+          imageQuality: 85,
+          // Ensure we only pick valid image formats
+          preferredCameraDevice: CameraDevice.rear,
+        ),
       );
 
       if (pickedFile == null) {

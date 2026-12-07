@@ -33,6 +33,7 @@ import 'package:hopetsit/views/pet_owner/posts/widgets/cand644.dart';
 import 'package:hopetsit/views/pet_owner/posts/widgets/post_candidates_sheet.dart';
 import 'package:hopetsit/views/shared/photo_nudge644.dart';
 
+import 'cand655_harness.dart';
 import 'lotd_harness.dart';
 
 const _langs = <String>['fr', 'en', 'es', 'de', 'it', 'pt', 'ko', 'ja', 'pl'];
@@ -494,6 +495,7 @@ void main() {
           .setMockMethodCallHandler(SystemChannels.platform, (MethodCall c) async => null);
       Get.locale = const Locale('fr', 'FR');
       Flags644.reset();
+      installFakeCandMap655();
       paid.clear();
       savedOpenPayment = openBookingPayment628;
       openBookingPayment628 = (id) async => paid.add(id);
@@ -559,6 +561,8 @@ void main() {
       await lotdSettle(tester);
       await tester.tap(find.byKey(const Key('open_sheet')));
       await lotdSettle(tester, frames: 14);
+      // 655 — liste courte : ces tests visent la carte complète, on déplie tout.
+      await expandAllCand655(tester);
     }
 
     Future<void> tapKey(WidgetTester tester, String key, {int frames = 8}) async {
@@ -586,7 +590,8 @@ void main() {
       expect(find.byKey(const Key('cand644_far_header')), findsNothing);
       expect(find.textContaining('Choisir · 120,00'), findsOneWidget);
       expect(find.byKey(const Key('cand2610_reject_a1')), findsOneWidget);
-      expect(find.text('Lui parler avant de réserver'), findsOneWidget);
+      expect(find.text('Lui parler'), findsOneWidget);
+      expect(find.byKey(const Key('cand655_profile_a1')), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
     });
@@ -616,6 +621,8 @@ void main() {
       Flags644.payLater = false;
       Flags644.talkBefore = false;
       Flags644.order = false;
+      Flags644.compactList = false;
+      Flags644.candMap = false;
       await open(tester, [
         _app('a1', dlat: 0.3, offer: {..._canOffer, 'status': 'declined', 'amount': 90}, later: _canReserve),
         _app('a2', name: 'Tom Petit', dlat: 0.01, verified: true),
@@ -662,7 +669,8 @@ void main() {
       expect(find.byKey(const Key('cand644_offer_box_a1')), findsNothing);
       expect(find.text('Ta proposition de ${_eur(99.5)} est envoyée à Imane · réponse par notification et e-mail'), findsOneWidget);
       expect(find.byKey(const Key('cand644_offer_btn_a1')), findsNothing, reason: 'une proposition en attente : plus de lien');
-      expect(find.textContaining('Choisir · 120,00'), findsOneWidget, reason: 'le prix ne change qu\'après l\'accord du gardien');
+      // 655 (ZOE P2 n°9) — offre en attente : « Choisir au prix actuel », même total.
+      expect(find.textContaining('Choisir au prix actuel · 120,00'), findsOneWidget, reason: 'le prix ne change qu\'après l\'accord du gardien');
       expect(find.byKey(const Key('cand2610_sheet')), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
@@ -686,7 +694,8 @@ void main() {
       code = 'OFFER_LIMIT';
       await tapKey(tester, 'cand644_offer_send_a1', frames: 12);
       expect(sent('/price-offer'), hasLength(3));
-      expect(find.text('Tu as déjà fait tes propositions pour ce candidat.'), findsOneWidget);
+      // 655 (table E) — sans raison du serveur : cas « max » avec le prix actuel.
+      expect(find.text('Tu as déjà fait 2 propositions à Imane. Tu peux retenir sa candidature à ${_eur(120)} ou lui écrire.'), findsOneWidget);
       expect(find.byKey(const Key('cand644_offer_box_a1')), findsNothing);
       expect(find.byKey(const Key('cand644_offer_btn_a1')), findsNothing, reason: 'limite atteinte : le lien disparaît');
       expect(find.textContaining('OFFER_'), findsNothing);
@@ -755,7 +764,8 @@ void main() {
       expect(find.byKey(const Key('cand644_held_a1')), findsOneWidget);
       expect(find.textContaining("Réservé jusqu'au"), findsOneWidget);
       expect(find.textContaining('Payer maintenant · 120,00'), findsOneWidget);
-      expect(find.text('Lui écrire'), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('cand2610_card_a1')), matching: find.text('Lui parler')), findsOneWidget);
+      expect(find.text('Lui écrire'), findsNothing, reason: 'une seule entrée pour parler');
       expect(find.byKey(const Key('dates620_choose_a1')), findsNothing);
       expect(find.byKey(const Key('cand2610_reject_a1')), findsNothing);
       expect(find.byKey(const Key('cand644_later_btn_a1')), findsNothing);

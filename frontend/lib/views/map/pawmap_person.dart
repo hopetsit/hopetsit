@@ -14,6 +14,7 @@ import 'dart:math' as math;
 
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:hopetsit/views/map/widgets/pawmap_sheets.dart' show PawFriendState;
+import 'package:hopetsit/utils/owner_price655.dart';
 
 /// Tous les ids de rôle de la personne portée par ce point (id du point en
 /// premier), sans doublon ni vide.
@@ -62,6 +63,9 @@ List<Map<String, dynamic>> pawMapExpandRoles(Map p) {
         if (r['rating'] is num) 'rating': r['rating'],
         if (r['reviewsCount'] is num) 'reviewsCount': r['reviewsCount'],
         if (r['currency'] != null) 'currency': r['currency'],
+        // 655 (lot 8) — la vidéo de CE rôle (le serveur pose sur la
+        // personne celle du 1er rôle qui en a une) ; absente = pas de vidéo.
+        'presentationVideo655': r['presentationVideo655'],
         // Déjà développée : jamais une 2e fois.
         'roles': null,
         'personIds': ids,
@@ -381,4 +385,17 @@ Map<String, dynamic> pawMapWithWorldPrices(
     }
   }
   return null;
+}
+
+/// 655 (serveur 87f0e3c7) — prix « dès » montré au propriétaire sur une
+/// épingle : `ownerPriceFrom655` du serveur TEL QUEL (égal au centime au prix
+/// payé) quand il porte sur le même tarif de base (`priceFrom`) ; sinon le
+/// calcul local (base × (1 + frais), arrondi au centime). Pure.
+double ownerPinPrice655(Map p, double base, double fee) {
+  final s = p['ownerPriceFrom655'];
+  final pf = p['priceFrom'];
+  if (s is num && s > 0 && pf is num && (pf.toDouble() - base).abs() < 0.005) {
+    return s.toDouble();
+  }
+  return ownerPays655(base, fee);
 }

@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/utils/server_error_message.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:hopetsit/data/network/api_exception.dart';
@@ -9,6 +10,7 @@ import 'package:hopetsit/controllers/my_pets_controller.dart';
 import 'package:hopetsit/controllers/enriched_pet_form_state.dart';
 import 'package:hopetsit/models/pet_model.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
+import 'package:hopetsit/services/app_log655.dart';
 
 class EditPetController extends GetxController {
   final String petId;
@@ -208,7 +210,8 @@ class EditPetController extends GetxController {
     try {
       final pet = await _petRepository.getPetById(petId);
       _populateFormFromPetData(pet);
-    } catch (_) {
+    } catch (e, st) {
+      AppLog655.warn('LOAD_FAILED', screen: 'edit_pet_controller', error: e, stack: st);
       // On garde les données passées en argument si l'API échoue.
     }
   }
@@ -517,20 +520,40 @@ class EditPetController extends GetxController {
 
       return true;
     } on ApiException catch (error) {
+      // 656 — jamais le texte anglais du serveur : on nomme le champ refusé
+      // quand le serveur le donne, sinon un message clair selon le statut.
       CustomSnackbar.showError(
-        title: 'pet_update_failed'.tr,
-        message: error.message,
+        // 656 (PAM) — à la création, le titre ne parle pas de « mise à jour ».
+        title: (isCreate ? 'pet656_create_failed' : 'pet_update_failed').tr,
+        message: petSaveErrorMessage656(error),
       );
       return false;
     } catch (error) {
       CustomSnackbar.showError(
-        title: 'pet_update_failed'.tr,
-        message: 'common_error_generic'.tr,
+        // 656 (PAM) — à la création, le titre ne parle pas de « mise à jour ».
+        title: (isCreate ? 'pet656_create_failed' : 'pet_update_failed').tr,
+        message: errorKeyFor(error, fallbackKey: 'common_error_generic').tr,
       );
       return false;
     } finally {
       isLoading.value = false;
     }
+  }
+
+  /// 656 — message affiché quand le serveur refuse la fiche. Statique et sans
+  /// état : testé tel quel.
+  static String petSaveErrorMessage656(Object error) {
+    final labels = petErrorFieldLabelKeys(error)
+        .map((k) => k.tr.replaceAll(RegExp(r'[\s:*]+$'), ''))
+        .where((l) => l.isNotEmpty)
+        .toList();
+    if (labels.length == 1) {
+      return 'pet656_err_field'.tr.replaceAll('{field}', labels.first);
+    }
+    if (labels.length > 1) {
+      return 'pet656_err_fields'.tr.replaceAll('{fields}', labels.join(', '));
+    }
+    return errorKeyFor(error, fallbackKey: 'fixes576_err_invalid').tr;
   }
 
   String? _mapCategoryToDropdown(String? apiValue) {

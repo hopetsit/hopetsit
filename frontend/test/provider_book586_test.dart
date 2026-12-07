@@ -90,7 +90,13 @@ void main() {
           expect(_book, findsOneWidget);
           expect(_msg, findsOneWidget);
           expect(find.textContaining('Réserver'), findsOneWidget);
-          expect(find.textContaining(provider == 'walker' ? '15' : '35'), findsWidgets);
+          // 655 (audit 12) — celui qui paie (propriétaire) voit frais compris
+          // (règle 20 % : 35 → 42, 15 → 18) ; un prestataire voit le brut.
+          final bool pays = viewer == 'owner';
+          expect(
+              find.textContaining(provider == 'walker' ? (pays ? '18' : '15') : (pays ? '42' : '35')),
+              findsWidgets);
+          if (pays) expect(find.byKey(const ValueKey<String>('fees655_included')), findsWidgets);
           // Réserver à gauche de Message (en premier dans la barre).
           expect(tester.getTopLeft(_book).dx, lessThan(tester.getTopLeft(_msg).dx));
         });

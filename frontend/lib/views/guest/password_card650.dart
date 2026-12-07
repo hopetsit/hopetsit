@@ -103,7 +103,7 @@ class CreatePasswordCard650 extends StatelessWidget {
                       color: tint.withValues(alpha: 0.12),
                       shape: BoxShape.circle,
                     ),
-                    child: Text('🔑', style: TextStyle(fontSize: 16.sp)),
+                    child: Icon(Icons.key_rounded, size: 18.sp, color: tint),
                   ),
                   SizedBox(width: 10.w),
                   Expanded(

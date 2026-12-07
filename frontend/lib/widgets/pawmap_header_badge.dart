@@ -11,6 +11,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:hopetsit/widgets/paw_tab_bar.dart' show PawGlyph;
+import 'package:hopetsit/services/perf657.dart';
 
 class PawMapHeaderBadge extends StatefulWidget {
   const PawMapHeaderBadge({super.key, required this.size});
@@ -28,7 +29,23 @@ class _PawMapHeaderBadgeState extends State<PawMapHeaderBadge>
     vsync: this,
     // v590 — handoff §3.5 : cycle de 3,8 s.
     duration: const Duration(milliseconds: 3800),
-  )..repeat();
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    // 657 (raccord 11, ZOE) — la patte de l'en-tête de la PawMap sautait
+    // SANS FIN (~60 images/s sur la carte sans aucun geste). Elle saute 3
+    // fois (~11 s) à l'ouverture, puis se pose (valeur 0 = doigts au repos).
+    // PERF657=off : boucle d'avant.
+    if (!Perf657.on) {
+      _loop.repeat();
+      return;
+    }
+    _loop.repeat(count: 3).whenCompleteOrCancel(() {
+      if (mounted && !_loop.isAnimating) _loop.value = 0;
+    });
+  }
 
   @override
   void dispose() {

@@ -1,6 +1,7 @@
 import 'package:get/get.dart';
 import 'package:hopetsit/data/network/api_client.dart';
 import 'package:hopetsit/data/network/api_endpoints.dart';
+import 'package:hopetsit/services/app_log655.dart';
 
 /// Sprint 7 step 1 — owner loyalty stats controller.
 class LoyaltyController extends GetxController {
@@ -34,7 +35,8 @@ class LoyaltyController extends GetxController {
           currency.value = (credits.first['currency'] ?? 'EUR').toString();
         }
       }
-    } catch (_) {
+    } catch (e, st) {
+      AppLog655.warn('LOAD_FAILED', screen: 'loyalty_controller', error: e, stack: st);
       // Silent failure — stats stay at defaults.
     } finally {
       isLoading.value = false;

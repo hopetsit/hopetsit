@@ -1,3 +1,4 @@
+import 'package:hopetsit/utils/json_safe655.dart';
 String? _firstNonEmpty(List<String?> values) {
   for (final v in values) {
     if (v != null && v.trim().isNotEmpty) return v;
@@ -119,7 +120,7 @@ class ProfileModel {
       email: json['email'] as String? ?? '',
       mobile: json['mobile'] as String? ?? '',
       language: json['language'] as String? ?? '',
-      address: json['address'] as String? ?? '',
+      address: jStr655(json['address']),
       // Support nested `location` object while keeping backwards compatibility.
       // v575 — BUG : quand le compte n'a pas de GPS, le serveur renvoie
       // `location.city = ''` ET la ville plate `city`. On prenait la chaîne
@@ -127,9 +128,9 @@ class ProfileModel {
       // On garde donc la première valeur NON VIDE.
       city: _firstNonEmpty([
         (json['location'] is Map<String, dynamic>)
-            ? json['location']['city'] as String?
+            ? jStrN655(json['location']['city'])
             : null,
-        json['city'] as String?,
+        jStrN655(json['city']),
       ]),
       latitude: (json['location'] is Map<String, dynamic>)
           ? (json['location']['lat'] as num?)?.toDouble()

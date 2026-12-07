@@ -11,6 +11,7 @@ import 'package:hopetsit/controllers/auth_controller.dart';
 import 'package:hopetsit/utils/date_slash_formatter.dart'
     show parseDdMmYyyy, ageInYears;
 import 'package:hopetsit/utils/logger.dart';
+import 'package:hopetsit/utils/pick_image657.dart';
 import 'package:hopetsit/utils/profile_completion.dart'
     show splitPersonName, joinPersonName;
 import 'package:hopetsit/utils/storage_keys.dart';
@@ -22,6 +23,7 @@ import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 import 'package:hopetsit/services/location_service.dart';
 import 'package:hopetsit/widgets/city_location_picker.dart'
     show markCityPicked610;
+import 'package:hopetsit/services/app_log655.dart';
 
 /// v20.0.19 — Broadcast global "les tarifs sitter/walker viennent de changer".
 /// Observé par sitter_homescreen (et les autres écrans qui cachent les rates
@@ -416,6 +418,7 @@ class EditSitterProfileController extends GetxController {
       }
       // v576 — jamais le texte serveur brut : clé traduite choisie sur le
       // code / le statut HTTP (utils/server_error_message.dart).
+      AppLog655.error('LOAD_FAILED', screen: 'profil', error: error);
       loadError.value = errorKeyFor(error, fallbackKey: 'profile_load_error').tr;
       CustomSnackbar.showError(
         title: 'common_error'.tr,
@@ -428,6 +431,7 @@ class EditSitterProfileController extends GetxController {
         await AuthController.handleLoginRequiredError();
         return;
       }
+      AppLog655.error('LOAD_FAILED', screen: 'profil', error: error);
       loadError.value = 'profile_load_error'.tr;
       CustomSnackbar.showError(
         title: 'common_error'.tr,
@@ -441,9 +445,13 @@ class EditSitterProfileController extends GetxController {
   /// Picks an image from gallery and uploads it immediately
   Future<void> pickProfileImage(BuildContext context) async {
     try {
-      final XFile? image = await _picker.pickImage(
-        source: ImageSource.gallery,
-        imageQuality: 85,
+      // 657 — même sélecteur ; hors release, le banc peut fournir l'image.
+      final XFile? image = await pickImageOrBench657(
+        BenchPick657.profile,
+        () => _picker.pickImage(
+          source: ImageSource.gallery,
+          imageQuality: 85,
+        ),
       );
 
       if (image != null) {

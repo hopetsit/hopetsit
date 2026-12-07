@@ -6,6 +6,7 @@
 //     valeur en gras, nombre d'avis en gris ;
 //   • sinon → pastille « Nouveau » (jamais « 0.0 (0 avis) » ni étoiles vides).
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
@@ -53,35 +54,39 @@ class RatingStars extends StatelessWidget {
           children: [
             Icon(Icons.auto_awesome_rounded, size: (size - 2).sp, color: c),
             SizedBox(width: 4.w),
-            InterText(
-              text: 'v565_rating_new'.tr,
-              fontSize: (size - 3).sp,
-              fontWeight: FontWeight.w700,
-              color: c,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+            // Lot 9 — 320 dp × 1,5 : la pastille rétrécit au lieu de déborder.
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: InterText(
+                  text: 'v565_rating_new'.tr,
+                  fontSize: (size - 3).sp,
+                  fontWeight: FontWeight.w700,
+                  color: c,
+                  maxLines: 1,
+                ),
+              ),
             ),
           ],
         ),
       );
     }
 
-    final value = InterText(
+    final value = OneLine657(child: InterText(
       text: rating.toStringAsFixed(1),
       fontSize: (size - 1).sp,
       fontWeight: FontWeight.w700,
       color: AppColors.textPrimary(context),
       maxLines: 1,
-    );
+    ));
     final count = showCount
         ? Flexible(
-            child: InterText(
+            child: OneLine657(child: InterText(
               text: 'reviews_count_short'.trParams({'count': '$reviewsCount'}),
               fontSize: (size - 3).sp,
               color: AppColors.textSecondary(context),
               maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
+            )),
           )
         : null;
 

@@ -339,16 +339,20 @@ void main() {
       expect(PlaceSuggestion650.parse(null), isNull);
     });
 
-    test('billet selon le pays du téléphone', () {
-      expect(moneyEmoji650('US'), '💵');
-      expect(moneyEmoji650('CA'), '💵');
-      expect(moneyEmoji650('FR'), '💶');
-      expect(moneyEmoji650('DE'), '💶');
-      expect(moneyEmoji650('GB'), '💷');
-      expect(moneyEmoji650('JP'), '💴');
-      expect(moneyEmoji650('KR'), '💰');
-      expect(moneyEmoji650('PL'), '💰');
-      expect(moneyEmoji650('CH'), '💰');
+    // 657 (raccord 4) — ajusté : `moneyEmoji650` (billets émoji) remplacé par
+    // `moneyKind650` (même répartition des pays, sans émoji ; Corée à part).
+    test('monnaie selon le pays du téléphone', () {
+      expect(moneyKind650('US'), 'dollar');
+      expect(moneyKind650('CA'), 'dollar');
+      expect(moneyKind650('FR'), 'euro');
+      expect(moneyKind650('DE'), 'euro');
+      expect(moneyKind650('GB'), 'pound');
+      expect(moneyKind650('JP'), 'yen');
+      expect(moneyKind650('KR'), 'won');
+      expect(moneyKind650('PL'), 'other');
+      expect(moneyKind650('CH'), 'other');
+      expect(moneySymbol650('KR'), '₩');
+      expect(moneySymbol650('CH'), '€');
     });
 
     test('clavier à lettres pour les pays à codes postaux à lettres', () {
@@ -558,7 +562,7 @@ void main() {
       expect(f.c.postalController.text, '75201');
       expect(_calls('/ad-leads/site').length, 1);
       // Pas de message rouge : ce n'est pas une erreur.
-      expect(find.text('On ne trouve pas ce code postal 🔍 Vérifie-le.'), findsNothing);
+      expect(find.text('On ne trouve pas ce code postal. Vérifie-le.'), findsNothing);
       // Corrigé puis republié : le pays du téléphone repart, sans nouveau code.
       server.site = [_Server.ok(city: 'Paris', country: 'FR')];
       await tester.enterText(find.byKey(const Key('need649_postal')), '75011');
@@ -602,7 +606,7 @@ void main() {
       await _mail(tester);
       await _code(tester);
       expect(f.c.phase.value, QuickPhase649.form);
-      expect(find.text('Rien trouvé pour « 75201 » (France) 🤔'), findsOneWidget);
+      expect(find.text('Rien trouvé pour « 75201 » (France)'), findsOneWidget);
       await _finish(tester, f.c);
     });
 
@@ -629,7 +633,7 @@ void main() {
       await _name(tester, 'léa');
       await _mail(tester);
       await _code(tester);
-      expect(find.text('Rien trouvé pour « 75999 » (France) 🤔'), findsOneWidget);
+      expect(find.text('Rien trouvé pour « 75999 » (France)'), findsOneWidget);
       expect(find.byIcon(Icons.check_circle_rounded), findsNothing);
       await tester.enterText(find.byKey(const Key('need649_postal')), '75011');
       await lotdSettle(tester);
@@ -642,7 +646,7 @@ void main() {
       final f = await _openForm(tester);
       await _fill(tester, f, postal: '00000');
       await _primary(tester);
-      expect(find.text('Ton code postal ou ta ville, pour trouver les gardiens près de chez toi 📍'), findsOneWidget);
+      expect(find.text('Ton code postal ou ta ville, pour trouver les gardiens près de chez toi'), findsOneWidget);
       expect(find.byIcon(Icons.check_circle_rounded), findsNothing);
       await _finish(tester, f.c);
     });
@@ -1050,8 +1054,8 @@ void main() {
       await tester.pumpWidget(lotdApp(Need649Screen(key: UniqueKey())));
       await lotdSettle(tester);
       final shown = tester.widget<Text>(find.byKey(const Key('need650_money'))).data;
-      expect(shown, moneyEmoji650(country649(Get.deviceLocale, 'fr')));
-      expect(moneyEmoji650('US') == moneyEmoji650('FR'), isFalse);
+      expect(shown, moneySymbol650(country649(Get.deviceLocale, 'fr')));
+      expect(moneySymbol650('US') == moneySymbol650('FR'), isFalse);
       await _finish(tester);
     });
   });

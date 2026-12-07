@@ -4,6 +4,7 @@
 // rôle courant. Tout est FACULTATIF.
 import 'package:country_code_picker/country_code_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
@@ -189,12 +190,12 @@ class _BillingInfoScreenState extends State<BillingInfoScreen> {
                 items: [
                   DropdownMenuItem<String>(
                     value: '',
-                    child: Text('billing_id_none'.tr, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    child: OneLine657(child: Text('billing_id_none'.tr, maxLines: 1,)),
                   ),
                   for (final t in options)
                     DropdownMenuItem<String>(
                       value: t,
-                      child: Text(BillingInfo.idTypeLabel(t), maxLines: 1, overflow: TextOverflow.ellipsis),
+                      child: OneLine657(child: Text(BillingInfo.idTypeLabel(t), maxLines: 1,)),
                     ),
                 ],
                 onChanged: c.setIdType,

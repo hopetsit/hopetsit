@@ -102,7 +102,7 @@ class _SitterNotificationsScreenState extends State<SitterNotificationsScreen> {
         scrolledUnderElevation: 0.5,
         backgroundColor: AppColors.appBar(context),
         surfaceTintColor: Colors.transparent,
-        iconTheme: IconThemeData(color: AppColors.primaryColor),
+        iconTheme: IconThemeData(color: AppColors.activeRoleAccent()),
         title: InterText(
           text: 'notifications_title'.tr,
           fontSize: 18.sp,
@@ -119,7 +119,7 @@ class _SitterNotificationsScreenState extends State<SitterNotificationsScreen> {
                 text: 'notifications_mark_all_read'.tr,
                 fontSize: 13.sp,
                 fontWeight: FontWeight.w600,
-                color: AppColors.primaryColor,
+                color: AppColors.activeRoleAccent(),
               ),
             );
           }),
@@ -146,13 +146,13 @@ class _SitterNotificationsScreenState extends State<SitterNotificationsScreen> {
                   Container(
                     padding: EdgeInsets.all(24.w),
                     decoration: BoxDecoration(
-                      color: AppColors.primaryColor.withValues(alpha: 0.08),
+                      color: AppColors.activeRoleAccent().withValues(alpha: 0.08),
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
                       Icons.notifications_none_rounded,
                       size: 56.sp,
-                      color: AppColors.primaryColor.withValues(alpha: 0.8),
+                      color: AppColors.activeRoleAccent().withValues(alpha: 0.8),
                     ),
                   ),
                   SizedBox(height: 24.h),
@@ -177,7 +177,7 @@ class _SitterNotificationsScreenState extends State<SitterNotificationsScreen> {
         }
 
         return RefreshIndicator(
-          color: AppColors.primaryColor,
+          color: AppColors.activeRoleAccent(),
           onRefresh: () => _c.refreshAll(),
           child: ListView.builder(
             controller: _scrollController,
@@ -194,7 +194,7 @@ class _SitterNotificationsScreenState extends State<SitterNotificationsScreen> {
                       height: 24.w,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: AppColors.primaryColor,
+                        color: AppColors.activeRoleAccent(),
                       ),
                     ),
                   ),

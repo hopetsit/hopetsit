@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -99,6 +100,10 @@ class CityLocationPicker extends StatefulWidget {
   /// geste principal (« Publier une demande »).
   final bool prominentAuto;
 
+  /// 655 (audit 17) — couleur du rôle (bleu gardien, vert promeneur) ;
+  /// rouge propriétaire par défaut.
+  final Color? accent;
+
   const CityLocationPicker({
     super.key,
     required this.cityController,
@@ -107,6 +112,7 @@ class CityLocationPicker extends StatefulWidget {
     this.detectedCity = '',
     this.onLocationSelected,
     this.prominentAuto = false,
+    this.accent,
   });
 
   /// Client HTTP des suggestions (remplacé dans les tests, jamais en prod).
@@ -118,6 +124,7 @@ class CityLocationPicker extends StatefulWidget {
 }
 
 class _CityLocationPickerState extends State<CityLocationPicker> {
+  Color get _accent655 => widget.accent ?? AppColors.primaryColor;
   Timer? _debounce;
   List<_CitySuggestion> _suggestions = [];
   bool _loading = false;
@@ -328,8 +335,8 @@ class _CityLocationPickerState extends State<CityLocationPicker> {
     return Material(
       key: key,
       color: isDark
-          ? AppColors.primaryColor.withValues(alpha: 0.16)
-          : AppColors.primaryColor.withValues(alpha: 0.08),
+          ? _accent655.withValues(alpha: 0.16)
+          : _accent655.withValues(alpha: 0.08),
       borderRadius: BorderRadius.circular(99.r),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -339,7 +346,7 @@ class _CityLocationPickerState extends State<CityLocationPicker> {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(99.r),
             border: Border.all(
-              color: AppColors.primaryColor.withValues(alpha: 0.30),
+              color: _accent655.withValues(alpha: 0.30),
             ),
           ),
           child: Row(
@@ -352,18 +359,18 @@ class _CityLocationPickerState extends State<CityLocationPicker> {
                   child: CircularProgressIndicator(
                     strokeWidth: 1.8,
                     valueColor: AlwaysStoppedAnimation<Color>(
-                      AppColors.primaryColor,
+                      _accent655,
                     ),
                   ),
                 )
               else
-                Icon(icon, color: AppColors.primaryColor, size: 14.sp),
+                Icon(icon, color: _accent655, size: 14.sp),
               SizedBox(width: 6.w),
               InterText(
                 text: label,
                 fontSize: 11.5,
                 fontWeight: FontWeight.w700,
-                color: AppColors.primaryColor,
+                color: _accent655,
               ),
             ],
           ),
@@ -413,15 +420,14 @@ class _CityLocationPickerState extends State<CityLocationPicker> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Flexible(
-              child: InterText(
+              child: OneLine657(child: InterText(
                 text: 'label_city'.tr,
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
                 color: AppColors.textSecondary(context),
                 letterSpacing: 0.1,
                 maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+              )),
             ),
             SizedBox(width: 8.w),
             Row(
@@ -482,7 +488,7 @@ class _CityLocationPickerState extends State<CityLocationPicker> {
           onFieldSubmitted: (_) {
             if (_suggestions.isNotEmpty) _pickSuggestion(_suggestions.first);
           },
-          cursorColor: AppColors.primaryColor,
+          cursorColor: _accent655,
           cursorWidth: 1.6,
           decoration: InputDecoration(
             isDense: true,
@@ -509,7 +515,7 @@ class _CityLocationPickerState extends State<CityLocationPicker> {
             fillColor: isDark ? AppColors.inputFill(context) : Colors.white,
             border: _border(line, 1),
             enabledBorder: _border(line, 1),
-            focusedBorder: _border(AppColors.primaryColor, 1.6),
+            focusedBorder: _border(_accent655, 1.6),
             errorBorder: _border(AppColors.errorColor, 1.2),
             focusedErrorBorder: _border(AppColors.errorColor, 1.6),
             errorMaxLines: 2,
@@ -532,7 +538,7 @@ class _CityLocationPickerState extends State<CityLocationPicker> {
                       child: CircularProgressIndicator(
                         strokeWidth: 1.8,
                         valueColor: AlwaysStoppedAnimation<Color>(
-                          AppColors.primaryColor,
+                          _accent655,
                         ),
                       ),
                     ),
@@ -542,7 +548,7 @@ class _CityLocationPickerState extends State<CityLocationPicker> {
                         padding: EdgeInsets.only(right: 8.w),
                         child: Icon(
                           Icons.check_circle,
-                          color: AppColors.primaryColor,
+                          color: _accent655,
                           size: 20.sp,
                         ),
                       )
@@ -613,13 +619,13 @@ class _CityLocationPickerState extends State<CityLocationPicker> {
                           width: 32.w,
                           height: 32.w,
                           decoration: BoxDecoration(
-                            color: AppColors.primaryColor
+                            color: _accent655
                                 .withValues(alpha: 0.10),
                             borderRadius: BorderRadius.circular(10.r),
                           ),
                           child: Icon(
                             Icons.place_outlined,
-                            color: AppColors.primaryColor,
+                            color: _accent655,
                             size: 17.sp,
                           ),
                         ),
@@ -680,19 +686,19 @@ class _CityLocationPickerState extends State<CityLocationPicker> {
                   child: CircularProgressIndicator(
                     strokeWidth: 1.8,
                     valueColor: AlwaysStoppedAnimation<Color>(
-                      AppColors.primaryColor,
+                      _accent655,
                     ),
                   ),
                 ),
                 SizedBox(width: 10.w),
                 Expanded(
-                  child: InterText(
+                  child: OneLine657(child: InterText(
                     text: 'auth569_searching'.tr,
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
                     color: AppColors.textSecondary(context),
                     maxLines: 1,
-                  ),
+                  )),
                 ),
               ],
             ),
@@ -765,10 +771,10 @@ class _CityLocationPickerState extends State<CityLocationPicker> {
           Container(
             padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 9.h),
             decoration: BoxDecoration(
-              color: AppColors.primaryColor.withValues(alpha: 0.08),
+              color: _accent655.withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(14.r),
               border: Border.all(
-                color: AppColors.primaryColor.withValues(alpha: 0.24),
+                color: _accent655.withValues(alpha: 0.24),
                 width: 1,
               ),
             ),
@@ -777,7 +783,7 @@ class _CityLocationPickerState extends State<CityLocationPicker> {
               children: [
                 Icon(
                   Icons.info_outline,
-                  color: AppColors.primaryColor,
+                  color: _accent655,
                   size: 16.sp,
                 ),
                 SizedBox(width: 8.w),
@@ -786,7 +792,7 @@ class _CityLocationPickerState extends State<CityLocationPicker> {
                     text: 'location_detected_message'.tr,
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
-                    color: AppColors.primaryColor,
+                    color: _accent655,
                     // v21 — bumped from 2 → 4 maxLines + visible overflow so
                     // longer translations (FR/DE/IT especially) aren't cut
                     // mid-sentence with an ellipsis.

@@ -27,6 +27,7 @@ import 'package:permission_handler/permission_handler.dart' show openAppSettings
 import '../services/funnel654.dart';
 import '../services/push_notification_service.dart';
 import 'app_text.dart';
+import 'package:hopetsit/services/app_log655.dart';
 
 /// Clé locale : date (ms) du dernier affichage du rappel propriétaire.
 const String kNotifNudgeShownKey654 = 'notif_nudge_owner_shown_654';
@@ -159,7 +160,8 @@ class _NotifNudge654State extends State<NotifNudge654> with WidgetsBindingObserv
     bool needs = false;
     try {
       needs = await _needsPermission();
-    } catch (_) {
+    } catch (e, st) {
+      AppLog655.warn('LOAD_FAILED', screen: 'notif_nudge654', error: e, stack: st);
       needs = false;
     }
     if (!mounted) return;
@@ -171,7 +173,9 @@ class _NotifNudge654State extends State<NotifNudge654> with WidgetsBindingObserv
           try {
             // ignore: discarded_futures
             _push?.syncOnResume();
-          } catch (_) {}
+          } catch (e, st) {
+            AppLog655.warn('LOAD_FAILED', screen: 'notif_nudge654', error: e, stack: st);
+          }
         }
         setState(() => _show = false);
       }

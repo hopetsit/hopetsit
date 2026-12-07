@@ -23,6 +23,7 @@ import 'package:hopetsit/views/pet_owner/posts/widgets/post_candidates_sheet.dar
 import 'package:hopetsit/views/pet_owner/reservation_request/widgets/dates620_widgets.dart';
 import 'package:hopetsit/views/pet_sitter/widgets/pet_post_card.dart';
 
+import 'cand655_harness.dart';
 import 'lotd_harness.dart';
 
 /// Réponse RÉELLE de `POST /pricing/estimate` sans prestataire (preuve ZOE
@@ -58,6 +59,7 @@ const Map<String, dynamic> kMarketTbd = <String, dynamic>{
   'currency': 'EUR',
   'rateSource': 'market',
   'unitRate': 12,
+  'commissionRate': 0.2,
 };
 
 const Map<String, dynamic> kMarketNobody = <String, dynamic>{
@@ -204,7 +206,11 @@ void main() {
       expect(t, startsWith('à partir de'));
       expect(t, contains('/visite'));
       expect(t, contains('estimation'));
-      expect(estimateText620(e, tbd: false), t);
+      // 655 (audit 12) — le formulaire du PROPRIÉTAIRE dit ce qu'il paie :
+      // 43,20 € ÷ 3 visites = 14,40 €/visite frais compris.
+      expect(estimateText620(e, tbd: false), 'à partir de ${_eur(14.4)}/visite · estimation ~${_eur(43.2)}');
+      expect(fromRateText620(e, owner: true), estimateText620(e, tbd: false));
+      expect(e.ownerFromRate, 14.4);
       // Case étiquetée « À partir de » : valeur sans le préfixe.
       final v = fromRateValueText620(e);
       expect(v, startsWith(_eur(12)));
@@ -218,8 +224,18 @@ void main() {
       expect(e.hasFromTotal, isFalse);
       final t = fromRateText620(e);
       expect(t, 'à partir de ${_eur(12)}/visite');
-      expect(estimateText620(e, tbd: true), t);
+      // 655 (audit 12) — propriétaire : tarif × (1 + commission renvoyée).
+      expect(estimateText620(e, tbd: true), 'à partir de ${_eur(14.4)}/visite');
       expect(fromRateValueText620(e), '${_eur(12)}/visite');
+    });
+
+    test('655 : sans taux ni total, le propriétaire ne voit jamais un tarif hors frais', () {
+      final m = Map<String, dynamic>.of(kMarketTbd)..remove('commissionRate');
+      final e = PricingEstimate620.tryParse(m)!;
+      expect(e.ownerFromRate, isNull);
+      expect(fromRateText620(e, owner: true), '');
+      expect(fromRatePinText622(e, owner: true), '');
+      expect(fromRateText620(e), 'à partir de ${_eur(12)}/visite', reason: 'le prestataire garde le tarif brut');
     });
 
     test('aucun prestataire (basedOn 0) : rien ; le formulaire garde ses textes', () {
@@ -355,6 +371,7 @@ void main() {
         }
         return <String, dynamic>{};
       };
+      installFakeCandMap655();
       lotdPhone(tester);
       await tester.pumpWidget(lotdApp(Builder(builder: (ctx) {
         return Scaffold(
@@ -370,6 +387,7 @@ void main() {
       await lotdSettle(tester);
       await tester.tap(find.byKey(const Key('open_sheet')));
       await lotdSettle(tester, frames: 12);
+      await expandAllCand655(tester);
       expect(find.byKey(const Key('dates620_stale_banner')), findsOneWidget);
       expect(find.byKey(const Key('dates620_set_dates_banner')), findsNothing,
           reason: 'la demande a ses dates : on ne demande pas de les poser');

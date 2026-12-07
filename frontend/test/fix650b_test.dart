@@ -14,6 +14,7 @@ import 'package:get/get.dart';
 
 import 'package:hopetsit/models/post_model.dart';
 import 'package:hopetsit/utils/post_date_label.dart';
+import 'package:hopetsit/utils/time_phrase656.dart';
 import 'package:hopetsit/views/guest/signup_wall_sheet.dart';
 import 'package:hopetsit/views/pet_sitter/widgets/pet_post_card.dart';
 
@@ -170,12 +171,16 @@ void main() {
       expect(PostDateLabel.dateOnly(noTimeUtc), isNotNull);
 
       expect(PostDateLabel.hasRealTime(withTime), isTrue);
-      expect(PostDateLabel.timeLabel(withTime), '14:00 → 15:30');
+      // 656 — l'heure s'écrit en phrase, dans la langue de l'app.
+      expect(PostDateLabel.timeLabel(withTime), TimePhrase656.range(14, 0, 15, 30));
+      expect(PostDateLabel.timePhrase656(DateTime(2026, 12, 3, 14), DateTime(2026, 12, 3, 15, 30), 'fr'),
+          'de 14 h à 15 h 30');
       final startOnly = _post({
         'dateMode': 'exact',
         'startDate': DateTime(2026, 12, 3, 9, 15).toUtc().toIso8601String(),
       });
-      expect(PostDateLabel.timeLabel(startOnly), '09:15');
+      expect(PostDateLabel.timeLabel(startOnly), TimePhrase656.at(9, 15));
+      expect(PostDateLabel.timePhrase656(DateTime(2026, 12, 3, 9, 15), null, 'fr'), 'à 9 h 15');
     });
 
     Widget card(PostModel post, String viewerRole) => lotdApp(Scaffold(
@@ -206,6 +211,8 @@ void main() {
           await lotdSettle(t, frames: 8);
           expect(t.takeException(), isNull);
           expect(find.text('Heure'), findsNothing, reason: '${p.startDate}');
+          // 656 — plus de libellé « Heure » : aucune phrase d'heure non plus.
+          expect(find.textContaining(RegExp(r'^(à|de|at|from|o|od) \d')), findsNothing, reason: '${p.startDate}');
           expect(find.textContaining('01:00'), findsNothing);
           expect(_hasSameRange(t), isFalse, reason: 'plage d\'heures identiques');
           // La date reste là.
@@ -215,8 +222,10 @@ void main() {
         await t.pumpWidget(card(withTime, viewer));
         await lotdSettle(t, frames: 8);
         expect(t.takeException(), isNull);
-        expect(find.text('Heure'), findsOneWidget);
-        expect(find.textContaining('14:00 → 15:30'), findsOneWidget);
+        // 656 — « Heure – 14:00 → 15:30 » devient l'horloge + la phrase seule.
+        expect(find.text('Heure'), findsNothing);
+        expect(find.byIcon(Icons.schedule_rounded), findsWidgets);
+        expect(find.text(TimePhrase656.range(14, 0, 15, 30)), findsOneWidget);
         expect(_hasSameRange(t), isFalse);
       });
     }

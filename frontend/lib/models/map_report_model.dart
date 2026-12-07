@@ -2,6 +2,7 @@
 // traduites via .tr (étaient hardcodés FR avant). Les clés i18n sont
 // `map_report_label_<type>` et `map_report_hint_<type>`.
 import 'package:get/get.dart';
+import 'package:hopetsit/utils/json_safe655.dart';
 
 /// Ephemeral 48h map report (Couche 2) — visible par tous (610, règle B).
 ///
@@ -56,7 +57,7 @@ class MapReport {
       photoUrl: (j['photoUrl'] as String?) ?? '',
       latitude: lat,
       longitude: lng,
-      city: (loc['city'] as String?) ?? '',
+      city: jStr655(loc['city']),
       reporterId: j['reporterId']?.toString() ?? '',
       reporterModel: (j['reporterModel'] as String?) ?? '',
       expiresAt: DateTime.tryParse(j['expiresAt']?.toString() ?? '') ??
@@ -253,7 +254,10 @@ class ReportTypes {
     }
   }
 
-  /// Emoji badge per report type — used as map marker + list icon.
+  /// Emoji badge per report type — used ONLY by the map marker bitmap
+  /// (`pawBuildReportPin613`, with `pawReportFallbackIcon613` as fallback).
+  /// 657 (NORME_DESIGN) : everywhere else in the UI (lists, banners, sheets,
+  /// type picker) the type is shown by `pawReportIcon657(type)`.
   static String emoji(String t) {
     switch (t) {
       case poop:

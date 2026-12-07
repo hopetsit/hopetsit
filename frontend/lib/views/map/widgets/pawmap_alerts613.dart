@@ -24,10 +24,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/views/map/widgets/pawmap_units657.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:hopetsit/views/map/widgets/pawmap_catch613.dart' show kPawCatchAudioContext613;
 import 'package:hopetsit/views/map/widgets/pawmap_signal.dart';
+import 'package:hopetsit/widgets/emoji_icon657.dart';
 
 enum PawAlertLevel { danger, attention, info }
 
@@ -161,9 +163,11 @@ class PawPassingAlerts613 {
 }
 
 /// Texte du bandeau : « 40 m devant toi » / « à 40 m ».
-String pawPassingWhere613(PawPassing613 p) => p.ahead
+// 657 (raccord 5) — « 40 m devant toi » ; « 130 ft ahead of you » pour un
+// compte US (le nombre de mètres envoyé par le calcul ne change pas).
+String pawPassingWhere613(PawPassing613 p) => pawUnitsText657(p.ahead
     ? 'alert613_ahead'.trParams({'m': '${math.max(1, p.meters)}'})
-    : 'alert613_near'.trParams({'m': '${math.max(1, p.meters)}'});
+    : 'alert613_near'.trParams({'m': '${math.max(1, p.meters)}'}));
 
 class PawPassingBanner613 {
   PawPassingBanner613._();
@@ -172,8 +176,10 @@ class PawPassingBanner613 {
   @visibleForTesting
   static bool silentForTests = false;
 
+  /// 657 — [icon] = pictogramme du type (kit des pins) ; [emoji] n'est plus
+  /// qu'un ancien paramètre, rendu par son icône du kit s'il est passé seul.
   static void show(BuildContext context, PawPassing613 p,
-      {required String label, required String emoji}) {
+      {required String label, IconData? icon, String emoji = ''}) {
     final overlay = Overlay.maybeOf(context, rootOverlay: true);
     if (overlay == null) return;
     hide();
@@ -191,6 +197,7 @@ class PawPassingBanner613 {
       builder: (_) => PawPassingCard613(
         passing: p,
         label: label,
+        icon: icon,
         emoji: emoji,
         onDone: () {
           if (_entry == e) hide();
@@ -225,12 +232,14 @@ class PawPassingCard613 extends StatefulWidget {
     super.key,
     required this.passing,
     required this.label,
-    required this.emoji,
+    this.icon,
+    this.emoji = '',
     this.onDone,
     this.visibleFor = const Duration(seconds: 4),
   });
   final PawPassing613 passing;
   final String label;
+  final IconData? icon;
   final String emoji;
   final VoidCallback? onDone;
   final Duration visibleFor;
@@ -305,7 +314,10 @@ class _PawPassingCard613State extends State<PawPassingCard613> with SingleTicker
                             border: Border.all(color: color, width: 3),
                             boxShadow: [BoxShadow(color: color.withValues(alpha: 0.35), blurRadius: 10)],
                           ),
-                          child: Text(widget.emoji, style: TextStyle(fontSize: 19.sp, decoration: TextDecoration.none)),
+                          child: widget.icon != null
+                              ? Icon(widget.icon, size: 21.sp, color: color)
+                              : EmojiIcon657(widget.emoji,
+                                  size: 21.sp, color: color, fallback: Icons.warning_amber_rounded),
                         ),
                         SizedBox(width: 11.w),
                         Flexible(

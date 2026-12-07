@@ -3,6 +3,7 @@
 // « Modifier » ouvre la feuille « Changer mon e-mail » (§3). Après succès, le
 // contrôleur de texte de l'écran est mis à jour.
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
@@ -41,13 +42,12 @@ class EmailChangeField extends StatelessWidget {
               Expanded(
                 child: ValueListenableBuilder<TextEditingValue>(
                   valueListenable: controller,
-                  builder: (_, v, __) => InterText(
+                  builder: (_, v, __) => OneLine657(child: InterText(
                     text: v.text.isEmpty ? 'profile_no_email_added'.tr : v.text,
                     fontSize: 14.sp,
                     color: AppColors.textPrimary(context),
                     maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                  )),
                 ),
               ),
               TextButton(
@@ -67,13 +67,13 @@ class EmailChangeField extends StatelessWidget {
                   padding: EdgeInsets.symmetric(horizontal: 12.w),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
                 ),
-                child: InterText(
+                child: OneLine657(child: InterText(
                   text: 'change_email_button'.tr,
                   fontSize: 12.sp,
                   fontWeight: FontWeight.w700,
                   color: accent,
                   maxLines: 1,
-                ),
+                )),
               ),
             ],
           ),

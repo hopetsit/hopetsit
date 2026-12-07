@@ -143,3 +143,81 @@ String errorKeyFor(Object error, {String fallbackKey = 'fixes576_err_generic'}) 
   }
   return fallbackKey;
 }
+
+// ── 656 — fiche animal : champs refusés par le serveur ────────────────────
+// `POST /pets/create-pet-profile` et `PUT /pets/:id` répondent 400 avec
+// `{error, fields: ['age', 'deworming.lastDate']}` (ou `{errors: {petName: …}}`
+// pour un champ obligatoire). Le texte anglais ne s'affiche jamais : on nomme
+// le champ avec le libellé que l'utilisateur a sous les yeux.
+
+/// Champ serveur (racine du chemin) → clé i18n du libellé affiché dans
+/// l'écran « Modifier l'animal ». Un champ absent de l'écran n'est pas listé :
+/// on ne nomme pas ce que l'utilisateur ne peut pas corriger.
+const Map<String, String> _kPetFieldLabel = <String, String>{
+  'petName': 'edit_pet_name_label',
+  'category': 'create_pet_category_label',
+  'breed': 'edit_pet_breed_label',
+  'gender': 'pet_gender',
+  'dob': 'edit_pet_dob_label',
+  'age': 'edit_pet_age_years',
+  'weight': 'edit_pet_weight_label',
+  'height': 'edit_pet_height_label',
+  'colour': 'edit_pet_color_label',
+  'passportNumber': 'edit_pet_passport_label',
+  'chipNumber': 'edit_pet_chip_label',
+  'vaccinationStatus': 'pet_vaccination_status',
+  'medicationAllergies': 'edit_pet_medication_label',
+  'currentTreatments': 'pet_current_treatments',
+  'deworming': 'pet_deworming_last_date',
+  'foodRestrictions': 'pet_food_restrictions',
+  'bloodGroup': 'pet_blood_group',
+  'healthInsurance': 'pet_health_insurance',
+  'bio': 'edit_pet_bio_label',
+};
+
+/// Chemins de champs refusés, tels que le serveur les donne (`fields` : liste ;
+/// `errors` : objet dont les clés sont les champs). Liste vide si rien.
+List<String> serverErrorFieldsOf(Object error) {
+  if (error is! ApiException) return const <String>[];
+  final details = error.details;
+  if (details is! Map) return const <String>[];
+  final out = <String>[];
+  final fields = details['fields'];
+  if (fields is List) {
+    for (final f in fields) {
+      if (f is String && f.trim().isNotEmpty) out.add(f.trim());
+    }
+  }
+  final errors = details['errors'];
+  if (errors is Map) {
+    for (final k in errors.keys) {
+      if (k is String && k.trim().isNotEmpty) out.add(k.trim());
+    }
+  }
+  return out;
+}
+
+/// Clés i18n des libellés des champs de la fiche animal refusés par le
+/// serveur — sans doublon, dans l'ordre du serveur, 3 au plus. Liste vide
+/// quand le serveur ne nomme aucun champ connu de l'écran.
+List<String> petErrorFieldLabelKeys(Object error) {
+  final out = <String>[];
+  for (final path in serverErrorFieldsOf(error)) {
+    final root = path.split('.').first;
+    final key = _kPetFieldLabel[root];
+    if (key != null && !out.contains(key)) out.add(key);
+    if (out.length == 3) break;
+  }
+  return out;
+}
+
+/// Identifiants refusés à la connexion (`POST /auth/login` → 401
+/// « Invalid email or password. »). Un compte suspendu ou banni répond aussi
+/// 401 mais avec un champ `status` : ce n'est pas une erreur de saisie.
+bool isBadCredentials656(Object error) {
+  if (error is! ApiException) return false;
+  if (error.statusCode != 401) return false;
+  final details = error.details;
+  if (details is Map && details['status'] != null) return false;
+  return true;
+}

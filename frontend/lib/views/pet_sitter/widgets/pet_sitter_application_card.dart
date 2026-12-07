@@ -20,6 +20,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:hopetsit/widgets/net_image620.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/utils/app_colors.dart';
@@ -365,7 +366,7 @@ class _PetSitterApplicationCardState extends State<PetSitterApplicationCard> {
                   ),
                   SizedBox(width: 3.w),
                   Flexible(
-                    child: InterText(
+                    child: OneLine657(child: InterText(
                       text: city.isNotEmpty
                           ? city
                           : 'lists569_owner_section'.tr,
@@ -373,8 +374,7 @@ class _PetSitterApplicationCardState extends State<PetSitterApplicationCard> {
                       fontWeight: FontWeight.w500,
                       color: AppColors.textSecondary(context),
                       maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                    )),
                   ),
                 ],
               ),
@@ -408,7 +408,7 @@ class _PetSitterApplicationCardState extends State<PetSitterApplicationCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          PoppinsText(
+          OneLine657(child: PoppinsText(
             text: application.petName.trim().isNotEmpty
                 ? application.petName.trim()
                 : 'lists569_pet_fallback'.tr,
@@ -416,8 +416,7 @@ class _PetSitterApplicationCardState extends State<PetSitterApplicationCard> {
             fontWeight: FontWeight.w700,
             color: AppColors.textPrimary(context),
             maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
+          )),
           if (chips.isNotEmpty) ...[
             SizedBox(height: 10.h),
             Wrap(spacing: 8.w, runSpacing: 8.h, children: chips),
@@ -444,14 +443,13 @@ class _PetSitterApplicationCardState extends State<PetSitterApplicationCard> {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          InterText(
+          OneLine657(child: InterText(
             text: title,
             fontSize: 10.sp,
             fontWeight: FontWeight.w500,
             color: AppColors.textSecondary(context),
             maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
+          )),
           SizedBox(height: 2.h),
           InterText(
             text: displayValue,
@@ -550,13 +548,13 @@ class _PetSitterApplicationCardState extends State<PetSitterApplicationCard> {
               ),
             ),
             SizedBox(width: 8.w),
-            PoppinsText(
+            OneLine657(child: PoppinsText(
               text: value,
               fontSize: bold ? 17.sp : 13.sp,
               fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
               color: valueColor ?? AppColors.textPrimary(context),
               maxLines: 1,
-            ),
+            )),
           ],
         ),
       );

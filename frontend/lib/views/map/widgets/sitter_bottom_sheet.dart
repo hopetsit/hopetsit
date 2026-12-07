@@ -3,6 +3,7 @@ import 'package:hopetsit/widgets/net_image620.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/utils/units657.dart';
 import 'package:hopetsit/models/sitter_model.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
@@ -69,14 +70,14 @@ Widget sitterBottomSheet(
                       ),
                       SizedBox(height: 4.h),
                       InterText(
-                        text: 'map_sitter_services_distance'.trParams({
+                        text: Units657.text('map_sitter_services_distance'.trParams({
                           'services': sitter.service.isNotEmpty
                               ? sitter.service.join(', ')
                               : 'label_not_available'.tr,
                           'distance': sitter.distanceKm != null
                               ? sitter.distanceKm!.toStringAsFixed(2)
                               : '—',
-                        }),
+                        })),
                         fontSize: 12.sp,
                         fontWeight: FontWeight.w400,
                         color: AppColors.textSecondary(context),

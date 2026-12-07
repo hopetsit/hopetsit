@@ -12,6 +12,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/views/boost/coin_shop_screen.dart';
+import 'package:hopetsit/widgets/fit_text657.dart';
 import 'package:hopetsit/widgets/paw_card_icons.dart';
 
 class BoostProfileCard extends StatelessWidget {
@@ -143,6 +144,14 @@ class PawShopCard extends StatelessWidget {
             ],
           ),
           child: LayoutBuilder(builder: (context, c) {
+            // Raccord 657 (lisibilité) — sur un petit téléphone (320 pt) la
+            // carte ne fait que ~115 px de haut : avec le disque de 56 px il
+            // ne restait qu'une ligne pour la description, qui débordait. Le
+            // disque se réduit (jamais sous 42 px) quand la carte est basse ;
+            // dès ~130 px de haut (téléphones courants) : 56 px, inchangé.
+            final double disc = c.maxHeight.isFinite
+                ? (56 - (130 - c.maxHeight) * 0.7).clamp(42.0, 56.0).toDouble()
+                : 56.0;
             return Stack(
               children: [
                 Positioned(
@@ -171,12 +180,16 @@ class PawShopCard extends StatelessWidget {
                   child: ColoredBox(color: Colors.white.withValues(alpha: 0.55)),
                 ),
                 Padding(
-                  padding: EdgeInsets.fromLTRB(4.w, 14.h, 4.w, 10.h),
+                  // Raccord 657 — pas de marge latérale ici : le nom
+                  // (« Paw Premium », deux mots, une ligne) prend toute la
+                  // largeur de la carte et reste ≥ 78 % à 320 pt (72 % avec
+                  // la marge). La description garde sa marge, plus bas.
+                  padding: EdgeInsets.fromLTRB(0, 14.h, 0, 10.h),
                   child: Column(
                     children: [
                       Container(
-                        width: 56,
-                        height: 56,
+                        width: disc,
+                        height: disc,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           color: Colors.white,
@@ -190,7 +203,8 @@ class PawShopCard extends StatelessWidget {
                             ),
                           ],
                         ),
-                        child: SvgPicture.string(svg, width: 26, height: 26),
+                        child: SvgPicture.string(svg,
+                            width: 26 * disc / 56, height: 26 * disc / 56),
                       ),
                       SizedBox(height: 10.h),
                       FittedBox(
@@ -208,16 +222,25 @@ class PawShopCard extends StatelessWidget {
                         ),
                       ),
                       SizedBox(height: 4.h),
-                      Text(
-                        subtitle,
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 9,
-                          fontWeight: FontWeight.w700,
-                          height: 1.25,
-                          color: Colors.white.withValues(alpha: 0.88),
+                      // Raccord 657 — case de hauteur FIXE (ratio 1/1,75) :
+                      // la description prend la place qui reste et s'y
+                      // ajuste (retour à la ligne, puis réduction jusqu'à
+                      // 78 %), comme les tuiles de la boutique. Avant :
+                      // texte libre qui débordait de la carte à 320 pt.
+                      Flexible(
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 4.w),
+                          child: FitText657(
+                            subtitle,
+                            key: ValueKey<String>('paw_shop_card_sub_$title'),
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 9,
+                              fontWeight: FontWeight.w700,
+                              height: 1.25,
+                              color: Colors.white.withValues(alpha: 0.88),
+                            ),
+                          ),
                         ),
                       ),
                     ],

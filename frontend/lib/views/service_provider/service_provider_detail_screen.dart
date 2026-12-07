@@ -23,7 +23,13 @@
 //     bas (dégagement `appBottomInset`, barre Samsung) au lieu d'un gros bouton
 //     au milieu de la page ; partage et signalement restent en haut à droite,
 //     en boutons ronds translucides sur le bandeau.
+import 'dart:async';
+import 'package:hopetsit/widgets/ret655_widgets.dart';
+import 'package:hopetsit/widgets/video655_owner.dart';
+
+import 'package:hopetsit/utils/unique_labels656.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:hopetsit/widgets/bring_clients607.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -33,6 +39,7 @@ import 'package:hopetsit/views/guest/signup_wall_sheet.dart';
 import 'package:hopetsit/views/map/pawmap_rates.dart';
 import 'package:hopetsit/views/service_provider/send_request_screen.dart';
 import 'package:hopetsit/views/service_provider/widgets/provider_action_bar.dart';
+import 'package:hopetsit/views/service_provider/widgets/cand_profile_bar655.dart';
 import 'package:hopetsit/views/service_provider/widgets/book_as_owner.dart';
 import 'package:hopetsit/services/self_profiles_service.dart';
 import 'package:hopetsit/data/network/api_exception.dart';
@@ -51,6 +58,7 @@ import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 import 'package:hopetsit/widgets/report_dialog.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:hopetsit/widgets/paw_pattern_background.dart';
+import 'package:hopetsit/utils/owner_fee655.dart';
 
 class Review {
   final String reviewerName;
@@ -111,6 +119,9 @@ class _ServiceProviderDetailContent extends StatelessWidget {
   /// Condition INCHANGÉE : une réservation / candidature est liée dès que le
   /// statut n'est pas un simple état de présence du gardien.
   bool get _hasBooking {
+    // 655 — depuis un candidat, pas de carte « Détails de la réservation » :
+    // la feuille porte déjà le prix et les dates, la barre « Choisir ».
+    if (CandProfileCtx655.forProvider(sitterId) != null) return false;
     final String s = status.toLowerCase();
     return s != 'available' && s != 'offline' && s != 'online';
   }
@@ -121,16 +132,17 @@ class _ServiceProviderDetailContent extends StatelessWidget {
       backgroundColor: AppColors.scaffold(context),
       appBar: publicProfileAppBar(
         palette: _palette,
-        title: Obx(
-          () => PoppinsText(
+        title: CandProfileCtx655.forProvider(sitterId) != null
+            ? candProfileTitle655()
+            : Obx(
+          () => OneLine657(child: PoppinsText(
             text: controller.sitter.value?.name ??
                 'sitter_detail_loading_name'.tr,
             fontSize: 17,
             fontWeight: FontWeight.w700,
             color: Colors.white,
             maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
+          )),
         ),
         actions: <Widget>[
           // v531 — retour testeur US : « I can't find a way to share or
@@ -206,6 +218,22 @@ class _ServiceProviderDetailContent extends StatelessWidget {
                         _buildHero(context, sitter),
                         // 607 NEO — badge « Pionnier » (seul à 25 km).
                         PioneerFicheBadge607(role: 'sitter', providerId: sitter.id),
+                        // 655 (lot 4) — cœur « Garder » + repère « vu récemment ».
+                        ProfileRet655(
+                          providerId: sitter.id,
+                          role: 'sitter',
+                          name: sitter.name.split(' ').first,
+                          applicationId: CandProfileCtx655.current?.providerId == sitter.id
+                              ? CandProfileCtx655.current?.applicationId
+                              : null,
+                        ),
+                        // 655 (lot 3) — présentation vidéo en tête (comme le site).
+                        ProfileVideo655(
+                          video: sitter.presentationVideo655,
+                          name: sitter.name.split(' ').first,
+                          role: 'sitter',
+                          providerId: sitter.id,
+                        ),
                         SizedBox(height: 18.h),
                         Padding(
                           padding: EdgeInsets.symmetric(horizontal: 16.w),
@@ -244,11 +272,16 @@ class _ServiceProviderDetailContent extends StatelessWidget {
                 if (SelfProfiles.isMe(sitterId) || SelfProfiles.isMe(sitter.id)) {
                   return const SizedBox.shrink(key: ValueKey<String>('provider_self_no_actions'));
                 }
+                // 655 (ZOE P1 n°3) — ouvert depuis « Tes candidats » :
+                // « Choisir {prénom} · total », « Lui parler », « ← Mes candidats ».
+                final CandProfileCtx655? cand655 =
+                    CandProfileCtx655.forProvider(sitterId) ?? CandProfileCtx655.forProvider(sitter.id);
+                if (cand655 != null) return CandProfileBar655(ctx: cand655);
                 final paymentStatus = booking?.paymentStatus?.toLowerCase().trim();
                 final bool isLocked = booking != null && paymentStatus != 'paid';
                 return ProviderActionBar(
                   role: 'sitter',
-                  rates: _ratesOf(sitter),
+                  rates: _shownRates(sitter),
                   messageLocked: isLocked,
                   messageLoading: controller.isStartingChat.value,
                   onBook: () => _book(context, sitter),
@@ -275,7 +308,11 @@ class _ServiceProviderDetailContent extends StatelessWidget {
       verified: sitter.identityVerified,
       // Une SEULE pastille de statut : sans réservation liée on montre la
       // disponibilité ici, sinon c'est la carte « réservation » qui l'affiche.
-      statusChip: _hasBooking ? null : _availabilityPill(context),
+      // 655 (retouche 2) : pas de « En attente » pour le propriétaire qui
+      // regarde un candidat — la feuille dit déjà où en est la candidature.
+      statusChip: _hasBooking || CandProfileCtx655.forProvider(sitterId) != null
+          ? null
+          : _availabilityPill(context),
       location: sitter.displayCity,
       // v565 (point 38) — étoiles modernes, « Nouveau » sans avis.
       rating: RatingStars(
@@ -338,8 +375,6 @@ class _ServiceProviderDetailContent extends StatelessWidget {
               fontSize: 13,
               fontWeight: FontWeight.w500,
               color: AppColors.textSecondaryStrong(context),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
             ),
           ),
           SizedBox(width: 10.w),
@@ -366,6 +401,17 @@ class _ServiceProviderDetailContent extends StatelessWidget {
         monthly: sitter.monthlyRate > 0 ? sitter.monthlyRate : null,
         extraPet: sitter.extraPetRate > 0 ? sitter.extraPetRate : null,
       );
+
+  /// 655 (audit 12) — tarifs AFFICHÉS : ce que paie celui qui réserve, frais
+  /// compris (taux du serveur, sinon la règle Top 15 % / 20 %). Sa propre
+  /// fiche n'a ni barre ni frais. À lire dans un Obx (taux chargé après coup).
+  PawProviderRates _shownRates(SitterModel sitter) {
+    final PawProviderRates raw = _ratesOf(sitter);
+    if (SelfProfiles.isMe(sitterId) || SelfProfiles.isMe(sitter.id)) return raw;
+    if (!viewerPays655(viewerRoleNow())) return raw;
+    unawaited(loadOwnerFee655(sitter.id, 'sitter'));
+    return raw.withOwnerFee(ownerFeeFor655(sitter.id, isTop: sitter.isTopSitter));
+  }
 
   /// v586 (point 8) — Message : propriétaire → conversation directe (inchangé) ;
   /// gardien / promeneur → avec son profil propriétaire (le serveur réserve
@@ -414,14 +460,18 @@ class _ServiceProviderDetailContent extends StatelessWidget {
         )));
   }
 
-  Widget _buildRatesCard(BuildContext context, SitterModel sitter) {
+  Widget _buildRatesCard(BuildContext context, SitterModel sitter) =>
+      Obx(() => _buildRatesCardWith(context, sitter, _shownRates(sitter)));
+
+  Widget _buildRatesCardWith(BuildContext context, SitterModel sitter, PawProviderRates shown) {
     final List<Widget> rows = <Widget>[
-      for (final line in _ratesOf(sitter).lines)
+      for (final line in shown.lines)
         PublicProfileRateRow(
           label: line.label,
           value: line.value,
           accent: _palette.accent,
         ),
+      if (shown.feesIncluded && shown.lines.isNotEmpty) feesIncludedNote655(context),
     ];
 
     return PublicProfileSection(
@@ -503,9 +553,11 @@ class _ServiceProviderDetailContent extends StatelessWidget {
               Wrap(
                 spacing: 8.w,
                 runSpacing: 8.h,
-                children: services
-                    .map<Widget>((String s) => PublicProfileTag(
-                          label: translateServiceType(s),
+                // 656 — « Garde à domicile » une seule fois (pet_sitting et
+                // house_sitting portent le même nom).
+                children: uniqueLabels656(services.map(translateServiceType))
+                    .map<Widget>((String label) => PublicProfileTag(
+                          label: label,
                           accent: _palette.accent,
                         ))
                     .toList(),

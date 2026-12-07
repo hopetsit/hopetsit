@@ -20,6 +20,7 @@ import 'package:get/get.dart';
 
 import '../data/network/api_client.dart';
 import '../data/network/api_exception.dart';
+import 'package:hopetsit/services/app_log655.dart';
 
 /// Unité de facturation d'un service (contrat §A.2).
 enum ServiceUnit620 { day, visit, walk }
@@ -304,7 +305,10 @@ class ServiceCatalog620 {
       // 404 (ancien serveur) ou autre : repli silencieux.
     } on TimeoutException catch (_) {
       // Hors ligne : repli.
-    } catch (_) {
+    } catch (e, st) {
+      // 657 (raccord 6b) — la route jointe à l'événement.
+      AppLog655.warn('LOAD_FAILED',
+          screen: 'services620', error: e, stack: st, route: endpoint);
       // Jamais fatal.
     }
   }

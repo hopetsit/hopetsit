@@ -10,6 +10,7 @@
 //    c'est possible, ombres à blur très court (cf. AppColors.cardShadow) ;
 //  • accessibilité : toute cible tactile fait au moins 44 px.
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:hopetsit/utils/app_colors.dart';
@@ -71,14 +72,13 @@ class PostTypeChip extends StatelessWidget {
           Icon(icon, size: 12.sp, color: color),
           SizedBox(width: 5.w),
           Flexible(
-            child: InterText(
+            child: OneLine657(child: InterText(
               text: label,
               fontSize: 10.5.sp,
               fontWeight: FontWeight.w700,
               color: color,
               maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
+            )),
           ),
         ],
       ),
@@ -115,7 +115,9 @@ class PostBullet extends StatelessWidget {
     return Padding(
       padding: EdgeInsets.symmetric(vertical: 5.h),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        // 656 — sans libellé, une seule ligne : centrée sur l'icône.
+        crossAxisAlignment:
+            label.isEmpty ? CrossAxisAlignment.center : CrossAxisAlignment.start,
         children: [
           Container(
             width: 28.w,
@@ -136,15 +138,18 @@ class PostBullet extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                InterText(
-                  text: label,
-                  fontSize: 10.5.sp,
-                  fontWeight: FontWeight.w500,
-                  color: AppColors.textSecondary(context),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                SizedBox(height: 1.h),
+                // 656 — puce sans libellé (l'heure : « à 8 h ») : pas de ligne
+                // vide au-dessus de la valeur.
+                if (label.isNotEmpty) ...[
+                  OneLine657(child: InterText(
+                    text: label,
+                    fontSize: 10.5.sp,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.textSecondary(context),
+                    maxLines: 1,
+                  )),
+                  SizedBox(height: 1.h),
+                ],
                 InterText(
                   text: value,
                   fontSize: 12.5.sp,
@@ -399,14 +404,13 @@ class PostPill extends StatelessWidget {
                 SizedBox(width: 7.w),
               ],
               Flexible(
-                child: InterText(
+                child: OneLine657(child: InterText(
                   text: label,
                   fontSize: 13.sp,
                   fontWeight: FontWeight.w700,
                   color: fg,
                   maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                )),
               ),
             ],
           ),
@@ -462,14 +466,13 @@ class PostSecondaryButton extends StatelessWidget {
               Icon(icon, size: 16.sp, color: fg),
               SizedBox(width: 7.w),
               Flexible(
-                child: InterText(
+                child: OneLine657(child: InterText(
                   text: label,
                   fontSize: 12.5.sp,
                   fontWeight: FontWeight.w600,
                   color: fg,
                   maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                )),
               ),
             ],
           ),
@@ -509,14 +512,13 @@ class PostDestructiveButton extends StatelessWidget {
               Icon(icon, size: 16.sp, color: AppColors.errorColor),
               SizedBox(width: 6.w),
               Flexible(
-                child: InterText(
+                child: OneLine657(child: InterText(
                   text: label,
                   fontSize: 12.5.sp,
                   fontWeight: FontWeight.w600,
                   color: AppColors.errorColor,
                   maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                )),
               ),
             ],
           ),
@@ -571,14 +573,13 @@ class PostBlock extends StatelessWidget {
                   SizedBox(width: 7.w),
                 ],
                 Expanded(
-                  child: InterText(
+                  child: OneLine657(child: InterText(
                     text: title!,
                     fontSize: 12.sp,
                     fontWeight: FontWeight.w700,
                     color: AppColors.textPrimary(context),
                     maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                  )),
                 ),
                 if (trailing != null) trailing!,
               ],

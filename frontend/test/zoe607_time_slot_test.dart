@@ -51,8 +51,11 @@ void main() {
 
   test('les heures restent des heures (pas de régression)', () {
     Get.locale = const Locale('fr');
-    expect(BookingDateFormat.localizedTime('10:00'), '10:00');
-    expect(BookingDateFormat.localizedTime('11:19 PM'), '23:19');
+    // 656 — forme naturelle de la langue (utils/time_phrase656.dart).
+    expect(BookingDateFormat.localizedTime('10:00'), '10 h');
+    expect(BookingDateFormat.localizedTime('11:19 PM'), '23 h 19');
+    expect(BookingDateFormat.atTime('10:00'), 'à 10 h');
+    expect(BookingDateFormat.atTime('morning'), 'Matin');
     Get.locale = const Locale('en');
     expect(BookingDateFormat.localizedTime('11:19 PM'), '11:19 PM');
     expect(BookingDateFormat.namedSlot('10:00'), isNull);
@@ -67,8 +70,8 @@ void main() {
       'lib/views/pet_owner/booking/owner_bookings_screen.dart': 'localizedTime(booking.timeSlot)',
       'lib/views/pet_sitter/booking/sitter_bookings_screen.dart': 'localizedTime(booking.timeSlot)',
       'lib/views/pet_walker/booking/walker_bookings_screen.dart': 'localizedTime(booking.timeSlot)',
-      'lib/views/pet_owner/booking-application/owner_booking_detail_screen.dart': 'localizedTime(rawTimeSlot',
-      'lib/views/pet_sitter/booking-application/sitter_booking_detail_screen.dart': 'localizedTime(rawTimeSlot',
+      'lib/views/pet_owner/booking-application/owner_booking_detail_screen.dart': 'localizedTime(slot)',
+      'lib/views/pet_sitter/booking-application/sitter_booking_detail_screen.dart': 'localizedTime(slot)',
       'lib/views/service_provider/widgets/service_provider_card.dart': 'localizedTime(booking.timeSlot)',
       'lib/views/pet_owner/chat/tracking_request_sheet.dart': 'localizedTime(b.timeSlot)',
       'lib/widgets/home_quick_action_bar.dart': 'localizedTime(app.timeSlot)',

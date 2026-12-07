@@ -9,12 +9,22 @@
 // l'e-mail. Ouvert depuis l'accueil (carte « Mes candidatures ») et depuis la
 // notification `price_offer_2211` (route `/my-applications`).
 import 'dart:async';
+import 'package:hopetsit/utils/km655.dart' show approxKm655;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/utils/time_phrase656.dart';
 import 'package:hopetsit/data/network/api_exception.dart';
+import 'package:hopetsit/repositories/post_repository.dart';
 import 'package:hopetsit/repositories/sitter_repository.dart';
+import 'package:hopetsit/services/funnel654.dart';
+import 'package:hopetsit/repositories/walker_repository.dart';
+import 'package:hopetsit/views/notifications/notification_post_view_screen.dart';
+import 'package:hopetsit/views/pet_sitter/chat/sitter_individual_chat_screen.dart';
+import 'package:hopetsit/views/service_provider/widgets/book_as_owner.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/utils/currency_helper.dart';
@@ -24,6 +34,7 @@ import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 import 'package:hopetsit/widgets/paw_pattern_background.dart';
 import 'package:intl/intl.dart';
+import 'package:hopetsit/services/app_log655.dart';
 
 typedef MyApplicationsLoader651 = Future<List<Map<String, dynamic>>> Function();
 typedef PriceOfferAnswerer651 = Future<Map<String, dynamic>> Function(
@@ -98,16 +109,42 @@ class _MyApplications651ScreenState extends State<MyApplications651Screen> {
       _failed = false;
     });
     try {
-      final raw = widget.loader != null
-          ? await widget.loader!()
-          : await Get.find<SitterRepository>().getMyApplicationsRaw();
+      // 655 (PAM, simulateur) — juste après la connexion, le 1er appel
+      // échouait parfois (« Impossible de charger », OK au 2e essai) : un
+      // seul nouvel essai discret avant d'afficher l'erreur. Chaque échec est
+      // journalisé (type + message + 1re ligne de pile) : cause recherchée.
+      Future<List<Map<String, dynamic>>> fetch() => widget.loader != null
+          ? widget.loader!()
+          : Get.find<SitterRepository>().getMyApplicationsRaw();
+      List<Map<String, dynamic>> raw;
+      try {
+        raw = await fetch();
+        candLoadLog655('ok1');
+      } catch (e1, st1) {
+        candLoadLog655('echec1 ${describeLoadError655(e1, st1)}');
+        await Future<void>.delayed(const Duration(milliseconds: 700));
+        if (!mounted) return;
+        raw = await fetch();
+        candLoadLog655('ok2');
+        // 655 (lot 6) — LOAD_RETRY seulement quand le 2e essai RÉUSSIT
+        // (« ça a marché au 2e coup ») ; s'il échoue, seul LOAD_FAILED part.
+        AppLog655.warn('LOAD_RETRY',
+            screen: 'mes_candidatures', error: e1, stack: st1,
+            route: '/applications/my');
+      }
       if (!mounted) return;
       setState(() {
         _items = sortMyApplications651(
             raw.map((m) => MyApplication651.fromJson(m)).toList());
         _loading = false;
       });
-    } catch (_) {
+    } catch (e, st) {
+      candLoadLog655('echec2 ${describeLoadError655(e, st)}');
+      AppLog655.error('LOAD_FAILED',
+          screen: 'mes_candidatures', error: e, stack: st,
+          route: '/applications/my');
+      // Repère de mesure : l'erreur finale se voit en production.
+      track654(candLoadErrorEvent655(e), path: '/app/candidatures');
       if (!mounted) return;
       setState(() {
         _loading = false;
@@ -126,6 +163,10 @@ class _MyApplications651ScreenState extends State<MyApplications651Screen> {
         await Get.find<SitterRepository>()
             .answerPriceOffer651(applicationId: a.id, accept: accept);
       }
+      // P3 (ZOE 06/12) — l'accueil et la carte « Mes candidatures » se
+      // rechargent tout de suite (nouveau prix visible au retour).
+      priceOfferAnswered655.value++;
+      myApplicationsPing651.value++;
       final amount = CurrencyHelper.format(a.offer!.currency, a.offer!.amount);
       CustomSnackbar.showSuccess(
         title: 'ux651_my_apps_title'.tr,
@@ -307,23 +348,30 @@ class _MyApplications651ScreenState extends State<MyApplications651Screen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
+                    // 657 — « Sarah · Garde à domi… » : le titre passe à la
+                    // ligne au lieu d'être coupé (fr, es, de, it, pt).
                     InterText(
+                      key: ValueKey<String>('ux651_app_title_${a.id}'),
                       text: svc.isEmpty ? name : '$name · $svc',
                       fontSize: 15.sp,
                       fontWeight: FontWeight.w700,
                       color: AppColors.textPrimary(context),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                     ),
                     SizedBox(height: 2.h),
                     InterText(
-                      text: <String>[a.petName, a.dates]
+                      // Lot 9 (BOB B) — « à ~8 km », le chiffre du serveur.
+                      key: ValueKey<String>('ux651_app_line_${a.id}'),
+                      text: <String>[
+                        a.petName,
+                        a.dates,
+                        if (a.distanceKm655 != null)
+                          'post655_dist'.tr.replaceAll(
+                              '{d}', approxKm655(a.distanceKm655!)),
+                      ]
                           .where((s) => s.isNotEmpty)
                           .join(' · '),
                       fontSize: 12.5.sp,
                       color: AppColors.textSecondary(context),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                     ),
                   ],
                 ),
@@ -335,35 +383,161 @@ class _MyApplications651ScreenState extends State<MyApplications651Screen> {
                   color: pill.bg,
                   borderRadius: BorderRadius.circular(99),
                 ),
-                child: InterText(
+                child: OneLine657(child: InterText(
                   text: statusKey651(a.status).tr,
                   fontSize: 11.sp,
                   fontWeight: FontWeight.w800,
                   color: pill.fg,
                   maxLines: 1,
-                ),
+                )),
               ),
             ],
           ),
+          // BOB 06/12 — un autre profil est retenu (sans paiement) : on le dit
+          // simplement ; « Écrire » et « Modifier mon prix » restent là.
+          if (a.otherChosen655 && a.status.toLowerCase() == 'pending') ...[
+            SizedBox(height: 8.h),
+            Row(
+              key: ValueKey<String>('ux651_app_other_${a.id}'),
+              children: <Widget>[
+                Icon(Icons.hourglass_top_rounded, size: 14.sp, color: AppColors.accentOn(context, accent)),
+                SizedBox(width: 6.w),
+                Expanded(
+                  child: InterText(
+                    text: 'lot10_other_line'.tr,
+                    fontSize: 12.5.sp,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.accentOn(context, accent),
+                    maxLines: 2,
+                  ),
+                ),
+              ],
+            ),
+          ],
           if (a.hasPendingOffer) _offerBox(context, a, name, accent),
+          // 655 (audit P3-30) — la demande et la conversation à un geste.
+          if (a.postId.isNotEmpty || a.ownerId.isNotEmpty) ...[
+            SizedBox(height: 8.h),
+            Wrap(
+              spacing: 8.w,
+              runSpacing: 6.h,
+              children: <Widget>[
+                if (a.postId.isNotEmpty)
+                  _linkChip(
+                    context,
+                    key: 'ux655_app_post_${a.id}',
+                    icon: Icons.assignment_outlined,
+                    label: 'ux655_see_request'.tr,
+                    color: accent,
+                    onTap: () => _openPost(a),
+                  ),
+                if (a.ownerId.isNotEmpty)
+                  _linkChip(
+                    context,
+                    key: 'ux655_app_chat_${a.id}',
+                    icon: Icons.chat_bubble_outline_rounded,
+                    label: 'ux655_write_to'.tr.replaceAll('{name}', name),
+                    color: accent,
+                    onTap: () => _openChat(a, name),
+                  ),
+              ],
+            ),
+          ],
         ],
       ),
     );
   }
 
+  Widget _linkChip(BuildContext context,
+      {required String key,
+      required IconData icon,
+      required String label,
+      required Color color,
+      required VoidCallback onTap}) {
+    return Material(
+      color: color.withValues(alpha: 0.08),
+      borderRadius: BorderRadius.circular(12.r),
+      child: InkWell(
+        key: ValueKey<String>(key),
+        borderRadius: BorderRadius.circular(12.r),
+        onTap: onTap,
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Icon(icon, size: 16.sp, color: color),
+              SizedBox(width: 6.w),
+              Flexible(
+                child: OneLine657(child: InterText(
+                  text: label,
+                  fontSize: 12.5.sp,
+                  fontWeight: FontWeight.w700,
+                  color: color,
+                  maxLines: 1,
+                )),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openPost(MyApplication651 a) async {
+    if (!Get.isRegistered<PostRepository>()) return;
+    final post = await Get.find<PostRepository>().getPostById(a.postId);
+    if (!mounted) return;
+    if (post == null) {
+      CustomSnackbar.showInfo(
+          title: 'ux655_see_request'.tr, message: 'ux655_request_gone'.tr);
+      return;
+    }
+    await Get.to(() => NotificationPostViewScreen(post: post));
+  }
+
+  Future<void> _openChat(MyApplication651 a, String name) async {
+    final role = (widget.role ?? viewerRoleNow()).toLowerCase();
+    try {
+      Map<String, dynamic> res;
+      if (role == 'walker' && Get.isRegistered<WalkerRepository>()) {
+        res = await Get.find<WalkerRepository>()
+            .startConversationByWalker(ownerId: a.ownerId);
+      } else if (Get.isRegistered<SitterRepository>()) {
+        res = await Get.find<SitterRepository>()
+            .startConversationBySitter(ownerId: a.ownerId);
+      } else {
+        return;
+      }
+      final conv = res['conversation'];
+      final convId =
+          conv is Map ? (conv['id'] ?? conv['_id'] ?? '').toString() : '';
+      if (convId.isEmpty || !mounted) return;
+      await Get.to(() => SitterIndividualChatScreen(
+            conversationId: convId,
+            contactName: name,
+            contactImage: a.ownerAvatarUrl,
+          ));
+    } catch (e) {
+      final msg = e is ApiException && e.message.trim().isNotEmpty
+          ? e.message.trim()
+          : 'ux651_offer_error'.tr;
+      CustomSnackbar.showError(title: 'common_error'.tr, message: msg);
+    }
+  }
+
   Widget _offerBox(
       BuildContext context, MyApplication651 a, String name, Color accent) {
     final o = a.offer!;
-    final amount = CurrencyHelper.format(o.currency, o.amount);
     final net = CurrencyHelper.format(o.currency, o.netFor(a.commissionRate));
     final currentNet = a.net != null
         ? CurrencyHelper.format(a.currency, a.net!)
         : (a.total != null ? CurrencyHelper.format(a.currency, a.total!) : '');
     final until = o.expiresAt == null
         ? ''
-        : DateFormat.MMMd(Get.locale?.languageCode ?? 'fr')
-            .add_Hm()
-            .format(o.expiresAt!.toLocal());
+        // 657 — « 8 déc. à 22 h » : l'heure passe par TimePhrase656.
+        : '${DateFormat.MMMd(Get.locale?.languageCode ?? 'fr').format(o.expiresAt!.toLocal())} '
+            '${TimePhrase656.atDate(o.expiresAt!.toLocal())}';
     final busy = _busy.contains(a.id);
     return Container(
       key: ValueKey<String>('ux651_offer_${a.id}'),
@@ -383,10 +557,12 @@ class _MyApplications651ScreenState extends State<MyApplications651Screen> {
               SizedBox(width: 6.w),
               Expanded(
                 child: InterText(
-                  text: 'ux651_offer_title'
+                  // 655 (audit 12) — le prestataire lit ce qu'IL recevrait,
+                  // pas le total frais compris payé par le propriétaire.
+                  text: 'ux655_offer_title_net'
                       .tr
                       .replaceAll('{name}', name)
-                      .replaceAll('{amount}', amount),
+                      .replaceAll('{amount}', net),
                   fontSize: 14.sp,
                   fontWeight: FontWeight.w800,
                   color: AppColors.textPrimary(context),
@@ -397,10 +573,7 @@ class _MyApplications651ScreenState extends State<MyApplications651Screen> {
           if (currentNet.isNotEmpty) ...<Widget>[
             SizedBox(height: 4.h),
             InterText(
-              text: 'ux651_offer_body'
-                  .tr
-                  .replaceAll('{net}', net)
-                  .replaceAll('{current}', currentNet),
+              text: 'ux655_offer_instead'.tr.replaceAll('{current}', currentNet),
               fontSize: 13.sp,
               color: AppColors.textPrimary(context),
             ),
@@ -512,7 +685,8 @@ class _MyApplicationsEntry651State extends State<MyApplicationsEntry651>
         _count = items.length;
         _offers = items.where((a) => a.hasPendingOffer).length;
       });
-    } catch (_) {
+    } catch (e, st) {
+      AppLog655.warn('LOAD_FAILED', screen: 'mes_candidatures_carte', error: e, stack: st);
       // Silencieux : la carte reste utilisable, l'écran affichera l'erreur.
     }
   }
@@ -559,7 +733,7 @@ class _MyApplicationsEntry651State extends State<MyApplicationsEntry651>
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      InterText(
+                      OneLine657(child: InterText(
                         text: _count > 0
                             ? '${'ux651_my_apps_title'.tr} ($_count)'
                             : 'ux651_my_apps_title'.tr,
@@ -567,8 +741,7 @@ class _MyApplicationsEntry651State extends State<MyApplicationsEntry651>
                         fontWeight: FontWeight.w800,
                         color: AppColors.textPrimary(context),
                         maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
+                      )),
                       SizedBox(height: 2.h),
                       InterText(
                         text: _offers > 0
@@ -580,8 +753,6 @@ class _MyApplicationsEntry651State extends State<MyApplicationsEntry651>
                         color: _offers > 0
                             ? on
                             : AppColors.textSecondary(context),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
                       ),
                     ],
                   ),
@@ -594,4 +765,45 @@ class _MyApplicationsEntry651State extends State<MyApplicationsEntry651>
       ),
     );
   }
+}
+
+
+// ───────────── 655 — diagnostic « Impossible de charger » (Daniel : la cause) ─────────────
+
+/// Journal (debug) des chargements de « Mes candidatures » : lu par le pilote
+/// du banc. Jamais d'identifiant de compte ni de jeton.
+final List<String> candLoadJournal655 = <String>[];
+
+void candLoadLog655(String line) {
+  if (!kDebugMode) return;
+  final t = DateTime.now().toIso8601String().substring(11, 23);
+  candLoadJournal655.add('$t $line');
+  if (candLoadJournal655.length > 400) candLoadJournal655.removeAt(0);
+  debugPrint('[CAND655] $line');
+}
+
+/// « Type : message | 1re ligne de pile utile ». Pure.
+String describeLoadError655(Object e, StackTrace? st) {
+  final msg = e is ApiException
+      ? 'ApiException(${e.statusCode ?? '-'}) ${e.message}'
+      : '${e.runtimeType}: $e';
+  final line = (st?.toString() ?? '')
+      .split('\n')
+      .map((l) => l.trim())
+      .firstWhere((l) => l.contains('package:hopetsit/'), orElse: () => '');
+  final short = msg.length > 220 ? '${msg.substring(0, 220)}…' : msg;
+  return line.isEmpty ? short : '$short | $line';
+}
+
+/// `app_candidatures_erreur_<type>` : statut HTTP, sinon le type d'erreur. Pure.
+String candLoadErrorEvent655(Object e) {
+  String type;
+  if (e is ApiException) {
+    type = e.statusCode != null ? 'http_${e.statusCode}' : 'api';
+    final m = e.message.toLowerCase();
+    if (e.statusCode == null && m.contains('token')) type = 'jeton';
+  } else {
+    type = e.runtimeType.toString();
+  }
+  return funnelName654('app_candidatures_erreur_$type');
 }

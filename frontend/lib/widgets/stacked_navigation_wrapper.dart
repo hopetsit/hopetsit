@@ -29,6 +29,8 @@ import 'package:hopetsit/widgets/paw_tab_bar.dart';
 import 'package:hopetsit/services/open_on_prefs_3110.dart';
 import 'package:hopetsit/services/deep_link_service.dart';
 import 'package:get_storage/get_storage.dart';
+import 'package:hopetsit/services/app_log655.dart';
+import 'package:hopetsit/services/perf657.dart';
 
 /// v462 — NOUVEAU MENU (maquette Claude Design) appliqué AU VRAI wrapper de
 /// navigation (celui réellement monté). Barre flottante blanche arrondie +
@@ -165,6 +167,10 @@ class _StackedNavigationWrapperState extends State<StackedNavigationWrapper>
   @override
   void initState() {
     super.initState();
+    // 657 — le menu se monte (lancement, connexion, changement de rôle) :
+    // début de la rafale du démarrage (lectures identiques non refaites).
+    Perf657.ensureWatching();
+    Perf657.markStartup();
     WidgetsBinding.instance.addObserver(this); // 631 (PAM-C)
     if (!_openOnAppliedAtLaunch) {
       _openOnAppliedAtLaunch = true;
@@ -283,10 +289,32 @@ class _StackedNavigationWrapperState extends State<StackedNavigationWrapper>
       if (Get.isRegistered<BookingsController>()) {
         return Get.find<BookingsController>().pendingActionCount;
       }
-    } catch (_) {
+    } catch (e, st) {
+      AppLog655.warn('LOAD_FAILED', screen: 'stacked_navigation_wrapper', error: e, stack: st);
       /* defensive */
     }
     return 0;
+  }
+
+  void _reloadBookings656() {
+    // 657 — toujours relu à l'arrivée sur l'onglet, mais pas plus d'une fois
+    // toutes les 20 s si rien n'a changé (ni écriture, ni événement temps
+    // réel, ni notification), et jamais en double avec la minuterie : la
+    // garde est dans le contrôleur. PERF657=off : relu à chaque fois (656).
+    const gap = Perf657.bookingsTabGap;
+    try {
+      if (Get.isRegistered<BookingsController>()) {
+        Get.find<BookingsController>().loadBookings(silent: true, minGap: gap);
+      }
+      if (Get.isRegistered<SitterBookingsController>()) {
+        Get.find<SitterBookingsController>()
+            .loadBookings(silent: true, minGap: gap);
+      }
+      if (Get.isRegistered<WalkerBookingsController>()) {
+        Get.find<WalkerBookingsController>()
+            .loadBookings(silent: true, minGap: gap);
+      }
+    } catch (_) {/* rafraîchissement de confort : jamais bloquant */}
   }
 
   void _onTap(int index) {
@@ -341,6 +369,12 @@ class _StackedNavigationWrapperState extends State<StackedNavigationWrapper>
     });
     currentMainTab.value = index;
     if (index == 0) _refreshNotificationBadge();
+    // 656 (PAM, vu au simulateur) — onglet Réservations (index 3, les 3
+    // rôles) : la liste ne se rechargeait qu'à la création du contrôleur,
+    // toutes les 30 s ou sur un événement temps réel ; une réservation « à
+    // payer » toute neuve pouvait donc manquer pendant ~30 s. On relit en
+    // silence à chaque arrivée sur l'onglet (même appel que la minuterie).
+    if (index == 3) _reloadBookings656();
     // v574 — onglet Profil : « Mes profils » reflète les rôles activés sur
     // n'importe quel appareil (Android, iOS, web).
     if (index == 4 && Get.isRegistered<AuthController>()) {
@@ -368,6 +402,16 @@ class _StackedNavigationWrapperState extends State<StackedNavigationWrapper>
     if (role == 'sitter') return PawNavRole.sitter;
     if (role == 'walker') return PawNavRole.walker;
     return PawNavRole.owner;
+  }
+
+  /// 657 (raccord 11, ZOE) — un `IndexedStack` garde les animations de ses
+  /// onglets cachés EN MARCHE (`Visibility.maintain`) : l'accueil continuait
+  /// de redessiner (~60 images/s) sous la PawMap ou la messagerie. Un onglet
+  /// caché n'anime plus rien (comme la PawMap cachée, v596) ; il reprend là
+  /// où il en était dès qu'il revient. PERF657=off : comportement d'avant.
+  Widget _hiddenTabTicker657(int i, Widget screen) {
+    if (!Perf657.on) return screen;
+    return TickerMode(enabled: i == _currentIndex, child: screen);
   }
 
   @override
@@ -448,7 +492,10 @@ class _StackedNavigationWrapperState extends State<StackedNavigationWrapper>
                                   )
                                     i == kPawMapTabIndex
                                         ? const SizedBox.shrink()
-                                        : widget.screens[i],
+                                        : _hiddenTabTicker657(
+                                            i,
+                                            widget.screens[i],
+                                          ),
                                 ],
                               ),
                             ),
@@ -456,7 +503,10 @@ class _StackedNavigationWrapperState extends State<StackedNavigationWrapper>
                         )
                       : IndexedStack(
                           index: _currentIndex,
-                          children: widget.screens,
+                          children: <Widget>[
+                            for (var i = 0; i < widget.screens.length; i++)
+                              _hiddenTabTicker657(i, widget.screens[i]),
+                          ],
                         ),
                 );
               },

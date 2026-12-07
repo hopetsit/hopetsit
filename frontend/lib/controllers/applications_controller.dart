@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'package:get/get.dart';
 import 'package:hopetsit/data/network/api_exception.dart';
 import 'package:hopetsit/models/application_model.dart';
 import 'package:hopetsit/repositories/owner_repository.dart';
 import 'package:hopetsit/services/funnel654.dart';
+import 'package:hopetsit/services/perf657.dart';
 import 'package:hopetsit/services/socket_service.dart';
 import 'package:hopetsit/utils/logger.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
@@ -37,6 +39,17 @@ String? alreadyPaidMessage1011(ApiException error) {
 
 /// 644 — code métier d'un refus du serveur (`OFFER_TOO_LOW`, `PAY_LATER_TOO_LATE`…),
 /// '' si absent. Lu dans le corps de la réponse, jamais deviné.
+/// 655 — codes de « Proposer mon prix » après lesquels le lien disparaît.
+bool offerClosesLink655(String code) => const <String>{
+      'OFFER_LIMIT', 'OFFER_DISABLED', 'OFFER_REQUEST_CLOSED', 'BLOCKED', 'OFFER_NOT_PENDING',
+    }.contains(code);
+
+/// 655 — codes après lesquels la liste des candidats est rechargée.
+bool offerReloads655(String code, String reason) =>
+    (code == 'OFFER_LIMIT' && reason == 'negotiated') ||
+    (code == 'OFFER_NO_PRICE' && reason == 'price_outdated') ||
+    const <String>{'OFFER_NOT_PENDING', 'NOT_FOUND', 'FORBIDDEN', 'INVALID_ID'}.contains(code);
+
 String apiErrorCode644(ApiException error) {
   final d = error.details;
   if (d is Map && d['code'] != null) return d['code'].toString().trim();
@@ -89,11 +102,16 @@ class Result644 {
   const Result644.ok()
       : ok = true,
         code = '',
-        message = null;
-  const Result644.fail(this.code, {this.message}) : ok = false;
+        message = null,
+        reason = '';
+  const Result644.fail(this.code, {this.message, this.reason = ''}) : ok = false;
   final bool ok;
   final String code;
   final String? message;
+
+  /// 655 — précision du serveur (`reason` : pending | max | negotiated |
+  /// price_outdated | no_dates…), '' si absente.
+  final String reason;
 }
 
 class ApplicationsController extends GetxController {
@@ -140,7 +158,33 @@ class ApplicationsController extends GetxController {
     }
   }
 
-  Future<void> loadApplications() async {
+  // 657 (raccord 2) — lecture en vol : une relecture de confort (montage du
+  // bandeau, minuterie, retour) lancée pendant qu'une lecture attend sa
+  // réponse, sans rien de changé depuis son départ, la rejoint au lieu de
+  // repartir (création du contrôleur + montage du bandeau = 2 appels).
+  Future<void>? _inFlight657;
+  int _inFlightEpoch657 = -1;
+
+  /// [comfort] : relecture « de confort » (PERF657=on : rejoint une lecture
+  /// identique en vol). Un événement temps réel ou une action relit toujours.
+  Future<void> loadApplications({bool comfort = false}) {
+    final flying = _inFlight657;
+    if (comfort &&
+        Perf657.on &&
+        flying != null &&
+        _inFlightEpoch657 == Perf657.epoch) {
+      return flying;
+    }
+    final f = _loadApplications();
+    _inFlight657 = f;
+    _inFlightEpoch657 = Perf657.epoch;
+    f.whenComplete(() {
+      if (identical(_inFlight657, f)) _inFlight657 = null;
+    });
+    return f;
+  }
+
+  Future<void> _loadApplications() async {
     isLoading.value = true;
 
     try {
@@ -182,12 +226,16 @@ class ApplicationsController extends GetxController {
       return const Result644.ok();
     } on ApiException catch (error) {
       final code = apiErrorCode644(error);
-      // Limite atteinte ou fonction coupée côté serveur : le lien disparaît.
-      if (code == 'OFFER_LIMIT' || code == 'OFFER_DISABLED') {
+      final d = error.details;
+      final String reason = (d is Map && d['reason'] != null) ? d['reason'].toString().trim() : '';
+      // 655 — refus définitifs : le lien disparaît (table E de l'audit ZOE).
+      if (offerClosesLink655(code)) {
         patch644(applicationId,
             (a) => a.copyWith644(priceOffer: (a.priceOffer ?? const PriceOffer2211View()).closed()));
       }
-      return Result644.fail(code);
+      // Prix accepté ailleurs, prix changé, candidature partie : la liste est rechargée.
+      if (offerReloads655(code, reason)) unawaited(loadApplications());
+      return Result644.fail(code, reason: reason);
     } catch (error) {
       AppLogger.logError('proposePrice644', error: error);
       return const Result644.fail('');

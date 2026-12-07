@@ -5,6 +5,7 @@ import 'package:hopetsit/controllers/applications_controller.dart';
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
+import 'package:hopetsit/services/perf657.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/utils/ux651.dart';
 import 'package:get_storage/get_storage.dart';
@@ -20,11 +21,13 @@ import 'package:hopetsit/repositories/notifications_repository.dart';
 // au lieu d'un compteur local qui dérive / se ré-inflate à la reconnexion.
 import 'package:hopetsit/repositories/chat_repository.dart';
 import 'package:hopetsit/data/network/api_client.dart';
+import 'package:hopetsit/data/network/secure_token_store.dart';
 import 'package:hopetsit/services/app_badge_service.dart';
 import 'package:hopetsit/services/push_notification_service.dart';
 import 'package:hopetsit/services/socket_service.dart';
 import 'package:hopetsit/utils/logger.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
+import 'package:hopetsit/services/app_log655.dart';
 
 class NotificationsController extends GetxController with WidgetsBindingObserver {
   NotificationsController({NotificationsRepository? repository})
@@ -82,7 +85,8 @@ class NotificationsController extends GetxController with WidgetsBindingObserver
       final svc = Get.find<SocketService>();
       svc.addOnConnectedHook(_onSocketConnected);
     } catch (_) { /* SocketService pas encore enregistré */ }
-    refreshUnreadCount();
+    // 656 — sans session, pas d'appel (il échouait « jeton manquant »).
+    if (hasSession656) refreshUnreadCount();
     // 609 (ZOE) — mesuré sur simulateur : app tuée, 1 message reçu, relance →
     // pastille Chat à 0 pendant 30 s et plus (aucun recalage au démarrage, seulement
     // au retour au premier plan ou à l'ouverture de l'onglet). Recalage tout de
@@ -121,10 +125,22 @@ class NotificationsController extends GetxController with WidgetsBindingObserver
       } catch (_) {/* defensive */}
       // App returned to foreground — pull latest notifs so the bell badge
       // is up to date (covers both push-arrived-while-bg and missed pushes).
-      refreshAll();
-      // v444 — recale le badge CHAT sur la vérité serveur au retour (messages
-      // reçus pendant la pause → badge = vrai total, jamais un compteur dérivé).
-      syncChatBadgeFromServer();
+      if (Perf657.on && hasSession656) {
+        // 657 (raccord 2) — `refreshAll()` finit déjà par recaler le badge
+        // CHAT (`loadInitial` → `syncChatBadgeFromServer`) : le second appel
+        // ci-dessous relisait /conversations/list une deuxième fois au même
+        // instant. Une seule lecture ; en secours, si le chargement des
+        // notifications a échoué avant d'y arriver, on recale ici.
+        final mark = _chatSyncs657;
+        unawaited(refreshAll().whenComplete(() {
+          if (_chatSyncs657 == mark) syncChatBadgeFromServer();
+        }));
+      } else {
+        refreshAll();
+        // v444 — recale le badge CHAT sur la vérité serveur au retour (messages
+        // reçus pendant la pause → badge = vrai total, jamais un compteur dérivé).
+        syncChatBadgeFromServer();
+      }
       // v23.1 part 228 — Daniel : "fais que en background l'app reste
       // connecter". L'OS suspend les sockets en background ; au resume
       // on force la reconnexion + on re-fetch les conversations pour
@@ -704,19 +720,28 @@ class NotificationsController extends GetxController with WidgetsBindingObserver
   void _reloadBookingControllers() {
     try {
       if (Get.isRegistered<BookingsController>()) {
-        Get.find<BookingsController>().loadBookings(silent: true);
+        Get.find<BookingsController>().loadBookings(silent: true, force: true);
       }
-    } catch (_) {/* defensive */}
+    } catch (e, st) {
+      AppLog655.warn('LOAD_FAILED', screen: 'notifications_controller', error: e, stack: st);
+      /* defensive */
+    }
     try {
       if (Get.isRegistered<SitterBookingsController>()) {
-        Get.find<SitterBookingsController>().loadBookings(silent: true);
+        Get.find<SitterBookingsController>().loadBookings(silent: true, force: true);
       }
-    } catch (_) {/* defensive */}
+    } catch (e, st) {
+      AppLog655.warn('LOAD_FAILED', screen: 'notifications_controller', error: e, stack: st);
+      /* defensive */
+    }
     try {
       if (Get.isRegistered<WalkerBookingsController>()) {
-        Get.find<WalkerBookingsController>().loadBookings(silent: true);
+        Get.find<WalkerBookingsController>().loadBookings(silent: true, force: true);
       }
-    } catch (_) {/* defensive */}
+    } catch (e, st) {
+      AppLog655.warn('LOAD_FAILED', screen: 'notifications_controller', error: e, stack: st);
+      /* defensive */
+    }
   }
 
   void clearChatBadge() {
@@ -786,10 +811,28 @@ class NotificationsController extends GetxController with WidgetsBindingObserver
     return _markSeenOrDupe(data);
   }
 
+  /// 657 (raccord 2) — vrai PENDANT la première écriture du compteur lu au
+  /// serveur depuis la création du contrôleur. GetX prévient tous les
+  /// écouteurs à la première écriture d'un Rx, même quand la valeur ne change
+  /// pas : chaque démarrage relançait réservations, candidatures, amis,
+  /// fidélité, Top Sitter… comme si une notification venait d'arriver, alors
+  /// que tout venait d'être chargé au montage. Les écouteurs l'ignorent avec
+  /// PERF657=on ; une vraie notification (prise temps réel, push) n'est
+  /// jamais concernée.
+  bool get unreadFirstSync657 => _unreadFirstSync657;
+  bool _unreadFirstSync657 = false;
+  bool _unreadSyncedOnce657 = false;
+
   Future<void> refreshUnreadCount() async {
     try {
       final n = await _repository.getUnreadCount();
-      unreadCount.value = n;
+      _unreadFirstSync657 = !_unreadSyncedOnce657;
+      _unreadSyncedOnce657 = true;
+      try {
+        unreadCount.value = n;
+      } finally {
+        _unreadFirstSync657 = false;
+      }
       // 610 — plus rien de non lu : la barre système (et le point de l'icône
       // Android, qui la reflète) est vidée aussi.
       if (n == 0) _dismissSystem(all: true, ids: const <String>{}, unread: 0);
@@ -817,9 +860,18 @@ class NotificationsController extends GetxController with WidgetsBindingObserver
       // v23.1.323 — recale le badge chat sur le vrai total serveur (fire-and-forget).
       syncChatBadgeFromServer();
     } on ApiException catch (e) {
+      // 656 — écran ouvert sans session : refus attendu (aucun jeton), pas
+      // une panne. Ni ligne au journal, ni message technique à l'écran.
+      if (e.statusCode == null && !hasSession656) {
+        errorMessage.value = '';
+        notifications.clear();
+        return;
+      }
+      AppLog655.error('LOAD_FAILED', screen: 'notifications', error: e);
       errorMessage.value = e.message;
       notifications.clear();
     } catch (e) {
+      AppLog655.error('LOAD_FAILED', screen: 'notifications', error: e);
       errorMessage.value = e.toString();
       notifications.clear();
     } finally {
@@ -832,7 +884,12 @@ class NotificationsController extends GetxController with WidgetsBindingObserver
   /// réconcilié → il se ré-inflate à la reconnexion (replay) et reste collé.
   /// Ici on le recale sur la VÉRITÉ serveur : somme des unreadCount des
   /// conversations (POST /:id/read remet bien à 0 quand on lit). Fire-and-forget.
+  /// 657 (raccord 2) — nombre de recalages lancés (voir le retour au premier
+  /// plan : un seul recalage au lieu de deux).
+  int _chatSyncs657 = 0;
+
   Future<void> syncChatBadgeFromServer() async {
+    _chatSyncs657++;
     try {
       final chatRepo = ChatRepository(Get.find<ApiClient>());
       final convs = await chatRepo.getChatList();
@@ -937,7 +994,29 @@ class NotificationsController extends GetxController with WidgetsBindingObserver
     }
   }
 
+  /// 656 — y a-t-il une session ? Même lecture du jeton qu'ApiClient
+  /// (magasin sécurisé, puis ancien stockage) : sans jeton, tout appel
+  /// authentifié est refusé avant même de partir.
+  bool get hasSession656 {
+    try {
+      final t = SecureTokenStore.currentToken();
+      return t != null && t.isNotEmpty;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Rafraîchissement AUTOMATIQUE (retour au premier plan, push reçu, tirer
+  /// pour rafraîchir). 656 — le journal de l'app montrait `LOAD_FAILED`
+  /// écran `notifications` « jeton manquant » sur des téléphones non
+  /// connectés : sans session, on ne lance rien et on ne garde rien à l'écran.
   Future<void> refreshAll() async {
+    if (!hasSession656) {
+      notifications.clear();
+      nextCursor.value = null;
+      errorMessage.value = '';
+      return;
+    }
     await loadInitial();
   }
 }

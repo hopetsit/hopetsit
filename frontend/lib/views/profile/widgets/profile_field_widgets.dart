@@ -1,4 +1,6 @@
+import 'package:hopetsit/utils/units657.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:hopetsit/utils/paw_menu_theme.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:hopetsit/utils/app_colors.dart';
@@ -103,14 +105,13 @@ class ProfileChoiceChips extends StatelessWidget {
                   SizedBox(width: 6.w),
                 ],
                 Flexible(
-                  child: InterText(
+                  child: OneLine657(child: InterText(
                     text: label,
                     fontSize: 13.sp,
                     maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     fontWeight: isSel ? FontWeight.w700 : FontWeight.w400,
                     color: isSel ? accent : AppColors.textPrimary(context),
-                  ),
+                  )),
                 ),
                 if (isSel) ...[
                   SizedBox(width: 6.w),
@@ -139,7 +140,7 @@ class ProfileRadiusDropdown extends StatelessWidget {
 
   static const _opts = ['5', '10', '15', '20', '25', '30', '50', '100'];
   static final List<DropdownMenuItem<String>> _items = _opts
-      .map((e) => DropdownMenuItem(value: e, child: Text('$e km')))
+      .map((e) => DropdownMenuItem(value: e, child: Text(Units657.text('$e km'))))
       .toList();
 
   @override

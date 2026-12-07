@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/utils/time_phrase656.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:hopetsit/data/network/api_client.dart';
 import 'package:hopetsit/utils/app_colors.dart';
@@ -60,15 +62,16 @@ class _ViewVisitReportScreenState extends State<ViewVisitReportScreen> {
     }
   }
 
-  String _moodIcon(String mood) {
+  // 657 — icône du kit à la place de l'émoji d'humeur.
+  IconData _moodIcon(String mood) {
     switch (mood) {
       case 'happy':
-        return '😊';
+        return Icons.sentiment_very_satisfied_rounded;
       case 'anxious':
-        return '😟';
+        return Icons.sentiment_dissatisfied_rounded;
       case 'calm':
       default:
-        return '😌';
+        return Icons.sentiment_satisfied_rounded;
     }
   }
 
@@ -123,7 +126,7 @@ class _ViewVisitReportScreenState extends State<ViewVisitReportScreen> {
     final photos = (r['photos'] as List? ?? const []).map((e) => e.toString()).toList();
     final createdAt = DateTime.tryParse((r['createdAt'] ?? '').toString());
     final dateLabel = createdAt != null
-        ? DateFormat.yMMMd(Get.locale?.languageCode).add_Hm().format(createdAt.toLocal())
+        ? '${DateFormat.yMMMd(Get.locale?.languageCode).format(createdAt.toLocal())} · ${TimePhrase656.ofDate(createdAt.toLocal())}' // 657
         : '';
 
     return ListView(
@@ -139,7 +142,7 @@ class _ViewVisitReportScreenState extends State<ViewVisitReportScreen> {
           ),
           child: Row(
             children: [
-              Text(_moodIcon(mood), style: TextStyle(fontSize: 34.sp)),
+              Icon(_moodIcon(mood), size: 36.sp, color: AppColors.primaryColor),
               SizedBox(width: 12.w),
               Expanded(
                 child: Column(
@@ -151,14 +154,13 @@ class _ViewVisitReportScreenState extends State<ViewVisitReportScreen> {
                       fontWeight: FontWeight.w600,
                       color: AppColors.textSecondary(context),
                     ),
-                    PoppinsText(
+                    OneLine657(child: PoppinsText(
                       text: _moodLabel(mood),
                       fontSize: 17.sp,
                       fontWeight: FontWeight.w700,
                       color: AppColors.textPrimary(context),
                       maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                    )),
                     if (dateLabel.isNotEmpty)
                       InterText(
                         text: dateLabel,

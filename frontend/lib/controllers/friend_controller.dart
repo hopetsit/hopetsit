@@ -6,6 +6,7 @@ import 'package:hopetsit/controllers/notifications_controller.dart';
 import 'package:hopetsit/data/network/api_client.dart';
 import 'package:hopetsit/models/friendship_model.dart';
 import 'package:hopetsit/services/socket_service.dart';
+import 'package:hopetsit/services/app_log655.dart';
 
 /// Friends + requests state + actions.
 class FriendController extends GetxController {
@@ -151,7 +152,10 @@ class FriendController extends GetxController {
           ? Get.find<NotificationsController>()
           : null;
       if (ctrl != null) unawaited(ctrl.refreshAll());
-    } catch (_) {/* cloche non montée */}
+    } catch (e, st) {
+      AppLog655.warn('LOAD_FAILED', screen: 'friend_controller', error: e, stack: st);
+      /* cloche non montée */
+    }
   }
 
   @override

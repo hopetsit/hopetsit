@@ -99,11 +99,12 @@ void main() {
           body: SingleChildScrollView(child: SitterCard(sitter: sitter, onTap: () {}, onSendRequest: () {})))));
       await lotdSettle(tester, frames: 3);
       expect(tester.takeException(), isNull);
-      expect(find.text('40 £'), findsOneWidget);
-      expect(find.text('200 £'), findsOneWidget);
+      expect(find.text('48 £'), findsOneWidget);
+      expect(find.text('240 £'), findsOneWidget);
       expect(find.textContaining('€'), findsNothing);
     });
 
+    // Lot 8 (BOB n°1) : vu par un propriétaire, frais compris (+20 %).
     testWidgets('carte promeneur : tarifs dans la devise du promeneur (USD), plus d\'€ en dur', (tester) async {
       lotdPhone(tester);
       final walker = WalkerModel.fromJson(<String, dynamic>{
@@ -118,8 +119,8 @@ void main() {
           body: SingleChildScrollView(child: WalkerCard(walker: walker, onTap: () {}, onRequestWalk: () {})))));
       await lotdSettle(tester, frames: 3);
       expect(tester.takeException(), isNull);
-      expect(find.text('10 \$'), findsOneWidget);
-      expect(find.text('18 \$'), findsOneWidget);
+      expect(find.text('12 \$'), findsOneWidget);
+      expect(find.text('21,60 \$'), findsOneWidget);
       expect(find.textContaining('€'), findsNothing);
     });
   });

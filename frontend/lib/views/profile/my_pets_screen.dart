@@ -15,9 +15,11 @@
 //   · état vide accueillant, état d'erreur du kit Profil, tirer pour
 //     rafraîchir conservé ;
 //   · dialogue de suppression = `showAppConfirmDialog` (plus d'`AlertDialog`).
+import 'package:hopetsit/utils/units657.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/controllers/my_pets_controller.dart';
@@ -211,24 +213,22 @@ class MyPetsScreen extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          PoppinsText(
+          OneLine657(child: PoppinsText(
             text: 'my_pets_title'.tr,
             fontSize: 24.sp,
             fontWeight: FontWeight.w800,
             color: AppColors.textPrimary(context),
             maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
+          )),
           if (subtitle.isNotEmpty) ...[
             SizedBox(height: 2.h),
-            InterText(
+            OneLine657(child: InterText(
               text: subtitle,
               fontSize: 13.sp,
               fontWeight: FontWeight.w500,
               color: AppColors.textSecondary(context),
               maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
+            )),
           ],
         ],
       ),
@@ -409,7 +409,7 @@ class _PetCardState extends State<_PetCard> {
                         if (pet.weight.isNotEmpty)
                           BookingMetaChip(
                             icon: Icons.monitor_weight_outlined,
-                            value: '${pet.weight} kg',
+                            value: Units657.weight(pet.weight),
                             tint: accentText,
                           ),
                         if (pet.height.isNotEmpty)
@@ -427,23 +427,26 @@ class _PetCardState extends State<_PetCard> {
                       children: [
                         _chip(
                           context,
-                          '🐾 ${_localizedCategory(pet.category)}',
+                          _localizedCategory(pet.category),
                           accentText.withValues(alpha: 0.14),
                           accentText,
+                          icon: Icons.pets_rounded,
                         ),
                         if (pet.gender == 'male')
                           _chip(
                             context,
-                            '♂ ${'pet_gender_male'.tr}',
+                            'pet_gender_male'.tr,
                             AppColors.inputFill(context),
                             AppColors.textSecondaryStrong(context),
+                            icon: Icons.male_rounded,
                           ),
                         if (pet.gender == 'female')
                           _chip(
                             context,
-                            '♀ ${'pet_gender_female'.tr}',
+                            'pet_gender_female'.tr,
                             AppColors.inputFill(context),
                             AppColors.textSecondaryStrong(context),
+                            icon: Icons.female_rounded,
                           ),
                       ],
                     ),
@@ -503,34 +506,45 @@ class _PetCardState extends State<_PetCard> {
           SizedBox(width: 4.w),
           ConstrainedBox(
             constraints: BoxConstraints(maxWidth: 92.w),
-            child: InterText(
+            child: OneLine657(child: InterText(
               text: 'pet_up_to_date'.tr,
               fontSize: 10.sp,
               fontWeight: FontWeight.w700,
               color: c,
               maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
+            )),
           ),
         ],
       ),
     );
   }
 
-  Widget _chip(BuildContext context, String text, Color bg, Color fg) {
+  // 657 — icône du kit à la place de l'émoji en tête de pastille.
+  Widget _chip(BuildContext context, String text, Color bg, Color fg,
+      {IconData? icon}) {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
       decoration:
           BoxDecoration(color: bg, borderRadius: BorderRadius.circular(10.r)),
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: 170.w),
-        child: InterText(
-          text: text,
-          fontSize: 11.sp,
-          fontWeight: FontWeight.w700,
-          color: fg,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (icon != null) ...[
+              Icon(icon, size: 12.sp, color: fg),
+              SizedBox(width: 4.w),
+            ],
+            Flexible(
+              child: OneLine657(child: InterText(
+                text: text,
+                fontSize: 11.sp,
+                fontWeight: FontWeight.w700,
+                color: fg,
+                maxLines: 1,
+              )),
+            ),
+          ],
         ),
       ),
     );

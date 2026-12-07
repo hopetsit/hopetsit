@@ -43,6 +43,7 @@ import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 import 'package:hopetsit/localization/v565/fixes575_i18n.dart';
 import 'package:hopetsit/widgets/notification_card.dart';
 import 'package:hopetsit/widgets/paw_pattern_background.dart';
+import 'package:hopetsit/services/app_log655.dart';
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
@@ -260,7 +261,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       } else {
         Get.put(ApplicationsController()); // onInit charge la liste
       }
-    } catch (_) {/* best-effort : la ligne n'apparaît simplement pas */}
+    } catch (e, st) {
+      AppLog655.warn('LOAD_FAILED', screen: 'notifications_screen', error: e, stack: st);
+      /* best-effort : la ligne n'apparaît simplement pas */
+    }
   }
 
   void _onScroll() {
@@ -736,6 +740,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     await openByRoute();
   }
 
+  /// P3 (ZOE 06/12) — barre, flèche retour, menu et repères à la couleur du
+  /// rôle actif (gardien bleu, promeneur vert) : plus de rouge propriétaire
+  /// chez un gardien ou un promeneur.
+  Color get _accent655 => AppColors.activeRoleAccent();
+
   @override
   Widget build(BuildContext context) {
     // v571 — audit lisibilité mode sombre : `grey700Color` (#414651) est
@@ -751,7 +760,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         scrolledUnderElevation: 0.5,
         backgroundColor: AppColors.appBar(context),
         surfaceTintColor: Colors.transparent,
-        iconTheme: IconThemeData(color: AppColors.primaryColor),
+        iconTheme: IconThemeData(color: _accent655),
         leading: _selecting
             ? IconButton(
                 tooltip: 'common_cancel'.tr,
@@ -794,7 +803,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   text: 'notifications_mark_all_read'.tr,
                   fontSize: 13.sp,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.primaryColor,
+                  color: _accent655,
                 ),
               );
             }),
@@ -804,7 +813,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               return PopupMenuButton<String>(
                 tooltip: 'notif599_more'.tr,
                 icon: Icon(Icons.more_vert_rounded,
-                    color: AppColors.primaryColor),
+                    color: _accent655),
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16.r)),
                 color: AppColors.appBar(context),
@@ -821,7 +830,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     value: 'select',
                     child: Row(children: [
                       Icon(Icons.checklist_rounded,
-                          size: 20.sp, color: AppColors.primaryColor),
+                          size: 20.sp, color: _accent655),
                       SizedBox(width: 10.w),
                       Text('notif599_select'.tr,
                           style: TextStyle(
@@ -856,7 +865,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                CircularProgressIndicator(color: AppColors.primaryColor),
+                CircularProgressIndicator(color: _accent655),
                 SizedBox(height: 16.h),
                 InterText(
                   text: 'notifications_loading'.tr,
@@ -910,13 +919,13 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   Container(
                     padding: EdgeInsets.all(24.w),
                     decoration: BoxDecoration(
-                      color: AppColors.primaryColor.withValues(alpha: 0.08),
+                      color: _accent655.withValues(alpha: 0.08),
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
                       Icons.notifications_none_rounded,
                       size: 56.sp,
-                      color: AppColors.primaryColor.withValues(alpha: 0.7),
+                      color: _accent655.withValues(alpha: 0.7),
                     ),
                   ),
                   SizedBox(height: 24.h),
@@ -941,7 +950,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         }
 
         return RefreshIndicator(
-          color: AppColors.primaryColor,
+          color: _accent655,
           onRefresh: _onRefresh,
           child: ListView.builder(
             controller: _scrollController,
@@ -962,7 +971,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                           height: 24.w,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: AppColors.primaryColor,
+                            color: _accent655,
                           ),
                         ),
                         SizedBox(height: 8.h),

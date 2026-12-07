@@ -218,7 +218,7 @@ void main() {
       expect(tester.takeException(), isNull);
 
       expect(find.byKey(const ValueKey<String>('home_hero_3110')), findsOneWidget);
-      expect(find.text('Bonjour 👋'), findsOneWidget);
+      expect(find.text('Bonjour'), findsOneWidget);
       expect(find.text('Daniel C'), findsOneWidget);
       expect(find.text('Propriétaire'), findsOneWidget);
       expect(find.text('Écris ta demande ici…'), findsOneWidget);

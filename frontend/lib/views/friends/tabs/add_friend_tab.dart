@@ -4,6 +4,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/controllers/friend_controller.dart';
@@ -378,17 +379,16 @@ class _AddFriendTabState extends State<AddFriendTab>
             children: [
               Icon(icon, color: accent, size: 20.sp),
               SizedBox(height: 5.h),
-              Text(
+              OneLine657(alignment: Alignment.center, child: Text(
                 label,
                 maxLines: 1,
-                overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 10.5.sp,
                   fontWeight: FontWeight.w700,
                   color: accent,
                 ),
-              ),
+              )),
             ],
           ),
         ),

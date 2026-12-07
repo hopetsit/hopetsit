@@ -9,11 +9,14 @@
 // `CrossAxisAlignment.stretch` dans un défilement.
 import 'dart:io' show Platform;
 
+import 'package:hopetsit/views/shared/widgets/status_bar_light656.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/widgets/paw_icons.dart';
 import 'package:hopetsit/controllers/auth_controller.dart';
 import 'package:hopetsit/controllers/email_first1711.dart';
 import 'package:hopetsit/controllers/quick_request649.dart';
@@ -40,11 +43,13 @@ import 'package:hopetsit/widgets/paw_pattern_background.dart';
 Widget guestHome649() =>
     Flags649.needFirst ? const Need649Screen() : const GuestLandingScreen();
 
-const Map<String, String> _kServiceEmoji = <String, String>{
-  'garde': '🏡',
-  'journee': '🌞',
-  'promenade': '🦮',
-  'visites': '🚪',
+// ZOE P3 / NORME_DESIGN (06/12) — plus d'émojis (🏡🌞🦮🚪) : la famille
+// d'icônes maison PawIcon.
+const Map<String, PawIcon> _kServiceIcon = <String, PawIcon>{
+  'garde': PawIcon.house,
+  'journee': PawIcon.clock,
+  'promenade': PawIcon.walker,
+  'visites': PawIcon.calendar,
 };
 
 /// Exemple de code postal par pays.
@@ -54,10 +59,10 @@ const Map<String, String> _kPostalHint649 = <String, String>{
   'GB': 'SW1A 1AA', 'BE': '1000', 'CH': '8001', 'CA': 'M5V 2T6', 'NL': '1012 AB',
 };
 
-const Map<String, String> _kAnimalEmoji = <String, String>{
-  'chien': '🐶',
-  'chat': '🐱',
-  'autre': '🐾',
+const Map<String, PawIcon> _kAnimalIcon = <String, PawIcon>{
+  'chien': PawIcon.dog,
+  'chat': PawIcon.cat,
+  'autre': PawIcon.paw,
 };
 
 /// Couleur du prestataire attendu : promenade = vert promeneur, le reste =
@@ -144,12 +149,14 @@ class _Need649ScreenState extends State<Need649Screen> {
   @override
   Widget build(BuildContext context) {
     final draft = _draft;
-    final money = moneyEmoji650(
+    final money = moneySymbol650(
         country649(Get.deviceLocale, LocalizationService.getCurrentLanguageCode()));
     final ink = AppColors.textPrimary(context);
     final muted = AppColors.textSecondary(context);
     final brand = AppColors.accentOn(context, AppColors.primaryColor);
-    return Scaffold(
+    return StatusBarLight656(
+      // 656 — heure et icônes lisibles sur ce fond clair.
+      child: Scaffold(
       backgroundColor: AppColors.scaffold(context),
       body: PawPatternBackground(
         color: AppColors.primaryColor,
@@ -215,7 +222,15 @@ class _Need649ScreenState extends State<Need649Screen> {
                   ),
                   child: Row(
                     children: [
-                      Text(money, key: const Key('need650_money'), style: TextStyle(fontSize: 18.sp)),
+                      Container(
+                        width: 30.w,
+                        height: 30.w,
+                        alignment: Alignment.center,
+                        decoration: const BoxDecoration(color: AppColors.greenColor, shape: BoxShape.circle),
+                        child: Text(money,
+                            key: const Key('need650_money'),
+                            style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w800, color: Colors.white)),
+                      ),
                       SizedBox(width: 10.w),
                       Expanded(
                         child: InterText(
@@ -282,6 +297,7 @@ class _Need649ScreenState extends State<Need649Screen> {
           ),
         ),
       ),
+    ),
     );
   }
 }
@@ -425,14 +441,13 @@ class _TrustBadge651 extends StatelessWidget {
           Icon(Icons.shield_outlined, size: 13.sp, color: green),
           SizedBox(width: 6.w),
           Flexible(
-            child: InterText(
+            child: OneLine657(child: InterText(
               text: 'guest_badge_trust'.tr,
               fontSize: 11.5.sp,
               fontWeight: FontWeight.w800,
               color: green,
               maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
+            )),
           ),
         ],
       ),
@@ -467,7 +482,7 @@ class _ResumeCard650 extends StatelessWidget {
             ),
             child: Row(
               children: [
-                Text('✍️', style: TextStyle(fontSize: 22.sp)),
+                PawIconWidget(PawIcon.pencil, size: 24.sp, color: AppColors.accentOn(context, AppColors.primaryColor)),
                 SizedBox(width: 12.w),
                 Expanded(
                   child: Column(
@@ -664,8 +679,8 @@ class _ServiceTile649 extends StatelessWidget {
                         color: c.withValues(alpha: dark ? 0.28 : 0.16),
                         shape: BoxShape.circle,
                       ),
-                      child: Text(_kServiceEmoji[service] ?? '🐾',
-                          style: TextStyle(fontSize: 20.sp)),
+                      child: PawIconWidget(_kServiceIcon[service] ?? PawIcon.paw,
+                          size: 22.sp, color: AppColors.accentOn(context, c)),
                     ),
                     const Spacer(),
                     Container(
@@ -927,7 +942,8 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
     BuildContext context, {
     required Key key,
     required String label,
-    required String emoji,
+    PawIcon icon = PawIcon.pin,
+    String? country,
     required bool selected,
     required Color color,
     required VoidCallback onTap,
@@ -953,7 +969,23 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(emoji, style: TextStyle(fontSize: 16.sp)),
+              if ((country ?? '').trim().length == 2)
+                // Pays : son code (« FR ») dans une pastille, jamais un drapeau émoji.
+                Container(
+                  padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 2.h),
+                  decoration: BoxDecoration(
+                    color: c0.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(6.r),
+                  ),
+                  child: InterText(
+                    text: country!.trim().toUpperCase(),
+                    fontSize: 10.5.sp,
+                    fontWeight: FontWeight.w800,
+                    color: c0,
+                  ),
+                )
+              else
+                PawIconWidget(icon, size: 18.sp, color: c0),
               SizedBox(width: 6.w),
               // 653 — un nom de ville long passe à la ligne au lieu de déborder.
               Flexible(
@@ -1026,7 +1058,7 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
                 context,
                 key: Key('need649_chip_$v'),
                 label: 'need649_svc_$v'.tr,
-                emoji: _kServiceEmoji[v] ?? '🐾',
+                icon: _kServiceIcon[v] ?? PawIcon.paw,
                 selected: service == v,
                 color: _serviceColor(v),
                 onTap: () => c.selectService(v),
@@ -1049,7 +1081,7 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
                   context,
                   key: Key('need649_animal_$v'),
                   label: 'need649_animal_$v'.tr,
-                  emoji: _kAnimalEmoji[v] ?? '🐾',
+                  icon: _kAnimalIcon[v] ?? PawIcon.paw,
                   selected: animal == v,
                   color: _accent,
                   onTap: () => c.selectAnimal(v),
@@ -1085,7 +1117,7 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
               ),
               child: Row(
                 children: [
-                  Text('📅', style: TextStyle(fontSize: 17.sp)),
+                  PawIconWidget(PawIcon.calendar, size: 18.sp, color: AppColors.accentOn(context, AppColors.primaryColor)),
                   SizedBox(width: 10.w),
                   Expanded(
                     child: InterText(
@@ -1139,7 +1171,7 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
             fillColor: AppColors.card(context),
             prefixIcon: Padding(
               padding: EdgeInsets.only(left: 12.w, right: 6.w),
-              child: Text('📍', style: TextStyle(fontSize: 17.sp)),
+              child: PawIconWidget(PawIcon.pin, size: 18.sp, color: AppColors.accentOn(context, AppColors.primaryColor)),
             ),
             prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
             // La coche verte ne s'affiche QUE pour un lieu retenu (ville +
@@ -1253,7 +1285,7 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(flag653(iso), style: TextStyle(fontSize: 18.sp)),
+                CountryCode655(iso),
                 SizedBox(width: 8.w),
                 Flexible(
                   child: InterText(
@@ -1323,7 +1355,7 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
                       ListTile(
                         key: Key('need653_country_$iso'),
                         dense: true,
-                        leading: Text(flag653(iso), style: TextStyle(fontSize: 24.sp)),
+                        leading: CountryCode655(iso),
                         title: InterText(
                           text: countryName650(iso),
                           fontSize: 15.sp,
@@ -1396,22 +1428,22 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
                 for (var i = 0; i < others.length; i++)
                   _sheetRow(ctx,
                       key: Key('need653_not_else_$i'),
-                      emoji: flag653(others[i].country),
+                      country: others[i].country,
                       label: _placeLabel(others[i]),
                       onTap: () => Navigator.of(ctx).pop(others[i])),
                 _sheetRow(ctx,
                     key: const Key('need653_not_country'),
-                    emoji: '🌍',
+                    icon: PawIcon.locate,
                     label: 'need653_change_country'.tr,
                     onTap: () => Navigator.of(ctx).pop('country')),
                 _sheetRow(ctx,
                     key: const Key('need653_not_city'),
-                    emoji: '✏️',
+                    icon: PawIcon.pencil,
                     label: 'need653_type_city'.tr,
                     onTap: () => Navigator.of(ctx).pop('city')),
                 _sheetRow(ctx,
                     key: const Key('need653_not_retype'),
-                    emoji: '🔢',
+                    icon: PawIcon.search,
                     label: 'need653_retype'.tr,
                     onTap: () => Navigator.of(ctx).pop('retype')),
               ],
@@ -1440,9 +1472,11 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
 
   Widget _sheetRow(BuildContext context,
       {required Key key,
-      required String emoji,
+      PawIcon icon = PawIcon.pin,
+      String? country,
       required String label,
       required VoidCallback onTap}) {
+    final Color brand = AppColors.accentOn(context, AppColors.primaryColor);
     final br = BorderRadius.circular(14.r);
     return Padding(
       padding: EdgeInsets.only(bottom: 8.h),
@@ -1457,7 +1491,25 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
             padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 13.h),
             child: Row(
               children: [
-                Text(emoji, style: TextStyle(fontSize: 20.sp)),
+                // ZOE P3 / NORME_DESIGN — icône maison ou code pays, jamais d'émoji.
+                if ((country ?? '').trim().length == 2)
+                  Container(
+                    width: 26.w,
+                    alignment: Alignment.center,
+                    padding: EdgeInsets.symmetric(vertical: 3.h),
+                    decoration: BoxDecoration(
+                      color: brand.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(6.r),
+                    ),
+                    child: InterText(
+                      text: country!.trim().toUpperCase(),
+                      fontSize: 10.5.sp,
+                      fontWeight: FontWeight.w800,
+                      color: brand,
+                    ),
+                  )
+                else
+                  SizedBox(width: 26.w, child: PawIconWidget(icon, size: 20.sp, color: brand)),
                 SizedBox(width: 12.w),
                 Expanded(
                   child: InterText(
@@ -1518,7 +1570,7 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
                   context,
                   key: Key('need653_else_$i'),
                   label: _placeLabel(others[i]),
-                  emoji: flag653(others[i].country),
+                  country: others[i].country,
                   selected: false,
                   color: _accent,
                   onTap: () => c.choosePlace(others[i]),
@@ -1593,7 +1645,7 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
           children: [
             InterText(
               key: const Key('need652_place_text'),
-              text: '${flag653(p.country)} ${_placeLabel(p)}',
+              text: _placeLabel(p), // ZOE P3 — sans drapeau émoji
               fontSize: 13.5.sp,
               fontWeight: FontWeight.w700,
               color: AppColors.textPrimary(context),
@@ -1627,7 +1679,7 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
                   context,
                   key: Key('need653_home_alt_$i'),
                   label: _placeLabel(homeAlt[i]),
-                  emoji: flag653(homeAlt[i].country),
+                  country: homeAlt[i].country,
                   selected: false,
                   color: _accent,
                   onTap: () => c.choosePlace(homeAlt[i]),
@@ -1666,7 +1718,7 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
                 label: places[i].country == c.country.toUpperCase()
                     ? _cityLabel(places[i])
                     : _placeLabel(places[i]),
-                emoji: '📍',
+                icon: PawIcon.pin,
                 selected: chosen == places[i],
                 color: _accent,
                 onTap: () {
@@ -1718,7 +1770,7 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
             color: accent.withValues(alpha: 0.14),
             shape: BoxShape.circle,
           ),
-          child: Text('📍', style: TextStyle(fontSize: 40.sp)),
+          child: PawIconWidget(PawIcon.pin, size: 42.sp, color: AppColors.accentOn(context, AppColors.primaryColor)),
         ),
         SizedBox(height: 18.h),
         PoppinsText(
@@ -1826,7 +1878,7 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
                     ),
                     child: Row(
                       children: [
-                        Text('📍', style: TextStyle(fontSize: 18.sp)),
+                        PawIconWidget(PawIcon.pin, size: 19.sp, color: AppColors.accentOn(context, AppColors.primaryColor)),
                         SizedBox(width: 10.w),
                         Expanded(
                           child: Column(
@@ -1969,7 +2021,8 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
               fillColor: AppColors.card(context),
               prefixIcon: Padding(
                 padding: EdgeInsets.only(left: 12.w, right: 6.w),
-                child: Text('👋', style: TextStyle(fontSize: 17.sp)),
+                // Lot 8 (ZOE P3 n°12) — icône de la maison, plus d'émoji.
+                child: Icon(Icons.person_rounded, size: 19.sp, color: muted),
               ),
               prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
               contentPadding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 14.h),
@@ -2243,17 +2296,46 @@ class _SocialButton649 extends StatelessWidget {
                 Icon(icon, color: fg, size: 22.sp),
               SizedBox(width: 8.w),
               Flexible(
-                child: InterText(
+                child: OneLine657(child: InterText(
                   text: label,
                   fontSize: 14.sp,
                   fontWeight: FontWeight.w700,
                   color: fg,
                   maxLines: 1,
-                ),
+                )),
               ),
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+
+/// ZOE P3 / NORME_DESIGN (06/12) — le pays par son code (« FR ») dans une
+/// pastille à la couleur de la marque, à la place du drapeau émoji.
+class CountryCode655 extends StatelessWidget {
+  const CountryCode655(this.iso, {super.key});
+  final String iso;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color brand = AppColors.accentOn(context, AppColors.primaryColor);
+    final String code = iso.trim().toUpperCase();
+    return Container(
+      width: 30.w,
+      alignment: Alignment.center,
+      padding: EdgeInsets.symmetric(vertical: 3.h),
+      decoration: BoxDecoration(
+        color: brand.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(6.r),
+      ),
+      child: InterText(
+        text: code.length == 2 ? code : '?',
+        fontSize: 11.sp,
+        fontWeight: FontWeight.w800,
+        color: brand,
       ),
     );
   }

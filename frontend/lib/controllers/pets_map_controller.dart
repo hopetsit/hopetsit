@@ -7,6 +7,7 @@ import 'package:hopetsit/models/sitter_model.dart';
 import 'package:hopetsit/repositories/owner_repository.dart';
 import 'package:hopetsit/utils/logger.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
+import 'package:hopetsit/services/app_log655.dart';
 
 class PetsMapController extends GetxController {
   PetsMapController({OwnerRepository? ownerRepository})
@@ -91,7 +92,8 @@ class PetsMapController extends GetxController {
       try {
         final all = await _ownerRepository.getSitters();
         sitters.assignAll(all);
-      } catch (_) {
+      } catch (e, st) {
+        AppLog655.warn('LOAD_FAILED', screen: 'pets_map_controller', error: e, stack: st);
         CustomSnackbar.showError(
           title: 'common_error'.tr,
           message: 'snackbar_text_could_not_load_nearby_sitters_please_try_again',

@@ -17,6 +17,7 @@ import 'package:hopetsit/controllers/profile_controller.dart';
 import 'package:hopetsit/controllers/sitter_profile_controller.dart';
 import 'package:hopetsit/controllers/user_controller.dart';
 import 'package:hopetsit/widgets/active_benefits_row.dart';
+import 'package:hopetsit/services/app_log655.dart';
 
 /// Re-fetch all profile-related state to surface boost / premium / pawspot
 /// flags freshly across the app. Best-effort : si un controller n'est
@@ -28,21 +29,30 @@ Future<void> refreshAfterPurchase() async {
   if (Get.isRegistered<UserController>()) {
     try {
       await Get.find<UserController>().loadMyProfile();
-    } catch (_) {/* best-effort */}
+    } catch (e, st) {
+      AppLog655.warn('LOAD_FAILED', screen: 'post_purchase_refresh', error: e, stack: st);
+      /* best-effort */
+    }
   }
 
   // 2) ProfileController : owner profile screen.
   if (Get.isRegistered<ProfileController>()) {
     try {
       await Get.find<ProfileController>().loadMyProfile();
-    } catch (_) {/* best-effort */}
+    } catch (e, st) {
+      AppLog655.warn('LOAD_FAILED', screen: 'post_purchase_refresh', error: e, stack: st);
+      /* best-effort */
+    }
   }
 
   // 3) SitterProfileController : sitter/walker profile screen.
   if (Get.isRegistered<SitterProfileController>()) {
     try {
       await Get.find<SitterProfileController>().loadMyProfile();
-    } catch (_) {/* best-effort */}
+    } catch (e, st) {
+      AppLog655.warn('LOAD_FAILED', screen: 'post_purchase_refresh', error: e, stack: st);
+      /* best-effort */
+    }
   }
 
   // 4) v426 — PawSpotController : flags premiumActive / followActive /
@@ -54,7 +64,10 @@ Future<void> refreshAfterPurchase() async {
   if (Get.isRegistered<PawSpotController>()) {
     try {
       await Get.find<PawSpotController>().refreshBenefits();
-    } catch (_) {/* best-effort */}
+    } catch (e, st) {
+      AppLog655.warn('LOAD_FAILED', screen: 'post_purchase_refresh', error: e, stack: st);
+      /* best-effort */
+    }
   }
 
   // Note : PawMapController.loadNearby() requires a center LatLng, donc

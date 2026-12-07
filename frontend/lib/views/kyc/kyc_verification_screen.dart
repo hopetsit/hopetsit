@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:hopetsit/widgets/app_dialog_kit.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -340,8 +341,6 @@ class _KycVerificationScreenState extends State<KycVerificationScreen> {
                           fontSize: 16.sp,
                           fontWeight: FontWeight.w700,
                           color: AppColors.textPrimary(context),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
                         ),
                         SizedBox(height: 4.h),
                         InterText(
@@ -475,8 +474,6 @@ class _KycVerificationScreenState extends State<KycVerificationScreen> {
                   fontSize: 15.sp,
                   fontWeight: FontWeight.w700,
                   color: red,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                 ),
               ),
             ],
@@ -800,14 +797,13 @@ class _PersonaWebViewScreenState extends State<_PersonaWebViewScreen> {
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: true,
-        title: PoppinsText(
+        title: OneLine657(child: PoppinsText(
           text: 'kyc_identity_title'.tr,
           fontSize: 16.sp,
           fontWeight: FontWeight.w800,
           color: AppColors.textPrimary(context),
           maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
+        )),
         leading: IconButton(
           tooltip: 'common_close'.tr,
           icon: Icon(Icons.close_rounded,
@@ -861,13 +857,13 @@ class _PersonaWebViewScreenState extends State<_PersonaWebViewScreen> {
                       ),
                     ),
                     SizedBox(height: 12.h),
-                    InterText(
+                    OneLine657(child: InterText(
                       text: 'pawmap_loading'.tr,
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
                       color: AppColors.textSecondary(context),
                       maxLines: 1,
-                    ),
+                    )),
                   ],
                 ),
               ),

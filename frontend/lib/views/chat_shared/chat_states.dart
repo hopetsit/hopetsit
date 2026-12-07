@@ -23,8 +23,9 @@ class ChatLoadingState extends StatelessWidget {
             height: 28.w,
             child: CircularProgressIndicator(
               strokeWidth: 2.5,
-              valueColor:
-                  AlwaysStoppedAnimation<Color>(theme.accentOn(context)),
+              valueColor: AlwaysStoppedAnimation<Color>(
+                theme.accentOn(context),
+              ),
             ),
           ),
           if (label != null) ...[
@@ -61,6 +62,21 @@ class ChatEmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // ZOE 655 — clavier ouvert : la zone devient basse (« BOTTOM OVERFLOWED »).
+    // On laisse défiler au lieu de déborder.
+    return LayoutBuilder(
+      builder: (context, box) => SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minHeight: box.maxHeight.isFinite ? box.maxHeight : 0,
+          ),
+          child: _content(context),
+        ),
+      ),
+    );
+  }
+
+  Widget _content(BuildContext context) {
     return Center(
       child: Padding(
         padding: EdgeInsets.symmetric(horizontal: 32.w, vertical: 24.h),
@@ -83,8 +99,6 @@ class ChatEmptyState extends StatelessWidget {
               fontWeight: FontWeight.w800,
               color: AppColors.textPrimary(context),
               textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
             ),
             SizedBox(height: 6.h),
             InterText(
@@ -92,8 +106,6 @@ class ChatEmptyState extends StatelessWidget {
               fontSize: 13.sp,
               color: AppColors.textSecondary(context),
               textAlign: TextAlign.center,
-              maxLines: 4,
-              overflow: TextOverflow.ellipsis,
               height: 1.4,
             ),
             if (action != null && actionLabel != null) ...[
@@ -148,8 +160,6 @@ class ChatErrorState extends StatelessWidget {
               fontWeight: FontWeight.w700,
               color: AppColors.textPrimary(context),
               textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
             ),
             if (detail.isNotEmpty) ...[
               SizedBox(height: 6.h),
@@ -159,8 +169,6 @@ class ChatErrorState extends StatelessWidget {
                 // `textSecondary()` renvoie exactement greyText en clair.
                 color: AppColors.textSecondary(context),
                 textAlign: TextAlign.center,
-                maxLines: 4,
-                overflow: TextOverflow.ellipsis,
               ),
             ],
             SizedBox(height: 16.h),

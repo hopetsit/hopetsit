@@ -11,6 +11,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:hopetsit/widgets/net_image620.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:hopetsit/widgets/paw_icons.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -297,14 +298,13 @@ class _OwnerProfileViewScreenState extends State<OwnerProfileViewScreen> {
       backgroundColor: AppColors.scaffold(context),
       appBar: publicProfileAppBar(
         palette: _palette,
-        title: PoppinsText(
+        title: OneLine657(child: PoppinsText(
           text: 'owner_profile_title'.tr,
           fontSize: 17,
           fontWeight: FontWeight.w700,
           color: Colors.white,
           maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
+        )),
       ),
       body: PawPatternBackground(
         color: AppColors.activeRoleAccent(),
@@ -475,7 +475,7 @@ class _OwnerProfileViewScreenState extends State<OwnerProfileViewScreen> {
                       ),
                       SizedBox(width: 5.w),
                       Flexible(
-                        child: InterText(
+                        child: OneLine657(child: InterText(
                           // v569 — le repli affichait le titre de section
                           // (« Ses animaux ») comme NOM d'animal.
                           text: pet.petName.trim().isNotEmpty
@@ -485,21 +485,19 @@ class _OwnerProfileViewScreenState extends State<OwnerProfileViewScreen> {
                           fontWeight: FontWeight.w800,
                           color: AppColors.textPrimary(context),
                           maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                        )),
                       ),
                     ],
                   ),
                   if (metaParts.isNotEmpty) ...[
                     SizedBox(height: 4.h),
-                    InterText(
+                    OneLine657(child: InterText(
                       text: metaParts.join(' • '),
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
                       color: AppColors.textSecondary(context),
                       maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                    )),
                   ],
                 ],
               ),
@@ -586,9 +584,9 @@ class _OwnerProfileViewScreenState extends State<OwnerProfileViewScreen> {
         }
       }
 
-      final vaccinations = pet.vaccinations.isNotEmpty
-          ? pet.vaccinations
-          : ['pet_detail_no_vaccinations'.tr];
+      // Lot 10 — rien de renseigné (ou masqué par le serveur) : section
+      // cachée, jamais « Aucune vaccination » à la place de « non précisé ».
+      final vaccinations = pet.vaccinations;
 
       final List<String> petImages = [];
       if (pet.avatar.url.isNotEmpty) {

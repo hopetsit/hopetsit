@@ -40,6 +40,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -129,6 +130,7 @@ class PawButton extends StatefulWidget {
     this.earns = false,
     this.action = PawButtonAction.none,
     this.compact = false,
+    this.singleLine = false,
     this.height,
     this.textColor,
     this.child,
@@ -165,6 +167,11 @@ class PawButton extends StatefulWidget {
 
   /// 44 px (bandeaux, cartes) au lieu de 56 / 48.
   final bool compact;
+
+  /// 655 — libellé TOUJOURS sur une ligne (réduit au besoin, jamais « … ») :
+  /// pour un bouton d'action principale dont le titre ne doit pas se couper
+  /// (« Choisir Nora · 158,40 € »). Défaut : règle habituelle (1 puis 2 lignes).
+  final bool singleLine;
   final double? height;
 
   /// Texte forcé (Premium : or sur noir).
@@ -388,7 +395,7 @@ class _PawButtonState extends State<PawButton> with TickerProviderStateMixin {
     );
 
     final Widget label = widget.child ??
-        Flexible(child: PawButtonLabel(text: text, style: style));
+        Flexible(child: PawButtonLabel(text: text, style: style, singleLine: widget.singleLine));
 
     final Widget content = Row(
       mainAxisSize: widget.expand ? MainAxisSize.max : MainAxisSize.min,
@@ -565,9 +572,13 @@ class PawButtonLabel extends StatefulWidget {
     required this.text,
     required this.style,
     this.textAlign = TextAlign.center,
+    this.singleLine = false,
   });
   final String text;
   final TextStyle style;
+
+  /// 655 — une seule ligne, réduite si besoin (voir [PawButton.singleLine]).
+  final bool singleLine;
 
   /// v600 — alignement du libellé : centré dans un bouton (défaut), à gauche
   /// quand il sert de titre (tuiles de l'accueil invité).
@@ -613,7 +624,7 @@ class _PawButtonLabelState extends State<PawButtonLabel> {
     return LayoutBuilder(builder: (context, c) {
       final double w = c.maxWidth;
       if (!w.isFinite || w <= 0) {
-        return Text(text, maxLines: 1, softWrap: false, style: style);
+        return OneLine657(child: Text(text, maxLines: 1, softWrap: false, style: style));
       }
       final TextPainter one = TextPainter(
         text: TextSpan(text: text, style: style),
@@ -623,7 +634,7 @@ class _PawButtonLabelState extends State<PawButtonLabel> {
       )..layout(maxWidth: w);
       final bool fitsOne = !one.didExceedMaxLines && one.width <= w + 0.5;
       one.dispose();
-      if (fitsOne) {
+      if (fitsOne || widget.singleLine) {
         // Filet de sécurité (v600) : si la police arrive plus large entre
         // deux mesures, le texte est réduit d'un cheveu, jamais rogné.
         // À l'échelle 1 le rendu est identique à un `Text` nu.

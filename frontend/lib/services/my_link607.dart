@@ -13,6 +13,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:hopetsit/data/network/api_client.dart';
 import 'package:hopetsit/data/network/api_config.dart';
 import 'package:hopetsit/utils/storage_keys.dart';
+import 'package:hopetsit/services/app_log655.dart';
 
 const String kMyLinkEndpoint607 = '/public/providers/me/link';
 
@@ -89,7 +90,10 @@ Future<MyLink607?> fetchMyLink607({ApiClient? api, bool force = false}) async {
       _cacheAt607 = DateTime.now();
     }
     return link;
-  } catch (_) {
+  } catch (e, st) {
+    // 657 (raccord 6b) — délai maison (8 s) : la route jointe à l'événement.
+    AppLog655.warn('LOAD_FAILED',
+        screen: 'my_link607', error: e, stack: st, route: kMyLinkEndpoint607);
     return null;
   }
 }
@@ -141,7 +145,14 @@ Future<bool> downloadPoster607(MyLink607 link, {http.Client? httpClient}) async 
       subject: 'HoPetSit',
     ));
     return true;
-  } catch (_) {
+  } catch (e, st) {
+    // 657 (raccord 6b) — gabarit FIXE : le vrai chemin porte le lien
+    // personnel (souvent le prénom), jamais dans le journal.
+    AppLog655.warn('LOAD_FAILED',
+        screen: 'my_link607',
+        error: e,
+        stack: st,
+        route: '/public/providers/:slug/poster.pdf');
     return false;
   } finally {
     if (httpClient == null) client.close();

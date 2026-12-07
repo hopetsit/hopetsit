@@ -1,6 +1,7 @@
 import 'package:google_maps_flutter_android/google_maps_flutter_android.dart';
 import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platform_interface.dart';
 import 'dart:async' show TimeoutException, unawaited;
+import 'package:hopetsit/services/app_log655.dart';
 import 'package:hopetsit/widgets/paw_button_kit.dart';
 import 'dart:io'
     show HttpException, SocketException, TlsException, WebSocketException;
@@ -33,6 +34,8 @@ import 'package:hopetsit/routes/app_pages.dart';
 import 'package:hopetsit/views/splash/splash_screen.dart';
 import 'package:hopetsit/views/map/pawmap_snapshot.dart';
 import 'package:hopetsit/utils/app_colors.dart';
+import 'package:hopetsit/utils/storage_keys.dart';
+import 'package:hopetsit/utils/units657.dart';
 import 'package:hopetsit/controllers/theme_controller.dart';
 import 'package:hopetsit/utils/paw_menu_theme.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
@@ -140,6 +143,11 @@ void main() async {
 
   await GetStorage.init();
   bootMark('GetStorage.init');
+  // 657 — unités (miles / livres en anglais + US) : pays du compte connu dès
+  // le démarrage à froid, lu dans le profil mémorisé (champ `country`).
+  try {
+    Units657.syncAccount(GetStorage().read(StorageKeys.userProfile));
+  } catch (_) {/* profil illisible : la région du téléphone fait foi */}
   // 650 — iPhone : une app RÉINSTALLÉE ne rouvre plus l'ancien compte resté
   // dans le trousseau (une mise à jour ne déconnecte personne).
   await SecureTokenStore.instance.dropKeychainAfterReinstall650();
@@ -182,6 +190,11 @@ void main() async {
   ]);
   bootMark('initialisations parallèles terminées');
   setupDependencies();
+  // 655 — journal de l'app (CONTRAT_JOURNAL_655) : file restaurée du disque,
+  // envoi au retour au premier plan, et erreurs Flutter / hors zone
+  // journalisées EN PLUS de Crashlytics (posé juste avant, chaîné ici).
+  AppLog655.init();
+  AppLog655.installErrorHooks();
   Get.put(ThemeController(), permanent: true);
   bootMark('setupDependencies');
 

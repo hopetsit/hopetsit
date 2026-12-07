@@ -7,6 +7,7 @@
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -85,15 +86,14 @@ class ProfileSectionTitle extends StatelessWidget {
             SizedBox(width: 6.w),
           ],
           Expanded(
-            child: PoppinsText(
+            child: OneLine657(child: PoppinsText(
               text: text.toUpperCase(),
               fontSize: 11.sp,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.6,
               color: AppColors.textSecondary(context),
               maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
+            )),
           ),
         ],
       ),
@@ -166,22 +166,19 @@ class ProfileRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  PoppinsText(
+                  OneLine657(child: PoppinsText(
                     text: title,
                     fontSize: 14.sp,
                     fontWeight: FontWeight.w600,
                     color: titleColor,
                     maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                  )),
                   if (subtitle != null && subtitle!.isNotEmpty) ...[
                     SizedBox(height: 2.h),
                     InterText(
                       text: subtitle!,
                       fontSize: 11.sp,
                       color: AppColors.textSecondary(context),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                     ),
                   ],
                 ],
@@ -343,14 +340,13 @@ class ProfileSubPageScaffold extends StatelessWidget {
                 onPressed: () => Navigator.of(context).maybePop(),
               )
             : null,
-        title: PoppinsText(
+        title: OneLine657(child: PoppinsText(
           text: title,
           fontSize: 17.sp,
           fontWeight: FontWeight.w700,
           color: AppColors.textPrimary(context),
           maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
+        )),
         actions: actions,
       ),
       body: PawPatternBackground(

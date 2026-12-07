@@ -10,6 +10,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
@@ -151,13 +152,13 @@ class _NotifNudge622State extends State<NotifNudge622> with WidgetsBindingObserv
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                InterText(
+                OneLine657(child: InterText(
                   text: 'notif622_title'.tr,
                   fontSize: 14.sp,
                   fontWeight: FontWeight.w800,
                   color: Colors.white,
                   maxLines: 1,
-                ),
+                )),
                 SizedBox(height: 2.h),
                 InterText(
                   text: (walker ? 'notif622_body_walker' : 'notif622_body_sitter').tr,

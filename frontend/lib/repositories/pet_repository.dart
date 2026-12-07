@@ -223,6 +223,7 @@ class PetRepository {
     required String petId,
     required String mediaType,
     String? publicId,
+    String? url,
   }) async {
     final body = <String, dynamic>{
       'action': 'delete',
@@ -230,6 +231,11 @@ class PetRepository {
     };
     if (publicId != null && publicId.isNotEmpty) {
       body['publicId'] = publicId;
+    }
+    // 656 — les anciennes photos n'ont pas d'identifiant : le serveur les
+    // retrouve par leur adresse.
+    if (url != null && url.isNotEmpty) {
+      body['url'] = url;
     }
     final response = await _apiClient.put(
       '${ApiEndpoints.pets}/$petId/media',
@@ -246,6 +252,37 @@ class PetRepository {
       'Unexpected delete pet media response.',
       details: response,
     );
+  }
+
+  /// 657 — envoi direct d'une vidéo au stockage, 1er temps : la signature
+  /// (CONTRAT_657 §2.1). `POST /pets/:id/media/sign {kind}` →
+  /// `{uploadUrl, fileField, fields, publicId, uploadToken, limits, videos}`.
+  Future<Map<String, dynamic>> signPetMedia({
+    required String petId,
+    String kind = 'video',
+  }) async {
+    final response = await _apiClient.post(
+      '${ApiEndpoints.pets}/$petId/media/sign',
+      body: <String, dynamic>{'kind': kind},
+      requiresAuth: true,
+    );
+    return response is Map<String, dynamic> ? response : <String, dynamic>{};
+  }
+
+  /// 657 — envoi direct, 3e temps (CONTRAT_657 §2.3) : le serveur vérifie le
+  /// fichier reçu par le stockage et l'ajoute à l'animal.
+  /// `POST /pets/:id/media/attach {uploadToken}` → `{video, videos, …}`.
+  /// Rejouable sans doublon (`alreadyAttached`).
+  Future<Map<String, dynamic>> attachPetMedia({
+    required String petId,
+    required String uploadToken,
+  }) async {
+    final response = await _apiClient.post(
+      '${ApiEndpoints.pets}/$petId/media/attach',
+      body: <String, dynamic>{'uploadToken': uploadToken},
+      requiresAuth: true,
+    );
+    return response is Map<String, dynamic> ? response : <String, dynamic>{};
   }
 
   Future<Map<String, dynamic>> uploadPetCreationMedia({

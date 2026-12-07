@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:hopetsit/utils/app_colors.dart';
@@ -133,15 +134,14 @@ class _CustomSegmentedControlState extends State<CustomSegmentedControl>
         child: Center(
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: 6.w),
-            child: InterText(
+            child: OneLine657(alignment: Alignment.center, child: InterText(
               text: text,
               textAlign: TextAlign.center,
               fontSize: 11.sp,
               fontWeight: FontWeight.w700,
               color: selected ? AppColors.whiteColor : AppColors.textTertiary(context),
               maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
+            )),
           ),
         ),
       ),

@@ -15,6 +15,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:hopetsit/localization/v565/cand655_i18n.dart';
 import 'package:hopetsit/localization/v565/help587_i18n.dart';
 import 'package:hopetsit/localization/v565/lotc584_i18n.dart';
 import 'package:hopetsit/localization/v565/map_i18n.dart';
@@ -35,6 +36,7 @@ class _T extends Translations {
             ...mapI18n[l] ?? const <String, String>{},
             ...lotC584I18n[l]!,
             ...help587I18n[l]!,
+            ...cand655I18n[l] ?? const <String, String>{},
             'pawmap_member_book': 'Réserver',
             'pawmap_member_add_friend': 'Ajouter en ami',
             'pawmap_member_request_failed': 'Échec',
@@ -294,6 +296,21 @@ void main() {
       expect(find.byKey(const Key('pawmap_request_location')), findsNothing);
     });
 
+    testWidgets('655 : déjà proposé → bouton éteint « Déjà proposé », plus de « prévenu tout de suite »',
+        (tester) async {
+      final calls = <String>[];
+      await tester.pumpWidget(_harness(sheet(PawProposeState.idle, calls)));
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.text('pawmap_request_propose_sub'.tr), findsOneWidget);
+      await tester.pumpWidget(_harness(sheet(PawProposeState.already, calls)));
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.text('pawmap_request_already'.tr), findsWidgets);
+      expect(find.text('pawmap_request_propose_sub'.tr), findsNothing);
+      await tester.tap(find.byKey(const ValueKey<String>('request_propose')), warnIfMissed: false);
+      await tester.pump();
+      expect(calls, isNot(contains('propose')));
+    });
+
     testWidgets('gardien : Proposer + profil du propriétaire ; prix et position approximative affichés',
         (tester) async {
       final calls = <String>[];
@@ -311,7 +328,8 @@ void main() {
       final calls = <String>[];
       await tester.pumpWidget(_harness(sheet(PawProposeState.sent, calls)));
       await tester.pump(const Duration(milliseconds: 50));
-      expect(find.textContaining('Proposition'), findsOneWidget);
+      // 655 — même mot que l'accueil : « Candidature envoyée ».
+      expect(find.text('Candidature envoyée'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey<String>('request_propose')));
       await tester.pump(const Duration(milliseconds: 150));
       expect(calls, isEmpty);

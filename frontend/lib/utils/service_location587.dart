@@ -86,8 +86,16 @@ bool serviceLocationFits(String? serviceType, String? value) {
 
 /// Libellé NEUTRE (lu par les deux parties). '' si valeur inconnue/absente.
 /// Point de rendez-vous : « Point de rendez-vous · Parc Monceau ».
-String serviceLocationDisplay(String? raw, {String? meetingPoint}) {
-  switch ((raw ?? '').trim().toLowerCase()) {
+///
+/// BOB 06/12 — [meetingHidden] (`meetingPointHidden655` du serveur) : le
+/// promeneur sans réservation payée reçoit un lieu VIDE ; on écrit alors
+/// « Lieu de rendez-vous communiqué après la réservation », jamais un champ
+/// vide ni « — ». Lieu rempli → comportement actuel.
+String serviceLocationDisplay(String? raw, {String? meetingPoint, bool meetingHidden = false}) {
+  final bool hidden = meetingHidden && (meetingPoint ?? '').trim().isEmpty;
+  final String r = (raw ?? '').trim().toLowerCase();
+  if (hidden && (r == 'meeting_point' || r.isEmpty)) return 'mp655_after_booking'.tr;
+  switch (r) {
     case 'at_owner':
       return 'svc587_show_at_owner'.tr;
     case 'at_sitter':

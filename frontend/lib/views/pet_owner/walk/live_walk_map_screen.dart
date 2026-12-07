@@ -224,17 +224,9 @@ class _LiveWalkMapScreenState extends State<LiveWalkMapScreen> {
       accent: accent,
       scroll: false,
       padding: EdgeInsets.zero,
-      actions: [
-        // v559 — Daniel : rejoindre le promeneur avec l'itinéraire de la
-        // PawMap (à pied / vélo / voiture, indications de virage).
-        if (_current != null)
-          IconButton(
-            tooltip: 'pawmap_btn_directions'.tr,
-            icon: Icon(Icons.directions_rounded, color: walkerGreen),
-            onPressed: () => openPawMapWithRoute(
-                _current!.latitude, _current!.longitude),
-          ),
-      ],
+      // 656 — l'icône « Itinéraire » de l'en-tête doublait le bouton
+      // « Itinéraire » du bas de la carte (même action, même moment) : un seul
+      // reste, celui du bas.
       body: _current == null
           ? (_state == 'loading'
               ? BookingLoadingList(accent: accent)
@@ -344,8 +336,6 @@ class _LiveWalkMapScreenState extends State<LiveWalkMapScreen> {
                   fontSize: 13.sp,
                   fontWeight: FontWeight.w700,
                   color: AppColors.textPrimary(context),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                 ),
                 if (widget.contactName != null && widget.contactName!.isNotEmpty)
                   InterText(

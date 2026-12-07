@@ -1,4 +1,6 @@
 import 'package:hopetsit/utils/conclure1011.dart';
+import 'package:hopetsit/utils/video655.dart';
+import 'package:hopetsit/utils/json_safe655.dart';
 
 class SitterModel {
   final String id;
@@ -46,6 +48,9 @@ class SitterModel {
 
   /// Sprint 5 step 7 — identity verification flag exposed publicly.
   final bool identityVerified;
+
+  /// 655 — présentation vidéo (null : aucune, masquée ou fonction coupée).
+  final PresentationVideo655? presentationVideo655;
 
   /// 1011 — « J'ai un véhicule » : true / false, ou null si jamais renseigné.
   final bool? hasVehicle;
@@ -117,6 +122,7 @@ class SitterModel {
     this.acceptedPetTypes = const <String>[],
     this.availableTimeSlots = const <dynamic>[],
     this.identityVerified = false,
+    this.presentationVideo655,
     this.hasVehicle,
     this.isTopSitter = false,
     this.completedServicesCount = 0,
@@ -152,7 +158,7 @@ class SitterModel {
         lat = (coords[1] as num?)?.toDouble();
       }
       // Extract city from location object
-      cityName = loc['city'] as String?;
+      cityName = jStrN655(loc['city']);
       if (cityName != null && cityName.isEmpty) {
         cityName = null; // Treat empty string as null
       }
@@ -171,7 +177,7 @@ class SitterModel {
       email: json['email'] as String? ?? '',
       mobile: json['mobile'] as String? ?? '',
       language: json['language'] as String? ?? '',
-      address: json['address'] as String? ?? '',
+      address: jStr655(json['address']),
       city: cityName,
       rate: json['rate'] as String?,
       skills: json['skills'], // Can be String or List<String>
@@ -209,6 +215,7 @@ class SitterModel {
           ? (json['availableTimeSlots'] as List)
           : const <dynamic>[],
       identityVerified: json['identityVerified'] == true,
+      presentationVideo655: PresentationVideo655.tryParse(json['presentationVideo655']),
       hasVehicle: parseTriBool1011(json['hasVehicle']),
       isTopSitter: json['isTopSitter'] == true,
       isBoosted: json['isBoosted'] == true,

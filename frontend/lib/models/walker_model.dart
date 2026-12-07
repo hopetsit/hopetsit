@@ -1,4 +1,6 @@
 import 'package:hopetsit/utils/conclure1011.dart';
+import 'package:hopetsit/utils/video655.dart';
+import 'package:hopetsit/utils/json_safe655.dart';
 
 /// Walker model — frontend mirror of backend src/models/Walker.js.
 ///
@@ -71,6 +73,9 @@ class WalkerModel {
   /// Identity verification flag (publicly exposed).
   final bool identityVerified;
 
+  /// 655 — présentation vidéo (null : aucune, masquée ou fonction coupée).
+  final PresentationVideo655? presentationVideo655;
+
   /// Top-Walker program (analog to Sitter's Top-Sitter).
   final bool isTopWalker;
   final int completedWalksCount;
@@ -140,6 +145,7 @@ class WalkerModel {
     this.unavailableDates = const <DateTime>[],
     this.availableTimeSlots = const <dynamic>[],
     this.identityVerified = false,
+    this.presentationVideo655,
     this.isTopWalker = false,
     this.completedWalksCount = 0,
     this.averageRating = 0.0,
@@ -173,7 +179,7 @@ class WalkerModel {
         lng = (coords[0] as num?)?.toDouble();
         lat = (coords[1] as num?)?.toDouble();
       }
-      cityName = loc['city'] as String?;
+      cityName = jStrN655(loc['city']);
       if (cityName != null && cityName.isEmpty) {
         cityName = null;
       }
@@ -181,7 +187,7 @@ class WalkerModel {
     // v575 — sans GPS, le serveur renvoie `location.city` vide et la ville
     // dans le champ PLAT `city` : sans ce repli, « Ville » restait manquante.
     if (cityName == null || cityName.isEmpty) {
-      final flat = json['city'] as String?;
+      final flat = jStrN655(json['city']);
       if (flat != null && flat.trim().isNotEmpty) cityName = flat;
     }
     final distStr = json['distance'];
@@ -216,7 +222,7 @@ class WalkerModel {
       mobile: json['mobile'] as String? ?? '',
       countryCode: json['countryCode'] as String? ?? '',
       language: json['language'] as String? ?? '',
-      address: json['address'] as String? ?? '',
+      address: jStr655(json['address']),
       city: cityName,
       postalCode: (json['postalCode'] ?? '').toString().trim(),
       bio: json['bio'] as String?,
@@ -265,6 +271,7 @@ class WalkerModel {
           ? (json['availableTimeSlots'] as List)
           : const <dynamic>[],
       identityVerified: json['identityVerified'] == true,
+      presentationVideo655: PresentationVideo655.tryParse(json['presentationVideo655']),
       isTopWalker: json['isTopWalker'] == true,
       isBoosted: json['isBoosted'] == true,
       boostTier: json['boostTier'] as String?,

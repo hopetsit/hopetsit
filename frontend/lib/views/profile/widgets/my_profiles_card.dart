@@ -81,8 +81,6 @@ class MyProfilesCard extends StatelessWidget {
               text: 'my_profiles_sub'.tr,
               fontSize: 11.5.sp,
               color: AppColors.textSecondary(context),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
             ),
             SizedBox(height: 10.h),
             for (final role in _roles)

@@ -1,6 +1,8 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:hopetsit/utils/nbsp655.dart';
 import 'package:hopetsit/widgets/net_image620.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:hopetsit/widgets/paw_icons.dart';
 import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -11,15 +13,21 @@ import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/app_images.dart';
 import 'package:hopetsit/utils/post_price_estimator.dart';
 import 'package:hopetsit/views/pet_sitter/widgets/post_card_kit.dart';
+import 'package:hopetsit/views/shared/pet_sheet655.dart';
 import 'package:hopetsit/views/shared/widgets/home640_kit.dart'
     show kProviderHome640;
 import 'package:hopetsit/widgets/app_text.dart';
+import 'package:hopetsit/widgets/name_text655.dart';
 import 'package:photo_view/photo_view.dart';
 import 'package:photo_view/photo_view_gallery.dart';
 import 'package:hopetsit/widgets/photo_viewer_screen.dart';
 import 'package:hopetsit/widgets/report_dialog.dart';
 import 'package:hopetsit/widgets/paw_pattern_background.dart';
 import 'package:hopetsit/utils/currency_helper.dart';
+
+/// 655 (audit ZOE n°15) — après la candidature : « C'est parti ! … » + lien
+/// « Retirer ma candidature ». `--dart-define=AFTER_APPLY_655=false` : d'avant.
+const bool kAfterApply655 = bool.fromEnvironment('AFTER_APPLY_655', defaultValue: true);
 
 class PetPostCard extends StatelessWidget {
   final String userName;
@@ -97,6 +105,22 @@ class PetPostCard extends StatelessWidget {
 
   /// v587 (point 8) — adresse / quartier du point de rendez-vous (promenade).
   final String? meetingPoint;
+  /// BOB 06/12 — lieu de RDV masqué par le serveur (`meetingPointHidden655`).
+  final bool meetingPointHidden;
+
+  /// Lot 10 — propriétaire sur SA demande : animal sans photo → invitation
+  /// « Ajoute une photo de Rex » qui ouvre la fiche de l'animal.
+  final void Function(PostPet pet)? onAddPetPhoto;
+
+  /// ZOE P3 — MA candidature a été retenue sur cette demande : prénom du
+  /// propriétaire (« » si inconnu). Remplace « Déjà réservé » (cadenas) par
+  /// « Camille a retenu ta candidature ». null = pas moi.
+  final String? chosenMe655;
+
+  /// Lot 10 — « Fiche de Rex » EN HAUT (prestataire, et propriétaire sur sa
+  /// propre demande) : galerie + identité + soins, un bloc par animal.
+  bool get _petSheets655 =>
+      pets != null && pets!.isNotEmpty && (_isProviderView || ownerViewOfOwnPost);
   /// v587 (budget, option A de Daniel) — « 35 € » ou vide (jamais « 0 € »).
   final String budgetLabel;
   /// 1011 — horaires souhaités (« 09:00 – 18:00 », '' = aucun) et « le
@@ -185,6 +209,9 @@ class PetPostCard extends StatelessWidget {
     this.ownerBio,
     this.serviceLocation,
     this.meetingPoint,
+    this.meetingPointHidden = false,
+    this.onAddPetPhoto,
+    this.chosenMe655,
     this.budgetLabel = '',
     this.hoursLabel = '',
     this.ownerNoCar = false,
@@ -253,7 +280,8 @@ class PetPostCard extends StatelessWidget {
   }
 
   /// Description libre de l'annonce, déjà localisée. Vide ⇒ bloc masqué.
-  String get _descriptionText => _localizePostBody((postBody ?? '').trim());
+  // 655 (P3-22) — le texte par défaut « Demande de réservation » ne fait pas un bloc.
+  String get _descriptionText => isDefaultPostBody655(postBody) ? '' : _localizePostBody((postBody ?? '').trim());
 
   /// Pastille du TYPE de demande affichée à droite de l'en-tête (garde /
   /// promenade / visite). Null quand l'annonce ne porte aucun service.
@@ -299,6 +327,12 @@ class PetPostCard extends StatelessWidget {
     );
   }
 
+  /// 655 — prénom du propriétaire (jamais prénom + nom).
+  String get _ownerFirst655 {
+    final n = userName.trim();
+    return n.isEmpty ? '' : n.split(RegExp(r'\s+')).first;
+  }
+
   /// Retour haptique au moment où le prestataire propose son service. Le
   /// callback métier [onSendRequest] n'est ni remplacé ni enveloppé d'une
   /// condition : il est simplement appelé ensuite.
@@ -315,6 +349,37 @@ class PetPostCard extends StatelessWidget {
   ///   • déjà réservé   → pilule grise inerte
   Widget _buildProviderCta() {
     // v18.5 — #18 : annonce déjà prise ⇒ aucune candidature possible.
+    if (chosenMe655 != null && _isProviderView) {
+      // Lot 10 — pas une pilule « désactivée » (grise, texte coupé) : un
+      // bandeau teinté couleur du rôle, sur 2 lignes si besoin.
+      return Builder(builder: (context) {
+        return Container(
+          key: const ValueKey<String>('post655_chosen_me'),
+          padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+          decoration: BoxDecoration(
+            color: _accent.withValues(alpha: 0.10),
+            borderRadius: BorderRadius.circular(14.r),
+            border: Border.all(color: _accent.withValues(alpha: 0.35)),
+          ),
+          child: Row(
+            children: <Widget>[
+              Icon(Icons.celebration_rounded, size: 18.sp, color: AppColors.accentOn(context, _accent)),
+              SizedBox(width: 8.w),
+              Expanded(
+                child: InterText(
+                  text: 'lot10_kept'.tr.replaceAll('{name}',
+                      chosenMe655!.isNotEmpty ? chosenMe655! : 'ux651_owner_fallback'.tr),
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.accentOn(context, _accent),
+                  maxLines: 2,
+                ),
+              ),
+            ],
+          ),
+        );
+      });
+    }
     if (isReserved) {
       return PostPill(
         label: 'post569_already_taken'.tr,
@@ -330,6 +395,28 @@ class PetPostCard extends StatelessWidget {
             : 'post569_sending'.tr,
         color: _accent,
         isLoading: true,
+      );
+    }
+    if (isCancelRequest && kAfterApply655 && _isProviderView) {
+      // 655 (audit ZOE n°15) — plus de pilule « Annuler la demande » cochée
+      // en vert (on croyait à une action réussie) : un lien discret, loin du
+      // pouce, couleur brun doux.
+      return Semantics(
+        button: true,
+        child: InkWell(
+          key: const ValueKey<String>('post655_withdraw'),
+          borderRadius: BorderRadius.circular(10.r),
+          onTap: _tapSendRequest,
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 12.h),
+            child: InterText(
+              text: 'post655_withdraw'.tr,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              color: const Color(0xFF8A6C64),
+            ),
+          ),
+        ),
       );
     }
     if (isCancelRequest) {
@@ -484,36 +571,40 @@ class PetPostCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Row(
-                        children: [
-                          Flexible(
-                            child: InterText(
-                              text: userName,
-                              fontSize: 15.sp,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.textPrimary(context),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          if (isReserved) ...[
-                            SizedBox(width: 8.w),
-                            _buildReservedBadge(),
-                          ],
-                        ],
+                      // 655 (lot 6) — jamais « Camille … » : le prénom
+                      // seul quand la place manque.
+                      // Lot 10 (BOB) — la pastille « Réservé » ne partage
+                      // plus la ligne du prénom (en allemand, « Reserviert »
+                      // + « Betreuung » le faisaient rétrécir) : elle ouvre
+                      // la ligne de contexte, le prénom garde toute sa taille.
+                      NameText655(
+                        userName,
+                        key: const ValueKey<String>('post_card_owner_name'),
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textPrimary(context),
                       ),
                       SizedBox(height: 2.h),
                       // v569 — une SEULE ligne de contexte sous le nom :
                       // « ville · 2 km de vous · il y a 3 h ». Les morceaux
                       // absents disparaissent ; s'il n'en reste aucun on
                       // retombe sur le libellé de rôle « Propriétaire ».
-                      InterText(
-                        text: _headerMetaLabel,
-                        fontSize: 11.sp,
-                        fontWeight: FontWeight.w500,
-                        color: AppColors.textSecondary(context),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                      Row(
+                        children: [
+                          if (isReserved) ...[
+                            _buildReservedBadge(),
+                            SizedBox(width: 6.w),
+                          ],
+                          Expanded(
+                            child: OneLine657(child: InterText(
+                              text: _headerMetaLabel,
+                              fontSize: 11.sp,
+                              fontWeight: FontWeight.w500,
+                              color: AppColors.textSecondary(context),
+                              maxLines: 1,
+                            )),
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -575,7 +666,37 @@ class PetPostCard extends StatelessWidget {
           // v442 — masquée pour le détail prestataire (maquettes walker/sitter)
           // où les photos vivent dans la bande animaux ; conservée pour
           // owner / feed.
-          if (petImages.isNotEmpty && !_isProviderView)
+          if (_petSheets655) ...[
+            Padding(
+              padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 0),
+              child: PetSheets655(
+                pets: pets!,
+                accent: ownerViewOfOwnPost ? kPetOwnerRed655 : _accent,
+                onAddPhoto: ownerViewOfOwnPost ? onAddPetPhoto : null,
+              ),
+            ),
+            // Seulement quand le LIEU est le point de rendez-vous masqué (pas
+            // une garde chez le propriétaire, que le serveur marque aussi).
+            if (_isProviderView && meetingPointHidden &&
+                _localizedServiceLocation(serviceLocation ?? '') == 'mp655_after_booking'.tr)
+              Padding(
+                key: const ValueKey<String>('lot10_where_when'),
+                padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    PoppinsText(
+                      text: 'lot10_where_when'.tr,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.textPrimary(context),
+                    ),
+                    SizedBox(height: 8.h),
+                    MeetingAfterBooking655(accent: _accent),
+                  ],
+                ),
+              ),
+          ] else if (petImages.isNotEmpty && !_isProviderView)
             Padding(
               padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 0),
               child: _buildHeroBanner(context),
@@ -585,14 +706,14 @@ class PetPostCard extends StatelessWidget {
 
           // v420/v425 — maquette : bande des animaux (avatar + nom + nb de
           // photos + ›) puis carte "Caractère des animaux".
-          if (pets != null && pets!.isNotEmpty) ...[
+          if (pets != null && pets!.isNotEmpty && !_petSheets655) ...[
             SizedBox(height: 14.h),
             _buildPetsStrip(context),
           ],
           // v442 — owner / feed : la carte « Caractère des animaux » reste
           // AVANT la grille (comportement historique). Côté prestataire elle
           // passe APRÈS la grille (cf. bloc réservation ci-dessous, maquettes).
-          if (_hasCharacterData && !_isProviderView)
+          if (_hasCharacterData && !_isProviderView && !_petSheets655)
             Padding(
               padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 0),
               child: _buildCharacterCard(context),
@@ -645,7 +766,8 @@ class PetPostCard extends StatelessWidget {
                   // (« À propos de la promenade » walker / « Caractère de vos
                   // animaux » sitter) vient APRÈS la grille, puis « 📋
                   // Informations importantes ».
-                  if (_isProviderView && _hasCharacterData) ...[
+                  // Lot 10 — déjà dans la « Fiche de Rex » en tête : pas en double.
+                  if (_isProviderView && _hasCharacterData && !_petSheets655) ...[
                     SizedBox(height: 10.h),
                     _buildCharacterCard(context),
                   ],
@@ -694,6 +816,7 @@ class PetPostCard extends StatelessWidget {
                   if (onSendRequest != null &&
                       _isProviderView &&
                       !isReserved &&
+                      chosenMe655 == null &&
                       !isCancelRequest) ...[
                     SizedBox(height: 8.h),
                     Row(
@@ -741,6 +864,41 @@ class PetPostCard extends StatelessWidget {
                 if (onSendRequest != null &&
                     isCancelRequest &&
                     !isRequestLoading &&
+                    !isReserved &&
+                    // Lot 10 — déjà retenu : plus « Camille compare les profils ».
+                    chosenMe655 == null &&
+                    kAfterApply655 &&
+                    _isProviderView)
+                  // 655 (audit ZOE n°15) — ce qui se passe ensuite.
+                  Container(
+                    key: const ValueKey<String>('post655_next'),
+                    width: double.infinity,
+                    margin: EdgeInsets.only(left: 6.w, top: 8.h, bottom: 2.h),
+                    padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+                    decoration: BoxDecoration(
+                      color: _accent.withValues(alpha: 0.09),
+                      borderRadius: BorderRadius.circular(14.r),
+                      border: Border.all(color: _accent.withValues(alpha: 0.28)),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(Icons.rocket_launch_rounded, size: 18.sp, color: AppColors.accentOn(context, _accent)),
+                        SizedBox(width: 8.w),
+                        Expanded(
+                          child: InterText(
+                            text: 'post655_next'.tr.replaceAll('{name}', _ownerFirst655),
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.textPrimary(context),
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                else if (onSendRequest != null &&
+                    isCancelRequest &&
+                    !isRequestLoading &&
                     !isReserved)
                   Padding(
                     padding: EdgeInsets.only(left: 6.w, top: 6.h),
@@ -751,7 +909,7 @@ class PetPostCard extends StatelessWidget {
                             size: 13.sp, color: _accent),
                         SizedBox(width: 5.w),
                         InterText(
-                          text: 'post569_request_sent'.tr,
+                          text: 'post655_applied'.tr,
                           fontSize: 11.sp,
                           fontWeight: FontWeight.w700,
                           color: _accent,
@@ -870,7 +1028,9 @@ class PetPostCard extends StatelessWidget {
       case 'bird':
         return 'pet_type_bird'.tr;
       default:
-        return c.isEmpty ? c : c[0].toUpperCase() + c.substring(1);
+        // Lot 10 — « Rabbit » affiché brut : on passe par les mêmes mots que
+        // la fiche de l'animal (Lapin, Oiseau, Autre animal…).
+        return c.isEmpty ? c : petSpeciesLabel655(c);
     }
   }
 
@@ -970,15 +1130,38 @@ class PetPostCard extends StatelessWidget {
                     color: AppColors.textPrimary(context),
                   ),
                 ],
-                SizedBox(width: 6.w),
-                InterText(
-                  text: count <= 1
-                      ? '• $count ${'post_photos_count_one'.tr}'
-                      : '• $count ${'post_photos_count'.tr}',
-                  fontSize: 11.sp,
-                  fontWeight: FontWeight.w600,
-                  color: _accent,
-                ),
+                // 655 (audit P3-28) — plus de « 0 photo » en rouge : le
+                // propriétaire lit « Ajoute une photo » (le nom tapé ouvre la
+                // fiche de l'animal) ; le prestataire ne voit rien.
+                if (count > 0) ...[
+                  SizedBox(width: 6.w),
+                  InterText(
+                    text: count == 1
+                        ? '• $count ${'post_photos_count_one'.tr}'
+                        : '• $count ${'post_photos_count'.tr}',
+                    fontSize: 11.sp,
+                    fontWeight: FontWeight.w600,
+                    color: _accent,
+                  ),
+                ] else if (!_isProviderView) ...[
+                  SizedBox(width: 6.w),
+                  Icon(Icons.add_a_photo_outlined,
+                      key: const ValueKey<String>('post655_add_photo'),
+                      size: 13.sp, color: AppColors.textSecondary(context)),
+                  SizedBox(width: 3.w),
+                  Flexible(
+                    child: OneLine657(child: Text(
+                      'post655_add_photo'.tr,
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontSize: 11.sp,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textSecondary(context),
+                        decoration: TextDecoration.underline,
+                      ),
+                    )),
+                  ),
+                ],
                 // v449 — Daniel : enlever la petite flèche (chevron) à côté de
                 // « Nom • N photo » sur la publication.
               ],
@@ -1423,7 +1606,11 @@ class PetPostCard extends StatelessWidget {
   /// v442 — « 📋 Informations importantes » (maquettes prestataire) : les
   /// notes/détails de l'owner en liste à puces. Masquée si vide.
   bool get _hasImportantInfo =>
-      _isProviderView && (postBody ?? '').trim().isNotEmpty;
+      _isProviderView &&
+      (postBody ?? '').trim().isNotEmpty &&
+      // 655 (audit P3-22) — le texte par défaut « Demande de réservation »
+      // n'apprend rien : pas de cadre pour lui.
+      !isDefaultPostBody655(postBody);
 
   Widget _buildImportantInfoCard(BuildContext context) {
     final raw = _localizePostBody((postBody ?? '').trim());
@@ -1477,7 +1664,7 @@ class PetPostCard extends StatelessWidget {
                   ),
                   Expanded(
                     child: InterText(
-                      text: it,
+                      text: nbsp655(it),
                       fontSize: 12.sp,
                       color: AppColors.textSecondary(context),
                       maxLines: 4,
@@ -1513,7 +1700,10 @@ class PetPostCard extends StatelessWidget {
               Icon(Icons.person_rounded, size: 15.sp, color: const Color(0xFFB8860B)),
               SizedBox(width: 8.w),
               InterText(
-                text: 'post_about_owner'.tr,
+                // 655 (audit P3-23) — « À propos de Camille », plus « À propos de moi ».
+                text: _ownerFirst655.isEmpty
+                    ? 'post_about_owner'.tr
+                    : 'post655_about_name'.tr.replaceAll('{name}', _ownerFirst655),
                 fontSize: 12.sp,
                 fontWeight: FontWeight.w700,
                 color: AppColors.textPrimary(context),
@@ -1525,8 +1715,6 @@ class PetPostCard extends StatelessWidget {
             text: ownerBio!.trim(),
             fontSize: 12.sp,
             color: AppColors.textSecondary(context),
-            maxLines: 6,
-            overflow: TextOverflow.ellipsis,
           ),
         ],
       ),
@@ -1651,7 +1839,13 @@ class PetPostCard extends StatelessWidget {
       }
       final svcLoc = _localizedServiceLocation((serviceLocation ?? '').trim());
       if (svcLoc.isNotEmpty) {
-        add(Icons.home_rounded, 'svc587_field'.tr, svcLoc);
+        // BOB 06/12 — lieu masqué avant paiement : cadenas, jamais « — ».
+        add(
+            svcLoc == 'mp655_after_booking'.tr
+                ? Icons.lock_clock_rounded
+                : Icons.home_rounded,
+            'svc587_field'.tr,
+            svcLoc);
       }
       add(Icons.payments_rounded, 'budget587_field'.tr, budgetLabel);
       addExtras1011();
@@ -1698,8 +1892,11 @@ class PetPostCard extends StatelessWidget {
     final timeCell = _resCell(
       context,
       Icons.schedule_rounded,
-      'post_field_time'.tr,
-      '– $time',
+      // 656 — plus de « Heure – 08:00 » : l'horloge + la phrase (« à 8 h »,
+      // « de 14 h à 15 h ») que les appelants calculent par
+      // PostDateLabel.timePhrase656. Pas de libellé : la phrase se lit seule.
+      '',
+      time,
       // v449 — Daniel : la valeur de l'heure en NOIR gras (comme Dates /
       // Localisation), plus en jaune. L'icône horloge garde l'accent du rôle.
     );
@@ -1735,6 +1932,24 @@ class PetPostCard extends StatelessWidget {
   /// Badge de statut de la demande ("En attente" tant que non réservée).
   Widget _buildRequestStatusBadge(BuildContext context) {
     if (isReserved) return const SizedBox.shrink();
+    // ZOE P3 (06/12) — prestataire qui n'a PAS encore postulé : « En attente »
+    // se lisait « ta candidature est en attente » → « Ouverte », à sa couleur.
+    if (_isProviderView && !isCancelRequest && chosenMe655 == null) {
+      return Container(
+        key: const ValueKey<String>('post_status_open'),
+        padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
+        decoration: BoxDecoration(
+          color: _accent.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(10.r),
+        ),
+        child: InterText(
+          text: 'lot10_open'.tr,
+          fontSize: 10.sp,
+          fontWeight: FontWeight.w700,
+          color: AppColors.accentOn(context, _accent),
+        ),
+      );
+    }
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
       decoration: BoxDecoration(
@@ -1763,6 +1978,7 @@ class PetPostCard extends StatelessWidget {
   // dans la DB ("Demande de réservation") donc quand l'utilisateur changeait
   // la langue de l'app, l'en-tête restait en FR.
   String _localizePostBody(String body) {
+    if (isDefaultPostBody655(body)) return 'post_card_reservation_request'.tr;
     switch (body.toLowerCase().trim()) {
       case 'reservation request':
       case 'demande de réservation':
@@ -1791,7 +2007,7 @@ class PetPostCard extends StatelessWidget {
           return 'post_card_service_dog_walking'.tr;
         case 'pet sitting':
         case 'pet_sitting':
-          return 'post_card_service_pet_sitting'.tr;
+          return 'service_pet_sitting'.tr; // 655 (audit P3-25) — un seul nom : « Garde à domicile »
         case 'pet grooming':
         case 'pet_grooming':
           return 'post_card_service_pet_grooming'.tr;
@@ -1817,7 +2033,8 @@ class PetPostCard extends StatelessWidget {
   // alors qu'il s'agit du domicile du propriétaire) + promenade : prise en
   // charge au domicile / point de rendez-vous (avec l'adresse).
   String _localizedServiceLocation(String raw) =>
-      serviceLocationDisplay(raw, meetingPoint: meetingPoint);
+      serviceLocationDisplay(raw,
+          meetingPoint: meetingPoint, meetingHidden: meetingPointHidden);
 
 
   /// Session v17.1 — tiny "Reserved" pill rendered in the card header when
@@ -2666,5 +2883,22 @@ class _AssetPhotoViewerState extends State<_AssetPhotoViewer> {
       ),
         ),
     );
+  }
+}
+
+/// 655 (audit P3-22) — corps d'annonce posé par défaut (« Demande de
+/// réservation » dans une des langues), donc sans information à montrer.
+bool isDefaultPostBody655(String? body) {
+  switch ((body ?? '').toLowerCase().trim()) {
+    case 'reservation request':
+    case 'demande de réservation':
+    case 'demande de reservation':
+    case 'solicitud de reserva':
+    case 'reservierungsanfrage':
+    case 'richiesta di prenotazione':
+    case 'pedido de reserva':
+      return true;
+    default:
+      return false;
   }
 }

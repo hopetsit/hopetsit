@@ -17,6 +17,7 @@ import 'package:hopetsit/widgets/net_image620.dart';
 import 'package:hopetsit/utils/map_ui_state.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:hopetsit/widgets/paw_icons.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -45,6 +46,7 @@ import 'package:hopetsit/widgets/active_benefits_row.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/my_kyc_verified_badge.dart';
 import 'package:hopetsit/widgets/paw_rank611.dart';
+import 'package:hopetsit/services/app_log655.dart';
 
 
 class ProfileHero extends StatelessWidget {
@@ -123,26 +125,27 @@ class ProfileHero extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // (1) rangée du haut : chip rôle · KYC · cloche
+                  // 656 (PAM, vu sur iPhone SE : « Déc… ») — rangée SOUPLE : avec le
+                  // badge « Vérifié », la puce de rang n'avait plus la place et
+                  // coupait son nom. Les puces passent à la ligne au lieu de se
+                  // tronquer ; la cloche reste à droite.
                   Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _roleChip(),
-                      if (!_isOwner) ...[
-                        SizedBox(width: 8.w),
-                        const MyKycVerifiedBadge(large: true),
-                      ],
-                      // 611 — mon rang (Chiot → Légende), verre blanc.
-                      SizedBox(width: 8.w),
-                      // 650e (ZOE, vu à l'écran : « D… ») — `Flexible` + `Spacer`
-                      // se partageaient la place libre à parts égales : la
-                      // puce n'en recevait que la moitié et coupait le nom du
-                      // rang alors que la rangée était vide. Elle prend
-                      // maintenant toute la place jusqu'à la cloche.
-                      const Expanded(
-                        child: Align(
-                          alignment: AlignmentDirectional.centerStart,
-                          child: PawMyRankPill611(),
+                      Expanded(
+                        child: Wrap(
+                          spacing: 8.w,
+                          runSpacing: 6.h,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            _roleChip(),
+                            if (!_isOwner) const MyKycVerifiedBadge(large: true),
+                            // 611 — mon rang (Chiot → Légende), verre blanc.
+                            const PawMyRankPill611(),
+                          ],
                         ),
                       ),
+                      SizedBox(width: 8.w),
                       ProfileNotificationBell(role: role),
                     ],
                   ),
@@ -303,6 +306,8 @@ class ProfileHero extends StatelessWidget {
           bottom: -2,
           right: -2,
           child: GestureDetector(
+            // 657 — clé stable pour le banc (aucun effet à l'écran).
+            key: const ValueKey<String>('hero657_camera'),
             onTap: onCamera,
             behavior: HitTestBehavior.opaque,
             child: Container(
@@ -443,6 +448,13 @@ int? _daysActive(String? createdAt) {
   return n < 0 ? 0 : n;
 }
 
+/// ZOE P3 — réservation comptée pour le propriétaire : toutes sauf celles
+/// annulées, refusées, expirées ou remboursées. Pure.
+bool ownerCountsBooking655(BookingModel b) {
+  final s = b.status.toLowerCase();
+  return !const <String>{'cancelled', 'canceled', 'rejected', 'expired', 'refunded', 'declined'}.contains(s);
+}
+
 bool _isCompleted(BookingModel b) {
   final s = b.status.toLowerCase();
   return s == 'completed' || b.confirmationStatus == 'confirmed';
@@ -480,7 +492,14 @@ class _CompletedBookingsTile extends StatelessWidget {
         // faux « 0 » qui saute ensuite à la vraie valeur.
         final waiting =
             loading != null && _firstLoadPending(loading, list.isEmpty);
-        if (!waiting) n = list.where(_isCompleted).length;
+        // ZOE P3 (06/12) — propriétaire : MÊME compte que son onglet
+        // Réservations (en attente de paiement comprise), pas seulement les
+        // terminées (« 0 réservation » alors que l'onglet en montre 1).
+        if (!waiting) {
+          n = role == 'owner'
+              ? list.where(ownerCountsBooking655).length
+              : list.where(_isCompleted).length;
+        }
       } else {
         final p = profile.value;
         if (p != null) {
@@ -543,27 +562,26 @@ class _StatTile extends StatelessWidget {
                         leading!,
                         SizedBox(width: 4.w),
                       ],
-                      InterText(
+                      OneLine657(child: InterText(
                         text: value,
                         fontSize: 18.sp,
                         fontWeight: FontWeight.w900,
                         color: Colors.white,
                         maxLines: 1,
-                      ),
+                      )),
                     ],
                   ),
                 ),
               ),
               SizedBox(height: 3.h),
-              InterText(
+              OneLine657(alignment: Alignment.center, child: InterText(
                 text: label,
                 fontSize: 10.5.sp,
                 fontWeight: FontWeight.w700,
                 color: Colors.white.withValues(alpha: 0.80),
                 maxLines: 1,
-                overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
-              ),
+              )),
             ],
           ),
         ),
@@ -628,7 +646,8 @@ class _AvailabilityPillState extends State<_AvailabilityPill> {
           .whereType<DateTime>()
           .any((d) => DateTime.utc(d.year, d.month, d.day) == today);
       setState(() => _blockedToday = blocked);
-    } catch (_) {
+    } catch (e, st) {
+      AppLog655.warn('LOAD_FAILED', screen: 'profile_hero', error: e, stack: st);
       // best-effort : on garde l'état « inconnu ».
     }
   }
@@ -745,14 +764,17 @@ class _HeroPill extends StatelessWidget {
             leading,
             SizedBox(width: 7.w),
             Flexible(
-              child: InterText(
+              // 657 — « Mia · Europäisch Kurzh… » : le texte se réduit pour
+              // tenir dans la pastille, il n'est plus coupé. (Une 2e ligne
+              // ferait sauter la hauteur de l'en-tête à l'arrivée de l'animal.)
+              child: OneLine657(child: InterText(
+                key: const ValueKey<String>('hero657_pet_pill'),
                 text: text,
                 fontSize: 12.5.sp,
                 fontWeight: FontWeight.w800,
                 color: Colors.white,
                 maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+              )),
             ),
             if (onTap != null) ...[
               SizedBox(width: 4.w),

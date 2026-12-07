@@ -5,6 +5,7 @@ import 'package:get_storage/get_storage.dart';
 import 'package:hopetsit/repositories/user_repository.dart';
 import 'package:hopetsit/utils/logger.dart';
 import 'package:hopetsit/utils/storage_keys.dart';
+import 'package:hopetsit/services/app_log655.dart';
 
 /// v565 audit-inscription — photo choisie pendant l'inscription.
 ///
@@ -45,7 +46,10 @@ Future<String?> uploadPendingSignupPhotoIfAny() async {
           await storage.write(StorageKeys.userProfile, updated);
         }
       }
-    } catch (_) {/* non-fatal */}
+    } catch (e, st) {
+      AppLog655.warn('LOAD_FAILED', screen: 'pending_signup_photo', error: e, stack: st);
+      /* non-fatal */
+    }
     AppLogger.logInfo('[signup] post-signup profile photo uploaded OK');
     return avatarUrl.isEmpty ? null : avatarUrl;
   } catch (e) {

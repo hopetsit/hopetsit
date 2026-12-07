@@ -260,8 +260,8 @@ class _PawSpotCreateSheetState extends State<_PawSpotCreateSheet> {
       options: PawSpotTypes.all
           .map((t) => MapChoiceOption<String>(
                 value: t,
-                label: '${PawSpotTypes.emoji(t)}  ${PawSpotTypes.label(t)}',
-                icon: Icons.place_rounded,
+                label: PawSpotTypes.label(t),
+                icon: PawSpotTypes.icon(t),
                 tint: PawSpotTypes.color(t),
               ))
           .toList(),
@@ -354,7 +354,7 @@ class _PawSpotCreateSheetState extends State<_PawSpotCreateSheet> {
             const MapSheetHandle(),
             MapSheetTitle(
               title: 'pawspot_add_title'.tr,
-              emoji: '🐾',
+              icon: Icons.pets_rounded,
               tint: _kGold,
               onClose: () => Navigator.of(context).pop(false),
             ),
@@ -394,11 +394,11 @@ class _PawSpotCreateSheetState extends State<_PawSpotCreateSheet> {
                 dense: true,
                 icon: _type == null
                     ? Icons.category_outlined
-                    : Icons.place_rounded,
+                    : PawSpotTypes.icon(_type!),
                 tint: _type == null ? _kGold : PawSpotTypes.color(_type!),
                 label: _type == null
                     ? 'pawspot_add_type_hint'.tr
-                    : '${PawSpotTypes.emoji(_type!)}  ${PawSpotTypes.label(_type!)}',
+                    : PawSpotTypes.label(_type!),
                 showChevron: true,
               ),
             ),
@@ -776,7 +776,8 @@ class _PawSpotDetailSheetState extends State<_PawSpotDetailSheet> {
     }
   }
 
-  Widget _statChip(String emoji, String value, String label) {
+  // 657 — icône du kit à la place de l'émoji (NORME_DESIGN).
+  Widget _statChip(IconData icon, Color tint, String value, String label) {
     return Expanded(
       child: Container(
         padding: EdgeInsets.symmetric(vertical: 8.h, horizontal: 4.w),
@@ -787,11 +788,22 @@ class _PawSpotDetailSheetState extends State<_PawSpotDetailSheet> {
         ),
         child: Column(
           children: [
-            InterText(
-              text: '$emoji $value',
-              fontSize: 13.sp,
-              fontWeight: FontWeight.w800,
-              color: AppColors.textPrimary(context),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 14.sp, color: AppColors.accentOn(context, tint)),
+                SizedBox(width: 3.w),
+                Flexible(
+                  child: InterText(
+                    text: value,
+                    fontSize: 13.sp,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textPrimary(context),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
             ),
             SizedBox(height: 2.h),
             InterText(
@@ -892,7 +904,8 @@ class _PawSpotDetailSheetState extends State<_PawSpotDetailSheet> {
                           shape: BoxShape.circle,
                           border: Border.all(color: Colors.white, width: 1.5),
                         ),
-                        child: Text('🐾', style: TextStyle(fontSize: 14.sp)),
+                        child: Icon(Icons.pets_rounded,
+                            size: 15.sp, color: const Color(0xFF5A3E00)),
                       ),
                     ),
                 ],
@@ -904,7 +917,7 @@ class _PawSpotDetailSheetState extends State<_PawSpotDetailSheet> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (spot.photoUrl.isEmpty && spot.isGolden) ...[
-                  Text('🐾', style: TextStyle(fontSize: 22.sp)),
+                  Icon(Icons.pets_rounded, size: 22.sp, color: _kGold),
                   SizedBox(width: 6.w),
                 ],
                 Expanded(
@@ -950,12 +963,22 @@ class _PawSpotDetailSheetState extends State<_PawSpotDetailSheet> {
                   borderRadius: BorderRadius.circular(10.r),
                   border: Border.all(color: goldTone),
                 ),
-                child: InterText(
-                  text: '🏆 ${'pawspot_validated_badge'.tr}',
-                  fontSize: 11.sp,
-                  fontWeight: FontWeight.w800,
-                  color: goldTone,
-                  maxLines: 1,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.emoji_events_rounded, size: 13.sp, color: goldTone),
+                    SizedBox(width: 4.w),
+                    Flexible(
+                      child: InterText(
+                        text: 'pawspot_validated_badge'.tr,
+                        fontSize: 11.sp,
+                        fontWeight: FontWeight.w800,
+                        color: goldTone,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -968,16 +991,18 @@ class _PawSpotDetailSheetState extends State<_PawSpotDetailSheet> {
               color: AppColors.textSecondary(context),
             ),
             SizedBox(height: 12.h),
-            // ── Stats : ⭐ qualité / 🏆 validations / 👣 visites ──────────
+            // ── Stats : qualité / validations / visites ──────────────────
             Row(
               children: [
-                _statChip('⭐', spot.quality.toStringAsFixed(1),
-                    'pawspot_quality'.tr),
+                _statChip(Icons.star_rounded, _kGold,
+                    spot.quality.toStringAsFixed(1), 'pawspot_quality'.tr),
                 SizedBox(width: 8.w),
-                _statChip('🏆', '$_validationsCount',
-                    'pawspot_validations'.tr),
+                _statChip(Icons.emoji_events_rounded, _kGold,
+                    '$_validationsCount', 'pawspot_validations'.tr),
                 SizedBox(width: 8.w),
-                _statChip('👣', '${spot.visitsCount}', 'pawspot_visits'.tr),
+                _statChip(Icons.directions_walk_rounded,
+                    const Color(0xFF16A34A), '${spot.visitsCount}',
+                    'pawspot_visits'.tr),
               ],
             ),
             if (spot.description.isNotEmpty) ...[
@@ -1123,7 +1148,8 @@ class _PawSpotDetailSheetState extends State<_PawSpotDetailSheet> {
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('💬', style: TextStyle(fontSize: 13.sp)),
+                            Icon(Icons.chat_bubble_rounded,
+                                size: 14.sp, color: AppColors.textSecondary(context)),
                             SizedBox(width: 8.w),
                             Expanded(
                               child: Column(
@@ -1219,7 +1245,7 @@ Future<void> showPawSpotListSheet(
               const MapSheetHandle(),
               MapSheetTitle(
                 title: 'pawspot_list_title'.tr,
-                emoji: '🐾',
+                icon: Icons.pets_rounded,
                 tint: _kGold,
               ),
               SizedBox(height: 10.h),
@@ -1273,7 +1299,7 @@ Future<void> showPawSpotListSheet(
                   padding: EdgeInsets.symmetric(vertical: 24.h),
                   child: MapEmptyBlock(
                     icon: Icons.place_outlined,
-                    emoji: '🐾',
+                    badge: Icons.pets_rounded,
                     tint: _kGold,
                     compact: true,
                     title: 'pawspot_list_title'.tr,
@@ -1314,8 +1340,11 @@ Future<void> showPawSpotListSheet(
                                 border: Border.all(
                                     color: AppColors.card(c), width: 2),
                               ),
-                              child: Text('🐾',
-                                  style: TextStyle(fontSize: 16.sp)),
+                              child: Icon(PawSpotTypes.icon(s.type),
+                                  size: 18.sp,
+                                  color: s.isGolden
+                                      ? const Color(0xFF5A3E00)
+                                      : Colors.white),
                             ),
                             SizedBox(width: 12.w),
                             Expanded(
@@ -1332,12 +1361,32 @@ Future<void> showPawSpotListSheet(
                                     overflow: TextOverflow.ellipsis,
                                   ),
                                   SizedBox(height: 2.h),
-                                  InterText(
-                                    text:
-                                        '${PawSpotTypes.label(s.type)}  ·  ❤️ ${s.likesCount}'
-                                        '${s.isGolden ? '  ·  🐾✨' : ''}',
-                                    fontSize: 12.sp,
-                                    color: AppColors.textSecondary(c),
+                                  // 657 — cœur et « doré » en icônes.
+                                  Text.rich(
+                                    TextSpan(children: [
+                                      TextSpan(
+                                          text:
+                                              '${PawSpotTypes.label(s.type)}  ·  '),
+                                      WidgetSpan(
+                                        alignment: PlaceholderAlignment.middle,
+                                        child: Icon(Icons.favorite_rounded,
+                                            size: 12.sp,
+                                            color: const Color(0xFFE0361F)),
+                                      ),
+                                      TextSpan(text: ' ${s.likesCount}'),
+                                      if (s.isGolden) ...[
+                                        const TextSpan(text: '  ·  '),
+                                        WidgetSpan(
+                                          alignment: PlaceholderAlignment.middle,
+                                          child: Icon(Icons.auto_awesome_rounded,
+                                              size: 12.sp, color: _kGold),
+                                        ),
+                                      ],
+                                    ]),
+                                    style: TextStyle(
+                                      fontSize: 12.sp,
+                                      color: AppColors.textSecondary(c),
+                                    ),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                   ),

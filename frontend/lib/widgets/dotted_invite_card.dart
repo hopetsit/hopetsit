@@ -52,16 +52,12 @@ class DottedInviteCard extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                       style: PawMapTheme.font(
                           size: 13.5.sp, weight: FontWeight.w800),
                     ),
                     SizedBox(height: 3.h),
                     Text(
                       subtitle,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                       style: PawMapTheme.font(
                         size: 11.5.sp,
                         weight: FontWeight.w500,

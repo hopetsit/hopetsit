@@ -1,6 +1,8 @@
 import 'dart:io' show Platform;
 
+import 'package:hopetsit/views/shared/widgets/status_bar_light656.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:hopetsit/widgets/paw_icons.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -59,7 +61,9 @@ class GuestLandingScreen extends StatelessWidget {
     final Color muted = AppColors.textSecondary(context);
     final Color brand = AppColors.accentOn(context, AppColors.primaryColor);
 
-    return Scaffold(
+    return StatusBarLight656(
+      // 656 — heure et icônes lisibles sur ce fond clair.
+      child: Scaffold(
       backgroundColor: AppColors.scaffold(context),
       body: Container(
         decoration: BoxDecoration(
@@ -409,25 +413,24 @@ class GuestLandingScreen extends StatelessWidget {
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Flexible(
-                                child: InterText(
+                                child: OneLine657(child: InterText(
                                   text: 'guest_already'.tr,
                                   fontSize: 12.5.sp,
                                   color: muted,
                                   maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
+                                )),
                               ),
                               SizedBox(width: 6.w),
                               GestureDetector(
                                 onTap: () => Get.to(() => const LoginScreen()),
                                 behavior: HitTestBehavior.opaque,
-                                child: InterText(
+                                child: OneLine657(child: InterText(
                                   text: 'guest_login'.tr,
                                   fontSize: 12.5.sp,
                                   fontWeight: FontWeight.w800,
                                   color: brand,
                                   maxLines: 1,
-                                ),
+                                )),
                               ),
                             ],
                           ),
@@ -441,6 +444,7 @@ class GuestLandingScreen extends StatelessWidget {
           ),
         ),
       ),
+    ),
     );
   }
 
@@ -474,14 +478,13 @@ class _TrustBadge extends StatelessWidget {
           Icon(Icons.shield_outlined, size: 13.sp, color: green),
           SizedBox(width: 6.w),
           Flexible(
-            child: InterText(
+            child: OneLine657(child: InterText(
               text: text,
               fontSize: 11.5.sp,
               fontWeight: FontWeight.w800,
               color: green,
               maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
+            )),
           ),
         ],
       ),
@@ -626,8 +629,6 @@ class GuestRoleTile extends StatelessWidget {
                       fontSize: 10.5.sp,
                       fontWeight: FontWeight.w600,
                       color: subtitleColor,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                 ],

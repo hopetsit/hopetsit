@@ -7,6 +7,7 @@
 // Sur une bulle colorée (orange / vert / bleu du rôle) le bleu WhatsApp serait
 // illisible : les coches « lu » sont alors posées sur une mini-pastille blanche.
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/utils/app_colors.dart';
@@ -105,16 +106,15 @@ class ChatReadLabel extends StatelessWidget {
           Icon(Icons.done_all_rounded, size: 11.sp, color: kChatReadBlue),
           SizedBox(width: 3.w),
           Flexible(
-            child: Text(
+            child: OneLine657(child: Text(
               'cs_read_at'.trParams({'time': chatClock(context, readAt)}),
               maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 10.sp,
                 fontWeight: FontWeight.w600,
                 color: AppColors.textSecondary(context),
               ),
-            ),
+            )),
           ),
         ],
       ),

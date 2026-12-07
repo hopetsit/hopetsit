@@ -5,6 +5,7 @@
 // Règles serveur inchangées : 403 `OWN_POST` sur sa propre annonce, doublon
 // d'une candidature en attente → `duplicatePrevented`.
 import 'package:get/get.dart';
+import 'package:hopetsit/utils/apply_pets655.dart';
 import 'package:hopetsit/views/shared/photo_nudge644.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:hopetsit/data/network/api_exception.dart';
@@ -113,7 +114,7 @@ Future<OwnerRequestApplyState> proposeMyServices(OwnerActiveRequest r, {required
     }
     final res = await repo.createApplication(
       ownerId: r.ownerId,
-      petIds: [r.petIds.first],
+      petIds: applyPetIds655(r.petIds),
       serviceType: serviceType,
       serviceDate: serviceDate,
       startDate: r.startDate?.toUtc().toIso8601String(),

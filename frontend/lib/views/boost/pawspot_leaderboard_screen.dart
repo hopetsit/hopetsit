@@ -6,6 +6,8 @@
 import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/emoji_icon657.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:intl/intl.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -20,6 +22,7 @@ import 'package:hopetsit/widgets/paw_pattern_background.dart';
 import 'package:hopetsit/widgets/paw_rank611.dart';
 import 'package:hopetsit/widgets/paw_pins618.dart';
 import 'package:hopetsit/views/map/widgets/pawmap_plush607.dart' show PawPlushCollectionSection;
+import 'package:hopetsit/services/app_log655.dart';
 
 class PawspotLeaderboardScreen extends StatefulWidget {
   const PawspotLeaderboardScreen({super.key, this.initialTab = 0});
@@ -105,7 +108,8 @@ class _PawspotLeaderboardScreenState extends State<PawspotLeaderboardScreen> {
       if (data is Map) {
         setState(() => _me = Map<String, dynamic>.from(data));
       }
-    } catch (_) {
+    } catch (e, st) {
+      AppLog655.warn('LOAD_FAILED', screen: 'pawspot_leaderboard_screen', error: e, stack: st);
       // Best-effort : l'en-tête reste à 0 pts si l'appel échoue.
     }
   }
@@ -152,7 +156,22 @@ class _PawspotLeaderboardScreenState extends State<PawspotLeaderboardScreen> {
               Tab(text: 'pawspot_lb_country'.tr),
               Tab(text: 'pawspot_lb_europe'.tr),
               // v420 — onglet Récompenses à droite de Europe (Daniel).
-              Tab(text: '🎁 ${'pawpoints_rewards_title'.tr}'),
+              // 657 — icône du kit à la place de l'émoji.
+              Tab(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.card_giftcard_rounded, size: 16),
+                    const SizedBox(width: 5),
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text('pawpoints_rewards_title'.tr, maxLines: 1),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ],
           ),
         ),
@@ -222,7 +241,7 @@ class _PawspotLeaderboardScreenState extends State<PawspotLeaderboardScreen> {
                   shape: BoxShape.circle,
                 ),
                 child: Center(
-                  child: Text('🐾', style: TextStyle(fontSize: 24.sp)),
+                  child: Icon(Icons.pets_rounded, size: 24.sp, color: Colors.white),
                 ),
               ),
               SizedBox(width: 12.w),
@@ -276,7 +295,7 @@ class _PawspotLeaderboardScreenState extends State<PawspotLeaderboardScreen> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Text('🎁', style: TextStyle(fontSize: 16.sp)),
+                      Icon(Icons.card_giftcard_rounded, size: 18.sp, color: Colors.white),
                       SizedBox(width: 8.w),
                       InterText(
                         text: 'pawpoints_rewards_cta'.tr,
@@ -481,13 +500,17 @@ class _RewardsSheetState extends State<_RewardsSheet> {
       try {
         final h = await api.get('/pawpoints/history', requiresAuth: true);
         if (mounted && h is Map && h['items'] is List) setState(() => _hist611 = Map<String, dynamic>.from(h));
-      } catch (_) {/* ancien serveur : l'ancienne liste reste */}
+      } catch (e, st) {
+        AppLog655.warn('LOAD_FAILED', screen: 'pawspot_leaderboard_screen', error: e, stack: st);
+        /* ancien serveur : l'ancienne liste reste */
+      }
       if (me is Map) {
         PawRankService611.instance.ingestMe(me);
         unawaited(PawRankService611.instance.maybeCelebrate());
       }
       if (_cat607 != null) _checkIn();
-    } catch (_) {
+    } catch (e, st) {
+      AppLog655.warn('LOAD_FAILED', screen: 'pawspot_leaderboard_screen', error: e, stack: st);
       // best-effort
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -502,8 +525,10 @@ class _RewardsSheetState extends State<_RewardsSheet> {
     return v == null ? _gold : Color(0xFF000000 | v);
   }
 
+  // 657 — icônes du kit (médaille teintée, pastille, fleur) au lieu d'émojis.
   static const Map<int, String> _tierIcon = {
-    1: '🥉', 2: '🥈', 3: '🥇', 4: '🟣', 5: '🟡', 6: '🌸',
+    1: '\u{1F949}', 2: '\u{1F948}', 3: '\u{1F947}',
+    4: '\u{1F7E3}', 5: '\u{1F7E1}', 6: '\u{1F338}',
   };
 
   // 611 — un seul avantage par rang : la pastille. Aucun bonus.
@@ -907,7 +932,7 @@ class _RewardsSheetState extends State<_RewardsSheet> {
               shape: BoxShape.circle,
             ),
             child: Center(
-              child: Text((r['icon'] ?? '🎁').toString(), style: TextStyle(fontSize: 19.sp)),
+              child: EmojiIcon657(r['icon']?.toString(), size: 20.sp, color: _gold, fallback: Icons.card_giftcard_rounded),
             ),
           ),
           SizedBox(width: 10.w),
@@ -962,7 +987,7 @@ class _RewardsSheetState extends State<_RewardsSheet> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text((r['icon'] ?? '➕').toString(), style: TextStyle(fontSize: 16.sp)),
+          EmojiIcon657(r['icon']?.toString(), size: 17.sp, color: _gold, fallback: Icons.add_rounded),
           SizedBox(width: 10.w),
           Expanded(
             child: Column(
@@ -1131,7 +1156,7 @@ class _RewardsSheetState extends State<_RewardsSheet> {
           ),
           child: Column(
             children: [
-              Text(emoji, style: TextStyle(fontSize: 18.sp)),
+              EmojiIcon657(emoji, size: 20.sp, color: _gold),
               SizedBox(height: 4.h),
               PoppinsText(
                 text: value,
@@ -1156,10 +1181,10 @@ class _RewardsSheetState extends State<_RewardsSheet> {
     final levelLabel = _level != null ? (_level!['label'] ?? '').toString() : '—';
     return Row(
       children: [
-        card('🚩', '$_contributions', 'pawpoints_stat_contributions'.tr),
-        card('❤️', '$_spotsLiked', 'pawpoints_stat_liked'.tr),
-        card('🏅', levelLabel, 'pawpoints_stat_level'.tr, accent: true),
-        card('🪙', '$_spendable', 'pawpoints_stat_points'.tr, accent: true),
+        card('\u{1F6A9}', '$_contributions', 'pawpoints_stat_contributions'.tr),
+        card('\u{2764}', '$_spotsLiked', 'pawpoints_stat_liked'.tr),
+        card('\u{1F3C5}', levelLabel, 'pawpoints_stat_level'.tr, accent: true),
+        card('\u{1FA99}', '$_spendable', 'pawpoints_stat_points'.tr, accent: true),
       ],
     );
   }
@@ -1264,8 +1289,8 @@ class _RewardsSheetState extends State<_RewardsSheet> {
               shape: BoxShape.circle,
             ),
             child: Center(
-              child: Text(_tierIcon[tier] ?? '🪙',
-                  style: TextStyle(fontSize: 20.sp)),
+              child: EmojiIcon657(_tierIcon[tier],
+                  size: 22.sp, color: _gold, fallback: Icons.paid_rounded),
             ),
           ),
           SizedBox(width: 8.w),
@@ -1304,14 +1329,13 @@ class _RewardsSheetState extends State<_RewardsSheet> {
                 color: free ? const Color(0xFF7C3AED) : _gold.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(10.r),
               ),
-              child: InterText(
+              child: OneLine657(child: InterText(
                 text: value,
                 fontSize: 11.sp,
                 fontWeight: FontWeight.w800,
                 color: free ? Colors.white : _gold,
                 maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+              )),
             ),
           ),
           SizedBox(width: 8.w),
@@ -1327,13 +1351,12 @@ class _RewardsSheetState extends State<_RewardsSheet> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-                InterText(
+                OneLine657(child: InterText(
                   text: 'pawpoints_once'.tr,
                   fontSize: 9.sp,
                   color: AppColors.textSecondary(context),
                   maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                )),
               ],
             ),
           ),
@@ -1377,7 +1400,7 @@ class _RewardsSheetState extends State<_RewardsSheet> {
   // (id = ObjectId). soldOut → bouton désactivé.
   Widget _customRewardRow(BuildContext context, Map<String, dynamic> r) {
     final cost = (r['cost'] as num?)?.toInt() ?? 0;
-    final icon = (r['icon'] ?? '🎁').toString();
+    final icon = (r['icon'] ?? '').toString();
     final title = (r['title'] ?? '').toString();
     final valueLabel = (r['valueLabel'] ?? '').toString();
     final soldOut = r['soldOut'] == true;
@@ -1400,7 +1423,7 @@ class _RewardsSheetState extends State<_RewardsSheet> {
               color: _gold.withValues(alpha: 0.12),
               shape: BoxShape.circle,
             ),
-            child: Center(child: Text(icon, style: TextStyle(fontSize: 20.sp))),
+            child: Center(child: EmojiIcon657(icon, size: 21.sp, color: _gold, fallback: Icons.card_giftcard_rounded)),
           ),
           SizedBox(width: 8.w),
           Flexible(
@@ -1424,22 +1447,20 @@ class _RewardsSheetState extends State<_RewardsSheet> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                InterText(
+                OneLine657(child: InterText(
                   text: title,
                   fontSize: 11.sp,
                   fontWeight: FontWeight.w600,
                   color: AppColors.textPrimary(context),
                   maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                )),
                 if (valueLabel.isNotEmpty)
-                  InterText(
+                  OneLine657(child: InterText(
                     text: valueLabel,
                     fontSize: 9.sp,
                     color: AppColors.textSecondary(context),
                     maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                  )),
               ],
             ),
           ),
@@ -1502,8 +1523,8 @@ class _RewardsSheetState extends State<_RewardsSheet> {
               borderRadius: BorderRadius.circular(12.r),
             ),
             child: Center(
-              child: Text((l['emoji'] ?? '🐾').toString(),
-                  style: TextStyle(fontSize: 20.sp)),
+              child: EmojiIcon657(l['emoji']?.toString(),
+                  size: 22.sp, color: _gold, fallback: Icons.pets_rounded),
             ),
           ),
           SizedBox(width: 12.w),
@@ -1560,7 +1581,7 @@ class _RewardsSheetState extends State<_RewardsSheet> {
 
 
   Widget _earnRow(BuildContext context, Map<String, dynamic> r) {
-    final icon = (r['icon'] ?? '➕').toString();
+    final icon = (r['icon'] ?? '').toString();
     // v527 — retour Jose (R3-10) : le backend envoie le label en FRANÇAIS.
     // On traduit côté app via la `key` de la règle (pawpoints_earn_<key>),
     // avec fallback sur le label serveur si la clé i18n n'existe pas.
@@ -1575,7 +1596,7 @@ class _RewardsSheetState extends State<_RewardsSheet> {
       padding: EdgeInsets.only(bottom: 6.h),
       child: Row(
         children: [
-          Text(icon, style: TextStyle(fontSize: 16.sp)),
+          EmojiIcon657(icon, size: 17.sp, color: _gold, fallback: Icons.add_rounded),
           SizedBox(width: 10.w),
           Expanded(
             child: InterText(
@@ -1638,7 +1659,8 @@ class _LeaderboardListState extends State<_LeaderboardList>
           .whereType<Map>()
           .map((e) => Map<String, dynamic>.from(e))
           .toList());
-    } catch (_) {
+    } catch (e, st) {
+      AppLog655.warn('LOAD_FAILED', screen: 'pawspot_leaderboard_screen', error: e, stack: st);
       // Best-effort : liste vide en cas d'erreur.
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -1749,13 +1771,13 @@ class _LeaderboardListState extends State<_LeaderboardList>
           SizedBox(
             width: 32.w,
             child: rank <= 3
-                ? Text(
+                ? EmojiIcon657(
                     rank == 1
-                        ? '🥇'
+                        ? '\u{1F947}'
                         : rank == 2
-                            ? '🥈'
-                            : '🥉',
-                    style: TextStyle(fontSize: 20.sp),
+                            ? '\u{1F948}'
+                            : '\u{1F949}',
+                    size: 24.sp,
                   )
                 : PoppinsText(
                     text: '$rank',
@@ -1818,13 +1840,12 @@ class _LeaderboardListState extends State<_LeaderboardList>
                     if (city.isNotEmpty) city,
                   ];
                   if (parts.isEmpty) return const SizedBox.shrink();
-                  return InterText(
+                  return OneLine657(child: InterText(
                     text: parts.join(' · '),
                     fontSize: 11.sp,
                     color: AppColors.textSecondary(context),
                     maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  );
+                  ));
                 }),
               ],
             ),

@@ -5,6 +5,7 @@ import 'package:hopetsit/repositories/owner_repository.dart';
 import 'package:hopetsit/views/pet_owner/bottom_nav/bottom_nav_wrapper.dart';
 import 'package:hopetsit/views/pet_sitter/bottom_wrapper/sitter_nav_wrapper.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
+import 'package:hopetsit/services/app_log655.dart';
 
 class ReviewsController extends GetxController {
   final OwnerRepository _ownerRepository = Get.find<OwnerRepository>();
@@ -148,7 +149,8 @@ class ReviewsController extends GetxController {
           description.value = (existing['comment'] ?? '').toString();
         }
       }
-    } catch (_) {
+    } catch (e, st) {
+      AppLog655.warn('LOAD_FAILED', screen: 'reviews_controller', error: e, stack: st);
       // Silencieux : en cas d'échec on reste en mode création.
     }
   }

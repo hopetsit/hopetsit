@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
@@ -86,19 +87,18 @@ class VerifiedBadge extends StatelessWidget {
             // badge au-delà de 120 px.
             ConstrainedBox(
               constraints: BoxConstraints(maxWidth: 120.w),
-              child: Text(
+              child: OneLine657(child: Text(
                 // v23.1 part 247 — i18n via cle dediee kyc_badge_verified.
                 // Existe en fr/en/es/de/it/pt.
                 'kyc_badge_verified'.tr,
                 maxLines: 1,
-                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: 12.5.sp,
                   fontWeight: FontWeight.w800,
                   color: Colors.white,
                   letterSpacing: 0.2,
                 ),
-              ),
+              )),
             ),
           ],
         ],

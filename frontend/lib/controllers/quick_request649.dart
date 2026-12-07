@@ -226,24 +226,40 @@ class PlaceAlt650 {
   }
 }
 
-/// Billet affiché sur le premier écran, selon la monnaie du pays du téléphone
-/// (plus de billet en euros sur un téléphone américain). Pure.
-String moneyEmoji650(String country) {
+/// Famille de monnaie du pays du téléphone : 'dollar', 'pound', 'yen',
+/// 'euro', 'won', sinon 'other'. Pure.
+/// 657 (NORME_DESIGN) — remplace `moneyEmoji650` (billets émoji, plus affichés
+/// depuis ZOE P3) : même répartition des pays, sans émoji dans le code.
+String moneyKind650(String country) {
   switch (country.trim().toUpperCase()) {
     case 'US': case 'CA': case 'AU': case 'NZ': case 'MX': case 'SG': case 'HK':
-      return '💵';
+      return 'dollar';
     case 'GB': case 'GI': case 'JE': case 'GG': case 'IM':
-      return '💷';
+      return 'pound';
     case 'JP': case 'CN':
-      return '💴';
+      return 'yen';
+    case 'KR':
+      return 'won';
     case 'FR': case 'DE': case 'ES': case 'IT': case 'PT': case 'NL': case 'BE':
     case 'AT': case 'IE': case 'LU': case 'FI': case 'GR': case 'MC': case 'EE':
     case 'LV': case 'LT': case 'SK': case 'SI': case 'MT': case 'CY': case 'HR':
-      return '💶';
+      return 'euro';
     default:
-      return '💰';
+      return 'other';
   }
 }
+
+/// ZOE P3 / NORME_DESIGN (06/12) — zéro émoji dans l'interface : le premier
+/// écran montre le SYMBOLE de la monnaie du pays (« $ », « £ », « ¥ », « € »)
+/// dans une pastille, plus un billet émoji. 657 : « ₩ » en Corée (avant : « € »).
+/// Autres pays : « € » comme avant. Pure.
+String moneySymbol650(String country) => switch (moneyKind650(country)) {
+      'dollar' => r'$',
+      'pound' => '£',
+      'yen' => '¥',
+      'won' => '₩',
+      _ => '€',
+    };
 
 /// Brouillon local du formulaire court (app tuée au milieu du parcours).
 /// Valable 7 jours ; des dates déjà passées ne sont pas reprises. Pure.
@@ -460,12 +476,8 @@ const List<String> kCountries653 = <String>[
   'KR', 'JP', 'MC', 'LU', 'IE', 'AT',
 ];
 
-/// Drapeau d'un pays ISO-2 (« FR » → 🇫🇷). Pure.
-String flag653(String iso) {
-  final c = iso.trim().toUpperCase();
-  if (!RegExp(r'^[A-Z]{2}$').hasMatch(c)) return '🌍';
-  return String.fromCharCodes(c.codeUnits.map((u) => 0x1F1E6 + u - 0x41));
-}
+// 657 (NORME_DESIGN) — `flag653` (drapeau émoji d'un pays) retiré : il
+// n'était affiché nulle part et l'interface n'affiche plus d'émoji.
 
 /// Pays « naturel » d'une langue de l'app. Pure.
 String langHome653(String lang) {

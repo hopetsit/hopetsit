@@ -1,3 +1,4 @@
+import 'package:hopetsit/utils/json_safe655.dart';
 /// Lightweight friend profile — what the API returns inside a Friendship.
 class FriendProfile {
   final String id;
@@ -110,8 +111,8 @@ class FriendProfile {
         id: j['id']?.toString() ?? j['_id']?.toString() ?? '',
         model: (j['model'] as String?) ?? 'Owner',
         name: (j['name'] as String?) ?? '',
-        avatar: (j['avatar'] as String?) ?? '',
-        city: (j['city'] as String?) ?? '',
+        avatar: jStr655(j['avatar']),
+        city: jStr655(j['city']),
         hasPawFollow: j['hasPawFollow'] == true,
         pawSpotTier: (j['pawSpotTier'] ?? '').toString().toLowerCase(),
         isPremium: j['isPremium'] == true,

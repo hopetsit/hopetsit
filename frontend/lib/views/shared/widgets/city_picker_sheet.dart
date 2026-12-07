@@ -23,6 +23,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
@@ -510,13 +511,13 @@ class _CityPickerSheetState extends State<_CityPickerSheet> {
             ),
             SizedBox(width: 10.w),
             Expanded(
-              child: InterText(
+              child: OneLine657(child: InterText(
                 text: 'auth569_searching'.tr,
                 fontSize: 13,
                 fontWeight: FontWeight.w500,
                 color: AppColors.textSecondary(context),
                 maxLines: 1,
-              ),
+              )),
             ),
           ],
         ),
@@ -579,13 +580,13 @@ class _CityPickerSheetState extends State<_CityPickerSheet> {
         if (label != null) ...<Widget>[
           Padding(
             padding: EdgeInsets.only(left: 2.w, bottom: 6.h),
-            child: InterText(
+            child: OneLine657(child: InterText(
               text: label,
               fontSize: 11.5,
               fontWeight: FontWeight.w700,
               color: AppColors.textSecondary(context),
               maxLines: 1,
-            ),
+            )),
           ),
         ],
         for (int i = 0; i < items.length; i++)

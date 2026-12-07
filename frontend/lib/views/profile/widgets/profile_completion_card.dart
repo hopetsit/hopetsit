@@ -9,6 +9,7 @@
 // propriétaire → « Mes animaux ». Après l'action, `onChanged` recharge le
 // profil depuis le serveur pour que le pourcentage bouge tout de suite.
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
@@ -112,14 +113,13 @@ class ProfileCompletionCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: PoppinsText(
+                child: OneLine657(child: PoppinsText(
                   text: 'completion_title'.trParams({'percent': '$percent'}),
                   fontSize: 14.sp,
                   fontWeight: FontWeight.w700,
                   color: AppColors.textPrimary(context),
                   maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                )),
               ),
               Container(
                 padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
@@ -151,8 +151,6 @@ class ProfileCompletionCard extends StatelessWidget {
             text: 'completion_subtitle'.tr,
             fontSize: 12.sp,
             color: AppColors.textSecondary(context),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
           ),
           SizedBox(height: 8.h),
           Wrap(
@@ -175,13 +173,13 @@ class ProfileCompletionCard extends StatelessWidget {
                       children: [
                         Icon(Icons.add_rounded, size: 14.sp, color: accent),
                         SizedBox(width: 4.w),
-                        InterText(
+                        OneLine657(child: InterText(
                           text: m.labelKey.tr,
                           fontSize: 12.sp,
                           fontWeight: FontWeight.w600,
                           color: accent,
                           maxLines: 1,
-                        ),
+                        )),
                       ],
                     ),
                   ),

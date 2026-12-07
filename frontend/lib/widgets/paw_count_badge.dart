@@ -20,6 +20,7 @@
 // pilule (jamais un rond déformé), liseré blanc, rouge chaud saturé.
 
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 
 /// Rouge des compteurs (chaud, saturé : jamais gris, lisible sur blanc et
 /// sur les en-têtes colorés).
@@ -68,7 +69,7 @@ class PawCountBadge extends StatelessWidget {
           ),
         ],
       ),
-      child: Text(
+      child: OneLine657(alignment: Alignment.center, child: Text(
         pawBadgeLabel(count, max: max),
         maxLines: 1,
         softWrap: false,
@@ -81,7 +82,7 @@ class PawCountBadge extends StatelessWidget {
           height: 1,
           decoration: TextDecoration.none,
         ),
-      ),
+      )),
     );
   }
 }

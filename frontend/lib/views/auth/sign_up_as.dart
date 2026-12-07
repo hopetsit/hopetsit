@@ -366,8 +366,6 @@ class SignUpRoleCard extends StatelessWidget {
                         fontSize: 16.sp,
                         fontWeight: FontWeight.w800,
                         color: accent,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
                       ),
                       SizedBox(height: 6.h),
                       InterText(
@@ -375,8 +373,6 @@ class SignUpRoleCard extends StatelessWidget {
                         fontSize: 12.sp,
                         fontWeight: FontWeight.w400,
                         color: AppColors.textSecondary(context),
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
                       ),
                     ],
                   ),

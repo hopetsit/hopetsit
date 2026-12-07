@@ -321,6 +321,22 @@ void main() {
       await _finish(tester);
     });
 
+    testWidgets('BOB 06/12 — autre profil retenu : ligne « ta candidature reste ouverte », actions gardées', (tester) async {
+      lotdResponder = (req) => <String, dynamic>{'applications': <dynamic>[
+            <String, dynamic>{'_id': 'o1', 'status': 'pending', 'otherChosen655': true, 'serviceType': 'house_sitting',
+              'postId': 'p1', 'owner': <String, dynamic>{'_id': 'w1', 'name': 'Camille D.'}, 'petName': 'Rex'},
+            <String, dynamic>{'_id': 'o2', 'status': 'pending', 'serviceType': 'house_sitting', 'postId': 'p2',
+              'owner': <String, dynamic>{'_id': 'w1', 'name': 'Camille D.'}, 'petName': 'Mia'},
+          ]};
+      lotdPhone(tester);
+      await tester.pumpWidget(lotdApp(const MyApplications651Screen(role: 'sitter')));
+      await lotdSettle(tester);
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const ValueKey('ux651_app_other_o1')), findsOneWidget);
+      expect(find.byKey(const ValueKey('ux651_app_other_o2')), findsNothing);
+      expect(find.text('Le propriétaire regarde un autre profil · ta candidature reste ouverte'), findsOneWidget);
+    });
+
     testWidgets('liste vide et erreur de chargement', (tester) async {
       lotdResponder = (req) => <String, dynamic>{'applications': []};
       lotdPhone(tester);
@@ -334,6 +350,26 @@ void main() {
       await lotdSettle(tester);
       expect(find.byKey(const ValueKey('ux651_load_error')), findsOneWidget);
       expect(find.text(ux651I18n['fr']!['ux651_retry']!), findsOneWidget);
+      await _finish(tester);
+    });
+
+    testWidgets('655 — 1er appel en échec puis réussi : la liste s\'affiche, pas l\'erreur',
+        (tester) async {
+      var n = 0;
+      lotdResponder = (req) {
+        n++;
+        return n == 1
+            ? <String, dynamic>{'__status': 500, 'error': 'x'}
+            : <String, dynamic>{'applications': []};
+      };
+      lotdPhone(tester);
+      await tester.pumpWidget(lotdApp(const MyApplications651Screen(role: 'sitter')));
+      await lotdSettle(tester);
+      await tester.pump(const Duration(milliseconds: 800));
+      await lotdSettle(tester);
+      expect(n, 2);
+      expect(find.byKey(const ValueKey('ux651_load_error')), findsNothing);
+      expect(find.byKey(const ValueKey('ux651_my_apps_empty')), findsOneWidget);
       await _finish(tester);
     });
 

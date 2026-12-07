@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/controllers/auth_controller.dart';
@@ -19,6 +20,7 @@ import 'package:hopetsit/views/pet_sitter/payment/payment_management_screen.dart
 import 'package:intl/intl.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/views/wallet/billing_mandate_consent.dart';
+import 'package:hopetsit/services/app_log655.dart';
 
 /// Mon portefeuille — v19.0.
 ///
@@ -121,7 +123,8 @@ class _WalletScreenState extends State<WalletScreen> {
         _ibanConfigured =
             (r['ibanNumberMasked'] ?? '').toString().isNotEmpty;
       }
-    } catch (_) {
+    } catch (e, st) {
+      AppLog655.warn('LOAD_FAILED', screen: 'wallet_screen', error: e, stack: st);
       _ibanConfigured = null;
     }
   }
@@ -259,14 +262,13 @@ class _WalletScreenState extends State<WalletScreen> {
           color: Colors.white.withValues(alpha: 0.18),
           borderRadius: BorderRadius.circular(999),
         ),
-        child: InterText(
+        child: OneLine657(child: InterText(
           text: text,
           fontSize: 11.sp,
           fontWeight: FontWeight.w600,
           color: Colors.white,
           maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
+        )),
       );
 
   Widget _heldFundsBanner() {
@@ -379,14 +381,13 @@ class _WalletScreenState extends State<WalletScreen> {
                 color: primary ? Colors.white : _roleColor),
             SizedBox(width: 8.w),
             Flexible(
-              child: PoppinsText(
+              child: OneLine657(child: PoppinsText(
                 text: label,
                 fontSize: 14.sp,
                 fontWeight: FontWeight.w700,
                 color: primary ? Colors.white : _roleColor,
                 maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+              )),
             ),
           ],
         ),
@@ -413,14 +414,13 @@ class _WalletScreenState extends State<WalletScreen> {
               Icon(Icons.account_balance_rounded, size: 20.sp, color: amber),
               SizedBox(width: 10.w),
               Expanded(
-                child: PoppinsText(
+                child: OneLine657(child: PoppinsText(
                   text: 'wallet_iban_missing_title'.tr,
                   fontSize: 13.5.sp,
                   fontWeight: FontWeight.w700,
                   color: AppColors.textPrimary(context),
                   maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                )),
               ),
             ],
           ),
@@ -451,14 +451,13 @@ class _WalletScreenState extends State<WalletScreen> {
                   children: [
                     Icon(Icons.add_card_rounded, size: 15.sp, color: Colors.white),
                     SizedBox(width: 6.w),
-                    InterText(
+                    OneLine657(child: InterText(
                       text: 'quick_wallet_iban'.tr,
                       fontSize: 12.sp,
                       fontWeight: FontWeight.w700,
                       color: Colors.white,
                       maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                    )),
                   ],
                 ),
               ),

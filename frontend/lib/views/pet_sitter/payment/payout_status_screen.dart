@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/controllers/sitter_paypal_payout_controller.dart';
@@ -274,14 +275,13 @@ class PayoutStatusScreen extends StatelessWidget {
           ),
           SizedBox(width: 5.w),
           Flexible(
-            child: InterText(
+            child: OneLine657(child: InterText(
               text: text,
               fontSize: 11.sp,
               fontWeight: FontWeight.w700,
               color: c,
               maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
+            )),
           ),
         ],
       ),
@@ -298,20 +298,17 @@ class PayoutStatusScreen extends StatelessWidget {
             fontSize: 12.sp,
             fontWeight: FontWeight.w400,
             color: AppColors.textSecondary(context),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
           ),
         ),
         SizedBox(width: 8.w),
         Flexible(
-          child: InterText(
+          child: OneLine657(child: InterText(
             text: value,
             fontSize: 12.sp,
             fontWeight: FontWeight.w500,
             color: AppColors.textPrimary(context),
             maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
+          )),
         ),
       ],
     );

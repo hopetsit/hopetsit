@@ -16,6 +16,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/utils/units657.dart';
+import 'package:hopetsit/views/map/widgets/pawmap_report_pin613.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
 import 'package:hopetsit/data/network/api_client.dart';
@@ -109,7 +111,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
       options: options
           .map((km) => MapChoiceOption<double>(
                 value: km,
-                label: '${km.toInt()} km',
+                label: Units657.text('${km.toInt()} km'), // 657 — mi pour un compte US
                 icon: Icons.gps_fixed_rounded,
               ))
           .toList(),
@@ -355,7 +357,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
                         Obx(() => MapChoiceRow(
                               icon: Icons.gps_fixed_rounded,
                               label: 'alerts_filter_radius_title'.tr,
-                              value: '${_radiusKm.value.toInt()} km',
+                              value: Units657.text('${_radiusKm.value.toInt()} km'),
                               showChevron: true,
                               onTap: () {
                                 Navigator.of(ctx).pop();
@@ -422,9 +424,9 @@ class _AlertsScreenState extends State<AlertsScreen> {
                             // OVERFLOWED) → borné à la largeur de la puce.
                             Expanded(
                               child: Obx(() => InterText(
-                                    text: 'alerts_chip_radius'.trParams({
+                                    text: Units657.text('alerts_chip_radius'.trParams({
                                       'km': _radiusKm.value.toInt().toString(),
-                                    }),
+                                    })),
                                     fontSize: 12.sp,
                                     fontWeight: FontWeight.w700,
                                     color: AppColors.textPrimary(context),
@@ -738,7 +740,7 @@ class _EmptyState extends StatelessWidget {
         // ── État vide soigné (kit PawMap) ─────────────────────────────
         MapEmptyBlock(
           icon: Icons.shield_outlined,
-          emoji: '🐾',
+          badge: Icons.pets_rounded,
           title: 'alerts_empty_title'.tr,
           message: 'alerts_empty_msg'.tr,
         ),
@@ -1138,7 +1140,8 @@ class _ReportCard extends StatelessWidget {
     // v573 — la couleur de sévérité passe par `accentOn` : le rouge #DC2626 et
     // le vert #16A34A tombaient à 2-3:1 sur le fond sombre.
     final Color sevTone = AppColors.accentOn(context, sev.color);
-    final emoji = ReportTypes.emoji(report.type);
+    // 657 — icône du type (kit des épingles), plus d'émoji dans l'interface.
+    final IconData typeIcon = pawReportIcon657(report.type);
     // v23.1 part 213 — Daniel : "si tu clic dessus sa te montre sur la
     // map". Wrap dans Material + InkWell qui navigue vers PawMap centree
     // sur les coordonnees du report.
@@ -1179,11 +1182,11 @@ class _ReportCard extends StatelessWidget {
                       memCacheWidth: 400, // v235 perf.
                       fit: BoxFit.cover,
                       errorWidget: (_, __, ___) => Center(
-                        child: Text(emoji, style: TextStyle(fontSize: 28.sp)),
+                        child: Icon(typeIcon, size: 28.sp, color: sevTone),
                       ),
                     )
                   : Center(
-                      child: Text(emoji, style: TextStyle(fontSize: 28.sp)),
+                      child: Icon(typeIcon, size: 28.sp, color: sevTone),
                     ),
             ),
           ),

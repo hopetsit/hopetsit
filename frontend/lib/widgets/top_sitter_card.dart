@@ -1,7 +1,8 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/controllers/bookings_refresh657.dart';
+import 'package:hopetsit/services/perf657.dart';
 import 'package:hopetsit/controllers/notifications_controller.dart';
 import 'package:hopetsit/data/network/api_client.dart';
 import 'package:get_storage/get_storage.dart';
@@ -11,6 +12,7 @@ import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/views/reviews/widgets/rating_stars.dart';
 import 'package:hopetsit/widgets/action_banner_kit.dart';
 import 'package:hopetsit/widgets/app_text.dart';
+import 'package:hopetsit/services/app_log655.dart';
 
 /// Sprint 7 step 2 — Top Sitter status card for the sitter's own profile.
 ///
@@ -41,7 +43,10 @@ class _TopSitterCardState extends State<TopSitterCard>
   // une confirmation de service. Ajout : reload à chaque notification reçue
   // + filet périodique 60s (même pattern que LoyaltyCard / bande d'accueil).
   Worker? _notifWorker;
-  Timer? _refresh;
+  // 657 (raccord 2) — filet de 60 s : seulement sur l'onglet Profil affiché,
+  // app au premier plan (la carte vit dans le menu même quand on est
+  // ailleurs). PERF657=off : minuterie de la 656 à l'identique.
+  TabTimer657? _refresh657;
 
   @override
   void initState() {
@@ -50,18 +55,28 @@ class _TopSitterCardState extends State<TopSitterCard>
     _load();
     if (Get.isRegistered<NotificationsController>()) {
       final notifs = Get.find<NotificationsController>();
-      _notifWorker = ever<int>(notifs.unreadCount, (_) => _load());
+      _notifWorker = ever<int>(notifs.unreadCount, (_) {
+        // 657 (raccord 2) — première lecture du compteur au lancement : pas
+        // une notification (la carte vient de charger à son montage).
+        if (Perf657.on && notifs.unreadFirstSync657) return;
+        _load();
+        _refresh657?.noteLoaded();
+      });
     }
-    _refresh = Timer.periodic(const Duration(seconds: 60), (_) {
-      if (mounted) _load();
-    });
+    _refresh657 = TabTimer657(
+      tab: 4,
+      period: const Duration(seconds: 60),
+      load: () {
+        if (mounted) _load();
+      },
+    )..start();
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _notifWorker?.dispose();
-    _refresh?.cancel();
+    _refresh657?.stop();
     super.dispose();
   }
 
@@ -70,7 +85,10 @@ class _TopSitterCardState extends State<TopSitterCard>
     // v23.1.295 — Daniel : "top sitter pas à jour après prestation". La carte
     // ne se chargeait qu'au montage → stale après une confirmation de service.
     // On recharge dès que l'app revient au premier plan.
-    if (state == AppLifecycleState.resumed) _load();
+    // 657 (raccord 2) — PERF657=on : la relecture au retour passe par
+    // `TabTimer657` (tout de suite si l'onglet Profil est affiché, sinon à
+    // l'arrivée sur l'onglet).
+    if (state == AppLifecycleState.resumed && !Perf657.on) _load();
   }
 
   Future<void> _load() async {
@@ -89,7 +107,8 @@ class _TopSitterCardState extends State<TopSitterCard>
           _avg = (sitter['averageRating'] as num?)?.toDouble() ?? 0.0;
         });
       }
-    } catch (_) {
+    } catch (e, st) {
+      AppLog655.warn('LOAD_FAILED', screen: 'top_sitter_card', error: e, stack: st);
       // silent
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -147,8 +166,6 @@ class _TopSitterCardState extends State<TopSitterCard>
                   fontSize: 15.sp,
                   fontWeight: FontWeight.w800,
                   color: AppColors.textPrimary(context),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                 ),
               ),
             ],
@@ -163,7 +180,7 @@ class _TopSitterCardState extends State<TopSitterCard>
             newAccent: accent,
           ),
           SizedBox(height: 12.h),
-          InterText(
+          OneLine657(child: InterText(
             text: 'lists569_progress_goal'.tr
                 .replaceAll('{done}', '$_completed')
                 .replaceAll('{goal}', '$_goal'),
@@ -171,8 +188,7 @@ class _TopSitterCardState extends State<TopSitterCard>
             fontWeight: FontWeight.w600,
             color: AppColors.textSecondary(context),
             maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
+          )),
           SizedBox(height: 6.h),
           ClipRRect(
             borderRadius: BorderRadius.circular(999),

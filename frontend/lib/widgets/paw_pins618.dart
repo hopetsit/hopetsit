@@ -14,6 +14,7 @@
 // Couleurs pleines, zéro gris : l'argent est un argent BLEUTÉ (saturation
 // ≥ 25 %), le « 1er Chef de meute » reprend le violet royal du rang.
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -183,12 +184,11 @@ class PawPinsRow618 extends StatelessWidget {
           PawPinDisc618(code: c, size: 18),
           const SizedBox(width: 5),
           Flexible(
-            child: Text(
+            child: OneLine657(child: Text(
               label,
               maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               style: GoogleFonts.poppins(fontSize: 11.5, fontWeight: FontWeight.w700, color: ink, height: 1.1),
-            ),
+            )),
           ),
         ]),
       ));

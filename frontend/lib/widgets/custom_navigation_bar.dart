@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -190,17 +191,16 @@ class CustomNavigationBar extends StatelessWidget {
               ],
             ),
             SizedBox(height: 4.h),
-            Text(
+            OneLine657(alignment: Alignment.center, child: Text(
               label,
               maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 11.sp,
                 fontWeight: isActive ? FontWeight.w800 : FontWeight.w600,
                 color: color,
               ),
-            ),
+            )),
           ],
         ),
       ),
@@ -309,7 +309,7 @@ class _CenterPawMapButtonState extends State<_CenterPawMapButton>
                     height: 30.w,
                   ),
                   SizedBox(height: 3.h),
-                  Text(
+                  OneLine657(child: Text(
                     'PawMap',
                     maxLines: 1,
                     style: TextStyle(
@@ -318,7 +318,7 @@ class _CenterPawMapButtonState extends State<_CenterPawMapButton>
                       color: Colors.white,
                       height: 1.0,
                     ),
-                  ),
+                  )),
                 ],
               ),
             ),

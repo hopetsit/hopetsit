@@ -1,3 +1,4 @@
+import 'dart:async';
 // v20.1 — Airwallex payment via Hosted Payment Page in a webview.
 //
 // Pourquoi pas le SDK Flutter natif ?
@@ -102,6 +103,8 @@ class AirwallexPaymentService {
     // challenge from their bank. After 3DS Airwallex redirects to a
     // success URL the WebView detects (same /pay/done convention).
     String? directUrl,
+    // 655 (ZOE n°8) — rappel de la réservation sous le montant (bandeau rouge).
+    String recap = '',
   }) async {
     if (intentId.isEmpty || clientSecret.isEmpty) {
       return const AirwallexPaymentResult(
@@ -150,6 +153,7 @@ class AirwallexPaymentService {
         url: uri,
         amount: amount,
         currency: currency,
+        recap: recap,
       ),
       fullscreenDialog: true,
     );
@@ -165,11 +169,13 @@ class _AirwallexCheckoutScreen extends StatefulWidget {
   final Uri url;
   final double amount;
   final String currency;
+  final String recap;
 
   const _AirwallexCheckoutScreen({
     required this.url,
     required this.amount,
     required this.currency,
+    this.recap = '',
   });
 
   @override
@@ -180,6 +186,13 @@ class _AirwallexCheckoutScreenState extends State<_AirwallexCheckoutScreen> {
   late final WebViewController _controller;
   bool _resolved = false;
   bool _loading = true;
+  Timer? _bridgeTimer655;
+
+  @override
+  void dispose() {
+    _bridgeTimer655?.cancel();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -192,7 +205,17 @@ class _AirwallexCheckoutScreenState extends State<_AirwallexCheckoutScreen> {
           if (!_resolved) _maybeResolveFromUrl(url);
         },
         onPageFinished: (url) {
-          if (mounted) setState(() => _loading = false);
+          // 655 (ZOE n°8, page blanche vue une fois) — la 1re page est notre
+          // PONT, qui redirige aussitôt vers Airwallex : le rond « Connexion
+          // sécurisée… » reste jusqu'à la vraie page (ou 6 s au plus).
+          final bool bridge = url.contains('/airwallex/checkout');
+          if (!bridge) {
+            if (mounted) setState(() => _loading = false);
+          } else {
+            _bridgeTimer655 ??= Timer(const Duration(seconds: 6), () {
+              if (mounted && _loading) setState(() => _loading = false);
+            });
+          }
           if (!_resolved) _maybeResolveFromUrl(url);
         },
         onUrlChange: (change) {
@@ -260,6 +283,7 @@ class _AirwallexCheckoutScreenState extends State<_AirwallexCheckoutScreen> {
       child: Scaffold(
         backgroundColor: Colors.white,
         appBar: AppBar(
+          toolbarHeight: widget.recap.isNotEmpty ? 78 : null,
           backgroundColor: const Color(0xFFC92A12),
           foregroundColor: Colors.white,
           elevation: 0,
@@ -283,6 +307,20 @@ class _AirwallexCheckoutScreenState extends State<_AirwallexCheckoutScreen> {
                   color: Colors.white.withValues(alpha: 0.85),
                 ),
               ),
+              if (widget.recap.isNotEmpty)
+                Text(
+                  widget.recap,
+                  key: const ValueKey<String>('pay655_recap'),
+                  maxLines: 2,
+                  textAlign: TextAlign.center,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w500,
+                    fontSize: 11,
+                    height: 1.25,
+                    color: Colors.white.withValues(alpha: 0.92),
+                  ),
+                ),
             ],
           ),
           leading: IconButton(

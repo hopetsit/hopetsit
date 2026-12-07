@@ -1,3 +1,5 @@
+import 'package:hopetsit/utils/time_phrase656.dart';
+import 'package:hopetsit/utils/ux651.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/models/post_model.dart';
 import 'package:hopetsit/utils/service_day650.dart';
@@ -31,9 +33,10 @@ class PostDateLabel {
     return '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
   }
 
+  // 657 — l'heure passe par TimePhrase656 (« 20/06/2026 à 14 h »).
   static String _dateWithTime(DateTime d) {
     final t = _time(d);
-    return t.isEmpty ? _date(d) : '${_date(d)} $t';
+    return t.isEmpty ? _date(d) : '${_date(d)} ${TimePhrase656.atDate(d)}';
   }
 
   /// 650 (PAM) — demande publiée par le parcours court (ou la pub) : le
@@ -152,6 +155,16 @@ class PostDateLabel {
     if (s != null && e != null) {
       final sameDay = s.year == e.year && s.month == e.month && s.day == e.day;
       if (sameDay) return _date(s);
+      // 655 (audit P3-26) — un seul format de plage dans l'app :
+      // « 25 → 28 déc. », plus « 25/12/2026 → 28/12/2026 ».
+      String ymd(DateTime d) =>
+          '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+      try {
+        final r = dateRange651(serviceDay: ymd(s), endDay: ymd(e), dayOnly: true);
+        if (r.isNotEmpty) return r;
+      } catch (_) {
+        // Données de langue absentes (tests sans initialisation) : format chiffré.
+      }
       return '${_date(s)} → ${_date(e)}';
     }
     if (s != null) return _date(s);
@@ -195,22 +208,32 @@ class PostDateLabel {
   /// heure de fin → « 14:00 → 15:00 », sinon « 14:00 ».
   static String timeLabel(PostModel post) {
     if (!hasRealTime(post)) return ''; // 620 + 650b — pas d'heure réelle
-    final s = post.startDate?.toLocal();
-    final e = post.endDate?.toLocal();
-    final st = s == null ? '' : _time(s);
-    final et = e == null ? '' : _time(e);
-    if (st.isEmpty && et.isEmpty) return '';
-    if (s != null && e != null) {
-      final sameDay = s.year == e.year && s.month == e.month && s.day == e.day;
-      if (sameDay && st.isNotEmpty && et.isNotEmpty) return '$st → $et';
+    return timePhrase656(post.startDate?.toLocal(), post.endDate?.toLocal());
+  }
+
+  /// 656 — l'heure d'une demande en phrase naturelle (une seule mise en forme
+  /// pour le propriétaire et le prestataire) : « à 14 h », ou « de 14 h à
+  /// 15 h » quand début et fin tombent le même jour. Minuit = pas d'heure.
+  /// [s] et [e] sont déjà en heure locale.
+  static String timePhrase656(DateTime? s, DateTime? e, [String? lang]) {
+    bool has(DateTime? d) => d != null && !(d.hour == 0 && d.minute == 0);
+    final bool hs = has(s);
+    final bool he = has(e);
+    if (!hs && !he) return '';
+    if (hs && he) {
+      final sameDay = s!.year == e!.year && s.month == e.month && s.day == e.day;
+      if (sameDay) {
+        return TimePhrase656.range(s.hour, s.minute, e.hour, e.minute, lang);
+      }
     }
-    // Pas de fenêtre même-jour exploitable : on affiche l'heure de début (ou
-    // de fin à défaut).
-    return st.isNotEmpty ? st : et;
+    // Pas de fenêtre même-jour exploitable : l'heure de début (ou de fin).
+    final DateTime d = hs ? s! : e!;
+    return TimePhrase656.at(d.hour, d.minute, lang);
   }
 
   /// Construit le label depuis deux DateTime locaux. Affiche l'heure dès
-  /// qu'une heure non nulle est présente. Même jour → « 20/06 14:00 → 15:00 ».
+  /// qu'une heure non nulle est présente. Même jour → « 20/06/2026 · de 14 h
+  /// à 15 h » (657 : avant « 20/06 14:00 → 15:00 »).
   static String? build(DateTime? s, DateTime? e) {
     if (s != null && e != null) {
       final sameDay = s.year == e.year && s.month == e.month && s.day == e.day;
@@ -218,7 +241,7 @@ class PostDateLabel {
         final st = _time(s);
         final et = _time(e);
         if (st.isEmpty && et.isEmpty) return _date(s);
-        return '${_date(s)} $st → $et';
+        return '${_date(s)} · ${timePhrase656(s, e)}';
       }
       return '${_dateWithTime(s)} → ${_dateWithTime(e)}';
     }

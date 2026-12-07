@@ -35,6 +35,7 @@ import 'package:hopetsit/views/pet_sitter/home/sitter_homescreen.dart';
 import 'package:hopetsit/views/shared/widgets/home_empty_kit.dart';
 
 import 'package:hopetsit/utils/apply_distance617.dart';
+import 'package:hopetsit/views/pet_sitter/widgets/short_post_card655.dart';
 
 import 'lotd_harness.dart';
 
@@ -77,6 +78,10 @@ Slider _slider(WidgetTester tester) =>
     tester.widget<Slider>(find.byKey(const ValueKey<String>('around_me_radius_slider')));
 
 void main() {
+  // 655 — ces tests couvrent la fiche COMPLÈTE de l'accueil (coupe-circuit
+  // SHORT_POSTS_655=false) ; la carte courte est couverte par short_posts655_test.
+  setUp(() => ShortPosts655.on = false);
+  tearDown(ShortPosts655.reset);
   group('accueil gardien — plafond de candidature 100 km', () {
     setUp(() async {
       await lotdSetUp(role: 'sitter');

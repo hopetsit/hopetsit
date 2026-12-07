@@ -4,6 +4,7 @@
 // candidature en UN appui (« Proposer mes services », bouton signature à la
 // couleur du rôle du SPECTATEUR). Widget PUR : l'écran fournit les demandes,
 // les états et le rappel.
+import 'package:hopetsit/utils/units657.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -106,7 +107,7 @@ class _RequestTile extends StatelessWidget {
   String get _place {
     final String city = request.city.trim();
     final int? km = request.distanceKm;
-    final String dist = km == null ? '' : 'pawmap586b_km'.trParams({'km': '$km'});
+    final String dist = km == null ? '' : Units657.text('pawmap586b_km'.trParams({'km': '$km'}));
     if (city.isEmpty) return dist;
     return dist.isEmpty ? city : '$city · $dist';
   }

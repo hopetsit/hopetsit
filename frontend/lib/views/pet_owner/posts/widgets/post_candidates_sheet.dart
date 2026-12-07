@@ -1,13 +1,19 @@
+import 'package:hopetsit/utils/units657.dart';
+import 'package:hopetsit/views/shared/pet_sheet655.dart';
 import 'package:hopetsit/widgets/role_chip.dart';
+import 'package:hopetsit/widgets/video655_owner.dart';
 import 'package:hopetsit/widgets/net_image620.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
 import 'package:hopetsit/controllers/applications_controller.dart';
 import 'package:hopetsit/models/application_model.dart';
 import 'package:hopetsit/utils/app_colors.dart';
+import 'package:hopetsit/utils/ux651.dart';
+import 'package:hopetsit/views/service_provider/widgets/cand_profile_bar655.dart';
 import 'package:hopetsit/widgets/action_banner_kit.dart';
 import 'package:hopetsit/widgets/vehicle_badge1011.dart';
 import 'package:hopetsit/widgets/app_text.dart';
@@ -15,6 +21,7 @@ import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/utils/service_location587.dart';
 import 'package:hopetsit/views/pet_owner/posts/widgets/cand644.dart';
 import 'package:hopetsit/views/pet_owner/posts/widgets/cand645.dart';
+import 'package:hopetsit/views/pet_owner/posts/widgets/cand655.dart';
 import 'package:hopetsit/views/pet_owner/posts/widgets/dates620_candidates.dart';
 import 'package:hopetsit/views/pet_owner/posts/widgets/post_dates_sheet2610.dart';
 import 'package:hopetsit/views/pet_owner/chat/individual_chat_screen.dart';
@@ -34,6 +41,11 @@ import 'package:hopetsit/widgets/chat_access_upsell_helper.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 import 'dart:async';
 import 'dart:math' as math;
+
+import 'package:hopetsit/controllers/ret655_controller.dart';
+import 'package:hopetsit/utils/ret655.dart';
+import 'package:hopetsit/widgets/ret655_widgets.dart';
+import 'package:hopetsit/services/app_log655.dart';
 
 /// v23.1 — B5 : bottom sheet listing every pending candidate for one of the
 /// owner's posts. The owner can choose one (auto-rejects the others on the
@@ -221,6 +233,24 @@ List<String> guaranteeLines628({DateTime? start, DateTime? end, DateTime? now}) 
   return out;
 }
 
+/// 655 (ZOE P2 n°6) — texte du « Choisir {prénom} ? » : dates, prix total
+/// (le même que la carte) et l'assurance que rien n'est débité avant le paiement.
+({String title, String message}) chooseDialog655(ApplicationModel app) {
+  final String first = app.sitter.name.trim().split(' ').first;
+  final String dates = dateRange651(
+      startDate: app.startDate, serviceDate: app.serviceDate, endDate: app.endDate);
+  final String total = candidateTotal2610(app);
+  final parts = <String>[
+    // « 25 → 28 déc. » finit déjà par un point : jamais « déc.. » (vu au simulateur 05/12).
+    if (dates.isNotEmpty) 'cand655_choose_dates'.tr.replaceAll('{dates}', dates).replaceAll('..', '.'),
+    total.isNotEmpty
+        ? 'cand655_choose_pay'.tr.replaceAll('{price}', total)
+        : 'cand655_choose_pay_noprice'.tr,
+    'cand655_choose_nodebit'.tr,
+  ];
+  return (title: 'cand655_choose_title'.tr.replaceAll('{name}', first), message: parts.join(' '));
+}
+
 /// 628 — début / fin de la période pour les garanties : la demande d'abord,
 /// sinon ce que porte la candidature. Pure.
 ({DateTime? start, DateTime? end}) guaranteePeriod628(ApplicationModel app, PostModel? post) {
@@ -240,12 +270,27 @@ Future<void> Function(ApplicationModel app) openCandidateProfile628 = (app) asyn
   final id = app.sitter.id;
   if (id.isEmpty) return;
   track654(kEvCandProfile654); // 654 — mesure
-  if (app.providerRole == 'walker') {
-    await Get.to(() => WalkerDetailScreen(walkerId: id));
-  } else {
-    await Get.to(() => ServiceProviderDetailScreen(sitterId: id, status: 'pending'));
+  // 655 (ZOE P1 n°3) — l'identifiant de la candidature suit jusqu'au profil :
+  // barre « Choisir {prénom} · total » + « Lui parler » + « ← Mes candidats ».
+  CandProfileCtx655.current = candProfileCtx655[app.id];
+  try {
+    if (app.providerRole == 'walker') {
+      await Get.to(() => WalkerDetailScreen(walkerId: id));
+    } else {
+      await Get.to(() => ServiceProviderDetailScreen(sitterId: id, status: 'pending'));
+    }
+  } finally {
+    CandProfileCtx655.current = null;
   }
 };
+
+/// 655 — distance d'un candidat : celle du serveur (`distanceKm655`, même
+/// chiffre que le site) quand elle existe, sinon le calcul local. Pure.
+int? candidateKmOf655(ApplicationModel a, double? lat, double? lng) {
+  final d = a.sitter.distanceKm655;
+  if (d != null && d >= 0) return math.max(1, d.round());
+  return candidateKm2610(lat, lng, a.sitter.lat, a.sitter.lng);
+}
 
 /// 624 — distance arrondie au km (≥ 1), jamais l'adresse. Pure.
 int? candidateKm2610(double? lat1, double? lng1, double? lat2, double? lng2) {
@@ -378,10 +423,70 @@ class _CandidatesSheetBodyState extends State<_CandidatesSheetBody> {
 
   /// 628 — candidat retenu AVANT les dates (« Choisir » sur une demande sans
   /// dates, ou lien ?choose=1 sur une telle demande) : dès que les dates sont
-  /// posées, l'encart « Choisir <prénom> et payer · prix » apparaît pour lui
+  /// posées, l'encart « Choisir (prénom) et payer · prix » apparaît pour lui
   /// (site 2810, c1f7ae29). Vide = pas de candidat retenu.
   String? _fastId;
   bool _datesAutoOpened = false;
+
+  /// 655 — lignes dépliées / repliées par le propriétaire (sinon : règle
+  /// [autoOpen655]) ; lignes dont une zone est ouverte ou en erreur (elles
+  /// ne se replient pas) ; clés pour faire défiler jusqu'à une ligne.
+  final Map<String, bool> _open655 = <String, bool>{};
+  final Set<String> _active655 = <String>{};
+  final Map<String, GlobalKey> _rowKeys655 = <String, GlobalKey>{};
+  String? _pinSel655;
+  bool _mapTracked655 = false;
+  bool _hlScrolled655 = false;
+
+  /// 655 (lot 4) — filtre « Tous / Mes préférés ».
+  CandFilter655 _filter655 = CandFilter655.all;
+
+  void _setFilter655(CandFilter655 f) {
+    if (f == _filter655) return;
+    track654(f == CandFilter655.favorites ? kEvFilterFav655 : kEvFilterAll655);
+    setState(() => _filter655 = f);
+  }
+
+  bool _isOpen655(ApplicationModel a, int count) {
+    if (!Flags644.compactList) return true;
+    if (_active655.contains(a.id)) return true;
+    return _open655[a.id] ?? autoOpen655(a, highlightId: widget.highlightId, count: count);
+  }
+
+  void _toggle655(ApplicationModel a, int count) {
+    final bool open = _isOpen655(a, count);
+    if (open && _active655.contains(a.id)) return; // zone ouverte : on la garde
+    if (!open) {
+      track654(kEvCandRow655);
+      // 655 (lot 4) — « Vus récemment » : la fiche dépliée compte comme vue.
+      Ret655Controller.to.markViewed(
+          providerId: a.sitter.id,
+          providerRole: a.providerRole == 'walker' ? 'walker' : 'sitter',
+          applicationId: a.id);
+    }
+    setState(() => _open655[a.id] = !open);
+  }
+
+  /// 655 — appui sur une pastille : la ligne s'ouvre et vient à l'écran.
+  void _onPin655(String id) {
+    track654(kEvCandPin655);
+    setState(() {
+      _open655[id] = true;
+      _pinSel655 = id;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final ctx = _rowKeys655[id]?.currentContext;
+      if (ctx == null || !mounted) return;
+      // 657 — la ligne est déjà entière à l'écran : on ne bouge rien (avant,
+      // la liste glissait de quelques points et la rangée « Tous / Mes
+      // préférés » restait à moitié sous l'en-tête).
+      if (rowFullyVisible657(ctx)) return;
+      unawaited(Scrollable.ensureVisible(ctx,
+          duration: const Duration(milliseconds: 320),
+          curve: Curves.easeOutCubic,
+          alignment: 0.04));
+    });
+  }
 
   ApplicationsController get _controller => Get.isRegistered<ApplicationsController>()
       ? Get.find<ApplicationsController>()
@@ -390,7 +495,16 @@ class _CandidatesSheetBodyState extends State<_CandidatesSheetBody> {
   @override
   void initState() {
     super.initState();
+    // 655 (lot 6) — le journal nomme l'écran « candidats » tant que la feuille
+    // est au premier plan (même nom pour ApiClient et pour la feuille).
+    AppLog655.enterScreen('candidats');
     unawaited(_loadPost());
+  }
+
+  @override
+  void dispose() {
+    AppLog655.leaveScreen('candidats');
+    super.dispose();
   }
 
   Future<void> _loadPost() async {
@@ -410,7 +524,10 @@ class _CandidatesSheetBodyState extends State<_CandidatesSheetBody> {
           if (mounted) unawaited(_openDates());
         });
       }
-    } catch (_) {/* la page reste utilisable sans la demande */}
+    } catch (e, st) {
+      AppLog655.warn('LOAD_FAILED', screen: 'post_candidates_sheet', error: e, stack: st);
+      /* la page reste utilisable sans la demande */
+    }
   }
 
   /// Candidats en attente : celui de la notification d'abord, puis les
@@ -430,7 +547,7 @@ class _CandidatesSheetBodyState extends State<_CandidatesSheetBody> {
 
   int? _kmOf(ApplicationModel a) {
     final p = _post?.location;
-    return candidateKm2610(p?.lat, p?.lng, a.sitter.lat, a.sitter.lng);
+    return candidateKmOf655(a, p?.lat, p?.lng);
   }
 
   /// 644 — « chien » / « chat » / autre, pour le message prêt « un chien comme le mien ».
@@ -481,6 +598,28 @@ class _CandidatesSheetBodyState extends State<_CandidatesSheetBody> {
   /// conversation (mécanisme d'avant, [_write]) avec le texte choisi dans le
   /// champ, modifiable. Réservation en cours ou option coupée : la
   /// conversation directement.
+  /// 655 (ZOE P1 n°3) — ce que le profil ouvert depuis cette ligne doit
+  /// savoir : prénom, total de la ligne, et les MÊMES actions que la feuille.
+  void _registerProfile655(ApplicationModel app, bool tbd) {
+    final String name = app.sitter.name.trim();
+    final bool locked = applicationIsStale620(app) || applicationIsIndicative620(app) || tbd;
+    candProfileCtx655[app.id] = CandProfileCtx655(
+      applicationId: app.id,
+      providerId: app.sitter.id,
+      firstName: name.isEmpty ? '' : name.split(RegExp(r'\s+')).first,
+      total: candidateTotal2610(app),
+      lockedLabel: applicationIsStale620(app)
+          ? 'dates620_stale_label'.tr
+          : (locked ? 'dates620_choose_locked'.tr : ''),
+      onChoose: () async {
+        if (mounted) await _accept(app);
+      },
+      onTalk: () async {
+        if (mounted) await _talk(app, tbd);
+      },
+    );
+  }
+
   Future<void> _talk(ApplicationModel app, bool tbd) async {
     if (!Flags644.talkBefore || isHeld644(app)) return _write(app);
     if (_writing.value.isNotEmpty) return;
@@ -555,9 +694,10 @@ class _CandidatesSheetBodyState extends State<_CandidatesSheetBody> {
       context: context,
       icon: Icons.verified_rounded,
       tone: AppColors.primaryColor,
-      title: 'candidates_choose_dialog_title'.tr,
-      message:
-          'candidates_choose_dialog_message'.trParams({'name': app.sitter.name}),
+      // 655 (ZOE P2 n°6) — plus de promesse « les autres seront informés » :
+      // prénom, dates, prix, et « rien n'est débité » tant qu'il n'a pas payé.
+      title: chooseDialog655(app).title,
+      message: chooseDialog655(app).message,
       confirmLabel: 'candidates_choose_confirm'.tr,
       destructive: false,
     );
@@ -650,23 +790,94 @@ class _CandidatesSheetBodyState extends State<_CandidatesSheetBody> {
       child: Obx(() {
         // Touching .applications/.isLoading inside Obx so reactive.
         final loading = _controller.isLoading.value;
-        final list = _candidates();
-        final bool tbd = list.isNotEmpty && _postIsTbd(list);
-        final int stale620 = list.where(applicationIsStale620).length;
+        final all = _candidates();
+        // 655 (lot 4) — filtre « Mes préférés » (cœur du prestataire).
+        final bool ret = Ret655Flags.on;
+        final Set<String> favIds = ret
+            ? Ret655Controller.to.favs.favoriteIds.toSet()
+            : const <String>{};
+        bool isFav(ApplicationModel a) => favIds.contains(a.sitter.id);
+        final int favCount = all.where(isFav).length;
+        final list = ret
+            ? applyCandFilter655(all, _filter655, isFav)
+            : all;
+        final bool tbd = all.isNotEmpty && _postIsTbd(all);
+        final int stale620 = all.where(applicationIsStale620).length;
         // 628 — candidat retenu avant les dates (`_fastId`) : l'encart dès que
         // les dates sont posées, comme pour le lien ?choose=1.
         final String? fastId = _fastId ?? widget.highlightId;
         final ApplicationModel? fast = fastChoice627(
-            applications: list,
+            applications: all,
             focusId: fastId,
             chooseNow: widget.chooseNow || _fastId != null,
             tbd: tbd);
         final period = fast == null ? null : guaranteePeriod628(fast, _post);
-        final String place = list
+        final String place = all
             .map((a) => serviceLocationDisplay(a.serviceLocation,
                 meetingPoint: a.meetingPoint))
             .firstWhere((t) => t.isNotEmpty, orElse: () => '');
+        // 655 — petite carte des candidats (demande + pastilles floutées).
+        final PostLocation? loc = _post?.location;
+        final List<CandPin655> pins655 =
+            Flags644.candMap ? candPins655(list, kmOf: _kmOf, isFavorite: isFav) : const <CandPin655>[];
+        final bool map655 =
+            showCandMap655(postLat: loc?.lat, postLng: loc?.lng, pins: pins655);
+        // 655 — arrivée par une notification : la ligne du candidat (dépliée
+        // d'office) vient à l'écran, sous la carte, une seule fois.
+        final String hl = widget.highlightId ?? '';
+        if (Flags644.compactList && hl.isNotEmpty && !_hlScrolled655 &&
+            list.any((a) => a.id == hl)) {
+          _hlScrolled655 = true;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            Future<void>.delayed(const Duration(milliseconds: 350), () {
+              final ctx = _rowKeys655[hl]?.currentContext;
+              if (ctx == null || !mounted || !ctx.mounted) return;
+              // Déjà bien visible (sous la carte) : on ne bouge rien.
+              final double screenH = MediaQuery.sizeOf(ctx).height;
+              final box = ctx.findRenderObject();
+              if (box is RenderBox && box.attached) {
+                final double top = box.localToGlobal(Offset.zero).dy;
+                if (top < screenH * 0.55) return;
+              }
+              // 657 — ligne entière à l'écran : la liste ne glisse pas.
+              if (rowFullyVisible657(ctx)) return;
+              unawaited(Scrollable.ensureVisible(ctx,
+                  duration: const Duration(milliseconds: 320),
+                  curve: Curves.easeOutCubic,
+                  alignment: 0.04));
+            });
+          });
+        }
+        if (map655 && !_mapTracked655) {
+          _mapTracked655 = true;
+          track654(kEvCandMap655);
+        }
         final header = <Widget>[
+          if (ret && showCandFilter655(count: all.length))
+            CandFilterBar655(
+              filter: _filter655,
+              total: all.length,
+              favCount: favCount,
+              onChanged: _setFilter655,
+            ),
+          if (ret && _filter655 == CandFilter655.favorites && list.isEmpty && all.isNotEmpty)
+            CandFilterEmpty655(
+              total: all.length,
+              onAll: () => _setFilter655(CandFilter655.all),
+            ),
+          if (map655)
+            CandMap655(
+              spec: CandMapSpec655(
+                homeLat: loc!.lat!,
+                homeLng: loc.lng!,
+                walking: (_post?.serviceTypes ?? const <String>[]).isNotEmpty &&
+                    _post!.serviceTypes.every((t) => t == 'dog_walking'),
+                // 655 (lot 5) — bulles écartées : aucune ne cache l'autre.
+                pins: declutterPins655(pins655, homeLat: loc.lat!, homeLng: loc.lng!),
+                selectedId: _pinSel655 ?? widget.highlightId,
+                onPin: _onPin655,
+              ),
+            ),
           if (fast != null)
             FastChoose627(
               app: fast,
@@ -711,19 +922,22 @@ class _CandidatesSheetBodyState extends State<_CandidatesSheetBody> {
                 ),
               ),
             ),
-            _header(context, list.length),
+            _header(context, all.length),
             SizedBox(height: 10.h),
+            // Lot 10 — rappel en tête : vignette + « Pour Rex · 25 → 28 déc. ».
+            if ((_post?.pets ?? const <PostPet>[]).isNotEmpty)
+              CandPetReminder655(post: _post!),
             // 654 — rappel doux « Active les notifications » (propriétaire
             // sans autorisation, au plus une fois par jour, jamais bloquant).
-            if (list.isNotEmpty)
+            if (all.isNotEmpty)
               NotifNudge654(
                 surface: 'candidats',
                 padding: EdgeInsets.only(bottom: 10.h),
               ),
             Flexible(
               child: Builder(builder: (context) {
-                if (loading && list.isEmpty) return const _CandidatesSkeleton();
-                if (list.isEmpty) return _empty(context);
+                if (loading && all.isEmpty) return const _CandidatesSkeleton();
+                if (all.isEmpty) return _empty(context);
                 // 644 — intertitre « Plus loin de chez toi » avant le 1er candidat à plus de 10 km.
                 final String farId = Flags644.order
                     ? firstFarId644(list,
@@ -733,15 +947,41 @@ class _CandidatesSheetBodyState extends State<_CandidatesSheetBody> {
                     : '';
                 // 645 — repères « Le plus proche » / « Le moins cher » (règle du site).
                 final CandBadges645 badges = badges645(list, kmOf: _kmOf);
-                return ListView.separated(
-                  shrinkWrap: true,
-                  padding: EdgeInsets.zero,
-                  itemCount: header.length + list.length,
-                  separatorBuilder: (_, __) => SizedBox(height: 10.h),
-                  itemBuilder: (_, i) {
+                Widget item(int i) {
                     if (i < header.length) return header[i];
                     final app = list[i - header.length];
-                    final card = _CandidateCard(
+                    final int n = all.length;
+                    _registerProfile655(app, tbd);
+                    final bool open = _isOpen655(app, n);
+                    final GlobalKey rowKey =
+                        _rowKeys655.putIfAbsent(app.id, () => GlobalKey());
+                    final Widget card = KeyedSubtree(
+                      key: rowKey,
+                      child: !open
+                          ? KeyedSubtree(
+                              key: Key('cand2610_card_${app.id}'),
+                              child: CandRow655(
+                                app: app,
+                                km: _kmOf(app),
+                                highlighted: app.id == widget.highlightId,
+                                selected: app.id == _pinSel655,
+                                closest: badges.closest(app, _kmOf(app)),
+                                cheapest: badges.cheapest(app),
+                                onTap: () => _toggle655(app, n),
+                              ),
+                            )
+                          : _CandidateCard(
+                      compact: Flags644.compactList,
+                      onCollapse: (Flags644.compactList && n > 1)
+                          ? () => _toggle655(app, n)
+                          : null,
+                      onActive: (v) {
+                        if (v) {
+                          _active655.add(app.id);
+                        } else {
+                          _active655.remove(app.id);
+                        }
+                      },
                       app: app,
                       busy: _busy,
                       writing: _writing,
@@ -761,6 +1001,7 @@ class _CandidatesSheetBodyState extends State<_CandidatesSheetBody> {
                           applicationId: app.id,
                           amount: amount,
                           currency: candidateCurrency644(app)),
+                    ),
                     );
                     if (app.id != farId) return card;
                     return Column(
@@ -768,7 +1009,32 @@ class _CandidatesSheetBodyState extends State<_CandidatesSheetBody> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [const FarHeader644(), SizedBox(height: 10.h), card],
                     );
-                  },
+                }
+
+                final int count = header.length + list.length;
+                // 655 — liste courte : TOUTES les lignes sont construites (une
+                // colonne, quelques dizaines de lignes au plus) pour qu'un appui
+                // sur une pastille fasse défiler jusqu'à n'importe laquelle.
+                if (Flags644.compactList) {
+                  return SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        for (var i = 0; i < count; i++) ...[
+                          if (i > 0) SizedBox(height: 10.h),
+                          SizedBox(width: double.infinity, child: item(i)),
+                        ],
+                      ],
+                    ),
+                  );
+                }
+                return ListView.separated(
+                  shrinkWrap: true,
+                  padding: EdgeInsets.zero,
+                  itemCount: count,
+                  separatorBuilder: (_, __) => SizedBox(height: 10.h),
+                  itemBuilder: (_, i) => item(i),
                 );
               }),
             ),
@@ -978,7 +1244,12 @@ class FastChoose627 extends StatelessWidget {
                   SizedBox(width: 6.w),
                   Expanded(
                     child: InterText(
-                      text: k.tr,
+                      // ZOE P3 (06/12) — promeneur : « Les promeneurs… »,
+                      // jamais « sitter ».
+                      text: (k == 'cand628_g_holiday' &&
+                              (app.providerRole == 'walker' || app.serviceType == 'dog_walking'))
+                          ? 'lot10_holiday_walk'.tr
+                          : k.tr,
                       fontSize: 11.5.sp,
                       fontWeight: FontWeight.w600,
                       height: 1.3,
@@ -1161,7 +1432,15 @@ class _CandidateCard extends StatelessWidget {
     required this.onPayNow,
     required this.onReserveLater,
     required this.onProposePrice,
+    this.compact = false,
+    this.onCollapse,
+    this.onActive,
   });
+
+  /// 655 — liste courte : « Refuser » en petit lien, bouton « Replier ».
+  final bool compact;
+  final VoidCallback? onCollapse;
+  final ValueChanged<bool>? onActive;
 
   final ApplicationModel app;
   final RxBool busy;
@@ -1220,7 +1499,7 @@ class _CandidateCard extends StatelessWidget {
               '${app.sitter.reviewsCount > 0 ? ' (${app.sitter.reviewsCount})' : ''}'
           : 'cand2610_no_reviews'.tr,
       if ((app.sitter.city ?? '').isNotEmpty) app.sitter.city!,
-      if (km != null) 'cand2610_c1610_km_about'.tr.replaceAll('{km}', '$km'),
+      if (km != null) Units657.text('cand2610_c1610_km_about'.tr.replaceAll('{km}', '$km')),
     ].join(' · ');
     final Color owner = AppColors.primaryColor;
     final bool chooseLocked = _stale || _indicative || tbd;
@@ -1243,7 +1522,16 @@ class _CandidateCard extends StatelessWidget {
             children: [
               // Photo 56, sinon l'initiale sur la couleur du rôle.
               // 628 (point 7) — la photo et le prénom ouvrent le profil public.
-              GestureDetector(
+              VideoAvatarPlay655(
+                video: app.sitter.presentationVideo655,
+                name: first,
+                size: 16,
+                onPlay: () => showVideoSheet655(context,
+                    video: app.sitter.presentationVideo655!,
+                    name: first,
+                    role: app.providerRole == 'walker' ? 'walker' : 'sitter',
+                    providerId: app.sitter.id),
+                child: GestureDetector(
                 key: Key('cand628_avatar_${app.id}'),
                 behavior: HitTestBehavior.opaque,
                 onTap: () => openCandidateProfile628(app),
@@ -1263,6 +1551,7 @@ class _CandidateCard extends StatelessWidget {
                         )
                       : null,
                 ),
+              ),
               ),
               SizedBox(width: 10.w),
               Expanded(
@@ -1320,6 +1609,7 @@ class _CandidateCard extends StatelessWidget {
                     ),
                     SizedBox(height: 4.h),
                     InterText(
+                      key: Key('cand2610_meta_${app.id}'),
                       text: meta,
                       fontSize: 12.sp,
                       color: AppColors.textSecondary(context),
@@ -1328,9 +1618,52 @@ class _CandidateCard extends StatelessWidget {
                   ],
                 ),
               ),
+              // 655 (lot 4) — cœur « Garder » (même geste que sur la ligne).
+              FavHeart655(
+                providerId: app.sitter.id,
+                providerRole: isWalker ? 'walker' : 'sitter',
+                name: first,
+                size: 21,
+              ),
+              // 655 — liste courte : replier la carte (sauf zone ouverte).
+              if (onCollapse != null)
+                Semantics(
+                  button: true,
+                  label: 'cand655_close'.tr,
+                  child: InkWell(
+                    key: Key('cand655_collapse_${app.id}'),
+                    customBorder: const CircleBorder(),
+                    onTap: onCollapse,
+                    child: SizedBox(
+                      width: 44,
+                      height: 44,
+                      child: Icon(Icons.expand_less_rounded, size: 24.sp, color: roleOn),
+                    ),
+                  ),
+                ),
             ],
           ),
           SizedBox(height: 10.h),
+          // 655 lot 5 — présentation vidéo en VIGNETTE (cadre ≤ 200 pt) : la
+          // pastille tronquée « Présentation vidéo · … » disparaît, le grand
+          // lecteur s'ouvre au toucher.
+          if (showVideo655(app.sitter.presentationVideo655)) ...[
+            Center(
+              child: VideoThumb655(
+                key: Key('video655_badge_${app.id}'),
+                video: app.sitter.presentationVideo655!,
+                name: first,
+                maxHeight: 200,
+                color: role,
+                onTap: () => showVideoSheet655(context,
+                    video: app.sitter.presentationVideo655!,
+                    name: first,
+                    role: isWalker ? 'walker' : 'sitter',
+                    providerId: app.sitter.id),
+              ),
+            ),
+            SizedBox(height: 10.h),
+          ],
           // Encadré prix : total frais compris, sinon tarif, sinon tarif à venir.
           Container(
             key: Key('cand2610_price_${app.id}'),
@@ -1385,14 +1718,13 @@ class _CandidateCard extends StatelessWidget {
                           ),
                           SizedBox(width: 8.w),
                           Flexible(
-                            child: PoppinsText(
+                            child: OneLine657(child: PoppinsText(
                               text: total.isNotEmpty ? total : (rate.isNotEmpty ? rate : '—'),
                               fontSize: 17.sp,
                               fontWeight: FontWeight.w800,
                               color: AppColors.accentOn(context, owner),
                               maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
+                            )),
                           ),
                         ],
                       ),
@@ -1403,23 +1735,20 @@ class _CandidateCard extends StatelessWidget {
                           fontSize: 11.sp,
                           fontWeight: FontWeight.w700,
                           color: AppColors.accentOn(context, const Color(0xFF15803D)),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
                         ),
                     ],
                   ),
                 ),
                       if (detail.isNotEmpty) ...[
                         SizedBox(height: 2.h),
-                        InterText(
+                        OneLine657(child: InterText(
                           key: Key('cand645_detail_${app.id}'),
                           text: detail,
                           fontSize: 11.5.sp,
                           fontWeight: FontWeight.w700,
                           color: AppColors.textSecondary(context),
                           maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                        )),
                       ],
                     ],
                   ),
@@ -1431,8 +1760,6 @@ class _CandidateCard extends StatelessWidget {
               fontSize: 12.5.sp,
               height: 1.35,
               color: AppColors.textPrimary(context),
-              maxLines: 4,
-              overflow: TextOverflow.ellipsis,
             ),
           ],
           SizedBox(height: 12.h),
@@ -1441,6 +1768,11 @@ class _CandidateCard extends StatelessWidget {
           if (held) ...[
             HeldBox644(app: app, firstName: first),
             SizedBox(height: 8.h),
+            // 655 — « Voir le profil » + « Lui parler » en tête des actions.
+            if (compact) ...[
+              _profileTalkRow655(context, role),
+              SizedBox(height: 8.h),
+            ],
             ActionPillButton(
               key: Key('cand644_pay_${app.id}'),
               label: total.isNotEmpty
@@ -1452,6 +1784,7 @@ class _CandidateCard extends StatelessWidget {
               haptic: true,
               onPressed: onPayNow,
             ),
+            if (!compact) ...[
             SizedBox(height: 8.h),
             Obx(() => ActionPillButton(
                   key: Key('cand2610_write_${app.id}'),
@@ -1463,11 +1796,18 @@ class _CandidateCard extends StatelessWidget {
                   busy: writing.value == app.id,
                   onPressed: onWrite,
                 )),
+            ],
           ] else ...[
           // Boutons : Écrire (principal, couleur du rôle) · Choisir (contour
           // orange) · Refuser (lien). Paiement inchangé (après Choisir).
           // 644 — « Écrire à … » devient « Lui parler avant de réserver »
           // (mêmes clé, couleur et conversation ; 4 messages prêts avant).
+          // 655 (Daniel : « consulter le profil, lui parler, que ce soit
+          // facile ») — liste courte : « Voir le profil » + « Lui parler » côte
+          // à côte, en tête des actions (une seule entrée chacun).
+          if (compact)
+            _profileTalkRow655(context, role)
+          else
           Obx(() => ActionPillButton(
                 key: Key('cand2610_write_${app.id}'),
                 label: Flags644.talkBefore
@@ -1489,7 +1829,7 @@ class _CandidateCard extends StatelessWidget {
                       : (chooseLocked
                           ? 'dates620_choose_locked'.tr
                           : (total.isNotEmpty
-                              ? '${'candidates_choose_button'.tr} · $total'
+                              ? '${(app.priceOffer?.status == 'pending' ? 'cand655_choose_current' : 'candidates_choose_button').tr} · $total'
                               : 'candidates_choose_button'.tr)),
                   icon: _stale
                       ? Icons.hourglass_top_rounded
@@ -1524,9 +1864,19 @@ class _CandidateCard extends StatelessWidget {
             busy: busy,
             onReserveLater: onReserveLater,
             onProposePrice: onProposePrice,
+            onActive: onActive,
           ),
           SizedBox(height: 4.h),
           // « Refuser » en lien texte (rouge, sans aplat — kit).
+          // 655 — liste courte : petit lien discret, même confirmation.
+          if (compact)
+            Center(
+              child: RejectLink655(
+                key: Key('cand2610_reject_${app.id}'),
+                onTap: onReject,
+              ),
+            )
+          else
           Center(
             child: ActionPillButton(
               key: Key('cand2610_reject_${app.id}'),
@@ -1543,6 +1893,41 @@ class _CandidateCard extends StatelessWidget {
     );
   }
 
+  /// 655 — rangée « Voir le profil » · « Lui parler » (même largeur). Sans
+  /// profil ouvrable, « Lui parler » prend toute la largeur. Clé
+  /// `cand2610_write_<id>` gardée sur « Lui parler » (tests, pilotes).
+  Widget _profileTalkRow655(BuildContext context, Color role) {
+    final bool canProfile = app.sitter.id.isNotEmpty;
+    final Widget talk = Obx(() => ActionPillButton(
+          key: Key('cand2610_write_${app.id}'),
+          label: 'cand655_talk'.tr,
+          icon: Icons.chat_bubble_rounded,
+          tone: role,
+          expand: true,
+          busy: writing.value == app.id,
+          onPressed: onWrite,
+        ));
+    if (!canProfile) return talk;
+    return Row(
+      key: Key('cand655_actions_${app.id}'),
+      children: [
+        Expanded(
+          child: ActionPillButton(
+            key: Key('cand655_profile_${app.id}'),
+            label: 'cand655_profile'.tr,
+            icon: Icons.person_rounded,
+            tone: role,
+            kind: ActionPillKind.outlined,
+            expand: true,
+            onPressed: () => openCandidateProfile628(app),
+          ),
+        ),
+        SizedBox(width: 8.w),
+        Expanded(child: talk),
+      ],
+    );
+  }
+
   Widget _chip(BuildContext context, String text, IconData? icon, Color bg, Color fg) {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
@@ -1554,9 +1939,83 @@ class _CandidateCard extends StatelessWidget {
             Icon(icon, size: 11.sp, color: fg),
             SizedBox(width: 3.w),
           ],
-          InterText(text: text, fontSize: 11.sp, fontWeight: FontWeight.w700, color: fg),
+          // 655 — Flexible : la pastille « Identité vérifiée » débordait de
+          // 151 px à 768 px avec les caractères ×1,5 (test cand655).
+          Flexible(
+            child: OneLine657(child: InterText(
+                text: text,
+                fontSize: 11.sp,
+                fontWeight: FontWeight.w700,
+                color: fg,
+                maxLines: 1,
+)),
+          ),
         ],
       ),
     );
   }
+}
+
+
+/// Lot 10 — « Pour Rex · 25 → 28 déc. » avec la vignette de l'animal, en tête
+/// de la feuille des candidats (même rappel que le site).
+class CandPetReminder655 extends StatelessWidget {
+  const CandPetReminder655({super.key, required this.post});
+  final PostModel post;
+
+  @override
+  Widget build(BuildContext context) {
+    final pets = post.pets;
+    final String name = pets.length == 1 ? pets.first.petName.trim() : petLine655(pets);
+    final String dates = dateRange651(
+      startDate: post.startDate?.toIso8601String(),
+      endDate: post.endDate?.toIso8601String(),
+      serviceDay: post.startDay,
+      endDay: post.endDay,
+      dayOnly: post.dayOnly,
+    );
+    final String text = dates.isEmpty
+        ? 'lot10_for_pet'.tr.replaceAll(' · {dates}', '').replaceAll('{name}', name).replaceAll('{dates}', '')
+        : 'lot10_for_pet'.tr.replaceAll('{name}', name).replaceAll('{dates}', dates);
+    return Container(
+      key: const ValueKey<String>('cand655_pet_reminder'),
+      margin: EdgeInsets.only(bottom: 10.h),
+      padding: EdgeInsets.all(10.w),
+      decoration: BoxDecoration(
+        color: kPetOwnerRed655.withValues(alpha: 0.07),
+        borderRadius: BorderRadius.circular(16.r),
+        border: Border.all(color: kPetOwnerRed655.withValues(alpha: 0.22)),
+      ),
+      child: Row(
+        children: <Widget>[
+          PetThumbStack655(pets: pets, size: 44.w),
+          SizedBox(width: 10.w),
+          Expanded(
+            child: InterText(
+              text: text,
+              fontSize: 14,
+              fontWeight: FontWeight.w800,
+              color: AppColors.textPrimary(context),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 657 — vrai quand la ligne [ctx] est entièrement visible dans la zone
+/// défilante qui la contient : dans ce cas, aucun défilement automatique
+/// (sinon la liste glisse de quelques points et la rangée du haut se retrouve
+/// à moitié cachée sous l'en-tête de la feuille).
+bool rowFullyVisible657(BuildContext ctx) {
+  final RenderObject? row = ctx.findRenderObject();
+  final ScrollableState? sc = Scrollable.maybeOf(ctx);
+  final RenderObject? view = sc?.context.findRenderObject();
+  if (row is! RenderBox || view is! RenderBox) return false;
+  if (!row.attached || !view.attached || !row.hasSize || !view.hasSize) {
+    return false;
+  }
+  final double top = row.localToGlobal(Offset.zero, ancestor: view).dy;
+  return top >= -0.5 && top + row.size.height <= view.size.height + 0.5;
 }

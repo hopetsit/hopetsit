@@ -5,6 +5,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:hopetsit/localization/v565/v565_i18n.dart';
 import 'package:hopetsit/localization/v565/help587_i18n.dart';
 import 'package:hopetsit/localization/v565/pawmap640_i18n.dart';
 import 'package:hopetsit/views/map/pawmap_help_screen.dart';
@@ -57,7 +58,9 @@ void main() {
             // d'aide devient `help640_friend_b`. Coupe-circuit à false : 639.
             final String text = (k == 'help2709_friend_b' && kPawFriendPhoto640)
                 ? pawmap640I18n[lang]!['help640_friend_b']!
-                : t[k]!;
+                // 657 — le texte affiché est celui de la table fusionnée (le
+                // paquet lot657 retire les émojis de `help2709_duo_b`).
+                : (v565For(lang)[k] ?? t[k]!);
             // 619 — « PawFollow » (help2709_follow_t) apparaît aussi dans la
             // nouvelle carte « abonnements expliqués » : au moins une fois.
             expect(find.text(text, skipOffstage: false), findsAtLeastNWidgets(1), reason: k);

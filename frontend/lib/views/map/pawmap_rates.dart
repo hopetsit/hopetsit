@@ -7,7 +7,9 @@
 import 'package:get/get.dart';
 
 import '../../utils/currency_helper.dart';
+import '../../utils/video655.dart' show PresentationVideo655;
 import 'widgets/pawmap_sheets.dart' show PawMapRateLine;
+import 'package:hopetsit/utils/owner_price655.dart';
 
 class PawProviderRates {
   const PawProviderRates({
@@ -22,7 +24,45 @@ class PawProviderRates {
     this.twoHours,
     this.visit,
     this.visitDurationMinutes,
+    this.ownerFee,
+    this.video,
   });
+
+  /// 655 (lot 7) — présentation vidéo lue sur la même fiche (`presentationVideo655`).
+  final PresentationVideo655? video;
+
+  /// 655 (audit 12, « un seul prix partout ») — taux de commission du
+  /// prestataire (0,2 = 20 %) quand la fiche est lue par un PROPRIÉTAIRE :
+  /// chaque tarif devient ce qu'il paie, frais compris (même calcul que le
+  /// serveur : tarif × (1 + taux), au centime). Null = tarifs bruts (le
+  /// prestataire voit ce qu'il reçoit).
+  final double? ownerFee;
+
+  /// Les tarifs affichés sont-ils frais compris ?
+  bool get feesIncluded => ownerFee != null;
+
+  /// Copie avec le taux du propriétaire.
+  PawProviderRates withOwnerFee(double? fee) => PawProviderRates(
+        currency: currency,
+        role: role,
+        hourly: hourly,
+        daily: daily,
+        weekly: weekly,
+        monthly: monthly,
+        extraPet: extraPet,
+        halfHour: halfHour,
+        twoHours: twoHours,
+        visit: visit,
+        visitDurationMinutes: visitDurationMinutes,
+        ownerFee: (fee != null && fee > 0 && fee < 1) ? fee : null,
+        video: video,
+      );
+
+  double _p(double v) {
+    final f = ownerFee;
+    if (f == null) return v;
+    return ownerPays655(v, f);
+  }
 
   /// 620 — visite à domicile : tarif par visite + durée (30 | 60 min).
   final double? visit;
@@ -49,13 +89,13 @@ class PawProviderRates {
       final unit = halfHour != null
           ? 'pawmap_rate_unit_30'.tr
           : (hourly != null ? 'pawmap_rate_unit_60'.tr : 'pawmap_rate_unit_120'.tr);
-      return '${CurrencyHelper.formatCompact(currency, v)}/$unit';
+      return '${CurrencyHelper.formatCompact(currency, _p(v))}/$unit';
     }
     final v = daily ?? hourly ?? weekly ?? monthly;
     if (v == null) {
       // 620 — gardien qui ne fait QUE des visites : « dès 12 €/visite ».
       if ((visit ?? 0) > 0) {
-        return '${CurrencyHelper.formatCompact(currency, visit!)}/${'dates620_unit_visit'.tr}';
+        return '${CurrencyHelper.formatCompact(currency, _p(visit!))}/${'dates620_unit_visit'.tr}';
       }
       return null;
     }
@@ -64,12 +104,12 @@ class PawProviderRates {
         : (hourly != null
             ? 'pawmap_rate_unit_hour'.tr
             : (weekly != null ? 'pawmap_rate_unit_week'.tr : 'pawmap_rate_unit_month'.tr));
-    return '${CurrencyHelper.formatCompact(currency, v)}/$unit';
+    return '${CurrencyHelper.formatCompact(currency, _p(v))}/$unit';
   }
 
   /// Toutes les lignes renseignées, dans l'ordre d'affichage.
   List<PawMapRateLine> get lines {
-    String f(double v) => CurrencyHelper.format(currency, v);
+    String f(double v) => CurrencyHelper.format(currency, _p(v));
     final out = <PawMapRateLine>[];
     if (role == 'walker') {
       if ((halfHour ?? 0) > 0) out.add(PawMapRateLine(label: 'pawmap_rate_30'.tr, value: f(halfHour!)));

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/controllers/auth_controller.dart';
@@ -418,14 +419,13 @@ class _FeatureCard extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                PoppinsText(
+                OneLine657(child: PoppinsText(
                   text: title,
                   fontSize: 14.sp,
                   fontWeight: FontWeight.w900,
                   color: isDark ? Colors.white : AppColors.blackColor,
                   maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                )),
                 SizedBox(height: 2.h),
                 InterText(
                   text: description,
@@ -434,8 +434,6 @@ class _FeatureCard extends StatelessWidget {
                   color: isDark
                       ? const Color(0xFF9B918B)
                       : AppColors.grey700Color,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                 ),
               ],
             ),

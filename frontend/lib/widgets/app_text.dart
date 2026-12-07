@@ -1,7 +1,11 @@
+// 655 (BOB, 06/12) — avant paiement, le serveur envoie « Nora L. » : une
+// phrase qui finit par le nom donnerait « Nora L.. ». [nameDots655] le
+// ramène à un seul point, partout où passent ces textes.
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:hopetsit/utils/app_colors.dart';
+import 'package:hopetsit/utils/name_dots655.dart';
 
 class PoppinsText extends StatelessWidget {
   final String text;
@@ -32,7 +36,7 @@ class PoppinsText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Text(
-      text,
+      nameDots655(text),
       textAlign: textAlign,
       overflow: overflow,
       maxLines: maxLines,
@@ -82,7 +86,7 @@ class InterText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Text(
-      text,
+      nameDots655(text),
       textAlign: textAlign,
       overflow: overflow,
       maxLines: maxLines,
@@ -143,7 +147,7 @@ class FredokaText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Text(
-      text,
+      nameDots655(text),
       textAlign: textAlign,
       maxLines: maxLines,
       overflow: maxLines != null ? TextOverflow.ellipsis : null,

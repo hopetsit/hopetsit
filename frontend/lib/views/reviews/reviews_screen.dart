@@ -1,6 +1,7 @@
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -10,6 +11,7 @@ import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/controllers/reviews_controller.dart';
 import 'package:hopetsit/views/reviews/widgets/rating_stars.dart' show kRatingStarColor;
 import 'package:hopetsit/widgets/paw_pattern_background.dart';
+import 'package:hopetsit/services/app_log655.dart';
 
 class ReviewsScreen extends StatefulWidget {
   final String serviceProviderName;
@@ -80,7 +82,8 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
         // Pré-sélection venue de la carte de réservation.
         controller.setRating(widget.initialRating);
       }
-    } catch (_) {
+    } catch (e, st) {
+      AppLog655.warn('LOAD_FAILED', screen: 'reviews_screen', error: e, stack: st);
       if (mounted) _loadFailed = true;
     }
     if (mounted) {
@@ -394,14 +397,13 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
                       color: AppColors.primaryColor.withValues(alpha: 0.10),
                       borderRadius: BorderRadius.circular(999),
                     ),
-                    child: InterText(
+                    child: OneLine657(child: InterText(
                       text: role,
                       fontSize: 11.sp,
                       fontWeight: FontWeight.w700,
                       color: AppColors.primaryColor,
                       maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                    )),
                   ),
                 ],
                 if (phone.isNotEmpty) ...[
@@ -432,8 +434,6 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
             fontSize: 13.sp,
             fontWeight: FontWeight.w400,
             color: AppColors.textSecondary(context),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
           ),
         ),
       ],
@@ -475,7 +475,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
             final bool rated = current >= 1 && current <= 5;
             return Padding(
               padding: EdgeInsets.only(left: 4.w),
-              child: InterText(
+              child: OneLine657(child: InterText(
                 text: rated
                     ? 'ui567_rating_$current'.tr
                     : 'ui567_rating_hint'.tr,
@@ -485,8 +485,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
                     ? AppColors.textPrimary(context)
                     : AppColors.textSecondary(context),
                 maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+              )),
             );
           }),
         ],
@@ -539,19 +538,18 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
           Row(
             children: [
               Expanded(
-                child: PoppinsText(
+                child: OneLine657(child: PoppinsText(
                   text: 'ui567_comment_label'.tr,
                   fontSize: 15.sp,
                   fontWeight: FontWeight.w700,
                   color: AppColors.textPrimary(context),
                   maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                )),
               ),
               SizedBox(width: 8.w),
               Obx(() {
                 final length = controller.description.value.characters.length;
-                return InterText(
+                return OneLine657(child: InterText(
                   text: '$length/$_maxChars',
                   fontSize: 12.sp,
                   fontWeight: FontWeight.w500,
@@ -559,7 +557,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
                       ? AppColors.primaryColor
                       : _mutedGrey,
                   maxLines: 1,
-                );
+                ));
               }),
             ],
           ),
@@ -744,7 +742,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
                     SizedBox(width: 10.w),
                   ],
                   Flexible(
-                    child: PoppinsText(
+                    child: OneLine657(child: PoppinsText(
                       text: label,
                       fontSize: 15.sp,
                       fontWeight: FontWeight.w700,
@@ -752,8 +750,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
                           ? AppColors.whiteColor
                           : AppColors.whiteColor.withValues(alpha: 0.85),
                       maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                    )),
                   ),
                 ],
               ),

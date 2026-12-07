@@ -5,6 +5,7 @@
 // Rendu et textes seulement : aucun prix n'est calculé pour être payé, le
 // total reste celui du serveur. Logique PURE testée par test/cand645_test.dart.
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
@@ -113,7 +114,7 @@ CandBadges645 badges645(
   return CandBadges645(km: minKm, total: minTot);
 }
 
-/// Pastille « 📍 Le plus proche » (vert) ou « 💶 Le moins cher » (ambre) :
+/// Pastille « Le plus proche » (vert, repère) ou « Le moins cher » (ambre, étiquette) :
 /// mêmes couleurs que le site, pleines, lisibles en clair comme en sombre.
 class CandBadge645 extends StatelessWidget {
   const CandBadge645.closest({super.key}) : _closest = true;
@@ -130,11 +131,28 @@ class CandBadge645 extends StatelessWidget {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
       decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
-      child: InterText(
-        text: '${_closest ? '📍' : '💶'} $label',
-        fontSize: 11.sp,
-        fontWeight: FontWeight.w800,
-        color: fg,
+      // ZOE 655 (06/12) — plus d'émoji (NORME_DESIGN) : icône de la couleur
+      // de la pastille.
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Icon(
+            _closest ? Icons.place_rounded : Icons.sell_rounded,
+            key: Key(_closest ? 'cand645_icon_closest' : 'cand645_icon_cheapest'),
+            size: 12.sp,
+            color: fg,
+          ),
+          SizedBox(width: 3.w),
+          Flexible(
+            child: OneLine657(child: InterText(
+              text: label,
+              fontSize: 11.sp,
+              fontWeight: FontWeight.w800,
+              color: fg,
+              maxLines: 1,
+            )),
+          ),
+        ],
       ),
     );
   }

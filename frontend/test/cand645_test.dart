@@ -21,6 +21,7 @@ import 'package:hopetsit/views/pet_owner/posts/widgets/cand644.dart';
 import 'package:hopetsit/views/pet_owner/posts/widgets/cand645.dart';
 import 'package:hopetsit/views/pet_owner/posts/widgets/post_candidates_sheet.dart';
 
+import 'cand655_harness.dart';
 import 'lotd_harness.dart';
 
 const _langs = <String>['fr', 'en', 'es', 'de', 'it', 'pt', 'ko', 'ja', 'pl'];
@@ -199,6 +200,7 @@ void main() {
           .setMockMethodCallHandler(SystemChannels.platform, (MethodCall c) async => null);
       Get.locale = const Locale('fr', 'FR');
       Flags644.reset();
+      installFakeCandMap655();
     });
     tearDown(() async {
       await Get.deleteAll(force: true);
@@ -242,6 +244,8 @@ void main() {
       await lotdSettle(tester);
       await tester.tap(find.byKey(const Key('open_sheet')));
       await lotdSettle(tester, frames: 14);
+      // 655 — liste courte : ces tests visent la carte complète, on déplie tout.
+      await expandAllCand655(tester);
     }
 
     Finder k(String key) => find.byKey(Key(key), skipOffstage: false);
@@ -259,8 +263,10 @@ void main() {
       expect(k('cand645_cheapest_eco'), findsOneWidget);
       expect(k('cand645_closest_eco'), findsNothing);
       expect(k('cand645_cheapest_pres'), findsNothing);
-      expect(find.text('📍 Le plus proche'), findsOneWidget);
-      expect(find.text('💶 Le moins cher'), findsOneWidget);
+      expect(find.text('Le plus proche'), findsOneWidget);
+      expect(find.text('Le moins cher'), findsOneWidget);
+      expect(find.byKey(const Key('cand645_icon_closest')), findsOneWidget, reason: 'icône, plus d\'émoji');
+      expect(find.byKey(const Key('cand645_icon_cheapest')), findsOneWidget);
       // mêmes couleurs que le site
       Color bg(String key) =>
           ((tester.widget<Container>(find.descendant(of: k(key), matching: find.byType(Container)).first).decoration)
@@ -268,8 +274,8 @@ void main() {
               .color!;
       expect(bg('cand645_closest_pres'), const Color(0xFFEAF6EE));
       expect(bg('cand645_cheapest_eco'), const Color(0xFFFFF4D6));
-      expect(tester.widget<Text>(find.text('📍 Le plus proche')).style?.color, const Color(0xFF15803D));
-      expect(tester.widget<Text>(find.text('💶 Le moins cher')).style?.color, const Color(0xFF7A4B00));
+      expect(tester.widget<Text>(find.text('Le plus proche')).style?.color, const Color(0xFF15803D));
+      expect(tester.widget<Text>(find.text('Le moins cher')).style?.color, const Color(0xFF7A4B00));
       // détail sous le total
       expect(tester.widget<Text>(find.descendant(of: k('cand645_detail_pres'), matching: find.byType(Text))).data,
           '11 jours × ${_eur(16.8)}');

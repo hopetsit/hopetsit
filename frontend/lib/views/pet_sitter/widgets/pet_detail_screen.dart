@@ -16,8 +16,10 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:hopetsit/widgets/net_image620.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/utils/time_phrase656.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/views/pet_sitter/widgets/post_card_kit.dart';
 import 'package:hopetsit/widgets/app_text.dart';
@@ -188,9 +190,11 @@ class _PetDetailScreenState extends State<PetDetailScreen> {
                     _buildAboutSection(),
                     SizedBox(height: 24.h),
 
-                    // Vaccinations Section
-                    _buildVaccinationsSection(),
-                    SizedBox(height: 24.h),
+                    // Vaccinations Section — lot 10 : cachée si vide.
+                    if (widget.vaccinations.isNotEmpty) ...[
+                      _buildVaccinationsSection(),
+                      SizedBox(height: 24.h),
+                    ],
 
                     // Owner Information Section (if available)
                     if (widget.ownerName != null) ...[
@@ -355,8 +359,6 @@ class _PetDetailScreenState extends State<PetDetailScreen> {
             fontSize: 14.sp,
             fontWeight: FontWeight.w800,
             color: AppColors.textPrimary(context),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
           ),
         ),
       ],
@@ -580,25 +582,23 @@ class _PetDetailScreenState extends State<PetDetailScreen> {
         ),
         child: Column(
           children: [
-            PoppinsText(
+            OneLine657(alignment: Alignment.center, child: PoppinsText(
               text: title,
               fontSize: 11.sp,
               fontWeight: FontWeight.w500,
               color: AppColors.textSecondary(context),
               maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-            ),
+            )),
             SizedBox(height: 4.h),
-            PoppinsText(
+            OneLine657(alignment: Alignment.center, child: PoppinsText(
               text: value,
               fontSize: 14.sp,
               fontWeight: FontWeight.w700,
               color: AppColors.primaryColor,
               maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-            ),
+            )),
           ],
         ),
       ),
@@ -755,7 +755,7 @@ class _PetDetailScreenState extends State<PetDetailScreen> {
       final date = DateTime.parse(isoDate).toLocal();
       final lang = Get.locale?.toLanguageTag();
       return '${DateFormat.yMMMd(lang).format(date)} '
-          '${DateFormat.Hm(lang).format(date)}';
+          '${TimePhrase656.atDate(date)}'; // 657
     } catch (_) {
       return isoDate;
     }

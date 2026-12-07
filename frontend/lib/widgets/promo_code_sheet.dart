@@ -5,6 +5,7 @@
 import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -24,6 +25,7 @@ import 'package:hopetsit/utils/publish_draft600.dart';
 import 'package:hopetsit/utils/storage_keys.dart';
 import 'package:hopetsit/views/profile/widgets/profile_ui_kit.dart';
 import 'package:hopetsit/widgets/app_text.dart';
+import 'package:hopetsit/services/app_log655.dart';
 
 /// Libellé lisible d'un forfait offert (aligné sur l'admin / PromoCodeScreen).
 String promoPlanLabel(String plan) {
@@ -226,20 +228,17 @@ class _PromoCodeSheetBodyState extends State<_PromoCodeSheetBody> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    PoppinsText(
+                    OneLine657(child: PoppinsText(
                       text: 'promo_sheet_title'.tr,
                       fontSize: 17.sp,
                       fontWeight: FontWeight.w700,
                       color: AppColors.textPrimary(context),
                       maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                    )),
                     InterText(
                       text: 'promo_sheet_subtitle'.tr,
                       fontSize: 12.sp,
                       color: AppColors.textSecondary(context),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                     ),
                   ],
                 ),
@@ -543,7 +542,8 @@ class _PromoPopupState extends State<PromoPopup> with SingleTickerProviderStateM
         if (c.isNotEmpty) _code = c;
         _message = (res['message'] ?? '').toString().trim();
       }
-    } catch (_) {
+    } catch (e, st) {
+      AppLog655.warn('LOAD_FAILED', screen: 'promo_code_sheet', error: e, stack: st);
       // Serveur injoignable ou route pas encore déployée : code par défaut.
     }
     if (!enabled || !mounted) return;
@@ -551,7 +551,8 @@ class _PromoPopupState extends State<PromoPopup> with SingleTickerProviderStateM
       final api = Get.isRegistered<ApiClient>() ? Get.find<ApiClient>() : ApiClient();
       final res = await api.post('/promo/check', body: {'code': _code}, requiresAuth: true);
       _reward = _rewardLabel(PromoResult.fromCheck(res));
-    } catch (_) {
+    } catch (e, st) {
+      AppLog655.warn('LOAD_FAILED', screen: 'promo_code_sheet', error: e, stack: st);
       _reward = '';
     }
     if (!mounted) return;
@@ -691,14 +692,13 @@ class _PromoPopupState extends State<PromoPopup> with SingleTickerProviderStateM
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      PoppinsText(
+                      OneLine657(child: PoppinsText(
                         text: 'promo_popup_gift_title'.tr,
                         fontSize: 13.5.sp,
                         fontWeight: FontWeight.w700,
                         color: AppColors.textPrimary(context),
                         maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
+                      )),
                       SizedBox(height: 2.h),
                       InterText(
                         // v585 — la phrase TRADUITE d'abord : le message
@@ -713,8 +713,6 @@ class _PromoPopupState extends State<PromoPopup> with SingleTickerProviderStateM
                                 : 'promo_popup_code_body'.trParams({'code': _code}),
                         fontSize: 11.5.sp,
                         color: AppColors.textSecondary(context),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
                         height: 1.3,
                       ),
                       SizedBox(height: 8.h),
@@ -729,14 +727,13 @@ class _PromoPopupState extends State<PromoPopup> with SingleTickerProviderStateM
                                   color: accent,
                                   borderRadius: BorderRadius.circular(999),
                                 ),
-                                child: InterText(
+                                child: OneLine657(child: InterText(
                                   text: 'promo_popup_apply'.trParams({'code': _code}),
                                   fontSize: 12.sp,
                                   fontWeight: FontWeight.w700,
                                   color: Colors.white,
                                   maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
+                                )),
                               ),
                             ),
                           ),
@@ -747,14 +744,13 @@ class _PromoPopupState extends State<PromoPopup> with SingleTickerProviderStateM
                               behavior: HitTestBehavior.opaque,
                               child: Padding(
                                 padding: EdgeInsets.symmetric(vertical: 6.h),
-                                child: InterText(
+                                child: OneLine657(child: InterText(
                                   text: 'common_later'.tr,
                                   fontSize: 12.sp,
                                   fontWeight: FontWeight.w600,
                                   color: AppColors.textSecondary(context),
                                   maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
+                                )),
                               ),
                             ),
                           ),

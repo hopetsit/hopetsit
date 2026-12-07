@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/controllers/applications_controller.dart';
@@ -266,14 +267,13 @@ class _ApplicationScreenState extends State<ApplicationScreen> {
                     fontWeight: FontWeight.w700,
                     color: AppColors.textPrimary(context),
                   ),
-                  InterText(
+                  OneLine657(child: InterText(
                     text: label,
                     fontSize: 10.sp,
                     fontWeight: FontWeight.w500,
                     color: AppColors.textSecondary(context),
                     maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                  )),
                 ],
               ),
             ),

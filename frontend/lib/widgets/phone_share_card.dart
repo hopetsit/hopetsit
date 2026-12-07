@@ -10,6 +10,7 @@
 // renvoie une PhoneShareCard.
 
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -111,13 +112,13 @@ class PhoneShareCard extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            InterText(
+                            OneLine657(child: InterText(
                               text: 'phone_share_title'.tr,
                               fontSize: 14.sp,
                               fontWeight: FontWeight.w800,
                               color: AppColors.textPrimary(context),
                               maxLines: 1,
-                            ),
+                            )),
                             SizedBox(height: 2.h),
                             InterText(
                               text: 'phone_share_subtitle'.tr,

@@ -63,6 +63,8 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../../utils/storage_keys.dart';
+import 'package:hopetsit/services/app_log655.dart';
+import 'package:hopetsit/services/perf657.dart';
 
 /// v584 (25/09) — prénom court sous un rond au zoom rue : le premier mot,
 /// 12 caractères au plus (« dadaciao84+testwalker » débordait de l'étiquette
@@ -2343,6 +2345,30 @@ final Uint8List kPawTransparentPng = Uint8List.fromList(const <int>[
 /// seulement, jamais dans les stores) : durée de chaque image d'épingle.
 const bool _kProbe612 = bool.fromEnvironment('HPS_PROBE603', defaultValue: false);
 
+/// 657 — vignettes de profil : téléchargements simultanés au plus.
+const int kPawAvatarParallel657 = 6;
+
+/// 657 — une vignette qui a échoué n'est pas redemandée avant…
+const Duration kPawAvatarRetryAfter657 = Duration(minutes: 10);
+
+/// 657 — demi-étendue (degrés de latitude, degrés de longitude) de la zone
+/// tenue pour « à l'écran » : la fenêtre de la carte au zoom donné, élargie
+/// de [margin] (carte penchée en Balade, repères au bord). Pure.
+(double, double) pawViewportHalfSpan657({
+  required double lat,
+  required double zoom,
+  required double widthPx,
+  required double heightPx,
+  double margin = 2.0,
+}) {
+  final double cosLat = math.max(0.01, math.cos(lat * math.pi / 180).abs());
+  final double metersPerPx = 156543.03392 * cosLat / math.pow(2, zoom);
+  final double halfLat = (heightPx / 2) * metersPerPx * margin / 111320.0;
+  final double halfLng =
+      (widthPx / 2) * metersPerPx * margin / (111320.0 * cosLat);
+  return (math.min(90.0, halfLat), math.min(180.0, halfLng));
+}
+
 class PawMapPinCache extends GetxService {
   final Map<String, BitmapDescriptor> _cache = {};
   final Set<String> _building = {};
@@ -2556,14 +2582,123 @@ class PawMapPinCache extends GetxService {
   /// Photo décodée d'un membre, ou null si pas (encore) disponible. Un
   /// téléchargement est lancé au premier appel ; [rev] bouge quand elle
   /// arrive. Trois échecs → on reste sur le glyphe blanc.
-  ui.Image? avatarFor(String url) {
+  ui.Image? avatarFor(String url, {double? lat, double? lng}) {
     if (url.isEmpty || !url.startsWith('http')) return null;
     if (_avatars.containsKey(url)) return _avatars[url];
     if ((_avatarFails[url] ?? 0) >= 3) return null;
+    if (Perf657.on) {
+      // 657 — une vignette qui vient d'échouer n'est pas redemandée avant
+      // 10 minutes (avant : redemandée à chaque redessin, 8 s d'attente à
+      // chaque fois, jusqu'à 3 échecs).
+      final failedAt = _avatarFailAt657[url];
+      if (failedAt != null &&
+          Perf657.now.difference(failedAt) < kPawAvatarRetryAfter657) {
+        return null;
+      }
+      // 657 — repère hors de l'écran : sa vignette attend qu'il y entre
+      // (les épingles sont redessinées à chaque arrêt de la caméra).
+      if (!avatarOnScreen657(lat, lng)) return null;
+      if (_building.add('avatar:$url')) {
+        _avatarQueue657.add(url);
+        _pumpAvatars657();
+      }
+      return null;
+    }
     if (_building.add('avatar:$url')) {
       unawaited(_downloadAvatar(url));
     }
     return null;
+  }
+
+  // ── 657 — vignettes de profil : file d'attente, échecs mémorisés ────────
+  // Journal réel (07/12) : des dizaines d'« attente dépassée » (8 s) par
+  // téléphone. Toutes les vignettes partaient ensemble (jusqu'à 400 membres
+  // dessinés), y compris celles des repères hors écran.
+  final List<String> _avatarQueue657 = <String>[];
+  final Map<String, DateTime> _avatarFailAt657 = <String, DateTime>{};
+  int _avatarRunning657 = 0;
+  bool _avatarFailLogged657 = false;
+  int _avatarFailCount657 = 0;
+
+  /// Tests : téléchargement remplaçable (null = vrai réseau).
+  @visibleForTesting
+  Future<Uint8List?> Function(String url)? debugFetchAvatar657;
+
+  /// Tests : nombre de téléchargements en cours / en attente / d'échecs.
+  @visibleForTesting
+  int get debugAvatarRunning657 => _avatarRunning657;
+  @visibleForTesting
+  int get debugAvatarQueued657 => _avatarQueue657.length;
+  @visibleForTesting
+  int get debugAvatarFails657 => _avatarFailCount657;
+
+  void _pumpAvatars657() {
+    while (_avatarRunning657 < kPawAvatarParallel657 &&
+        _avatarQueue657.isNotEmpty) {
+      final url = _avatarQueue657.removeAt(0);
+      _avatarRunning657++;
+      unawaited(_downloadAvatar(url).whenComplete(() {
+        _avatarRunning657--;
+        _pumpAvatars657();
+      }));
+    }
+  }
+
+  /// Un seul événement de journal par session pour les vignettes ratées
+  /// (avant : un par photo et par essai).
+  void _avatarFailed657(String url, Object? e, StackTrace? st) {
+    _avatarFails[url] = (_avatarFails[url] ?? 0) + 1;
+    if (!Perf657.on) {
+      // 656 : une ligne par exception (une réponse 404 n'était pas notée).
+      if (e != null) {
+        AppLog655.warn('LOAD_FAILED', screen: 'pawmap_pins', error: e, stack: st);
+      }
+      return;
+    }
+    _avatarFailAt657[url] = Perf657.now;
+    _avatarFailCount657++;
+    if (_avatarFailLogged657) return;
+    _avatarFailLogged657 = true;
+    AppLog655.warn('LOAD_FAILED',
+        screen: 'pawmap_pins',
+        error: e,
+        stack: st,
+        message: 'vignette de profil PawMap non chargée '
+            '(une seule ligne par session)');
+  }
+
+  // Zone visible de la carte (posée par l'écran à chaque mouvement).
+  double? _vpLat657;
+  double? _vpLng657;
+  double _vpHalfLat657 = 0;
+  double _vpHalfLng657 = 0;
+
+  /// L'écran dit où regarde la carte : centre, zoom, taille en points.
+  void setViewport657({
+    required double lat,
+    required double lng,
+    required double zoom,
+    required double widthPx,
+    required double heightPx,
+  }) {
+    final span = pawViewportHalfSpan657(
+        lat: lat, zoom: zoom, widthPx: widthPx, heightPx: heightPx);
+    _vpLat657 = lat;
+    _vpLng657 = lng;
+    _vpHalfLat657 = span.$1;
+    _vpHalfLng657 = span.$2;
+  }
+
+  /// Faux seulement si la position ET la zone visible sont connues et que le
+  /// point est hors de la zone (marge comprise). Dans le doute : à l'écran.
+  bool avatarOnScreen657(double? lat, double? lng) {
+    final cLat = _vpLat657;
+    final cLng = _vpLng657;
+    if (lat == null || lng == null || cLat == null || cLng == null) return true;
+    if ((lat - cLat).abs() > _vpHalfLat657) return false;
+    var d = (lng - cLng).abs();
+    if (d > 180) d = 360 - d;
+    return d <= _vpHalfLng657;
   }
 
   Future<void> _downloadAvatar(String url) async {
@@ -2585,14 +2720,31 @@ class PawMapPinCache extends GetxService {
           return;
         }
       }
-    } catch (_) {/* copie abîmée : on retélécharge */}
+    } catch (e, st) {
+      // 657 — copie abîmée : une ligne par session au plus, puis on
+      // retélécharge (PERF657=off : une ligne à chaque fois, comme en 656).
+      if (!Perf657.on || !_avatarDiskLogged657) {
+        _avatarDiskLogged657 = true;
+        AppLog655.warn('LOAD_FAILED', screen: 'pawmap_pins', error: e, stack: st);
+      }
+      /* copie abîmée : on retélécharge */
+    }
     try {
-      final resp = await http.get(
-        Uri.parse(url),
-        headers: const {'User-Agent': 'Mozilla/5.0 (HoPetSit)'},
-      ).timeout(const Duration(seconds: 8));
-      if (resp.statusCode == 200 && resp.bodyBytes.isNotEmpty) {
-        _avatars[url] = await decodeAvatar(resp.bodyBytes);
+      final fake = debugFetchAvatar657;
+      Uint8List? bytes;
+      if (fake != null) {
+        bytes = await fake(url);
+      } else {
+        final resp = await http.get(
+          Uri.parse(url),
+          headers: const {'User-Agent': 'Mozilla/5.0 (HoPetSit)'},
+        ).timeout(const Duration(seconds: 8));
+        if (resp.statusCode == 200 && resp.bodyBytes.isNotEmpty) {
+          bytes = resp.bodyBytes;
+        }
+      }
+      if (bytes != null && bytes.isNotEmpty) {
+        _avatars[url] = await decodeAvatar(bytes);
         if (_kProbe612) {
           // ignore: avoid_print
           print('[P603] ${DateTime.now().millisecondsSinceEpoch} PHOTO reseau '
@@ -2600,17 +2752,19 @@ class PawMapPinCache extends GetxService {
         }
         _bumpRev();
         if (file != null && _avatars[url] != null) {
-          unawaited(file.writeAsBytes(resp.bodyBytes, flush: false).then((_) {}, onError: (_) {}));
+          unawaited(file.writeAsBytes(bytes, flush: false).then((_) {}, onError: (_) {}));
         }
         return;
       }
-      _avatarFails[url] = (_avatarFails[url] ?? 0) + 1;
-    } catch (_) {
-      _avatarFails[url] = (_avatarFails[url] ?? 0) + 1;
+      _avatarFailed657(url, null, null);
+    } catch (e, st) {
+      _avatarFailed657(url, e, st);
     } finally {
       _building.remove('avatar:$url');
     }
   }
+
+  bool _avatarDiskLogged657 = false;
 
   /// Vide les épingles (pas les photos) — après un changement de langue ou
   /// de thème, les libellés doivent être redessinés.
@@ -3411,15 +3565,32 @@ void paintPin639(Canvas canvas, PawPinSpec639 s) {
 // ── groupe v2 ────────────────────────────────────────────────────────────
 
 TextPainter _tp639(String t, double size, FontWeight w, Color color,
-        {double letterSpacing = 0}) =>
-    TextPainter(
-      text: TextSpan(
-          text: t,
-          style: _pinStyle(size, w, color)
-              .copyWith(letterSpacing: letterSpacing)),
-      textDirection: TextDirection.ltr,
-      maxLines: 1,
-    )..layout();
+        {double letterSpacing = 0}) {
+  final TextStyle st =
+      _pinStyle(size, w, color).copyWith(letterSpacing: letterSpacing);
+  // 655 lot 5 — cœur des profils gardés : glyphe de la police d'icônes
+  // (couleur du texte), SEULEMENT pour ce caractère ; jamais l'émoji d'iOS.
+  final int heart = Icons.favorite_rounded.codePoint;
+  final int i = t.codeUnits.indexOf(heart);
+  final TextSpan span = i < 0
+      ? TextSpan(text: t, style: st)
+      : TextSpan(style: st, children: <InlineSpan>[
+          if (i > 0) TextSpan(text: t.substring(0, i)),
+          TextSpan(
+            text: String.fromCharCode(heart),
+            style: st.copyWith(
+                fontFamily: Icons.favorite_rounded.fontFamily,
+                fontFamilyFallback: const <String>[],
+                letterSpacing: 0),
+          ),
+          TextSpan(text: t.substring(i + 1)),
+        ]);
+  return TextPainter(
+    text: span,
+    textDirection: TextDirection.ltr,
+    maxLines: 1,
+  )..layout();
+}
 
 /// Largeur de la pilule « dès X » sous un groupe ouvert (0 = pas de pilule).
 double pawClusterLabelW639({String? labelPrefix, String? labelPrice}) {

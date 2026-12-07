@@ -29,7 +29,20 @@ class StatusBarVeil650 extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
-    if (top <= 0) return const SizedBox.shrink();
+    // Raccord 657 — sans barre d'état (marge du haut nulle : plein écran,
+    // fenêtre partagée, paysage), rien à voiler. Toujours POSITIONNÉ : un
+    // `SizedBox.shrink()` non positionné devenait le seul enfant qui donne sa
+    // taille au `Stack` de `ScrollVeil656` → pile 0 × 0 → le profil entier
+    // mis en page sur 0 px de large (écran vide).
+    if (top <= 0) {
+      return const Positioned(
+        top: 0,
+        left: 0,
+        width: 0,
+        height: 0,
+        child: SizedBox.shrink(),
+      );
+    }
     return Positioned(
       top: 0,
       left: 0,

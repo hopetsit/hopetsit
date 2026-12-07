@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:hopetsit/widgets/net_image620.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -101,13 +102,12 @@ class _ExpandablePostInputState extends State<ExpandablePostInput> {
                     ),
                     SizedBox(width: 10.w),
                     Expanded(
-                      child: InterText(
+                      child: OneLine657(child: InterText(
                         text: 'post_input_hint'.tr,
                         fontSize: 14.sp,
                         maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                         color: AppColors.textSecondary(context),
-                      ),
+                      )),
                     ),
                     SizedBox(width: 8.w),
                     Container(

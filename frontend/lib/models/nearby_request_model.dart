@@ -6,7 +6,9 @@
 /// pets details, no photos) so the map stays fast. When the user taps a
 /// marker we navigate to the full request detail screen which will load the
 /// richer PostModel separately.
+import 'package:hopetsit/models/post_model.dart' show PostPet, orderPets655;
 import 'package:hopetsit/utils/conclure1011.dart';
+import 'package:hopetsit/utils/provider_distance655.dart' show serverKm655;
 import 'package:hopetsit/utils/currency_helper.dart';
 import 'package:hopetsit/utils/service_day650.dart';
 
@@ -20,12 +22,17 @@ class NearbyRequestPost {
   final String serviceLocation;
   /// v587 (point 8) — point de rendez-vous d'une promenade ('' sinon).
   final String meetingPoint;
+  /// BOB 06/12 — lieu de RDV masqué par le serveur (promeneur sans réservation payée).
+  final bool meetingPointHidden655;
   final DateTime? startDate;
   final DateTime? endDate;
   final String city;
   final double lat;
   final double lng;
   final double distanceKm;
+  /// Lot 9 (BOB B) — distance PUBLIQUE demande ↔ mon profil, posée par le
+  /// serveur (la même que chez le propriétaire) ; null si absente.
+  final double? distanceKm655;
   final DateTime? createdAt;
   /// v584 — budget annoncé par le propriétaire (0 = non renseigné : la bulle
   /// n'affiche alors que l'icône du service) et sa devise.
@@ -45,6 +52,13 @@ class NearbyRequestPost {
   /// v584 — animaux de l'annonce (nécessaires pour « Proposer mes services »
   /// en un appui : une candidature porte toujours au moins un animal).
   final List<String> petIds;
+
+  /// Lot 10 (serveur 06/12) — animaux complets de la demande, quand le
+  /// serveur les envoie (`pets[]`) : vignette + « Rex · Corgi · 3 ans » sur la
+  /// bulle. Ancien serveur : vide → la bulle reste comme avant.
+  final List<PostPet> pets;
+  final List<String> animalTypes;
+  final int animalCount;
   /// v584 — position approximative (~1 km) renvoyée par le serveur.
   final bool approx;
   /// 621 — mode de dates de la demande (`exact` | `approx` | `tbd`) et visites
@@ -67,12 +81,14 @@ class NearbyRequestPost {
     required this.serviceTypes,
     required this.serviceLocation,
     this.meetingPoint = '',
+    this.meetingPointHidden655 = false,
     required this.startDate,
     required this.endDate,
     required this.city,
     required this.lat,
     required this.lng,
     required this.distanceKm,
+    this.distanceKm655,
     required this.createdAt,
     this.budget = 0,
     this.currency = 'EUR',
@@ -82,6 +98,9 @@ class NearbyRequestPost {
     this.ownerNoCar = false,
     this.foodProvided,
     this.petIds = const <String>[],
+    this.pets = const <PostPet>[],
+    this.animalTypes = const <String>[],
+    this.animalCount = 0,
     this.approx = false,
     this.dateMode = '',
     this.visitsPerDay,
@@ -121,12 +140,14 @@ class NearbyRequestPost {
       serviceTypes: services.map((s) => s.toString()).toList(),
       serviceLocation: (j['serviceLocation'] ?? '').toString(),
       meetingPoint: (j['meetingPoint'] ?? '').toString(),
+      meetingPointHidden655: j['meetingPointHidden655'] == true,
       startDate: parseDate(j['startDate']),
       endDate: parseDate(j['endDate']),
       city: (loc['city'] ?? '').toString(),
       lat: (loc['lat'] as num?)?.toDouble() ?? 0.0,
       lng: (loc['lng'] as num?)?.toDouble() ?? 0.0,
       distanceKm: (j['distanceKm'] as num?)?.toDouble() ?? 0.0,
+      distanceKm655: serverKm655(j['distanceKm655']),
       createdAt: parseDate(j['createdAt']),
       budget: (j['budget'] as num?)?.toDouble() ?? 0.0,
       // v587 — devise du budget saisi (sinon celle du propriétaire).
@@ -147,9 +168,30 @@ class NearbyRequestPost {
           .map((e) => e is Map ? (e['_id'] ?? e['id'] ?? '').toString() : e.toString())
           .where((e) => e.isNotEmpty)
           .toList(),
+      pets: orderPets655(parsePets655(j['pets']), j['petIds']),
+      animalTypes: (j['animalTypes'] is List)
+          ? (j['animalTypes'] as List).map((e) => '$e'.trim()).where((e) => e.isNotEmpty).toList()
+          : const <String>[],
+      animalCount: j['animalCount'] is num
+          ? (j['animalCount'] as num).toInt()
+          : int.tryParse('${j['animalCount'] ?? ''}') ?? 0,
       approx: j['approx'] == true || loc['approx'] == true,
       dateMode: (j['dateMode'] ?? '').toString(),
       visitsPerDay: (j['visitsPerDay'] as num?)?.toInt(),
     );
   }
+}
+
+/// Lot 10 — liste d'animaux tolérante : un animal illisible est ignoré, il
+/// ne fait jamais tomber toute la demande.
+List<PostPet> parsePets655(dynamic raw) {
+  if (raw is! List) return const <PostPet>[];
+  final out = <PostPet>[];
+  for (final e in raw) {
+    if (e is! Map) continue;
+    try {
+      out.add(PostPet.fromJson(Map<String, dynamic>.from(e)));
+    } catch (_) {}
+  }
+  return out;
 }

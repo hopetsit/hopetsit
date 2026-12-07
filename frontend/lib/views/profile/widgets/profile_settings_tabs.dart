@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/models/profile_model.dart';
@@ -10,6 +11,7 @@ import 'package:hopetsit/widgets/paw_button_kit.dart';
 import 'package:hopetsit/widgets/paw_icons.dart';
 import 'package:hopetsit/widgets/paw_pattern_background.dart';
 import 'package:hopetsit/widgets/app_text.dart';
+import 'package:hopetsit/utils/units657.dart';
 
 /// v406 refonte — contenu de l'onglet « Préférences » du profil (maquette).
 /// Partagé owner/sitter/walker. API par callbacks → découplé du contrôleur.
@@ -168,7 +170,8 @@ class ProfilePreferencesTab extends StatelessWidget {
                             : AppColors.textPrimary(context),
                       ),
                     ),
-                    TextSpan(text: o[2].tr),
+                    // 657 (raccord 5) — « à 1 km près » → « 0.6 mi » (compte US).
+                    TextSpan(text: Units657.text(o[2].tr)),
                   ]),
                   style: TextStyle(
                     fontSize: 11.5.sp,
@@ -254,8 +257,6 @@ class ProfilePreferencesTab extends StatelessWidget {
           fontSize: 11.sp,
           fontWeight: FontWeight.w800,
           letterSpacing: 0.5,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
           color: AppColors.textSecondary(context),
         ),
       );
@@ -458,8 +459,6 @@ class ProfileSecurityTab extends StatelessWidget {
           fontSize: 11.sp,
           fontWeight: FontWeight.w800,
           letterSpacing: 0.5,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
           color: AppColors.textSecondary(context),
         ),
       );
@@ -478,14 +477,13 @@ class ProfileSecurityTab extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: PoppinsText(
+            child: OneLine657(child: PoppinsText(
               text: label,
               fontSize: 14.sp,
               fontWeight: FontWeight.w500,
               maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               color: AppColors.textPrimary(context),
-            ),
+            )),
           ),
           SizedBox(width: 8.w),
           // v569 — pastille d'état colorée (au lieu d'une icône + texte nus).
@@ -508,16 +506,15 @@ class ProfileSecurityTab extends StatelessWidget {
                 ),
                 SizedBox(width: 5.w),
                 Flexible(
-                  child: InterText(
+                  child: OneLine657(child: InterText(
                     text: verified
                         ? 'profile_verified'.tr
                         : 'profile_not_verified'.tr,
                     fontSize: 11.5.sp,
                     fontWeight: FontWeight.w700,
                     maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     color: stateColor,
-                  ),
+                  )),
                 ),
               ],
             ),
@@ -633,15 +630,14 @@ class ProfileTabBar extends StatelessWidget {
                   borderRadius: BorderRadius.circular(999.r),
                   boxShadow: selected ? AppColors.cardShadow(context) : null,
                 ),
-                child: PoppinsText(
+                child: OneLine657(child: PoppinsText(
                   text: labels[i],
                   fontSize: 13.sp,
                   maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                   color:
                       selected ? accent : AppColors.textSecondary(context),
-                ),
+                )),
               ),
             ),
           );

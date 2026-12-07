@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:hopetsit/widgets/net_image620.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/models/walker_model.dart';
@@ -10,6 +12,16 @@ import 'package:hopetsit/views/reviews/widgets/rating_stars.dart';
 import 'package:hopetsit/widgets/boost_badge.dart';
 import 'package:hopetsit/widgets/verified_badge.dart';
 import 'package:hopetsit/utils/currency_helper.dart';
+import 'package:hopetsit/utils/owner_fee655.dart';
+import 'package:hopetsit/views/service_provider/widgets/book_as_owner.dart'
+    show viewerRoleNow;
+import 'package:hopetsit/views/service_provider/widgets/public_profile_kit.dart'
+    show feesIncludedNote655;
+import 'package:hopetsit/services/funnel654.dart';
+import 'package:hopetsit/utils/video655.dart';
+import 'package:hopetsit/widgets/video655_owner.dart';
+import 'package:hopetsit/utils/km655.dart';
+import 'package:hopetsit/widgets/name_text655.dart' show firstName655;
 
 /// Premium dog-walker card for the Owner's "Promeneurs" tab.
 ///
@@ -82,8 +94,9 @@ class WalkerCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final avatarUrl = walker.avatar.url;
-    final rating =
-        walker.averageRating > 0 ? walker.averageRating : walker.rating;
+    final rating = walker.averageRating > 0
+        ? walker.averageRating
+        : walker.rating;
     final city = walker.displayCity.isNotEmpty
         ? walker.displayCity
         : walker.coverageCity;
@@ -99,7 +112,17 @@ class WalkerCard extends StatelessWidget {
 
     // Tariff cells — only configured durations are shown. Lot D : devise du
     // promeneur (avant : « € » en dur, faux pour un promeneur en USD / GBP).
-    String money(double v) => CurrencyHelper.formatCompact(walker.currency, v);
+    // 655 (lot 8) — le propriétaire voit le prix FRAIS COMPRIS, le même que
+    // la feuille PawMap et la fiche (20 %, 15 % pour un Top).
+    final double? fee655 = cardOwnerFee655(
+      viewerRoleNow(),
+      walker.id,
+      isTop: walker.isTopWalker,
+    );
+    String money(double v) => CurrencyHelper.formatCompact(
+      walker.currency,
+      fee655 == null ? v : ownerPays655(v, fee655),
+    );
     final cells = <_TariffCell>[
       if (halfHourRate != null)
         _TariffCell(
@@ -157,6 +180,7 @@ class WalkerCard extends StatelessWidget {
             if (cells.isNotEmpty) ...[
               SizedBox(height: 14.h),
               _buildTariffGroup(context, cells),
+              if (fee655 != null) feesIncludedNote655(context),
             ],
             if (bio.isNotEmpty) ...[
               SizedBox(height: 14.h),
@@ -177,26 +201,56 @@ class WalkerCard extends StatelessWidget {
     String city,
     double? distance,
   ) {
+    final bool hasVideo = showVideo655(walker.presentationVideo655);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Avatar with green online dot.
+        // 655 (lot 7) — même petit bouton lecture que la liste des candidats
+        // quand le prestataire a une présentation vidéo.
         Stack(
           children: [
-            CircleAvatar(onBackgroundImageError: (avatarUrl.isNotEmpty) ? netImageOnError620 : null, 
-              radius: 30.r,
-              backgroundColor: AppColors.grey300Color,
-              backgroundImage: avatarUrl.isNotEmpty
-                  ? CachedNetworkImageProvider(avatarUrl, maxWidth: 180)
-                  : null,
-              child: avatarUrl.isEmpty
-                  ? Icon(Icons.directions_walk_rounded,
-                      size: 26.sp, color: Colors.white)
-                  : null,
+            VideoAvatarPlay655(
+              key: ValueKey<String>('home_card_video655_${walker.id}'),
+              video: walker.presentationVideo655,
+              name: walker.name,
+              color: AppColors.roleAccent('walker'),
+              size: 12,
+              onPlay: () {
+                track654(kEvWalkersListVideoPlayed655, path: '/app/accueil');
+                unawaited(
+                  showVideoSheet655(
+                    context,
+                    video: walker.presentationVideo655!,
+                    name: walker.name,
+                    role: 'walker',
+                    providerId: walker.id,
+                  ),
+                );
+              },
+              child: CircleAvatar(
+                onBackgroundImageError: (avatarUrl.isNotEmpty)
+                    ? netImageOnError620
+                    : null,
+                radius: 30.r,
+                backgroundColor: AppColors.grey300Color,
+                backgroundImage: avatarUrl.isNotEmpty
+                    ? CachedNetworkImageProvider(avatarUrl, maxWidth: 180)
+                    : null,
+                child: avatarUrl.isEmpty
+                    ? Icon(
+                        Icons.directions_walk_rounded,
+                        size: 26.sp,
+                        color: Colors.white,
+                      )
+                    : null,
+              ),
             ),
             Positioned(
               right: 1.w,
-              bottom: 1.h,
+              // 655 (lot 7) — le bouton lecture prend le coin bas-droit.
+              top: hasVideo ? 1.h : null,
+              bottom: hasVideo ? null : 1.h,
               child: Container(
                 width: 13.w,
                 height: 13.w,
@@ -218,7 +272,7 @@ class WalkerCard extends StatelessWidget {
               Row(
                 children: [
                   Flexible(
-                    child: InterText(
+                    child: OneLine657(child: InterText(
                       text: walker.name.isNotEmpty
                           ? walker.name
                           : 'card_role_walker'.tr,
@@ -226,8 +280,7 @@ class WalkerCard extends StatelessWidget {
                       fontWeight: FontWeight.w700,
                       color: AppColors.textPrimary(context),
                       maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                    )),
                   ),
                   if (walker.identityVerified) ...[
                     SizedBox(width: 5.w),
@@ -258,8 +311,11 @@ class WalkerCard extends StatelessWidget {
                 SizedBox(height: 3.h),
                 Row(
                   children: [
-                    Icon(Icons.place_rounded,
-                        size: 14.sp, color: AppColors.textSecondary(context)),
+                    Icon(
+                      Icons.place_rounded,
+                      size: 14.sp,
+                      color: AppColors.textSecondary(context),
+                    ),
                     SizedBox(width: 3.w),
                     Flexible(
                       child: InterText(
@@ -276,8 +332,9 @@ class WalkerCard extends StatelessWidget {
               if (distance != null) ...[
                 SizedBox(height: 3.h),
                 InterText(
-                  text: 'card_distance_from_you'
-                      .trParams({'km': distance.toStringAsFixed(1)}),
+                  text: cardDistance655(
+                    distance,
+                  ), // lot 8 : « 2,0 km », jamais de mètres
                   fontSize: 11,
                   color: AppColors.textSecondary(context),
                 ),
@@ -307,7 +364,11 @@ class WalkerCard extends StatelessWidget {
               '${walker.completedWalksCount} ${'card_walks_done'.tr}',
             ),
             SizedBox(height: 4.h),
-            _statRow(context, Icons.calendar_today_rounded, _availabilityLabel()),
+            _statRow(
+              context,
+              Icons.calendar_today_rounded,
+              _availabilityLabel(),
+            ),
             if (walker.responseTimeMinutes > 0) ...[
               SizedBox(height: 4.h),
               _statRow(
@@ -330,15 +391,42 @@ class WalkerCard extends StatelessWidget {
       label: isFavorite
           ? 'favorite_remove_tooltip'.tr
           : 'favorite_add_tooltip'.tr,
+      // 656 — Daniel : « je n'ai pas vu les favoris ». Le cœur seul, gris,
+      // ne disait pas à quoi il sert : libellé « Garder » / « Gardé » dessous
+      // (largeur bornée, le texte se réduit plutôt que de pousser la carte).
       child: InkResponse(
         onTap: onToggleFavorite,
-        radius: 20.r,
+        radius: 26.r,
         child: Padding(
-          padding: EdgeInsets.all(2.w),
-          child: Icon(
-            isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-            size: 20.sp,
-            color: isFavorite ? favRed : AppColors.textSecondary(context),
+          padding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 2.w),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Icon(
+                isFavorite
+                    ? Icons.favorite_rounded
+                    : Icons.favorite_border_rounded,
+                size: 20.sp,
+                color: isFavorite ? favRed : AppColors.textSecondary(context),
+              ),
+              SizedBox(
+                width: 46.w,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: InterText(
+                    key: const ValueKey<String>('card_fav_label'),
+                    text: (isFavorite ? 'ret655_fav_kept' : 'ret655_fav_keep')
+                        .tr,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    color: isFavorite
+                        ? favRed
+                        : AppColors.textSecondary(context),
+                    maxLines: 1,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -362,23 +450,32 @@ class WalkerCard extends StatelessWidget {
   }
 
   Widget _statRow(BuildContext context, IconData icon, String text) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 13.sp, color: _accent),
-        SizedBox(width: 4.w),
-        Flexible(
-          child: InterText(
-            text: text,
-            fontSize: 10.5,
-            fontWeight: FontWeight.w500,
-            color: AppColors.textSecondary(context),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.end,
+    // Raccord 657 — en langue longue (« 0 spacerów zrealizowanych ») cette
+    // colonne prenait toute la largeur et le NOM tombait à ~30 % de sa
+    // taille sur un écran de 320 pt. Elle est bornée à 30 % de l'écran : le
+    // libellé passe alors sur deux lignes (`OneLine657`), le nom garde sa
+    // place. Sans effet quand le libellé tient (français à 393 pt).
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        maxWidth: MediaQuery.sizeOf(context).width * 0.30,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 13.sp, color: _accent),
+          SizedBox(width: 4.w),
+          Flexible(
+            child: OneLine657(alignment: AlignmentDirectional.centerEnd, child: InterText(
+              text: text,
+              fontSize: 10.5,
+              fontWeight: FontWeight.w500,
+              color: AppColors.textSecondary(context),
+              maxLines: 1,
+              textAlign: TextAlign.end,
+            )),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -387,11 +484,13 @@ class WalkerCard extends StatelessWidget {
     for (var i = 0; i < cells.length; i++) {
       children.add(Expanded(child: _tariffCellWidget(context, cells[i])));
       if (i != cells.length - 1) {
-        children.add(Container(
-          width: 0.8,
-          height: 42.h,
-          color: _accent.withValues(alpha: 0.25),
-        ));
+        children.add(
+          Container(
+            width: 0.8,
+            height: 42.h,
+            color: _accent.withValues(alpha: 0.25),
+          ),
+        );
       }
     }
     return Container(
@@ -414,34 +513,31 @@ class WalkerCard extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          InterText(
+          OneLine657(alignment: Alignment.center, child: InterText(
             text: cell.label,
             fontSize: 9.5,
             color: AppColors.textSecondary(context),
             maxLines: 1,
-            overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
-          ),
+          )),
           SizedBox(height: 2.h),
-          InterText(
+          OneLine657(alignment: Alignment.center, child: InterText(
             text: cell.value,
             fontSize: 15,
             fontWeight: FontWeight.w800,
             color: _accent,
             maxLines: 1,
-            overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
-          ),
+          )),
           if (cell.sub.isNotEmpty) ...[
             SizedBox(height: 1.h),
-            InterText(
+            OneLine657(alignment: Alignment.center, child: InterText(
               text: cell.sub,
               fontSize: 9,
               color: AppColors.textSecondary(context),
               maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-            ),
+            )),
           ],
         ],
       ),
@@ -486,6 +582,7 @@ class WalkerCard extends StatelessWidget {
 
   Widget _buildCta() {
     return SizedBox(
+      key: const ValueKey<String>('walker_card_cta'),
       width: double.infinity,
       child: ElevatedButton.icon(
         onPressed: onRequestWalk,
@@ -498,11 +595,21 @@ class WalkerCard extends StatelessWidget {
           elevation: 0,
         ),
         icon: Icon(Icons.send_rounded, size: 16.sp, color: Colors.white),
-        label: InterText(
-          text: 'card_request_walk'.tr,
-          fontSize: 13.5,
-          fontWeight: FontWeight.w700,
-          color: Colors.white,
+        // Lot 9 (BOB A1) — « Demander à Inès » : à CE prestataire (comme le
+        // site), distinct de la bande « Publier pour tous… » ; jamais coupé.
+        // ElevatedButton.icon pose déjà un Flexible autour du libellé.
+        label: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: InterText(
+            text: 'lot9_ask_name'.tr.replaceAll(
+              '{name}',
+              firstName655(walker.name),
+            ),
+            fontSize: 13.5,
+            fontWeight: FontWeight.w700,
+            color: Colors.white,
+            maxLines: 1,
+          ),
         ),
       ),
     );

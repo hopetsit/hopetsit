@@ -236,4 +236,27 @@ class ChatApi {
       e is ApiException &&
       e.statusCode == 402 &&
       errorCode(e) == 'CONTACTS_LOCKED';
+
+  /// 656 — le serveur précise (`offeredSubscription: true`) que la personne a
+  /// déjà un abonnement en cours, mais OFFERT : la feuille « contacts
+  /// verrouillés » ne lui propose alors pas « Voir les abonnements ».
+  /// Champ absent (serveur plus ancien) → false : le bouton reste, comme avant.
+  static bool hasOfferedSubscription656(Object e) {
+    if (e is! ApiException) return false;
+    final d = e.details;
+    return d is Map && d['offeredSubscription'] == true;
+  }
+
+  /// 657 — seuil du verrou des contacts envoyé par le serveur dans le 402
+  /// (`contactsFreeUntil`, nombre de membres en dessous duquel le partage
+  /// était libre). Absent (serveur plus ancien) ou invalide → null : la
+  /// feuille affiche alors une phrase sans nombre, jamais un chiffre en dur.
+  static int? contactsFreeUntil657(Object e) {
+    if (e is! ApiException) return null;
+    final d = e.details;
+    if (d is! Map) return null;
+    final Object? v = d['contactsFreeUntil'];
+    final int? n = v is num ? v.toInt() : int.tryParse('${v ?? ''}'.trim());
+    return (n != null && n > 0) ? n : null;
+  }
 }

@@ -1,3 +1,6 @@
+import 'package:hopetsit/utils/duration_label656.dart';
+import 'package:hopetsit/views/shared/pet_sheet655.dart';
+import 'package:hopetsit/views/booking/widgets/booking_when655.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -249,6 +252,8 @@ class _BookingsHistoryScreenState extends State<BookingsHistoryScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Lot 10 — l'animal en tête de la réservation (vignette + nom).
+          BookingPetHeader655(pets: booking.pets, color: accent),
           BookingPartyHeader(
             name: booking.sitter.name,
             avatarUrl: booking.sitter.avatar.url,
@@ -273,14 +278,25 @@ class _BookingsHistoryScreenState extends State<BookingsHistoryScreen> {
               ),
               BookingMetaChip(
                 icon: Icons.calendar_today_rounded,
-                value: BookingDateFormat.localizedDate(booking.date, day: booking.serviceDay, dayOnly: booking.dayOnly),
+                value: bookingWhen655(booking), // 655 (audit 13) — toute la garde
                 semanticsLabel: 'bookings_detail_date_label'.tr,
               ),
-              BookingMetaChip(
+              if (bookingShowsSlot655(booking))
+                BookingMetaChip(
                 icon: Icons.access_time_rounded,
                 value: BookingDateFormat.localizedTime(booking.timeSlot),
                 semanticsLabel: 'bookings_detail_time_label'.tr,
               ),
+              // ZOE 655 (06/12) — créneau « Toute la journée » masqué pour une
+              // promenade : la durée prend sa place (comme les autres cartes).
+              if (booking.duration != null &&
+                  booking.duration! > 0 &&
+                  !bookingMultiDay655(booking))
+                BookingMetaChip(
+                  icon: Icons.timer_rounded,
+                  value: minutesLabel656(booking.duration), // 656 — « 1 h », plus « 60 min »
+                  semanticsLabel: 'duration_label'.tr,
+                ),
             ],
           ),
           const BookingCardDivider(),

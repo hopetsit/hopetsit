@@ -28,8 +28,10 @@ class SitterChatScreen extends StatelessWidget {
     final profileController = Get.put(SitterProfileController());
 
     // Always refresh conversations when entering this screen
+    // 657 — jamais deux lectures pour une simple reconstruction (voir le
+    // contrôleur) ; l'arrivée sur l'onglet relit toujours.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      chatController.reloadConversations();
+      chatController.reloadConversationsOnScreen657();
     });
 
     return GetBuilder<SitterChatController>(

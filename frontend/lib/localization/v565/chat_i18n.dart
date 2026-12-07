@@ -40,7 +40,7 @@ const Map<String, Map<String, String>> chatI18n = <String, Map<String, String>>{
     'cs_start_conversation': 'Start a conversation',
     'contacts_locked_title': 'Contact sharing is locked',
     'contacts_locked_body':
-        'HoPetSit has passed 700 members. Sharing your phone number or address unlocks after a paid booking between you two, or with an active subscription.',
+        'HoPetSit has passed 700 members. Sharing your phone number or address unlocks after a paid booking between you two, or with a paid subscription.',
     'contacts_locked_cta': 'See subscriptions',
     'cs_online': 'Online',
     'cs_offline': 'Offline',
@@ -127,7 +127,7 @@ const Map<String, Map<String, String>> chatI18n = <String, Map<String, String>>{
     'cs_start_conversation': 'Démarrer une conversation',
     'contacts_locked_title': 'Partage des contacts verrouillé',
     'contacts_locked_body':
-        'HoPetSit a dépassé 700 membres. Le partage de ton numéro ou de ton adresse se débloque après une réservation payée entre vous deux, ou avec un abonnement actif.',
+        'HoPetSit a dépassé 700 membres. Le partage de ton numéro ou de ton adresse se débloque après une réservation payée entre vous deux, ou avec un abonnement payé.',
     'contacts_locked_cta': 'Voir les abonnements',
     'cs_online': 'En ligne',
     'cs_offline': 'Hors ligne',
@@ -214,7 +214,7 @@ const Map<String, Map<String, String>> chatI18n = <String, Map<String, String>>{
     'cs_start_conversation': 'Iniciar una conversación',
     'contacts_locked_title': 'Compartir contactos está bloqueado',
     'contacts_locked_body':
-        'HoPetSit ha superado los 700 miembros. Compartir tu número o tu dirección se desbloquea tras una reserva pagada entre vosotros o con una suscripción activa.',
+        'HoPetSit ha superado los 700 miembros. Compartir tu número o tu dirección se desbloquea tras una reserva pagada entre vosotros o con una suscripción de pago.',
     'contacts_locked_cta': 'Ver suscripciones',
     'cs_online': 'En línea',
     'cs_offline': 'Desconectado',
@@ -301,7 +301,7 @@ const Map<String, Map<String, String>> chatI18n = <String, Map<String, String>>{
     'cs_start_conversation': 'Unterhaltung starten',
     'contacts_locked_title': 'Kontaktfreigabe gesperrt',
     'contacts_locked_body':
-        'HoPetSit hat 700 Mitglieder überschritten. Das Teilen deiner Telefonnummer oder Adresse wird nach einer bezahlten Buchung zwischen euch beiden oder mit einem aktiven Abo freigeschaltet.',
+        'HoPetSit hat 700 Mitglieder überschritten. Das Teilen deiner Telefonnummer oder Adresse wird nach einer bezahlten Buchung zwischen euch beiden oder mit einem bezahlten Abo freigeschaltet.',
     'contacts_locked_cta': 'Abos ansehen',
     'cs_online': 'Online',
     'cs_offline': 'Offline',
@@ -388,7 +388,7 @@ const Map<String, Map<String, String>> chatI18n = <String, Map<String, String>>{
     'cs_start_conversation': 'Inizia una conversazione',
     'contacts_locked_title': 'Condivisione dei contatti bloccata',
     'contacts_locked_body':
-        'HoPetSit ha superato i 700 membri. La condivisione del tuo numero o del tuo indirizzo si sblocca dopo una prenotazione pagata tra voi due o con un abbonamento attivo.',
+        'HoPetSit ha superato i 700 membri. La condivisione del tuo numero o del tuo indirizzo si sblocca dopo una prenotazione pagata tra voi due o con un abbonamento a pagamento.',
     'contacts_locked_cta': 'Vedi gli abbonamenti',
     'cs_online': 'Online',
     'cs_offline': 'Offline',
@@ -475,7 +475,7 @@ const Map<String, Map<String, String>> chatI18n = <String, Map<String, String>>{
     'cs_start_conversation': 'Iniciar uma conversa',
     'contacts_locked_title': 'Partilha de contactos bloqueada',
     'contacts_locked_body':
-        'A HoPetSit ultrapassou os 700 membros. A partilha do seu número ou da sua morada desbloqueia-se após uma reserva paga entre vocês os dois, ou com uma subscrição ativa.',
+        'A HoPetSit ultrapassou os 700 membros. A partilha do seu número ou da sua morada desbloqueia-se após uma reserva paga entre vocês os dois, ou com uma subscrição paga.',
     'contacts_locked_cta': 'Ver subscrições',
     'cs_online': 'Online',
     'cs_offline': 'Offline',
@@ -562,7 +562,7 @@ const Map<String, Map<String, String>> chatI18n = <String, Map<String, String>>{
     'cs_start_conversation': '대화 시작하기',
     'contacts_locked_title': '연락처 공유가 잠겨 있어요',
     'contacts_locked_body':
-        'HoPetSit 회원이 700명을 넘었습니다. 전화번호나 주소 공유는 두 분 사이의 결제 완료 예약 이후, 또는 활성 구독이 있을 때 열립니다.',
+        'HoPetSit 회원이 700명을 넘었습니다. 전화번호나 주소 공유는 두 분 사이의 결제 완료 예약 이후, 또는 유료 구독이 있을 때 열립니다.',
     'contacts_locked_cta': '구독 보기',
     'cs_online': '온라인',
     'cs_offline': '오프라인',
@@ -649,7 +649,7 @@ const Map<String, Map<String, String>> chatI18n = <String, Map<String, String>>{
     'cs_start_conversation': '会話を始める',
     'contacts_locked_title': '連絡先の共有はロックされています',
     'contacts_locked_body':
-        'HoPetSitの会員が700人を超えました。電話番号や住所の共有は、お二人の間で支払い済みの予約が成立した後、または有効なサブスクリプションがある場合に解除されます。',
+        'HoPetSitの会員が700人を超えました。電話番号や住所の共有は、お二人の間で支払い済みの予約が成立した後、または有料のサブスクリプションがある場合に解除されます。',
     'contacts_locked_cta': 'サブスクリプションを見る',
     'cs_online': 'オンライン',
     'cs_offline': 'オフライン',
@@ -736,7 +736,7 @@ const Map<String, Map<String, String>> chatI18n = <String, Map<String, String>>{
     'cs_start_conversation': 'Rozpocznij rozmowę',
     'contacts_locked_title': 'Udostępnianie kontaktów zablokowane',
     'contacts_locked_body':
-        'HoPetSit przekroczył 700 członków. Udostępnianie numeru telefonu lub adresu odblokowuje się po opłaconej rezerwacji między wami albo z aktywną subskrypcją.',
+        'HoPetSit przekroczył 700 członków. Udostępnianie numeru telefonu lub adresu odblokowuje się po opłaconej rezerwacji między wami albo z płatną subskrypcją.',
     'contacts_locked_cta': 'Zobacz subskrypcje',
     'cs_online': 'Online',
     'cs_offline': 'Offline',

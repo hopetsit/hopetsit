@@ -8,6 +8,7 @@
 //    affiche A4 avec QR. Aucun envoi automatique.
 //  · PioneerFicheBadge607 : pastille « Pionnier » sur la fiche publique.
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:hopetsit/views/shared/widgets/home_hero3110.dart';
 import 'package:hopetsit/views/shared/widgets/provider_home3110.dart';
 import 'package:flutter/services.dart';
@@ -17,6 +18,7 @@ import 'package:hopetsit/services/my_link607.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
+import 'package:hopetsit/services/app_log655.dart';
 
 typedef MyLinkLoader607 = Future<MyLink607?> Function({bool force});
 
@@ -158,14 +160,13 @@ class _PillButton607 extends StatelessWidget {
               Icon(icon, size: 18, color: filled ? Colors.white : accent),
               const SizedBox(width: 6),
               Flexible(
-                child: InterText(
+                child: OneLine657(child: InterText(
                   text: label,
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
                   color: filled ? Colors.white : accent,
                   maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                )),
               ),
             ],
           ),
@@ -481,7 +482,14 @@ Future<bool> fetchPioneerBadge607(String role, String id) async {
     final v = res is Map && res['isPioneer'] == true;
     _badgeCache607[key] = v;
     return v;
-  } catch (_) {
+  } catch (e, st) {
+    // 657 (raccord 6b) — la route (l'identifiant devient « :id » dans le
+    // journal, comme pour ApiClient : les deux événements se regroupent).
+    AppLog655.warn('LOAD_FAILED',
+        screen: 'bring_clients607',
+        error: e,
+        stack: st,
+        route: '/public/providers/badge/$role/$id');
     return false;
   }
 }

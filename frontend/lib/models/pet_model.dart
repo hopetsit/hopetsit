@@ -1,3 +1,4 @@
+import 'package:hopetsit/utils/json_safe655.dart';
 class PetModel {
   final String id;
   final String ownerId;
@@ -474,7 +475,7 @@ class PetVet {
     return PetVet(
       name: json['name'] as String? ?? '',
       phone: json['phone'] as String? ?? '',
-      address: json['address'] as String? ?? '',
+      address: jStr655(json['address']),
     );
   }
 
@@ -511,12 +512,18 @@ class PetOwnerInfo {
       resolvedCity = json['city'] as String;
     } else if (json['location'] is Map<String, dynamic>) {
       final loc = json['location'] as Map<String, dynamic>;
-      resolvedCity = (loc['city'] as String?) ?? '';
+      resolvedCity = jStr655(loc['city']);
     }
+    // 655 (PAM) — l'avatar d'un compte arrive en objet { url, publicId } :
+    // le lire comme une chaîne faisait échouer TOUT le chargement des animaux
+    // (« Impossible de charger les animaux », journal LOAD_FAILED mes_animaux).
+    String str(Object? v) => v is String ? v : '';
+    final rawAvatar = json['avatar'];
+    final avatarUrl = rawAvatar is Map ? str(rawAvatar['url']) : str(rawAvatar);
     return PetOwnerInfo(
-      name: json['name'] as String? ?? '',
-      email: json['email'] as String? ?? '',
-      avatar: json['avatar'] as String? ?? '',
+      name: str(json['name']),
+      email: str(json['email']),
+      avatar: avatarUrl,
       city: resolvedCity,
       createdAt: json['createdAt'] as String? ?? '',
       updatedAt: json['updatedAt'] as String? ?? '',

@@ -10,6 +10,7 @@
 // d'inventé). Petit cache mémoire de 10 min par ville.
 import 'package:get/get.dart';
 import 'package:hopetsit/data/network/api_client.dart';
+import 'package:hopetsit/services/app_log655.dart';
 
 const String kSupplyCityEndpoint600 = '/supply/city';
 
@@ -70,7 +71,10 @@ Future<int?> fetchSupplyTotal600(String city, {ApiClient? api, String? onlyRole}
         if (s + w > 0) total = s + w;
       }
     }
-  } catch (_) {
+  } catch (e, st) {
+    // 657 (raccord 6b) — la route (sans la ville : jamais de paramètre).
+    AppLog655.warn('LOAD_FAILED',
+        screen: 'supply_city600', error: e, stack: st, route: kSupplyCityEndpoint600);
     total = null;
     sitters = null;
     walkers = null;

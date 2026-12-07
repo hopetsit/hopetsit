@@ -20,6 +20,7 @@ import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:hopetsit/data/network/api_client.dart';
 import 'package:hopetsit/data/network/secure_token_store.dart';
+import 'package:hopetsit/services/app_log655.dart';
 
 class MapPrefsService extends GetxService {
   static const String storageKey = 'pawmap_prefs_v584';
@@ -241,7 +242,10 @@ class MapPrefsService extends GetxService {
               if (e.value is String) e.key.toString(): e.value as String,
           });
       }
-    } catch (_) {/* stockage indisponible */}
+    } catch (e, st) {
+      AppLog655.warn('LOAD_FAILED', screen: 'map_prefs_service', error: e, stack: st);
+      /* stockage indisponible */
+    }
   }
 
   void _persistStamps() {

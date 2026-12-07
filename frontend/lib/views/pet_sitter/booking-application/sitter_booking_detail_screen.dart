@@ -1,5 +1,8 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:hopetsit/widgets/net_image620.dart';
+import 'package:hopetsit/utils/time_phrase656.dart';
+import 'package:hopetsit/utils/unique_labels656.dart';
+import 'package:hopetsit/views/shared/pet_sheet655.dart';
 import 'package:flutter/material.dart';
 import 'package:hopetsit/utils/service_location587.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
@@ -21,6 +24,7 @@ import 'package:get_storage/get_storage.dart';
 import 'package:hopetsit/utils/storage_keys.dart';
 import 'package:hopetsit/widgets/paw_pattern_background.dart';
 import 'package:hopetsit/utils/booking_date_format.dart';
+import 'package:hopetsit/services/app_log655.dart';
 
 /// Detail screen for a booking request (sitter view).
 /// Shows: Requests (client card), Pets, Note, Accept/Decline.
@@ -73,7 +77,8 @@ class _SitterBookingDetailScreenState extends State<SitterBookingDetailScreen> {
           _confirmationStatus = b.confirmationStatus;
         }
       });
-    } catch (_) {
+    } catch (e, st) {
+      AppLog655.warn('LOAD_FAILED', screen: 'sitter_booking_detail_screen', error: e, stack: st);
       // Silencieux : la fiche reçue reste affichée.
     }
   }
@@ -184,49 +189,25 @@ class _SitterBookingDetailScreenState extends State<SitterBookingDetailScreen> {
     }
   }
 
-  List<String> get _weekdays => [
-    'sitter_weekday_mon'.tr,
-    'sitter_weekday_tue'.tr,
-    'sitter_weekday_wed'.tr,
-    'sitter_weekday_thu'.tr,
-    'sitter_weekday_fri'.tr,
-    'sitter_weekday_sat'.tr,
-    'sitter_weekday_sun'.tr,
-  ];
-  List<String> get _months => [
-    'sitter_month_jan'.tr,
-    'sitter_month_feb'.tr,
-    'sitter_month_mar'.tr,
-    'sitter_month_apr'.tr,
-    'sitter_month_may'.tr,
-    'sitter_month_jun'.tr,
-    'sitter_month_jul'.tr,
-    'sitter_month_aug'.tr,
-    'sitter_month_sep'.tr,
-    'sitter_month_oct'.tr,
-    'sitter_month_nov'.tr,
-    'sitter_month_dec'.tr,
-  ];
-
-  String _formatBookingDate(String? dateIso, String? rawTimeSlot) {
+  /// 656 — date dans le format de la langue (« lun. 28 déc. 2026 », comme la
+  /// liste des réservations) : avant, l'ordre anglais écrit en dur donnait
+  /// « Lun, Déc 28, 2026 ». L'heure suit en phrase (« à 8 h »).
+  String _formatBookingDate(String? dateIso, String? rawTimeSlot,
+      {String? day, bool? dayOnly}) {
+    final String slot = (rawTimeSlot ?? '').trim();
     // 607 (ZOE) — créneau traduit (« morning » → « Matin »…, heure locale).
-    final timeSlot = rawTimeSlot == null
-        ? null
-        : BookingDateFormat.localizedTime(rawTimeSlot.trim());
-    if (dateIso == null || dateIso.isEmpty) {
-      return timeSlot?.trim().isNotEmpty == true ? timeSlot! : '';
-    }
-    try {
-      final d = DateTime.parse(dateIso);
-      final weekday = _weekdays[d.weekday - 1];
-      final dateStr = '$weekday, ${_months[d.month - 1]} ${d.day}, ${d.year}';
-      if (timeSlot != null && timeSlot.trim().isNotEmpty) {
-        return '$dateStr, $timeSlot';
-      }
-      return dateStr;
-    } catch (_) {
-      return timeSlot?.trim().isNotEmpty == true ? timeSlot! : '';
-    }
+    final String named = slot.isEmpty ? '' : BookingDateFormat.localizedTime(slot);
+    final bool isClock = slot.isNotEmpty && TimePhrase656.parse(slot) != null;
+    final String dateStr = BookingDateFormat.localizedDate(
+      (dateIso ?? '').trim(),
+      day: day,
+      dayOnly: dayOnly,
+    ).trim();
+    if (dateStr.isEmpty) return named;
+    if (named.isEmpty) return dateStr;
+    return isClock
+        ? '$dateStr ${BookingDateFormat.atTime(slot)}'
+        : '$dateStr, $named';
   }
 
   String _serviceTypeLabel(String? serviceType) {
@@ -412,14 +393,16 @@ class _SitterBookingDetailScreenState extends State<SitterBookingDetailScreen> {
                     ),
                     // v587 (point 8) — lieu du service recopié de l'annonce.
                     if (serviceLocationDisplay(booking.serviceLocation,
-                            meetingPoint: booking.meetingPoint)
+                            meetingPoint: booking.meetingPoint,
+                            meetingHidden: booking.meetingPointHidden655)
                         .isNotEmpty) ...[
                       SizedBox(height: 12.h),
                       _buildInfoRow(
                         Icons.home_rounded,
                         'svc587_field'.tr,
                         serviceLocationDisplay(booking.serviceLocation,
-                            meetingPoint: booking.meetingPoint),
+                            meetingPoint: booking.meetingPoint,
+                            meetingHidden: booking.meetingPointHidden655),
                       ),
                     ],
                     SizedBox(height: 12.h),
@@ -429,8 +412,11 @@ class _SitterBookingDetailScreenState extends State<SitterBookingDetailScreen> {
                       _formatBookingDate(
                             booking.date,
                             booking.timeSlot,
+                            day: booking.serviceDay,
+                            dayOnly: booking.dayOnly,
                           ).trim().isNotEmpty
-                          ? _formatBookingDate(booking.date, booking.timeSlot)
+                          ? _formatBookingDate(booking.date, booking.timeSlot,
+                              day: booking.serviceDay, dayOnly: booking.dayOnly)
                           : 'sitter_no_date_available'.tr,
                     ),
                   ],
@@ -703,10 +689,12 @@ class _SitterBookingDetailScreenState extends State<SitterBookingDetailScreen> {
     required String imageUrl,
   }) {
     final context = this.context;
-    final typeBreed = [
-      if (category.isNotEmpty) category,
-      if (breed.isNotEmpty) breed,
-    ].join(', ');
+    // 656 — espèce traduite (« Chien », plus « dog ») et même séparateur que
+    // la liste des réservations.
+    final typeBreed = uniqueLabels656(<String>[
+      if (category.trim().isNotEmpty) petSpeciesLabel655(category),
+      breed,
+    ]).join(' · ');
     return Container(
       width: double.infinity,
       padding: EdgeInsets.all(14.w),

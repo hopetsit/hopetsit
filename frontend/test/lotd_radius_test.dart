@@ -40,6 +40,7 @@ import 'package:hopetsit/utils/storage_keys.dart';
 import 'package:hopetsit/views/pet_owner/home/home_screen.dart';
 import 'package:hopetsit/views/pet_sitter/home/sitter_homescreen.dart';
 import 'package:hopetsit/views/shared/widgets/home_empty_kit.dart';
+import 'package:hopetsit/views/pet_sitter/widgets/short_post_card655.dart';
 
 import 'lotd_harness.dart';
 
@@ -110,8 +111,9 @@ Future<void> _setRadius(WidgetTester tester, double km) async {
 /// « N résultats trouvés » du flux gardien/promeneur.
 // 635 / ZOE 04-11 : singulier « 1 résultat trouvé » (clé home635_results_found_one).
 Finder _results(int n) => find.text(n == 1
-    ? 'home635_results_found_one'.tr
-    : 'home_results_found'.trParams({'count': '$n'}));
+    // Lot 8 (BOB n°4) : « 1 demande » / « N demandes », jamais coupé.
+    ? 'home655_requests_one'.tr
+    : 'home655_requests_n'.tr.replaceAll('{n}', '$n'));
 
 String? _shownRadius(WidgetTester tester) {
   // PAM-B 3110 : la valeur est désormais le Text qui porte la clé lui-même
@@ -126,6 +128,10 @@ String? _shownRadius(WidgetTester tester) {
 }
 
 void main() {
+  // 655 — ces tests couvrent la fiche COMPLÈTE de l'accueil (coupe-circuit
+  // SHORT_POSTS_655=false) ; la carte courte est couverte par short_posts655_test.
+  setUp(() => ShortPosts655.on = false);
+  tearDown(ShortPosts655.reset);
   group('règle pure (identique au serveur)', () {
     test('4 km : visible à 5 km, absent à 3 km, borne inclusive à 4 km', () {
       final p = eastKm(4);

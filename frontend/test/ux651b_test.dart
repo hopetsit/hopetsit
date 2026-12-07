@@ -131,9 +131,11 @@ void main() {
         expect(other, contains('2026'));
         expect(other, contains('2027'));
         expect(other, contains('→'));
+        // ZOE P3 (06/12) — un jour de l'année en cours : sans l'année,
+        // comme une plage ; une autre année : avec.
         expect(
           dateRange651(serviceDay: '2026-12-15', now: _now),
-          DateFormat.yMMMd('fr').format(DateTime(2026, 12, 15)),
+          DateFormat.MMMd('fr').format(DateTime(2026, 12, 15)),
         );
         expect(
           dateRange651(
@@ -141,7 +143,11 @@ void main() {
             endDay: '2026-12-15',
             now: _now,
           ),
-          DateFormat.yMMMd('fr').format(DateTime(2026, 12, 15)),
+          DateFormat.MMMd('fr').format(DateTime(2026, 12, 15)),
+        );
+        expect(
+          dateRange651(serviceDay: '2027-01-15', now: _now),
+          contains('2027'),
         );
         expect(dateRange651(now: _now), '');
       },
@@ -220,7 +226,7 @@ void main() {
       final single = MyApplication651.fromJson(_app(endDay: null), now: _now);
       expect(
         single.dates,
-        DateFormat.yMMMd('fr').format(DateTime(2026, 12, 15)),
+        DateFormat.MMMd('fr').format(DateTime(2026, 12, 15)), // ZOE P3 06/12
       );
     });
   });

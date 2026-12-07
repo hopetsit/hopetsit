@@ -30,6 +30,7 @@ import 'package:hopetsit/views/pet_owner/posts/widgets/post_candidates_sheet.dar
 import 'package:hopetsit/views/service_provider/service_provider_detail_screen.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
+import 'cand655_harness.dart';
 import 'lotd_harness.dart';
 
 Map<String, dynamic> _app(String id, String name, Map<String, dynamic> pricing,
@@ -293,6 +294,7 @@ void main() {
         if (req.url.path.contains('/posts/by-id/')) return <String, dynamic>{'post': post()};
         return <String, dynamic>{};
       };
+      installFakeCandMap655();
       lotdPhone(tester, width: 375, height: height);
       await tester.pumpWidget(lotdApp(Builder(builder: (ctx) {
         return Scaffold(
@@ -309,6 +311,7 @@ void main() {
       await lotdSettle(tester);
       await tester.tap(find.byKey(const Key('open_sheet')));
       await lotdSettle(tester, frames: 14);
+      await expandAllCand655(tester);
     }
 
     Future<void> pickDatesAndSave(WidgetTester tester) async {

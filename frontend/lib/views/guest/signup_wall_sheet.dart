@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:hopetsit/widgets/paw_icons.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -362,13 +363,13 @@ class _RoleCard extends StatelessWidget {
                               color: role.color,
                               borderRadius: BorderRadius.circular(999.r),
                             ),
-                            child: InterText(
+                            child: OneLine657(child: InterText(
                               text: 'guest_wall_recommended'.tr,
                               fontSize: 10.sp,
                               fontWeight: FontWeight.w800,
                               color: Colors.white,
                               maxLines: 1,
-                            ),
+                            )),
                           ),
                       ],
                     ),
@@ -378,8 +379,6 @@ class _RoleCard extends StatelessWidget {
                       fontSize: 12.sp,
                       fontWeight: FontWeight.w500,
                       color: AppColors.textSecondary(context),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                     ),
                   ],
                 ),

@@ -19,8 +19,10 @@
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/utils/time_phrase656.dart';
 import 'package:hopetsit/widgets/paw_button_kit.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/views/chat_shared/pawfollow_widgets.dart';
@@ -239,13 +241,13 @@ class PawfollowRequestCard extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        InterText(
+                        OneLine657(child: InterText(
                           text: 'pawfollow_card_title'.tr,
                           fontSize: 14.sp,
                           fontWeight: FontWeight.w800,
                           color: AppColors.textPrimary(context),
                           maxLines: 1,
-                        ),
+                        )),
                         SizedBox(height: 2.h),
                         InterText(
                           text: headerText,
@@ -714,12 +716,14 @@ class PawfollowRequestCard extends StatelessWidget {
   // intelligent : si juste startAt, on n'affiche que la date de début.
   String _formatDateRange() {
     final locale = Get.locale?.languageCode ?? 'fr';
-    final df = DateFormat('d MMM, HH:mm', locale);
+    // 657 — l'heure passe par TimePhrase656 (« 28 déc. · 14 h »).
+    final day = DateFormat('d MMM', locale);
+    String one(DateTime d) => '${day.format(d)} · ${TimePhrase656.ofDate(d, locale)}';
     if (startAt != null && endAt != null) {
-      return '${df.format(startAt!)}  →  ${df.format(endAt!)}';
+      return '${one(startAt!)}  →  ${one(endAt!)}';
     }
-    if (startAt != null) return df.format(startAt!);
-    if (endAt != null) return df.format(endAt!);
+    if (startAt != null) return one(startAt!);
+    if (endAt != null) return one(endAt!);
     return '';
   }
 

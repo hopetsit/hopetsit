@@ -15,10 +15,15 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:hopetsit/data/network/api_config.dart';
 import 'package:hopetsit/utils/post_date_label.dart';
 
 Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   TestWidgetsFlutterBinding.ensureInitialized();
+  // Lot 8 (contrôle ZOE P3 n°15) — aucun test n'appelle la vraie API : les
+  // appels non simulés partent vers une adresse qui n'existe pas (et le
+  // banc de test de Flutter répond 400 sans rien envoyer).
+  ApiConfig.testRoot = 'http://api.test.invalid';
   // 650c — le banc de test se présente comme un téléphone en_US : les dates
   // des demandes sortiraient « mois / jour ». Les tests écrits avant lisent
   // « jour / mois » ; ceux qui vérifient le format américain le demandent.

@@ -14,6 +14,7 @@ import 'package:get/get.dart';
 import 'package:hopetsit/controllers/edit_pet_controller.dart';
 import 'package:hopetsit/controllers/publish_reservation_request_controller.dart';
 import 'package:hopetsit/localization/app_translations.dart';
+import 'package:hopetsit/localization/v565/lot657_i18n.dart';
 import 'package:hopetsit/localization/v565/demande639_i18n.dart';
 import 'package:hopetsit/localization/v565/v565_i18n.dart';
 import 'package:hopetsit/models/nearby_request_model.dart';
@@ -99,7 +100,9 @@ void main() {
       for (final lang in _langs) {
         final merged = v565For(lang);
         for (final k in _keys) {
-          expect(merged[k], demande639I18n[lang]![k], reason: 'v565For($lang) / $k');
+          // 657 — le dernier paquet (lot657) prime quand il corrige une clé
+          // (une seule écriture du rôle gardien, tutoiement portugais).
+          expect(merged[k], lot657I18n[lang]![k] ?? demande639I18n[lang]![k], reason: 'v565For($lang) / $k');
         }
         final locale = all.keys.firstWhere((l) => l == lang || l.startsWith('${lang}_'),
             orElse: () => '');

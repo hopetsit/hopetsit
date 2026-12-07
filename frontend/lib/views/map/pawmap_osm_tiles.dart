@@ -15,6 +15,7 @@ import 'dart:typed_data';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
+import 'package:hopetsit/services/app_log655.dart';
 
 class PawOsmTileProvider implements TileProvider {
   PawOsmTileProvider({this.maxCached = 600});
@@ -125,7 +126,10 @@ class PawOsmTileProvider implements TileProvider {
           if (b.isNotEmpty) return _remember(key, b);
         }
       }
-    } catch (_) {/* cache disque illisible : on télécharge */}
+    } catch (e, st) {
+      AppLog655.warn('LOAD_FAILED', screen: 'pawmap_osm_tiles', error: e, stack: st);
+      /* cache disque illisible : on télécharge */
+    }
     netFetches613++;
     final sub = _subdomains[(x + y) % _subdomains.length];
     try {
@@ -138,7 +142,8 @@ class PawOsmTileProvider implements TileProvider {
         unawaited(file.writeAsBytes(resp.bodyBytes, flush: false).then((_) {}, onError: (_) {}));
       }
       return _remember(key, resp.bodyBytes);
-    } catch (_) {
+    } catch (e, st) {
+      AppLog655.warn('LOAD_FAILED', screen: 'pawmap_osm_tiles', error: e, stack: st);
       return null;
     }
   }

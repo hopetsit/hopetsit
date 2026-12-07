@@ -15,6 +15,7 @@
 //   v244       Messages retiré (doublon de l'onglet Chat) → 4 onglets
 //   v274       icône diagnostic retirée (controller.diagnose() reste dispo)
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/controllers/friend_controller.dart';
@@ -96,14 +97,13 @@ class _FriendsScreenState extends State<FriendsScreen>
                 onPressed: () => Navigator.of(context).maybePop(),
               )
             : null,
-        title: PoppinsText(
+        title: OneLine657(child: PoppinsText(
           text: 'friends_screen_title'.tr,
           fontSize: 17.sp,
           fontWeight: FontWeight.w700,
           color: AppColors.textPrimary(context),
           maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
+        )),
         actions: [
           // v23.1.174 — accès à la liste des bloqués.
           IconButton(

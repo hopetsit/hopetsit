@@ -172,4 +172,44 @@ void main() {
 
     expect(hits, <String>['left_btn', 'right_btn']);
   });
+
+  // 657 (ZOE, iPhone SE) — doigts rentrés : la bande de 20 px AU-DESSUS du
+  // coussinet visible ouvrait la PawMap (bas d'un bouton « Voir » de
+  // l'accueil). Le coussinet fait 48 px, posé 50 px au-dessus du bas.
+  testWidgets('doigts rentrés : un bouton juste au-dessus de la patte reçoit son tap',
+      (tester) async {
+    _sizeTo390(tester);
+    final List<String> hits = <String>[];
+    await tester.pumpWidget(_harness(
+      index: 0, // accueil : patte au repos, doigts rentrés
+      onTap: (int i) => hits.add('nav$i'),
+      behind: <Widget>[
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 100, // 2 px au-dessus du coussinet (50 + 48)
+          height: 16,
+          child: Center(
+            child: SizedBox(
+              width: 120,
+              height: 16,
+              child: GestureDetector(
+                key: const ValueKey<String>('voir_btn'),
+                behavior: HitTestBehavior.opaque,
+                onTap: () => hits.add('voir'),
+              ),
+            ),
+          ),
+        ),
+      ],
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('voir_btn')));
+    await tester.pumpAndSettle();
+    expect(hits, <String>['voir'], reason: 'le tap au-dessus de la patte rentrée ouvrait la PawMap');
+    // La patte elle-même reste tactile (centre du coussinet).
+    await tester.tapAt(const Offset(195, 844 - 50 - 24));
+    await tester.pumpAndSettle();
+    expect(hits, <String>['voir', 'nav2']);
+  });
 }

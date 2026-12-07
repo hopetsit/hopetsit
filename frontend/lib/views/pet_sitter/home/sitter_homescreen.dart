@@ -1,10 +1,15 @@
+import 'package:hopetsit/utils/units657.dart';
+import 'package:hopetsit/utils/apply_pets655.dart';
 import 'package:hopetsit/widgets/notif_nudge622.dart';
+import 'package:hopetsit/utils/provider_distance655.dart';
 import 'dart:async';
 import 'package:hopetsit/widgets/bring_clients607.dart';
 import 'package:hopetsit/models/pet_model.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/services/perf657.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:hopetsit/views/shared/photo_nudge644.dart';
 import 'package:hopetsit/utils/commission_rate.dart';
@@ -39,6 +44,7 @@ import 'package:hopetsit/utils/service_day650.dart';
 import 'package:hopetsit/views/shared/widgets/status_bar_veil650.dart';
 import 'package:hopetsit/views/pet_sitter/widgets/pet_detail_screen.dart';
 import 'package:hopetsit/views/pet_sitter/widgets/pet_post_card.dart';
+import 'package:hopetsit/views/pet_sitter/widgets/short_post_card655.dart';
 import 'package:hopetsit/views/pet_sitter/widgets/reservation_request_filter_dialog.dart';
 import 'package:hopetsit/views/notifications/notifications_screen.dart';
 import 'package:hopetsit/views/service_provider/owner_profile_view_screen.dart';
@@ -69,6 +75,8 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:hopetsit/utils/ux651.dart';
 import 'package:hopetsit/views/pet_sitter/applications/my_applications651_screen.dart';
+import 'package:hopetsit/utils/video655.dart';
+import 'package:hopetsit/widgets/my_video655_block.dart';
 
 /// Sort order for the sitter reservation feed (same as owner My Posts).
 enum SitterFeedSortOrder { newestFirst, oldestFirst }
@@ -158,6 +166,31 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
     _ratesVersionWorker = ever<int>(providerRatesVersion, (_) {
       if (mounted) _loadProviderRates();
     });
+    if (Get.isRegistered<NotificationsController>()) {
+      final notifs = Get.find<NotificationsController>();
+      _notifWorker655 = ever<int>(notifs.unreadCount, (_) {
+        // 657 (raccord 2) — première lecture du compteur au lancement : GetX
+        // prévient même sans changement ; les candidatures viennent d'être
+        // chargées ci-dessus. Une vraie notification relit toujours.
+        if (Perf657.on && notifs.unreadFirstSync657) return;
+        _refreshApps655();
+      });
+    }
+    _life655 = AppLifecycleListener(onResume: _refreshApps655);
+    // P3 (ZOE 06/12) — offre de prix acceptée / refusée : nouvelles cartes
+    // tout de suite (avant : l'ancien prix jusqu'au tirer-pour-rafraîchir).
+    _offerWorker655 = ever<int>(priceOfferAnswered655, (_) => refreshAfterOfferAnswer655());
+  }
+
+  /// P3 (ZOE 06/12) — recharge candidatures + demandes (le prix de la carte).
+  @visibleForTesting
+  Future<void> refreshAfterOfferAnswer655() async {
+    if (!mounted) return;
+    _lastAppsLoad655 = DateTime.now();
+    await Future.wait<void>([
+      _loadPendingApplications(),
+      if (Get.isRegistered<PostsController>()) Get.find<PostsController>().refreshPosts(),
+    ]);
   }
 
   /// 650f — défilement de l'accueil (voile de la barre d'état).
@@ -166,6 +199,9 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
   @override
   void dispose() {
     _ratesVersionWorker?.dispose();
+    _notifWorker655?.dispose();
+    _offerWorker655?.dispose();
+    _life655?.dispose();
     _scroll650.dispose();
     super.dispose();
   }
@@ -216,8 +252,9 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
         for (final r in rates) {
           if (!r.enabled || r.basePrice <= 0) continue;
           if (r.durationMinutes == 60 && hourly == 0.0) hourly = r.basePrice;
-          if (r.durationMinutes == 30 && halfHour == 0.0)
+          if (r.durationMinutes == 30 && halfHour == 0.0) {
             halfHour = r.basePrice;
+          }
         }
         final anyWalkRate = rates.any((r) => r.enabled && r.basePrice > 0);
         // Prefer hourly; if only half-hour exists, extrapolate x2 so the
@@ -417,6 +454,29 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
   /// 651b — id de MA candidature en attente sur [post] (null si je n'ai pas
   /// postulé). Même recherche que la carte : session, puis postId, puis
   /// empreinte des anciennes candidatures sans postId.
+  /// 655 (audit ZOE n°16) — annonces où le propriétaire m'a choisi, paiement
+  /// attendu : postId → prénom du propriétaire.
+  final Map<String, String> _chosen655 = <String, String>{};
+
+  /// ZOE P2 — prix de MA candidature par demande (négocié si accepté).
+  final Map<String, PostPriceEstimate> _myPrice655 = <String, PostPriceEstimate>{};
+  final Map<String, String> _chosenMine655 = <String, String>{};
+  final Set<String> _otherChosen655 = <String>{}; // BOB 06/12
+  Worker? _notifWorker655;
+  AppLifecycleListener? _life655;
+  Worker? _offerWorker655;
+  DateTime _lastAppsLoad655 = DateTime.fromMillisecondsSinceEpoch(0);
+
+  /// ZOE P2 — rafraîchit mes candidatures (choisi, prix accepté) à chaque
+  /// notification reçue et au retour au premier plan ; 3 s au plus souvent.
+  void _refreshApps655() {
+    if (!mounted) return;
+    final now = DateTime.now();
+    if (now.difference(_lastAppsLoad655) < const Duration(seconds: 3)) return;
+    _lastAppsLoad655 = now;
+    _loadPendingApplications();
+  }
+
   String? _pendingApplicationIdFor651(PostModel post) {
     final ownerId = post.owner.id.isNotEmpty ? post.owner.id : '';
     return _pendingApplicationIds[post.id] ??
@@ -446,9 +506,14 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
     final feed = _filterState.hasActiveFilters
         ? _applyRequestFilters(inRadius)
         : inRadius;
-    final open =
-        feed.where((p) => _pendingApplicationIdFor651(p) == null).length;
-    return (total: feed.length, open: open);
+    // Lot 10 — une demande déjà réservée n'est plus « à proposer » : le haut
+    // de l'accueil ne la compte plus (« 2 demandes · propose tes services »
+    // alors que l'une était prise).
+    final offerable = feed.where((p) => !p.isReserved).toList();
+    final open = offerable
+        .where((p) => _pendingApplicationIdFor651(p) == null && !_chosen655.containsKey(p.id))
+        .length;
+    return (total: offerable.length, open: open);
   }
 
   List<PostModel> _filterByRadius(List<PostModel> source) {
@@ -499,35 +564,133 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
     HomeRadiusPrefs.write(_isWalkerViewer ? 'walker' : 'sitter', v);
   }
 
+  /// 655 — rayon replié (pastille « 50 km ») : ouvert / fermé.
+  bool _radiusOpen655 = false;
+
+  /// 655 — « Mes candidatures », rappel des notifications et « Ramène tes
+  /// clients » : sous les annonces quand les cartes courtes sont actives.
+  List<Widget> _secondaryBlocks655() => <Widget>[
+        // 651 (PAM) — défaut 2 de ZOE : « Mes candidatures » (comme le
+        // tableau de bord du site), avec « Un prix t'attend ».
+        if (ShortPosts655.on) ...<Widget>[
+          MyApplicationsEntry651(role: _isWalkerViewer ? 'walker' : 'sitter'),
+          SizedBox(height: 12.h),
+        ],
+        // 655 (PAM, lot 3) — « Ma présentation vidéo », comme le tableau de
+        // bord du site (absent si la fonction est coupée).
+        if (Video655Flags.on && !Video655Flags.serverOff) ...<Widget>[
+          MyVideo655Block(
+            key: ValueKey<String>('video655_home_${_isWalkerViewer ? 'walker' : 'sitter'}'),
+            role: _isWalkerViewer ? 'walker' : 'sitter',
+            bottomGap: 12.h,
+          ),
+        ],
+        // 622 (PAM) — notifications non autorisées : rappel.
+        NotifNudge622(role: _isWalkerViewer ? 'walker' : 'sitter'),
+        // 607 NEO — « Ramène tes clients » (0 réservation) ou « Pionnier ».
+        const BringClientsHomeCard607(),
+        if (!ShortPosts655.on)
+          MyApplicationsEntry651(role: _isWalkerViewer ? 'walker' : 'sitter'),
+      ];
+
+  /// 655 — « 🎯 Autour de moi · 1 résultat trouvé » + pastille du rayon.
+  Widget _buildAroundMeHeader655(BuildContext context, int count, {int? free}) {
+    return Row(
+      children: [
+        Expanded(child: _buildAroundMeResults(context, count, free: free)),
+        SizedBox(width: 8.w),
+        Semantics(
+          button: true,
+          label: 'pamb3110_radius_title'.tr,
+          child: InkWell(
+            key: const ValueKey<String>('radius655_chip'),
+            borderRadius: BorderRadius.circular(16.r),
+            onTap: () => setState(() => _radiusOpen655 = !_radiusOpen655),
+            child: Container(
+              padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
+              decoration: BoxDecoration(
+                color: _accent.withValues(alpha: 0.10),
+                borderRadius: BorderRadius.circular(16.r),
+                border: Border.all(color: _accent.withValues(alpha: 0.35)),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.radar_rounded, size: 14.sp, color: AppColors.accentOn(context, _accent)),
+                  SizedBox(width: 4.w),
+                  InterText(
+                    text: Units657.text('${_radiusKm.round()} km'),
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.accentOn(context, _accent),
+                  ),
+                  Icon(_radiusOpen655 ? Icons.expand_less_rounded : Icons.expand_more_rounded,
+                      size: 16.sp, color: AppColors.accentOn(context, _accent)),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   /// v441 — compteur résultats : « N résultats trouvés » (clé existante
   /// home_results_found réutilisée). Reflète le nombre d'annonces affichées
   /// après filtre distance.
-  Widget _buildAroundMeResults(BuildContext context, int count) {
+  Widget _buildAroundMeResults(BuildContext context, int count, {int? free}) {
+    // Lot 10 (BOB) — l'en-tête ne compte que les demandes encore libres :
+    // le compteur dit la même chose (« 2 demandes · 1 libre »).
+    final String countLabel = aroundCountLabel655(count, free);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Text('🎯', style: TextStyle(fontSize: 14.sp)),
+        // ZOE phase 2 (06/12) — pas d'émoji (NORME_DESIGN) : une icône à la couleur du rôle.
+        Icon(Icons.near_me_rounded, size: 15.sp, color: AppColors.accentOn(context, _accent)),
         SizedBox(width: 6.w),
+        // 657 — « In meiner Nä… » : le titre prend les 3/5 de la ligne (le
+        // compteur est court) et se réduit au lieu d'être coupé.
         Expanded(
-          child: PoppinsText(
+          flex: 3,
+          child: OneLine657(child: PoppinsText(
+            key: const ValueKey<String>('home657_around_title'),
             text: 'home_around_me'.tr,
             fontSize: 13.sp,
             fontWeight: FontWeight.w700,
             color: AppColors.textPrimary(context),
             maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
+          )),
         ),
         SizedBox(width: 6.w),
-        InterText(
-          // ZOE 04/11 — singulier quand il y a 1 résultat (« 1 résultats
-          // trouvés » vu au simulateur), comme l'accueil propriétaire (635).
-          text: count == 1
-              ? 'home635_results_found_one'.tr
-              : 'home_results_found'.trParams({'count': count.toString()}),
-          fontSize: 12.sp,
-          fontWeight: FontWeight.w600,
-          color: _accent,
+        // 655 : le compteur partage la ligne avec la pastille du rayon ; en
+        // gros caractères il se coupe au lieu de déborder.
+        // 655 (lot 8, BOB) — « 2 résultats trouv… » coupé : libellé court
+        // (« 2 demandes »), et jamais de « … » : il se réduit s'il le faut.
+        Flexible(
+          flex: 2,
+          child: FittedBox(
+            key: const ValueKey<String>('home655_results_count'),
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerRight,
+            // Lot 10 (BOB, vu au simulateur) : « 2 demandes · aucune libre »
+            // sur une ligne rétrécissait la police — la partie « libre »
+            // passe sur une 2e ligne, même taille, jamais réduite à l'écran
+            // de référence.
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                for (final String part in countLabel.split(' · '))
+                  OneLine657(child: InterText(
+                    text: part,
+                    fontSize: 12.sp,
+                    fontWeight: FontWeight.w600,
+                    color: _accent,
+                    maxLines: 1,
+                  )),
+              ],
+            ),
+          ),
         ),
       ],
     );
@@ -669,33 +832,15 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
   }
 
   // v443 — heure SEULE pour l'horloge sous « Service » (« 14h → 15h », « 14h »).
-  // '' si aucune heure réelle (minuit). Réutilise _formatTimeShort (style « 14h »).
+  // '' si aucune heure réelle (minuit).
   static String _postTimeLabel(PostModel post) {
     // 620 + 650b — pas d'heure réelle (dates à prévoir, minuit local ou UTC,
     // début = fin) : pas de ligne « Heure ».
     if (!PostDateLabel.hasRealTime(post)) return '';
-    final s = post.startDate;
-    final e = post.endDate;
-    final sl = s?.toLocal();
-    final el = e?.toLocal();
-    final startT = sl == null ? '' : _formatTimeShort(sl);
-    final endT = el == null ? '' : _formatTimeShort(el);
-    if (startT.isEmpty && endT.isEmpty) return '';
-    if (sl != null && el != null) {
-      final sameDay =
-          sl.year == el.year && sl.month == el.month && sl.day == el.day;
-      if (sameDay && startT.isNotEmpty && endT.isNotEmpty) {
-        return '$startT → $endT';
-      }
-    }
-    return startT.isNotEmpty ? startT : endT;
-  }
-
-  static String _formatTimeShort(DateTime d) {
-    if (d.hour == 0 && d.minute == 0) return '';
-    final h = d.hour.toString();
-    final m = d.minute.toString().padLeft(2, '0');
-    return d.minute == 0 ? '${h}h' : '${h}h$m';
+    // 656 — même phrase que côté propriétaire (« à 14 h », « de 14 h à
+    // 15 h ») : avant, « 14h → 15h » ici et « 14:00 → 15:00 » chez lui.
+    return PostDateLabel.timePhrase656(
+        post.startDate?.toLocal(), post.endDate?.toLocal());
   }
 
   // v20.0.19 — i18n des service types sur les cards de publication côté sitter.
@@ -793,6 +938,14 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
   List<PostModel> _sortFeedPosts(List<PostModel> posts) {
     final sorted = List<PostModel>.from(posts);
     sorted.sort((a, b) {
+      // 655 (audit ZOE P1 n°1) — la plus proche d'abord ; sans position,
+      // après ; à égalité, la plus récente.
+      if (ShortPosts655.on) {
+        final da = _distanceKmTo(a), db = _distanceKmTo(b);
+        if (da != null && db != null && (da - db).abs() > 0.05) return da.compareTo(db);
+        if (da != null && db == null) return -1;
+        if (da == null && db != null) return 1;
+      }
       final cmp = a.createdAt.compareTo(b.createdAt);
       return _sortOrder == SitterFeedSortOrder.newestFirst ? -cmp : cmp;
     });
@@ -936,8 +1089,20 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
       // 651b (ZOE) — on n'invite à proposer ses services que sur les demandes
       // où il n'a pas encore postulé ; toutes postulées → « Tu as postulé ».
       final stats651 = _feedStats651(postsController);
-      final hero651 =
-          heroStatusForFeed651(total: stats651.total, open: stats651.open);
+      // 655 (audit ZOE n°16) — choisi par un propriétaire, paiement attendu :
+      // le haut de l'accueil le dit, plus « 1 demande près de chez toi ».
+      final String? chosenName655 = _chosen655.isNotEmpty ? _chosen655.values.first : null;
+      final hero651 = chosenName655 != null
+          ? (
+              title: 'post655_chosen_title'.tr.replaceAll(
+                  '{name}', chosenName655.isNotEmpty ? chosenName655 : 'ux651_owner_fallback'.tr),
+              subtitle: 'post655_chosen_sub'.tr,
+            )
+          : _otherChosen655.isNotEmpty
+          // BOB 06/12 — un autre profil retenu sans paiement : on le dit
+          // simplement, la candidature reste ouverte (pas de cul-de-sac).
+          ? (title: 'lot10_other_title'.tr, subtitle: 'lot10_other_sub'.tr)
+          : heroStatusForFeed651(total: stats651.total, open: stats651.open);
       return Scaffold(
         // PAM-B 3110 — maquettes du 31/10 : fond uni de la page, plus
         // d'AppBar (le hero porte nom, rôle, fusée et cloche), plus de motif
@@ -1070,16 +1235,10 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
                   ),
                   // 622 (PAM) — notifications non autorisées : rappel pour
                   // être prévenu des demandes autour, app fermée.
-                  NotifNudge622(role: _isWalkerViewer ? 'walker' : 'sitter'),
-                  // 607 NEO — « Ramène tes clients » (0 réservation) ou carte
-                  // « Pionnier » honnête. Rien pour un propriétaire.
-                  const BringClientsHomeCard607(),
-                  // 651 (PAM) — défaut 2 de ZOE : « Mes candidatures » (comme
-                  // le tableau de bord du site), avec « Un prix t'attend »
-                  // quand le propriétaire a proposé un prix (défaut 1).
-                  MyApplicationsEntry651(
-                    role: _isWalkerViewer ? 'walker' : 'sitter',
-                  ),
+                  // 655 (Daniel : « aucun souci pour trouver les annonces ») —
+                  // avec les cartes courtes, les annonces viennent JUSTE sous
+                  // l'en-tête ; candidatures, rappel et partage passent après.
+                  if (!ShortPosts655.on) ..._secondaryBlocks655(),
                   Obx(() {
                     // Session v15-6 — the Sitter/Walker feed is now driven by
                     // `reservationRequests` which comes from /posts/requests
@@ -1147,13 +1306,27 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
                         // (sitter).
                         // PAM-B 3110 — la ville est dans le hero (« Changer »),
                         // le rayon dans sa carte ; même logique de curseur.
+                        if (ShortPosts655.on) ...<Widget>[
+                          // 655 — compteur + rayon replié sur UNE ligne ; le
+                          // curseur s'ouvre au toucher de la pastille.
+                          const SizedBox(height: 4),
+                          _buildAroundMeHeader655(context, sortedFeed.length,
+                              free: sortedFeed.where((p) => !p.isReserved).length),
+                          if (_radiusOpen655) ...<Widget>[
+                            const SizedBox(height: 8),
+                            _buildRadiusCard3110(context),
+                          ],
+                          SizedBox(height: 10.h),
+                        ] else ...<Widget>[
                         const SizedBox(height: 10),
                         _buildRadiusCard3110(context),
                         const SizedBox(height: 10),
                         if (sortedFeed.isNotEmpty) ...<Widget>[
                           // Compteur « 🎯 Autour de moi · N résultats trouvés ».
-                          _buildAroundMeResults(context, sortedFeed.length),
+                          _buildAroundMeResults(context, sortedFeed.length,
+                              free: sortedFeed.where((p) => !p.isReserved).length),
                           SizedBox(height: 12.h),
+                        ],
                         ],
                         if (sortedFeed.isEmpty)
                           // v571 — plus jamais d'écran vide et triste : soit on
@@ -1175,10 +1348,14 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
                               currentRole: currentRole,
                             ),
                           ),
-                        SizedBox(height: 50.h),
+                        SizedBox(height: ShortPosts655.on ? 6.h : 50.h),
                       ],
                     );
                   }),
+                  if (ShortPosts655.on) ...<Widget>[
+                    ..._secondaryBlocks655(),
+                    SizedBox(height: 50.h),
+                  ],
                       ],
                     ),
                   ),
@@ -1312,7 +1489,8 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
             e.post,
             postsController: postsController,
             currentRole: currentRole,
-            distanceKm: e.km.round(),
+            // Lot 9 (BOB B) — chiffre du serveur d'abord (le même que chez le propriétaire).
+            distanceKm: (e.post.distanceKm655 ?? e.km).round(),
           ),
         ),
       ],
@@ -1366,7 +1544,8 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
     final pendingApplicationId = _pendingApplicationIdFor651(post);
     final isCancelMode = pendingApplicationId != null;
 
-    final priceEstimate = _estimateForPost(post);
+    // ZOE P2 — j'ai une candidature : SON prix (négocié si accepté), net pour moi.
+    final priceEstimate = _myPrice655[post.id] ?? _estimateForPost(post);
     // 646 — pas de gain inventé : sans le tarif qu'il faut, une phrase simple
     // (et « Tarif à venir » une fois ma candidature partie sans prix).
     final String? missingRate = priceEstimate == null ? _missingRateFor(post) : null;
@@ -1391,6 +1570,7 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
         ownerBio: post.owner.bio,
         serviceLocation: post.serviceLocation,
         meetingPoint: post.meetingPoint,
+        meetingPointHidden: post.meetingPointHidden655,
         budgetLabel: post.budgetLabel,
         postBody: post.body,
         petName: petName,
@@ -1430,6 +1610,7 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
         // the owner has already accepted someone for
         // this post.
         isReserved: post.isReserved,
+        chosenMe655: _chosenMine655[post.id], // ZOE P3
         reservedProviderRole:
             post.reservedBy?.providerRole,
         // v23.1 part 116 — annonce boostée (owner a un
@@ -1457,7 +1638,10 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
         onSendRequest: () async {
           // v565 (point 25) — coordonnées obligatoires
           // avant de postuler à une annonce.
-          if (!await ensureContactInfo(
+          // 655 (audit 17) — la candidature part d'abord ; les
+          // coordonnées sont demandées après (kApplyFirst655).
+          if (!kApplyFirst655 &&
+              !await ensureContactInfo(
             context,
             role: _isWalkerViewer ? 'walker' : 'sitter',
           )) {
@@ -1496,7 +1680,17 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
               // backend stores Application.postId.
               postId: post.id,
               days: _dayFieldsForPost(post), // 650f
+              allPetIds: applyPetIds655(
+                <String>[...post.pets.map((p) => p.id), ...post.petIds],
+                fallback: petId,
+              ),
             );
+            // 655 (audit 17) — envoyée : alors seulement les coordonnées.
+            if (mounted &&
+                (_pendingApplicationIdsByPostId[post.id] ?? '').isNotEmpty) {
+              await contactAfterApply655(context,
+                  role: _isWalkerViewer ? 'walker' : 'sitter');
+            }
           }
         },
         // 628 (point 8) — « Envoyer la demande » laissait croire que le gardien
@@ -1628,6 +1822,75 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
         },
       ),
     );
+    // 655 (audit ZOE P1 n°1) — carte COURTE d'abord ; la fiche complète
+    // (et toutes ses actions, inchangées) s'ouvre au toucher, en place.
+    if (ShortPosts655.on) {
+      final bool busy = _loadingStates[post.id] ?? false;
+      if (!_expanded655.contains(post.id) && !busy) {
+        final double? d = _distanceKmTo(post);
+        // 655 (lot 8) — distance annoncée = profil → point affiché (comme la PawMap).
+        final double? dp = providerKm655(myProfilePoint655(), post.location?.lat, post.location?.lng);
+        final String pet = petName ?? '';
+        final String gain = (priceEstimate != null && !priceEstimate.isZero)
+            ? CurrencyHelper.formatCompact(priceEstimate.currency, priceEstimate.net)
+            : '';
+        return ShortPostCard655(
+          postId: post.id,
+          accent: _accent,
+          // Lot 10 — l'animal d'abord (vignette + « Rex · Golden · 3 ans »),
+          // le service en 2e ligne ; sans animal, l'ancien titre.
+          title: post.pets.isNotEmpty
+              ? serviceTypesLabel
+              : <String>[serviceTypesLabel, pet].where((x) => x.trim().isNotEmpty).join(' · '),
+          pets: post.pets,
+          dates: dateRangeLabel ?? '',
+          km: distanceKm ?? d?.round(),
+          kmExact: dp,
+          kmServer: post.distanceKm655, // lot 9 (BOB B)
+          city: locationLabel ?? '',
+          gain: gain,
+          hint: missingRate == null
+              ? ''
+              : (rateToCome ? 'pam646_stale_card'.tr : gainHintKey646(missingRate).tr),
+          sent: isCancelMode,
+          reserved: post.isReserved,
+          boosted: post.isOwnerBoosted,
+          chosenBy: _chosen655[post.id],
+          keptBy: _chosenMine655[post.id], // ZOE P3
+          otherChosen: _otherChosen655.contains(post.id), // BOB 06/12
+          onOpen: () => setState(() => _expanded655.add(post.id)),
+        );
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: InkWell(
+              key: ValueKey<String>('short655_close_${post.id}'),
+              borderRadius: BorderRadius.circular(10.r),
+              onTap: () => setState(() => _expanded655.remove(post.id)),
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 8.h),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    InterText(
+                      text: 'cand655_close'.tr,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.accentOn(context, _accent),
+                    ),
+                    Icon(Icons.keyboard_arrow_up_rounded, size: 18.sp, color: AppColors.accentOn(context, _accent)),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          card,
+        ],
+      );
+    }
     if (distanceKm == null) return card;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1637,6 +1900,9 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
       ],
     );
   }
+
+  /// 655 — annonces ouvertes en fiche complète (les autres restent courtes).
+  final Set<String> _expanded655 = <String>{};
 
   Future<void> _handleSendRequest({
     required String requestKey,
@@ -1655,6 +1921,7 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
     // Send-request on each post card after a fresh login.
     String? postId,
     ServiceDayFields650? days, // 650f — jours au lieu de la garde
+    List<String> allPetIds = const <String>[], // ZOE 655 — tous les animaux
   }) async {
     // Button is only enabled when petId is non-null, but guard anyway.
     if (petId == null || petId.isEmpty) {
@@ -1672,8 +1939,10 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
     try {
       // 644 — « Ajoute ta photo » : une fois par demande, jamais bloquant
       // (bouton déjà « en cours » : pas de second appui pendant la feuille).
-      await PhotoNudge644.maybeShow(
-          (postId ?? '').isNotEmpty ? postId! : requestKey, context: context);
+      if (!kApplyFirst655) {
+        await PhotoNudge644.maybeShow(
+            (postId ?? '').isNotEmpty ? postId! : requestKey, context: context);
+      }
       final sitterRepository = Get.find<SitterRepository>();
       // 646 (PAM, 25/11/2026 — ordre de Daniel) : l'app ne BLOQUE plus un
       // prestataire sans tarif. Le serveur décide : garde à la journée sans
@@ -1700,7 +1969,7 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
 
       final response = await sitterRepository.createApplication(
         ownerId: ownerId,
-        petIds: [petId],
+        petIds: applyPetIds655(allPetIds, fallback: petId),
         serviceType: serviceType,
         houseSittingVenue: venueForHouseSitting,
         serviceDate: serviceDate,
@@ -1730,6 +1999,8 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
       );
       // 646 — le serveur dit « tarif à venir » : candidature partie, sans prix.
       final bool rateToCome = isRateToCome646(response);
+      // 655 (audit 17) — la photo est proposée APRÈS l'envoi (jamais avant).
+      final bool sent655 = applicationId.isNotEmpty;
       if (applicationId.isNotEmpty && mounted) {
         setState(() {
           if (rateToCome) {
@@ -1767,6 +2038,11 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
               ? (response['message']?.toString() ?? 'request_send_success'.tr)
               : 'request_send_success'.tr,
         );
+      }
+      if (kApplyFirst655 && sent655 && mounted) {
+        setState(() => _loadingStates[requestKey] = false);
+        await PhotoNudge644.maybeShow(
+            (postId ?? '').isNotEmpty ? postId! : requestKey, context: context);
       }
     } on ApiException catch (error) {
       // v575 — audit P2-3 : toutes les erreurs étaient remplacées par
@@ -1882,6 +2158,18 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
 
       if (!mounted) return;
       setState(() {
+        _chosen655
+          ..clear()
+          ..addAll(chosenAwaitingPay655(applications));
+        _myPrice655
+          ..clear()
+          ..addAll(myApplicationPrices655(applications));
+        _chosenMine655
+          ..clear()
+          ..addAll(chosenMine655(applications));
+        _otherChosen655
+          ..clear()
+          ..addAll(otherChosen655(applications));
         _pendingApplicationIdsByFingerprint.clear();
         _pendingApplicationIdsByPostId.clear();
         _rateToComePostIds.clear(); // 646
@@ -2139,9 +2427,9 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
       }
 
       // Get vaccinations
-      final vaccinations = pet.vaccinations.isNotEmpty
-          ? pet.vaccinations
-          : ['pet_detail_no_vaccinations'.tr];
+      // Lot 10 — rien de renseigné (ou masqué par le serveur) : section
+      // cachée, jamais « Aucune vaccination » à la place de « non précisé ».
+      final vaccinations = pet.vaccinations;
 
       // Get pet images array (avatar + gallery images, removing duplicates)
       final List<String> petImages = [];
@@ -2336,4 +2624,16 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
       postId: postId,
     );
   }
+}
+
+
+/// Lot 10 (BOB, 06/12) — « 2 demandes », ou « 2 demandes · 1 libre » quand
+/// certaines sont déjà réservées (même chiffre que l'en-tête). Pure (hors langue).
+String aroundCountLabel655(int count, int? free) {
+  final String base = count == 1
+      ? 'home655_requests_one'.tr
+      : 'home655_requests_n'.tr.replaceAll('{n}', '$count');
+  if (free == null || free >= count || free < 0) return base;
+  final String f = (free == 0 ? 'lot10_free_zero' : free == 1 ? 'lot10_free_one' : 'lot10_free_n').tr.replaceAll('{n}', '$free');
+  return '$base · $f';
 }

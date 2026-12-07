@@ -2,6 +2,7 @@
 // informations de facturation » (demande Daniel 18/09). Partagé par la liste
 // des factures et l'aperçu. Rien ne s'affiche quand les données sont vides.
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
@@ -114,15 +115,14 @@ class InvoicePartyBlock extends StatelessWidget {
               Icon(icon, size: 14.sp, color: accent),
               SizedBox(width: 6.w),
               Expanded(
-                child: PoppinsText(
+                child: OneLine657(child: PoppinsText(
                   text: label.toUpperCase(),
                   fontSize: 11.sp,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 0.6,
                   color: accent,
                   maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                )),
               ),
             ],
           ),
@@ -168,14 +168,13 @@ Future<void> showInvoicePartiesSheet(
         mainAxisSize: MainAxisSize.min,
         children: [
           const ProfileSheetHandle(),
-          PoppinsText(
+          OneLine657(child: PoppinsText(
             text: 'billing_parties_title'.tr,
             fontSize: 17.sp,
             fontWeight: FontWeight.w700,
             color: AppColors.textPrimary(ctx),
             maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
+          )),
           SizedBox(height: 12.h),
           InvoicePartyBlock(
             label: 'billing_issuer'.tr,
@@ -225,22 +224,20 @@ class InvoicePartiesStrip extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    InterText(
+                    OneLine657(child: InterText(
                       text: 'billing_parties_title'.tr,
                       fontSize: 13.sp,
                       fontWeight: FontWeight.w700,
                       color: AppColors.textPrimary(context),
                       maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                    )),
                     if (summary.isNotEmpty)
-                      InterText(
+                      OneLine657(child: InterText(
                         text: summary,
                         fontSize: 11.sp,
                         color: AppColors.textSecondary(context),
                         maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
+                      )),
                   ],
                 ),
               ),

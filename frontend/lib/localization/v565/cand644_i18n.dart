@@ -419,7 +419,7 @@ const Map<String, Map<String, String>> cand644I18n = <String, Map<String, String
     'cand644_offer_cancelled': "依頼内容が変更されたため、提案は無効になりました",
     'cand644_offer_err_low': "料金が低すぎます。{min}以上でご提案ください。",
     'cand644_offer_err_high': "{max}より低い料金をご提案ください。",
-    'cand644_offer_err_limit': "この候補者への提案回数の上限に達しました。",
+    'cand644_offer_err_limit': "この応募者への提案回数の上限に達しました。",
     'cand644_offer_err': "提案を送れませんでした。少し待ってからもう一度お試しください。",
     'cand644_later_btn': "{name}さんを予約して後で支払う",
     'cand644_later_text': "{name}さんに通知されます。{hours}時間以内に支払って確定してください。お支払いがない場合、予約は解除されます。今は何も請求されません。",

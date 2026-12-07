@@ -15,7 +15,9 @@
 // appelant, qui porte déjà le dégagement du menu flottant du bas
 // (`110.h + appBottomInset(context)` sur l'accueil gardien/promeneur).
 import 'dart:math' as math;
+import 'package:hopetsit/utils/units657.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/utils/app_colors.dart';
@@ -206,8 +208,6 @@ class HomeEmptyActionCard extends StatelessWidget {
                         fontSize: 13.5.sp,
                         fontWeight: FontWeight.w700,
                         color: AppColors.textPrimary(context),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
                       ),
                       SizedBox(height: 2.h),
                       InterText(
@@ -215,8 +215,6 @@ class HomeEmptyActionCard extends StatelessWidget {
                         fontSize: 11.5,
                         fontWeight: FontWeight.w400,
                         color: AppColors.textSecondary(context),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
                       ),
                     ],
                   ),
@@ -356,9 +354,9 @@ class HomeRadiusHintCard extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
                 PoppinsText(
-                  text: 'home571_nothing_within'
+                  text: Units657.text('home571_nothing_within'
                       .tr
-                      .replaceAll('{km}', '$currentKm'),
+                      .replaceAll('{km}', '$currentKm')),
                   fontSize: 13.sp,
                   fontWeight: FontWeight.w700,
                   color: AppColors.textPrimary(context),
@@ -388,16 +386,15 @@ class HomeRadiusHintCard extends StatelessWidget {
                           horizontal: 14.w,
                           vertical: 8.h,
                         ),
-                        child: InterText(
-                          text: 'home571_expand_to'
+                        child: OneLine657(child: InterText(
+                          text: Units657.text('home571_expand_to'
                               .tr
-                              .replaceAll('{km}', '$suggestedKm'),
+                              .replaceAll('{km}', '$suggestedKm')),
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
                           color: Colors.white,
                           maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                        )),
                       ),
                     ),
                   ),
@@ -444,13 +441,13 @@ class HomeDistancePill extends StatelessWidget {
             children: <Widget>[
               Icon(Icons.near_me_rounded, size: 12.sp, color: accent),
               SizedBox(width: 5.w),
-              InterText(
-                text: 'home571_distance_away'.tr.replaceAll('{km}', '$km'),
+              OneLine657(child: InterText(
+                text: Units657.text('home571_distance_away'.tr.replaceAll('{km}', '$km')),
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
                 color: accent,
                 maxLines: 1,
-              ),
+              )),
             ],
           ),
         ),
@@ -508,9 +505,9 @@ class HomeTooFarCard617 extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
                 PoppinsText(
-                  text: 'bob617_nothing_within_max'
+                  text: Units657.text('bob617_nothing_within_max'
                       .tr
-                      .replaceAll('{max}', '$maxKm'),
+                      .replaceAll('{max}', '$maxKm')),
                   fontSize: 13.sp,
                   fontWeight: FontWeight.w700,
                   color: AppColors.textPrimary(context),

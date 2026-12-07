@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
@@ -255,13 +256,12 @@ class _InvoiceRow extends StatelessWidget {
                   ),
                   if (subtitle.isNotEmpty) ...[
                     SizedBox(height: 2.h),
-                    InterText(
+                    OneLine657(child: InterText(
                       text: subtitle,
                       fontSize: 11.sp,
                       color: AppColors.textSecondary(context),
                       maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                    )),
                   ],
                 ],
               ),

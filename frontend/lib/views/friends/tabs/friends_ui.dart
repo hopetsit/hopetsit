@@ -6,6 +6,7 @@
 // violet réservé à la Famille PawFollow, vert à « en ligne / accepter ».
 import 'package:hopetsit/widgets/role_chip.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -181,14 +182,13 @@ class FriendsBadge extends StatelessWidget {
             SizedBox(width: 3.w),
           ],
           Flexible(
-            child: InterText(
+            child: OneLine657(child: InterText(
               text: label,
               fontSize: 10.sp,
               fontWeight: FontWeight.w700,
               color: fg,
               maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
+            )),
           ),
         ],
       ),
@@ -247,15 +247,14 @@ class FriendsSectionHeader extends StatelessWidget {
       child: Row(
         children: [
           Flexible(
-            child: InterText(
+            child: OneLine657(child: InterText(
               text: title.toUpperCase(),
               fontSize: 11.5.sp,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.6,
               color: AppColors.textSecondary(context),
               maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
+            )),
           ),
           if (count != null && count! > 0) ...[
             SizedBox(width: 8.w),
@@ -418,14 +417,13 @@ class FriendsPillButton extends StatelessWidget {
                         SizedBox(width: 5.w),
                       ],
                       Flexible(
-                        child: InterText(
+                        child: OneLine657(child: InterText(
                           text: label,
                           fontSize: 12.sp,
                           fontWeight: FontWeight.w700,
                           color: fg,
                           maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                        )),
                       ),
                     ],
                   ),
@@ -647,8 +645,6 @@ class FriendsSheetHeader extends StatelessWidget {
                 fontSize: 16.sp,
                 fontWeight: FontWeight.w700,
                 color: AppColors.textPrimary(context),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
               ),
             ),
             IconButton(

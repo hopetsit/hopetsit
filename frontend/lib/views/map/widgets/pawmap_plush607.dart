@@ -19,6 +19,7 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'dart:typed_data';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/views/map/widgets/pawmap_units657.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
@@ -27,6 +28,8 @@ import '../../../data/network/api_client.dart';
 import '../../../data/network/api_exception.dart';
 import '../../../utils/app_colors.dart';
 import 'pawmap_plush_month618.dart';
+import 'package:hopetsit/services/app_log655.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 
 /// Clé du calque dans `pawMap.layers` (même nom côté serveur et site).
 const String kPawPlushLayerKey = 'plush';
@@ -227,7 +230,8 @@ class PawPlushLayer {
       final items = (res['items'] as List?) ?? const [];
       caughtTodayCount.value =
           items.where((it) => it is Map && it['day'] == today).length;
-    } catch (_) {
+    } catch (e, st) {
+      AppLog655.warn('LOAD_FAILED', screen: 'pawmap_plush607', error: e, stack: st);
       // Réseau : on garde la dernière valeur.
     }
   }
@@ -258,7 +262,8 @@ class PawPlushLayer {
         _hintAt = me;
         _hintTime = t;
       }
-    } catch (_) {
+    } catch (e, st) {
+      AppLog655.warn('LOAD_FAILED', screen: 'pawmap_plush607', error: e, stack: st);
       // Réseau : on garde la dernière valeur (le rappel est facultatif).
     } finally {
       _hintFetching = false;
@@ -496,7 +501,7 @@ class PawPlushLayer {
           icon: _icons[p.golden ? '${p.type}_gold' : p.type] ?? _icons['teddy']!,
           anchor: const Offset(0.5, 0.5),
           zIndexInt: 40,
-          infoWindow: InfoWindow(title: tr('plush607_marker_title'), snippet: tr('plush607_marker_hint')),
+          infoWindow: InfoWindow(title: tr('plush607_marker_title'), snippet: pawUnitsText657(tr('plush607_marker_hint'))),
         ),
     };
   }
@@ -911,12 +916,15 @@ class _PawPlushCollectionSectionState extends State<PawPlushCollectionSection> {
             SizedBox(height: 8.h),
             Wrap(spacing: 6.w, runSpacing: 6.h, children: [
               if (_collector)
-                _chip('🏆 ${'plush607_collector_badge'.tr}', const Color(0xFFB7791F),
+                _chip('plush607_collector_badge'.tr, const Color(0xFFB7791F),
+                    icon: Icons.emoji_events_rounded,
                     key: const ValueKey<String>('plush607_badge_collector')),
               if (_golden > 0)
-                _chip('✨ ${'plush607_golden_count'.trParams({'count': '$_golden'})}', const Color(0xFFB7791F)),
+                _chip('plush607_golden_count'.trParams({'count': '$_golden'}), const Color(0xFFB7791F),
+                    icon: Icons.auto_awesome_rounded),
               if (_streak > 1)
-                _chip('🔥 ${'plush607_streak'.trParams({'days': '$_streak'})}', _rose),
+                _chip('plush607_streak'.trParams({'days': '$_streak'}), _rose,
+                    icon: Icons.local_fire_department_rounded),
             ]),
           ],
           SizedBox(height: 12.h),
@@ -934,10 +942,15 @@ class _PawPlushCollectionSectionState extends State<PawPlushCollectionSection> {
                     Text('×${_counts[t] ?? 0}',
                         key: ValueKey<String>('plush607_count_$t'),
                         style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w800, color: ink)),
-                    Text('plush607_type_$t'.tr,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 10.sp, color: sub)),
+                    // 657 (raccord 8) — « Cachorrinho » (pt) finissait en « … »
+                    // à 320 pt : nom entier, rétréci ou sur deux lignes.
+                    OneLine657(
+                      alignment: Alignment.center,
+                      child: Text('plush607_type_$t'.tr,
+                          maxLines: 1,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 10.sp, color: sub)),
+                    ),
                   ]),
                 ),
             ],
@@ -972,8 +985,9 @@ class _PawPlushCollectionSectionState extends State<PawPlushCollectionSection> {
         SizedBox(height: 10.h),
         Wrap(spacing: 6.w, runSpacing: 6.h, children: [
           for (final b in _monthBadges)
-            _chip('🏅 ${(b['badgeLabel'] ?? b['key'] ?? '').toString()}',
+            _chip((b['badgeLabel'] ?? b['key'] ?? '').toString(),
                 Color.lerp(kPawMonthThemeColors618[(b['theme'] ?? '').toString()] ?? _rose, Colors.black, 0.15)!,
+                icon: Icons.military_tech_rounded,
                 key: ValueKey<String>('month618_badge_${b['key']}')),
         ]),
       ],
@@ -1010,14 +1024,25 @@ class _PawPlushCollectionSectionState extends State<PawPlushCollectionSection> {
     ];
   }
 
-  Widget _chip(String text, Color c, {Key? key}) => Container(
+  /// 657 — pastille : icône du kit (plus d'émoji) + texte.
+  Widget _chip(String text, Color c, {IconData? icon, Key? key}) => Container(
         key: key,
         padding: EdgeInsets.symmetric(horizontal: 9.w, vertical: 4.h),
         decoration: BoxDecoration(
           color: c,
           borderRadius: BorderRadius.circular(999),
         ),
-        child: Text(text,
-            style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.w800, color: Colors.white)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          if (icon != null) ...[
+            Icon(icon, size: 12.sp, color: Colors.white),
+            SizedBox(width: 4.w),
+          ],
+          Flexible(
+            child: Text(text,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.w800, color: Colors.white)),
+          ),
+        ]),
       );
 }

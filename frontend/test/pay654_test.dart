@@ -93,7 +93,7 @@ void main() {
       expect(fr['pay654_choice_error'], "Ça n'a pas marché. Réessaie dans un instant.");
       expect(fr['notif654_body'],
           "Active les notifications pour savoir tout de suite quand un gardien te répond.");
-      expect(fr['pay654_pending_title'], 'Paiement reçu 🎉');
+      expect(fr['pay654_pending_title'], 'Paiement reçu 🎉'); // texte du paquet 654 ; l'app affiche celui du paquet 657, sans émoji
       expect(fr['pay654_pending_body'], contains('On finalise ta réservation'));
       // Tutoiement : aucun « vous / votre » en français.
       for (final t in fr.values) {
@@ -464,7 +464,7 @@ void main() {
       )));
       await lotdSettle(tester, frames: 8);
       expect(find.byKey(const Key('pay654_result_pending')), findsOneWidget);
-      expect(find.text('Paiement reçu 🎉'), findsOneWidget);
+      expect(find.text('Paiement reçu'), findsOneWidget);
       expect(find.textContaining('On finalise ta réservation'), findsOneWidget);
       expect(find.text('Échec du paiement'), findsNothing);
       expect(find.text('Réessayer'), findsNothing, reason: 'jamais d\'invitation à repayer');
@@ -583,7 +583,7 @@ void main() {
       expect(find.byType(OtpVerificationScreen), findsNothing);
       expect(find.byType(AirwallexPaymentScreen), findsOneWidget, reason: 'le paiement n\'est pas refermé');
       expect(find.byKey(const Key('pay654_email_card')), findsOneWidget);
-      expect(find.text('Un dernier petit pas ✉️'), findsOneWidget);
+      expect(find.text('Un dernier petit pas'), findsOneWidget);
       expect(find.text('Confirmer mon e-mail'), findsOneWidget);
       expect(find.textContaining('Please verify'), findsNothing);
       expect(lotdRequests.where((r) => r.path.endsWith('/cancel-payment-intent')), isEmpty);
@@ -719,7 +719,7 @@ void main() {
       await tester.pumpWidget(lotdApp(Scaffold(body: Column(children: [nudge(key: const Key('n1'))]))));
       await lotdSettle(tester);
       expect(find.byKey(const ValueKey<String>('notif_nudge_654')), findsOneWidget);
-      expect(find.text('Ne rate aucune réponse 🔔'), findsOneWidget);
+      expect(find.text('Ne rate aucune réponse'), findsOneWidget);
       expect(find.text('Active les notifications pour savoir tout de suite quand un gardien te répond.'),
           findsOneWidget);
       expect(events, contains('app_notif_encart_accueil'));

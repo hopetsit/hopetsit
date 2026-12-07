@@ -3,6 +3,7 @@
 // long = enregistrer / glisser = annuler / relâcher = envoyer ; tap =
 // enregistrement verrouillé), bouton envoyer.
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/utils/app_colors.dart';
@@ -161,14 +162,13 @@ class _ChatComposerState extends State<ChatComposer> {
                   ),
                 ),
                 SizedBox(height: 12.h),
-                PoppinsText(
+                OneLine657(child: PoppinsText(
                   text: 'cs_menu_title'.tr,
                   fontSize: 16.sp,
                   fontWeight: FontWeight.w800,
                   color: AppColors.textPrimary(sheet),
                   maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                )),
                 SizedBox(height: 8.h),
                 ...items.map((it) => _MenuRow(item: it, sheet: sheet, theme: t)),
               ],
@@ -458,21 +458,18 @@ class _MenuRow extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    InterText(
+                    OneLine657(child: InterText(
                       text: item.label,
                       fontSize: 14.sp,
                       fontWeight: FontWeight.w700,
                       color: AppColors.textPrimary(context),
                       maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                    )),
                     if (item.subtitle != null)
                       InterText(
                         text: item.subtitle!,
                         fontSize: 11.5.sp,
                         color: AppColors.textSecondary(context),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
                       ),
                   ],
                 ),
@@ -523,14 +520,13 @@ class _ReplyPreview extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                InterText(
+                OneLine657(child: InterText(
                   text: '${'cs_action_reply'.tr} · $who',
                   fontSize: 11.5.sp,
                   fontWeight: FontWeight.w800,
                   color: accent,
                   maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                )),
                 InterText(
                   text: chatPreviewForKind(target.replyKind, target.message),
                   fontSize: 12.sp,

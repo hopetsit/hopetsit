@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/localization/app_translations.dart';
 import 'package:hopetsit/widgets/app_text.dart';
+import 'package:hopetsit/services/app_log655.dart';
+import 'package:hopetsit/utils/units657.dart';
 
 class CustomSnackbar {
   static Map<String, String>? _reverseValueToKey;
@@ -82,6 +84,10 @@ class CustomSnackbar {
     return normalized;
   }
 
+  // 657 (raccord 5) — le MESSAGE affiché passe par [Units657.text] : un
+  // texte fixe qui cite une distance (« … à moins de 100 km ») sort en miles
+  // pour l'app en anglais aux États-Unis ; partout ailleurs, inchangé.
+  // Affichage seulement : le journal garde les clés (snackLogText655).
   static String _t(String value) {
     if (value.isEmpty) return value;
 
@@ -163,11 +169,26 @@ class CustomSnackbar {
   // de contrôleurs) et tout est encapsulé dans un try/catch silencieux.
   // La machinerie historique (_t, _shouldSuppress) est préservée telle quelle.
 
-  static void showError({required String title, required String message}) {
+  /// [cause] (657, raccord 6c) : facultatif — un code court
+  /// (`booking_not_found`) ou l'exception qui a mené au bandeau. Jointe à
+  /// l'événement `ERROR_SHOWN` (contrat 657 §3.1 : 80 caractères au plus,
+  /// jamais de donnée personnelle — une exception ne donne que son type, un
+  /// texte libre devient « texte »). N'entre pas dans le message, qui garde
+  /// les CLÉS de traduction (§3.2 : une ligne par message).
+  static void showError({
+    required String title,
+    required String message,
+    Object? cause,
+  }) {
     if (_shouldSuppress(title, message)) return;
+    // 655 — journal de l'app : toute erreur MONTRÉE est enregistrée. Seules
+    // les clés de traduction partent (jamais un texte libre, qui pourrait
+    // contenir un prénom ou un message du serveur).
+    AppLog655.error('ERROR_SHOWN',
+        message: snackLogText655(title, message), cause: cause);
     _AppBanner.show(
       title: _t(title),
-      message: _t(message),
+      message: Units657.text(_t(message)),
       kind: _BannerKind.error,
     );
   }
@@ -176,7 +197,7 @@ class CustomSnackbar {
     if (_shouldSuppress(title, message)) return;
     _AppBanner.show(
       title: _t(title),
-      message: _t(message),
+      message: Units657.text(_t(message)),
       kind: _BannerKind.success,
     );
   }
@@ -185,7 +206,7 @@ class CustomSnackbar {
     if (_shouldSuppress(title, message)) return;
     _AppBanner.show(
       title: _t(title),
-      message: _t(message),
+      message: Units657.text(_t(message)),
       kind: _BannerKind.warning,
     );
   }
@@ -195,7 +216,7 @@ class CustomSnackbar {
     if (_shouldSuppress(title, message)) return;
     _AppBanner.show(
       title: _t(title),
-      message: _t(message),
+      message: Units657.text(_t(message)),
       kind: _BannerKind.info,
     );
   }
@@ -542,8 +563,6 @@ class _BannerCardState extends State<_BannerCard>
                   color: titleColor,
                   // 650d — 2 lignes : sur un petit écran le titre finissait
                   // en « … » (« Palavra-passe demasiado curta. »).
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                   height: 1.25,
                 ),
                 if (hasMessage) ...[
@@ -553,8 +572,7 @@ class _BannerCardState extends State<_BannerCard>
                     fontSize: 13,
                     fontWeight: FontWeight.w400,
                     color: messageColor,
-                    maxLines: 4, // 650d — message d'erreur lisible en entier
-                    overflow: TextOverflow.ellipsis,
+// 650d — message d'erreur lisible en entier
                     height: 1.3,
                   ),
                 ],

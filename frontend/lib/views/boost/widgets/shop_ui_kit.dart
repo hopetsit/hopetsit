@@ -12,6 +12,7 @@ import 'dart:io' show Platform;
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -260,8 +261,6 @@ class ShopHero extends StatelessWidget {
                           SizedBox(height: 6.h),
                           Text(
                             subtitle,
-                            maxLines: 3,
-                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 12.sp,
                               fontWeight: FontWeight.w500,
@@ -350,16 +349,15 @@ class ShopStatusPill extends StatelessWidget {
           ),
           SizedBox(width: 8.w),
           Flexible(
-            child: Text(
+            child: OneLine657(child: Text(
               text,
               maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 12.5.sp,
                 fontWeight: FontWeight.w700,
                 color: fg,
               ),
-            ),
+            )),
           ),
         ],
       ),
@@ -391,17 +389,16 @@ class ShopSectionTitle extends StatelessWidget {
           children: [
             if (leading != null) ...[leading!, SizedBox(width: 8.w)],
             Flexible(
-              child: Text(
+              child: OneLine657(child: Text(
                 title,
                 maxLines: 1,
-                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: 17.sp,
                   fontWeight: FontWeight.w800,
                   letterSpacing: -0.3,
                   color: color ?? AppColors.textPrimary(context),
                 ),
-              ),
+              )),
             ),
           ],
         ),
@@ -409,8 +406,6 @@ class ShopSectionTitle extends StatelessWidget {
           SizedBox(height: 4.h),
           Text(
             subtitle!,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: 12.sp,
               height: 1.3,
@@ -647,8 +642,6 @@ class _ShopBenefitRow extends StatelessWidget {
               children: [
                 Text(
                   benefit.title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 13.5.sp,
                     fontWeight: FontWeight.w800,
@@ -661,8 +654,6 @@ class _ShopBenefitRow extends StatelessWidget {
                   SizedBox(height: 2.h),
                   Text(
                     benefit.body!,
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 11.5.sp,
                       fontWeight: FontWeight.w500,
@@ -744,9 +735,7 @@ class ShopTrustRow extends StatelessWidget {
                 SizedBox(height: 5.h),
                 Text(
                   label,
-                  maxLines: 2,
                   textAlign: TextAlign.center,
-                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 9.5.sp,
                     fontWeight: FontWeight.w700,
@@ -820,8 +809,6 @@ class ShopInfoRow extends StatelessWidget {
             Expanded(
               child: Text(
                 label,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: 13.sp,
                   fontWeight: FontWeight.w700,
@@ -878,17 +865,16 @@ class ShopHelpCard extends StatelessWidget {
         children: [
           Padding(
             padding: EdgeInsets.symmetric(horizontal: 12.w),
-            child: Text(
+            child: OneLine657(child: Text(
               'shop569_help_title'.tr,
               maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 13.sp,
                 fontWeight: FontWeight.w800,
                 letterSpacing: -0.2,
                 color: AppColors.textSecondary(context),
               ),
-            ),
+            )),
           ),
           SizedBox(height: 4.h),
           ...children,
@@ -1038,23 +1024,20 @@ class ShopPlanTile extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
+                        OneLine657(child: Text(
                           title,
                           maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 15.5.sp,
                             fontWeight: FontWeight.w800,
                             letterSpacing: -0.3,
                             color: titleColor,
                           ),
-                        ),
+                        )),
                         if (subtitle != null && subtitle!.isNotEmpty) ...[
                           SizedBox(height: 3.h),
                           Text(
                             subtitle!,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 11.5.sp,
                               height: 1.3,
@@ -1084,17 +1067,16 @@ class ShopPlanTile extends StatelessWidget {
                               if (strikeLabel != null &&
                                   strikeLabel!.isNotEmpty)
                                 Flexible(
-                                  child: Text(
+                                  child: OneLine657(child: Text(
                                     strikeLabel!,
                                     maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
                                       fontSize: 11.sp,
                                       color: subColor,
                                       decoration: TextDecoration.lineThrough,
                                       decorationColor: subColor,
                                     ),
-                                  ),
+                                  )),
                                 ),
                               if (savePct > 0) ...[
                                 SizedBox(width: 5.w),
@@ -1360,16 +1342,15 @@ class ShopStickyBar extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  OneLine657(child: Text(
                     title,
                     maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 11.sp,
                       fontWeight: FontWeight.w600,
                       color: titleColor,
                     ),
-                  ),
+                  )),
                   SizedBox(height: 2.h),
                   // v569 — micro-animation quand le forfait sélectionné
                   // change : le prix (et son équivalent mensuel) fondent et
@@ -1409,16 +1390,15 @@ class ShopStickyBar extends StatelessWidget {
                           ),
                         ),
                         if (subLabel != null && subLabel!.isNotEmpty)
-                          Text(
+                          OneLine657(child: Text(
                             subLabel!,
                             maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 10.sp,
                               fontWeight: FontWeight.w500,
                               color: titleColor,
                             ),
-                          ),
+                          )),
                       ],
                     ),
                   ),
@@ -1485,7 +1465,7 @@ class ShopStickyBar extends StatelessWidget {
                                         alpha: 0.75),
                                   ),
                                   SizedBox(width: 6.w),
-                                  Text(
+                                  OneLine657(child: Text(
                                     buttonLabel,
                                     maxLines: 1,
                                     style: TextStyle(
@@ -1494,7 +1474,7 @@ class ShopStickyBar extends StatelessWidget {
                                       letterSpacing: -0.2,
                                       color: buttonTextColor,
                                     ),
-                                  ),
+                                  )),
                                 ],
                               ),
                             ),
@@ -1544,10 +1524,9 @@ class ShopLegalNote extends StatelessWidget {
               launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
           child: Padding(
             padding: EdgeInsets.symmetric(vertical: 4.h, horizontal: 2.w),
-            child: Text(
+            child: OneLine657(child: Text(
               label,
               maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 10.5.sp,
                 fontWeight: FontWeight.w600,
@@ -1555,7 +1534,7 @@ class ShopLegalNote extends StatelessWidget {
                 decoration: TextDecoration.underline,
                 decorationColor: color,
               ),
-            ),
+            )),
           ),
         );
     return Column(
@@ -1718,16 +1697,15 @@ class ShopManageRow extends StatelessWidget {
             Icon(Icons.manage_accounts_outlined, size: 18.sp, color: fg),
             SizedBox(width: 8.w),
             Expanded(
-              child: Text(
+              child: OneLine657(child: Text(
                 'v566_shop_manage'.tr,
                 maxLines: 1,
-                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: 13.sp,
                   fontWeight: FontWeight.w700,
                   color: fg,
                 ),
-              ),
+              )),
             ),
             Icon(Icons.chevron_right_rounded, size: 20.sp, color: fg),
           ],
@@ -1782,8 +1760,6 @@ class ShopExpiryNotice extends StatelessWidget {
                       : 'v566_shop_expiring_soon')
                   .tr
                   .replaceAll('{days}', '$days'),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 12.sp,
                 fontWeight: FontWeight.w700,
@@ -1905,15 +1881,14 @@ Future<bool> showShopConfirmSheet(
               SizedBox(width: 10.w),
               Expanded(
                 flex: 4,
-                child: Text(
+                child: OneLine657(child: Text(
                   label,
                   maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 13.sp,
                     color: AppColors.textSecondary(ctx),
                   ),
-                ),
+                )),
               ),
               SizedBox(width: 8.w),
               Expanded(
@@ -1923,26 +1898,23 @@ Future<bool> showShopConfirmSheet(
                   children: [
                     if (strike != null) ...[
                       Flexible(
-                        child: Text(
+                        child: OneLine657(child: Text(
                           strike,
                           maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 12.sp,
                             color: AppColors.textSecondary(ctx),
                             decoration: TextDecoration.lineThrough,
                             decorationColor: AppColors.textSecondary(ctx),
                           ),
-                        ),
+                        )),
                       ),
                       SizedBox(width: 6.w),
                     ],
                     Flexible(
                       child: Text(
                         value,
-                        maxLines: 2,
                         textAlign: TextAlign.end,
-                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 13.5.sp,
                           fontWeight: FontWeight.w700,
@@ -2010,28 +1982,26 @@ Future<bool> showShopConfirmSheet(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      OneLine657(child: Text(
                         'v566_shop_confirm_title'.tr,
                         maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 11.5.sp,
                           fontWeight: FontWeight.w600,
                           color: AppColors.textSecondary(ctx),
                         ),
-                      ),
+                      )),
                       SizedBox(height: 2.h),
-                      Text(
+                      OneLine657(child: Text(
                         productName,
                         maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 18.sp,
                           fontWeight: FontWeight.w800,
                           letterSpacing: -0.3,
                           color: AppColors.textPrimary(ctx),
                         ),
-                      ),
+                      )),
                     ],
                   ),
                 ),
@@ -2064,8 +2034,6 @@ Future<bool> showShopConfirmSheet(
               SizedBox(height: 8.h),
               Text(
                 noteLabel,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: 11.5.sp,
                   fontWeight: FontWeight.w700,

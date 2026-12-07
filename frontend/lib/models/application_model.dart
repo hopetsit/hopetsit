@@ -1,6 +1,9 @@
+import 'package:hopetsit/utils/pet_names656.dart';
 import 'package:hopetsit/models/booking_model.dart';
+import 'package:hopetsit/utils/video655.dart';
 import 'package:hopetsit/utils/conclure1011.dart';
 import 'package:hopetsit/utils/service_day650.dart';
+import 'package:hopetsit/utils/json_safe655.dart';
 
 class ApplicationModel {
   final String id;
@@ -45,6 +48,8 @@ class ApplicationModel {
   /// at_owner | at_sitter | both | pickup | meeting_point ('' = inconnu).
   final String serviceLocation;
   final String meetingPoint;
+  /// BOB 06/12 — lieu de RDV masqué par le serveur (avant réservation payée).
+  final bool meetingPointHidden655;
   /// 644 — service de la candidature (`dog_walking`, `home_visit`…), '' si le
   /// serveur ne l'envoie pas. Sert au rangement « Plus loin de chez toi ».
   final String serviceType;
@@ -77,6 +82,7 @@ class ApplicationModel {
     this.providerRole = 'sitter',
     this.serviceLocation = '',
     this.meetingPoint = '',
+    this.meetingPointHidden655 = false,
     this.serviceType = '',
     this.priceOffer,
     this.payLater,
@@ -108,6 +114,7 @@ class ApplicationModel {
         providerRole: providerRole,
         serviceLocation: serviceLocation,
         meetingPoint: meetingPoint,
+        meetingPointHidden655: meetingPointHidden655,
         serviceType: serviceType,
         priceOffer: priceOffer ?? this.priceOffer,
         payLater: payLater ?? this.payLater,
@@ -134,7 +141,8 @@ class ApplicationModel {
     return ApplicationModel(
       id: json['id'] as String? ?? '',
       postBody: json['postBody'] as String? ?? '',
-      petName: json['petName'] as String? ?? '',
+      // 656 — « Mia & Lou » (écrit par le serveur) → « Mia et Lou ».
+      petName: petNamesDisplay656(json['petName'] as String? ?? ''),
       description: json['description'] as String? ?? '',
       serviceDate: json['serviceDate'] as String?,
       startDate: json['startDate']?.toString(),
@@ -157,6 +165,7 @@ class ApplicationModel {
       postId: json['postId']?.toString(),
       serviceLocation: (json['serviceLocation'] ?? '').toString(),
       meetingPoint: (json['meetingPoint'] ?? '').toString(),
+      meetingPointHidden655: json['meetingPointHidden655'] == true,
       providerRole: providerRole,
       serviceType: (json['serviceType'] ?? '').toString(),
       priceOffer: PriceOffer2211View.tryParse(json['priceOffer2211View']),
@@ -184,6 +193,9 @@ class PriceOffer2211View {
   final double? minAmount;
   final bool negotiated;
 
+  /// 655 — échéance de la proposition en attente (instant UTC), null si absente.
+  final DateTime? expiresAt;
+
   const PriceOffer2211View({
     this.canOffer = false,
     this.status = '',
@@ -192,6 +204,7 @@ class PriceOffer2211View {
     this.currentTotal,
     this.minAmount,
     this.negotiated = false,
+    this.expiresAt,
   });
 
   static PriceOffer2211View? tryParse(dynamic json) {
@@ -204,6 +217,7 @@ class PriceOffer2211View {
       currentTotal: _num644(json['currentTotal']),
       minAmount: _num644(json['minAmount']),
       negotiated: json['negotiated'] == true,
+      expiresAt: DateTime.tryParse((json['expiresAt'] ?? '').toString()),
     );
   }
 
@@ -215,6 +229,7 @@ class PriceOffer2211View {
         currentTotal: currentTotal,
         minAmount: minAmount,
         negotiated: negotiated,
+        expiresAt: expiresAt,
       );
 }
 
@@ -287,7 +302,7 @@ class ApplicationUser {
       email: json['email'] as String? ?? '',
       mobile: json['mobile'] as String? ?? '',
       language: json['language'] as String? ?? '',
-      address: json['address'] as String? ?? '',
+      address: jStr655(json['address']),
       acceptedTerms: json['acceptedTerms'] as bool? ?? false,
       service: _parseService(json['service']),
       verified: json['verified'] as bool? ?? false,
@@ -346,6 +361,13 @@ class ApplicationSitter {
   /// 1011 — candidat véhiculé (`sitter.hasVehicle` / `walker.hasVehicle`) :
   /// pastille « Véhiculé » seulement quand c'est `true` ; null = inconnu.
   final bool? hasVehicle;
+  /// 655 — distance au lieu de la demande calculée par le serveur
+  /// (`sitter.distanceKm655` / `walker.distanceKm655`, position floutée) :
+  /// l'app et le site disent le même chiffre. null si absente.
+  final double? distanceKm655;
+
+  /// 655 — présentation vidéo (null : aucune, masquée ou fonction coupée).
+  final PresentationVideo655? presentationVideo655;
 
   ApplicationSitter({
     required this.id,
@@ -376,6 +398,8 @@ class ApplicationSitter {
     this.identityVerified = false,
     this.isBoosted = false,
     this.hasVehicle,
+    this.distanceKm655,
+    this.presentationVideo655,
   });
 
   /// 624 — `location.lat/lng`, sinon `location.coordinates` = [lng, lat].
@@ -400,9 +424,9 @@ class ApplicationSitter {
       email: json['email'] as String? ?? '',
       mobile: json['mobile'] as String? ?? '',
       language: json['language'] as String? ?? '',
-      address: json['address'] as String? ?? '',
+      address: jStr655(json['address']),
       city: json['location'] is Map<String, dynamic>
-          ? (json['location']['city'] as String?)
+          ? (jStrN655(json['location']['city']))
           : null,
       rate: json['rate'] as String?,
       skills: json['skills'] as String? ?? '',
@@ -427,6 +451,10 @@ class ApplicationSitter {
           json['identityVerified'] == true || json['kycVerified'] == true,
       isBoosted: json['isBoosted'] == true,
       hasVehicle: parseTriBool1011(json['hasVehicle']),
+      distanceKm655: (json['distanceKm655'] is num)
+          ? (json['distanceKm655'] as num).toDouble()
+          : double.tryParse('${json['distanceKm655'] ?? ''}'),
+      presentationVideo655: PresentationVideo655.tryParse(json['presentationVideo655']),
       createdAt: json['createdAt'] as String? ?? '',
       updatedAt: json['updatedAt'] as String? ?? '',
       // 644 — le site lit `avatar` comme un texte : on accepte les deux formes.

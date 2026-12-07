@@ -17,6 +17,7 @@ import 'package:hopetsit/services/location_service.dart';
 import 'package:hopetsit/utils/date_slash_formatter.dart'
     show parseDdMmYyyy, ageInYears;
 import 'package:hopetsit/utils/logger.dart';
+import 'package:hopetsit/utils/pick_image657.dart';
 import 'package:hopetsit/utils/profile_completion.dart'
     show splitPersonName, joinPersonName;
 import 'package:hopetsit/utils/storage_keys.dart';
@@ -25,6 +26,7 @@ import 'package:hopetsit/utils/server_error_message.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 import 'package:hopetsit/widgets/city_location_picker.dart'
     show markCityPicked610;
+import 'package:hopetsit/services/app_log655.dart';
 
 /// Dedicated controller for the Walker "Edit profile" screen.
 ///
@@ -299,6 +301,7 @@ class EditWalkerProfileController extends GetxController {
       // Never auto-logout the walker from this screen — show the real reason.
       // v576 — « la raison » devient une clé TRADUITE : le message serveur est
       // en anglais et ne doit jamais s'afficher tel quel.
+      AppLog655.error('LOAD_FAILED', screen: 'profil', error: error);
       loadError.value = errorKeyFor(error, fallbackKey: 'profile_load_error').tr;
       CustomSnackbar.showError(
         title: 'common_error'.tr,
@@ -306,6 +309,7 @@ class EditWalkerProfileController extends GetxController {
       );
     } catch (error) {
       AppLogger.logError('Failed to load walker profile', error: error);
+      AppLog655.error('LOAD_FAILED', screen: 'profil', error: error);
       loadError.value = 'profile_load_error'.tr;
       CustomSnackbar.showError(
         title: 'common_error'.tr,
@@ -319,9 +323,13 @@ class EditWalkerProfileController extends GetxController {
   /// Picks an image from gallery and uploads it immediately
   Future<void> pickProfileImage(BuildContext context) async {
     try {
-      final XFile? image = await _picker.pickImage(
-        source: ImageSource.gallery,
-        imageQuality: 85,
+      // 657 — même sélecteur ; hors release, le banc peut fournir l'image.
+      final XFile? image = await pickImageOrBench657(
+        BenchPick657.profile,
+        () => _picker.pickImage(
+          source: ImageSource.gallery,
+          imageQuality: 85,
+        ),
       );
 
       if (image != null) {
@@ -362,7 +370,10 @@ class EditWalkerProfileController extends GetxController {
         if (Get.isRegistered<ProfileController>()) {
           await Get.find<ProfileController>().loadMyProfile();
         }
-      } catch (_) {/* best-effort */}
+      } catch (e, st) {
+        AppLog655.warn('LOAD_FAILED', screen: 'edit_walker_profile_controller', error: e, stack: st);
+        /* best-effort */
+      }
       CustomSnackbar.showSuccess(
         title: 'common_success',
         message: 'profile_picture_update_success',

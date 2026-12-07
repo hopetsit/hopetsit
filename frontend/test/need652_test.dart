@@ -18,6 +18,7 @@ import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 
 import 'package:hopetsit/controllers/quick_request649.dart';
+import 'package:hopetsit/localization/v565/lot657_i18n.dart';
 import 'package:hopetsit/localization/v565/need652_i18n.dart';
 import 'package:hopetsit/services/push_notification_service.dart';
 import 'package:hopetsit/views/guest/need649_screen.dart';
@@ -28,7 +29,8 @@ import 'lotd_harness.dart';
 const _langs = <String>['en', 'fr', 'es', 'de', 'it', 'pt', 'ko', 'ja', 'pl'];
 final DateTime _d1 = DateTime(DateTime.now().year + 1, 2, 10);
 final DateTime _d2 = DateTime(DateTime.now().year + 1, 2, 14);
-String _fr(String k) => need652I18n['fr']![k]!;
+// 657 — le texte affiché est celui du dernier paquet (sans émoji).
+String _fr(String k) => lot657I18n['fr']![k] ?? need652I18n['fr']![k]!;
 
 Map<String, dynamic> _places(List<List<String>> l) => <String, dynamic>{
       'ok': true,
@@ -291,7 +293,7 @@ void main() {
       expect(geo.calls, isEmpty);
       await _typePostal(tester, '06700');
       expect(geo.calls, ['FR:06700']);
-      expect(find.text('🇫🇷 Saint-Laurent-du-Var, France'), findsOneWidget);
+      expect(find.text('Saint-Laurent-du-Var, France'), findsOneWidget);
       expect(c.chosenPlace.value?.city, 'Saint-Laurent-du-Var');
       // 653 — « Pas ça ? » ouvre de vrais choix (plus une simple resélection).
       await tester.tap(find.byKey(const Key('need652_not_this')));
@@ -380,7 +382,7 @@ void main() {
       ]);
       await _typePostal(tester, '75011');
       expect(find.byKey(const Key('need652_postal_unknown_msg')), findsNothing);
-      expect(find.text('🇫🇷 Paris, France'), findsOneWidget);
+      expect(find.text('Paris, France'), findsOneWidget);
       await _end(tester);
     });
 

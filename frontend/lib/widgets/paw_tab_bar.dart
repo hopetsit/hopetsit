@@ -10,6 +10,7 @@
 // `stacked_navigation_wrapper.dart`.
 import 'package:hopetsit/widgets/paw_count_badge.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -769,7 +770,12 @@ class _PawTabBarState extends State<PawTabBar>
               ),
               const SizedBox(height: 4),
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 1),
+                // Raccord 657 — écran de 320 pt (iPhone SE, affichage
+                // « zoomé ») : l'onglet ne fait que 47 pt ; le libellé prend
+                // toute sa largeur (« REZERWACJE » : 76 % → 79 %).
+                padding: EdgeInsets.symmetric(
+                  horizontal: MediaQuery.sizeOf(context).width < 340 ? 0 : 1,
+                ),
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
@@ -930,11 +936,15 @@ class _PawTabBarState extends State<PawTabBar>
           // boîte sont VIDES par construction (les doigts commencent à y=17) :
           // les y laisser tactiles volerait des taps à l'écran qui est
           // dessous (consigne de Daniel : ne gêner AUCUN bouton).
+          // 657 (ZOE, iPhone SE) — doigts RENTRÉS (onglet PawMap inactif), on
+          // ne voit que le coussinet (48 px du bas) : la zone s'arrête là. Les
+          // 67 px ouvraient la PawMap sur un tap 20 px AU-DESSUS de la patte
+          // visible (bas d'un bouton « Voir » de l'accueil, mesuré à l'écran).
           Positioned(
             left: 0,
             right: 0,
             bottom: 0,
-            height: kPawTabBarPawBox - 17,
+            height: _isPawMap ? kPawTabBarPawBox - 17 : kPawGlyphBar.pad,
             child: GestureDetector(
               key: const ValueKey<String>('paw_tab_2'),
               behavior: HitTestBehavior.opaque,
@@ -1074,7 +1084,7 @@ class _PawLiveDotState extends State<PawLiveDot>
             border: Border.all(color: Colors.white, width: 1.5),
           ),
           child: many
-              ? Text(
+              ? OneLine657(child: Text(
                   widget.count > 9 ? '9+' : '${widget.count}',
                   maxLines: 1,
                   softWrap: false,
@@ -1086,7 +1096,7 @@ class _PawLiveDotState extends State<PawLiveDot>
                     color: Colors.white,
                     decoration: TextDecoration.none,
                   ),
-                )
+                ))
               : null,
         ),
       ),

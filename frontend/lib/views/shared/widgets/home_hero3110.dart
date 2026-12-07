@@ -7,7 +7,9 @@
 // « Changer » → feuille de ville).
 import 'dart:math' as math;
 
+import 'package:hopetsit/utils/units657.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:hopetsit/widgets/app_text.dart' show cjkFontFallback;
@@ -204,17 +206,16 @@ class HomeHero3110 extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              Text(
+              OneLine657(child: Text(
                 'pamb3110_hello'.tr,
                 maxLines: 1,
-                overflow: TextOverflow.ellipsis,
                 style: pop3110(
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
                   color: Colors.white.withValues(alpha: 0.78),
                   height: 1.2,
                 ),
-              ),
+              )),
               const SizedBox(height: 1),
               // 631 (ZOE) : le badge passe sous le nom quand les deux ne
               // tiennent pas sur la ligne (« Camill… » coupé sur iPhone 16).
@@ -442,8 +443,6 @@ class HeroRequestField3110 extends StatelessWidget {
                     hint ?? 'post_input_hint'.tr,
                     // 642 (ZOE) — gros caractères : l'invite était coupée
                     // (« Écris ta demande i… »). Une ligne en taille normale.
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
                     style: pop3110(
                       fontSize: 14.5,
                       fontWeight: FontWeight.w400,
@@ -477,13 +476,37 @@ class HeroRequestField3110 extends StatelessWidget {
 
 /// Propriétaire — ligne « ● N gardien disponible à Ville ».
 class HeroAvailableLine3110 extends StatelessWidget {
-  const HeroAvailableLine3110({super.key, required this.text});
+  const HeroAvailableLine3110({super.key, required this.text, this.onTap});
   final String text;
+
+  /// 657 (raccord 10, ZOE) — « 5 candidats sur tes 2 demandes » ouvre la
+  /// feuille des candidats (avant : la ligne ne réagissait pas). null = texte seul.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
+    final Widget line = _line();
+    if (onTap == null) return line;
+    return Semantics(
+      button: true,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          key: const ValueKey<String>('home657_reach_line'),
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(10),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
+            child: line,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _line() {
     return Padding(
-      padding: const EdgeInsets.only(top: 12),
+      padding: EdgeInsets.only(top: 12, bottom: onTap == null ? 0 : 4),
       child: Row(
         children: <Widget>[
           Container(
@@ -504,8 +527,6 @@ class HeroAvailableLine3110 extends StatelessWidget {
               key: const ValueKey<String>('home_hero_available'),
               // 631 (ZOE) : 2 lignes — coupée en anglais (« …as soon as y… »).
               // 642 : gros caractères sur petit écran → jusqu'à 5 lignes.
-              maxLines: 5,
-              overflow: TextOverflow.ellipsis,
               style: pop3110(
                 fontSize: 12,
                 fontWeight: FontWeight.w400,
@@ -514,6 +535,12 @@ class HeroAvailableLine3110 extends StatelessWidget {
               ),
             ),
           ),
+          if (onTap != null)
+            Icon(
+              Icons.chevron_right_rounded,
+              size: 20,
+              color: Colors.white.withValues(alpha: 0.85),
+            ),
         ],
       ),
     );
@@ -565,8 +592,6 @@ class HeroStatusBlock3110 extends StatelessWidget {
               children: <Widget>[
                 Text(
                   title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                   style: pop3110(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
@@ -577,8 +602,6 @@ class HeroStatusBlock3110 extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   subtitle,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                   style: pop3110(
                     fontSize: 12,
                     fontWeight: FontWeight.w400,
@@ -619,8 +642,6 @@ class HeroLocationLine3110 extends StatelessWidget {
             child: RichText(
               // 642 (ZOE) — gros caractères : « ville · rayon » était coupé.
               textScaler: MediaQuery.textScalerOf(context),
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
               text: TextSpan(
                 style: pop3110(
                   fontSize: 12.5,
@@ -631,7 +652,7 @@ class HeroLocationLine3110 extends StatelessWidget {
                 children: <InlineSpan>[
                   TextSpan(text: city),
                   TextSpan(
-                    text: ' · $radiusKm km',
+                    text: Units657.text(' · $radiusKm km'),
                     style: pop3110(
                       fontWeight: FontWeight.w500,
                       color: Colors.white.withValues(alpha: 0.75),

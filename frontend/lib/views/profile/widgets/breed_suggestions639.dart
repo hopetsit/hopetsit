@@ -53,8 +53,6 @@ class BreedSuggestions639 extends StatelessWidget {
                 fontSize: 11.5.sp,
                 fontWeight: FontWeight.w500,
                 color: AppColors.textSecondary(context),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
               ),
               SizedBox(height: 8.h),
               SingleChildScrollView(

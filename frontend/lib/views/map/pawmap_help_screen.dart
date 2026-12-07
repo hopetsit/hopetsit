@@ -44,6 +44,7 @@ import 'package:hopetsit/views/guest/signup_wall_sheet.dart';
 import 'package:hopetsit/widgets/paw_rank611.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/utils/units657.dart';
 
 import '../../controllers/auth_controller.dart';
 import '../../utils/map_ui_state.dart';
@@ -59,6 +60,7 @@ import 'widgets/pawmap_rail.dart';
 import 'widgets/pawmap_sheets.dart';
 import 'widgets/pawmap_balade_illustration.dart';
 import '../../widgets/paw_tab_bar.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 
 // ── Palette de l'aide (chaude, jamais grise) ──────────────────────────────
 const Color _cream = Color(0xFFFFFBF7);
@@ -1580,7 +1582,8 @@ class _Example extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('💡', style: TextStyle(fontSize: 16.sp, height: 1.2)),
+          Icon(Icons.lightbulb_rounded,
+              size: 17.sp, color: PawMapTheme.pawSpot),
           SizedBox(width: 10.w),
           Expanded(
             child: Text.rich(
@@ -1669,7 +1672,7 @@ class _FaqCard extends StatelessWidget {
 /// v587 — les 3 réglages « Qui me voit sur la carte », mot pour mot comme
 /// dans l'œil, la feuille et Profil › Préférences (vis587_i18n).
 String pawMapVisibilityExplained() => [
-      '${'vis587_all_t'.tr} — ${'vis587_all_d'.tr}',
+      '${'vis587_all_t'.tr} — ${Units657.text('vis587_all_d'.tr)}',
       '${'vis587_friends_t'.tr} — ${'vis587_friends_d'.tr}',
       '${'vis587_hidden_t'.tr} — ${'vis587_hidden_d'.tr}',
       'vis587_live'.tr,
@@ -1733,7 +1736,7 @@ class _VisibilityCard extends StatelessWidget {
                   size: 13.5.sp, weight: FontWeight.w800, color: _titleInk(context))),
           SizedBox(height: 8.h),
           line(Icons.visibility_rounded, PawMapLegend.sitter,
-              'vis587_all_t'.tr, 'vis587_all_d'.tr),
+              'vis587_all_t'.tr, Units657.text('vis587_all_d'.tr)),
           line(Icons.favorite_rounded, PawMapLegend.friend,
               'vis587_friends_t'.tr, 'vis587_friends_d'.tr),
           line(Icons.visibility_off_rounded, PawMapTheme.accent, // 610 — plus de gris
@@ -1888,7 +1891,8 @@ class _ButtonRow extends StatelessWidget {
         if (help != null && help!.isNotEmpty) ...[
           SizedBox(height: 2.h),
           Text(
-            help!,
+            // 657 (raccord 5) — « 25 km », « 1 km » → miles pour un compte US.
+            Units657.text(help!),
             style: PawMapTheme.fontOn(context,
                 size: 12.5.sp,
                 weight: FontWeight.w500,
@@ -1946,13 +1950,18 @@ class _PlushGallery extends StatelessWidget {
               Image.asset(asset, width: 44.w, height: 44.w, fit: BoxFit.contain,
                   errorBuilder: (_, __, ___) => SizedBox(width: 44.w, height: 44.w)),
               SizedBox(height: 4.h),
-              Text(
-                label,
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: PawMapTheme.fontOn(context,
-                    size: 10.5.sp, weight: FontWeight.w700, color: _warmBody(context)),
+              // 657 (raccord 8) — colonne de 47 px à 320 pt : « Cachorrinho »
+              // (pt) finissait en « … ». Nom entier : rétréci (78 % au plus
+              // pour une phrase), sinon deux lignes coupées entre les mots.
+              OneLine657(
+                alignment: Alignment.center,
+                child: Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  style: PawMapTheme.fontOn(context,
+                      size: 10.5.sp, weight: FontWeight.w700, color: _warmBody(context)),
+                ),
               ),
             ],
           ),

@@ -9,6 +9,7 @@ import 'dart:io';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:country_code_picker/country_code_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:hopetsit/utils/paw_menu_theme.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -109,6 +110,8 @@ class EditProfileAvatar extends StatelessWidget {
     return Column(
       children: [
         GestureDetector(
+          // 657 — clé stable pour le banc (aucun effet à l'écran).
+          key: const ValueKey<String>('edit657_avatar'),
           onTap: uploading ? null : onTap,
           child: SizedBox(
             width: r * 2 + 12.w,
@@ -382,13 +385,13 @@ class ProfileLanguageChips extends StatelessWidget {
                   width: isSel ? 1.5 : 1,
                 ),
               ),
-              child: InterText(
+              child: OneLine657(child: InterText(
                 text: lang,
                 fontSize: 13.sp,
                 fontWeight: isSel ? FontWeight.w700 : FontWeight.w500,
                 color: isSel ? accent : AppColors.textPrimary(context),
                 maxLines: 1,
-              ),
+              )),
             ),
           );
         }).toList(),
@@ -440,8 +443,6 @@ class ProfileSwitchRow extends StatelessWidget {
                 fontSize: 14.sp,
                 fontWeight: FontWeight.w600,
                 color: AppColors.textPrimary(context),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
               ),
               if (subtitle != null && subtitle!.isNotEmpty) ...[
                 SizedBox(height: 2.h),
@@ -449,8 +450,6 @@ class ProfileSwitchRow extends StatelessWidget {
                   text: subtitle!,
                   fontSize: 11.5.sp,
                   color: AppColors.textSecondary(context),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                 ),
               ],
             ],
@@ -507,12 +506,12 @@ class ProfileDropdownField<T> extends StatelessWidget {
           isExpanded: true,
           hint: hint == null
               ? null
-              : InterText(
+              : OneLine657(child: InterText(
                   text: hint!,
                   fontSize: 14.sp,
                   color: AppColors.textSecondary(context),
                   maxLines: 1,
-                ),
+                )),
           icon: Icon(Icons.expand_more_rounded, color: accent),
           // v585 (bug 9) — menu ouvert : blanc chaud (encre en sombre), coins
           // 16, valeur choisie en teinte pâle du rôle avec coche.
@@ -578,8 +577,6 @@ class ProfileSaveBar extends StatelessWidget {
                   text: note!,
                   fontSize: 11.sp,
                   color: AppColors.textSecondary(context),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                 ),
               ),
             ],
@@ -613,14 +610,13 @@ class ProfileStatusPill extends StatelessWidget {
           Icon(icon, size: 13.sp, color: color),
           SizedBox(width: 5.w),
           Flexible(
-            child: InterText(
+            child: OneLine657(child: InterText(
               text: text,
               fontSize: 11.5.sp,
               fontWeight: FontWeight.w700,
               color: color,
               maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
+            )),
           ),
         ],
       ),

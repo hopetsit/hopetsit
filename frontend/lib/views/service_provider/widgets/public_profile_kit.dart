@@ -32,6 +32,7 @@
 //     de navigation Samsung, cf. `lib/utils/bottom_inset.dart`).
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -609,10 +610,9 @@ class VerifiedPill extends StatelessWidget {
         children: <Widget>[
           Icon(Icons.verified_rounded, size: 11.sp, color: c),
           SizedBox(width: 3.5.w),
-          Text(
+          OneLine657(child: Text(
             'kyc_badge_verified'.tr,
             maxLines: 1,
-            overflow: TextOverflow.ellipsis,
             style: TextStyle(
               color: c,
               fontSize: 10.5.sp,
@@ -620,7 +620,7 @@ class VerifiedPill extends StatelessWidget {
               letterSpacing: 0.2,
               height: 1.1,
             ),
-          ),
+          )),
         ],
       ),
     );
@@ -653,9 +653,7 @@ class _IconLine extends StatelessWidget {
             fontSize: 13,
             fontWeight: FontWeight.w600,
             color: AppColors.textSecondaryStrong(context),
-            maxLines: 2,
             textAlign: TextAlign.center,
-            overflow: TextOverflow.ellipsis,
           ),
         ),
       ],
@@ -838,8 +836,6 @@ class PublicProfileSection extends StatelessWidget {
                   fontSize: 15.5,
                   fontWeight: FontWeight.w800,
                   color: _inkOn(context),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                 ),
               ),
               if (trailing != null) ...<Widget>[
@@ -944,13 +940,13 @@ class PublicProfileRateRow extends StatelessWidget {
               borderRadius: BorderRadius.circular(999),
               border: Border.all(color: accent.withValues(alpha: 0.35)),
             ),
-            child: PoppinsText(
+            child: OneLine657(child: PoppinsText(
               text: value,
               fontSize: 15,
               fontWeight: FontWeight.w800,
               color: AppColors.accentOn(context, accent),
               maxLines: 1,
-            ),
+            )),
           ),
         ],
       ),
@@ -990,22 +986,19 @@ class PublicProfileInfoRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                InterText(
+                OneLine657(child: InterText(
                   text: label,
                   fontSize: 11.5,
                   fontWeight: FontWeight.w500,
                   color: AppColors.textSecondary(context),
                   maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                )),
                 SizedBox(height: 1.h),
                 InterText(
                   text: value,
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
                   color: AppColors.textPrimary(context),
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
                 ),
               ],
             ),
@@ -1051,14 +1044,13 @@ class PublicProfileTag extends StatelessWidget {
             SizedBox(width: 5.w),
           ],
           Flexible(
-            child: InterText(
+            child: OneLine657(child: InterText(
               text: label,
               fontSize: 12.5,
               fontWeight: FontWeight.w600,
               color: AppColors.textPrimary(context),
               maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
+            )),
           ),
         ],
       ),
@@ -1096,10 +1088,9 @@ class PublicProfileStatusPill extends StatelessWidget {
           Icon(icon, size: 11.sp, color: fg),
           SizedBox(width: 3.5.w),
           Flexible(
-            child: Text(
+            child: OneLine657(child: Text(
               label,
               maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 color: fg,
                 fontSize: 10.5.sp,
@@ -1107,7 +1098,7 @@ class PublicProfileStatusPill extends StatelessWidget {
                 letterSpacing: 0.2,
                 height: 1.1,
               ),
-            ),
+            )),
           ),
         ],
       ),
@@ -1176,13 +1167,13 @@ class PublicProfileReviewCard extends StatelessWidget {
                     ),
                     if (d.isNotEmpty) ...<Widget>[
                       SizedBox(width: 8.w),
-                      InterText(
+                      OneLine657(child: InterText(
                         text: d,
                         fontSize: 11,
                         fontWeight: FontWeight.w500,
                         color: AppColors.textTertiary(context),
                         maxLines: 1,
-                      ),
+                      )),
                     ],
                   ],
                 ),
@@ -1232,13 +1223,13 @@ class _Stars extends StatelessWidget {
           return Icon(icon, size: 15.sp, color: _amber);
         }),
         SizedBox(width: 5.w),
-        InterText(
+        OneLine657(child: InterText(
           text: rating.toStringAsFixed(1),
           fontSize: 12,
           fontWeight: FontWeight.w800,
           color: _inkOn(context),
           maxLines: 1,
-        ),
+        )),
       ],
     );
   }
@@ -1255,10 +1246,15 @@ class PublicProfileActionBar extends StatelessWidget {
   /// Actions secondaires rondes (chat, partage…), à droite.
   final List<Widget> secondary;
 
+  /// 655 (retouche 2) : marge basse = zone sûre seulement (10 pt quand
+  /// l'appareil n'en a pas), et haut resserré.
+  final bool tight;
+
   const PublicProfileActionBar({
     super.key,
     required this.child,
     this.secondary = const <Widget>[],
+    this.tight = false,
   });
 
   @override
@@ -1284,12 +1280,19 @@ class PublicProfileActionBar extends StatelessWidget {
           ),
         ],
       ),
-      padding: EdgeInsets.fromLTRB(
-        16.w,
-        12.h,
-        16.w,
-        12.h + appBottomInset(context),
-      ),
+      padding: tight
+          ? EdgeInsets.fromLTRB(
+              16.w,
+              10.h,
+              16.w,
+              appBottomInset(context) > 0 ? appBottomInset(context) : 10.h,
+            )
+          : EdgeInsets.fromLTRB(
+              16.w,
+              12.h,
+              16.w,
+              12.h + appBottomInset(context),
+            ),
       child: Row(
         children: <Widget>[
           Expanded(child: child),
@@ -1633,3 +1636,26 @@ class NewProviderBadge617 extends StatelessWidget {
     );
   }
 }
+
+
+/// 655 (audit 12) — sous les tarifs vus par celui qui réserve : « Prix que tu
+/// paies, frais de service compris ».
+Widget feesIncludedNote655(BuildContext context) => Padding(
+      key: const ValueKey<String>('fees655_included'),
+      padding: EdgeInsets.only(top: 6.h),
+      child: Row(
+        children: <Widget>[
+          Icon(Icons.verified_user_rounded, size: 14.sp, color: AppColors.textSecondary(context)),
+          SizedBox(width: 6.w),
+          Expanded(
+            child: InterText(
+              text: 'fees655_included'.tr,
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+              color: AppColors.textSecondary(context),
+              maxLines: 2,
+            ),
+          ),
+        ],
+      ),
+    );

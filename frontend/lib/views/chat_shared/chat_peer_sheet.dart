@@ -2,6 +2,7 @@
 // personne, on peut la bloquer ou la demander en ami si elle ne l'est pas
 // déjà ». Fiche ouverte depuis l'en-tête d'une discussion (3 rôles).
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -289,14 +290,13 @@ class _ActionButton extends StatelessWidget {
                       Icon(icon, color: fg, size: 20),
                       const SizedBox(width: 8),
                       Flexible(
-                        child: InterText(
+                        child: OneLine657(child: InterText(
                           text: label,
                           fontSize: 15.sp,
                           fontWeight: FontWeight.w700,
                           color: fg,
                           maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                        )),
                       ),
                     ],
                   ),
@@ -332,14 +332,13 @@ class _StatePill extends StatelessWidget {
           Icon(icon, color: color, size: 18),
           const SizedBox(width: 8),
           Flexible(
-            child: InterText(
+            child: OneLine657(child: InterText(
               text: label,
               fontSize: 14.sp,
               fontWeight: FontWeight.w700,
               color: color,
               maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
+            )),
           ),
         ],
       ),

@@ -12,6 +12,7 @@
 // on renvoie une AddressShareCard.
 
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/utils/app_colors.dart';
@@ -112,13 +113,13 @@ class AddressShareCard extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            InterText(
+                            OneLine657(child: InterText(
                               text: 'address_share_title'.tr,
                               fontSize: 14.sp,
                               fontWeight: FontWeight.w800,
                               color: AppColors.textPrimary(context),
                               maxLines: 1,
-                            ),
+                            )),
                             SizedBox(height: 2.h),
                             InterText(
                               text: 'address_share_subtitle'.tr,
@@ -216,7 +217,10 @@ class AddressShareCard extends StatelessWidget {
                           ? TextButton.icon(
                               icon: Icon(Icons.map_outlined, size: 18.sp, color: _orangeBrand),
                               label: InterText(
-                                text: 'address_share_open_directions'.tr,
+                                // 656 — deux boutons « Itinéraire » l'un sous
+                                // l'autre : celui-ci ouvre l'appli de cartes
+                                // du téléphone, il le dit.
+                                text: 'addr656_open_maps'.tr,
                                 fontSize: 12.5.sp,
                                 fontWeight: FontWeight.w700,
                                 color: _orangeBrand,

@@ -1,4 +1,7 @@
+import 'package:hopetsit/utils/pet_names656.dart';
+import 'package:hopetsit/models/application_model.dart' show PayLater2211View;
 import 'package:hopetsit/utils/service_day650.dart';
+import 'package:hopetsit/utils/json_safe655.dart';
 
 /// Pet info within a booking (from API "pets" array).
 class BookingPet {
@@ -185,6 +188,10 @@ class BookingModel {
   final double? totalAmount; // Total amount including platform fee
   final double? basePrice; // Base price before platform fee
   final BookingPricing? pricing; // Pricing details
+
+  /// 655 — « réserver, payer plus tard » : échéance (`payLater2211View`,
+  /// même forme que sur les candidatures) ; null = rien.
+  final PayLater2211View? payLater;
   final String? cancelledAt; // When booking was cancelled
   final String? cancelledBy; // Who cancelled the booking
   final String? cancellationReason; // Reason for cancellation
@@ -194,6 +201,8 @@ class BookingModel {
   /// at_owner | at_sitter | both | pickup | meeting_point (+ meetingPoint).
   final String? serviceLocation;
   final String? meetingPoint;
+  /// BOB 06/12 — lieu de RDV masqué par le serveur (promeneur sans réservation payée).
+  final bool meetingPointHidden655;
   final int? duration; // Walk duration in minutes (e.g. 30/60) when applicable
   final String? specialInstructions; // Special instructions for the booking
   // v23.1.170 — Daniel : bouton dynamique « Suivre walker » / « Suivre sitter ».
@@ -250,6 +259,7 @@ class BookingModel {
     this.totalAmount,
     this.basePrice,
     this.pricing,
+    this.payLater,
     this.cancelledAt,
     this.cancelledBy,
     this.cancellationReason,
@@ -257,6 +267,7 @@ class BookingModel {
     this.houseSittingVenue,
     this.serviceLocation,
     this.meetingPoint,
+    this.meetingPointHidden655 = false,
     this.duration,
     this.specialInstructions,
     this.providerRole,
@@ -323,7 +334,8 @@ class BookingModel {
         : <BookingPet>[];
     final firstPetName = parsedPets.isNotEmpty
         ? parsedPets.first.petName
-        : (json['petName'] as String? ?? '');
+        // 656 — « Mia & Lou » (écrit par le serveur) → « Mia et Lou ».
+        : petNamesDisplay656(json['petName'] as String? ?? '');
     final firstPetWeight = parsedPets.isNotEmpty
         ? parsedPets.first.weight
         : (json['petWeight']?.toString() ?? '');
@@ -381,6 +393,7 @@ class BookingModel {
           (json['basePrice'] as num?)?.toDouble() ??
           (json['base_price'] as num?)?.toDouble(),
       // v23.1 part 252 — crash audit : is Map au lieu de cast brut.
+      payLater: PayLater2211View.tryParse(json['payLater2211View']),
       pricing: json['pricing'] is Map<String, dynamic>
           ? BookingPricing.fromJson(json['pricing'] as Map<String, dynamic>)
           : null,
@@ -398,6 +411,7 @@ class BookingModel {
           json['house_sitting_venue'] as String?,
       serviceLocation: json['serviceLocation'] as String?,
       meetingPoint: json['meetingPoint'] as String?,
+      meetingPointHidden655: json['meetingPointHidden655'] == true,
       duration: json['duration'] as int?,
       providerRole: inferredProviderRole,
       specialInstructions:
@@ -564,7 +578,7 @@ class BookingUser {
 
     // Handle both 'location' and 'address' fields from API
     final address =
-        json['location'] as String? ?? json['address'] as String? ?? '';
+        jStrN655(json['location']) ?? jStr655(json['address']);
 
     return BookingUser(
       id: json['id'] as String? ?? '',
@@ -652,10 +666,10 @@ class BookingSitter {
 
     // Handle both 'location' and 'address' fields from API
     final address =
-        json['location'] as String? ?? json['address'] as String? ?? '';
+        jStrN655(json['location']) ?? jStr655(json['address']);
 
     final location = json['location'];
-    final city = location is Map ? (location['city'] as String?) : null;
+    final city = location is Map ? jStrN655(location['city']) : null;
     return BookingSitter(
       id: json['id'] as String? ?? '',
       name: json['name'] as String? ?? '',

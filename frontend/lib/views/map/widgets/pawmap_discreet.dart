@@ -26,6 +26,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/utils/units657.dart';
 import 'package:get_storage/get_storage.dart';
 
 import '../../../utils/pawmap_theme.dart';
@@ -444,7 +445,7 @@ class PawCapsuleEyeButton extends StatelessWidget {
   String get _desc => switch (state) {
         'friends' => 'vis587_friends_d'.tr,
         'hidden' => 'vis587_hidden_d'.tr,
-        _ => 'vis587_all_d'.tr,
+        _ => Units657.text('vis587_all_d'.tr),
       };
 
   @override
@@ -1301,14 +1302,19 @@ class _PawMapDirectPillState extends State<PawMapDirectPill>
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Text(
-                    '👥 ${pawFollowersLabel(widget.followers)}',
-                    style: GoogleFonts.poppins(
-                      color: Color(0xFF1F7A37),
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
+                  // 657 — icône du kit à la place de l'émoji.
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    const Icon(Icons.group_rounded, size: 13, color: Color(0xFF1F7A37)),
+                    const SizedBox(width: 3),
+                    Text(
+                      pawFollowersLabel(widget.followers),
+                      style: GoogleFonts.poppins(
+                        color: Color(0xFF1F7A37),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
-                  ),
+                  ]),
                 ),
                 ),
             ],

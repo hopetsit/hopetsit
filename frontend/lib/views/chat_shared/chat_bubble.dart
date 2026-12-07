@@ -5,10 +5,12 @@ import 'dart:io';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/utils/ux651.dart';
+import 'package:hopetsit/utils/nbsp655.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/views/chat_shared/chat_avatar.dart';
@@ -95,14 +97,13 @@ class ChatMessageBubble extends StatelessWidget {
                     ),
                     SizedBox(width: 12.w),
                     Expanded(
-                      child: InterText(
+                      child: OneLine657(child: InterText(
                         text: label,
                         fontSize: 14.sp,
                         fontWeight: FontWeight.w600,
                         color: c,
                         maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
+                      )),
                     ),
                   ],
                 ),
@@ -244,7 +245,8 @@ class ChatMessageBubble extends StatelessWidget {
                     top: m.visualMedia.isNotEmpty ? 6.h : 0,
                   ),
                   child: Text(
-                    m.message,
+                    // ZOE 655 — « [MASQUÉ] » dit dans la langue ; « merci ! » sans « ! » orphelin.
+                    chatBodyText655(m.message),
                     style: TextStyle(
                       color: textColor,
                       fontSize: 14.sp,
@@ -605,16 +607,15 @@ class ChatMessageBubble extends StatelessWidget {
       children: [
         if (m.isFailed) ...[
           Flexible(
-            child: Text(
+            child: OneLine657(child: Text(
               'cs_tap_to_retry'.tr,
               maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 color: c,
                 fontSize: 10.sp,
                 fontWeight: FontWeight.w600,
               ),
-            ),
+            )),
           ),
           SizedBox(width: 6.w),
         ],

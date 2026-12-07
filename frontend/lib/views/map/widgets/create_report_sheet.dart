@@ -10,7 +10,9 @@ import 'package:hopetsit/utils/report_premium_helper.dart';
 import 'package:hopetsit/views/boost/coin_shop_screen.dart';
 import 'package:hopetsit/widgets/app_dialog_kit.dart';
 import 'package:intl/intl.dart';
+import 'package:hopetsit/utils/time_phrase656.dart';
 import 'package:hopetsit/widgets/app_text.dart';
+import 'package:hopetsit/views/map/widgets/pawmap_report_pin613.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 
 /// Bottom sheet used by PawMap "Signaler" FAB — Premium users pick a report
@@ -78,12 +80,17 @@ class _CreateReportSheetState extends State<CreateReportSheet> {
   bool get _comfortExhausted =>
       !_isPremium && (_ctrl.comfortQuota.value?.exhausted ?? false);
 
+  /// Date + heure d'un signalement, en heure LOCALE : « mar. 8 déc. à 22 h »,
+  /// « Tue, Dec 8 at 10:00 PM ». 657 (raccord 3) : l'heure passe toujours par
+  /// `TimePhrase656` (affichage seul, indépendant de `PERF657`), repli compris.
   String _fmtDate(DateTime d) {
     final lang = Get.locale?.languageCode ?? 'fr';
+    final DateTime l = d.toLocal();
+    final String at = TimePhrase656.atDate(l, lang);
     try {
-      return '${DateFormat.MMMEd(lang).format(d)} ${DateFormat.Hm(lang).format(d)}';
+      return '${DateFormat.MMMEd(lang).format(l)} $at';
     } catch (_) {
-      return DateFormat('dd/MM HH:mm').format(d);
+      return '${l.day.toString().padLeft(2, '0')}/${l.month.toString().padLeft(2, '0')} $at';
     }
   }
 
@@ -309,7 +316,18 @@ class _CreateReportSheetState extends State<CreateReportSheet> {
             // Title + subtitle compact
             Row(
               children: [
-                Text('📣', style: TextStyle(fontSize: 20.sp)),
+                Container(
+                  width: 34.w,
+                  height: 34.w,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: AppColors.primaryColor.withValues(alpha: 0.12),
+                  ),
+                  child: Icon(Icons.campaign_rounded,
+                      size: 19.sp,
+                      color: AppColors.accentOn(context, AppColors.primaryColor)),
+                ),
                 SizedBox(width: 8.w),
                 Expanded(
                   child: PoppinsText(
@@ -776,9 +794,15 @@ class _CreateReportSheetState extends State<CreateReportSheet> {
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text(
-                ReportTypes.emoji(type),
-                style: TextStyle(fontSize: compact ? 13.sp : 15.sp),
+              // 657 — icône du type (kit des épingles), plus d'émoji.
+              Icon(
+                pawReportIcon657(type),
+                size: compact ? 14.sp : 16.sp,
+                color: selected
+                    ? Colors.white
+                    : (locked
+                        ? AppColors.textSecondary(context)
+                        : AppColors.accentOn(context, kPawReportFallbackInk613)),
               ),
               SizedBox(width: 4.w),
               Flexible(

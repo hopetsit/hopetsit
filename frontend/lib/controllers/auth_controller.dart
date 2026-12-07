@@ -9,6 +9,7 @@ import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:hopetsit/data/network/api_exception.dart';
+import 'package:hopetsit/utils/server_error_message.dart';
 import 'package:hopetsit/data/network/secure_token_store.dart';
 import 'package:hopetsit/repositories/auth_repository.dart';
 // v23.1 part 137 — import nécessaire pour rediriger les new users Google
@@ -21,12 +22,14 @@ import 'package:hopetsit/services/live_map_service.dart';
 import 'package:hopetsit/services/live_tracking_bg.dart';
 import 'package:hopetsit/services/meta_events_636.dart';
 import 'package:hopetsit/services/push_notification_service.dart';
+import 'package:hopetsit/services/signin_cause657.dart';
 import 'package:hopetsit/services/socket_service.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/localization/app_translations.dart';
 import 'package:hopetsit/controllers/sitter_chat_controller.dart';
 import 'package:hopetsit/utils/storage_keys.dart';
 import 'package:hopetsit/utils/profile_display_cache.dart';
+import 'package:hopetsit/utils/units657.dart';
 import 'package:hopetsit/utils/app_constants.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:hopetsit/controllers/home_controller.dart';
@@ -58,6 +61,7 @@ import 'package:hopetsit/widgets/paypal_email_dialog.dart';
 import 'package:crypto/crypto.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:hopetsit/services/deep_link_service.dart';
+import 'package:hopetsit/services/app_log655.dart';
 
 /// Controller handling user authentication flows.
 class AuthController extends GetxController with WidgetsBindingObserver {
@@ -186,7 +190,8 @@ class AuthController extends GetxController with WidgetsBindingObserver {
       if (repo == null) return;
       final roles = await repo.getMyRoles();
       if (roles.isNotEmpty) availableRoles.assignAll(roles);
-    } catch (_) {
+    } catch (e, st) {
+      AppLog655.warn('LOAD_FAILED', screen: 'auth_controller', error: e, stack: st);
       // réseau / 401 : on ne vide surtout pas la liste.
     } finally {
       _refreshingRoles = false;
@@ -271,7 +276,10 @@ class AuthController extends GetxController with WidgetsBindingObserver {
           unawaited(pc.loadMyProfile());
         }
       }
-    } catch (_) {/* non bloquant */}
+    } catch (e, st) {
+      AppLog655.warn('LOAD_FAILED', screen: 'auth_controller', error: e, stack: st);
+      /* non bloquant */
+    }
     try {
       if (Get.isRegistered<SitterProfileController>()) {
         final sc = Get.find<SitterProfileController>();
@@ -279,7 +287,10 @@ class AuthController extends GetxController with WidgetsBindingObserver {
           unawaited(sc.loadMyProfile());
         }
       }
-    } catch (_) {/* non bloquant */}
+    } catch (e, st) {
+      AppLog655.warn('LOAD_FAILED', screen: 'auth_controller', error: e, stack: st);
+      /* non bloquant */
+    }
   }
 
   @override
@@ -298,6 +309,9 @@ class AuthController extends GetxController with WidgetsBindingObserver {
     super.onClose();
   }
 
+  /// 656 — la dernière connexion a été refusée pour identifiants invalides.
+  bool _loginBadCredentials656 = false;
+
   Future<bool> login({String? preferredRole, bool skipFormValidation = false}) async {
     _authProvider = 'email';
     if (!skipFormValidation &&
@@ -307,6 +321,7 @@ class AuthController extends GetxController with WidgetsBindingObserver {
 
     isLoading.value = true;
     errorMessage.value = null;
+    _loginBadCredentials656 = false;
 
     try {
       final response = await _authRepository.login(
@@ -444,6 +459,8 @@ class AuthController extends GetxController with WidgetsBindingObserver {
       }
 
       errorMessage.value = extractedMessage;
+      // 656 — 401 « Invalid email or password » : erreur de saisie, pas une panne.
+      _loginBadCredentials656 = isBadCredentials656(error);
 
       // Check if the error is about email verification
       // Check both the error message and status code (403 = Forbidden, often used for unverified accounts)
@@ -546,6 +563,7 @@ class AuthController extends GetxController with WidgetsBindingObserver {
       if (_googleSignIn.supportsAuthenticate()) {
         await _googleSignIn.authenticate(scopeHint: ['email']);
       } else {
+        logSignIn657('google', 'google_unsupported');
         CustomSnackbar.showError(
           title: 'auth_google_signin_title',
           message: 'auth_google_signin_web_required',
@@ -556,6 +574,7 @@ class AuthController extends GetxController with WidgetsBindingObserver {
       // Wait briefly to ensure authenticationEvents listener populates _user
       await Future.delayed(Duration(milliseconds: 200));
       if (_user == null) {
+        logSignIn657('google', 'google_no_account');
         CustomSnackbar.showError(
           title: 'auth_google_signin_title',
           message: 'auth_google_signin_failed',
@@ -565,6 +584,7 @@ class AuthController extends GetxController with WidgetsBindingObserver {
       final googleAuth = _user!.authentication;
       final idToken = googleAuth.idToken;
       if (idToken == null) {
+        logSignIn657('google', 'google_token_empty');
         CustomSnackbar.showError(
           title: 'auth_google_signin_title',
           message: 'auth_google_signin_token_missing',
@@ -582,6 +602,7 @@ class AuthController extends GetxController with WidgetsBindingObserver {
       final String? firebaseIdToken = await firebaseUser?.getIdToken(true);
 
       if (firebaseIdToken == null || firebaseIdToken.isEmpty) {
+        logSignIn657('google', 'firebase_token_empty');
         CustomSnackbar.showError(
           title: 'auth_google_signin_title',
           message: 'auth_google_signin_firebase_token_failed',
@@ -794,6 +815,7 @@ class AuthController extends GetxController with WidgetsBindingObserver {
           _navigateToHome();
         }
       } else {
+        logSignIn657('google', 'server_no_token');
         CustomSnackbar.showError(
           title: 'auth_google_signin_title',
           message: 'auth_google_signin_failed',
@@ -816,6 +838,8 @@ class AuthController extends GetxController with WidgetsBindingObserver {
           raw.contains('sign_in_canceled') ||
           raw.contains('signinexceptioncode.canceled');
       if (!isCanceled) {
+        logSignIn657('google', signInCause657(e),
+            status: signInStatus657(e));
         CustomSnackbar.showError(
           title: 'auth_google_signin_title',
           message: 'auth_google_signin_failed',
@@ -906,6 +930,9 @@ class AuthController extends GetxController with WidgetsBindingObserver {
       }
     } catch (_) {/* défensif — au pire on écrit tel quel */}
     await _storage.write(StorageKeys.userProfile, profile);
+    // 657 — unités : pays du COMPTE (champ `country`, ISO-2) → miles / livres
+    // si anglais + US. Jamais déduit de l'indicatif ni de la devise.
+    Units657.syncAccount(profile);
     // v546 — invitation d'ami reçue AVANT la connexion : on la rejoue
     // maintenant que la session existe (voir DeepLinkService).
     unawaited(DeepLinkService.replayPendingInvite());
@@ -1080,6 +1107,7 @@ class AuthController extends GetxController with WidgetsBindingObserver {
         } catch (_) {/* non bloquant */}
       }
       if (appleIdToken == null || appleIdToken.isEmpty) {
+        logSignIn657('apple', 'apple_token_empty');
         CustomSnackbar.showError(
           title: 'auth_apple_signin_failed',
           message: 'auth_apple_signin_failed_generic',
@@ -1105,6 +1133,7 @@ class AuthController extends GetxController with WidgetsBindingObserver {
       final String? firebaseIdToken = await firebaseUser?.getIdToken(true);
 
       if (firebaseIdToken == null || firebaseIdToken.isEmpty) {
+        logSignIn657('apple', 'firebase_token_empty');
         CustomSnackbar.showError(
           title: 'auth_apple_signin_failed',
           message: 'auth_google_signin_firebase_token_failed',
@@ -1246,6 +1275,7 @@ class AuthController extends GetxController with WidgetsBindingObserver {
           _navigateToHome();
         }
       } else {
+        logSignIn657('apple', 'server_no_token');
         CustomSnackbar.showError(
           title: 'auth_apple_signin_failed',
           message: 'auth_apple_signin_failed_generic',
@@ -1256,11 +1286,13 @@ class AuthController extends GetxController with WidgetsBindingObserver {
       if (e.code == AuthorizationErrorCode.canceled) {
         return;
       }
+      logSignIn657('apple', signInCause657(e));
       CustomSnackbar.showError(
         title: 'auth_apple_signin_failed',
         message: 'auth_apple_signin_failed_generic',
       );
-    } on ApiException {
+    } on ApiException catch (e) {
+      logSignIn657('apple', signInCause657(e), status: signInStatus657(e));
       CustomSnackbar.showError(
         title: 'auth_apple_signin_failed',
         message: 'auth_apple_signin_failed_generic',
@@ -1275,6 +1307,7 @@ class AuthController extends GetxController with WidgetsBindingObserver {
           raw.contains('[16]') ||
           raw.contains('1001');
       if (!isCanceled) {
+        logSignIn657('apple', signInCause657(e));
         CustomSnackbar.showError(
           title: 'auth_apple_signin_failed',
           message: 'common_error_generic',
@@ -1544,9 +1577,14 @@ class AuthController extends GetxController with WidgetsBindingObserver {
       } else {
         // v599 — FLO : c'est une CONNEXION qui échoue, pas une inscription
         // (le titre « Échec de l'inscription » trompait l'utilisateur).
+        // 656 — identifiants refusés : on le dit, et on rappelle le lien
+        // « Mot de passe oublié ? ». Le message générique reste pour une
+        // vraie panne (réseau, serveur).
         CustomSnackbar.showError(
           title: 'login_failed_title',
-          message: 'signup_failed_generic_message',
+          message: _loginBadCredentials656
+              ? 'login656_bad_credentials'
+              : 'signup_failed_generic_message',
         );
       }
     }
@@ -2023,6 +2061,8 @@ class AuthController extends GetxController with WidgetsBindingObserver {
     await SecureTokenStore.instance.clear();
     await _storage.remove(StorageKeys.authToken);
     await _storage.remove(StorageKeys.userProfile);
+    // 657 — le compte suivant n'hérite pas des unités du précédent.
+    Units657.clearAccount();
     // v592 — le profil affiché en cache (onglet Profil) part avec la session.
     ProfileDisplayCache.clear(_storage);
     await _storage.remove(StorageKeys.userRole);
@@ -2217,7 +2257,10 @@ class AuthController extends GetxController with WidgetsBindingObserver {
         if (Get.isRegistered<SocketService>()) {
           await Get.find<SocketService>().updateAuthToken(token);
         }
-      } catch (_) {/* socket pas prêt — sera connecté au besoin */}
+      } catch (e, st) {
+        AppLog655.warn('LOAD_FAILED', screen: 'auth_controller', error: e, stack: st);
+        /* socket pas prêt — sera connecté au besoin */
+      }
 
       debugPrint('[HOPETSIT] ✅ Token rafraîchi (sliding 365j)');
       return true;

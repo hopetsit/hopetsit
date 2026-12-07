@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 import 'package:hopetsit/data/network/api_client.dart';
 import 'package:hopetsit/data/network/api_config.dart';
+import 'package:hopetsit/services/app_log655.dart';
 
 /// v23.1 part 36 — KYC verification repository (Persona).
 /// v23.1 part 113 — fallback manuel : si Persona n'est pas dispo, le user
@@ -92,7 +93,8 @@ class KycRepository {
       try {
         final decoded = jsonDecode(body);
         if (decoded is Map) return Map<String, dynamic>.from(decoded);
-      } catch (_) {
+      } catch (e, st) {
+        AppLog655.warn('LOAD_FAILED', screen: 'kyc_repository', error: e, stack: st);
         // Ignore: server returned non-JSON, treat as empty success.
       }
     }

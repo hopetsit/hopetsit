@@ -17,6 +17,7 @@
 //
 // Aucune logique serveur changée : même champ `bio`, même champ `language`.
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
@@ -102,12 +103,10 @@ class _ProfileAboutFieldState extends State<ProfileAboutField> {
                 color: enough
                     ? AppColors.textTertiary(context)
                     : AppColors.textSecondary(context),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
               ),
             ),
             SizedBox(width: 8.w),
-            InterText(
+            OneLine657(child: InterText(
               text: '$length/${widget.maxLength}',
               fontSize: 11.5.sp,
               fontWeight: FontWeight.w600,
@@ -115,7 +114,7 @@ class _ProfileAboutFieldState extends State<ProfileAboutField> {
                   ? widget.accent
                   : AppColors.textTertiary(context),
               maxLines: 1,
-            ),
+            )),
           ],
         ),
       ],
@@ -212,8 +211,6 @@ class ProfileLanguageField extends StatelessWidget {
                       color: current.isEmpty
                           ? AppColors.textSecondary(context)
                           : AppColors.textPrimary(context),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   SizedBox(width: 6.w),
@@ -229,8 +226,6 @@ class ProfileLanguageField extends StatelessWidget {
           text: 'spoken_languages_helper'.tr,
           fontSize: 11.5.sp,
           color: AppColors.textTertiary(context),
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
         ),
       ],
     );
@@ -280,14 +275,14 @@ class ProfileLanguageField extends StatelessWidget {
                     children: [
                       SizedBox(width: 36.w),
                       Expanded(
-                        child: PoppinsText(
+                        child: OneLine657(alignment: Alignment.center, child: PoppinsText(
                           text: 'label_spoken_languages'.tr,
                           fontSize: 16.sp,
                           fontWeight: FontWeight.w700,
                           color: AppColors.textPrimary(ctx),
                           maxLines: 1,
                           textAlign: TextAlign.center,
-                        ),
+                        )),
                       ),
                       SizedBox(
                         width: 36.w,

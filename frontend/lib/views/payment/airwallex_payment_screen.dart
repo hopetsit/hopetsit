@@ -1,8 +1,10 @@
+import 'package:hopetsit/utils/duration_label656.dart';
 import 'package:hopetsit/services/funnel654.dart';
 import 'package:hopetsit/utils/service_day650.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/utils/time_phrase656.dart';
 import 'package:hopetsit/controllers/airwallex_payment_controller.dart';
 import 'package:hopetsit/repositories/owner_repository.dart';
 import 'package:hopetsit/models/booking_model.dart';
@@ -19,6 +21,7 @@ import 'package:hopetsit/widgets/rounded_text_button.dart';
 import 'package:intl/intl.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/utils/booking_date_format.dart';
+import 'package:hopetsit/services/app_log655.dart';
 
 /// v23.1 part 64 — Écran de paiement de réservation, pure Airwallex.
 ///
@@ -138,7 +141,8 @@ class _AirwallexPaymentScreenState extends State<AirwallexPaymentScreen> {
           _savedCardLabel.value = savedCardLabel(preferred);
         }
       }
-    } catch (_) {
+    } catch (e, st) {
+      AppLog655.warn('LOAD_FAILED', screen: 'airwallex_payment_screen', error: e, stack: st);
       _savedCards.clear();
     } finally {
       _loadingCards.value = false;
@@ -212,25 +216,11 @@ class _AirwallexPaymentScreenState extends State<AirwallexPaymentScreen> {
 
   String _formatTime(String raw, String lang) {
     if (raw.isEmpty) return '';
-    if (raw.contains('T')) {
-      try {
-        final dt = DateTime.parse(raw).toLocal();
-        final pattern = lang == 'en' ? 'h:mm a' : 'HH:mm';
-        return DateFormat(pattern, lang).format(dt);
-      } catch (_) {}
-    }
-    final m = RegExp(r'^(\d{1,2}):(\d{2})\s*(AM|PM)?$',
-            caseSensitive: false)
-        .firstMatch(raw.trim());
-    if (m != null) {
-      int h = int.parse(m.group(1)!);
-      final mm = int.parse(m.group(2)!);
-      final ampm = m.group(3)?.toUpperCase();
-      if (ampm == 'PM' && h < 12) h += 12;
-      if (ampm == 'AM' && h == 12) h = 0;
-      final dt = DateTime(0, 1, 1, h, mm);
-      final pattern = lang == 'en' ? 'h:mm a' : 'HH:mm';
-      return DateFormat(pattern, lang).format(dt);
+    // 657 — une seule mise en forme de l'heure (TimePhrase656) : « 8 h »,
+    // « 8:00 AM », « 8:00 Uhr »…
+    final t = TimePhrase656.parse(raw);
+    if (t != null) {
+      return TimePhrase656.clock(t.h, t.m, lang.split(RegExp('[-_]')).first);
     }
     // 607 (ZOE) — créneau nommé (« morning », « All Day »…) traduit.
     return BookingDateFormat.namedSlot(raw, lang) ?? raw;
@@ -249,7 +239,7 @@ class _AirwallexPaymentScreenState extends State<AirwallexPaymentScreen> {
     }
     if (duration != null && duration > 0) {
       if (buf.isNotEmpty) buf.write(' · ');
-      buf.write('$duration min');
+      buf.write(minutesLabel656(duration)); // 656 — « 1 h », plus « 60 min »
     }
     return buf.toString();
   }
@@ -328,6 +318,7 @@ class _AirwallexPaymentScreenState extends State<AirwallexPaymentScreen> {
     // 654 — mesure : écran de paiement quitté sans paiement accepté.
     if (!_controller.gatewaySucceeded654) {
       track654(kEvPayClosed654, path: kFunnelPathPayment654);
+      AppLog655.warn('PAY_CLOSED', screen: 'paiement');
     }
     super.dispose();
   }

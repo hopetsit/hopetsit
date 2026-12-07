@@ -226,7 +226,7 @@ void main() {
       expect(t.takeException(), isNull);
     });
 
-    testWidgets('accueil propriétaire : carte GIRMA = Semaine 100 € et Mois 350 €', (t) async {
+    testWidgets('accueil propriétaire : carte GIRMA = Semaine 120 € et Mois 420 € (lot 8 : frais compris)', (t) async {
       _size(t);
       final s = SitterModel.fromJson(girmaJson);
       await t.pumpWidget(_app(SingleChildScrollView(
@@ -234,8 +234,9 @@ void main() {
       await t.pump();
       expect(find.text('card_tariff_week'.tr), findsOneWidget);
       expect(find.text('card_tariff_month'.tr), findsOneWidget);
-      expect(find.textContaining('100'), findsWidgets);
-      expect(find.textContaining('350'), findsWidgets);
+      // Lot 8 (BOB) : le propriétaire voit le prix frais compris (+20 %).
+      expect(find.textContaining('120'), findsWidgets);
+      expect(find.textContaining('420'), findsWidgets);
       expect(find.text('card_tariff_day'.tr), findsNothing,
           reason: 'jamais présenté comme un prix au jour');
       expect(t.takeException(), isNull);

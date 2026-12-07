@@ -77,7 +77,13 @@ String chatRelative(DateTime d) {
 String chatPresenceLabel(bool online, DateTime? lastSeen) {
   if (online) return 'cs_online'.tr;
   if (lastSeen == null) return 'cs_offline'.tr;
-  return 'cs_last_seen'.trParams({'when': chatRelative(lastSeen)});
+  var when = chatRelative(lastSeen);
+  // ZOE 655 — « Vu À l’instant » / « Last seen Just now » : le libellé seul
+  // commence par une majuscule, au milieu de la phrase il n'en faut pas.
+  if (when.isNotEmpty && when == 'time_just_now'.tr) {
+    when = when[0].toLowerCase() + when.substring(1);
+  }
+  return 'cs_last_seen'.trParams({'when': when});
 }
 
 /// « 0:07 » pour une durée en secondes.

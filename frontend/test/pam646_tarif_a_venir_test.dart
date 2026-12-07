@@ -42,6 +42,7 @@ import 'package:hopetsit/views/profile/my_rates_screen.dart';
 import 'package:hopetsit/views/shared/photo_nudge644.dart';
 import 'package:hopetsit/views/shared/rate_sheet646.dart';
 import 'package:hopetsit/widgets/notification_card.dart';
+import 'package:hopetsit/views/pet_sitter/widgets/short_post_card655.dart';
 
 import 'home640_harness.dart';
 import 'lotd_harness.dart';
@@ -238,6 +239,10 @@ void _expectTextsFit(WidgetTester tester, Finder root, double width, String why)
 }
 
 void main() {
+  // 655 — ces tests couvrent la fiche COMPLÈTE de l'accueil (coupe-circuit
+  // SHORT_POSTS_655=false) ; la carte courte est couverte par short_posts655_test.
+  setUp(() => ShortPosts655.on = false);
+  tearDown(ShortPosts655.reset);
   setUpAll(() async {
     GoogleFonts.config.allowRuntimeFetching = false;
     await home640LoadIconFont();
@@ -397,8 +402,8 @@ void main() {
 
     test('le paquet est branché : les clés sortent traduites dans l app', () {
       final Map<String, Map<String, String>> all = AppTranslations().keys;
-      expect(all['fr_FR']!['pam646_sent_title'], 'Candidature envoyée 💶');
-      expect(all['fr_FR']!['pam646_rates_box_day'], '📅 Écris ici ton prix pour une journée, puis enregistre.');
+      expect(all['fr_FR']!['pam646_sent_title'], 'Candidature envoyée');
+      expect(all['fr_FR']!['pam646_rates_box_day'], 'Écris ici ton prix pour une journée, puis enregistre.');
       expect(all['fr_FR']!['pam646_rates_save'], 'Enregistrer mes tarifs');
       expect(all['pl_PL']!['pam646_rates_save'], 'Zapisz moje stawki');
     });
@@ -474,7 +479,7 @@ void main() {
       // 1. La carte : la phrase, pas de gain.
       expect(find.byType(PetPostCard), findsOneWidget);
       expect(_k('rate646_price_hint'), findsOneWidget);
-      expect(find.text('💶 Ton gain'), findsOneWidget);
+      expect(find.text('Ton gain'), findsOneWidget);
       expect(find.text('Ajoute ton prix par jour pour voir ton gain.'), findsOneWidget);
       expect(find.text('post_gain_you_get'.tr), findsNothing);
       expect(find.textContaining('240'), findsNothing);
@@ -500,11 +505,15 @@ void main() {
 
       // 3. La feuille claire et positive, une action.
       expect(_k('rate646_sent_sheet'), findsOneWidget);
-      expect(find.text('Candidature envoyée 💶'), findsOneWidget);
+      expect(find.text('Candidature envoyée'), findsOneWidget);
       expect(find.text('Il manque ton prix par jour. Ajoute-le : le propriétaire verra ton tarif et pourra te choisir.'), findsOneWidget);
       expect(find.descendant(of: _k('rate646_sent_sheet'), matching: find.text('Ajouter mon tarif')), findsOneWidget);
       // Derrière la feuille, le bouton de la carte n'est plus « en cours ».
-      expect(find.text('request_cancel_button'.tr), findsOneWidget);
+      // 655 (audit ZOE n°15) — « Annuler la demande » coché vert devient le
+      // lien discret « Retirer ma candidature » + « C'est parti ! … ».
+      expect(find.text('Retirer ma candidature'), findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('post655_next')), findsOneWidget);
+      expect(find.text('request_cancel_button'.tr), findsNothing);
       expect(tester.takeException(), isNull);
       await tester.tap(_k('rate646_cta'));
       await lotdSettle(tester, frames: 6);
@@ -514,7 +523,7 @@ void main() {
       // La carte : « Tarif à venir » au lieu d'un gain, bouton devenu « Annuler la demande ».
       expect(find.descendant(of: _k('rate646_price_hint'), matching: find.text('Tarif à venir')), findsOneWidget);
       expect(find.text('Ta candidature est partie. Ajoute ton prix par jour : le propriétaire verra ton tarif.'), findsOneWidget);
-      expect(find.text('request_cancel_button'.tr), findsOneWidget);
+      expect(find.text('Retirer ma candidature'), findsOneWidget); // 655
       expect(tester.takeException(), isNull);
     });
 
@@ -572,7 +581,7 @@ void main() {
       await tester.tap(offer);
       await lotdSettle(tester, frames: 10);
       expect(_k('rate646_need_sheet'), findsOneWidget);
-      expect(find.text('Il manque ton tarif 💶'), findsOneWidget);
+      expect(find.text('Il manque ton tarif'), findsOneWidget);
       expect(find.text('Ajoute ton prix par visite dans Profil › Mes tarifs pour répondre à cette demande.'), findsOneWidget);
       expect(find.textContaining('Set your price'), findsNothing, reason: 'jamais la phrase anglaise du serveur');
       await tester.tap(_k('rate646_cta'));
@@ -597,7 +606,7 @@ void main() {
       expect(tester.takeException(), isNull);
 
       expect(_k('rate646_box'), findsOneWidget);
-      expect(find.text('📅 Écris ici ton prix pour une journée, puis enregistre.'), findsOneWidget);
+      expect(find.text('Écris ici ton prix pour une journée, puis enregistre.'), findsOneWidget);
       // L'encadré est DANS la rubrique « Garde — par jour ou par nuit »…
       expect(find.descendant(of: _k('rate646_sitting_card'), matching: _k('rate646_box')), findsOneWidget);
       expect(find.descendant(of: _k('dates620_rates_visit_card'), matching: _k('rate646_box')), findsNothing);
@@ -640,7 +649,7 @@ void main() {
       lotdPhone(tester, width: 375, height: 667);
       await tester.pumpWidget(lotdApp(const MyRatesScreen(role: 'walker', focus: 'walk')));
       await lotdSettle(tester, frames: 10);
-      expect(find.text('📅 Écris ici ton prix pour une balade, puis enregistre.'), findsOneWidget);
+      expect(find.text('Écris ici ton prix pour une balade, puis enregistre.'), findsOneWidget);
       expect(find.text('Enregistrer mes tarifs'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });

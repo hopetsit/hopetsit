@@ -111,7 +111,7 @@ String pawSpotTr(String key, String fallback) {
   return v == key ? fallback : v;
 }
 
-/// Mapping type de spot → (emoji, couleur) — parité avec le doc PawSpot.
+/// Mapping type de spot → (icône, couleur) — parité avec le doc PawSpot.
 class PawSpotTypes {
   PawSpotTypes._();
 
@@ -124,20 +124,22 @@ class PawSpotTypes {
     'other',
   ];
 
-  static String emoji(String t) {
+  /// 657 (NORME_DESIGN : pas d'émoji dans l'interface) — l'icône d'un type,
+  /// la MÊME que celle de l'épingle sur la carte (`PawMapLegend.spotIcon`).
+  static IconData icon(String t) {
     switch (t) {
       case 'path_walk':
-        return '🚶';
+        return Icons.directions_walk_rounded;
       case 'chill':
-        return '🧘';
+        return Icons.self_improvement_rounded;
       case 'playground':
-        return '🛝';
+        return Icons.sports_soccer_rounded;
       case 'swimming':
-        return '🏊';
+        return Icons.pool_rounded;
       case 'food_cafe':
-        return '☕';
+        return Icons.local_cafe_rounded;
       default:
-        return '📍';
+        return Icons.place_rounded;
     }
   }
 

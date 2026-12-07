@@ -1,9 +1,11 @@
 import 'package:hopetsit/utils/service_day650.dart';
+import 'package:hopetsit/utils/provider_distance655.dart' show serverKm655;
 import 'dart:convert';
 
 import 'package:hopetsit/models/pet_model.dart';
 import 'package:hopetsit/utils/conclure1011.dart';
 import 'package:hopetsit/utils/currency_helper.dart';
+import 'package:hopetsit/utils/json_safe655.dart';
 
 class PostModel {
   final String id;
@@ -28,10 +30,16 @@ class PostModel {
   final String? serviceLocation;
   /// v587 (point 8) — adresse / quartier du point de rendez-vous (promenade).
   final String? meetingPoint;
+  /// BOB 06/12 — lieu de RDV masqué par le serveur (promeneur sans réservation payée).
+  final bool meetingPointHidden655;
   /// v587 (budget, option A de Daniel) — « Mon budget » facultatif saisi par le
   /// propriétaire (0 = aucun) et sa devise.
   final double budget;
   final String budgetCurrency;
+  /// Lot 9 (BOB B) — distance PUBLIQUE demande ↔ profil du prestataire qui
+  /// lit (posée par le serveur, la même que chez le propriétaire) ; null si
+  /// absente (lecteur propriétaire, ancien serveur).
+  final double? distanceKm655;
   /// 1011 — horaires souhaités (« HH:MM », 24 h ; '' = pas d'horaire) et
   /// « je n'ai pas de voiture » (le gardien vient ou vient chercher l'animal).
   final String timeFrom;
@@ -118,8 +126,10 @@ class PostModel {
     this.houseSittingVenue,
     this.serviceLocation,
     this.meetingPoint,
+    this.meetingPointHidden655 = false,
     this.budget = 0,
     this.budgetCurrency = '',
+    this.distanceKm655,
     this.timeFrom = '',
     this.timeTo = '',
     this.ownerNoCar = false,
@@ -232,7 +242,9 @@ class PostModel {
       houseSittingVenue: json['houseSittingVenue'] as String?,
       serviceLocation: json['serviceLocation'] as String?,
       meetingPoint: json['meetingPoint'] as String?,
+      meetingPointHidden655: json['meetingPointHidden655'] == true,
       budget: (json['budget'] as num?)?.toDouble() ?? 0,
+      distanceKm655: serverKm655(json['distanceKm655']),
       budgetCurrency: (json['budgetCurrency'] ?? '').toString(),
       timeFrom: cleanHm1011(json['timeFrom']),
       timeTo: cleanHm1011(json['timeTo']),
@@ -299,11 +311,14 @@ class PostModel {
             ),
       likesCount: json['likesCount'] as int? ?? 0,
       commentsCount: json['commentsCount'] as int? ?? 0,
-      pets:
+      // Lot 10 (BOB) — ordre stable, celui du propriétaire (petIds) : plus
+      // « Lou et Mia » chez l'un et « Mia et Lou » chez l'autre.
+      pets: orderPets655(
           (json['pets'] as List<dynamic>?)
-              ?.map((e) => PostPet.fromJson(e as Map<String, dynamic>))
-              .toList() ??
-          [],
+                  ?.map((e) => PostPet.fromJson(e as Map<String, dynamic>))
+                  .toList() ??
+              <PostPet>[],
+          json['petIds']),
       translations: (json['translations'] is Map)
           ? (json['translations'] as Map).map(
               (k, v) => MapEntry(k.toString().toLowerCase(), (v ?? '').toString()),
@@ -339,8 +354,10 @@ class PostModel {
       houseSittingVenue: houseSittingVenue,
       serviceLocation: serviceLocation,
       meetingPoint: meetingPoint,
+      meetingPointHidden655: meetingPointHidden655,
       budget: budget,
       budgetCurrency: budgetCurrency,
+      distanceKm655: distanceKm655,
       timeFrom: timeFrom,
       timeTo: timeTo,
       ownerNoCar: ownerNoCar,
@@ -426,7 +443,7 @@ class PostLocation {
     }
 
     return PostLocation(
-      city: json['city'] as String? ?? '',
+      city: jStr655(json['city']),
       lat: toDouble(json['lat']),
       lng: toDouble(json['lng']),
     );
@@ -446,11 +463,10 @@ class PostImage {
 
   factory PostImage.fromJson(Map<String, dynamic> json) {
     return PostImage(
-      url: json['url'] as String? ?? '',
-      publicId: json['publicId'] as String? ?? '',
-      uploadedAt: json['uploadedAt'] != null
-          ? DateTime.parse(json['uploadedAt'] as String)
-          : DateTime.now(),
+      url: jStr655(json['url']),
+      publicId: jStr655(json['publicId']),
+      // Lot 10 — date illisible : jamais de plantage de toute la demande.
+      uploadedAt: DateTime.tryParse(jStr655(json['uploadedAt'])) ?? DateTime.now(),
     );
   }
 }
@@ -552,7 +568,7 @@ class PostOwner {
       id: json['id'] as String? ?? '',
       name: json['name'] as String? ?? '',
       email: json['email'] as String? ?? '',
-      avatar: json['avatar'] as String? ?? '',
+      avatar: jStr655(json['avatar']),
       bio: json['bio'] as String? ?? '',
     );
   }
@@ -590,6 +606,32 @@ class PostPet {
   final bool sterilized;
   final bool microchipped;
 
+  /// Lot 10 (06/12) — ce qui compte pour un gardien, lu SEULEMENT s'il est
+  /// envoyé (le serveur ne l'envoie pas encore dans une demande : signalé à
+  /// BOB). Jamais inventé : vide = rien affiché.
+  final String currentTreatments;
+  final String medicationAllergies;
+  final String foodRestrictions;
+  final List<String> particularities;
+  final String behavior;
+  final String habitsFood;
+  final String habitsEnergy;
+  final String habitsAlone;
+
+  /// Lot 10 (serveur 06/12) — habitudes détaillées, lues si elles arrivent.
+  final List<String> habitsTags;
+  final String habitsSleep;
+  final String habitsHousetrained;
+  final String habitsLeash;
+  final String habitsFears;
+  final String habitsLikes;
+  final String habitsDislikes;
+
+  /// Lot 10 — 'yes' | 'no' | 'unknown' (`sterilizedState655`). Ancien serveur :
+  /// '' → on retombe sur le booléen, et `false` n'est JAMAIS affiché « non ».
+  final String sterilizedState;
+  final String microchippedState;
+
   PostPet({
     required this.id,
     required this.petName,
@@ -607,35 +649,114 @@ class PostPet {
     this.vaccinationStatus = '',
     this.sterilized = false,
     this.microchipped = false,
+    this.currentTreatments = '',
+    this.medicationAllergies = '',
+    this.foodRestrictions = '',
+    this.particularities = const <String>[],
+    this.behavior = '',
+    this.habitsFood = '',
+    this.habitsEnergy = '',
+    this.habitsAlone = '',
+    this.habitsTags = const <String>[],
+    this.habitsSleep = '',
+    this.habitsHousetrained = '',
+    this.habitsLeash = '',
+    this.habitsFears = '',
+    this.habitsLikes = '',
+    this.habitsDislikes = '',
+    this.sterilizedState = '',
+    this.microchippedState = '',
   });
 
   factory PostPet.fromJson(Map<String, dynamic> json) {
+    final Map<dynamic, dynamic> h =
+        json['habits'] is Map ? json['habits'] as Map : const <dynamic, dynamic>{};
+    String hs(String k) => jStr655(h[k]).trim();
+    String tri(dynamic v) {
+      final t = jStr655(v).trim().toLowerCase();
+      return (t == 'yes' || t == 'no' || t == 'unknown') ? t : '';
+    }
+    final sterState = tri(json['sterilizedState655']);
+    final chipState = tri(json['microchippedState655']);
+    final ageRaw = json['age'];
+    final int? age = ageRaw is num
+        ? ageRaw.toInt()
+        : int.tryParse(jStr655(ageRaw).trim());
     return PostPet(
-      id: json['id'] as String? ?? '',
-      petName: json['petName'] as String? ?? '',
-      avatar: json['avatar'] as String? ?? '',
-      photos:
-          (json['photos'] as List<dynamic>?)
-              ?.map((e) => PostImage.fromJson(e as Map<String, dynamic>))
-              .toList() ??
-          [],
-      category: json['category'] as String? ?? '',
+      id: jStr655(json['id'] ?? json['_id']),
+      petName: jStr655(json['petName'] ?? json['name']).trim(),
+      avatar: jStr655(json['avatar']),
+      photos: (json['photos'] is List)
+          ? (json['photos'] as List)
+              .map((e) => e is Map
+                  ? PostImage.fromJson(Map<String, dynamic>.from(e))
+                  : (e is String && e.trim().isNotEmpty)
+                      ? PostImage.fromJson(<String, dynamic>{'url': e})
+                      : null)
+              .whereType<PostImage>()
+              .toList()
+          : <PostImage>[],
+      category: jStr655(json['category']),
       characterTraits: (json['characterTraits'] as List<dynamic>?)
               ?.map((e) => e.toString())
               .where((s) => s.trim().isNotEmpty)
               .toList() ??
           const <String>[],
-      breed: json['breed'] as String? ?? '',
-      bio: json['bio'] as String? ?? '',
-      weight: json['weight'] as String? ?? '',
-      height: json['height'] as String? ?? '',
-      age: json['age'] is num ? (json['age'] as num).toInt() : null,
+      breed: jStr655(json['breed']).trim(),
+      bio: jStr655(json['bio']),
+      weight: jStr655(json['weight']).trim(),
+      height: jStr655(json['height']).trim(),
+      age: age,
       sex: (json['sex'] ?? json['gender'] ?? '').toString(),
       compatibilities: PetCompatibilities.fromJson(
           json['compatibilities'] as Map<String, dynamic>? ?? const {}),
       vaccinationStatus: json['vaccinationStatus'] as String? ?? '',
-      sterilized: json['sterilized'] == true,
-      microchipped: json['microchipped'] == true,
+      sterilized: sterState.isNotEmpty ? sterState == 'yes' : json['sterilized'] == true,
+      microchipped: chipState.isNotEmpty ? chipState == 'yes' : json['microchipped'] == true,
+      sterilizedState: sterState,
+      microchippedState: chipState,
+      currentTreatments: jStr655(json['currentTreatments']).trim(),
+      medicationAllergies: jStr655(json['medicationAllergies'] ?? json['allergies']).trim(),
+      foodRestrictions: jStr655(json['foodRestrictions']).trim(),
+      particularities: (json['particularities'] is List)
+          ? (json['particularities'] as List)
+              .map((e) => jStr655(e).trim())
+              .where((x) => x.isNotEmpty)
+              .toList()
+          : const <String>[],
+      behavior: jStr655(json['behavior']).trim(),
+      habitsFood: hs('food'),
+      habitsEnergy: hs('energyLevel'),
+      habitsAlone: hs('aloneTolerance'),
+      habitsTags: (h['tags'] is List)
+          ? (h['tags'] as List).map((e) => jStr655(e).trim()).where((x) => x.isNotEmpty).toList()
+          : const <String>[],
+      habitsSleep: hs('sleep'),
+      habitsHousetrained: hs('housetrained'),
+      habitsLeash: hs('leashBehaviour'),
+      habitsFears: hs('fears'),
+      habitsLikes: hs('likes'),
+      habitsDislikes: hs('dislikes'),
     );
   }
+}
+
+
+/// Lot 10 (BOB, 06/12) — remet les animaux d'une demande dans l'ordre choisi
+/// par le propriétaire (`petIds`, ids ou objets `{_id}`). Les animaux absents
+/// de `petIds` gardent leur ordre, à la suite. Sans `petIds` : inchangé. Pure.
+List<PostPet> orderPets655(List<PostPet> pets, dynamic petIds) {
+  if (pets.length < 2 || petIds is! List || petIds.isEmpty) return pets;
+  final order = <String, int>{};
+  for (final e in petIds) {
+    final id = (e is Map ? (e['_id'] ?? e['id'] ?? '') : e).toString();
+    if (id.isNotEmpty) order.putIfAbsent(id, () => order.length);
+  }
+  final indexed = pets.asMap().entries.toList()
+    ..sort((a, b) {
+      final ia = order[a.value.id] ?? (order.length + a.key);
+      final ib = order[b.value.id] ?? (order.length + b.key);
+      return ia.compareTo(ib);
+    });
+  return indexed.map((e) => e.value).toList();
 }

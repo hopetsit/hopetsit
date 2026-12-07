@@ -718,7 +718,7 @@ const Map<String, String> ptPTTranslations = <String, String>{
       'title_login': 'Iniciar sessão',
       'welcome_back': 'Bem-vindo de volta',
       'login_subtitle': 'Inicie sessão para continuar na HoPetSit.',
-      'hint_password_login': 'Introduza a sua palavra-passe',
+      'hint_password_login': 'A sua palavra-passe',
       'forgot_password': 'Esqueceu-se da palavra-passe?',
       'forgot_password_reset_title': 'Repor a sua palavra-passe',
       'forgot_password_reset_message': 'Introduza o seu endereço de e-mail e enviamos-lhe um código para repor a palavra-passe.',

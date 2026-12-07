@@ -9,6 +9,7 @@
 // chaque mount + sur demande externe via refreshAfterPurchase().
 
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:hopetsit/widgets/paw_icons.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -17,6 +18,7 @@ import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/data/network/api_client.dart';
 import 'package:hopetsit/data/network/secure_token_store.dart';
 import 'package:hopetsit/widgets/app_text.dart';
+import 'package:hopetsit/services/app_log655.dart';
 
 class ActiveBenefitsRow extends StatefulWidget {
   const ActiveBenefitsRow({super.key, this.compact = false, this.hero = false});
@@ -93,7 +95,8 @@ class ActiveBenefitsRow extends StatefulWidget {
   static String? _sessionNow() {
     try {
       return SecureTokenStore.currentToken();
-    } catch (_) {
+    } catch (e, st) {
+      AppLog655.warn('LOAD_FAILED', screen: 'active_benefits_row', error: e, stack: st);
       return null;
     }
   }
@@ -148,7 +151,8 @@ class ActiveBenefitsRow extends StatefulWidget {
       } else if (_cachedForSession() == null) {
         _lastFailed.value = true;
       }
-    } catch (_) {
+    } catch (e, st) {
+      AppLog655.warn('LOAD_FAILED', screen: 'active_benefits_row', error: e, stack: st);
       if (_cachedForSession() == null) _lastFailed.value = true;
     } finally {
       _inflight = null;
@@ -454,13 +458,13 @@ class _ActiveBenefitsRowState extends State<ActiveBenefitsRow> {
         children: [
           leading,
           SizedBox(width: 5.w),
-          InterText(
+          OneLine657(child: InterText(
             text: text,
             fontSize: 11.sp,
             fontWeight: FontWeight.w800,
             color: Colors.white.withValues(alpha: muted ? 0.85 : 1),
             maxLines: 1,
-          ),
+          )),
         ],
       ),
     );

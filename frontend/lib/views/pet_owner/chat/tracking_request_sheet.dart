@@ -30,6 +30,7 @@
 //      déjà dans les dépendances) et sont désactivés quand la donnée manque.
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -231,7 +232,7 @@ class TrackingRequestSheet extends StatelessWidget {
                           ),
                         ),
                         SizedBox(width: 6.w),
-                        Text('🐾', style: TextStyle(fontSize: 14.sp)),
+                        Icon(Icons.pets_rounded, size: 15.sp, color: AppColors.primaryColor),
                       ],
                     ),
                     if (breed.isNotEmpty) ...[
@@ -451,13 +452,12 @@ class TrackingRequestSheet extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              InterText(
+              OneLine657(child: InterText(
                 text: labelKey.tr,
                 fontSize: 11.sp,
                 color: AppColors.textSecondary(context),
                 maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+              )),
               SizedBox(height: 2.h),
               InterText(
                 text: value,

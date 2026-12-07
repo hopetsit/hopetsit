@@ -322,15 +322,15 @@ void main() {
         (tester) async {
       final f = await _openForm(tester);
       await _primary(tester);
-      expect(find.text('Choisis ton animal 🐶'), findsOneWidget);
+      expect(find.text('Choisis ton animal'), findsOneWidget);
       await tester.tap(find.byKey(const Key('need649_animal_chat')));
       await lotdSettle(tester);
       await _primary(tester);
-      expect(find.text('Choisis tes dates 📅'), findsOneWidget);
+      expect(find.text('Choisis tes dates'), findsOneWidget);
       f.c.setDates(_d1, _d2);
       await lotdSettle(tester);
       await _primary(tester);
-      expect(find.text('Ton code postal ou ta ville, pour trouver les gardiens près de chez toi 📍'), findsOneWidget);
+      expect(find.text('Ton code postal ou ta ville, pour trouver les gardiens près de chez toi'), findsOneWidget);
       expect(f.c.phase.value, QuickPhase649.form);
       expect(_calls('/auth/email-first/send'), isEmpty);
       expect(_calls('/ad-leads/site'), isEmpty);
@@ -468,7 +468,7 @@ void main() {
       await _typeEmail(tester, _email);
       await _typeCode(tester, '123456');
       expect(f.c.phase.value, QuickPhase649.form);
-      expect(find.text('Choisis tes dates 📅'), findsOneWidget);
+      expect(find.text('Choisis tes dates'), findsOneWidget);
       await _finish(tester, f.c);
     });
 
@@ -585,7 +585,7 @@ void main() {
         },
       )));
       await lotdSettle(tester);
-      expect(find.text('Demande publiée 🎉'), findsOneWidget);
+      expect(find.text('Demande publiée'), findsOneWidget);
       expect(find.text('7 gardiens prévenus près de chez toi. Les réponses peuvent prendre un peu de temps.'), findsOneWidget);
       expect(find.byKey(const Key('need649_notif_card')), findsOneWidget);
       expect(find.text('Me prévenir'), findsOneWidget);
@@ -784,7 +784,7 @@ void main() {
       // La personne corrige : le message s'efface.
       await tester.enterText(find.byKey(const Key('need649_postal')), '75012');
       await lotdSettle(tester);
-      expect(find.text('On ne trouve pas ce code postal 🔍 Vérifie-le.'), findsNothing);
+      expect(find.text('On ne trouve pas ce code postal. Vérifie-le.'), findsNothing);
       await _finish(tester, f.c);
     });
 
@@ -954,7 +954,7 @@ void main() {
       await lotdSettle(tester);
       expect(postalPlausible649('98101', f.c.country), isTrue);
       await _primary(tester);
-      expect(find.text('Ton code postal, pour trouver les gardiens près de chez toi 📍'), findsNothing);
+      expect(find.text('Ton code postal, pour trouver les gardiens près de chez toi'), findsNothing);
       expect(f.c.phase.value, QuickPhase649.account);
       await _typeEmail(tester, _email);
       await _typeCode(tester, '123456');

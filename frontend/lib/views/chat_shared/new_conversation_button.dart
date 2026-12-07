@@ -7,6 +7,7 @@
 // haptique. `expanded` est piloté par ChatListBody (ChatSession.newChatExpanded).
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -106,14 +107,13 @@ class NewConversationButton extends StatelessWidget {
                       padding: const EdgeInsets.only(right: 20),
                       child: ConstrainedBox(
                         constraints: BoxConstraints(maxWidth: 190.w),
-                        child: PoppinsText(
+                        child: OneLine657(child: PoppinsText(
                           text: 'chat_new_conversation_btn'.tr,
                           fontSize: 14.sp,
                           fontWeight: FontWeight.w700,
                           color: Colors.white,
                           maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                        )),
                       ),
                     ),
                 ],
@@ -187,14 +187,13 @@ class StartConversationButton extends StatelessWidget {
                       color: Colors.white, size: 24),
                   SizedBox(width: 10.w),
                   Flexible(
-                    child: PoppinsText(
+                    child: OneLine657(child: PoppinsText(
                       text: label,
                       fontSize: 15.sp,
                       fontWeight: FontWeight.w800,
                       color: Colors.white,
                       maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                    )),
                   ),
                 ],
               ),

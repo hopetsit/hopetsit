@@ -6,6 +6,9 @@ import 'package:hopetsit/repositories/post_repository.dart';
 import 'package:hopetsit/services/socket_service.dart';
 import 'package:hopetsit/utils/storage_keys.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
+import 'package:hopetsit/services/app_log655.dart';
+import 'package:hopetsit/services/perf657.dart';
+import 'package:hopetsit/utils/feed_merge655.dart';
 
 class PostsController extends GetxController {
   PostsController({PostRepository? postRepository, GetStorage? storage})
@@ -21,6 +24,23 @@ class PostsController extends GetxController {
 
   /// Posts that have reservation request data (startDate, endDate, location, serviceTypes, petId).
   final RxList<PostModel> reservationRequests = <PostModel>[].obs;
+
+  /// ZOE 655 (06/12) — dernière liste du serveur (`/posts/requests`, déjà
+  /// filtrée : ni réservée, ni passée, préférences du gardien) et dernière
+  /// liste brute (`/posts`). Les deux chargements tournent EN PARALLÈLE et
+  /// écrivaient tous deux `reservationRequests` : le dernier arrivé gagnait,
+  /// d'où un fil qui changeait d'une ouverture à l'autre (1 ou 2 demandes) et
+  /// des demandes réservées par d'autres réapparues chez les gardiens.
+  List<PostModel>? _serverFeed655;
+  List<PostModel> _rawRequests655 = const <PostModel>[];
+
+  void _publishFeed655() {
+    reservationRequests.assignAll(mergeProviderFeed655(
+      serverFeed: _serverFeed655,
+      rawRequests: _rawRequests655,
+      myId: _currentUserId,
+    ));
+  }
   final RxString errorMessage = ''.obs;
 
   String? get _currentUserId {
@@ -33,11 +53,18 @@ class PostsController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    loadMediaPosts();
-    loadPostsWithoutMedia();
-    // Session v15-6 — the authenticated endpoint that filters by role.
-    // Needed so Sitter/Walker see owner reservation requests in their feed.
-    loadReservationRequests();
+    // 657 (raccord 2) — PERF657=on : ce premier chargement est mémorisé ;
+    // l'accueil qui appelle `refreshPosts()` juste après (même image) le
+    // rejoint au lieu de relire les trois listes une seconde fois.
+    if (Perf657.on) {
+      _track657(_loadAll657());
+    } else {
+      loadMediaPosts();
+      loadPostsWithoutMedia();
+      // Session v15-6 — the authenticated endpoint that filters by role.
+      // Needed so Sitter/Walker see owner reservation requests in their feed.
+      loadReservationRequests();
+    }
     // v23.1.349 — Daniel : "après paiement j'ai dû rafraîchir pour voir ma
     // publication 'réservée', c'est pas instantané". Le backend émet
     // booking:paid aux 2 parties → on recharge les posts dès réception (le
@@ -77,7 +104,8 @@ class PostsController extends GetxController {
   Future<void> loadReservationRequests() async {
     try {
       final requests = await _postRepository.getRequestPosts();
-      reservationRequests.assignAll(requests);
+      _serverFeed655 = requests;
+      _publishFeed655();
       debugPrint(
         '[FEED DEBUG] loadReservationRequests → /posts/requests renvoie ${requests.length} posts filtrés par rôle',
       );
@@ -88,7 +116,9 @@ class PostsController extends GetxController {
     }
   }
 
-  Future<void> loadMediaPosts() async {
+  /// 657 — [retry657] : second essai silencieux après un échec réseau
+  /// survenu juste après un retour au premier plan (voir le `catch`).
+  Future<void> loadMediaPosts({bool retry657 = false}) async {
     isLoading.value = true;
     errorMessage.value = '';
 
@@ -104,6 +134,18 @@ class PostsController extends GetxController {
       }
       // ---------------------------------------------------
     } catch (e) {
+      // 657 — au réveil de l'app, les connexions gardées ouvertes sont
+      // mortes : cet appel expirait avec les autres et affichait un bandeau
+      // d'erreur alors que le réseau va bien. Panne réseau dans les 10 s qui
+      // suivent un retour au premier plan : aucun bandeau, la liste reste à
+      // l'écran, UN réessai silencieux ; bandeau seulement s'il échoue aussi.
+      if (Perf657.muteAndRetry(e,
+          isRetry: retry657,
+          retry: () => loadMediaPosts(retry657: true))) {
+        AppLog655.warn('LOAD_RETRY', screen: 'mes_demandes', error: e);
+        return;
+      }
+      AppLog655.error('LOAD_FAILED', screen: 'mes_demandes', error: e);
       errorMessage.value = e.toString();
       debugPrint('[FEED DEBUG] loadMediaPosts EXCEPTION: $e');
       CustomSnackbar.showError(
@@ -147,7 +189,8 @@ class PostsController extends GetxController {
       postsWithoutMedia.assignAll(withoutMedia);
       // Reservation requests: any post with request data (dates, location, service, pet)
       final requests = allPosts.where((p) => p.isReservationRequest).toList();
-      reservationRequests.assignAll(requests);
+      _rawRequests655 = requests;
+      _publishFeed655();
 
       // --- DEBUG TEMPORAIRE (Étape 1 diagnostic feed) ---
       debugPrint('[FEED DEBUG] ➜ postsWithoutMedia = ${withoutMedia.length}');
@@ -169,16 +212,47 @@ class PostsController extends GetxController {
       debugPrint('[FEED DEBUG] loadPostsWithoutMedia EXCEPTION: $e');
       // Silently fail for posts without media, don't show error
       postsWithoutMedia.clear();
-      reservationRequests.clear();
+      _rawRequests655 = const <PostModel>[];
+      _publishFeed655();
     }
   }
 
   Future<void> refreshPosts() async {
-    await Future.wait([
-      loadMediaPosts(),
-      loadPostsWithoutMedia(),
-      loadReservationRequests(),
-    ]);
+    if (!Perf657.on) {
+      await Future.wait([
+        loadMediaPosts(),
+        loadPostsWithoutMedia(),
+        loadReservationRequests(),
+      ]);
+      return;
+    }
+    // 657 (raccord 2) — un chargement des trois listes est en vol et rien n'a
+    // changé depuis son départ (aucune écriture, aucun événement temps réel,
+    // aucune notification) : on attend sa réponse au lieu de relire.
+    final flying = _loading657;
+    if (flying != null && _loadingEpoch657 == Perf657.epoch) {
+      await flying;
+      return;
+    }
+    await _track657(_loadAll657());
+  }
+
+  Future<void>? _loading657;
+  int _loadingEpoch657 = -1;
+
+  Future<void> _loadAll657() => Future.wait<void>([
+        loadMediaPosts(),
+        loadPostsWithoutMedia(),
+        loadReservationRequests(),
+      ]);
+
+  Future<void> _track657(Future<void> f) {
+    _loading657 = f;
+    _loadingEpoch657 = Perf657.epoch;
+    f.whenComplete(() {
+      if (identical(_loading657, f)) _loading657 = null;
+    });
+    return f;
   }
 
   /// Toggles like status for a post with optimistic update.

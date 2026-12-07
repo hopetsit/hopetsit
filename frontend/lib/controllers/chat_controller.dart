@@ -8,6 +8,7 @@ import 'package:hopetsit/data/network/api_exception.dart';
 import 'package:hopetsit/repositories/chat_repository.dart';
 import 'package:hopetsit/services/live_share_starter.dart';
 import 'package:hopetsit/services/socket_service.dart';
+import 'package:hopetsit/services/perf657.dart';
 import 'package:hopetsit/utils/logger.dart';
 import 'package:hopetsit/utils/storage_keys.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
@@ -17,6 +18,7 @@ import 'package:hopetsit/views/chat_shared/chat_api.dart';
 import 'package:hopetsit/views/chat_shared/chat_models.dart';
 import 'package:hopetsit/views/chat_shared/chat_session.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:hopetsit/services/app_log655.dart';
 
 /// v565 — hérite de ChatMessageBase (views/chat_shared/chat_models.dart) :
 /// tous les getters (système, pawfollow, partage numéro/adresse, médias,
@@ -597,7 +599,50 @@ class ChatController extends GetxController
     await _loadConversations();
   }
 
-  Future<void> _loadConversations() async {
+  // 657 (raccord 2) — lecture de la liste en vol : un second chargement
+  // demandé pendant qu'elle attend sa réponse, sans rien de changé depuis son
+  // départ (aucune écriture, aucun message ni événement temps réel), la
+  // rejoint. Cas mesurés : création du contrôleur + montage de l'écran Chat
+  // (même image), arrivée sur l'onglet + reconstruction de l'écran.
+  Future<void>? _convLoad657;
+  int _convEpoch657 = -1;
+
+  Future<void> _loadConversations() {
+    final flying = _convLoad657;
+    if (Perf657.on && flying != null && _convEpoch657 == Perf657.epoch) {
+      return flying;
+    }
+    final f = _loadConversationsNow();
+    _convLoad657 = f;
+    _convEpoch657 = Perf657.epoch;
+    final int epoch0 = Perf657.epoch;
+    f.whenComplete(() {
+      if (identical(_convLoad657, f)) _convLoad657 = null;
+      _convDoneAt657 = Perf657.now;
+      _convDoneEpoch657 = epoch0;
+    });
+    return f;
+  }
+
+  // 657 (raccord 2, suite) — l'écran Chat relisait la liste à CHAQUE
+  // reconstruction (clavier, thème…). Une reconstruction moins de 10 s après
+  // une lecture terminée, sans rien de changé depuis (aucune écriture, aucun
+  // message ni événement temps réel), ne relit plus. PERF657=off : comme 656.
+  DateTime? _convDoneAt657;
+  int _convDoneEpoch657 = -1;
+
+  Future<void> reloadConversationsOnScreen657() {
+    final DateTime? at = _convDoneAt657;
+    if (Perf657.on &&
+        at != null &&
+        _convDoneEpoch657 == Perf657.epoch &&
+        Perf657.now.difference(at) < const Duration(seconds: 10)) {
+      return Future<void>.value();
+    }
+    return reloadConversations();
+  }
+
+  Future<void> _loadConversationsNow() async {
     isLoading.value = true;
     errorMessage.value = '';
 
@@ -614,6 +659,7 @@ class ChatController extends GetxController
       }).toList();
     } catch (e) {
       // v18.7 — affiche le message backend (FR) au lieu du raw ApiException.
+      AppLog655.error('LOAD_FAILED', screen: 'chat', error: e);
       errorMessage.value = e is ApiException && e.message.isNotEmpty
           ? e.message
           : 'chat_error_loading_messages'.tr;

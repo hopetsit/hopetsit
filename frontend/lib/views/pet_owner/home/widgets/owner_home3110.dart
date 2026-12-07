@@ -3,6 +3,7 @@
 // callback que l'écran branchait déjà (« Faire garder », « Faire promener »,
 // onglets, « Publier mon annonce »).
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/views/shared/widgets/home_hero3110.dart';
 
@@ -104,21 +105,18 @@ class ServiceCard3110 extends StatelessWidget {
       ),
       child: Icon(icon, size: compact ? 20 : 24, color: Colors.white),
     );
-    final Widget titleText = Text(
+    final Widget titleText = OneLine657(child: Text(
       title,
       maxLines: 1,
-      overflow: TextOverflow.ellipsis,
       style: pop3110(
         fontSize: compact ? 15 : 18,
         fontWeight: FontWeight.w700,
         color: Colors.white,
         height: 1.15,
       ),
-    );
+    ));
     final Widget subText = Text(
       subtitle,
-      maxLines: 2,
-      overflow: TextOverflow.ellipsis,
       style: pop3110(
         fontSize: 12,
         fontWeight: FontWeight.w400,
@@ -182,14 +180,13 @@ class ServiceCard3110 extends StatelessWidget {
                             // 631 (ZOE) : en version basse, le titre seul,
                             // réduit s'il le faut — « Prome… » / « Faire
                             // garder m… » étaient coupés sur iPhone 16.
+                            // 657 (raccord 8) — plus de FittedBox au-dessus du
+                            // OneLine657 (il l'empêchait d'appliquer son
+                            // plancher de 78 %) : le titre gère seul sa taille.
                             Expanded(
                               child: Align(
                                 alignment: Alignment.centerLeft,
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  alignment: Alignment.centerLeft,
-                                  child: titleText,
-                                ),
+                                child: titleText,
                               ),
                             ),
                             const SizedBox(width: 6),
@@ -239,27 +236,108 @@ class FilterChips3110 extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 34,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: EdgeInsets.zero,
-        physics: const ClampingScrollPhysics(),
-        itemCount: labels.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 8),
-        itemBuilder: (BuildContext context, int i) {
-          final bool active = i == selectedIndex;
-          return _Chip3110(
-            key: ValueKey<String>('owner_chip_$i'),
-            label: labels[i],
-            active: active,
-            count: i == 0 ? myCount : null,
-            onTap: () => onSelected(i),
+    // 657 (ZOE, iPhone SE) — la rangée défilait de côté : en polonais
+    // (« Opiekunowie zwierząt ») et en portugais (« Passeadores ») le 3e onglet
+    // était coupé net au bord de l'écran. Jamais de défilement de côté ni de
+    // texte coupé, et la rangée reste sur UNE ligne tant que c'est lisible
+    // (sinon le bouton « Publier » de la carte du dessous passe sous le menu
+    // sur un Android de 360 dp — test 641). Par ordre :
+    //   1. taille normale ;
+    //   2. marges et écarts resserrés ;
+    //   3. rangée resserrée réduite, jamais sous [kChipsMinScale657] ;
+    //   4. sinon les onglets passent à la ligne (taille normale, marges
+    //      resserrées).
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints box) {
+        List<Widget> chips(double pad) => <Widget>[
+              for (int i = 0; i < labels.length; i++)
+                _Chip3110(
+                  key: ValueKey<String>('owner_chip_$i'),
+                  label: labels[i],
+                  active: i == selectedIndex,
+                  count: i == 0 ? myCount : null,
+                  hPad: pad,
+                  onTap: () => onSelected(i),
+                ),
+            ];
+        Widget row(double pad, double gap) {
+          final List<Widget> list = chips(pad);
+          return Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              for (int i = 0; i < list.length; i++) ...<Widget>[
+                if (i > 0) SizedBox(width: gap),
+                list[i],
+              ],
+            ],
           );
-        },
-      ),
+        }
+
+        if (!box.hasBoundedWidth) return row(13, 8);
+        final double maxW = box.maxWidth;
+        double total(double pad, double gap) {
+          double t = gap * (labels.length - 1);
+          for (int i = 0; i < labels.length; i++) {
+            t += _chipWidth657(context, labels[i], i == 0 ? myCount : null, pad);
+          }
+          return t;
+        }
+
+        // Toujours dans un FittedBox(scaleDown) : sans effet quand la rangée
+        // tient, et jamais de débordement si la mesure diffère d'un cheveu du
+        // rendu (vu : 0,35 px en japonais, caractères ×1,6, 320 dp).
+        Widget fitted(Widget child) => SizedBox(
+              width: maxW,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: child,
+              ),
+            );
+        if (total(13, 8) <= maxW) return fitted(row(13, 8));
+        if (maxW / total(9, 6) >= kChipsMinScale657) return fitted(row(9, 6));
+        // Marges resserrées : en polonais à 360 dp, 2 lignes au lieu de 3.
+        return Wrap(spacing: 6, runSpacing: 8, children: chips(9));
+      },
     );
   }
+}
+
+/// 657 — plancher de la rangée d'onglets réduite (85 % : libellé ≥ 10,2 px).
+const double kChipsMinScale657 = 0.85;
+
+/// Largeur naturelle d'un onglet (libellé + marges + pastille du compteur),
+/// mesurée avec la même police et le même agrandissement que l'écran.
+double _chipWidth657(BuildContext context, String label, int? count, double pad) {
+  final TextScaler scaler = MediaQuery.textScalerOf(context);
+  final TextDirection dir = Directionality.maybeOf(context) ?? TextDirection.ltr;
+  final Locale? locale = Localizations.maybeLocaleOf(context);
+  final TextPainter tp = TextPainter(
+    text: TextSpan(
+      text: label,
+      style: pop3110(fontSize: 12, fontWeight: FontWeight.w600, height: 1.2),
+    ),
+    textDirection: dir,
+    textScaler: scaler,
+    locale: locale,
+    maxLines: 1,
+  )..layout();
+  double w = tp.width + 2 * pad;
+  tp.dispose();
+  if (count != null) {
+    final TextPainter cp = TextPainter(
+      text: TextSpan(
+        text: '$count',
+        style: pop3110(fontSize: 10.5, fontWeight: FontWeight.w700, height: 1),
+      ),
+      textDirection: dir,
+      textScaler: scaler,
+      maxLines: 1,
+    )..layout();
+    w += 6 + (cp.width + 10 > 18 ? cp.width + 10 : 18);
+    cp.dispose();
+  }
+  return w.ceilToDouble() + 1; // marge d'arrondi
 }
 
 class _Chip3110 extends StatelessWidget {
@@ -269,11 +347,13 @@ class _Chip3110 extends StatelessWidget {
     required this.active,
     required this.onTap,
     this.count,
+    this.hPad = 13,
   });
   final String label;
   final bool active;
   final VoidCallback onTap;
   final int? count;
+  final double hPad;
 
   @override
   Widget build(BuildContext context) {
@@ -292,7 +372,7 @@ class _Chip3110 extends StatelessWidget {
         onTap: onTap,
         child: Container(
           height: 34,
-          padding: const EdgeInsets.symmetric(horizontal: 13),
+          padding: EdgeInsets.symmetric(horizontal: hPad),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(999),
             boxShadow: active || dark
@@ -304,7 +384,7 @@ class _Chip3110 extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              Text(
+              OneLine657(child: Text(
                 label,
                 maxLines: 1,
                 style: pop3110(
@@ -313,7 +393,7 @@ class _Chip3110 extends StatelessWidget {
                   color: fg,
                   height: 1.2,
                 ),
-              ),
+              )),
               if (count != null) ...<Widget>[
                 const SizedBox(width: 6),
                 Container(
@@ -420,8 +500,6 @@ class FirstPostCard3110 extends StatelessWidget {
                             // titre, le sous-titre et les étapes étaient
                             // coupés. La carte a une hauteur naturelle : on
                             // laisse les lignes nécessaires.
-                            maxLines: 5,
-                            overflow: TextOverflow.ellipsis,
                             style: pop3110(
                               fontSize: 15.5,
                               fontWeight: FontWeight.w700,
@@ -433,8 +511,6 @@ class FirstPostCard3110 extends StatelessWidget {
                           const SizedBox(height: 2),
                           Text(
                             'pamb3110_three_steps'.tr,
-                            maxLines: 3,
-                            overflow: TextOverflow.ellipsis,
                             style: pop3110(
                               fontSize: 12,
                               fontWeight: FontWeight.w400,
@@ -488,8 +564,6 @@ class FirstPostCard3110 extends StatelessWidget {
                       Expanded(
                         child: Text(
                           steps[i],
-                          maxLines: 6,
-                          overflow: TextOverflow.ellipsis,
                           style: pop3110(
                             fontSize: 13,
                             fontWeight: FontWeight.w400,
@@ -546,27 +620,31 @@ class PrimaryPill3110 extends StatelessWidget {
         child: InkWell(
           borderRadius: BorderRadius.circular(999),
           onTap: onTap,
-          child: SizedBox(
-            height: 48,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: <Widget>[
                 // 642 (ZOE) — libellé long ou gros caractères : il était
-                // coupé (« Publier mon ann… »). Il reste ENTIER sur une ligne
-                // et rétrécit juste ce qu'il faut ; le bouton garde 48 px.
+                // coupé (« Publier mon ann… »). 657 (raccord 8) : il rétrécit
+                // jusqu'à 78 % au plus, puis passe sur deux lignes (avant : 59 %
+                // en polonais à 320 pt) ; le bouton garde 48 px au moins.
                 const SizedBox(width: 16),
                 Flexible(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      softWrap: false,
-                      style: pop3110(
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white,
-                        height: 1.2,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: OneLine657(
+                      alignment: Alignment.center,
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        textAlign: TextAlign.center,
+                        style: pop3110(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
+                          height: 1.2,
+                        ),
                       ),
                     ),
                   ),

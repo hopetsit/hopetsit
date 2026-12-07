@@ -1,4 +1,5 @@
 import 'package:get/get.dart';
+import 'package:hopetsit/utils/json_safe655.dart';
 
 /// Simple model mirroring backend MapPOI documents.
 class MapPOI {
@@ -54,9 +55,9 @@ class MapPOI {
       category: (j['category'] as String?) ?? 'other',
       latitude: lat,
       longitude: lng,
-      city: (loc['city'] as String?) ?? '',
+      city: jStr655(loc['city']),
       country: (loc['country'] as String?) ?? '',
-      address: (j['address'] as String?) ?? '',
+      address: jStr655(j['address']),
       phone: (j['phone'] as String?) ?? '',
       website: (j['website'] as String?) ?? '',
       openingHours: (j['openingHours'] as String?) ?? '',
@@ -94,21 +95,9 @@ class PoiCategories {
 
   static bool isPetFriendly(String c) => petFriendly.contains(c);
 
-  /// Emoji badge per category.
-  static String emoji(String c) {
-    switch (c) {
-      case vet: return '🏥';
-      case shop: return '🛍️';
-      case groomer: return '✂️';
-      case park: return '🌳';
-      case beach: return '🏖️';
-      case water: return '💧';
-      case trainer: return '🎓';
-      case hotel: return '🏨';
-      case restaurant: return '🍽️';
-      default: return '📍';
-    }
-  }
+  // 657 (NORME_DESIGN : pas d'émoji dans l'interface) — `emoji()` retiré :
+  // l'icône d'une catégorie est `PawMapLegend.placeIcon` / `placeColor`
+  // (pawmap_pins.dart), la même que l'épingle sur la carte.
 
   /// Localized label — resolved via GetX i18n at call time.
   /// Keys (`poi_vet`, `poi_shop`, ...) live in lib/localization/translations/*.dart

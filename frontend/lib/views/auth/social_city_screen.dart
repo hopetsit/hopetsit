@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/controllers/auth_controller.dart';
@@ -293,13 +294,13 @@ class _SocialCityScreenState extends State<SocialCityScreen> {
                               AlwaysStoppedAnimation<Color>(Colors.white),
                         ),
                       )
-                    : InterText(
+                    : OneLine657(child: InterText(
                         text: 'social_city_continue'.tr,
                         fontSize: 15,
                         fontWeight: FontWeight.w800,
                         color: Colors.white,
                         maxLines: 1,
-                      ),
+                      )),
               ),
             ),
           ],

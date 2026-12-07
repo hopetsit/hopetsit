@@ -32,6 +32,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/controllers/applications_controller.dart';
 import 'package:hopetsit/controllers/bookings_controller.dart';
+import 'package:hopetsit/controllers/bookings_refresh657.dart';
 import 'package:hopetsit/controllers/friend_controller.dart';
 import 'package:hopetsit/controllers/notifications_controller.dart';
 import 'package:hopetsit/controllers/posts_controller.dart';
@@ -65,6 +66,9 @@ import 'package:hopetsit/views/pet_sitter/chat/sitter_chat_screen.dart';
 import 'package:hopetsit/views/pet_sitter/chat/sitter_individual_chat_screen.dart';
 import 'package:hopetsit/views/payment/airwallex_payment_screen.dart';
 import 'package:hopetsit/views/pet_owner/posts/my_posts_screen.dart';
+import 'package:hopetsit/widgets/cand_banner655.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
+import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/views/wallet/wallet_screen.dart';
 import 'package:hopetsit/views/pet_owner/posts/widgets/cand644.dart';
 import 'package:hopetsit/views/pet_owner/posts/widgets/post_candidates_sheet.dart';
@@ -79,6 +83,8 @@ import 'package:get_storage/get_storage.dart';
 import 'package:hopetsit/utils/storage_keys.dart';
 import 'package:hopetsit/data/network/api_client.dart';
 import 'package:hopetsit/utils/booking_date_format.dart';
+import 'package:hopetsit/services/app_log655.dart';
+import 'package:hopetsit/services/perf657.dart';
 
 class HomeQuickActionBar extends StatefulWidget {
   final String role; // 'owner' | 'sitter' | 'walker'
@@ -98,7 +104,22 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
   late final AnimationController _pulse;
   // v22.1 — Bug 14a : worker pour réagir aux nouvelles notifs.
   Worker? _notifWorker;
+  Worker? _reachWorker655; // 655
   Timer? _periodicRefresh;
+  // 657 (raccord 2) — PERF657=on : la liste des réservations a SA minuterie
+  // dans son contrôleur ; il ne reste ici que celle des candidatures du
+  // propriétaire, qui ne tourne que sur l'Accueil affiché, app au premier plan.
+  TabTimer657? _appsTimer657;
+  // Minuterie de la liste des réservations (dans son contrôleur) : tenue en
+  // vie tant que ce bandeau est monté. Envoi différé de la langue (ci-dessous).
+  BookingsRefresh657? _bookingsHold657;
+  Timer? _localeSync657;
+  // Portée des demandes (GET /posts/my) : relue quand les candidatures
+  // changent, sinon au plus toutes les 2 minutes (avant : à chaque relecture
+  // des candidatures, soit toutes les 30 s).
+  String? _reachSig657;
+  DateTime? _reachAt657;
+  static const Duration _reachGap657 = Duration(minutes: 2);
   // v23.1 — bug fix : persisted dismiss list. The X button on the banner
   // adds the booking id here AND to GetStorage so the banner stays hidden
   // across app restarts. Cleared at logout to avoid leaking across accounts
@@ -139,7 +160,9 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
     try {
       final p = GetStorage().read(StorageKeys.userProfile);
       if (p is Map) uid = (p['id'] ?? p['_id'])?.toString();
-    } catch (_) {}
+    } catch (e, st) {
+      AppLog655.warn('LOAD_FAILED', screen: 'home_quick_action_bar', error: e, stack: st);
+    }
     if (uid == null || uid.isEmpty) return false;
     final mine = pc.posts.where((p) => p.owner.id == uid).length +
         pc.postsWithoutMedia.where((p) => p.owner.id == uid).length;
@@ -172,7 +195,7 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
           if (id is String && id.isNotEmpty) _dismissedIds.add(id);
         }
       }
-    } catch (_) {}
+    } catch (_) {/* 655 : mémoire illisible : aucune carte masquée (voulu) */}
 
     // v569 — UN SEUL AnimationController pour toute la bande (le point
     // d'urgence). Il ne tourne QUE si un état attend une action et il est
@@ -195,11 +218,29 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
       // here if the owner just landed on the home screen and no other screen
       // had a chance to put() it yet — otherwise the banner can't show new
       // candidatures before the owner navigates somewhere else.
+      // 657 (raccord 10) — né après la 1re image : la bande ne le lisait pas
+      // encore (bandeau des candidats absent jusqu'à une reconstruction).
+      bool late657 = false;
       if (widget.role == 'owner' &&
           !Get.isRegistered<ApplicationsController>()) {
         try {
           Get.put(ApplicationsController());
+          late657 = true;
         } catch (_) { /* noop */ }
+      }
+      // 655 — chaque nouvelle liste de candidatures relit la portée des
+      // demandes (`reach0512` : prévenus, candidats) pour le bandeau et le haut.
+      if (widget.role == 'owner' &&
+          Flags644.homeBanner &&
+          _reachWorker655 == null &&
+          Get.isRegistered<ApplicationsController>()) {
+        _reachSig657 = _appsSig657();
+        _reachAt657 = Perf657.now; // l'accueil la charge à son montage
+        _reachWorker655 = debounce(
+          Get.find<ApplicationsController>().applications,
+          (_) => _reloadReach657(),
+          time: const Duration(milliseconds: 700),
+        );
       }
       // v23.1.337 — Daniel : "je veux que la demande d'amis s'affiche dans
       // la bande et qu'on puisse voir le profil de celui qui me demande".
@@ -220,11 +261,45 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
       // après le login → on synchronise la langue UI (choisie ou héritée du
       // téléphone) vers le backend pour les notifications/emails. Best-effort,
       // 1 fois par session (garde interne).
-      LocalizationService.syncToBackend();
-      _refreshBookings();
+      if (Perf657.on) {
+        // 657 (raccord 2) — cette écriture (une fois par session) partait au
+        // milieu des lectures du démarrage : toute écriture avance le compteur
+        // « quelque chose a changé », et plus aucune lecture identique en vol
+        // ne pouvait être partagée (réservations, candidatures, annonces,
+        // conversations relues deux fois). Envoyée 5 s plus tard, sans effet
+        // sur l'écran (langue des notifications et e-mails côté serveur).
+        // Annulée si le bandeau disparaît avant (le suivant la renverra).
+        if (mounted) {
+          _localeSync657 = Timer(const Duration(seconds: 5), () {
+            LocalizationService.syncToBackend();
+          });
+        }
+      } else {
+        LocalizationService.syncToBackend();
+      }
+      // 657 (raccord 2) — le contrôleur des réservations (et celui des
+      // candidatures) vient de charger à sa création : au montage, relecture
+      // de confort seulement (sautée si une lecture est en vol ou toute
+      // récente, sans rien de changé). PERF657=off : relecture forcée (656).
+      // 657 (raccord 10) — le contrôleur des réservations du rôle peut naître
+      // ICI (après la 1re image) : la bande le relit alors tout de suite, au
+      // lieu d'attendre une reconstruction (bandeaux payé / à payer muets).
+      final bool hadRx657 = _bookingsRxForRole() != null;
+      _refreshBookings(comfort: Perf657.on);
+      if (mounted &&
+          (late657 || (!hadRx657 && _bookingsRxForRole() != null))) {
+        setState(() {});
+      }
+      if (mounted && _bookingsHold657 == null) {
+        _bookingsHold657 = _bookingsRefreshForRole657()?..hold();
+      }
       if (Get.isRegistered<NotificationsController>()) {
         final notifs = Get.find<NotificationsController>();
         _notifWorker = ever<int>(notifs.unreadCount, (_) {
+          // 657 (raccord 2) — première lecture du compteur depuis le
+          // lancement : GetX prévient même sans changement ; ce n'est pas
+          // une notification, tout vient d'être chargé au montage.
+          if (Perf657.on && notifs.unreadFirstSync657) return;
           _refreshBookings();
           // v23.1.338 — une notif (demande d'ami OU invitation famille) arrive
           // → on rafraîchit aussi le social pour que la bande la surface en
@@ -243,10 +318,53 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
   // CPU + radio + batterie sur low-end. On le coupe en background et on
   // le relance au resume (meme pattern que paw_map_screen v243 round 3).
   void _startPeriodicRefresh() {
+    if (Perf657.on) {
+      // 657 (raccord 2) — UNE minuterie par donnée : les réservations ont la
+      // leur dans leur contrôleur (`BookingsRefresh657`). Ici, seulement les
+      // candidatures du propriétaire, Accueil affiché et app au premier plan ;
+      // rattrapées en revenant sur l'Accueil ou au premier plan.
+      if (widget.role == 'owner' && _appsTimer657 == null) {
+        _appsTimer657 = TabTimer657(
+          tab: 0,
+          period: const Duration(seconds: 30),
+          load: _reloadApplications657,
+        )..start();
+      }
+      return;
+    }
     _periodicRefresh?.cancel();
     _periodicRefresh = Timer.periodic(const Duration(seconds: 30), (_) {
       if (mounted) _refreshBookings();
     });
+  }
+
+  void _reloadApplications657() {
+    if (!mounted || !Get.isRegistered<ApplicationsController>()) return;
+    Get.find<ApplicationsController>().loadApplications(comfort: true);
+  }
+
+  /// Empreinte des candidatures (id + état) : la portée n'est relue que si
+  /// elle change… ou au plus toutes les 2 minutes.
+  String _appsSig657() {
+    if (!Get.isRegistered<ApplicationsController>()) return '';
+    final list = Get.find<ApplicationsController>().applications;
+    return list.map((a) => '${a.id}:${a.status}:${a.updatedAt}').join('|');
+  }
+
+  void _reloadReach657() {
+    if (!Perf657.on) {
+      loadOwnerReach655();
+      return;
+    }
+    final sig = _appsSig657();
+    final at = _reachAt657;
+    final stale = !ownerReachLoaded655.value ||
+        at == null ||
+        Perf657.now.difference(at) >= _reachGap657;
+    if (sig == _reachSig657 && !stale) return;
+    _reachSig657 = sig;
+    _reachAt657 = Perf657.now;
+    loadOwnerReach655();
   }
 
   @override
@@ -255,10 +373,14 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
     if (!mounted) return;
     if (state == AppLifecycleState.resumed) {
       // Refresh immediat au retour + relance le timer.
-      _refreshBookings();
-      _startPeriodicRefresh();
+      // 657 (raccord 2) — PERF657=on : le contrôleur des réservations relit
+      // lui-même au retour (une fois) et `_appsTimer657` les candidatures.
+      if (!Perf657.on) {
+        _refreshBookings();
+        _startPeriodicRefresh();
+      }
       // v569 — relance le point pulsé seulement s'il est encore attendu.
-      if (_pulseWanted && !_pulse.isAnimating) _pulse.repeat(reverse: true);
+      if (_pulseWanted) _startPulse657();
     } else {
       // paused / inactive / detached / hidden → coupe le timer.
       _periodicRefresh?.cancel();
@@ -266,6 +388,25 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
       // v569 — aucune animation ne tourne en arrière-plan.
       if (_pulse.isAnimating) _pulse.stop();
     }
+  }
+
+  /// 657 (raccord 11, ZOE) — le point d'urgence (visages des candidats, bandeau
+  /// « à payer »…) battait SANS FIN : ~60 images/s sur l'accueil sans aucun
+  /// geste (batterie, chauffe). Il bat 3 fois (aller-retour, ~6,6 s) à
+  /// l'arrivée du bandeau et au retour dans l'app, puis se pose.
+  /// PERF657=off : boucle d'avant.
+  static const int _kPulseHalfCycles657 = 6;
+  void _startPulse657() {
+    if (_pulse.isAnimating) return;
+    if (!Perf657.on) {
+      _pulse.repeat(reverse: true);
+      return;
+    }
+    _pulse
+        .repeat(reverse: true, count: _kPulseHalfCycles657)
+        .whenCompleteOrCancel(() {
+      if (mounted && !_pulse.isAnimating) _pulse.value = 0;
+    });
   }
 
   /// v569 — démarre / arrête l'unique animation du point d'urgence. Appelé
@@ -277,7 +418,7 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       if (_pulseWanted) {
-        if (!_pulse.isAnimating) _pulse.repeat(reverse: true);
+        _startPulse657();
       } else if (_pulse.isAnimating) {
         _pulse.stop();
         _pulse.value = 0;
@@ -285,7 +426,9 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
     });
   }
 
-  void _refreshBookings() {
+  /// [comfort] (PERF657=on) : relecture de confort, sautée si une lecture
+  /// identique est en vol ou toute récente sans rien de changé.
+  void _refreshBookings({bool comfort = false}) {
     try {
       // v532 — LA BANDE ÉTAIT MUETTE CHEZ LE GARDIEN ET LE PROMENEUR.
       // Daniel : « regarde bien que tous les bandeaux marchent sur tous les
@@ -303,14 +446,20 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
           if (!Get.isRegistered<WalkerBookingsController>()) {
             Get.put(WalkerBookingsController());
           } else {
-            Get.find<WalkerBookingsController>().loadBookings();
+            final c = Get.find<WalkerBookingsController>();
+            comfort
+                ? c.loadBookings(silent: true, minGap: Perf657.bookingsTabGap)
+                : c.loadBookings();
           }
           break;
         case 'sitter':
           if (!Get.isRegistered<SitterBookingsController>()) {
             Get.put(SitterBookingsController());
           } else {
-            Get.find<SitterBookingsController>().loadBookings();
+            final c = Get.find<SitterBookingsController>();
+            comfort
+                ? c.loadBookings(silent: true, minGap: Perf657.bookingsTabGap)
+                : c.loadBookings();
           }
           break;
         case 'owner':
@@ -318,7 +467,10 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
           if (!Get.isRegistered<BookingsController>()) {
             Get.put(BookingsController());
           } else {
-            Get.find<BookingsController>().loadBookings();
+            final c = Get.find<BookingsController>();
+            comfort
+                ? c.loadBookings(silent: true, minGap: Perf657.bookingsTabGap)
+                : c.loadBookings();
           }
           // v23.1 part 20 — owner banner reads candidates too. When a walker
           // (or sitter) submits an application, only the ApplicationsController
@@ -326,10 +478,14 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
           // until the owner accepts. Without refreshing here the banner
           // stayed on "Tout est à jour" forever — bug Daniel reported.
           if (Get.isRegistered<ApplicationsController>()) {
-            Get.find<ApplicationsController>().loadApplications();
+            Get.find<ApplicationsController>()
+                .loadApplications(comfort: comfort);
           }
       }
-    } catch (_) { /* noop */ }
+    } catch (e, st) {
+      AppLog655.warn('LOAD_FAILED', screen: 'home_quick_action_bar', error: e, stack: st);
+      /* noop */
+    }
   }
 
   @override
@@ -337,8 +493,29 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
     WidgetsBinding.instance.removeObserver(this);
     _pulse.dispose();
     _notifWorker?.dispose();
+    _reachWorker655?.dispose();
     _periodicRefresh?.cancel();
+    _appsTimer657?.stop();
+    _localeSync657?.cancel();
+    _bookingsHold657?.release();
     super.dispose();
+  }
+
+  BookingsRefresh657? _bookingsRefreshForRole657() {
+    switch (widget.role) {
+      case 'walker':
+        return Get.isRegistered<WalkerBookingsController>()
+            ? Get.find<WalkerBookingsController>().refresh657
+            : null;
+      case 'sitter':
+        return Get.isRegistered<SitterBookingsController>()
+            ? Get.find<SitterBookingsController>().refresh657
+            : null;
+      default:
+        return Get.isRegistered<BookingsController>()
+            ? Get.find<BookingsController>().refresh657
+            : null;
+    }
   }
 
   // ─── Helpers ────────────────────────────────────────────────────────────
@@ -424,9 +601,14 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
         // c'est le PROPRIÉTAIRE qui a choisi la candidature. Si la réservation
         // vient d'une candidature choisie : « Tu as choisi Test Sitter ! ».
         // « … a accepté ! » reste pour une demande acceptée par le prestataire.
+        // 655 (Daniel, 05/12 — même famille que le bandeau des candidats) :
+        // prénom seulement, et « Rex · 25 → 28 déc. » (plus un seul jour).
+        final String name655 = Flags644.homeBanner
+            ? (providerName.trim().split(RegExp(r'\s+')).first)
+            : providerName;
         final String? chose651 = ownerPayTitle651(
           bookingId: b.id,
-          providerName: providerName,
+          providerName: name655,
           extraCount: extraCount,
           applications: Get.isRegistered<ApplicationsController>()
               ? Get.find<ApplicationsController>().applications
@@ -467,8 +649,10 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
           tone: ActionTone.pay,
           icon: Icons.celebration_rounded,
           title: title,
-          subtitle: '${held644 != null ? '$providerName · ' : ''}${_serviceLabel(b.serviceType)} ${b.petName} — '
-              '${_dateLabel(b)}',
+          subtitle: Flags644.homeBanner
+              ? ownerPaySubtitle655(b, held: held644 != null ? name655 : '')
+              : '${held644 != null ? '$providerName · ' : ''}${_serviceLabel(b.serviceType)} ${b.petName} — '
+                  '${_dateLabel(b)}',
           ctaLabel: ctaLabel,
           booking: b,
           pulse: false,
@@ -861,9 +1045,10 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
 
   @override
   Widget build(BuildContext context) {
-    final rx = _bookingsRxForRole();
-
     return Obx(() {
+      // 657 (raccord 10) — relu à chaque passage : un contrôleur enregistré
+      // après la 1re image n'est plus ignoré.
+      final rx = _bookingsRxForRole();
       // v585 (lot D) — l'Obx lit TOUJOURS un observable : quand aucun
       // contrôleur de réservations / d'amis n'est encore enregistré, aucun
       // `.value` n'était lu et GetX levait « improper use » → ErrorWidget GRIS
@@ -914,7 +1099,14 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
       } else {
         final a = action;
         _syncPulse(a.pulse);
-        child = _ActionBanner(
+        // 657 (raccord 10, ZOE) — un bandeau de paiement / service / avis ne
+        // masque plus jamais les candidats des AUTRES demandes : l'accès
+        // s'ajoute sous le bandeau (demandes où personne n'est encore choisi).
+        final CandTarget657? cand657 =
+            (widget.role == 'owner' && a.kind != _Kind.ownerCandidate)
+                ? _ownerCandAccess657()
+                : null;
+        final Widget banner = _ActionBanner(
           key: ValueKey<String>('band-${a.kind.name}-${a.booking.id}'),
           action: a,
           pulse: _pulse,
@@ -938,6 +1130,21 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
                 }
               : null,
         );
+        child = cand657 == null
+            ? banner
+            : Column(
+                key: ValueKey<String>(
+                    'band-${a.kind.name}-${a.booking.id}-cand657'),
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  banner,
+                  SizedBox(height: 8.h),
+                  _CandAccess657(
+                    target: cand657,
+                    onTap: () => openOwnerCandidates657(context, target: cand657),
+                  ),
+                ],
+              );
       }
       return AnimatedSwitcher(
         duration: const Duration(milliseconds: 200),
@@ -963,6 +1170,16 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
         child: child,
       );
     });
+  }
+
+  /// 657 (raccord 10) — candidats en attente sur une demande où personne
+  /// n'est encore choisi ; lit la liste observable (l'Obx se met à jour).
+  CandTarget657? _ownerCandAccess657() {
+    if (!Get.isRegistered<ApplicationsController>()) return null;
+    return candidatesTarget657(
+      Get.find<ApplicationsController>().applications.toList(),
+      skipIds: _dismissedIds.toSet(),
+    );
   }
 
   /// v23.1 part 20 — owner-only : read pending applications and surface a
@@ -1008,6 +1225,32 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
     final subtitle = [petLbl, dateLbl, providerName]
         .where((s) => s.isNotEmpty)
         .join(' • ');
+    // 655 (Daniel, capture du 05/12) — le fait utile en titre, une sous-ligne,
+    // les visages, un bouton pleine largeur sur une ligne, la portée.
+    if (Flags644.homeBanner) {
+      final recent = topPostOnly655(sortRecent655(pending));
+      final top = recent.first;
+      final reach = Map<String, OwnerReach655>.of(ownerReach655);
+      final help = candBannerHelp655(recent, reach);
+      // 655 (retouche 3, lecture de lot2_19) : la portée « N gardiens
+      // prévenus » n'est plus dans le bandeau ; la ligne du haut de l'accueil
+      // la dit déjà (un seul endroit).
+      return _QuickAction(
+        kind: _Kind.ownerCandidate,
+        color: color,
+        tone: ActionTone.pending,
+        icon: Icons.how_to_reg_rounded,
+        title: candBannerTitle655(recent),
+        subtitle: candBannerWhat655(top),
+        footnote655: help,
+        candidates655: recent,
+        ctaLabel: candBannerCta655(recent.length),
+        booking: _ownerCandidateStubBooking(top),
+        pulse: true,
+        candidateApplicationId: top.id,
+        allCandidateApplicationIds: recent.map((a) => a.id).toList(growable: false),
+      );
+    }
     return _QuickAction(
       kind: _Kind.ownerCandidate,
       color: color,
@@ -1198,7 +1441,10 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
         fc.loadRequests();
         fc.loadFamilyInvitations();
       }
-    } catch (_) { /* noop */ }
+    } catch (e, st) {
+      AppLog655.warn('LOAD_FAILED', screen: 'home_quick_action_bar', error: e, stack: st);
+      /* noop */
+    }
   }
 
   void _onNeutralTap() {
@@ -2530,6 +2776,64 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
 // couleur de l'ÉTAT, pastille ronde, titre/sous-titre lisibles, et à droite
 // soit ✓/✗ (nouvelle demande), soit UN bouton compact, soit un chevron.
 // Aucune action n'a changé : mêmes callbacks, mêmes conditions, même tap.
+/// 657 (raccord 10, ZOE) — accès compact aux candidats, sous un bandeau de
+/// paiement / service / avis du propriétaire (« Voir mes 3 candidats › »).
+class _CandAccess657 extends StatelessWidget {
+  const _CandAccess657({required this.target, required this.onTap});
+  final CandTarget657 target;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color base = target.walker ? kWalkerGreen655 : kSitterBlue655;
+    final Color fg = AppColors.accentOn(context, base);
+    final String label = candBannerCta655(target.count);
+    return Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      child: Material(
+        color: AppColors.card(context),
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          key: const ValueKey<String>('home657_cand_access'),
+          borderRadius: BorderRadius.circular(14),
+          onTap: onTap,
+          child: Container(
+            width: double.infinity,
+            constraints: const BoxConstraints(minHeight: 48),
+            padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 10),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: base.withValues(alpha: 0.35)),
+            ),
+            child: Row(
+              children: <Widget>[
+                Icon(Icons.how_to_reg_rounded, size: 20, color: fg),
+                SizedBox(width: 10.w),
+                Expanded(
+                  child: OneLine657(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: fg,
+                      ),
+                    ),
+                  ),
+                ),
+                Icon(Icons.chevron_right_rounded, size: 22, color: fg),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _ActionBanner extends StatelessWidget {
   final _QuickAction action;
   final AnimationController pulse;
@@ -2577,15 +2881,32 @@ class _ActionBanner extends StatelessWidget {
           ),
         ],
       );
+    } else if (action.candidates655.isNotEmpty) {
+      // 655 — pleine largeur, une ligne : « Voir mes 6 candidats ».
+      trailing = ActionPillButton(
+        key: const Key('banner655_cta'),
+        label: action.ctaLabel,
+        icon: Icons.groups_rounded,
+        tone: tone,
+        expand: true,
+        haptic: true,
+        onPressed: onTap,
+      );
     } else if (action.ctaLabel.isNotEmpty) {
+      // 655 (Daniel, capture du 05/12) — même défaut sur toute la famille :
+      // le bouton (124 pt max) passait sur deux lignes dans un coin. Il prend
+      // toute la largeur du bandeau, sur une ligne.
       trailing = ActionPillButton(
         label: action.ctaLabel,
         tone: tone,
-        compact: true,
-        maxWidth: 124.w,
+        compact: !Flags644.homeBanner,
+        expand: Flags644.homeBanner,
+        maxWidth: Flags644.homeBanner ? null : 124.w,
         onPressed: onTap,
       );
     }
+    final bool c655 = action.candidates655.isNotEmpty;
+    final bool wide655 = Flags644.homeBanner && action.kind != _Kind.providerAccept && trailing != null;
 
     return ActionBanner(
       tone: tone,
@@ -2595,8 +2916,19 @@ class _ActionBanner extends StatelessWidget {
       onTap: onTap,
       trailing: trailing,
       pulse: action.pulse ? pulse : null,
-      extraCount: action.extraCount,
+      extraCount: c655 ? 0 : action.extraCount,
       onDismiss: onDismiss,
+      leading: c655
+          ? CandFaces655(
+              apps: action.candidates655,
+              ring: actionBannerSurface(context, tone),
+              tone: tone,
+              pulse: action.pulse ? pulse : null,
+            )
+          : null,
+      wideAction: wide655,
+      titleOneLine: c655,
+      footnote: c655 ? action.footnote655 : '',
     );
   }
 }
@@ -2748,5 +3080,13 @@ class _QuickAction {
     this.allCandidateApplicationIds = const <String>[],
     this.friendship,
     this.familyInvitation,
+    this.candidates655 = const <ApplicationModel>[],
+    this.footnote655 = '',
   });
+
+  /// 655 — candidats en attente (le plus récent d'abord) pour la pile de visages.
+  final List<ApplicationModel> candidates655;
+
+  /// 655 — « dès 120 € · le plus proche à 2 km · 12 gardiens prévenus ».
+  final String footnote655;
 }

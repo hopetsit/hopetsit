@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -570,17 +571,14 @@ class _AvailabilityCalendarScreenState
                 fontSize: 14.sp,
                 fontWeight: FontWeight.w700,
                 color: AppColors.textPrimary(context),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
               ),
-              InterText(
+              OneLine657(child: InterText(
                 text: 'cal_days_available_total'
                     .trParams({'n': '$_availableTotal'}),
                 fontSize: 11.5.sp,
                 color: AppColors.textSecondary(context),
                 maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+              )),
             ],
           ),
         ),
@@ -641,14 +639,13 @@ class _AvailabilityCalendarScreenState
         Expanded(
           child: Column(
             children: [
-              PoppinsText(
+              OneLine657(child: PoppinsText(
                 text: _monthTitle(),
                 fontSize: 16.sp,
                 fontWeight: FontWeight.w700,
                 color: AppColors.textPrimary(context),
                 maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+              )),
               SizedBox(height: 4.h),
               _multiSelectToggle(context, accent),
             ],
@@ -681,14 +678,13 @@ class _AvailabilityCalendarScreenState
                 size: 13.sp, color: on ? Colors.white : accent),
             SizedBox(width: 5.w),
             Flexible(
-              child: InterText(
+              child: OneLine657(child: InterText(
                 text: on ? 'cal_done'.tr : 'cal_multi_on'.tr,
                 fontSize: 11.sp,
                 fontWeight: FontWeight.w700,
                 color: on ? Colors.white : accent,
                 maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+              )),
             ),
           ],
         ),
@@ -702,13 +698,13 @@ class _AvailabilityCalendarScreenState
       children: List.generate(7, (i) {
         return Expanded(
           child: Center(
-            child: InterText(
+            child: OneLine657(child: InterText(
               text: labels[i],
               fontSize: 11.sp,
               fontWeight: FontWeight.w600,
               color: AppColors.textSecondary(context),
               maxLines: 1,
-            ),
+            )),
           ),
         );
       }),
@@ -862,14 +858,13 @@ class _AvailabilityCalendarScreenState
             children: [
               Icon(icon, size: 15.sp, color: c),
               SizedBox(width: 6.w),
-              InterText(
+              OneLine657(child: InterText(
                 text: label,
                 fontSize: 12.sp,
                 fontWeight: FontWeight.w700,
                 color: c,
                 maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+              )),
             ],
           ),
         ),
@@ -904,14 +899,13 @@ class _AvailabilityCalendarScreenState
             swatch,
             SizedBox(width: 6.w),
             Flexible(
-              child: InterText(
+              child: OneLine657(child: InterText(
                 text: label,
                 fontSize: 12.sp,
                 fontWeight: FontWeight.w600,
                 color: AppColors.textPrimary(context),
                 maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+              )),
             ),
           ],
         );

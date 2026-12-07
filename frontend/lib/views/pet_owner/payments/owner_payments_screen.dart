@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/utils/time_phrase656.dart';
 import 'package:hopetsit/repositories/owner_repository.dart';
 import 'package:hopetsit/services/donation_service.dart';
 import 'package:hopetsit/utils/app_colors.dart';
@@ -339,14 +341,13 @@ class _OwnerPaymentsScreenState extends State<OwnerPaymentsScreen> {
           color: Colors.white.withValues(alpha: 0.18),
           borderRadius: BorderRadius.circular(999),
         ),
-        child: InterText(
+        child: OneLine657(child: InterText(
           text: text,
           fontSize: 11.sp,
           fontWeight: FontWeight.w600,
           color: Colors.white,
           maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
+        )),
       );
 
   /// v18.9 — carte Soutenir HoPetSit. Dupliqué depuis payment_management_screen
@@ -451,7 +452,7 @@ class _OwnerPaymentsScreenState extends State<OwnerPaymentsScreen> {
       if (iso == null || iso.isEmpty) return '';
       final dt = DateTime.tryParse(iso)?.toLocal();
       if (dt == null) return iso;
-      return DateFormat.yMMMd(Get.locale?.languageCode).add_Hm().format(dt);
+      return '${DateFormat.yMMMd(Get.locale?.languageCode).format(dt)} · ${TimePhrase656.ofDate(dt)}'; // 657
     }
 
     final amount = (h['amount'] is num) ? (h['amount'] as num).toDouble() : 0.0;

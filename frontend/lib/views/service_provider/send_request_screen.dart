@@ -1,4 +1,6 @@
+import 'package:hopetsit/utils/duration_label656.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:hopetsit/utils/currency_helper.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -381,14 +383,13 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
               ),
               SizedBox(width: 10.w),
               Expanded(
-                child: PoppinsText(
+                child: OneLine657(child: PoppinsText(
                   text: title,
                   fontSize: 14.sp,
                   fontWeight: FontWeight.w700,
                   color: AppColors.textPrimary(context),
                   maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                )),
               ),
             ],
           ),
@@ -1063,9 +1064,12 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
                   ),
                   SizedBox(width: 6.w),
                   InterText(
-                    text: 'send_request_duration_minutes_label'.trParams({
-                      'minutes': duration,
-                    }),
+                    // 656 — « 1 h », plus « 60 min » (même écriture partout).
+                    text: minutesLabel656(duration).isNotEmpty
+                        ? minutesLabel656(duration)
+                        : 'send_request_duration_minutes_label'.trParams({
+                            'minutes': duration,
+                          }),
                     fontSize: 12.sp,
                     fontWeight: FontWeight.w600,
                     color: isSelected

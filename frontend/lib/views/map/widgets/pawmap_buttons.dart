@@ -41,7 +41,11 @@ class PawSignatureButton extends StatelessWidget {
     this.expand = true,
     this.action = PawButtonAction.none,
     this.earns = false,
+    this.singleLine = false,
   });
+
+  /// 655 — titre toujours sur une ligne (voir [PawButton.singleLine]).
+  final bool singleLine;
 
   final String label;
   final VoidCallback? onTap;
@@ -75,6 +79,7 @@ class PawSignatureButton extends StatelessWidget {
       expand: expand,
       action: action,
       earns: earns,
+      singleLine: singleLine,
     );
   }
 }

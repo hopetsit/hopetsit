@@ -2,6 +2,7 @@
 /// Sitter enters their bank IBAN → admin verifies → platform pays via bank transfer
 library;
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -14,6 +15,7 @@ import 'package:hopetsit/views/profile/widgets/profile_ui_kit.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
+import 'package:hopetsit/services/app_log655.dart';
 
 class SitterIbanScreen extends StatefulWidget {
   const SitterIbanScreen({super.key});
@@ -56,7 +58,8 @@ class _SitterIbanScreenState extends State<SitterIbanScreen> {
         _holderCtrl.text = _currentIban?['ibanHolder'] ?? '';
         _bicCtrl.text = _currentIban?['ibanBic'] ?? '';
       });
-    } catch (_) {
+    } catch (e, st) {
+      AppLog655.warn('LOAD_FAILED', screen: 'sitter_iban_screen', error: e, stack: st);
       // No IBAN set yet
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -274,21 +277,20 @@ class _SitterIbanScreenState extends State<SitterIbanScreen> {
         children: [
           Icon(icon, size: 16.sp, color: AppColors.textSecondary(context)),
           SizedBox(width: 8.w),
-          InterText(
+          OneLine657(child: InterText(
             text: '$label: ',
             fontSize: 12.5.sp,
             color: AppColors.textSecondary(context),
             maxLines: 1,
-          ),
+          )),
           Expanded(
-            child: InterText(
+            child: OneLine657(child: InterText(
               text: value,
               fontSize: 12.5.sp,
               fontWeight: FontWeight.w700,
               color: AppColors.textPrimary(context),
               maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
+            )),
           ),
         ],
       );

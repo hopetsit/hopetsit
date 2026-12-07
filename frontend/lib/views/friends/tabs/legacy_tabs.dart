@@ -10,6 +10,7 @@ import 'package:hopetsit/widgets/net_image620.dart';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
@@ -24,6 +25,7 @@ import 'package:hopetsit/views/pet_owner/chat/individual_chat_screen.dart';
 import 'package:hopetsit/views/pet_sitter/chat/sitter_individual_chat_screen.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
+import 'package:hopetsit/services/app_log655.dart';
 
 // ─────────────────────────────────────────────────────────────────────────
 // FriendsPetsTab — Animaux : v23.1.185 Daniel mockup. Liste les animaux de mes
@@ -92,7 +94,7 @@ class _FriendsPetsTabState extends State<FriendsPetsTab> {
               Center(
                 child: Column(
                   children: [
-                    Text('🐾', style: TextStyle(fontSize: 50.sp)),
+                    Icon(Icons.pets_rounded, size: 50.sp, color: AppColors.primaryColor.withValues(alpha: 0.55)),
                     SizedBox(height: 12.h),
                     InterText(
                       text: 'friends_pets_empty_title'.tr,
@@ -167,14 +169,14 @@ class _FriendsPetsTabState extends State<FriendsPetsTab> {
                   color: AppColors.textPrimary(context),
                 ),
                 SizedBox(height: 2.h),
-                InterText(
+                OneLine657(child: InterText(
                   text: ownerName.isNotEmpty
                       ? 'friends_pets_owned_by'.trParams({'name': ownerName})
                       : (breed.isNotEmpty ? breed : '—'),
                   fontSize: 11.sp,
                   color: AppColors.textSecondary(context),
                   maxLines: 1,
-                ),
+                )),
               ],
             ),
           ),
@@ -249,12 +251,18 @@ class _FriendsMessagesTabState extends State<FriendsMessagesTab> {
         if (Get.isRegistered<ChatController>()) {
           unawaited(Get.find<ChatController>().reloadConversations());
         }
-      } catch (_) {/* defensive */}
+      } catch (e, st) {
+        AppLog655.warn('LOAD_FAILED', screen: 'legacy_tabs', error: e, stack: st);
+        /* defensive */
+      }
       try {
         if (Get.isRegistered<SitterChatController>()) {
           unawaited(Get.find<SitterChatController>().reloadConversations());
         }
-      } catch (_) {/* defensive */}
+      } catch (e, st) {
+        AppLog655.warn('LOAD_FAILED', screen: 'legacy_tabs', error: e, stack: st);
+        /* defensive */
+      }
     } catch (e) {
       _error.value = e.toString().replaceAll('ApiException:', '').trim();
       _chats.clear();
@@ -511,12 +519,12 @@ class _FriendsMessagesTabState extends State<FriendsMessagesTab> {
                   maxLines: 1,
                 ),
                 SizedBox(height: 2.h),
-                InterText(
+                OneLine657(child: InterText(
                   text: lastMsg.isEmpty ? '—' : lastMsg,
                   fontSize: 11.sp,
                   color: AppColors.textSecondary(context),
                   maxLines: 1,
-                ),
+                )),
               ],
             ),
           ),

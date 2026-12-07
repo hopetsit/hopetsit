@@ -1,4 +1,5 @@
 
+import 'package:hopetsit/utils/duration_label656.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -316,7 +317,8 @@ class _ServiceProviderCardState extends State<ServiceProviderCard> {
                                   SizedBox(width: 4.w),
                                   Tooltip(
                                     message: 'top_sitter_badge'.tr,
-                                    child: Text('🏆', style: TextStyle(fontSize: 14.sp)),
+                                    child: Icon(Icons.emoji_events_rounded,
+                                        color: const Color(0xFFD97706), size: 16.sp),
                                   ),
                                 ],
                                 // v23.1 part 253 — badge Boost harmonise
@@ -341,17 +343,19 @@ class _ServiceProviderCardState extends State<ServiceProviderCard> {
                                 isPhoneLocked,
                               ),
                             ),
-                            SizedBox(height: 4.h),
-                            GestureDetector(
-                              // onTap: () => setState(
-                              //   () => isEmailLocked = !isEmailLocked,
-                              // ),
-                              child: _buildContactInfo(
-                                AppImages.mailIcon,
-                                widget.email,
-                                isEmailLocked,
+                            // 655d — e-mail de l'autre masqué par le serveur
+                            // avant paiement : pas de ligne vide ni « null ».
+                            if (widget.email.trim().isNotEmpty &&
+                                widget.email.trim() != 'null') ...[
+                              SizedBox(height: 4.h),
+                              GestureDetector(
+                                child: _buildContactInfo(
+                                  AppImages.mailIcon,
+                                  widget.email,
+                                  isEmailLocked,
+                                ),
                               ),
-                            ),
+                            ],
                           ],
                         ),
                       ),
@@ -625,7 +629,7 @@ class _ServiceProviderCardState extends State<ServiceProviderCard> {
                 'duration_label'.tr.isNotEmpty
                     ? 'duration_label'.tr
                     : 'Duration',
-                '$duration min',
+                minutesLabel656(duration), // 656 — « 1 h », plus « 60 min »
               ),
             ],
             if (totalAmount != null) ...[
@@ -761,13 +765,13 @@ class _ServiceProviderCardState extends State<ServiceProviderCard> {
                                 ],
                                 if (widget.isTopSitter) ...[
                                   SizedBox(width: 4.w),
-                                  Text('🏆',
-                                      style: TextStyle(fontSize: 12.sp)),
+                                  Icon(Icons.emoji_events_rounded,
+                                      size: 14.sp, color: const Color(0xFFE0A100)),
                                 ],
                                 if (widget.isBoosted) ...[
                                   SizedBox(width: 4.w),
-                                  Text('🔥',
-                                      style: TextStyle(fontSize: 12.sp)),
+                                  Icon(Icons.local_fire_department_rounded,
+                                      size: 14.sp, color: const Color(0xFFE0361F)),
                                 ],
                               ],
                             ),
@@ -972,8 +976,6 @@ class _ServiceProviderCardState extends State<ServiceProviderCard> {
             fontSize: 12.sp,
             fontWeight: FontWeight.w500,
             color: AppColors.textPrimary(context),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
           ),
         ),
       ],

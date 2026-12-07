@@ -21,10 +21,13 @@ import 'package:flutter/material.dart';
 const double kPawReportPinPx613 = 56;
 
 /// Icône de secours par type de signalement (même sens que l'emoji).
+/// 657 — une icône DIFFÉRENTE par type (avant : crotte = animal errant,
+/// pipi = eau potable, poison ≈ produit chimique) : c'est aussi l'icône des
+/// listes, bandeaux et feuilles ([pawReportIcon657]).
 IconData pawReportFallbackIcon613(String type) => switch (type) {
-      'poop' => Icons.pets_rounded,
+      'poop' => Icons.cleaning_services_rounded,
       'pee' => Icons.water_drop_rounded,
-      'water_active' => Icons.water_drop_rounded,
+      'water_active' => Icons.local_drink_rounded,
       'water_broken' => Icons.format_color_reset_rounded,
       'hazard' => Icons.warning_rounded,
       'aggressive_dog' => Icons.report_rounded,
@@ -39,7 +42,7 @@ IconData pawReportFallbackIcon613(String type) => switch (type) {
       'fire_smoke' => Icons.local_fire_department_rounded,
       'flood' => Icons.waves_rounded,
       'fallen_tree' => Icons.park_rounded,
-      'chemical' => Icons.science_rounded,
+      'chemical' => Icons.sanitizer_rounded,
       'wildlife' => Icons.cruelty_free_rounded,
       'no_dogs_zone' => Icons.block_rounded,
       'food' => Icons.restaurant_rounded,
@@ -50,6 +53,12 @@ IconData pawReportFallbackIcon613(String type) => switch (type) {
       'tick_zone' => Icons.bug_report_rounded,
       _ => Icons.place_rounded,
     };
+
+/// 657 (NORME_DESIGN : pas d'émoji dans l'interface) — l'icône d'un type de
+/// signalement dans l'INTERFACE (listes, bandeaux, feuilles, grille de choix).
+/// Seule l'épingle dessinée sur la carte garde l'emoji (avec cette même icône
+/// en secours).
+IconData pawReportIcon657(String type) => pawReportFallbackIcon613(type);
 
 /// Couleur de l'icône de secours (lisible sur blanc, jamais grise).
 const Color kPawReportFallbackInk613 = Color(0xFFC92A12);

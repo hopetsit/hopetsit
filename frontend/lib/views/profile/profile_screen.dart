@@ -1,5 +1,6 @@
 import 'package:hopetsit/views/profile/widgets/profile_load_reveal.dart';
 import 'package:hopetsit/widgets/paw_pattern_background.dart';
+import 'package:hopetsit/views/shared/widgets/scroll_veil656.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -29,7 +30,10 @@ class ProfileScreen extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: AppColors.scaffold(context),
-      body: PawPatternBackground(
+      body: ScrollVeil656(
+        // 656 — plus rien ne passe sous l'heure du téléphone en défilant.
+        color: AppColors.scaffold(context),
+        child: PawPatternBackground(
  color: AppColors.activeRoleAccent(),
  child: SingleChildScrollView(
         child: Column(
@@ -137,6 +141,7 @@ class ProfileScreen extends StatelessWidget {
         ),
       ),
 ),
+      ),
     );
   }
 
@@ -193,16 +198,15 @@ class ProfileScreen extends StatelessWidget {
                             fontSize: 14.sp,
                             fontWeight: FontWeight.w700,
                             color: AppColors.textPrimary(context),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                           ),
                           SizedBox(height: 2.h),
+                          // 657 — « Foto, Rasse, Gewohnheiten, Gesundh… » :
+                          // le sous-titre passe à la ligne, jamais coupé.
                           InterText(
+                            key: const ValueKey<String>('pet_edit_animal_sub'),
                             text: 'pet_edit_animal_sub'.tr,
                             fontSize: 11.5.sp,
                             color: AppColors.textSecondary(context),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                           ),
                         ],
                       ),

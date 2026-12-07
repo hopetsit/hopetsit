@@ -13,6 +13,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:geolocator/geolocator.dart';
@@ -200,8 +201,6 @@ class _HandoverActionSheetState extends State<HandoverActionSheet> {
                         fontSize: 18.sp,
                         fontWeight: FontWeight.w700,
                         color: AppColors.textPrimary(context),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
                   ],
@@ -355,7 +354,7 @@ class _HandoverActionSheetState extends State<HandoverActionSheet> {
                         borderRadius: BorderRadius.circular(16.r),
                       ),
                     ),
-                    child: PoppinsText(
+                    child: OneLine657(child: PoppinsText(
                       text: widget.isPickup
                           ? 'handover_confirm_pickup'.tr
                           : 'handover_confirm_return'.tr,
@@ -363,8 +362,7 @@ class _HandoverActionSheetState extends State<HandoverActionSheet> {
                       fontWeight: FontWeight.w700,
                       color: Colors.white,
                       maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                    )),
                   ),
                 ),
                 SizedBox(height: 4.h),
@@ -433,8 +431,6 @@ class _GpsChip extends StatelessWidget {
               fontSize: 12.sp,
               fontWeight: FontWeight.w600,
               color: color,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
             ),
           ),
         ],

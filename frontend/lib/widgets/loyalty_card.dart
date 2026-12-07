@@ -1,9 +1,10 @@
-import 'dart:async';
-
 import 'package:hopetsit/utils/currency_helper.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/controllers/bookings_refresh657.dart';
+import 'package:hopetsit/services/perf657.dart';
 import 'package:hopetsit/controllers/loyalty_controller.dart';
 import 'package:hopetsit/controllers/notifications_controller.dart';
 import 'package:hopetsit/utils/app_colors.dart';
@@ -31,7 +32,10 @@ class _LoyaltyCardState extends State<LoyaltyCard>
     with WidgetsBindingObserver {
   late final LoyaltyController ctrl;
   Worker? _notifWorker;
-  Timer? _refresh;
+  // 657 (raccord 2) — filet de 60 s : seulement sur l'onglet Profil affiché,
+  // app au premier plan (la carte vit dans le menu même quand on est
+  // ailleurs). PERF657=off : minuterie de la 656 à l'identique.
+  TabTimer657? _refresh657;
 
   @override
   void initState() {
@@ -43,24 +47,37 @@ class _LoyaltyCardState extends State<LoyaltyCard>
     ctrl.load();
     if (Get.isRegistered<NotificationsController>()) {
       final notifs = Get.find<NotificationsController>();
-      _notifWorker = ever<int>(notifs.unreadCount, (_) => ctrl.load());
+      _notifWorker = ever<int>(notifs.unreadCount, (_) {
+        // 657 (raccord 2) — première lecture du compteur au lancement : pas
+        // une notification (la carte vient de charger à son montage).
+        if (Perf657.on && notifs.unreadFirstSync657) return;
+        ctrl.load();
+        _refresh657?.noteLoaded();
+      });
     }
-    _refresh = Timer.periodic(const Duration(seconds: 60), (_) {
-      if (mounted) ctrl.load();
-    });
+    _refresh657 = TabTimer657(
+      tab: 4,
+      period: const Duration(seconds: 60),
+      load: () {
+        if (mounted) ctrl.load();
+      },
+    )..start();
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _notifWorker?.dispose();
-    _refresh?.cancel();
+    _refresh657?.stop();
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) ctrl.load();
+    // 657 (raccord 2) — PERF657=on : la relecture au retour passe par
+    // `TabTimer657` (tout de suite si l'onglet Profil est affiché, sinon à
+    // l'arrivée sur l'onglet).
+    if (state == AppLifecycleState.resumed && !Perf657.on) ctrl.load();
   }
 
   /// Or « PawPremium » (charte noir/or).
@@ -108,8 +125,6 @@ class _LoyaltyCardState extends State<LoyaltyCard>
                 Expanded(
                   child: Text(
                     'loyalty_title'.tr,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 15.sp,
                       fontWeight: FontWeight.w800,
@@ -127,16 +142,15 @@ class _LoyaltyCardState extends State<LoyaltyCard>
                       color: _gold.withValues(alpha: 0.16),
                       borderRadius: BorderRadius.circular(999.r),
                     ),
-                    child: Text(
+                    child: OneLine657(child: Text(
                       'loyalty_premium_badge'.tr,
                       maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 11.sp,
                         color: _goldDeep,
                         fontWeight: FontWeight.w800,
                       ),
-                    ),
+                    )),
                   ),
                 ],
               ],
@@ -192,8 +206,6 @@ class _LoyaltyCardState extends State<LoyaltyCard>
                           'amount': CurrencyHelper.number(credits), // 624
                           'currency': ctrl.currency.value,
                         }),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 12.5.sp,
                           fontWeight: FontWeight.w700,

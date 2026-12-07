@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/utils/time_phrase656.dart';
 import 'package:hopetsit/controllers/profile_controller.dart';
 import 'package:hopetsit/controllers/task_controller.dart';
 import 'package:hopetsit/models/task_model.dart';
@@ -69,7 +70,7 @@ class ViewTaskScreen extends StatelessWidget {
     }
 
     final formattedDate = createdAt != null
-        ? DateFormat('MMM dd, yyyy • hh:mm a').format(createdAt)
+        ? '${DateFormat.yMMMd(Get.locale?.languageCode).format(createdAt.toLocal())} • ${TimePhrase656.ofDate(createdAt.toLocal())}' // 657
         : 'view_task_date_not_available'.tr;
 
     return Builder(

@@ -21,6 +21,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/utils/units657.dart';
 
 import '../../../utils/pawmap_theme.dart';
 import '../../../widgets/paw_card_icons.dart';
@@ -250,7 +251,7 @@ class _PawHelpHero619State extends State<PawHelpHero619>
               SizedBox(width: 6.w),
               Flexible(
                 child: Text(
-                  'help619_privacy'.tr,
+                  Units657.text('help619_privacy'.tr),
                   textAlign: TextAlign.center,
                   style: PawMapTheme.fontOn(context,
                       size: 12.sp,

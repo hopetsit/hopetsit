@@ -11,6 +11,7 @@
 // `SafeArea(bottom: false)` : le BAS n'est jamais protégé. Le dégagement bas
 // vient donc de `appBottomInset(context)` (cf. utils/bottom_inset.dart).
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -131,8 +132,6 @@ Future<bool> showChatDeleteSheet(
               fontWeight: FontWeight.w800,
               color: AppColors.textPrimary(ctx),
               textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
             ),
             SizedBox(height: 10.h),
             InterText(
@@ -141,8 +140,6 @@ Future<bool> showChatDeleteSheet(
               color: AppColors.textSecondary(ctx),
               textAlign: TextAlign.center,
               height: 1.45,
-              maxLines: 8,
-              overflow: TextOverflow.ellipsis,
             ),
             SizedBox(height: 20.h),
             ElevatedButton.icon(
@@ -160,12 +157,11 @@ Future<bool> showChatDeleteSheet(
                 ),
               ),
               icon: Icon(Icons.delete_outline_rounded, size: 18.sp),
-              label: Text(
+              label: OneLine657(child: Text(
                 'chatdel569_confirm'.tr,
                 style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700),
                 maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+              )),
             ),
             SizedBox(height: 6.h),
             TextButton(

@@ -7,6 +7,7 @@
 // candidatures en attente (totaux frais compris) et prévient les candidats.
 import 'package:hopetsit/utils/service_day650.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
@@ -208,13 +209,13 @@ class _DatesSheetState extends State<_DatesSheet> {
                 color: AppColors.textSecondary(context),
               ),
               SizedBox(height: 3.h),
-              InterText(
+              OneLine657(child: InterText(
                 text: value,
                 fontSize: 14.sp,
                 fontWeight: FontWeight.w700,
                 color: AppColors.textPrimary(context),
                 maxLines: 1,
-              ),
+              )),
             ],
           ),
         ),

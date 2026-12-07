@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:socket_io_client/socket_io_client.dart' as io;
 import 'package:hopetsit/data/network/api_config.dart';
+import 'package:hopetsit/services/perf657.dart';
 import 'package:hopetsit/utils/logger.dart';
 import 'package:hopetsit/utils/storage_keys.dart';
 import 'package:hopetsit/data/network/secure_token_store.dart';
@@ -103,6 +104,15 @@ class SocketService {
             .setReconnectionAttempts(999)
             .build(),
       );
+
+      // 657 — tout événement temps réel (hors positions de la carte,
+      // « en ligne », saisie en cours) signale qu'une donnée a pu changer :
+      // la lecture suivante repart toujours du serveur.
+      try {
+        _socket!.onAny((event, data) {
+          if (Perf657.socketEventCounts(event)) Perf657.touch();
+        });
+      } catch (_) {/* écoute de confort : jamais bloquante */}
 
       _socket!.onConnect((_) {
         _isConnected = true;

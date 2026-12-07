@@ -3,6 +3,7 @@
 // avec confirmation, bandeau clair quand l'abonnement Famille est requis
 // (→ boutique). Violet = code couleur Famille (halo PawMap, 4e orteil du logo).
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/controllers/friend_controller.dart';
@@ -291,14 +292,13 @@ class _PlanRequiredCard extends StatelessWidget {
                         color: kFamilyViolet, size: 18.sp),
                     SizedBox(width: 8.w),
                     Flexible(
-                      child: PoppinsText(
+                      child: OneLine657(child: PoppinsText(
                         text: 'family_no_plan_cta'.tr,
                         fontSize: 14.sp,
                         fontWeight: FontWeight.w700,
                         color: kFamilyViolet,
                         maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
+                      )),
                     ),
                   ],
                 ),
@@ -664,7 +664,7 @@ class _FamilyMemberCardState extends State<FamilyMemberCard> {
                         ),
                         if (m['isPremium'] == true) ...[
                           SizedBox(width: 4.w),
-                          Text('👑', style: TextStyle(fontSize: 12.sp)),
+                          Icon(Icons.workspace_premium_rounded, size: 14.sp, color: const Color(0xFFE0A100)),
                         ],
                       ],
                     ),
@@ -922,7 +922,7 @@ class _FamilyPickFriendSheetState extends State<_FamilyPickFriendSheet> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                InterText(
+                                OneLine657(child: InterText(
                                   text: other.name.isEmpty
                                       ? 'common_user'.tr
                                       : other.name,
@@ -930,8 +930,7 @@ class _FamilyPickFriendSheetState extends State<_FamilyPickFriendSheet> {
                                   fontWeight: FontWeight.w700,
                                   color: AppColors.textPrimary(context),
                                   maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
+                                )),
                                 SizedBox(height: 3.h),
                                 Align(
                                   alignment: Alignment.centerLeft,

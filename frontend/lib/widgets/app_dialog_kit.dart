@@ -20,6 +20,7 @@
 //     pastille radio DESSINÉE à l'accent du rôle, en remplacement des
 //     `RadioListTile` / `ListTile` Material.
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:hopetsit/utils/app_colors.dart';
@@ -132,8 +133,6 @@ class AppDialogCard extends StatelessWidget {
                   fontWeight: FontWeight.w800,
                   color: AppColors.textPrimary(context),
                   textAlign: TextAlign.center,
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
                 ),
                 if (message != null && message!.trim().isNotEmpty) ...<Widget>[
                   SizedBox(height: 8.h),
@@ -144,8 +143,6 @@ class AppDialogCard extends StatelessWidget {
                     height: 1.45,
                     color: AppColors.textSecondary(context),
                     textAlign: TextAlign.center,
-                    maxLines: 8,
-                    overflow: TextOverflow.ellipsis,
                   ),
                 ],
                 if (content != null) ...<Widget>[
@@ -425,14 +422,13 @@ class AppChoiceRow extends StatelessWidget {
                 SizedBox(width: 10.w),
               ],
               Expanded(
-                child: InterText(
+                child: OneLine657(child: InterText(
                   text: label,
                   fontSize: 14.sp,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                   color: AppColors.textPrimary(context),
                   maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                )),
               ),
               SizedBox(width: 8.w),
               _ChoiceRadio(selected: selected, color: on),

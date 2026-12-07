@@ -2,7 +2,9 @@
 // (maquettes `Accueil Gardien.dc.html` / `Accueil Promeneur.dc.html`).
 // DESIGN UNIQUEMENT : le curseur garde la logique de `AroundMeSearchBar`
 // (valeur locale pendant le glissement, `onRadiusCommit` au relâchement).
+import 'package:hopetsit/utils/units657.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/views/shared/widgets/home_hero3110.dart';
 import 'package:hopetsit/views/shared/widgets/home640_kit.dart';
@@ -55,10 +57,9 @@ class _RadiusCard3110State extends State<RadiusCard3110> {
           Row(
             children: <Widget>[
               Expanded(
-                child: Text(
+                child: OneLine657(child: Text(
                   'pamb3110_radius_title'.tr,
                   maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: pop3110(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
@@ -67,10 +68,10 @@ class _RadiusCard3110State extends State<RadiusCard3110> {
                         ? HomeTokens3110.text2(context)
                         : HomeTokens3110.chipInk,
                   ),
-                ),
+                )),
               ),
               Text(
-                '${current.round()} km',
+                Units657.text('${current.round()} km'),
                 key: const ValueKey<String>('around_me_radius_value'),
                 style: pop3110(
                   fontSize: 15,
@@ -106,7 +107,7 @@ class _RadiusCard3110State extends State<RadiusCard3110> {
               min: _min,
               max: _max,
               divisions: ((_max - _min) ~/ 10),
-              label: '${current.round()} km',
+              label: Units657.text('${current.round()} km'),
               onChanged: (double value) {
                 final double v = _snap(value);
                 if (v != _dragKm) setState(() => _dragKm = v);
@@ -124,11 +125,11 @@ class _RadiusCard3110State extends State<RadiusCard3110> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: <Widget>[
               Text(
-                '${_min.round()} km',
+                Units657.text('${_min.round()} km'),
                 style: pop3110(fontSize: 11, height: 1.2, color: HomeTokens3110.text3(context)),
               ),
               Text(
-                '${_max.round()} km',
+                Units657.text('${_max.round()} km'),
                 style: pop3110(fontSize: 11, height: 1.2, color: HomeTokens3110.text3(context)),
               ),
             ],
@@ -235,8 +236,6 @@ class BringClientsCard3110 extends StatelessWidget {
                   children: <Widget>[
                     Text(
                       title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                       style: pop3110(
                         fontSize: 15.5,
                         fontWeight: FontWeight.w700,
@@ -248,8 +247,6 @@ class BringClientsCard3110 extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       body,
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
                       style: pop3110(
                         fontSize: 12,
                         fontWeight: FontWeight.w400,
@@ -354,12 +351,11 @@ class PillButton3110 extends StatelessWidget {
                 Icon(icon, size: 15, color: fg),
                 const SizedBox(width: 6),
                 Flexible(
-                  child: Text(
+                  child: OneLine657(child: Text(
                     label,
                     maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     style: pop3110(fontSize: 13.5, fontWeight: FontWeight.w600, color: fg, height: 1.2),
-                  ),
+                  )),
                 ),
               ],
             ),
@@ -437,8 +433,6 @@ class QuietCard3110 extends StatelessWidget {
                         children: <Widget>[
                           Text(
                             title,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
                             style: pop3110(
                               fontSize: 15.5,
                               fontWeight: FontWeight.w700,
@@ -450,8 +444,6 @@ class QuietCard3110 extends StatelessWidget {
                           const SizedBox(height: 2),
                           Text(
                             subtitle,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
                             style: pop3110(
                               fontSize: 12,
                               fontWeight: FontWeight.w400,
@@ -542,22 +534,19 @@ class _QuietRowTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
-                    Text(
+                    OneLine657(child: Text(
                       row.title,
                       maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       style: pop3110(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w600,
                         color: HomeTokens3110.text(context),
                         height: 1.2,
                       ),
-                    ),
+                    )),
                     const SizedBox(height: 1),
                     Text(
                       row.subtitle,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                       style: pop3110(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w400,

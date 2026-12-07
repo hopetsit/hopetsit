@@ -15,6 +15,7 @@ import 'package:hopetsit/services/funnel654.dart';
 import 'package:hopetsit/services/meta_events_636.dart';
 import 'package:hopetsit/utils/logger.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
+import 'package:hopetsit/utils/pay_recap655.dart';
 import 'package:hopetsit/utils/airwallex_error_translator.dart';
 import 'package:hopetsit/views/payment/payment_result_screen.dart';
 import 'package:hopetsit/controllers/loyalty_controller.dart';
@@ -22,6 +23,7 @@ import 'package:hopetsit/controllers/bookings_controller.dart';
 import 'package:hopetsit/controllers/applications_controller.dart';
 import 'package:hopetsit/controllers/notifications_controller.dart';
 import 'package:hopetsit/controllers/profile_controller.dart';
+import 'package:hopetsit/services/app_log655.dart';
 
 /// v23.1 part 64 — Pure Airwallex payment controller.
 ///
@@ -97,6 +99,14 @@ class AirwallexPaymentController extends GetxController {
     Duration(seconds: 5),
   ];
 
+  /// 655 — promenade (rôle du prestataire, sinon le service réservé).
+  bool get _isWalker655 {
+    final r = (booking.providerRole ?? '').toLowerCase();
+    if (r == 'walker') return true;
+    if (r == 'sitter') return false;
+    return (booking.serviceType ?? '').toLowerCase().contains('walking');
+  }
+
   Future<AirwallexPaymentResult> _openGateway654({
     required String intentId,
     required String clientSecret,
@@ -116,6 +126,8 @@ class AirwallexPaymentController extends GetxController {
       );
     }
     return AirwallexPaymentService.confirmPaymentIntent(
+      // 655 (ZOE n°8) — rappel « Gardien Léa · 15 → 18 déc. · annulation gratuite 72 h ».
+      recap: kPayRecap655 ? payRecap655(booking, walker: _isWalker655) : '',
       intentId: intentId,
       clientSecret: clientSecret,
       amount: totalAmount,
@@ -268,6 +280,7 @@ class AirwallexPaymentController extends GetxController {
       // re-enter the same broken card.
       if (savedCardError != null && savedCardError.isNotEmpty) {
         AppLogger.logError('Saved card unusable', error: savedCardError);
+        AppLog655.error('PAY_SAVED_CARD', screen: 'paiement');
         track654(kEvPayFail654, path: kFunnelPathPayment654);
         CustomSnackbar.showError(
           title: 'payment_failed_title'.tr,
@@ -298,6 +311,7 @@ class AirwallexPaymentController extends GetxController {
           gatewaySucceeded654 = true; // ZOE 654 — dès l'accord de la banque : plus aucune annulation d'intention
           await confirmPayment(paymentIntentId: _paymentIntentId!);
         } else if (result3ds.outcome == AirwallexPaymentOutcome.failed) {
+          AppLog655.error('PAY_3DS_FAILED', screen: 'paiement');
           track654(kEvPayFail654, path: kFunnelPathPayment654);
           CustomSnackbar.showError(
             title: 'payment_failed_title'.tr,
@@ -329,14 +343,26 @@ class AirwallexPaymentController extends GetxController {
         }
       } else if (result.outcome == AirwallexPaymentOutcome.failed) {
         AppLogger.logError('Airwallex payment failed', error: result.errorMessage);
+        AppLog655.error('PAY_FAILED', screen: 'paiement');
         track654(kEvPayFail654, path: kFunnelPathPayment654);
         CustomSnackbar.showError(
           title: 'payment_failed_title'.tr,
-          message: result.errorMessage ?? 'common_error_message'.tr,
+          // 655 (vu au simulateur) — page de paiement revenue en échec sans
+          // détail : « Une erreur est survenue… contacte le support » faisait
+          // peur ; on dit que rien n'a été débité et quoi faire.
+          message: result.errorMessage ??
+              (kPayRecap655 ? 'cand655_pay_failed'.tr : 'common_error_message'.tr),
         );
         isProcessing.value = false;
       } else {
-        // outcome == cancelled → silent (user closed the sheet on purpose).
+        // outcome == cancelled → avant : silence. 655 (ZOE n°9) — on dit que
+        // rien n'a été débité et où reprendre.
+        if (kPayRecap655) {
+          CustomSnackbar.showInfo(
+            title: 'cand655_pay_nothing_title'.tr,
+            message: payNothingCharged655(booking),
+          );
+        }
         isProcessing.value = false;
       }
     } on ApiException catch (error) {
@@ -407,11 +433,13 @@ class AirwallexPaymentController extends GetxController {
         }
       }
 
+      AppLog655.error('PAY_INIT_FAILED', screen: 'paiement');
       track654(kEvPayFail654, path: kFunnelPathPayment654);
       CustomSnackbar.showError(title: errorTitle, message: errorMessage);
       isProcessing.value = false;
     } catch (e) {
       AppLogger.logError('Payment initiation failed', error: e);
+      AppLog655.error('PAY_INIT_ERROR', screen: 'paiement', error: e);
       track654(kEvPayFail654, path: kFunnelPathPayment654);
       CustomSnackbar.showError(
         title: 'common_error'.tr,

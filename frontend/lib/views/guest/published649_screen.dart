@@ -234,7 +234,7 @@ class _Published649ScreenState extends State<Published649Screen> {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Text('📍', style: TextStyle(fontSize: 14.sp)),
+                              Icon(Icons.place_rounded, size: 15.sp, color: brand),
                               SizedBox(width: 6.w),
                               Flexible(
                                 child: InterText(
@@ -310,7 +310,8 @@ class _Published649ScreenState extends State<Published649Screen> {
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('🔔', style: TextStyle(fontSize: 22.sp)),
+                              // Lot 8 (ZOE P3 n°12) — icône de la maison, plus d'émoji.
+                              Icon(Icons.notifications_active_rounded, size: 24.sp, color: brand),
                               SizedBox(width: 10.w),
                               Expanded(
                                 child: Column(

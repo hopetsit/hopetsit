@@ -35,12 +35,18 @@
 //    événements socket `booking:paid` / `booking:accepted` / `booking:cancelled`
 //    avec un handler NOMMÉ (un `off(event)` global casserait les listeners de
 //    BookingsController / PostsController).
+import 'package:hopetsit/widgets/pay_due655.dart';
+import 'package:hopetsit/views/shared/pet_sheet655.dart';
+import 'package:hopetsit/views/booking/widgets/booking_when655.dart';
+import 'package:hopetsit/utils/ux651.dart';
 import 'package:hopetsit/widgets/role_chip.dart';
 import 'package:hopetsit/widgets/net_image620.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/utils/time_phrase656.dart';
 import 'package:intl/intl.dart';
 
 import 'package:hopetsit/controllers/auth_controller.dart';
@@ -430,6 +436,8 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
       _booking.status,
       paymentStatus: _booking.paymentStatus,
       accent: AppColors.roleAccent(_viewerRole),
+      // 655 (audit 31) — un seul statut : « À payer » / « Paiement attendu ».
+      viewer: _isOwnerView ? 'owner' : 'provider',
     );
     // `booking_ui_kit` fusionne « refusée » avec « annulée » : ici l'écran de
     // détail doit les distinguer (une demande refusée n'est pas une
@@ -457,7 +465,11 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
     if (_isPaid && !_isInProgress && !_isCompleted) {
       return 'agr569_banner_paid'.tr;
     }
-    if (_canPay) return 'agr569_banner_awaiting_payment'.tr;
+    // 655 (audit P3-31) — un seul statut : la pastille dit déjà « À payer »
+    // (« Paiement attendu » côté prestataire) ; plus de bandeau en double.
+    // L'échéance (« avant le … ») attend que le serveur expose
+    // payLater2211.deadline dans /bookings/my.
+    if (_canPay) return null;
     if (_statusLower == 'pending') return 'agr569_banner_pending'.tr;
     return null;
   }
@@ -498,7 +510,7 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
     try {
       final dateTime = DateTime.parse(value).toLocal();
       final tag = _localeTag();
-      final time = DateFormat.Hm(tag).format(dateTime);
+      final time = TimePhrase656.ofDate(dateTime); // 657
       final diff = DateTime.now().difference(dateTime);
       if (diff.inDays == 0) {
         return 'booking_agreement_today_at'.trParams({'time': time});
@@ -522,6 +534,9 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
   String _localizedServiceType(String raw) {
     final normalized = raw.trim().toLowerCase();
     if (normalized.isEmpty) return raw;
+    // 655 (audit P3-25) — un seul nom par service, comme partout ailleurs.
+    final one = serviceLabel651(normalized);
+    if (one.isNotEmpty) return one;
     final key = 'send_request_service_$normalized';
     final translated = key.tr;
     if (translated != key) return translated;
@@ -532,31 +547,8 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
         .join(' ');
   }
 
-  /// Palier de facturation du backend (`hourly | daily | weekly | monthly`).
-  String? _localizedTier(String? raw) {
-    final t = (raw ?? '').trim().toLowerCase();
-    switch (t) {
-      case 'hourly':
-        return 'agr569_tier_hourly'.tr;
-      case 'daily':
-        return 'agr569_tier_daily'.tr;
-      case 'weekly':
-        return 'agr569_tier_weekly'.tr;
-      case 'monthly':
-        return 'agr569_tier_monthly'.tr;
-      // 650c — « visit » s'affichait tel quel, en anglais, dans les 9 langues.
-      case 'visit':
-        return 'service_home_visit'.tr;
-      // 650f — « walk » s'affichait aussi tel quel.
-      case 'walk':
-        return 'service_dog_walking'.tr;
-      default:
-        return t.isEmpty ? null : t;
-    }
-  }
-
-  String? _formattedRate(BookingPricing? p) {
-    final rate = p?.appliedRate;
+  String? _formattedRate(BookingPricing? p, {double? overrideRate}) {
+    final rate = overrideRate ?? p?.appliedRate;
     if (rate == null || rate <= 0) return null;
     final value = _formatPrice(rate);
     switch ((p?.pricingTier ?? '').toLowerCase()) {
@@ -770,6 +762,16 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 24.h),
                     children: [
+                      // Lot 10 — l'animal d'abord : vignette + nom en tête de l'accord.
+                      BookingPetHeader655(
+                        pets: _booking.pets,
+                        size: 54.w,
+                        color: _viewerRole == 'walker'
+                            ? const Color(0xFF16A34A)
+                            : _viewerRole == 'sitter'
+                                ? const Color(0xFF2563EB)
+                                : kPetOwnerRed655,
+                      ),
                       if (_statusBanner != null) ...[
                         _buildStatusBanner(_statusBanner!),
                         SizedBox(height: 12.h),
@@ -822,8 +824,9 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
     final other = _isOwnerView ? _booking.sitter.name : _booking.owner.name;
     final avatarUrl =
         _isOwnerView ? _booking.sitter.avatar.url : _booking.owner.avatar.url;
+    // 655 (audit 31) — « Gardien » / « Promeneur », plus « Prestataire ».
     final roleLabel = _isOwnerView
-        ? 'booking_agreement_service_provider_label'.tr
+        ? roleLabelKey((_booking.serviceType ?? '').toLowerCase().contains('walk') ? 'walker' : 'sitter').tr
         // v576 — libellé de rôle unifié (clé unique pour toute l'app).
         : roleLabelKey('owner').tr;
     final ref = _booking.id.length > 6
@@ -861,22 +864,19 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    InterText(
+                    OneLine657(child: InterText(
                       text: roleLabel,
                       fontSize: 11.sp,
                       fontWeight: FontWeight.w600,
                       color: AppColors.textSecondary(context),
                       maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                    )),
                     SizedBox(height: 2.h),
                     PoppinsText(
                       text: other.trim().isNotEmpty ? other : '—',
                       fontSize: 16.sp,
                       fontWeight: FontWeight.w700,
                       color: AppColors.textPrimary(context),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                     ),
                   ],
                 ),
@@ -891,13 +891,12 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
             children: [
               _statusPill(),
               if (ref.isNotEmpty)
-                InterText(
+                OneLine657(child: InterText(
                   text: '${'agr569_booking_ref'.tr} · $ref',
                   fontSize: 11.sp,
                   color: AppColors.textSecondary(context),
                   maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                )),
             ],
           ),
         ],
@@ -922,14 +921,13 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
             decoration: BoxDecoration(color: s.color, shape: BoxShape.circle),
           ),
           SizedBox(width: 6.w),
-          InterText(
+          OneLine657(child: InterText(
             text: s.label,
             fontSize: 11.sp,
             fontWeight: FontWeight.w700,
             color: s.color,
             maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
+          )),
         ],
       ),
     );
@@ -939,7 +937,11 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
   Widget _buildDatesCard(Color accent) {
     final start = _formatBookingDate(_agreementStartDate ?? '', day: _agreementStartDay);
     final end = _formatBookingDate(_agreementEndDate ?? '', day: _agreementEndDay);
-    final slot = BookingDateFormat.localizedTime(_booking.timeSlot);
+    // 655 (audit 13) — pas de créneau horaire sur une garde de plusieurs jours.
+    // P3 (ZOE 06/12) — « Toute la journée » + « 1 h » : la durée seule.
+    final slot = bookingShowsSlot655(_booking, durationMinutes: _durationMinutesForDisplay)
+        ? BookingDateFormat.localizedTime(_booking.timeSlot)
+        : '';
     final duration = _durationLabel;
 
     String? range;
@@ -1111,8 +1113,10 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
     final fee = _platformFee ?? _calculatePlatformFee(base);
     final total = _finalTotal ?? _calculateFinalTotal(base, fee);
 
-    final tierLabel = _localizedTier(p?.pricingTier);
-    final rateLabel = _formattedRate(p);
+    // 655 (audit 31) — plus de « Palier tarifaire » (jargon) : l'unité est
+    // déjà dans le tarif (« 39,60 € / jour »).
+    const String? tierLabel = null;
+    String? rateLabel = _formattedRate(p);
     final hours = p?.totalHours;
     // Une ligne n'a de sens que si elle correspond au palier facturé :
     // heures pour « à l'heure », jours pour journée / semaine / mois.
@@ -1121,6 +1125,12 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
     // quantité facturée dans SA vraie unité : visites, balades, nuits, jours.
     final qty = tier == 'hourly' ? null : AgreementQty650.of(p);
     final showDays = qty != null;
+    // 655 (audit 12) — le propriétaire lit le tarif qu'il PAIE (total ÷
+    // quantité, frais compris, comme la feuille « 4 jours × 39,60 € ») ;
+    // le détail tarif + frais reste dessous.
+    if (_isOwnerView && qty != null && qty.count > 0 && total > 0) {
+      rateLabel = _formattedRate(p, overrideRate: (total / qty.count * 100).round() / 100);
+    }
     final qtyLabel = switch (qty?.unit) {
       'visit' => 'agr650_total_visits'.tr,
       'walk' => 'agr650_total_walks'.tr,
@@ -1147,6 +1157,15 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
             color: AppColors.textPrimary(context),
           ),
           SizedBox(height: 14.h),
+          // 655 (lot 5) — gardien / promeneur : l'échéance du « payer plus tard ».
+          if (!_isOwnerView)
+            PayDue655(
+              key: const Key('pay655_due_agreement_provider'),
+              payLater: _booking.payLater,
+              provider: true,
+              color: accent,
+              padding: EdgeInsets.only(bottom: 12.h),
+            ),
           if (tierLabel != null)
             _receiptRow('booking_agreement_pricing_tier_label'.tr, tierLabel,
                 muted: true),
@@ -1268,6 +1287,11 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
     final children = <Widget>[];
 
     if (_canPay) {
+      // 655 — « réserver, payer plus tard » : l'échéance au-dessus du bouton.
+      children.add(PayDue655(
+        payLater: _booking.payLater,
+        padding: EdgeInsets.only(bottom: 6.h),
+      ));
       // Sprint 7 step 1 — remise fidélité.
       children.add(
         Builder(

@@ -21,6 +21,7 @@ import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 import 'package:hopetsit/widgets/rounded_text_button.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/widgets/paw_pattern_background.dart';
+import 'package:hopetsit/services/app_log655.dart';
 
 class NotificationTestScreen extends StatefulWidget {
   const NotificationTestScreen({super.key});
@@ -50,14 +51,16 @@ class _NotificationTestScreenState extends State<NotificationTestScreen> {
     try {
       final settings = await FirebaseMessaging.instance.getNotificationSettings();
       _perm = settings.authorizationStatus;
-    } catch (_) {
+    } catch (e, st) {
+      AppLog655.warn('LOAD_FAILED', screen: 'notification_test_screen', error: e, stack: st);
       _perm = null;
     }
     try {
       _token = Get.isRegistered<PushNotificationService>()
           ? Get.find<PushNotificationService>().fcmToken.value
           : await FirebaseMessaging.instance.getToken();
-    } catch (_) {
+    } catch (e, st) {
+      AppLog655.warn('LOAD_FAILED', screen: 'notification_test_screen', error: e, stack: st);
       _token = null;
     }
     try {
@@ -93,7 +96,8 @@ class _NotificationTestScreenState extends State<NotificationTestScreen> {
       }
       _types = parsed;
       _titles = titles;
-    } catch (_) {
+    } catch (e, st) {
+      AppLog655.warn('LOAD_FAILED', screen: 'notification_test_screen', error: e, stack: st);
       _types = const [];
       _titles = const {};
     }

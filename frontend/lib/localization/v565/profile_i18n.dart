@@ -529,7 +529,7 @@ const Map<String, Map<String, String>> profileI18n = <String, Map<String, String
     'quick_availability_title': 'Mes disponibilités',
     'quick_availability_days': '@n jours dispo ce mois',
     'quick_availability_hint': 'Ouvrir mon calendrier',
-    'quick_wallet_title': 'Portefeuille',
+    'quick_wallet_title': 'Wallet',
     'quick_wallet_iban': 'Configurer l’IBAN',
     'quick_wallet_hint': 'Voir mon solde',
     'cal_tap_hint': 'Touche un jour : disponible ✓. Touche encore : bloqué. Appui long puis glisse pour une plage.',

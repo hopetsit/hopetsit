@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/controllers/choose_service_controller.dart';
@@ -54,7 +55,7 @@ class ChooseServiceScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (email.isEmpty) {
-      debugPrint('[HOPETSIT] ⚠️ ChooseServiceScreen: Empty email provided');
+      debugPrint('[HOPETSIT] ChooseServiceScreen: Empty email provided');
     }
 
     ChooseServiceController controller;
@@ -310,13 +311,13 @@ class ChooseServiceScreen extends StatelessWidget {
                               AppColors.primaryColor.withValues(alpha: 0.09),
                           borderRadius: BorderRadius.circular(99.r),
                         ),
-                        child: InterText(
+                        child: OneLine657(child: InterText(
                           text: '$count ${'choose_service_selected_count'.tr}',
                           fontSize: 12.5,
                           fontWeight: FontWeight.w700,
                           color: AppColors.primaryColor,
                           maxLines: 1,
-                        ),
+                        )),
                       ),
                     ),
                   );

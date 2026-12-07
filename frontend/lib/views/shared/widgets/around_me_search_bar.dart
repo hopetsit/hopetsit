@@ -1,4 +1,6 @@
+import 'package:hopetsit/utils/units657.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/utils/app_colors.dart';
@@ -165,14 +167,13 @@ class _AroundMeSearchBarState extends State<AroundMeSearchBar> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    InterText(
+                    OneLine657(child: InterText(
                       text: 'home_around_me'.tr,
                       fontSize: 10.5.sp,
                       fontWeight: FontWeight.w600,
                       color: AppColors.textSecondary(context),
                       maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                    )),
                     SizedBox(height: 1.h),
                     PoppinsText(
                       text: widget.cityLabel,
@@ -190,14 +191,13 @@ class _AroundMeSearchBarState extends State<AroundMeSearchBar> {
               // pousser la ville hors de la carte.
               ConstrainedBox(
                 constraints: BoxConstraints(maxWidth: 86.w),
-                child: InterText(
+                child: OneLine657(child: InterText(
                   text: 'home571_change'.tr,
                   fontSize: 11.5.sp,
                   fontWeight: FontWeight.w700,
                   color: widget.accent,
                   maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                )),
               ),
               Icon(
                 Icons.chevron_right_rounded,
@@ -216,24 +216,23 @@ class _AroundMeSearchBarState extends State<AroundMeSearchBar> {
     return Row(
       children: [
         Expanded(
-          child: InterText(
+          child: OneLine657(child: InterText(
             text: 'home_radius'.tr,
             fontSize: 12.sp,
             fontWeight: FontWeight.w600,
             color: AppColors.textSecondary(context),
             maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
+          )),
         ),
         SizedBox(width: 8.w),
-        PoppinsText(
+        OneLine657(child: PoppinsText(
           key: const ValueKey<String>('around_me_radius_value'),
-          text: '${current.round()} km',
+          text: Units657.text('${current.round()} km'),
           fontSize: 13.sp,
           fontWeight: FontWeight.w800,
           color: widget.accent,
           maxLines: 1,
-        ),
+        )),
       ],
     );
   }
@@ -262,7 +261,7 @@ class _AroundMeSearchBarState extends State<AroundMeSearchBar> {
         min: _min,
         max: _max,
         divisions: ((_max - _min) ~/ 10),
-        label: '${current.round()} km',
+        label: Units657.text('${current.round()} km'),
         onChanged: (value) {
           // Valeur locale : seule la barre se redessine (pas tout l'écran).
           final v = _snap(value);
@@ -281,22 +280,21 @@ class _AroundMeSearchBarState extends State<AroundMeSearchBar> {
   /// Les 3 graduations sous le slider (min / milieu / max).
   Widget _ticks(BuildContext context, int midTick) {
     Widget tick(String text, TextAlign align) => Expanded(
-          child: InterText(
+          child: OneLine657(child: InterText(
             text: text,
             fontSize: 9.sp,
             color: AppColors.textSecondary(context),
             maxLines: 1,
-            overflow: TextOverflow.ellipsis,
             textAlign: align,
-          ),
+          )),
         );
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: 2.w),
       child: Row(
         children: [
-          tick('${_min.round()} km', TextAlign.start),
-          tick('$midTick km', TextAlign.center),
-          tick('${_max.round()} km', TextAlign.end),
+          tick(Units657.text('${_min.round()} km'), TextAlign.start),
+          tick(Units657.text('$midTick km'), TextAlign.center),
+          tick(Units657.text('${_max.round()} km'), TextAlign.end),
         ],
       ),
     );

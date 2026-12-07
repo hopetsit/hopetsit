@@ -1,4 +1,7 @@
+import 'package:hopetsit/utils/apply_pets655.dart';
+import 'package:hopetsit/views/shared/pet_sheet655.dart';
 import 'dart:async';
+import '../../utils/provider_distance655.dart';
 import 'package:hopetsit/widgets/net_image620.dart';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -47,11 +50,19 @@ import 'package:hopetsit/utils/pawmap_theme.dart';
 import 'package:hopetsit/views/booking/bookings_history_screen.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/utils/map_ui_state.dart';
+import 'package:hopetsit/services/perf657.dart';
+import 'package:hopetsit/utils/time_phrase656.dart';
+import 'package:hopetsit/views/map/pawmap_start657.dart';
 import 'package:hopetsit/utils/storage_keys.dart';
 import 'package:hopetsit/views/boost/coin_shop_screen.dart';
 import 'package:hopetsit/views/friends/friends_screen.dart';
 import 'package:hopetsit/views/friends/people_live_screen.dart';
 import 'package:hopetsit/views/pet_owner/chat/chat_screen.dart';
+import 'package:hopetsit/services/funnel654.dart';
+import 'package:hopetsit/utils/video655.dart' show PresentationVideo655, kEvPawMapVideoPlayed655;
+import 'package:hopetsit/widgets/video655_owner.dart' show showVideoSheet655;
+import 'package:hopetsit/views/pet_owner/posts/widgets/cand655.dart';
+import 'package:hopetsit/views/pet_owner/posts/widgets/post_candidates_sheet.dart';
 import 'package:hopetsit/views/pet_sitter/chat/sitter_chat_screen.dart';
 import 'package:hopetsit/views/map/pawmap_osm_tiles.dart';
 import 'package:hopetsit/views/map/alerts_screen.dart';
@@ -68,6 +79,14 @@ import 'package:hopetsit/views/map/pawmap_help_screen.dart';
 import 'package:hopetsit/views/map/pawmap_member_profile_route.dart';
 import 'package:hopetsit/utils/dates620.dart';
 import 'package:hopetsit/utils/from_rate620.dart';
+import 'package:hopetsit/utils/owner_fee655.dart';
+import 'package:hopetsit/utils/km655.dart';
+import 'package:hopetsit/utils/units657.dart';
+import 'package:hopetsit/views/map/widgets/pawmap_units657.dart';
+import 'package:hopetsit/views/map/widgets/pawmap_hours657.dart';
+import 'package:hopetsit/views/pet_sitter/widgets/pet_post_card.dart' show isDefaultPostBody655;
+import 'package:hopetsit/data/network/api_exception.dart';
+import 'package:hopetsit/views/profile/widgets/contact_info_gate.dart';
 import 'package:hopetsit/utils/services620.dart';
 import 'package:hopetsit/views/map/pawmap_rates.dart';
 import 'package:hopetsit/views/map/widgets/pawmap_sheets.dart';
@@ -122,6 +141,7 @@ import 'package:hopetsit/views/map/widgets/pawmap_signal.dart';
 import 'package:hopetsit/views/map/widgets/pawmap_announcement.dart';
 import 'package:hopetsit/views/map/pawmap_camera605.dart';
 import 'package:hopetsit/views/map/widgets/pawmap_live_sheet.dart';
+import 'package:hopetsit/services/app_log655.dart';
 
 /// 649 — le point bleu natif de Google : seulement tant que « Moi » n'est pas
 /// posé (612), jamais dans les sondes (625), et jamais pendant l'écran
@@ -429,12 +449,129 @@ class _PawMapScreenState extends State<PawMapScreen>
     if (!pawMap603NoCover) _cover.show();
   }
 
+  // ── 657 — la carte ne charge ses données et ne lance ses minuteries que
+  // quand elle est demandée (onglet affiché, lien, notification, Balade).
+  // Avant : montée 300 ms après l'accueil, elle lançait tout de suite ses
+  // lectures (lieux, signalements, demandes, membres proches, membres du
+  // monde, amis, famille, avantages, position…) et ses minuteries, même sous
+  // l'écran « Demande publiée ». La VUE de la carte reste montée d'avance
+  // (aucune attente à l'ouverture, v596/v603) : seules les données attendent.
+  // `--dart-define=PERF657=off` : tout part au montage, comme en 656.
+  bool _started657 = true;
+  bool _startQueued657 = false;
+
+  bool _tabVisibleAtInit657() {
+    try {
+      return TickerMode.getValuesNotifier(context).value.enabled;
+    } catch (_) {
+      return true;
+    }
+  }
+
+  /// Un lien, une notification ou un autre écran attend déjà la carte.
+  bool _requestedAtInit657() {
+    final at = pawMapExplicitOpenAt;
+    return pawMapOpenOnMount ||
+        requestedTab.value == kPawMapTabIndex ||
+        currentMainTab.value == kPawMapTabIndex ||
+        pawMapPendingRoute.value != null ||
+        pawMapPendingCenter.value != null ||
+        pawMapPendingFriend.value != null ||
+        pawMapPendingIntent.value != null ||
+        pawMapLiveListRequest610.value > _liveListHandled610 ||
+        widget.initialLat != null ||
+        widget.routeToLat != null ||
+        (widget.focusUserId ?? '').isNotEmpty ||
+        (widget.focusSpotId ?? '').isNotEmpty ||
+        (widget.focusReportId ?? '').isNotEmpty ||
+        (at != null &&
+            DateTime.now().difference(at) < const Duration(seconds: 10));
+  }
+
+  /// Lance (une seule fois) tout ce que le montage a laissé en attente.
+  /// Toujours après l'image en cours : ces lectures écrivent des Rx lus par
+  /// des Obx (jamais pendant une construction).
+  void _ensureStarted657(String why) {
+    if (_started657 || _startQueued657) return;
+    _startQueued657 = true;
+    pawMap603Log('657 carte demandée ($why) → données + minuteries');
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _startQueued657 = false;
+      if (!mounted || _started657) return;
+      _started657 = true;
+      unawaited(_friendController.refresh());
+      _friendController.loadFamily();
+      _startPlushHint657();
+      _startPawSpotBenefits657();
+      _startHalo657();
+      _startPresencePoll657();
+      _startData657();
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  /// Centre du dernier lot de lectures lancé par le démarrage.
+  LatLng? _loadedCenter657;
+
+  /// Le lot de lectures de la carte + ce qui l'accompagne à l'ouverture.
+  void _startData657() {
+    _loadedCenter657 = _currentCenter;
+    unawaited(_reloadAtCenter());
+    // v585 (bug 11) — état PawBoost de MON rond, relu à chaque ouverture.
+    unawaited(ActiveBenefitsRow.refreshBoostState());
+    // v500 — watchdog TOUJOURS armé (voir _bootstrap).
+    _scheduleFirstLoadWatchdog();
+  }
+
+  void _startPlushHint657() {
+    _plushHintFirstTimer?.cancel();
+    _plushHintTimer?.cancel();
+    _plushHintFirstTimer = Timer(const Duration(seconds: 4), () {
+      _plushHintTick(force: true);
+      if (mounted && _viewerLoggedIn) unawaited(_plush.refreshTodayCount());
+    });
+    _plushHintTimer = Timer.periodic(const Duration(seconds: 60), (_) => _plushHintTick());
+  }
+
+  void _startHalo657() {
+    _haloTimer?.cancel();
+    _haloTimer = Timer.periodic(const Duration(milliseconds: 600), (_) {
+      if (!mounted || _cameraMoving || !_haloTickDue()) return;
+      _haloPhase.value = (_haloPhase.value + 1.0 / 8.0) % 1.0;
+    });
+  }
+
+  void _startPresencePoll657() {
+    _presencePoll616?.cancel();
+    _presencePoll616 = Timer.periodic(const Duration(seconds: 30), (_) {
+      unawaited(_pollPresence616());
+    });
+  }
+
+  void _startPawSpotBenefits657() {
+    unawaited(_pawSpotController.refreshBenefits().then((active) {
+      if (!mounted || !active || _showPawSpots.value) return;
+      // v552 — mode nuit de la carte mémorisé d'une session à l'autre.
+      // 610 — seulement si le compte n'a rien dit : sinon ce vieux drapeau
+      // de l'appareil écrasait le mode nuit choisi sur un autre appareil.
+      if (_prefs.nightMode == null) {
+        _nightMode.value = GetStorage().read('pawmap_night_mode') == true;
+      }
+      final stored = GetStorage().read('pawspot_layer_on');
+      if (stored != false) {
+        _showPawSpots.value = true;
+        unawaited(_pawSpotController.loadNearby(_currentCenter, radiusM: _spotRadiusM));
+      }
+    }));
+  }
+
   /// v603 — l'onglet de la carte devient visible / caché (le wrapper coupe
   /// les animations de l'onglet caché : TickerMode).
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (TickerMode.valuesOf(context).enabled) {
+      _ensureStarted657('onglet visible');
       pawMap603Log('onglet PawMap visible');
       _cover.visible();
       // 612 — plafond dur du voile Android : 4 s après l'onglet visible.
@@ -698,7 +835,7 @@ class _PawMapScreenState extends State<PawMapScreen>
     ]);
     if (hit == null) return;
     PawPassingBanner613.show(context, hit,
-        label: ReportTypes.labelFr(hit.type), emoji: ReportTypes.emoji(hit.type));
+        label: ReportTypes.labelFr(hit.type), icon: pawReportIcon657(hit.type));
   }
 
   /// 613 — parcours au simulateur : rejoue une position de MA balade.
@@ -712,7 +849,7 @@ class _PawMapScreenState extends State<PawMapScreen>
       ]);
       if (hit != null) {
         PawPassingBanner613.show(context, hit,
-            label: ReportTypes.labelFr(hit.type), emoji: ReportTypes.emoji(hit.type));
+            label: ReportTypes.labelFr(hit.type), icon: pawReportIcon657(hit.type));
       }
       return;
     }
@@ -1103,15 +1240,27 @@ class _PawMapScreenState extends State<PawMapScreen>
     // ZOE 14/10/2026 — après la 1re image : refresh() passe isLoading à true
     // tout de suite, ce qui redessinait un Obx PENDANT la construction de la
     // carte (« setState() called during build », mesuré au simulateur).
-    WidgetsBinding.instance.addPostFrameCallback(
-        (_) => unawaited(_friendController.refresh()));
+    // 657 — carte montée sous l'accueil (onglet pas encore affiché) : ces
+    // lectures attendent la première ouverture de la carte (_start657).
+    _started657 = pawMapStartsNow657(
+      perfOn: Perf657.on,
+      tabVisible: _tabVisibleAtInit657(),
+      requested: _requestedAtInit657(),
+      walkOn: Get.isRegistered<LiveMapService>() &&
+          Get.find<LiveMapService>().broadcasting.value,
+    );
+    final bool eager657 = _started657;
+    if (eager657) {
+      WidgetsBinding.instance.addPostFrameCallback(
+          (_) => unawaited(_friendController.refresh()));
+    }
     // v23.1 part 244d — Daniel : "jai ajouter un walker a ma famille son
     // halo ne cest pas changer". Root cause : la PawMap ne chargait pas
     // la liste famille au mount → familyMembers.isEmpty → isFamily=false
     // pour le walker → outline violet jamais ajoute. Maintenant on force
     // un loadFamily() async au mount. Le halo se redessine ensuite tout
     // seul (Obx + halo tick).
-    _friendController.loadFamily();
+    if (eager657) _friendController.loadFamily();
     // v584 — cache des épingles (permanent : partagé entre les ouvertures de
     // la carte, une épingle n'est dessinée qu'une fois par session).
     _pins = Get.isRegistered<PawMapPinCache>()
@@ -1271,6 +1420,7 @@ class _PawMapScreenState extends State<PawMapScreen>
       if (mounted && _liveMap.broadcasting.value) unawaited(_enterWalkCamera());
     });
     _plushWalkWorker = ever<bool>(_liveMap.broadcasting, (on) {
+      if (on) _ensureStarted657('balade'); // 657 — ma Balade : carte utile
       _plushTimer?.cancel();
       _plushFirstTimer?.cancel();
       if (!on) {
@@ -1285,11 +1435,7 @@ class _PawMapScreenState extends State<PawMapScreen>
     });
     // 607 — rappel « peluches » : 4 s après l'ouverture puis chaque minute
     // (le service limite à 1 appel / 5 min ou / km parcouru).
-    _plushHintFirstTimer = Timer(const Duration(seconds: 4), () {
-      _plushHintTick(force: true);
-      if (mounted && _viewerLoggedIn) unawaited(_plush.refreshTodayCount());
-    });
-    _plushHintTimer = Timer.periodic(const Duration(seconds: 60), (_) => _plushHintTick());
+    if (eager657) _startPlushHint657();
     // Balade déjà en cours à l'ouverture de la carte (autre écran, relance).
     if (_liveMap.broadcasting.value) {
       _plushFirstTimer = Timer(const Duration(seconds: 3), () => _plushTick(force: true));
@@ -1321,6 +1467,7 @@ class _PawMapScreenState extends State<PawMapScreen>
     }
     _pendingRouteWorker = ever<LatLng?>(pawMapPendingRoute, (v) {
       if (v == null || !mounted) return;
+      _ensureStarted657('itinéraire');
       pawMapPendingRoute.value = null;
       unawaited(_startPendingRoute(v));
     });
@@ -1336,6 +1483,7 @@ class _PawMapScreenState extends State<PawMapScreen>
     }
     _pendingCenterWorker = ever<LatLng?>(pawMapPendingCenter, (v) {
       if (v == null || !mounted) return;
+      _ensureStarted657('centre demandé');
       pawMapPendingCenter.value = null;
       unawaited(_goToCity(v, zoom: pawMapPendingZoom.value));
     });
@@ -1354,6 +1502,7 @@ class _PawMapScreenState extends State<PawMapScreen>
     }
     _pendingFriendWorker = ever<PawMapFriendFocus?>(pawMapPendingFriend, (v) {
       if (v == null || !mounted) return;
+      _ensureStarted657('ami');
       pawMapPendingFriend.value = null;
       _friendFocusRequested = true;
       WidgetsBinding.instance
@@ -1371,6 +1520,7 @@ class _PawMapScreenState extends State<PawMapScreen>
     }
     _pendingIntentWorker = ever<PawMapIntent?>(pawMapPendingIntent, (v) {
       if (v == null || !mounted) return;
+      _ensureStarted657('demande');
       pawMapPendingIntent.value = null;
       WidgetsBinding.instance
           .addPostFrameCallback((_) => unawaited(_applyIntent(v)));
@@ -1383,6 +1533,7 @@ class _PawMapScreenState extends State<PawMapScreen>
     }
     _liveListWorker610 = ever<int>(pawMapLiveListRequest610, (v) {
       if (!mounted || v <= _liveListHandled610) return;
+      _ensureStarted657('en direct');
       _liveListHandled610 = v;
       WidgetsBinding.instance
           .addPostFrameCallback((_) => unawaited(_openLiveNowSheet610()));
@@ -1391,6 +1542,7 @@ class _PawMapScreenState extends State<PawMapScreen>
     // bougé → la carte y va et recharge les membres autour, sans redémarrer.
     _profileMovedWorker619 = ever<int>(pawMapProfileMoved619, (_) {
       if (!mounted) return;
+      if (!_started657) return; // 657 — carte jamais ouverte : lue à l'ouverture
       WidgetsBinding.instance
           .addPostFrameCallback((_) => unawaited(_onProfileMoved619()));
     });
@@ -1407,20 +1559,7 @@ class _PawMapScreenState extends State<PawMapScreen>
     // OFF seulement si je l'éteins manuellement". Abonné + pas d'OFF
     // mémorisé → la couche s'allume toute seule à chaque ouverture de la
     // carte ; le choix manuel (ON/OFF) est persisté dans GetStorage.
-    unawaited(_pawSpotController.refreshBenefits().then((active) {
-      if (!mounted || !active || _showPawSpots.value) return;
-      // v552 — mode nuit de la carte mémorisé d'une session à l'autre.
-      // 610 — seulement si le compte n'a rien dit : sinon ce vieux drapeau
-      // de l'appareil écrasait le mode nuit choisi sur un autre appareil.
-      if (_prefs.nightMode == null) {
-        _nightMode.value = GetStorage().read('pawmap_night_mode') == true;
-      }
-      final stored = GetStorage().read('pawspot_layer_on');
-      if (stored != false) {
-        _showPawSpots.value = true;
-        unawaited(_pawSpotController.loadNearby(_currentCenter, radiusM: _spotRadiusM));
-      }
-    }));
+    if (eager657) _startPawSpotBenefits657();
 
     // v23.1 part 123 — halo pulse pour Platinum.
     // v23.1 part 231 — Daniel : "app lag sur Oppo / petits ecrans".
@@ -1428,19 +1567,14 @@ class _PawMapScreenState extends State<PawMapScreen>
     // pulse reste visible mais le main thread est 3x moins solicite
     // par les rebuilds Google Maps Circle. Aussi : 12 → 8 steps pour
     // un cycle complet plus court (visuellement equivalent).
-    _haloTimer = Timer.periodic(const Duration(milliseconds: 600), (_) {
-      if (!mounted || _cameraMoving || !_haloTickDue()) return;
-      _haloPhase.value = (_haloPhase.value + 1.0 / 8.0) % 1.0;
-    });
+    if (eager657) _startHalo657();
     // 616 (PAM) — point en ligne / hors ligne À JOUR sans relancer l'app :
     // `presence:update` (socket) n'est envoyé qu'aux amis et aux
     // correspondants ; pour les autres membres affichés, l'app sonde toutes
     // les 30 s la route légère GET /friends/members/presence?ids=… (même
     // index que /members/nearby) — seulement carte visible et app au premier
     // plan. Jamais la lourde liste « proches » en boucle.
-    _presencePoll616 = Timer.periodic(const Duration(seconds: 30), (_) {
-      unawaited(_pollPresence616());
-    });
+    if (eager657) _startPresencePoll657();
 
     // v552 — `canPop` du PopScope est calculé DANS build() : sans ce worker,
     // agrandir la carte ne le recalculait pas et le retour Android quittait
@@ -1486,7 +1620,11 @@ class _PawMapScreenState extends State<PawMapScreen>
 
     // Paris fallback is the initial value — the map renders immediately
     // and _bootstrap() upgrades to real location in the background.
-    _bootstrap();
+    // 657 — carte en attente : la POSITION est quand même cherchée tout de
+    // suite (elle met à jour la position du profil sur le serveur, et la
+    // carte sera déjà centrée à l'ouverture) ; seules les lectures de la
+    // carte attendent.
+    _bootstrap(withData: eager657);
     LocationService.deferPrompt649Listenable.addListener(_onDeferPrompt649);
 
     // v23.1.190 — pre-warm le cache emoji markers en background. Quand
@@ -2138,12 +2276,26 @@ class _PawMapScreenState extends State<PawMapScreen>
     );
   }
 
+  /// 655 (lot 8) — distance annoncée au prestataire pour une demande : de SA
+  /// position de profil au point affiché (même règle que l'accueil et que le
+  /// serveur qui l'autorise à postuler) ; à défaut, celle du serveur.
+  /// Lot 9 (BOB B) — `distanceKm655` du serveur d'abord (la même que chez le
+  /// propriétaire), sinon le calcul ci-dessus.
+  double _reqKm655(NearbyRequestPost r) => providerSortKm655(
+      serverKm: r.distanceKm655,
+      calcKm: providerKm655(myProfilePoint655(), r.lat, r.lng),
+      fallback: r.distanceKm);
+
+  /// « ~8 km » (serveur) ou « 3,8 km » (calcul) ; '' si inconnue.
+  String _reqKmLabel655(NearbyRequestPost r) => providerKmLabel655(
+      serverKm: r.distanceKm655,
+      calcKm: providerKm655(myProfilePoint655(), r.lat, r.lng) ??
+          (r.distanceKm > 0 ? r.distanceKm : null));
+
   String _distanceLabelTo(double? lat, double? lng) {
     final me = _userPosition;
     if (me == null || lat == null || lng == null) return '';
-    final d = _distanceKm(me, LatLng(lat, lng));
-    if (d < 1) return '${(d * 1000).round()} m';
-    return '${d.toStringAsFixed(1)} km';
+    return pawKm655(_distanceKm(me, LatLng(lat, lng)));
   }
 
   void _onNearbyTap({
@@ -2181,6 +2333,9 @@ class _PawMapScreenState extends State<PawMapScreen>
     // v594 — une personne à plusieurs rôles : une entrée par rôle (onglets
     // de la fiche, bouton « Profil » multicolore, bulle duo).
     List<Map<String, dynamic>> roleEntries = const [],
+    // 655 (lot 8) — vidéo de présentation portée par la couche (nearby /
+    // world, côté serveur) : bouton lecture dès la bulle du 1er appui.
+    PresentationVideo655? video,
   }) {
     _holdCamera(); // v605 — un profil ouvert garde la caméra
     final PawRank611? rank611 = _personRank611(id, personIds, roleEntries);
@@ -2211,7 +2366,7 @@ class _PawMapScreenState extends State<PawMapScreen>
               roleEntries,
               shows: (r) => pawMapShowsPriceBubble(_role, r),
               shownRoles: const <String>{},
-              format: CurrencyHelper.formatCompact,
+              format: _payFmt655(id),
               unitSuffix: _priceUnitSuffix,
             )
           : null;
@@ -2221,7 +2376,7 @@ class _PawMapScreenState extends State<PawMapScreen>
                   pawMapShowsPriceBubble(_role, role)
               ? pawMapRolePriceText(
                   {'priceFrom': priceFrom, 'priceAlt': priceAlt, 'priceUnit': priceUnit, 'currency': currency},
-                  format: CurrencyHelper.formatCompact,
+                  format: _payFmt655(id),
                   unitSuffix: _priceUnitSuffix)
               : '');
       final bool walking = liveState == PawFollowState.live;
@@ -2247,6 +2402,14 @@ class _PawMapScreenState extends State<PawMapScreen>
           verified: verified,
           rank: rank611, // 611
           pins: pins618, // 618
+          video: (role == 'sitter' || role == 'walker') && _role == 'owner' ? video : null,
+          onPlayVideo: video == null
+              ? null
+              : () {
+                  track654(kEvPawMapVideoPlayed655, path: '/app/pawmap');
+                  unawaited(showVideoSheet655(context,
+                      video: video, name: name, role: role, providerId: id));
+                },
           onOpen: () => _onNearbyTap(
             id: id,
             role: role,
@@ -2296,6 +2459,7 @@ class _PawMapScreenState extends State<PawMapScreen>
     final DateTime? seenAt = lastSeenAt ?? livePos?.seenAt;
     final String seenLabel = seenAt == null ? '' : _timeAgo(seenAt);
     var rates = <PawMapRateLine>[];
+    PresentationVideo655? video655; // 655 (lot 7) — lue avec les tarifs
     final bool hasOpenRequest = role == 'owner' &&
         _requests.any((r) => r.ownerId == id);
     final member = PawMapMemberData(
@@ -2321,9 +2485,12 @@ class _PawMapScreenState extends State<PawMapScreen>
       pins: pins618, // 618
     );
     // v605 — « dès 100 €/sem » quand seul un tarif semaine / mois existe.
+    // 655 (audit 12) — frais compris pour celui qui paie, tarif brut sinon.
     final priceLabel = pawMapRolePriceText(
         {'priceFrom': priceFrom, 'priceAlt': priceAlt, 'priceUnit': priceUnit, 'currency': currency},
-        format: CurrencyHelper.formatCompact,
+        format: viewerPays655(_role) && (role == 'sitter' || role == 'walker')
+            ? _payFmt655(id)
+            : CurrencyHelper.formatCompact,
         unitSuffix: _priceUnitSuffix);
     PawFriendState reqState =
         _relationState(id, serverFriend: friendNow, personIds: personIds);
@@ -2370,14 +2537,37 @@ class _PawMapScreenState extends State<PawMapScreen>
             // devise, avant « Réserver » (un appel léger).
             if (role == 'sitter' || role == 'walker') {
               unawaited(_loadProviderRates(id: id, role: role, currency: currency)
-                  .then((r) {
+                  .then((r) async {
+                // 655 (audit 12) — celui qui paie voit les tarifs frais
+                // compris (taux du serveur pour CE prestataire).
+                if (viewerPays655(_role)) {
+                  await loadOwnerFee655(id, role);
+                  r = r.withOwnerFee(ownerFeeFor655(id, isTop: false));
+                }
                 if (!ctx.mounted) return;
-                setSheet(() => rates = r.lines);
+                setSheet(() {
+                  rates = r.lines;
+                  video655 = r.video;
+                });
               }));
             }
           }
+          final PresentationVideo655? v655 = video655;
           final sheet = PawMapMemberSheet(
             member: member,
+            // 655 (lot 7) — le même petit bouton lecture que la liste des
+            // candidats, sur la photo ; la vidéo se lit sans quitter la carte.
+            video: v655,
+            onPlayVideo: v655 == null
+                ? null
+                : () {
+                    track654(kEvPawMapVideoPlayed655, path: '/app/pawmap');
+                    unawaited(showVideoSheet655(ctx,
+                        video: v655,
+                        name: name,
+                        role: role,
+                        providerId: id));
+                  },
             viewerRole: _role,
             viewerLoggedIn: _viewerLoggedIn,
             friendState: reqState,
@@ -2588,10 +2778,12 @@ class _PawMapScreenState extends State<PawMapScreen>
     double? daily, weekly, monthly, hourly, halfHour, twoHours, extraPet, visit;
     int? visitMinutes;
     String cur = currency;
+    PresentationVideo655? video; // 655 (lot 7)
     try {
       if (role == 'walker' && Get.isRegistered<WalkerRepository>()) {
         final w = await Get.find<WalkerRepository>().getWalkerProfile(id);
         if (w.currency.isNotEmpty) cur = w.currency;
+        video = w.presentationVideo655;
         for (final r in w.walkRates) {
           if (!r.enabled || r.basePrice <= 0) continue;
           if (r.durationMinutes == 30) halfHour = r.basePrice;
@@ -2607,6 +2799,7 @@ class _PawMapScreenState extends State<PawMapScreen>
           final d = (v as num?)?.toDouble();
           return d != null && d > 0 ? d : null;
         }
+        video = PresentationVideo655.tryParse(data['presentationVideo655']);
         hourly = pos(data['hourlyRate']);
         daily = pos(data['dailyRate']);
         weekly = pos(data['weeklyRate']);
@@ -2634,6 +2827,7 @@ class _PawMapScreenState extends State<PawMapScreen>
       twoHours: twoHours,
       visit: visit,
       visitDurationMinutes: visitMinutes,
+      video: video,
     );
   }
 
@@ -2859,9 +3053,12 @@ class _PawMapScreenState extends State<PawMapScreen>
               role: (it.p['_role'] ?? '').toString().toLowerCase(),
               name: (it.p['name'] ?? '').toString(),
               avatar: (it.p['avatar'] ?? '').toString(),
-              distanceLabel: it.d < 1
-                  ? '${(it.d * 1000).round()} m'
-                  : '${it.d.toStringAsFixed(1)} km',
+              // 657 (raccord 5) — miles / pieds pour un compte US.
+              distanceLabel: pawDistance657(
+                  it.d,
+                  it.d < 1
+                      ? '${(it.d * 1000).round()} m'
+                      : '${it.d.toStringAsFixed(1)} km'),
               // v590 — handoff §1 : prix de l'autre côté du marché.
               priceLabel: pawMapShowsPriceBubble(
                       _role, (it.p['_role'] ?? '').toString())
@@ -3078,7 +3275,7 @@ class _PawMapScreenState extends State<PawMapScreen>
                   _pickingRoutePos.value)) {
         unawaited(_recenterOnUser());
       }
-      if (_haloTimer == null || !(_haloTimer!.isActive)) {
+      if (_started657 && (_haloTimer == null || !(_haloTimer!.isActive))) {
         _haloTimer = Timer.periodic(const Duration(milliseconds: 600), (_) {
           if (!mounted || _cameraMoving || !_haloTickDue()) return;
           _haloPhase.value = (_haloPhase.value + 1.0 / 8.0) % 1.0;
@@ -3210,12 +3407,12 @@ class _PawMapScreenState extends State<PawMapScreen>
       if (!mounted) return;
       setState(() {});
       if (!deferred && !LocationService.deferPrompt649 && _userPosition == null) {
-        _bootstrap();
+        _bootstrap(withData: _started657); // 657 — lectures : carte ouverte seulement
       }
     });
   }
 
-  Future<void> _bootstrap() async {
+  Future<void> _bootstrap({bool withData = true}) async {
     // v23.1.148 — Daniel : "fais que la paw map souvre sur notre geoloc pas a
     // paris". Avant : on attendait que `_mapCtl.isCompleted` soit true au
     // moment où la géoloc resolved, ce qui ratait souvent (la 1re frame du
@@ -3224,14 +3421,9 @@ class _PawMapScreenState extends State<PawMapScreen>
     // explicitement que le controller soit prêt avant d'animer, et on bump
     // le timeout géoloc à 8s (4s était trop court sur GPS lent / iOS au
     // démarrage).
-    unawaited(_reloadAtCenter());
-    // v585 (bug 11) — état PawBoost de MON rond, relu à chaque ouverture.
-    unawaited(ActiveBenefitsRow.refreshBoostState());
-    // v500 — watchdog TOUJOURS armé (avant, il n'était posé qu'après une
-    // géoloc réussie → sur installation fraîche, géoloc timeout = aucune
-    // relance et carte vide jusqu'au toggle Rien/Tous).
-    _scheduleFirstLoadWatchdog();
-
+    // 657 — [withData] faux : carte montée d'avance, pas encore ouverte →
+    // on ne cherche que la position (voir _ensureStarted657 pour le reste).
+    if (withData) _startData657();
     try {
       var loc = await LocationService()
           .getCurrentLocation(openSettingsIfBlocked: false) // 625
@@ -3330,7 +3522,26 @@ class _PawMapScreenState extends State<PawMapScreen>
         } catch (_) {/* defensive */}
       }
 
-      await _reloadAtCenter();
+      // 657 — le lot de lectures de la carte partait DEUX fois à chaque
+      // ouverture (avant la position, puis après). La seconde ne repart que
+      // si le centre a réellement bougé (position trouvée ailleurs que la
+      // dernière carte) ; sinon la première suffit, et le filet des 4 s
+      // (_scheduleFirstLoadWatchdog) relance toujours une carte restée vide.
+      final LatLng? loaded657 = _loadedCenter657;
+      if (_started657 &&
+          (loaded657 == null ||
+              pawMapSecondReload657(
+                perfOn: Perf657.on,
+                movedMeters: pawMapMeters657(
+                  loaded657.latitude,
+                  loaded657.longitude,
+                  _currentCenter.latitude,
+                  _currentCenter.longitude,
+                ),
+              ))) {
+        _loadedCenter657 = _currentCenter;
+        await _reloadAtCenter();
+      }
     } catch (e) {
       debugPrint('[PawMap] bootstrap error: $e');
     }
@@ -3844,7 +4055,8 @@ class _PawMapScreenState extends State<PawMapScreen>
         }
       }
       _nearbyProviders.assignAll(merged);
-    } catch (_) {
+    } catch (e, st) {
+      AppLog655.warn('LOAD_FAILED', screen: 'pawmap', error: e, stack: st);
       /* keep last list */
     }
   }
@@ -3881,7 +4093,10 @@ class _PawMapScreenState extends State<PawMapScreen>
           _worldRev += 1;
           if (mounted) setState(() {});
         }
-      } catch (_) {/* cache illisible : on attend le réseau */}
+      } catch (e, st) {
+        AppLog655.warn('LOAD_FAILED', screen: 'pawmap', error: e, stack: st);
+        /* cache illisible : on attend le réseau */
+      }
     }
     try {
       final api = Get.isRegistered<ApiClient>() ? Get.find<ApiClient>() : null;
@@ -3951,6 +4166,7 @@ class _PawMapScreenState extends State<PawMapScreen>
           .toList();
     } catch (e) {
       debugPrint('[PawMap] loadNearbyRequests error: $e');
+      AppLog655.warn('LOAD_FAILED', screen: 'pawmap', error: e);
       // 607 — erreur réseau : on garde les demandes affichées.
     }
   }
@@ -3977,8 +4193,26 @@ class _PawMapScreenState extends State<PawMapScreen>
   bool? _presenceOf616(Iterable<String> ids) =>
       pawPersonPresence616(ids, _liveMap.isOnline);
 
+  /// 657 — dit au cache des épingles où regarde la carte (vignettes des
+  /// repères hors écran non téléchargées).
+  void _tellViewport657(LatLng center, double zoom) {
+    try {
+      final v = WidgetsBinding.instance.platformDispatcher.views.first;
+      final size = v.physicalSize / v.devicePixelRatio;
+      if (size.isEmpty) return;
+      _pins.setViewport657(
+        lat: center.latitude,
+        lng: center.longitude,
+        zoom: zoom,
+        widthPx: size.width,
+        heightPx: size.height,
+      );
+    } catch (_) {/* taille inconnue : tout est tenu pour « à l'écran » */}
+  }
+
   void _onCameraMove(CameraPosition pos) {
     _currentCenter = pos.target;
+    _tellViewport657(pos.target, pos.zoom);
     // 611 — flèche vers la peluche juste quand la carte de Balade tourne.
     if ((pos.bearing - _mapBearing611.value).abs() > 2) {
       _mapBearing611.value = pos.bearing;
@@ -4052,6 +4286,7 @@ class _PawMapScreenState extends State<PawMapScreen>
       }
     }
     _scheduleSnapshot();
+    _tellViewport657(_currentCenter, _zoomLevel); // 657
     _camIdleRev.value++;
     // v598 — les épingles adoptent le zoom d'arrêt après 450 ms de calme.
     _pinZoomTimer?.cancel();
@@ -5362,7 +5597,12 @@ class _PawMapScreenState extends State<PawMapScreen>
       captionAbove: captionAbove,
       // 01/12 (BOB, Daniel « site et app ») — photo dans la pastille quand le membre en a une ;
       // tant qu'elle se télécharge (ou si elle échoue) : l'icône du rôle.
-      photo: photoUrl.isEmpty ? null : _pins.avatarFor(photoUrl),
+      // 657 — la vignette d'un repère hors écran n'est pas téléchargée.
+      photo: photoUrl.isEmpty
+          ? null
+          : _pins.avatarFor(photoUrl,
+              lat: _latLngOf610(p)?.latitude,
+              lng: _latLngOf610(p)?.longitude),
       photoKey: photoUrl,
     );
   }
@@ -5540,14 +5780,71 @@ class _PawMapScreenState extends State<PawMapScreen>
       }
       if (e == null) return null;
       final t = pawMapRolePriceText(e,
-          format: CurrencyHelper.formatCompact, unitSuffix: _priceUnitSuffix);
+          format: _payFmtOf655(p), unitSuffix: _priceUnitSuffix);
       return t.isEmpty ? null : pawSplitPrice2610(t);
     });
+  }
+
+  /// 655 (audit 19 de ZOE) — gardien / promeneur : les demandes ont un bouton
+  /// NOMMÉ et visible, « Demandes près de moi (N) », qui ouvre leur liste
+  /// (même action que le rond « Demandes » de la barre de droite). Rectangle
+  /// arrondi (jamais rond sur la PawMap, préférence de Daniel).
+  Widget _buildRequestsNear655() => Obx(() {
+        final int n = _requests.length;
+        if (!_providerGain655 || n == 0) return const SizedBox.shrink();
+        final Color c = PawMapLegend.roleColor(_role);
+        final String label = 'pawmap655_requests_near'.tr.replaceAll('{n}', '$n');
+        return Padding(
+          padding: EdgeInsets.only(left: 8.w),
+          child: PawPressable(
+            key: const ValueKey<String>('pawmap655_requests_near'),
+            label: label,
+            onTap: _openRequestsList,
+            child: Container(
+              height: 34.h,
+              padding: EdgeInsets.symmetric(horizontal: 12.w),
+              decoration: BoxDecoration(
+                gradient: pawRoleGradient(c),
+                borderRadius: BorderRadius.circular(12.r),
+                border: Border.all(color: Colors.white, width: 1.5),
+                boxShadow: [
+                  BoxShadow(color: c.withValues(alpha: 0.30), blurRadius: 10, offset: const Offset(0, 3)),
+                ],
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.assignment_rounded, size: 16.sp, color: Colors.white),
+                  SizedBox(width: 6.w),
+                  Text(
+                    label,
+                    maxLines: 1,
+                    style: TextStyle(color: Colors.white, fontSize: 13.sp, fontWeight: FontWeight.w800),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      });
+
+  /// 655 (audit 19) — gardien / promeneur connecté : ses épingles de demande
+  /// disent ce qu'IL recevrait (« ~120 € »), sinon les dates — jamais le
+  /// minimum du marché, qui n'est pas son prix.
+  bool get _providerGain655 => _isSitterOrWalker && _viewerLoggedIn;
+
+  String _providerPin655(NearbyRequestPost r) {
+    final g = myGainPin655(MyGain655.peek(r.id));
+    return g.isNotEmpty ? g : _requestDateLabel(r);
   }
 
   /// 623 — « dès 40 €/jour » d'une demande sans budget (estimation du
   /// serveur déjà en cache), découpé montant / unité ; null sinon.
   ({String amount, String unit})? _reqFromText2610(NearbyRequestPost r) {
+    if (_providerGain655) {
+      final t = _providerPin655(r);
+      return t.isEmpty ? null : (amount: t, unit: '');
+    }
     final e = _reqPinEstimate622(r, mine: false);
     final t = fromRatePinText622(e);
     if (t.isEmpty) return null;
@@ -5575,7 +5872,8 @@ class _PawMapScreenState extends State<PawMapScreen>
       group,
       shows: (role) => pawMapShowsPriceBubble(_role, role),
       shownRoles: _memberRoles.toSet(),
-      format: CurrencyHelper.formatCompact,
+      // 655 (audit 12) — frais compris (règle 20 % : le groupe mêle plusieurs personnes).
+      format: _payFmt655(''),
       unitSuffix: _priceUnitSuffix,
     );
     if (r == null) return null;
@@ -5967,6 +6265,7 @@ class _PawMapScreenState extends State<PawMapScreen>
       isFriend: isFriend,
       personIds: pawMapPersonIds(e),
       roleEntries: roleEntries,
+      video: PresentationVideo655.tryParse(e['presentationVideo655']),
     );
   }
 
@@ -6045,7 +6344,27 @@ class _PawMapScreenState extends State<PawMapScreen>
   }
 
   String _priceLabelFor(Map<String, dynamic> p) => pawMapRolePriceText(p,
-      format: CurrencyHelper.formatCompact, unitSuffix: _priceUnitSuffix);
+      format: _payFmtOf655(p), unitSuffix: _priceUnitSuffix);
+
+  /// 655 (audit 12, « un seul prix partout ») — un tarif de gardien / promeneur
+  /// n'est montré sur la carte qu'à celui qui PAIE (pawMapShowsPriceBubble) :
+  /// il le voit frais compris, comme sur le profil, la feuille et le paiement.
+  /// Taux du serveur si déjà lu pour cette personne, sinon la règle Top 15 % /
+  /// 20 % (drapeau Top de la réponse quand il y est).
+  String Function(String currency, double price) _payFmt655(String id, {bool isTop = false}) {
+    final double fee = ownerFeeFor655(id, isTop: isTop);
+    return (String cur, double v) =>
+        CurrencyHelper.formatCompact(cur, ownerPays655(v, fee));
+  }
+
+  String Function(String currency, double price) _payFmtOf655(Map p) {
+    final ids = pawMapPersonIds(p);
+    final bool isTop = p['isTopSitter'] == true || p['isTopWalker'] == true || p['isTop'] == true;
+    final double fee = ownerFeeFor655(ids.isEmpty ? '' : ids.first, isTop: isTop);
+    // 655 — le prix du serveur (`ownerPriceFrom655`) tel quel quand il existe.
+    return (String cur, double v) =>
+        CurrencyHelper.formatCompact(cur, ownerPinPrice655(p, v, fee));
+  }
 
   /// v605 — « /sem » / « /mois » (9 langues).
   /// 620 — suffixe de l'unité : semaine / mois (605) + jour / nuit / visite /
@@ -6138,7 +6457,8 @@ class _PawMapScreenState extends State<PawMapScreen>
       final near = _plush.nearest(me);
       if (near == null) return const SizedBox.shrink();
       final d = near.$2;
-      final dist = d < 1000 ? '${d.round()} m' : '${(d / 1000).toStringAsFixed(1).replaceAll('.', ',')} km';
+      final dist = pawDistance657(d / 1000,
+          d < 1000 ? '${d.round()} m' : '${(d / 1000).toStringAsFixed(1).replaceAll('.', ',')} km');
       return Padding(
         padding: EdgeInsets.only(left: 6.w),
         child: PawNearestPlushPill(
@@ -6210,7 +6530,7 @@ class _PawMapScreenState extends State<PawMapScreen>
         _plushRefusalAt = t;
         final String msg = switch (code) {
           'TOO_FAST' => 'plush607_too_fast'.tr,
-          'TOO_FAR' => 'plush607_too_far'.trParams({'m': '${_plush.lastRefusalMeters ?? 30}'}),
+          'TOO_FAR' => pawUnitsText657('plush607_too_far'.trParams({'m': '${_plush.lastRefusalMeters ?? 30}'})),
           'WALK_REQUIRED' => 'plush607_walk_required'.tr,
           _ => 'plush607_retry'.tr,
         };
@@ -6647,7 +6967,7 @@ class _PawMapScreenState extends State<PawMapScreen>
             pawMapExpandRoles(p),
             shows: (r) => pawMapShowsPriceBubble(_role, r),
             shownRoles: _memberRoles.toSet(),
-            format: CurrencyHelper.formatCompact,
+            format: _payFmtOf655(p),
             unitSuffix: _priceUnitSuffix,
           );
           if (b != null) bw = PawMapPinPainter.priceBubbleWidth(b.text) + 4;
@@ -7313,6 +7633,7 @@ class _PawMapScreenState extends State<PawMapScreen>
               availableToday: p['availableToday'] == true,
               isFriend: isFriend,
               personIds: pawMapPersonIds(p),
+              video: PresentationVideo655.tryParse(p['presentationVideo655']),
             ),
           ),
         );
@@ -7758,7 +8079,17 @@ class _PawMapScreenState extends State<PawMapScreen>
         ? 'pawmap622_budget'.tr.replaceAll('@price', req.budgetLabel)
         : '';
     _focusFirstTap(LatLng(req.lat, req.lng), info(budget));
-    if (budget.isEmpty) {
+    if (budget.isEmpty && _providerGain655) {
+      // 655 (audit 19) — « 25 → 28 déc. · Tu reçois ~120 € ».
+      final known = myGainText655(MyGain655.peek(req.id));
+      if (known.isNotEmpty) _focusCard.value = info(known);
+      unawaited(MyGain655.fetch(req.id).then((e) {
+        final t = myGainText655(e);
+        if (!mounted || t.isEmpty) return;
+        if (_focusCard.value?.key != key) return;
+        _focusCard.value = info(t);
+      }));
+    } else if (budget.isEmpty) {
       final pin = _reqPinEstimate622(req, mine: false);
       if (pin != null && pin.hasFromRate) {
         // Déjà connu par l'épingle : affiché tout de suite.
@@ -7782,7 +8113,8 @@ class _PawMapScreenState extends State<PawMapScreen>
       group,
       shows: (role) => pawMapShowsPriceBubble(_role, role),
       shownRoles: _memberRoles.toSet(),
-      format: CurrencyHelper.formatCompact,
+      // 655 (audit 12) — frais compris (règle 20 % : le groupe mêle plusieurs personnes).
+      format: _payFmt655(''),
       unitSuffix: _priceUnitSuffix,
     );
     if (r == null) return null;
@@ -7872,8 +8204,10 @@ class _PawMapScreenState extends State<PawMapScreen>
     if (g.length == 1) {
       final r = g.first;
       if (r.budgetLabel.isNotEmpty) return r.budgetLabel;
-      return fromRatePinText622(_reqPinEstimate622(r, mine: mine));
+      if (!mine && _providerGain655) return _providerPin655(r); // 655 (audit 19)
+      return fromRatePinText622(_reqPinEstimate622(r, mine: mine), owner: mine);
     }
+    if (!mine && _providerGain655) return ''; // 655 — groupe : le nombre suffit
     String? cur;
     double? best;
     PricingEstimate620? bestEst;
@@ -7901,7 +8235,7 @@ class _PawMapScreenState extends State<PawMapScreen>
     if (cur == null || best == null) return '';
     // Le plus bas vient du marché : « dès 10 €/jour » (avec l'unité, comme
     // une demande seule) ; d'un budget : « dès 30 € ».
-    if (bestEst != null) return fromRatePinText622(bestEst);
+    if (bestEst != null) return fromRatePinText622(bestEst, owner: mine);
     return 'pawmap622_from_pin'.tr.replaceAll('@price', CurrencyHelper.formatCompact(cur, best));
   }
 
@@ -7931,6 +8265,21 @@ class _PawMapScreenState extends State<PawMapScreen>
       });
     for (final r in sorted) {
       if (r.budget > 0) continue;
+      // 655 (audit 19) — prestataire : son gain, une requête par demande.
+      if (!mine && _providerGain655) {
+        if (MyGain655.asked(r.id)) continue;
+        if (started >= 10) break;
+        started++;
+        unawaited(MyGain655.fetch(r.id).then((e) {
+          if (!mounted || e == null) return;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            _reqFromRev622++;
+            _camIdleRev.value++;
+          });
+        }));
+        continue;
+      }
       final String k;
       if (mine) {
         final body = fromRateBodyForNearby620(r);
@@ -8002,7 +8351,7 @@ class _PawMapScreenState extends State<PawMapScreen>
           subtitle: [
             _requestDateLabel(r),
             if (r.budgetLabel.isNotEmpty) r.budgetLabel
-            else fromRatePinText622(_reqPinEstimate622(r, mine: g.mine)),
+            else fromRatePinText622(_reqPinEstimate622(r, mine: g.mine), owner: g.mine),
           ].where((t) => t.isNotEmpty).join(' · '),
           color: PawMapLegend.owner,
           avatar: r.ownerAvatar,
@@ -8109,6 +8458,55 @@ class _PawMapScreenState extends State<PawMapScreen>
   /// (même route que l'accueil : POST /applications). [mine] = ma propre
   /// demande (« Ma demande ») → « Voir mes annonces ».
   void _showRequestBottomSheet(NearbyRequestPost r, {bool mine = false}) {
+    // 655 (PAM, 05/12) — « Ma demande » avec au moins un candidat : la feuille
+    // « Tes candidats » (carte + liste courte) au lieu de la fiche de la
+    // demande. Sans candidat : la fiche, comme avant.
+    if (mine && kCandFromPawMap655) {
+      unawaited(_openMineOrCandidates655(r));
+      return;
+    }
+    // 655 (PAM, 05/12, vu au simulateur) — un gardien qui a DÉJÀ postulé
+    // voyait encore « Proposer mes services » sur la bulle : on lit d'abord
+    // ses candidatures (1,5 s au plus, jamais bloquant) → « Déjà proposé ».
+    if (!mine && _isSitterOrWalker && _viewerLoggedIn && _proposeStates[r.id] == null) {
+      unawaited(_seedApplied655(r.id).whenComplete(() {
+        if (mounted) _showRequestBottomSheetNow(r);
+      }));
+      return;
+    }
+    _showRequestBottomSheetNow(r, mine: mine);
+  }
+
+  Future<void> _seedApplied655(String postId) async {
+    if (postId.isEmpty || !Get.isRegistered<SitterRepository>()) return;
+    try {
+      final apps = await Get.find<SitterRepository>()
+          .getMyApplicationsRaw()
+          .timeout(const Duration(milliseconds: 1500));
+      for (final a in apps) {
+        final st = (a['status']?.toString() ?? '').toLowerCase();
+        if ((st == 'pending' || st == 'accepted') && a['postId']?.toString() == postId) {
+          _proposeStates[postId] = PawProposeState.already;
+          return;
+        }
+      }
+    } catch (_) {
+      // hors ligne / lent : la bulle s'ouvre comme avant (le serveur refuse le doublon).
+    }
+  }
+
+  Future<void> _openMineOrCandidates655(NearbyRequestPost r) async {
+    final int n = await pendingCandidatesCount655(r.id);
+    if (!mounted) return;
+    if (n > 0) {
+      track654(kEvCandFromMap655);
+      await PostCandidatesSheet.show(context: context, postId: r.id, source: 'direct');
+      return;
+    }
+    _showRequestBottomSheetNow(r, mine: true);
+  }
+
+  void _showRequestBottomSheetNow(NearbyRequestPost r, {bool mine = false}) {
     final walking = r.serviceTypes.contains('dog_walking');
     showPawMapSheet<void>(
       context,
@@ -8117,18 +8515,21 @@ class _PawMapScreenState extends State<PawMapScreen>
           ownerName: r.ownerName,
           ownerAvatar: r.ownerAvatar,
           // 1011 — heures de la garde en journée + « propriétaire sans voiture ».
-          hoursLabel: r.hoursLabel,
+          // 657 (raccord 3) — heures dans la forme de la langue.
+          hoursLabel: pawHoursLabel657(r.timeFrom, r.timeTo),
           ownerNoCar: r.ownerNoCar,
           foodProvided: r.foodProvided, // 639 — nourriture fournie / à prévoir
+          pets: r.pets, // lot 10 — l'animal d'abord (serveur 06/12)
           walking: walking,
           city: r.city,
           distanceLabel: mine
               ? ''
-              : (r.distanceKm > 0 ? '${r.distanceKm.toStringAsFixed(1)} km' : ''),
+              : _reqKmLabel655(r),
           dateLabel: _requestDateLabel(r),
           // v587 (point 8) — où se passe le service (chez moi, point de RDV…).
           locationLabel: serviceLocationDisplay(r.serviceLocation,
-              meetingPoint: r.meetingPoint),
+              meetingPoint: r.meetingPoint,
+              meetingHidden: r.meetingPointHidden655),
           budgetLabel: r.budgetLabel,
           // 621 — « à partir de 12 €/visite · estimation ~86 € » sur MA
           // demande ouverte (serveur 620b) ; rien pour la demande d'un autre.
@@ -8140,18 +8541,25 @@ class _PawMapScreenState extends State<PawMapScreen>
                   future: FromRateCache620.forNearby(r),
                   tone: PawMapLegend.owner,
                   compact: true,
+                  // 655 (audit 12) — MA demande : ce que je paierai, frais compris.
+                  owner: true,
                 )
               : (r.budgetLabel.isNotEmpty
                   ? null
+                  // 655 (audit 19) — gardien / promeneur : ce qu'il reçoit.
+                  : _providerGain655
+                  // Lot 10 — couleur du rôle de celui qui reçoit (bleu /
+                  // vert), plus le rouge propriétaire.
+                  ? MyGainLine655(postId: r.id, tone: PawMapLegend.roleColor(_role))
                   : FromRateLine620(
                       // Avec les dates (estimation du total) ; à défaut, le
                       // « à partir de » déjà connu par l'épingle.
                       future: FromRateCache620.forNearbyPublic(r, withDates: true)
                           .then((e) => e ?? _reqPinEstimate622(r, mine: false)),
-                      tone: PawMapLegend.owner,
+                      tone: PawMapLegend.roleColor(_role),
                       compact: true,
                     )),
-          body: r.body,
+          body: isDefaultPostBody655(r.body) ? '' : r.body, // 655 (P3-22)
           mine: mine,
           approx: r.approx,
           viewerRole: _role,
@@ -8200,7 +8608,9 @@ class _PawMapScreenState extends State<PawMapScreen>
       return PawProposeState.idle;
     }
     // 644 — « Ajoute ta photo » : une fois par demande, jamais bloquant.
-    await PhotoNudge644.maybeShow(r.id);
+    // 655 (audit 17) — la candidature part d'abord ; photo et coordonnées
+    // sont demandées après (_afterApply655).
+    if (!kApplyFirst655) await PhotoNudge644.maybeShow(r.id);
     try {
       final repo = Get.find<SitterRepository>();
       // 646 (PAM, 25/11/2026 — ordre de Daniel) : plus de blocage dans l'app
@@ -8234,7 +8644,7 @@ class _PawMapScreenState extends State<PawMapScreen>
       }
       final res = await repo.createApplication(
         ownerId: r.ownerId,
-        petIds: [r.petIds.first],
+        petIds: applyPetIds655(r.petIds),
         serviceType: serviceType,
         serviceDate: serviceDate,
         startDate: r.startDate?.toUtc().toIso8601String(),
@@ -8250,12 +8660,14 @@ class _PawMapScreenState extends State<PawMapScreen>
       if (!dup && isRateToCome646(res)) {
         // 646 — « Candidature envoyée 💶 — Il manque ton prix par jour… ».
         await RateSheet646.showSent(role: _role);
+        await _afterApply655(r.id);
         return PawProposeState.sent;
       }
       CustomSnackbar.showSuccess(
         title: 'common_success'.tr,
         message: dup ? 'pawmap_request_already'.tr : 'request_send_success'.tr,
       );
+      if (!dup) await _afterApply655(r.id);
       return dup ? PawProposeState.already : PawProposeState.sent;
     } catch (e) {
       // 646 — refus « il manque ton tarif » : la feuille qui dit quoi faire.
@@ -8263,16 +8675,29 @@ class _PawMapScreenState extends State<PawMapScreen>
         return PawProposeState.idle;
       }
       final msg = e.toString();
+      // 655 — refus expliqué par le serveur (trop loin, devise, sa propre
+      // annonce…) : on montre SA phrase, déjà dans la langue du candidat.
+      final details = e is ApiException ? e.details : null;
+      final code = details is Map ? (details['code'] ?? '').toString() : '';
+      final server = e is ApiException ? e.message.trim() : '';
       CustomSnackbar.showError(
         title: 'common_error'.tr,
         message: msg.contains('ALREADY') || msg.contains('duplicate')
             ? 'pawmap_request_already'.tr
-            : 'request_send_failed'.tr,
+            : (code.isNotEmpty && server.isNotEmpty ? server : 'request_send_failed'.tr),
       );
       return msg.contains('ALREADY') || msg.contains('duplicate')
           ? PawProposeState.already
           : PawProposeState.idle;
     }
+  }
+
+  /// 655 (audit 17) — après l'envoi : coordonnées manquantes, puis photo.
+  Future<void> _afterApply655(String postId) async {
+    if (!kApplyFirst655 || !mounted) return;
+    await contactAfterApply655(context, role: _role);
+    if (!mounted) return;
+    await PhotoNudge644.maybeShow(postId, context: context);
   }
 
   /// Mon tarif de base (même règle que l'accueil : promeneur = grille de
@@ -8335,6 +8760,7 @@ class _PawMapScreenState extends State<PawMapScreen>
       _myRequests.assignAll(out);
     } catch (e) {
       debugPrint('[PawMap] mes demandes : $e');
+      AppLog655.warn('LOAD_FAILED', screen: 'pawmap', error: e);
     }
   }
   /// v592 — « Vu il y a 5 j » sous le rond d'un ami (dernier signe de vie
@@ -8948,6 +9374,16 @@ class _PawMapScreenState extends State<PawMapScreen>
                                       fit: BoxFit.scaleDown,
                                       alignment: Alignment.centerLeft,
                                       child: _buildNearestPlushPill(),
+                                    ),
+                                  ),
+                                  // 655 (audit 19) — « Demandes près de moi (N) »
+                                  // sur la MÊME ligne que Direct (ne pousse ni
+                                  // les barres ni la carte).
+                                  Flexible(
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      alignment: Alignment.centerLeft,
+                                      child: _fading(_buildRequestsNear655()),
                                     ),
                                   ),
                                 ]),
@@ -9902,7 +10338,7 @@ class _PawMapScreenState extends State<PawMapScreen>
   /// proche à la plus loin ; un appui ouvre la fiche de la demande.
   void _openRequestsList() {
     final list = _requests.toList()
-      ..sort((a, b) => a.distanceKm.compareTo(b.distanceKm));
+      ..sort((a, b) => _reqKm655(a).compareTo(_reqKm655(b)));
     if (list.isEmpty) {
       CustomSnackbar.showInfo(
         title: 'pawmap589_requests'.tr,
@@ -9914,24 +10350,38 @@ class _PawMapScreenState extends State<PawMapScreen>
     showPawMapSheet<void>(
       context,
       PawMapClusterList(
-        title: 'pawmap589_requests_title'.trParams({'n': '${list.length}'}),
+        title: list.length == 1
+            ? 'pawmap655_requests_one'.tr
+            : 'pawmap589_requests_title'.trParams({'n': '${list.length}'}),
         items: [
           for (final r in list)
             PawMapClusterItem(
               id: 'r:${r.id}',
-              title: r.ownerName.isEmpty ? 'pawmap589_requests'.tr : r.ownerName,
+              // Lot 10 — l'animal d'abord (« Rex · Corgi · 3 ans »), le
+              // propriétaire en tête du sous-titre.
+              title: petLine655(r.pets).isNotEmpty
+                  ? petLine655(r.pets)
+                  : (r.ownerName.isEmpty
+                      ? 'pawmap589_requests'.tr
+                      : r.ownerName),
               subtitle: [
+                if (petLine655(r.pets).isNotEmpty && r.ownerName.isNotEmpty)
+                  r.ownerName,
                 r.serviceTypes.contains('dog_walking')
                     ? 'pawmap589_req_walk'.tr
                     : 'pawmap589_req_sitting'.tr,
-                if (r.distanceKm > 0)
-                  r.distanceKm < 1
-                      ? '${(r.distanceKm * 1000).round()} m'
-                      : '${r.distanceKm.toStringAsFixed(1)} km',
-                if (r.budget > 0) '${r.budget.toStringAsFixed(0)} ${r.currency}',
+                if (_reqKmLabel655(r).isNotEmpty) _reqKmLabel655(r),
+                // 655 (audit 19) — le prestataire lit ce qu'il reçoit, ou les dates.
+                if (_providerGain655)
+                  _providerPin655(r)
+                else if (r.budget > 0)
+                  '${r.budget.toStringAsFixed(0)} ${r.currency}',
               ].join(' · '),
               color: roleColor,
-              avatar: r.ownerAvatar,
+              avatar: r.pets
+                      .expand(petPhotos655)
+                      .firstOrNull ??
+                  r.ownerAvatar,
               icon: Icons.assignment_rounded,
             ),
         ],
@@ -10956,7 +11406,8 @@ class _PawMapScreenState extends State<PawMapScreen>
         (a['country'] ?? '').toString(),
       ].where((e) => e.trim().isNotEmpty).toList();
       _pickAddress.value = parts.take(2).join(', ');
-    } catch (_) {
+    } catch (e, st) {
+      AppLog655.warn('LOAD_FAILED', screen: 'pawmap', error: e, stack: st);
       if (seq == _pickAddressSeq) _pickAddress.value = '';
     }
   }
@@ -11094,7 +11545,6 @@ class _PawMapScreenState extends State<PawMapScreen>
         sev = const Color(0xFF16A34A);
         sevLabel = 'alerts_severity_info'.tr;
     }
-    final emoji = ReportTypes.emoji(r.type);
     final key = 'map_report_label_${r.type}';
     final tr = key.tr;
     final typeLabel = tr == key ? r.type : tr;
@@ -11107,7 +11557,8 @@ class _PawMapScreenState extends State<PawMapScreen>
             color: sev.withValues(alpha: 0.12),
             borderRadius: BorderRadius.circular(8.r),
           ),
-          child: Center(child: Text(emoji, style: TextStyle(fontSize: 16.sp))),
+          // 657 — icône du type (plus d'émoji dans l'interface).
+          child: Center(child: Icon(pawReportIcon657(r.type), size: 17.sp, color: sev)),
         ),
         SizedBox(width: 10.w),
         Expanded(
@@ -11455,8 +11906,8 @@ class _PawMapScreenState extends State<PawMapScreen>
                   padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 2.h),
                   child: Row(
                     children: [
-                      Text(PoiCategories.emoji(cat),
-                          style: TextStyle(fontSize: 15.sp)),
+                      Icon(PawMapLegend.placeIcon(cat),
+                          size: 16.sp, color: PawMapLegend.placeColor(cat)),
                       SizedBox(width: 7.w),
                       Expanded(
                         child: InterText(
@@ -12226,7 +12677,7 @@ class _PawMapScreenState extends State<PawMapScreen>
           color: roleColor,
           onTap: () {
             final sorted = _requests.toList()
-              ..sort((a, b) => a.distanceKm.compareTo(b.distanceKm));
+              ..sort((a, b) => _reqKm655(a).compareTo(_reqKm655(b)));
             _showRequestBottomSheet(sorted.first);
           },
         );
@@ -12927,7 +13378,7 @@ class _PawMapScreenState extends State<PawMapScreen>
           ],
         ),
         content: Text(
-          'pawmap_sos_body'.tr,
+          Units657.text('pawmap_sos_body'.tr),
           style: PawMapTheme.font(
               size: 13.sp,
               weight: FontWeight.w500,
@@ -13340,7 +13791,8 @@ class _PawMapScreenState extends State<PawMapScreen>
           bool ok = true;
           try {
             r = await _fetchAroundPois(cat, radius, origin);
-          } catch (_) {
+          } catch (e, st) {
+            AppLog655.warn('LOAD_FAILED', screen: 'pawmap', error: e, stack: st);
             ok = false; // v565 — état d'erreur + bouton Réessayer
           }
           if (!ctx.mounted) return;
@@ -13422,7 +13874,7 @@ class _PawMapScreenState extends State<PawMapScreen>
                         Text(
                           category == null
                               ? 'pawmap_around_subtitle'.tr
-                              : '${PoiCategories.emoji(category!)} ${PoiCategories.label(category!)} · ${'pawmap_around_km'.tr.replaceAll('{km}', radius.toStringAsFixed(radius == radius.roundToDouble() ? 0 : 1))}',
+                              : Units657.text('${PoiCategories.label(category!)} · ${'pawmap_around_km'.tr.replaceAll('{km}', radius.toStringAsFixed(radius == radius.roundToDouble() ? 0 : 1))}'),
                           style: TextStyle(
                               fontSize: 12.sp,
                               color: AppColors.textSecondary(ctx)),
@@ -13452,7 +13904,7 @@ class _PawMapScreenState extends State<PawMapScreen>
                 padding: EdgeInsets.fromLTRB(16.w, 6.h, 16.w, 8.h),
                 child: Wrap(spacing: 6.w, runSpacing: 6.h, children: [
                   for (final r in radii)
-                    chip('${r.toStringAsFixed(0)} km', radius == r, () {
+                    chip(Units657.text('${r.toStringAsFixed(0)} km'), radius == r, () {
                       setSheet(() => radius = r);
                       _aroundRadiusKm = r;
                       try {
@@ -13503,8 +13955,8 @@ class _PawMapScreenState extends State<PawMapScreen>
                                       color: PawMapTheme.pawFollow.withValues(alpha: 0.18)),
                                 ),
                                 child: Row(children: [
-                                  Text(PoiCategories.emoji(c),
-                                      style: TextStyle(fontSize: 18.sp)),
+                                  Icon(PawMapLegend.placeIcon(c),
+                                      size: 19.sp, color: PawMapLegend.placeColor(c)),
                                   SizedBox(width: 8.w),
                                   Expanded(
                                     child: Text(
@@ -13570,14 +14022,17 @@ class _PawMapScreenState extends State<PawMapScreen>
                                   final poi = results[i];
                                   final d = _distanceKm(origin,
                                       LatLng(poi.latitude, poi.longitude));
-                                  final dist = d < 1
-                                      ? '${(d * 1000).round()} m'
-                                      : '${d.toStringAsFixed(1)} km';
+                                  final dist = pawDistance657(
+                                      d,
+                                      d < 1
+                                          ? '${(d * 1000).round()} m'
+                                          : '${d.toStringAsFixed(1)} km');
                                   return ListTile(
                                     dense: true,
                                     contentPadding: EdgeInsets.symmetric(horizontal: 10.w),
-                                    leading: Text(PoiCategories.emoji(poi.category),
-                                        style: TextStyle(fontSize: 20.sp)),
+                                    leading: Icon(PawMapLegend.placeIcon(poi.category),
+                                        size: 22.sp,
+                                        color: PawMapLegend.placeColor(poi.category)),
                                     title: Text(poi.title,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
@@ -14304,7 +14759,9 @@ class _PawMapScreenState extends State<PawMapScreen>
   /// « Rejoindre john · 350 m · 4 min à pied ».
   String _joinLine613() {
     final m = _routeDistanceMeters;
-    final dist = m == null ? '' : (m >= 1000 ? '${(m / 1000).toStringAsFixed(1)} km' : '$m m');
+    final dist = m == null
+        ? ''
+        : pawDistance657(m / 1000, m >= 1000 ? '${(m / 1000).toStringAsFixed(1)} km' : '$m m');
     final dur = _formatDuration(_routeDurationSeconds);
     return pawJoinLine613(
       name: _routeFollowName,
@@ -14458,9 +14915,11 @@ class _PawMapScreenState extends State<PawMapScreen>
         infoWindow: InfoWindow(
           title: s.instruction,
           snippet: s.distanceMeters > 0
-              ? (s.distanceMeters >= 1000
-                  ? '${(s.distanceMeters / 1000).toStringAsFixed(1)} km'
-                  : '${s.distanceMeters} m')
+              ? pawDistance657(
+                  s.distanceMeters / 1000,
+                  s.distanceMeters >= 1000
+                      ? '${(s.distanceMeters / 1000).toStringAsFixed(1)} km'
+                      : '${s.distanceMeters} m')
               : null,
         ),
       ));
@@ -14539,9 +14998,11 @@ class _PawMapScreenState extends State<PawMapScreen>
                   InterText(
                     text: [
                       if (_routeDistanceMeters != null)
-                        _routeDistanceMeters! >= 1000
-                            ? '${(_routeDistanceMeters! / 1000).toStringAsFixed(1)} km'
-                            : '${_routeDistanceMeters!} m',
+                        pawDistance657(
+                            _routeDistanceMeters! / 1000,
+                            _routeDistanceMeters! >= 1000
+                                ? '${(_routeDistanceMeters! / 1000).toStringAsFixed(1)} km'
+                                : '${_routeDistanceMeters!} m'),
                       if (_formatDuration(_routeDurationSeconds).isNotEmpty)
                         _formatDuration(_routeDurationSeconds),
                     ].join(' · '),
@@ -14598,9 +15059,11 @@ class _PawMapScreenState extends State<PawMapScreen>
                           if (s.distanceMeters > 0) ...[
                             SizedBox(width: 8.w),
                             InterText(
-                              text: s.distanceMeters >= 1000
-                                  ? '${(s.distanceMeters / 1000).toStringAsFixed(1)} km'
-                                  : '${s.distanceMeters} m',
+                              text: pawDistance657(
+                                  s.distanceMeters / 1000,
+                                  s.distanceMeters >= 1000
+                                      ? '${(s.distanceMeters / 1000).toStringAsFixed(1)} km'
+                                      : '${s.distanceMeters} m'),
                               fontSize: 11.sp,
                               fontWeight: FontWeight.w700,
                               color: AppColors.textSecondary(context),
@@ -14679,9 +15142,11 @@ class _PawMapScreenState extends State<PawMapScreen>
     final meters = _routeDistanceMeters;
     final distanceLabel = meters == null
         ? '—'
-        : meters >= 1000
-            ? '${(meters / 1000).toStringAsFixed(1)} km'
-            : '$meters m';
+        : pawDistance657(
+            meters / 1000,
+            meters >= 1000
+                ? '${(meters / 1000).toStringAsFixed(1)} km'
+                : '$meters m');
     final duration = _formatDuration(_routeDurationSeconds);
     // v573 — en sombre la couleur du mode (vert / bleu / orange pur) manquait
     // de contraste sur l'anthracite du panneau : on l'éclaircit comme ailleurs.
@@ -14826,7 +15291,17 @@ class _PawMapScreenState extends State<PawMapScreen>
           children: [
             Row(
               children: [
-                Text(PoiCategories.emoji(poi.category), style: TextStyle(fontSize: 28.sp)),
+                Container(
+                  width: 44.w,
+                  height: 44.w,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: PawMapLegend.placeColor(poi.category).withValues(alpha: 0.12),
+                  ),
+                  child: Icon(PawMapLegend.placeIcon(poi.category),
+                      size: 24.sp, color: PawMapLegend.placeColor(poi.category)),
+                ),
                 SizedBox(width: 10.w),
                 Expanded(
                   child: PoppinsText(
@@ -14928,8 +15403,17 @@ class _PawMapScreenState extends State<PawMapScreen>
             children: [
               Row(
                 children: [
-                  Text(ReportTypes.emoji(report.type),
-                      style: TextStyle(fontSize: 28.sp)),
+                  Container(
+                    width: 44.w,
+                    height: 44.w,
+                    alignment: Alignment.center,
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Color(0x1FC92A12),
+                    ),
+                    child: Icon(pawReportIcon657(report.type),
+                        size: 24.sp, color: kPawReportFallbackInk613),
+                  ),
                   SizedBox(width: 10.w),
                   Expanded(
                     child: PoppinsText(
@@ -14977,7 +15461,8 @@ class _PawMapScreenState extends State<PawMapScreen>
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('🐾', style: TextStyle(fontSize: 16.sp)),
+                      Icon(Icons.pets_rounded,
+                          size: 17.sp, color: const Color(0xFFEC407A)),
                       SizedBox(width: 8.w),
                       Expanded(
                         child: InterText(
@@ -15129,7 +15614,10 @@ class _PawMapScreenState extends State<PawMapScreen>
     Color color = AppColors.textSecondary(context);
     if (status != null) {
       final locale = Get.locale?.toString();
-      String hm(DateTime d) => DateFormat.Hm(locale).format(d);
+      // 657 — l'heure dans la forme de la langue (« 14 h », « 2:00 PM »),
+      // comme partout depuis la 656. Raccord 3 : affichage seul, donc plus
+      // lié à `PERF657` (l'interrupteur ne concerne que le réseau).
+      String hm(DateTime d) => TimePhrase656.clock(d.hour, d.minute);
       if (status.always) {
         label = 'poi_open_247'.tr;
         color = const Color(0xFF16A34A);

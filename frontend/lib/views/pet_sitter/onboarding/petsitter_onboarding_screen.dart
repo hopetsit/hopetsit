@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -97,13 +98,13 @@ class _PetsitterOnboardingScreenState extends State<PetsitterOnboardingScreen> {
             }),
           ),
           SizedBox(height: 6.h),
-          InterText(
+          OneLine657(child: InterText(
             text: 'onb_step_of'.trParams({'n': '${_currentStep + 1}', 'total': '3'}),
             fontSize: 11.5.sp,
             fontWeight: FontWeight.w600,
             color: AppColors.textSecondary(context),
             maxLines: 1,
-          ),
+          )),
         ],
       ),
     );
@@ -147,16 +148,12 @@ class _PetsitterOnboardingScreenState extends State<PetsitterOnboardingScreen> {
                   fontSize: 19.sp,
                   fontWeight: FontWeight.w700,
                   color: AppColors.textPrimary(context),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                 ),
                 SizedBox(height: 2.h),
                 InterText(
                   text: subtitle,
                   fontSize: 13.sp,
                   color: AppColors.textSecondary(context),
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
                 ),
               ],
             ),

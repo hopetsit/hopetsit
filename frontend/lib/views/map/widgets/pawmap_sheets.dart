@@ -20,11 +20,14 @@
 //     seulement » (noir encre, chevron or) : un appui = redevenir visible.
 
 import 'dart:typed_data';
+import 'package:hopetsit/models/post_model.dart' show PostPet;
+import 'package:hopetsit/views/shared/pet_sheet655.dart';
 import 'package:hopetsit/widgets/net_image620.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/utils/units657.dart';
 
 import '../../../utils/app_colors.dart';
 import '../../../utils/bottom_inset.dart';
@@ -36,6 +39,8 @@ import 'pawmap_pins.dart';
 import 'pawmap_ring2610.dart';
 import '../../../widgets/paw_rank611.dart';
 import '../../../widgets/paw_pins618.dart';
+import '../../../utils/video655.dart' show PresentationVideo655;
+import '../../../widgets/video655_owner.dart' show VideoAvatarPlay655;
 
 /// Conteneur commun des feuilles de la carte : carte flottante, coins 24,
 /// ombre douce, poignée, marge système.
@@ -53,7 +58,12 @@ class PawMapSheetShell extends StatelessWidget {
   Widget build(BuildContext context) {
     final maxH = MediaQuery.of(context).size.height * maxHeightFactor;
     return Padding(
-      padding: EdgeInsets.fromLTRB(12.w, 0, 12.w, appBottomInset(context) + 12.h),
+      padding: EdgeInsets.fromLTRB(
+        12.w,
+        0,
+        12.w,
+        appBottomInset(context) + 12.h,
+      ),
       child: Container(
         constraints: BoxConstraints(maxHeight: maxH),
         decoration: BoxDecoration(
@@ -82,13 +92,17 @@ class PawMapSheetShell extends StatelessWidget {
   }
 }
 
-Future<T?> showPawMapSheet<T>(BuildContext context, Widget child,
-    {double maxHeightFactor = 0.86}) {
+Future<T?> showPawMapSheet<T>(
+  BuildContext context,
+  Widget child, {
+  double maxHeightFactor = 0.86,
+}) {
   return showModalBottomSheet<T>(
     context: context,
     backgroundColor: Colors.transparent,
     isScrollControlled: true,
-    builder: (_) => PawMapSheetShell(maxHeightFactor: maxHeightFactor, child: child),
+    builder: (_) =>
+        PawMapSheetShell(maxHeightFactor: maxHeightFactor, child: child),
   );
 }
 
@@ -111,7 +125,10 @@ class PawRoleTabs extends StatelessWidget {
   Widget build(BuildContext context) {
     const order = <String>['owner', 'sitter', 'walker'];
     final set = roles.map((r) => r.toLowerCase()).toSet();
-    final list = [for (final r in order) if (set.contains(r)) r];
+    final list = [
+      for (final r in order)
+        if (set.contains(r)) r,
+    ];
     return Padding(
       padding: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 0),
       child: Row(
@@ -145,8 +162,9 @@ class PawRoleTabs extends StatelessWidget {
             color: on ? null : pal.mid.withValues(alpha: 0.10),
             borderRadius: BorderRadius.circular(19.r),
             border: Border.all(
-                color: on ? Colors.white.withValues(alpha: 0.6) : pal.mid,
-                width: on ? 1 : 1.4),
+              color: on ? Colors.white.withValues(alpha: 0.6) : pal.mid,
+              width: on ? 1 : 1.4,
+            ),
             boxShadow: on
                 ? [
                     BoxShadow(
@@ -162,9 +180,11 @@ class PawRoleTabs extends StatelessWidget {
             'pawmap590_role_$role'.tr,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: PawMapTheme.fontOn(context,
-                    size: 13.sp, weight: FontWeight.w700)
-                .copyWith(color: on ? Colors.white : pal.dark),
+            style: PawMapTheme.fontOn(
+              context,
+              size: 13.sp,
+              weight: FontWeight.w700,
+            ).copyWith(color: on ? Colors.white : pal.dark),
           ),
         ),
       ),
@@ -203,6 +223,7 @@ class PawMapMemberData {
 
   /// 611 — rang (Chiot → Légende) sur les PawPoints gagnés ; null = inconnu.
   final PawRank611? rank;
+
   /// 618 — pins podium / 1er Chef de meute (null = rien).
   final PawPins618? pins;
   final String id;
@@ -248,7 +269,13 @@ class PawMapMemberSheet extends StatelessWidget {
     this.seenLabel = '',
     this.onFollow,
     this.rates = const <PawMapRateLine>[],
+    this.video,
+    this.onPlayVideo,
   });
+
+  /// 655 (lot 7) — présentation vidéo du prestataire (null = rien affiché).
+  final PresentationVideo655? video;
+  final VoidCallback? onPlayVideo;
 
   final PawMapMemberData member;
 
@@ -279,8 +306,8 @@ class PawMapMemberSheet extends StatelessWidget {
   String get _roleLabel => member.role == 'walker'
       ? 'pawmap_legend_walker'.tr
       : (member.role == 'owner'
-          ? 'pawmap_legend_owner'.tr
-          : 'pawmap_legend_sitter'.tr);
+            ? 'pawmap_legend_owner'.tr
+            : 'pawmap_legend_sitter'.tr);
 
   String _friendLabel() {
     switch (friendState) {
@@ -304,8 +331,9 @@ class PawMapMemberSheet extends StatelessWidget {
     final Color roleColor = PawMapLegend.roleColor(member.role);
     final Color viewerColor = PawMapLegend.roleColor(viewerRole);
     final bool friendBusy =
-        friendState == PawFriendState.busy || friendState == PawFriendState.sent ||
-            friendState == PawFriendState.friends;
+        friendState == PawFriendState.busy ||
+        friendState == PawFriendState.sent ||
+        friendState == PawFriendState.friends;
     // Bouton PRINCIPAL contextuel (un seul par feuille) :
     //   prestataire → Réserver (· prix) ; sans compte → inscription ;
     //   propriétaire avec demande → Proposer mes services ;
@@ -359,13 +387,18 @@ class PawMapMemberSheet extends StatelessWidget {
     } else {
       primary = PawSignatureButton(
         key: const ValueKey<String>('member_primary_friend'),
-        label: viewerLoggedIn ? _friendLabel() : 'pawmap_member_signup_to_book'.tr,
+        label: viewerLoggedIn
+            ? _friendLabel()
+            : 'pawmap_member_signup_to_book'.tr,
         icon: friendState == PawFriendState.friends
             ? Icons.check_rounded
             : Icons.person_add_alt_1_rounded,
         color: PawMapLegend.friend,
         loading: friendState == PawFriendState.busy,
-        enabled: !viewerLoggedIn || !friendBusy || friendState == PawFriendState.friends,
+        enabled:
+            !viewerLoggedIn ||
+            !friendBusy ||
+            friendState == PawFriendState.friends,
         onTap: viewerLoggedIn ? onFriend : onSignup,
       );
     }
@@ -384,8 +417,14 @@ class PawMapMemberSheet extends StatelessWidget {
             member: member,
             roleLabel: _roleLabel,
             priceLabel: priceLabel,
+            video: member.isProvider ? video : null,
+            onPlayVideo: onPlayVideo,
           ),
-          if (member.rank != null || member.pins != null || member.verified || member.availableToday || member.boosted) ...[
+          if (member.rank != null ||
+              member.pins != null ||
+              member.verified ||
+              member.availableToday ||
+              member.boosted) ...[
             SizedBox(height: 10.h),
             Wrap(
               spacing: 6.w,
@@ -394,10 +433,16 @@ class PawMapMemberSheet extends StatelessWidget {
               children: [
                 // 611 — rang façon Waze, en premier.
                 if (member.rank != null)
-                  PawRankPill611(key: const ValueKey<String>('member_rank'), rank: member.rank!),
+                  PawRankPill611(
+                    key: const ValueKey<String>('member_rank'),
+                    rank: member.rank!,
+                  ),
                 // 618 — pins du classement juste après le rang.
                 if (member.pins != null)
-                  PawPinsRow618(key: const ValueKey<String>('member_pins'), pins: member.pins!),
+                  PawPinsRow618(
+                    key: const ValueKey<String>('member_pins'),
+                    pins: member.pins!,
+                  ),
                 if (member.verified)
                   PawInfoChip(
                     label: 'pawmap_member_verified'.tr,
@@ -425,18 +470,35 @@ class PawMapMemberSheet extends StatelessWidget {
               key: const ValueKey<String>('member_seen_line'),
               padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
               decoration: BoxDecoration(
-                color: PawMapLegend.friend.withValues(alpha: PawMapTheme.isDark(context) ? 0.16 : 0.08),
+                color: PawMapLegend.friend.withValues(
+                  alpha: PawMapTheme.isDark(context) ? 0.16 : 0.08,
+                ),
                 borderRadius: BorderRadius.circular(14.r),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('pawmap_member_seen_no_share'.trParams({'ago': seenLabel}),
-                      style: PawMapTheme.fontOn(context, size: 12.5.sp, weight: FontWeight.w800)),
+                  Text(
+                    'pawmap_member_seen_no_share'.trParams({'ago': seenLabel}),
+                    style: PawMapTheme.fontOn(
+                      context,
+                      size: 12.5.sp,
+                      weight: FontWeight.w800,
+                    ),
+                  ),
                   SizedBox(height: 2.h),
-                  Text('pawmap_member_seen_explain'.trParams({'name': member.name}),
-                      style: PawMapTheme.fontOn(context,
-                          size: 11.5.sp, weight: FontWeight.w500, color: PawMapTheme.subOn(context), height: 1.3)),
+                  Text(
+                    'pawmap_member_seen_explain'.trParams({
+                      'name': member.name,
+                    }),
+                    style: PawMapTheme.fontOn(
+                      context,
+                      size: 11.5.sp,
+                      weight: FontWeight.w500,
+                      color: PawMapTheme.subOn(context),
+                      height: 1.3,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -479,7 +541,8 @@ class PawMapMemberSheet extends StatelessWidget {
                         : Icons.person_add_alt_1_rounded,
                     color: PawMapLegend.friend,
                     loading: friendState == PawFriendState.busy,
-                    enabled: !friendBusy || friendState == PawFriendState.friends,
+                    enabled:
+                        !friendBusy || friendState == PawFriendState.friends,
                     onTap: viewerLoggedIn ? onFriend : onSignup,
                   ),
                 if (!primaryIsMessage)
@@ -537,14 +600,19 @@ class _MemberHeader extends StatelessWidget {
     required this.member,
     required this.roleLabel,
     required this.priceLabel,
+    this.video,
+    this.onPlayVideo,
   });
+
+  final PresentationVideo655? video;
+  final VoidCallback? onPlayVideo;
 
   final PawMapMemberData member;
   final String roleLabel;
   final String priceLabel;
 
-  String get _approxKm => member.approxKm >= 1 &&
-          member.approxKm == member.approxKm.roundToDouble()
+  String get _approxKm =>
+      member.approxKm >= 1 && member.approxKm == member.approxKm.roundToDouble()
       ? member.approxKm.toStringAsFixed(0)
       : member.approxKm.toStringAsFixed(1);
 
@@ -556,10 +624,10 @@ class _MemberHeader extends StatelessWidget {
     final String name = member.name.isNotEmpty
         ? member.name
         : (member.role == 'walker'
-            ? 'pawmap_default_walker'.tr
-            : 'pawmap_default_sitter'.tr);
+              ? 'pawmap_default_walker'.tr
+              : 'pawmap_default_sitter'.tr);
     final String status = member.approx
-        ? 'pawmap_member_approx'.tr.replaceAll('{km}', _approxKm)
+        ? Units657.text('pawmap_member_approx'.tr.replaceAll('{km}', _approxKm))
         : [
             if (member.distanceLabel.isNotEmpty) member.distanceLabel,
             member.online
@@ -588,15 +656,23 @@ class _MemberHeader extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          _Avatar(
-            url: member.avatar,
-            ring: tone,
-            icon: PawMapLegend.roleIcon(member.role),
-            crown: member.premium,
-            online: member.online && !member.approx,
-            offlineDot: !member.approx, // 616
-            verified: member.verified,
-            size: 84,
+          VideoAvatarPlay655(
+            key: const ValueKey<String>('member_video655'),
+            video: onPlayVideo == null ? null : video,
+            name: member.name,
+            color: roleColor,
+            size: 22,
+            onPlay: onPlayVideo ?? () {},
+            child: _Avatar(
+              url: member.avatar,
+              ring: tone,
+              icon: PawMapLegend.roleIcon(member.role),
+              crown: member.premium,
+              online: member.online && !member.approx,
+              offlineDot: !member.approx, // 616
+              verified: member.verified,
+              size: 84,
+            ),
           ),
           SizedBox(width: 14.w),
           Expanded(
@@ -608,8 +684,12 @@ class _MemberHeader extends StatelessWidget {
                   name,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: PawMapTheme.fontOn(context,
-                      size: 19.sp, weight: FontWeight.w800, height: 1.15),
+                  style: PawMapTheme.fontOn(
+                    context,
+                    size: 19.sp,
+                    weight: FontWeight.w800,
+                    height: 1.15,
+                  ),
                 ),
                 SizedBox(height: 6.h),
                 Wrap(
@@ -656,18 +736,23 @@ class _MemberHeader extends StatelessWidget {
                       ),
                       SizedBox(width: 6.w),
                     ] else ...[
-                      Icon(Icons.blur_on_rounded,
-                          size: 14.sp, color: AppColors.accentOn(context, tone)),
+                      Icon(
+                        Icons.blur_on_rounded,
+                        size: 14.sp,
+                        color: AppColors.accentOn(context, tone),
+                      ),
                       SizedBox(width: 4.w),
                     ],
                     Expanded(
                       child: Text(
                         status,
                         maxLines: 2,
-                        style: PawMapTheme.fontOn(context,
-                            size: 12.sp,
-                            weight: FontWeight.w600,
-                            color: PawMapTheme.subOn(context)),
+                        style: PawMapTheme.fontOn(
+                          context,
+                          size: 12.sp,
+                          weight: FontWeight.w600,
+                          color: PawMapTheme.subOn(context),
+                        ),
                       ),
                     ),
                   ],
@@ -724,24 +809,30 @@ class _StarLine extends StatelessWidget {
             i < r.floor()
                 ? Icons.star_rounded
                 : (i == r.floor() && r - r.floor() >= 0.25
-                    ? Icons.star_half_rounded
-                    : Icons.star_outline_rounded),
+                      ? Icons.star_half_rounded
+                      : Icons.star_outline_rounded),
             size: 15.sp,
             color: PawMapLegend.gold,
           ),
         SizedBox(width: 5.w),
         Text(
           r.toStringAsFixed(1),
-          style: PawMapTheme.fontOn(context, size: 12.5.sp, weight: FontWeight.w800),
+          style: PawMapTheme.fontOn(
+            context,
+            size: 12.5.sp,
+            weight: FontWeight.w800,
+          ),
         ),
         if (reviews > 0) ...[
           Flexible(
             child: Text(
               ' · ${'profile589_reviews'.trParams({'n': '$reviews'})}',
-              style: PawMapTheme.fontOn(context,
-                  size: 12.sp,
-                  weight: FontWeight.w600,
-                  color: PawMapTheme.subOn(context)),
+              style: PawMapTheme.fontOn(
+                context,
+                size: 12.sp,
+                weight: FontWeight.w600,
+                color: PawMapTheme.subOn(context),
+              ),
             ),
           ),
         ],
@@ -782,7 +873,10 @@ class _TonePill extends StatelessWidget {
       border = color;
     } else {
       bg = color.withValues(alpha: dark ? 0.22 : 0.12);
-      fg = AppColors.accentOn(context, dark ? color : Color.lerp(color, Colors.black, 0.18)!);
+      fg = AppColors.accentOn(
+        context,
+        dark ? color : Color.lerp(color, Colors.black, 0.18)!,
+      );
       border = color.withValues(alpha: 0.45);
     }
     return Container(
@@ -832,10 +926,12 @@ class _PricePill extends StatelessWidget {
       ),
       child: Text(
         text,
-        style: PawMapTheme.fontOn(context,
-            size: 12.5.sp,
-            weight: FontWeight.w800,
-            color: AppColors.accentOn(context, color)),
+        style: PawMapTheme.fontOn(
+          context,
+          size: 12.5.sp,
+          weight: FontWeight.w800,
+          color: AppColors.accentOn(context, color),
+        ),
       ),
     );
   }
@@ -854,7 +950,8 @@ class _ActionPillsWrap extends StatelessWidget {
       builder: (context, constraints) {
         final double gap = 8.w;
         final double maxW = constraints.maxWidth;
-        final double each = (maxW - gap * (children.length - 1)) / children.length;
+        final double each =
+            (maxW - gap * (children.length - 1)) / children.length;
         // Largeur minimale confortable d'une pastille : sous ce seuil (textes
         // longs, petit écran), on laisse le Wrap les placer sur 2 lignes.
         final bool oneRow = each >= 96.w;
@@ -896,7 +993,9 @@ class _ActionPill extends StatelessWidget {
     final bool dark = PawMapTheme.isDark(context);
     final bool active = enabled && !loading && onTap != null;
     final Color fg = AppColors.accentOn(
-        context, dark ? color : Color.lerp(color, Colors.black, 0.20)!);
+      context,
+      dark ? color : Color.lerp(color, Colors.black, 0.20)!,
+    );
     return Semantics(
       button: true,
       enabled: active,
@@ -915,7 +1014,9 @@ class _ActionPill extends StatelessWidget {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(18.r),
                 border: Border.all(
-                    color: color.withValues(alpha: dark ? 0.55 : 0.40), width: 1.2),
+                  color: color.withValues(alpha: dark ? 0.55 : 0.40),
+                  width: 1.2,
+                ),
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -941,7 +1042,9 @@ class _ActionPill extends StatelessWidget {
                               width: 15.w,
                               height: 15.w,
                               child: const CircularProgressIndicator(
-                                  strokeWidth: 2, color: Colors.white),
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
                             )
                           : Icon(icon, size: 16.sp, color: Colors.white),
                     ),
@@ -1010,7 +1113,10 @@ class _Avatar extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [PawMapLegend.lighten(ring, 0.10), PawMapLegend.darken(ring, 0.14)],
+          colors: [
+            PawMapLegend.lighten(ring, 0.10),
+            PawMapLegend.darken(ring, 0.14),
+          ],
         ),
       ),
       child: Icon(icon, color: Colors.white, size: iconSize),
@@ -1042,7 +1148,9 @@ class _Avatar extends StatelessWidget {
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: ring.withValues(alpha: PawMapTheme.isDark(context) ? 0.40 : 0.32),
+                    color: ring.withValues(
+                      alpha: PawMapTheme.isDark(context) ? 0.40 : 0.32,
+                    ),
                     blurRadius: 16,
                     spreadRadius: -2,
                     offset: const Offset(0, 6),
@@ -1087,7 +1195,10 @@ class _Avatar extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: online ? PawMapLegend.online : PawMapLegend.offline,
                   shape: BoxShape.circle,
-                  border: Border.all(color: PawMapTheme.panelOn(context), width: 2.5),
+                  border: Border.all(
+                    color: PawMapTheme.panelOn(context),
+                    width: 2.5,
+                  ),
                 ),
               ),
             ),
@@ -1102,9 +1213,16 @@ class _Avatar extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: PawMapLegend.sitter,
                   shape: BoxShape.circle,
-                  border: Border.all(color: PawMapTheme.panelOn(context), width: 2),
+                  border: Border.all(
+                    color: PawMapTheme.panelOn(context),
+                    width: 2,
+                  ),
                 ),
-                child: Icon(Icons.check_rounded, size: badge * 0.62, color: Colors.white),
+                child: Icon(
+                  Icons.check_rounded,
+                  size: badge * 0.62,
+                  color: Colors.white,
+                ),
               ),
             ),
           if (crown)
@@ -1118,7 +1236,11 @@ class _Avatar extends StatelessWidget {
                   gradient: const LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [Color(0xFFFFD978), PawMapLegend.gold, Color(0xFFD9A21E)],
+                    colors: [
+                      Color(0xFFFFD978),
+                      PawMapLegend.gold,
+                      Color(0xFFD9A21E),
+                    ],
                   ),
                   shape: BoxShape.circle,
                   border: Border.all(color: PawMapLegend.ink, width: 1.5),
@@ -1130,8 +1252,11 @@ class _Avatar extends StatelessWidget {
                     ),
                   ],
                 ),
-                child: Icon(Icons.workspace_premium_rounded,
-                    size: badge * 0.62, color: PawMapLegend.ink),
+                child: Icon(
+                  Icons.workspace_premium_rounded,
+                  size: badge * 0.62,
+                  color: PawMapLegend.ink,
+                ),
               ),
             ),
         ],
@@ -1167,7 +1292,13 @@ class PawMapRequestSheet extends StatelessWidget {
     this.hoursLabel = '',
     this.ownerNoCar = false,
     this.foodProvided,
+    this.pets = const <PostPet>[],
   });
+
+  /// Lot 10 — animaux de la demande (serveur 06/12, `pets[]` sur nearby) :
+  /// vignette à la place du rond, « Rex · Corgi · 3 ans » en titre, puis la
+  /// fiche de chaque animal. Vide (ancien serveur) → la bulle d'avant.
+  final List<PostPet> pets;
 
   /// 639 — « Nourriture fournie » (true) / « Nourriture à prévoir » (false) ;
   /// null = non précisé, ligne masquée.
@@ -1197,6 +1328,7 @@ class PawMapRequestSheet extends StatelessWidget {
   final VoidCallback onPropose;
   final VoidCallback onOpenMine;
   final VoidCallback onOwnerProfile;
+
   /// v587 (point 8) — lieu du service : « Chez moi », « Point de rendez-vous ·
   /// Parc Monceau »… ('' = non renseigné, ligne masquée).
   final String locationLabel;
@@ -1204,10 +1336,12 @@ class PawMapRequestSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Color viewerColor = PawMapLegend.roleColor(viewerRole);
-    final String service =
-        walking ? 'pawmap_request_walk'.tr : 'pawmap_request_care'.tr;
+    final String service = walking
+        ? 'pawmap_request_walk'.tr
+        : 'pawmap_request_care'.tr;
     final String proposeLabel = switch (proposeState) {
-      PawProposeState.sent => 'pawmap_request_sent'.tr,
+      PawProposeState.sent =>
+        'post655_applied'.tr, // 655 — même mot que l'accueil, sans ✓ doublé
       PawProposeState.already => 'pawmap_request_already'.tr,
       _ => 'pawmap_request_propose'.tr,
     };
@@ -1219,19 +1353,24 @@ class PawMapRequestSheet extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(
-                width: 44.w,
-                height: 44.w,
-                decoration: const BoxDecoration(
-                  color: PawMapLegend.owner,
-                  shape: BoxShape.circle,
+              if (petLine655(pets).isNotEmpty)
+                PetThumbStack655(pets: pets, size: 52.w, color: mine ? kPetOwnerRed655 : viewerColor)
+              else
+                Container(
+                  width: 44.w,
+                  height: 44.w,
+                  decoration: const BoxDecoration(
+                    color: PawMapLegend.owner,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    walking
+                        ? Icons.directions_walk_rounded
+                        : Icons.home_rounded,
+                    color: Colors.white,
+                    size: 22.sp,
+                  ),
                 ),
-                child: Icon(
-                  walking ? Icons.directions_walk_rounded : Icons.home_rounded,
-                  color: Colors.white,
-                  size: 22.sp,
-                ),
-              ),
               SizedBox(width: 12.w),
               Expanded(
                 child: Column(
@@ -1240,32 +1379,47 @@ class PawMapRequestSheet extends StatelessWidget {
                     Text(
                       mine
                           ? 'pawmap_request_mine'.tr
+                          : petLine655(pets).isNotEmpty
+                          ? petLine655(pets)
                           : (ownerName.isNotEmpty
-                              ? ownerName
-                              : 'pawmap_request_default_title'.tr),
+                                ? ownerName
+                                : 'pawmap_request_default_title'.tr),
+                      key: const ValueKey<String>('pawmap_req_title'),
                       maxLines: 2,
-                      style: PawMapTheme.fontOn(context,
-                          size: 17.sp, weight: FontWeight.w800),
+                      style: PawMapTheme.fontOn(
+                        context,
+                        size: 17.sp,
+                        weight: FontWeight.w800,
+                      ),
                     ),
                     SizedBox(height: 2.h),
                     Text(
                       [
+                        if (!mine &&
+                            petLine655(pets).isNotEmpty &&
+                            ownerName.isNotEmpty)
+                          ownerName,
                         service,
                         if (city.isNotEmpty) city,
                         if (distanceLabel.isNotEmpty) distanceLabel,
                       ].join(' · '),
                       maxLines: 2,
-                      style: PawMapTheme.fontOn(context,
-                          size: 12.sp,
-                          weight: FontWeight.w600,
-                          color: PawMapTheme.subOn(context)),
+                      style: PawMapTheme.fontOn(
+                        context,
+                        size: 12.sp,
+                        weight: FontWeight.w600,
+                        color: PawMapTheme.subOn(context),
+                      ),
                     ),
                   ],
                 ),
               ),
               if (budgetLabel.isNotEmpty)
                 Container(
-                  padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 10.w,
+                    vertical: 6.h,
+                  ),
                   decoration: BoxDecoration(
                     color: PawMapLegend.owner,
                     borderRadius: BorderRadius.circular(12.r),
@@ -1273,27 +1427,43 @@ class PawMapRequestSheet extends StatelessWidget {
                   child: Text(
                     budgetLabel,
                     style: TextStyle(
-                        fontSize: 14.sp,
-                        fontWeight: FontWeight.w800,
-                        color: Colors.white),
+                      fontSize: 14.sp,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                    ),
                   ),
                 ),
             ],
           ),
           // 621 — « à partir de … » de MA demande ouverte (serveur 620b).
           if (estimateLine != null) estimateLine!,
+          if (pets.isNotEmpty) ...[
+            SizedBox(height: 12.h),
+            PetSheets655(
+              pets: pets,
+              accent: mine ? kPetOwnerRed655 : viewerColor,
+            ),
+          ],
           if (dateLabel.isNotEmpty) ...[
             SizedBox(height: 10.h),
             Row(
               children: [
-                Icon(Icons.calendar_month_rounded,
-                    size: 16.sp, color: AppColors.accentOn(context, PawMapLegend.owner)),
+                Icon(
+                  Icons.calendar_month_rounded,
+                  size: 16.sp,
+                  color: AppColors.accentOn(context, PawMapLegend.owner),
+                ),
                 SizedBox(width: 6.w),
                 Expanded(
-                  child: Text(dateLabel,
-                      maxLines: 2,
-                      style: PawMapTheme.fontOn(context,
-                          size: 12.5.sp, weight: FontWeight.w700)),
+                  child: Text(
+                    dateLabel,
+                    maxLines: 2,
+                    style: PawMapTheme.fontOn(
+                      context,
+                      size: 12.5.sp,
+                      weight: FontWeight.w700,
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -1303,15 +1473,23 @@ class PawMapRequestSheet extends StatelessWidget {
             Row(
               key: const Key('pawmap_request_hours1011'),
               children: [
-                Icon(Icons.schedule_rounded,
-                    size: 16.sp, color: AppColors.accentOn(context, PawMapLegend.owner)),
+                Icon(
+                  Icons.schedule_rounded,
+                  size: 16.sp,
+                  color: AppColors.accentOn(context, PawMapLegend.owner),
+                ),
                 SizedBox(width: 6.w),
                 Expanded(
-                  child: Text(hoursLabel,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: PawMapTheme.fontOn(context,
-                          size: 12.5.sp, weight: FontWeight.w700)),
+                  child: Text(
+                    hoursLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: PawMapTheme.fontOn(
+                      context,
+                      size: 12.5.sp,
+                      weight: FontWeight.w700,
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -1321,15 +1499,23 @@ class PawMapRequestSheet extends StatelessWidget {
             Row(
               key: const Key('pawmap_request_nocar1011'),
               children: [
-                Icon(Icons.directions_car_rounded,
-                    size: 16.sp, color: AppColors.accentOn(context, PawMapLegend.owner)),
+                Icon(
+                  Icons.directions_car_rounded,
+                  size: 16.sp,
+                  color: AppColors.accentOn(context, PawMapLegend.owner),
+                ),
                 SizedBox(width: 6.w),
                 Expanded(
-                  child: Text('c1011_owner_no_car'.tr,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: PawMapTheme.fontOn(context,
-                          size: 12.5.sp, weight: FontWeight.w700)),
+                  child: Text(
+                    'c1011_owner_no_car'.tr,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: PawMapTheme.fontOn(
+                      context,
+                      size: 12.5.sp,
+                      weight: FontWeight.w700,
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -1339,15 +1525,23 @@ class PawMapRequestSheet extends StatelessWidget {
             Row(
               key: const Key('pawmap_request_food639'),
               children: [
-                Icon(Icons.restaurant_rounded,
-                    size: 16.sp, color: AppColors.accentOn(context, PawMapLegend.owner)),
+                Icon(
+                  Icons.restaurant_rounded,
+                  size: 16.sp,
+                  color: AppColors.accentOn(context, PawMapLegend.owner),
+                ),
                 SizedBox(width: 6.w),
                 Expanded(
-                  child: Text(foodLabel639(foodProvided),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: PawMapTheme.fontOn(context,
-                          size: 12.5.sp, weight: FontWeight.w700)),
+                  child: Text(
+                    foodLabel639(foodProvided),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: PawMapTheme.fontOn(
+                      context,
+                      size: 12.5.sp,
+                      weight: FontWeight.w700,
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -1357,15 +1551,23 @@ class PawMapRequestSheet extends StatelessWidget {
             Row(
               key: const Key('pawmap_request_location'),
               children: [
-                Icon(Icons.place_rounded,
-                    size: 16.sp, color: AppColors.accentOn(context, PawMapLegend.owner)),
+                Icon(
+                  Icons.place_rounded,
+                  size: 16.sp,
+                  color: AppColors.accentOn(context, PawMapLegend.owner),
+                ),
                 SizedBox(width: 6.w),
                 Expanded(
-                  child: Text(locationLabel,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: PawMapTheme.fontOn(context,
-                          size: 12.5.sp, weight: FontWeight.w700)),
+                  child: Text(
+                    locationLabel,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: PawMapTheme.fontOn(
+                      context,
+                      size: 12.5.sp,
+                      weight: FontWeight.w700,
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -1376,24 +1578,34 @@ class PawMapRequestSheet extends StatelessWidget {
               body,
               maxLines: 6,
               overflow: TextOverflow.ellipsis,
-              style: PawMapTheme.fontOn(context,
-                  size: 13.sp, weight: FontWeight.w500),
+              style: PawMapTheme.fontOn(
+                context,
+                size: 13.sp,
+                weight: FontWeight.w500,
+              ),
             ),
           ],
           SizedBox(height: 8.h),
           Row(
             children: [
-              Icon(Icons.location_searching_rounded,
-                  size: 14.sp, color: PawMapTheme.subOn(context)),
+              Icon(
+                Icons.location_searching_rounded,
+                size: 14.sp,
+                color: PawMapTheme.subOn(context),
+              ),
               SizedBox(width: 5.w),
               Expanded(
                 child: Text(
-                  mine ? 'pawmap_request_mine_sub'.tr : 'pawmap_request_approx'.tr,
+                  mine
+                      ? 'pawmap_request_mine_sub'.tr
+                      : Units657.text('pawmap_request_approx'.tr),
                   maxLines: 2,
-                  style: PawMapTheme.fontOn(context,
-                      size: 11.5.sp,
-                      weight: FontWeight.w600,
-                      color: PawMapTheme.subOn(context)),
+                  style: PawMapTheme.fontOn(
+                    context,
+                    size: 11.5.sp,
+                    weight: FontWeight.w600,
+                    color: PawMapTheme.subOn(context),
+                  ),
                 ),
               ),
             ],
@@ -1423,16 +1635,21 @@ class PawMapRequestSheet extends StatelessWidget {
               onTap: onPropose,
             ),
             SizedBox(height: 6.h),
-            Center(
-              child: Text(
-                'pawmap_request_propose_sub'.tr,
-                textAlign: TextAlign.center,
-                style: PawMapTheme.fontOn(context,
+            // 655 — « prévenu tout de suite » n'a de sens qu'avant l'envoi.
+            if (proposeState == PawProposeState.idle ||
+                proposeState == PawProposeState.busy)
+              Center(
+                child: Text(
+                  'pawmap_request_propose_sub'.tr,
+                  textAlign: TextAlign.center,
+                  style: PawMapTheme.fontOn(
+                    context,
                     size: 11.5.sp,
                     weight: FontWeight.w600,
-                    color: PawMapTheme.subOn(context)),
+                    color: PawMapTheme.subOn(context),
+                  ),
+                ),
               ),
-            ),
             SizedBox(height: 4.h),
             Center(
               child: PawSignatureButton(
@@ -1507,8 +1724,9 @@ class PawMapVisibilitySheet extends StatelessWidget {
                     : tone.withValues(alpha: isDark ? 0.16 : 0.07),
                 borderRadius: BorderRadius.circular(16.r),
                 border: Border.all(
-                    color: selected ? tone : tone.withValues(alpha: 0.35),
-                    width: 1.4),
+                  color: selected ? tone : tone.withValues(alpha: 0.35),
+                  width: 1.4,
+                ),
               ),
               child: Row(
                 children: [
@@ -1528,27 +1746,39 @@ class PawMapVisibilitySheet extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(title,
-                            maxLines: 2,
-                            style: PawMapTheme.fontOn(context,
-                                size: 14.sp,
-                                weight: FontWeight.w800,
-                                color: selected ? Colors.white : PawMapTheme.inkOn(context))),
-                        Text(sub,
-                            maxLines: 3,
-                            style: PawMapTheme.fontOn(context,
-                                size: 11.5.sp,
-                                weight: FontWeight.w500,
-                                color: selected
-                                    ? Colors.white.withValues(alpha: 0.9)
-                                    : PawMapTheme.subOn(context))),
+                        Text(
+                          title,
+                          maxLines: 2,
+                          style: PawMapTheme.fontOn(
+                            context,
+                            size: 14.sp,
+                            weight: FontWeight.w800,
+                            color: selected
+                                ? Colors.white
+                                : PawMapTheme.inkOn(context),
+                          ),
+                        ),
+                        Text(
+                          sub,
+                          maxLines: 3,
+                          style: PawMapTheme.fontOn(
+                            context,
+                            size: 11.5.sp,
+                            weight: FontWeight.w500,
+                            color: selected
+                                ? Colors.white.withValues(alpha: 0.9)
+                                : PawMapTheme.subOn(context),
+                          ),
+                        ),
                       ],
                     ),
                   ),
                   if (selected)
                     Icon(
                       Icons.check_rounded,
-                      color: value == 'hidden' ? PawMapLegend.gold : Colors.white,
+                      color: value == 'hidden'
+                          ? PawMapLegend.gold
+                          : Colors.white,
                       size: 20.sp,
                     ),
                 ],
@@ -1565,15 +1795,21 @@ class PawMapVisibilitySheet extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('vis587_title'.tr,
-              style: PawMapTheme.fontOn(context, size: 18.sp, weight: FontWeight.w800)),
+          Text(
+            'vis587_title'.tr,
+            style: PawMapTheme.fontOn(
+              context,
+              size: 18.sp,
+              weight: FontWeight.w800,
+            ),
+          ),
           SizedBox(height: 12.h),
           option(
             key: const ValueKey<String>('visibility_all'),
             value: 'all',
             icon: Icons.visibility_rounded,
             title: 'vis587_all_t'.tr,
-            sub: 'vis587_all_d'.tr,
+            sub: Units657.text('vis587_all_d'.tr),
           ),
           option(
             key: const ValueKey<String>('visibility_friends'),
@@ -1596,8 +1832,11 @@ class PawMapVisibilitySheet extends StatelessWidget {
             child: Text(
               '${'vis587_live'.tr}\n${'vis587_where'.tr}',
               key: const ValueKey<String>('visibility_notes'),
-              style: PawMapTheme.fontOn(context, size: 12.sp, weight: FontWeight.w600)
-                  .copyWith(color: PawMapTheme.subOn(context), height: 1.35),
+              style: PawMapTheme.fontOn(
+                context,
+                size: 12.sp,
+                weight: FontWeight.w600,
+              ).copyWith(color: PawMapTheme.subOn(context), height: 1.35),
             ),
           ),
           if (saving)
@@ -1608,7 +1847,9 @@ class PawMapVisibilitySheet extends StatelessWidget {
                   width: 18.w,
                   height: 18.w,
                   child: CircularProgressIndicator(
-                      strokeWidth: 2, color: PawMapTheme.accent),
+                    strokeWidth: 2,
+                    color: PawMapTheme.accent,
+                  ),
                 ),
               ),
             ),
@@ -1644,7 +1885,11 @@ class PawMapFriendsOnlyPill extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.visibility_off_rounded, size: 15.sp, color: PawMapLegend.gold),
+              Icon(
+                Icons.visibility_off_rounded,
+                size: 15.sp,
+                color: PawMapLegend.gold,
+              ),
               SizedBox(width: 7.w),
               Flexible(
                 child: Text(
@@ -1660,7 +1905,11 @@ class PawMapFriendsOnlyPill extends StatelessWidget {
                 ),
               ),
               SizedBox(width: 6.w),
-              Icon(Icons.chevron_right_rounded, size: 18.sp, color: PawMapLegend.gold),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 18.sp,
+                color: PawMapLegend.gold,
+              ),
             ],
           ),
         ),
@@ -1715,35 +1964,52 @@ List<PawLegendEntry> pawLegendEntries() {
       // 642 — « Moi » à la taille d'un ami (40 pt), comme sur la carte.
       width: PawMapPinPainter.photoBitmapSize(kPawMeSize642),
       height: PawMapPinPainter.photoBitmapSize(kPawMeSize642, withLabel: true),
-      paint: (c) => PawMapPinPainter.paintPhotoDot(c,
-          avatar: null,
-          ringColor: PawMapLegend.owner,
-          size: kPawMeSize642,
-          me: true,
-          label: 'pawmap_me_label'.tr,
-          crownSize: kPawMeCrown642),
+      paint: (c) => PawMapPinPainter.paintPhotoDot(
+        c,
+        avatar: null,
+        ringColor: PawMapLegend.owner,
+        size: kPawMeSize642,
+        me: true,
+        label: 'pawmap_me_label'.tr,
+        crownSize: kPawMeCrown642,
+      ),
     ),
     // 640 — l'ami en PHOTO : halo rose net + cœur (même peintre que la
     // carte ; à false : le rond de 50 d'avant). 641 — 36 pt tout compris,
     // à peine plus qu'une pastille normale (voir kPawFriendSmall641).
     PawLegendEntry(
       key: 'friend',
-      label: (kPawFriendPhoto640 ? 'pawmap640_legend_friend' : 'pawmap_legend_friend').tr,
-      width: PawMapPinPainter.photoBitmapSize(kPawFriendSize640, margin: _kFriendLegendMargin640),
-      height: PawMapPinPainter.photoBitmapSize(kPawFriendSize640, margin: _kFriendLegendMargin640),
-      paint: (c) => PawMapPinPainter.paintPhotoDot(c,
-          avatar: null,
-          ringColor: PawMapLegend.friend,
-          size: kPawFriendSize640,
-          online: true,
-          fallbackTint: PawMapLegend.friend,
-          margin: _kFriendLegendMargin640),
+      label:
+          (kPawFriendPhoto640
+                  ? 'pawmap640_legend_friend'
+                  : 'pawmap_legend_friend')
+              .tr,
+      width: PawMapPinPainter.photoBitmapSize(
+        kPawFriendSize640,
+        margin: _kFriendLegendMargin640,
+      ),
+      height: PawMapPinPainter.photoBitmapSize(
+        kPawFriendSize640,
+        margin: _kFriendLegendMargin640,
+      ),
+      paint: (c) => PawMapPinPainter.paintPhotoDot(
+        c,
+        avatar: null,
+        ringColor: PawMapLegend.friend,
+        size: kPawFriendSize640,
+        online: true,
+        fallbackTint: PawMapLegend.friend,
+        margin: _kFriendLegendMargin640,
+      ),
     ),
     for (final role in const ['owner', 'sitter', 'walker'])
       if (kPawPins639)
         // 639 — pastille v2 : pleine couleur du rôle.
         _legendPin639(
-            'member_$role', 'pawmap_legend_$role'.tr, PawPinSpec639(roles: [role]))
+          'member_$role',
+          'pawmap_legend_$role'.tr,
+          PawPinSpec639(roles: [role]),
+        )
       else
         PawLegendEntry(
           key: 'member_$role',
@@ -1759,8 +2025,11 @@ List<PawLegendEntry> pawLegendEntries() {
         label: 'pawmap_legend_member_group'.tr,
         width: pawClusterBitmap639().width,
         height: pawClusterBitmap639().height,
-        paint: (c) => paintCluster639(c,
-            count: 12, counts: const {'owner': 5, 'sitter': 4, 'walker': 3}),
+        paint: (c) => paintCluster639(
+          c,
+          count: 12,
+          counts: const {'owner': 5, 'sitter': 4, 'walker': 3},
+        ),
       )
     else
       PawLegendEntry(
@@ -1768,8 +2037,11 @@ List<PawLegendEntry> pawLegendEntries() {
         label: 'pawmap_legend_member_group'.tr,
         width: pawClusterBitmap2610().width,
         height: pawClusterBitmap2610().height,
-        paint: (c) => paintCluster2610(c,
-            count: 12, counts: const {'owner': 5, 'sitter': 4, 'walker': 3}),
+        paint: (c) => paintCluster2610(
+          c,
+          count: 12,
+          counts: const {'owner': 5, 'sitter': 4, 'walker': 3},
+        ),
       ),
     PawLegendEntry(
       key: 'place',
@@ -1784,8 +2056,11 @@ List<PawLegendEntry> pawLegendEntries() {
       // 625 — rond « Anneau » (plus de carré blanc).
       width: pawClusterBitmap2610().width,
       height: pawClusterBitmap2610().height,
-      paint: (c) => paintPlaceCluster625(c,
-          count: 8, tone: PawMapLegend.placeColor('park')),
+      paint: (c) => paintPlaceCluster625(
+        c,
+        count: 8,
+        tone: PawMapLegend.placeColor('park'),
+      ),
     ),
     PawLegendEntry(
       key: 'spot',
@@ -1807,8 +2082,12 @@ List<PawLegendEntry> pawLegendEntries() {
       label: 'pawmap_legend_spot_group'.tr,
       width: PawMapPinPainter.squareClusterBitmapSize(),
       height: PawMapPinPainter.squareClusterBitmapSize(),
-      paint: (c) => PawMapPinPainter.paintSquareCluster(c, 4,
-          tone: PawMapLegend.gold, black: true),
+      paint: (c) => PawMapPinPainter.paintSquareCluster(
+        c,
+        4,
+        tone: PawMapLegend.gold,
+        black: true,
+      ),
     ),
     PawLegendEntry(
       key: 'request',
@@ -1820,17 +2099,24 @@ List<PawLegendEntry> pawLegendEntries() {
     ),
     if (kPawPins639) ...[
       // 639 — couronne or et halo PawBoost turquoise de la pastille v2.
-      _legendPin639('premium', 'pawmap_legend_premium'.tr,
-          PawPinSpec639(roles: const ['sitter'], premium: true)),
-      _legendPin639('boost', 'pawmap_legend_boost'.tr,
-          PawPinSpec639(roles: const ['walker'], halo: PawHalo639.boost)),
+      _legendPin639(
+        'premium',
+        'pawmap_legend_premium'.tr,
+        PawPinSpec639(roles: const ['sitter'], premium: true),
+      ),
+      _legendPin639(
+        'boost',
+        'pawmap_legend_boost'.tr,
+        PawPinSpec639(roles: const ['walker'], halo: PawHalo639.boost),
+      ),
     ] else ...[
       PawLegendEntry(
         key: 'premium',
         label: 'pawmap_legend_premium'.tr,
         width: pawRingBitmap2610(1, multi: false).width,
         height: pawRingBitmap2610(1, multi: false).height,
-        paint: (c) => paintRingBitmap2610(c, roles: const ['sitter'], premium: true),
+        paint: (c) =>
+            paintRingBitmap2610(c, roles: const ['sitter'], premium: true),
       ),
       PawLegendEntry(
         key: 'boost',
@@ -1842,8 +2128,11 @@ List<PawLegendEntry> pawLegendEntries() {
       ),
     ],
     if (kPawPins639 && kPawPinVerified639)
-      _legendPin639('verified', 'pawmap_legend_verified'.tr,
-          PawPinSpec639(roles: const ['sitter'], verified: true))
+      _legendPin639(
+        'verified',
+        'pawmap_legend_verified'.tr,
+        PawPinSpec639(roles: const ['sitter'], verified: true),
+      )
     else
       PawLegendEntry(
         key: 'verified',
@@ -1855,20 +2144,25 @@ List<PawLegendEntry> pawLegendEntries() {
       ),
     // 639 — point vert « disponible aujourd'hui » (serveur : `availableDot`).
     if (kPawPins639)
-      _legendPin639('available', 'pawmap639_legend_available'.tr,
-          PawPinSpec639(roles: const ['sitter'], available: true)),
+      _legendPin639(
+        'available',
+        'pawmap639_legend_available'.tr,
+        PawPinSpec639(roles: const ['sitter'], available: true),
+      ),
     PawLegendEntry(
       key: 'friends_only',
       label: 'pawmap_legend_friends_only'.tr,
       width: PawMapPinPainter.photoBitmapSize(kPawMeSize642),
       height: PawMapPinPainter.photoBitmapSize(kPawMeSize642),
-      paint: (c) => PawMapPinPainter.paintPhotoDot(c,
-          avatar: null,
-          ringColor: PawMapLegend.owner,
-          size: kPawMeSize642,
-          me: true,
-          dashedRing: true,
-          eyeOff: true),
+      paint: (c) => PawMapPinPainter.paintPhotoDot(
+        c,
+        avatar: null,
+        ringColor: PawMapLegend.owner,
+        size: kPawMeSize642,
+        me: true,
+        dashedRing: true,
+        eyeOff: true,
+      ),
     ),
   ];
 }
@@ -1898,8 +2192,11 @@ class PawLegendRow extends StatelessWidget {
           Expanded(
             child: Text(
               label,
-              style: PawMapTheme.fontOn(context,
-                  size: 13.sp, weight: FontWeight.w600),
+              style: PawMapTheme.fontOn(
+                context,
+                size: 13.sp,
+                weight: FontWeight.w600,
+              ),
             ),
           ),
         ],
@@ -1924,8 +2221,11 @@ class _PawPinPreviewState extends State<PawPinPreview> {
   @override
   void initState() {
     super.initState();
-    renderPinPng(widget.entry.width, widget.entry.height, widget.entry.paint)
-        .then((b) {
+    renderPinPng(
+      widget.entry.width,
+      widget.entry.height,
+      widget.entry.paint,
+    ).then((b) {
       if (mounted) setState(() => _png = b);
     });
   }
@@ -1987,18 +2287,26 @@ class PawMapAroundList extends StatelessWidget {
           padding: EdgeInsets.fromLTRB(18.w, 12.h, 18.w, 6.h),
           child: Text(
             '${'pawmap_sheet_list_title'.tr} · ${items.length}',
-            style: PawMapTheme.fontOn(context, size: 18.sp, weight: FontWeight.w800),
+            style: PawMapTheme.fontOn(
+              context,
+              size: 18.sp,
+              weight: FontWeight.w800,
+            ),
           ),
         ),
         Flexible(
           child: items.isEmpty
               ? Padding(
                   padding: EdgeInsets.fromLTRB(18.w, 10.h, 18.w, 22.h),
-                  child: Text('pawmap_sheet_list_empty'.tr,
-                      style: PawMapTheme.fontOn(context,
-                          size: 13.sp,
-                          weight: FontWeight.w600,
-                          color: PawMapTheme.subOn(context))),
+                  child: Text(
+                    Units657.text('pawmap_sheet_list_empty'.tr),
+                    style: PawMapTheme.fontOn(
+                      context,
+                      size: 13.sp,
+                      weight: FontWeight.w600,
+                      color: PawMapTheme.subOn(context),
+                    ),
+                  ),
                 )
               : ListView.separated(
                   shrinkWrap: true,
@@ -2011,8 +2319,8 @@ class PawMapAroundList extends StatelessWidget {
                     final roleLabel = it.role == 'walker'
                         ? 'pawmap_legend_walker'.tr
                         : it.role == 'owner'
-                            ? 'pawmap_legend_owner'.tr
-                            : 'pawmap_legend_sitter'.tr;
+                        ? 'pawmap_legend_owner'.tr
+                        : 'pawmap_legend_sitter'.tr;
                     return Material(
                       color: Colors.transparent,
                       child: InkWell(
@@ -2020,7 +2328,10 @@ class PawMapAroundList extends StatelessWidget {
                         borderRadius: BorderRadius.circular(14.r),
                         onTap: () => onTap(it),
                         child: Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 8.h),
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 8.w,
+                            vertical: 8.h,
+                          ),
                           child: Row(
                             children: [
                               Container(
@@ -2030,15 +2341,20 @@ class PawMapAroundList extends StatelessWidget {
                                   shape: BoxShape.circle,
                                   color: color,
                                   image: it.avatar.startsWith('http')
-                                      ? DecorationImage(onError: netImageOnError620, 
+                                      ? DecorationImage(
+                                          onError: netImageOnError620,
                                           image: NetworkImage(it.avatar),
-                                          fit: BoxFit.cover)
+                                          fit: BoxFit.cover,
+                                        )
                                       : null,
                                 ),
                                 child: it.avatar.startsWith('http')
                                     ? null
-                                    : Icon(PawMapLegend.roleIcon(it.role),
-                                        color: Colors.white, size: 20.sp),
+                                    : Icon(
+                                        PawMapLegend.roleIcon(it.role),
+                                        color: Colors.white,
+                                        size: 20.sp,
+                                      ),
                               ),
                               SizedBox(width: 10.w),
                               Expanded(
@@ -2049,23 +2365,33 @@ class PawMapAroundList extends StatelessWidget {
                                       children: [
                                         Flexible(
                                           child: Text(
-                                            it.name.isEmpty ? roleLabel : it.name,
+                                            it.name.isEmpty
+                                                ? roleLabel
+                                                : it.name,
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
-                                            style: PawMapTheme.fontOn(context,
-                                                size: 14.sp,
-                                                weight: FontWeight.w800),
+                                            style: PawMapTheme.fontOn(
+                                              context,
+                                              size: 14.sp,
+                                              weight: FontWeight.w800,
+                                            ),
                                           ),
                                         ),
                                         if (it.premium) ...[
                                           SizedBox(width: 4.w),
-                                          Icon(Icons.workspace_premium_rounded,
-                                              size: 15.sp, color: PawMapLegend.gold),
+                                          Icon(
+                                            Icons.workspace_premium_rounded,
+                                            size: 15.sp,
+                                            color: PawMapLegend.gold,
+                                          ),
                                         ],
                                         if (it.verified) ...[
                                           SizedBox(width: 2.w),
-                                          Icon(Icons.verified_rounded,
-                                              size: 15.sp, color: PawMapLegend.sitter),
+                                          Icon(
+                                            Icons.verified_rounded,
+                                            size: 15.sp,
+                                            color: PawMapLegend.sitter,
+                                          ),
                                         ],
                                       ],
                                     ),
@@ -2078,10 +2404,12 @@ class PawMapAroundList extends StatelessWidget {
                                       ].join(' · '),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: PawMapTheme.fontOn(context,
-                                          size: 11.5.sp,
-                                          weight: FontWeight.w600,
-                                          color: PawMapTheme.subOn(context)),
+                                      style: PawMapTheme.fontOn(
+                                        context,
+                                        size: 11.5.sp,
+                                        weight: FontWeight.w600,
+                                        color: PawMapTheme.subOn(context),
+                                      ),
                                     ),
                                   ],
                                 ),
@@ -2089,14 +2417,19 @@ class PawMapAroundList extends StatelessWidget {
                               if (it.priceLabel.isNotEmpty)
                                 Text(
                                   it.priceLabel,
-                                  style: PawMapTheme.fontOn(context,
-                                      size: 13.sp,
-                                      weight: FontWeight.w800,
-                                      color: AppColors.accentOn(context, color)),
+                                  style: PawMapTheme.fontOn(
+                                    context,
+                                    size: 13.sp,
+                                    weight: FontWeight.w800,
+                                    color: AppColors.accentOn(context, color),
+                                  ),
                                 ),
                               SizedBox(width: 4.w),
-                              Icon(Icons.chevron_right_rounded,
-                                  size: 20.sp, color: PawMapTheme.subOn(context)),
+                              Icon(
+                                Icons.chevron_right_rounded,
+                                size: 20.sp,
+                                color: PawMapTheme.subOn(context),
+                              ),
                             ],
                           ),
                         ),
@@ -2183,14 +2516,14 @@ class PawMapFollowPill extends StatelessWidget {
                 width: 36.w,
                 height: 36.w,
                 padding: EdgeInsets.all(2.w),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: tone,
-                ),
+                decoration: BoxDecoration(shape: BoxShape.circle, color: tone),
                 child: ClipOval(
                   child: hasUrl
-                      ? Image.network(avatar, fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => _roleGlyph(role))
+                      ? Image.network(
+                          avatar,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => _roleGlyph(role),
+                        )
                       : _roleGlyph(role),
                 ),
               ),
@@ -2204,13 +2537,19 @@ class PawMapFollowPill extends StatelessWidget {
                       name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: PawMapTheme.fontOn(context,
-                          size: 12.5.sp, weight: FontWeight.w800),
+                      style: PawMapTheme.fontOn(
+                        context,
+                        size: 12.5.sp,
+                        weight: FontWeight.w800,
+                      ),
                     ),
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        _LiveDot(color: tone, breathing: state == PawFollowState.live),
+                        _LiveDot(
+                          color: tone,
+                          breathing: state == PawFollowState.live,
+                        ),
                         SizedBox(width: 4.w),
                         Flexible(
                           child: Text(
@@ -2218,9 +2557,10 @@ class PawMapFollowPill extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: PawMapTheme.font(
-                                size: 10.5.sp,
-                                weight: FontWeight.w700,
-                                color: AppColors.accentOn(context, tone)),
+                              size: 10.5.sp,
+                              weight: FontWeight.w700,
+                              color: AppColors.accentOn(context, tone),
+                            ),
                           ),
                         ),
                       ],
@@ -2229,7 +2569,11 @@ class PawMapFollowPill extends StatelessWidget {
                 ),
               ),
               SizedBox(width: 4.w),
-              Icon(Icons.expand_less_rounded, size: 20.sp, color: AppColors.accentOn(context, tone)),
+              Icon(
+                Icons.expand_less_rounded,
+                size: 20.sp,
+                color: AppColors.accentOn(context, tone),
+              ),
             ],
           ),
         ),
@@ -2238,9 +2582,9 @@ class PawMapFollowPill extends StatelessWidget {
   }
 
   Widget _roleGlyph(String role) => ColoredBox(
-        color: PawMapLegend.roleColor(role),
-        child: Icon(PawMapLegend.roleIcon(role), color: Colors.white, size: 18.sp),
-      );
+    color: PawMapLegend.roleColor(role),
+    child: Icon(PawMapLegend.roleIcon(role), color: Colors.white, size: 18.sp),
+  );
 }
 
 /// Point (rond) qui respire quand c'est en direct.
@@ -2252,9 +2596,12 @@ class _LiveDot extends StatefulWidget {
   State<_LiveDot> createState() => _LiveDotState();
 }
 
-class _LiveDotState extends State<_LiveDot> with SingleTickerProviderStateMixin {
+class _LiveDotState extends State<_LiveDot>
+    with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
-      vsync: this, duration: const Duration(milliseconds: 1600));
+    vsync: this,
+    duration: const Duration(milliseconds: 1600),
+  );
 
   @override
   void initState() {
@@ -2289,7 +2636,13 @@ class _LiveDotState extends State<_LiveDot> with SingleTickerProviderStateMixin 
             shape: BoxShape.circle,
             color: widget.color,
             boxShadow: widget.breathing
-                ? [BoxShadow(color: widget.color.withValues(alpha: 0.35 + 0.35 * t), blurRadius: 4 + 5 * t, spreadRadius: 1 + 1.5 * t)]
+                ? [
+                    BoxShadow(
+                      color: widget.color.withValues(alpha: 0.35 + 0.35 * t),
+                      blurRadius: 4 + 5 * t,
+                      spreadRadius: 1 + 1.5 * t,
+                    ),
+                  ]
                 : null,
           ),
         );
@@ -2326,7 +2679,9 @@ class PawMapFollowSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color tone = state == PawFollowState.lost ? const Color(0xFFE8920A) : PawMapLegend.pawFollow;
+    final Color tone = state == PawFollowState.lost
+        ? const Color(0xFFE8920A)
+        : PawMapLegend.pawFollow;
     final String stateLabel = switch (state) {
       PawFollowState.live => 'pawmap_follow_pill_live'.tr,
       PawFollowState.lost => 'pawmap_follow_pill_lost'.tr,
@@ -2352,23 +2707,37 @@ class PawMapFollowSheet extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(name,
-                        maxLines: 2,
-                        style: PawMapTheme.fontOn(context, size: 17.sp, weight: FontWeight.w800)),
+                    Text(
+                      name,
+                      maxLines: 2,
+                      style: PawMapTheme.fontOn(
+                        context,
+                        size: 17.sp,
+                        weight: FontWeight.w800,
+                      ),
+                    ),
                     SizedBox(height: 3.h),
-                    Row(children: [
-                      _LiveDot(color: tone, breathing: state == PawFollowState.live),
-                      SizedBox(width: 6.w),
-                      Flexible(
-                        child: Text('$stateLabel · $agoLabel',
+                    Row(
+                      children: [
+                        _LiveDot(
+                          color: tone,
+                          breathing: state == PawFollowState.live,
+                        ),
+                        SizedBox(width: 6.w),
+                        Flexible(
+                          child: Text(
+                            '$stateLabel · $agoLabel',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: PawMapTheme.font(
-                                size: 12.5.sp,
-                                weight: FontWeight.w700,
-                                color: AppColors.accentOn(context, tone))),
-                      ),
-                    ]),
+                              size: 12.5.sp,
+                              weight: FontWeight.w700,
+                              color: AppColors.accentOn(context, tone),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ],
                 ),
               ),
@@ -2377,8 +2746,13 @@ class PawMapFollowSheet extends StatelessWidget {
           SizedBox(height: 10.h),
           Text(
             'pawmap_follow_sheet_hint'.trParams({'name': name}),
-            style: PawMapTheme.fontOn(context,
-                size: 12.sp, weight: FontWeight.w500, color: PawMapTheme.subOn(context), height: 1.35),
+            style: PawMapTheme.fontOn(
+              context,
+              size: 12.sp,
+              weight: FontWeight.w500,
+              color: PawMapTheme.subOn(context),
+              height: 1.35,
+            ),
           ),
           SizedBox(height: 14.h),
           PawSignatureButton(
@@ -2386,7 +2760,9 @@ class PawMapFollowSheet extends StatelessWidget {
             label: state == PawFollowState.paused
                 ? 'pawmap_follow_resume'.tr
                 : 'pawmap_follow_sheet_recenter'.trParams({'name': name}),
-            icon: state == PawFollowState.paused ? Icons.play_arrow_rounded : Icons.my_location_rounded,
+            icon: state == PawFollowState.paused
+                ? Icons.play_arrow_rounded
+                : Icons.my_location_rounded,
             color: PawMapLegend.pawFollow,
             onTap: onResume,
           ),
@@ -2470,7 +2846,9 @@ class PawMapStatusChip extends StatelessWidget {
           constraints: BoxConstraints(minHeight: 30.h),
           padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
           decoration: BoxDecoration(
-            color: color.withValues(alpha: PawMapTheme.isDark(context) ? 0.22 : 0.10),
+            color: color.withValues(
+              alpha: PawMapTheme.isDark(context) ? 0.22 : 0.10,
+            ),
             borderRadius: BorderRadius.circular(999),
             border: Border.all(color: color.withValues(alpha: 0.45)),
           ),
@@ -2480,7 +2858,11 @@ class PawMapStatusChip extends StatelessWidget {
               if (breathing)
                 _LiveDot(color: color, breathing: true)
               else
-                Icon(icon, size: 14.sp, color: AppColors.accentOn(context, color)),
+                Icon(
+                  icon,
+                  size: 14.sp,
+                  color: AppColors.accentOn(context, color),
+                ),
               SizedBox(width: 6.w),
               Flexible(
                 child: Text(
@@ -2488,13 +2870,18 @@ class PawMapStatusChip extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: PawMapTheme.font(
-                      size: 11.sp,
-                      weight: FontWeight.w800,
-                      color: AppColors.accentOn(context, color)),
+                    size: 11.sp,
+                    weight: FontWeight.w800,
+                    color: AppColors.accentOn(context, color),
+                  ),
                 ),
               ),
               SizedBox(width: 2.w),
-              Icon(Icons.chevron_right_rounded, size: 16.sp, color: AppColors.accentOn(context, color)),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 16.sp,
+                color: AppColors.accentOn(context, color),
+              ),
             ],
           ),
         ),
@@ -2542,8 +2929,14 @@ class PawMapClusterList extends StatelessWidget {
       children: [
         Padding(
           padding: EdgeInsets.fromLTRB(18.w, 12.h, 18.w, 6.h),
-          child: Text(title,
-              style: PawMapTheme.fontOn(context, size: 16.sp, weight: FontWeight.w800)),
+          child: Text(
+            title,
+            style: PawMapTheme.fontOn(
+              context,
+              size: 16.sp,
+              weight: FontWeight.w800,
+            ),
+          ),
         ),
         Flexible(
           child: ListView.separated(
@@ -2562,9 +2955,14 @@ class PawMapClusterList extends StatelessWidget {
                   borderRadius: BorderRadius.circular(16.r),
                   onTap: () => onOpen(it),
                   child: Container(
-                    padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 10.w,
+                      vertical: 8.h,
+                    ),
                     decoration: BoxDecoration(
-                      color: it.color.withValues(alpha: PawMapTheme.isDark(ctx) ? 0.16 : 0.07),
+                      color: it.color.withValues(
+                        alpha: PawMapTheme.isDark(ctx) ? 0.16 : 0.07,
+                      ),
                       borderRadius: BorderRadius.circular(16.r),
                     ),
                     child: Row(
@@ -2573,12 +2971,26 @@ class PawMapClusterList extends StatelessWidget {
                           width: 40.w,
                           height: 40.w,
                           padding: EdgeInsets.all(2.w),
-                          decoration: BoxDecoration(shape: BoxShape.circle, color: it.color),
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: it.color,
+                          ),
                           child: ClipOval(
                             child: hasUrl
-                                ? Image.network(it.avatar, fit: BoxFit.cover,
-                                    errorBuilder: (_, __, ___) => Icon(it.icon ?? Icons.place_rounded, color: Colors.white, size: 20.sp))
-                                : Icon(it.icon ?? Icons.place_rounded, color: Colors.white, size: 20.sp),
+                                ? Image.network(
+                                    it.avatar,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, __, ___) => Icon(
+                                      it.icon ?? Icons.place_rounded,
+                                      color: Colors.white,
+                                      size: 20.sp,
+                                    ),
+                                  )
+                                : Icon(
+                                    it.icon ?? Icons.place_rounded,
+                                    color: Colors.white,
+                                    size: 20.sp,
+                                  ),
                           ),
                         ),
                         SizedBox(width: 10.w),
@@ -2586,23 +2998,44 @@ class PawMapClusterList extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(it.title,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: PawMapTheme.fontOn(ctx, size: 14.sp, weight: FontWeight.w800)),
-                              Text(it.subtitle,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: PawMapTheme.fontOn(ctx,
-                                      size: 11.5.sp, weight: FontWeight.w600, color: PawMapTheme.subOn(ctx))),
+                              Text(
+                                it.title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: PawMapTheme.fontOn(
+                                  ctx,
+                                  size: 14.sp,
+                                  weight: FontWeight.w800,
+                                ),
+                              ),
+                              Text(
+                                it.subtitle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: PawMapTheme.fontOn(
+                                  ctx,
+                                  size: 11.5.sp,
+                                  weight: FontWeight.w600,
+                                  color: PawMapTheme.subOn(ctx),
+                                ),
+                              ),
                             ],
                           ),
                         ),
                         SizedBox(width: 8.w),
-                        Text('pawmap_cluster_open'.tr,
-                            style: PawMapTheme.font(
-                                size: 12.sp, weight: FontWeight.w800, color: AppColors.accentOn(ctx, it.color))),
-                        Icon(Icons.chevron_right_rounded, size: 18.sp, color: AppColors.accentOn(ctx, it.color)),
+                        Text(
+                          'pawmap_cluster_open'.tr,
+                          style: PawMapTheme.font(
+                            size: 12.sp,
+                            weight: FontWeight.w800,
+                            color: AppColors.accentOn(ctx, it.color),
+                          ),
+                        ),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          size: 18.sp,
+                          color: AppColors.accentOn(ctx, it.color),
+                        ),
                       ],
                     ),
                   ),
@@ -2636,7 +3069,9 @@ class PawMapRatesBlock extends StatelessWidget {
       key: const ValueKey<String>('member_rates'),
       padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: PawMapTheme.isDark(context) ? 0.16 : 0.07),
+        color: color.withValues(
+          alpha: PawMapTheme.isDark(context) ? 0.16 : 0.07,
+        ),
         borderRadius: BorderRadius.circular(14.r),
         border: Border.all(color: color.withValues(alpha: 0.25)),
       ),
@@ -2648,14 +3083,25 @@ class PawMapRatesBlock extends StatelessWidget {
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(r.label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: PawMapTheme.fontOn(context, size: 12.5.sp, weight: FontWeight.w600)),
+                    child: Text(
+                      r.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: PawMapTheme.fontOn(
+                        context,
+                        size: 12.5.sp,
+                        weight: FontWeight.w600,
+                      ),
+                    ),
                   ),
-                  Text(r.value,
-                      style: PawMapTheme.font(
-                          size: 13.5.sp, weight: FontWeight.w800, color: AppColors.accentOn(context, color))),
+                  Text(
+                    r.value,
+                    style: PawMapTheme.font(
+                      size: 13.5.sp,
+                      weight: FontWeight.w800,
+                      color: AppColors.accentOn(context, color),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -2668,13 +3114,23 @@ class PawMapRatesBlock extends StatelessWidget {
 /// 613 — « Rejoindre john » (prénom seul ; « Rejoindre » sans nom connu).
 String pawJoinLabel613(String fullName) {
   final first = fullName.trim().split(RegExp(r'\s+')).first;
-  return first.isEmpty ? 'pm613_join_plain'.tr : 'pm613_join'.trParams({'name': first});
+  return first.isEmpty
+      ? 'pm613_join_plain'.tr
+      : 'pm613_join'.trParams({'name': first});
 }
 
 /// 613 — « Rejoindre john · 350 m · 4 min à pied » (morceaux vides omis).
-String pawJoinLine613({required String name, String dist = '', String dur = ''}) {
+String pawJoinLine613({
+  required String name,
+  String dist = '',
+  String dur = '',
+}) {
   final d = pawKeepNumberWithUnit613(dist), t = pawKeepNumberWithUnit613(dur);
-  final parts = <String>[pawJoinLabel613(name), if (d.isNotEmpty) d, if (t.isNotEmpty) t];
+  final parts = <String>[
+    pawJoinLabel613(name),
+    if (d.isNotEmpty) d,
+    if (t.isNotEmpty) t,
+  ];
   return parts.join(' · ');
 }
 

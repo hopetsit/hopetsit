@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hopetsit/localization/v565/pawpoints607_i18n.dart';
 import 'package:hopetsit/localization/v565/v565_i18n.dart' show v565Packs;
 import 'package:hopetsit/localization/v565/pioneer607_i18n.dart';
+import 'package:hopetsit/utils/units657.dart';
 import 'package:hopetsit/views/map/pawmap_help_screen.dart';
 
 import 'lotd_harness.dart';
@@ -126,7 +127,8 @@ void main() {
           expect(f, findsOneWidget, reason: key);
         }
         expect(find.text(d['pp607_help_points_body']!, skipOffstage: false), findsOneWidget);
-        expect(find.text(pioneer607I18n[l]!['help607_pioneer_body']!, skipOffstage: false), findsOneWidget);
+        // raccord657 : l'aide PawMap affiche les distances en miles en anglais US.
+        expect(find.text(Units657.text(pioneer607I18n[l]!['help607_pioneer_body']!), skipOffstage: false), findsOneWidget);
         // 612 (PAM) — section 6 « Les rangs » ajoutée (les PawPoints y sont) : 9 sections.
         expect(kPawHelpSections.map((s) => s.$2).whereType<int>().toList(), [1, 2, 3, 4, 5, 6, 7, 8, 9]);
         expect(t.takeException(), isNull);

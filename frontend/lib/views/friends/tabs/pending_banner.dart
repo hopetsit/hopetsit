@@ -64,8 +64,6 @@ class PendingRequestsBanner extends StatelessWidget {
                                   fontSize: 13.sp,
                                   fontWeight: FontWeight.w700,
                                   color: AppColors.textPrimary(context),
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
                                 ),
                               ),
                               SizedBox(width: 8.w),

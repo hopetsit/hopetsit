@@ -26,6 +26,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:http/http.dart' as http;
+import 'package:hopetsit/views/map/widgets/pawmap_pins.dart' show PawMapPinPainter;
 
 class FriendMarkerService extends GetxService {
   /// Cache : key -> bitmap. Une fois calcule, on reutilise.
@@ -270,12 +271,10 @@ class FriendMarkerService extends GetxService {
 
     // v23.1.395 — couronne 👑 quand Paw Premium actif (Daniel : « sur mon
     // tel j'ai pas le badge »). v556 : plus petite, posée sur l'anneau.
+    // 657 (NORME_DESIGN) — la couronne du kit des épingles (pastille or,
+    // couronne encre) à la place de l'émoji, même place (haut, centrée).
     if (isPremium) {
-      final crown = TextPainter(
-        text: const TextSpan(text: '👑', style: TextStyle(fontSize: 18)),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      crown.paint(canvas, Offset(cx - crown.width / 2, 0));
+      PawMapPinPainter.drawCrown(canvas, const Offset(cx, 11), 22);
     }
 
     final picture = recorder.endRecording();

@@ -16,6 +16,7 @@ import 'package:hopetsit/services/location_service.dart';
 import 'package:hopetsit/utils/home_radius_prefs.dart';
 import 'package:hopetsit/utils/logger.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
+import 'package:hopetsit/services/app_log655.dart';
 
 class HomeController extends GetxController {
   HomeController({
@@ -216,10 +217,12 @@ class HomeController extends GetxController {
       sitters.assignAll(sittersList);
     } on ApiException catch (error) {
       AppLogger.logError('Failed to load sitters', error: error.message);
+      AppLog655.error('LOAD_FAILED', screen: 'reservations', error: error);
       lastError.value = error.message;
       sitters.clear();
     } catch (error) {
       AppLogger.logError('Failed to load sitters', error: error);
+      AppLog655.error('LOAD_FAILED', screen: 'reservations', error: error);
       lastError.value = 'v565_bk_error_generic'.tr;
       sitters.clear();
     } finally {
@@ -287,10 +290,12 @@ class HomeController extends GetxController {
       walkers.assignAll(list);
     } on ApiException catch (error) {
       AppLogger.logError('Failed to load walkers', error: error.message);
+      AppLog655.error('LOAD_FAILED', screen: 'reservations', error: error);
       lastError.value = error.message;
       walkers.clear();
     } catch (error) {
       AppLogger.logError('Failed to load walkers', error: error);
+      AppLog655.error('LOAD_FAILED', screen: 'reservations', error: error);
       lastError.value = 'v565_bk_error_generic'.tr;
       walkers.clear();
     } finally {

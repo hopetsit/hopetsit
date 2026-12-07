@@ -1,6 +1,13 @@
+import 'package:hopetsit/controllers/bookings_refresh657.dart';
+import 'package:hopetsit/services/perf657.dart';
+import 'package:hopetsit/utils/duration_label656.dart';
+import 'package:hopetsit/views/shared/pet_sheet655.dart';
+import 'package:hopetsit/views/booking/booking_agreement_screen.dart';
+import 'package:hopetsit/views/booking/widgets/booking_when655.dart';
 import 'dart:async';
 
 import 'package:hopetsit/utils/currency_helper.dart';
+import 'package:hopetsit/views/shared/wallet_shortcut656.dart';
 import 'package:flutter/material.dart';
 import 'package:hopetsit/widgets/cancel_72h_sheet.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -22,6 +29,7 @@ import 'package:hopetsit/utils/bottom_inset.dart';
 // v571 — fond à motif de pattes + service traduit dans la tête de carte.
 import 'package:hopetsit/utils/service_type_translator.dart';
 import 'package:hopetsit/widgets/paw_pattern_background.dart';
+import 'package:hopetsit/widgets/pay_due655.dart';
 
 /// Walker bookings history screen.
 ///
@@ -43,6 +51,7 @@ class _WalkerBookingsScreenState extends State<WalkerBookingsScreen> {
   static const Color _walkerAccent = Color(0xFF16A34A);
   // v23.1.265 — refresh auto silencieux toutes les 30s.
   Timer? _autoRefresh;
+  BookingsRefresh657? _held657; // 657 (raccord 2)
 
   // v23.1.260 — confirmation de service (côté walker).
   String? _busySvcId;
@@ -52,7 +61,9 @@ class _WalkerBookingsScreenState extends State<WalkerBookingsScreen> {
     // dicte par le proprietaire. Annuler la feuille annule l'action.
     // v565 — photo facultative + position GPS (lat/lng) envoyée avec la preuve.
     final proof = await HandoverActionSheet.show(
-        isPickup: true, accent: _walkerAccent);
+      isPickup: true,
+      accent: _walkerAccent,
+    );
     if (proof == null) return;
     setState(() => _busySvcId = booking.id);
     try {
@@ -85,7 +96,9 @@ class _WalkerBookingsScreenState extends State<WalkerBookingsScreen> {
   Future<void> _onServiceComplete(BookingModel booking) async {
     // v532 — preuve de restitution : photo de l'animal rendu.
     final proof = await HandoverActionSheet.show(
-        isPickup: false, accent: _walkerAccent);
+      isPickup: false,
+      accent: _walkerAccent,
+    );
     if (proof == null) return;
     setState(() => _busySvcId = booking.id);
     try {
@@ -116,26 +129,31 @@ class _WalkerBookingsScreenState extends State<WalkerBookingsScreen> {
   String _selectedStatus = 'all';
 
   // v23.1 — Tout / Remboursée / Payée + chip Factures (3 profils).
-  final List<String> _statuses = const [
-    'all',
-    'refunded',
-    'paid',
-    'factures',
-  ];
+  final List<String> _statuses = const ['all', 'refunded', 'paid', 'factures'];
 
   @override
   void initState() {
     super.initState();
     _bookingsController = Get.put(WalkerBookingsController());
     // v23.1.265 — refresh auto toutes les 30s tant que l'écran est visible.
-    _autoRefresh = Timer.periodic(const Duration(seconds: 30), (_) {
-      if (mounted) _bookingsController.loadBookings(silent: true);
-    });
+    // 657 (raccord 2) — PERF657=on : plus de minuterie ici. L'unique
+    // minuterie de la liste vit dans le contrôleur (`BookingsRefresh657`),
+    // arrêtée en arrière-plan ; cet écran restait monté dans le menu et
+    // relisait la liste en double avec le bandeau de l'accueil.
+    if (!Perf657.on) {
+      _autoRefresh = Timer.periodic(const Duration(seconds: 30), (_) {
+        if (mounted) _bookingsController.loadBookings(silent: true);
+      });
+    }
+    // La minuterie du contrôleur ne vit que tant qu'un écran de la liste
+    // est monté (sans effet avec PERF657=off).
+    _held657 = _bookingsController.refresh657..hold();
   }
 
   @override
   void dispose() {
     _autoRefresh?.cancel();
+    _held657?.release();
     super.dispose();
   }
 
@@ -148,7 +166,8 @@ class _WalkerBookingsScreenState extends State<WalkerBookingsScreen> {
       final s = (b.status).toLowerCase();
       final p = (b.paymentStatus ?? '').toLowerCase();
       if (_selectedStatus == 'paid') return p == 'paid';
-      if (_selectedStatus == 'refunded') return p == 'refunded' || s == 'refunded';
+      if (_selectedStatus == 'refunded')
+        return p == 'refunded' || s == 'refunded';
       return s == _selectedStatus;
     }).toList();
   }
@@ -163,17 +182,21 @@ class _WalkerBookingsScreenState extends State<WalkerBookingsScreen> {
         scrolledUnderElevation: 0,
         surfaceTintColor: Colors.transparent,
         iconTheme: const IconThemeData(color: _walkerAccent),
-        title: Obx(() => BookingAppBarTitle(
-              // Same key as sitter screen — title is generic.
-              title: 'sitter_bookings_title'.tr,
-              subtitle: _headerSubtitle(_bookingsController.bookings.length),
-            )),
+        title: Obx(
+          () => BookingAppBarTitle(
+            // Same key as sitter screen — title is generic.
+            title: 'sitter_bookings_title'.tr,
+            subtitle: _headerSubtitle(_bookingsController.bookings.length),
+          ),
+        ),
         // v23.1 — Factures déplacé en chip dans la barre de filtres.
       ),
       body: PawPatternBackground(
         color: _walkerAccent,
         child: Column(
           children: [
+            // 656 — « Voir mon portefeuille » : bouton fixe, au-dessus des onglets.
+            const WalletShortcut656(accent: _walkerAccent),
             _buildStatusFilter(),
             Expanded(
               child: Obx(() {
@@ -216,9 +239,14 @@ class _WalkerBookingsScreenState extends State<WalkerBookingsScreen> {
                   child: ListView.builder(
                     // v468 — dégage le bas au-dessus du menu pleine largeur
                     padding: EdgeInsets.fromLTRB(
-                        20.w, 16.h, 20.w, 110.h + appBottomInset(context)),
+                      20.w,
+                      16.h,
+                      20.w,
+                      110.h + appBottomInset(context),
+                    ),
                     itemCount: list.length,
-                    itemBuilder: (context, index) => _buildBookingCard(list[index]),
+                    itemBuilder: (context, index) =>
+                        _buildBookingCard(list[index]),
                   ),
                 );
               }),
@@ -287,7 +315,8 @@ class _WalkerBookingsScreenState extends State<WalkerBookingsScreen> {
     final bool paid = (booking.paymentStatus ?? '').toLowerCase() == 'paid';
     final String service = translateServiceType(booking.serviceType);
     final double total = booking.totalAmount ?? 0.0;
-    final double net = booking.pricing?.netAmount ??
+    final double net =
+        booking.pricing?.netAmount ??
         booking.pricing?.basePrice ??
         (total > 0 ? total / 1.20 : 0.0);
     final String currency =
@@ -295,15 +324,20 @@ class _WalkerBookingsScreenState extends State<WalkerBookingsScreen> {
     return BookingCard(
       accent: _walkerAccent,
       margin: EdgeInsets.only(bottom: 16.h),
+      onTap: () => Get.to(
+        () => BookingAgreementScreen(booking: booking, viewerRole: 'walker'),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Lot 10 — l'animal en tête de la réservation (vignette + nom).
+          BookingPetHeader655(pets: booking.pets, color: const Color(0xFF16A34A)),
           BookingPartyHeader(
             name: booking.owner.name,
             avatarUrl: booking.owner.avatar.url,
             subtitle: service.isNotEmpty ? service : null,
             accent: _walkerAccent,
-            trailing: _statusBadge(booking.status),
+            trailing: _statusBadge(booking),
           ),
           SizedBox(height: 14.h),
           Wrap(
@@ -320,23 +354,29 @@ class _WalkerBookingsScreenState extends State<WalkerBookingsScreen> {
               // "2026-04-24T00:00:00.000Z" ni "11:24 PM" en FR).
               BookingMetaChip(
                 icon: Icons.calendar_today_rounded,
-                value: BookingDateFormat.localizedDate(booking.date, day: booking.serviceDay, dayOnly: booking.dayOnly),
+                value: bookingWhen655(
+                  booking,
+                ), // 655 (audit 13) — toute la garde
                 semanticsLabel: 'sitter_bookings_date_label'.tr,
               ),
-              BookingMetaChip(
-                icon: Icons.access_time_rounded,
-                value: BookingDateFormat.localizedTime(booking.timeSlot),
-                semanticsLabel: 'sitter_bookings_time_label'.tr,
-              ),
-              if (booking.duration != null && booking.duration! > 0)
+              if (bookingShowsSlot655(booking))
+                BookingMetaChip(
+                  icon: Icons.access_time_rounded,
+                  value: BookingDateFormat.localizedTime(booking.timeSlot),
+                  semanticsLabel: 'sitter_bookings_time_label'.tr,
+                ),
+              if (booking.duration != null &&
+                  booking.duration! > 0 &&
+                  !bookingMultiDay655(booking))
                 BookingMetaChip(
                   icon: Icons.timer_rounded,
-                  value: '${booking.duration} min',
+                  value: minutesLabel656(booking.duration), // 656 — « 1 h », plus « 60 min »
                   semanticsLabel: 'duration_label'.tr,
                 ),
             ],
           ),
-          if (booking.totalAmount != null) ...[
+          if (net > 0) ...[
+            // 655 — le serveur ne donne au promeneur que pricing (netPayout), pas totalAmount
             const BookingCardDivider(),
             // v18.9.2 — walker voit son montant NET perçu (80% après commission
             // plateforme) sur les réservations payées, pas le montant brut
@@ -348,13 +388,39 @@ class _WalkerBookingsScreenState extends State<WalkerBookingsScreen> {
               icon: paid
                   ? Icons.account_balance_wallet_rounded
                   : Icons.sell_rounded,
-              amount: paid
-                  ? 'bookings_card_you_receive'.trParams({
-                      'amount': CurrencyHelper.format(currency, net), // 624
-                    })
-                  : CurrencyHelper.format(currency, total), // 624
+              // 655 (audit 12) — le promeneur lit ce qu'IL reçoit, pas le
+              // total payé par le propriétaire (frais compris).
+              amount: 'bookings_card_you_receive'.trParams({
+                'amount': CurrencyHelper.format(currency, net), // 624
+              }),
             ),
           ],
+          // 655 (lot 5) — « payer plus tard » : le prestataire voit l'échéance
+          // du propriétaire (« Paiement attendu avant le … »).
+          PayDue655(
+            key: ValueKey<String>('pay655_due_card_${booking.id}'),
+            payLater: booking.payLater,
+            provider: true,
+            color: _walkerAccent,
+            padding: EdgeInsets.only(top: 10.h),
+          ),
+          // 655 (retouche BOB) — le promeneur ouvre l'accord, comme le propriétaire.
+          SizedBox(height: 12.h),
+          ActionPillButton(
+            key: ValueKey<String>('bk655_details_${booking.id}'),
+            label: 'bookings_action_view_details'.tr,
+            icon: Icons.receipt_long_outlined,
+            tone: _walkerAccent,
+            kind: ActionPillKind.outlined,
+            expand: true,
+            onPressed: () => Get.to(
+              () => BookingAgreementScreen(
+                booking: booking,
+                viewerRole: 'walker',
+              ),
+            ),
+          ),
+
           // v23.1.161 — Daniel : "dans reservation il manque le bouton
           // annuler apres 72h le client ou sitter ne peux annuler dc
           // verifier les 3 profile". Walker n'avait AUCUN bouton annuler
@@ -374,7 +440,8 @@ class _WalkerBookingsScreenState extends State<WalkerBookingsScreen> {
               label: 'cancel_72h_button'.tr,
               icon: Icons.event_busy_rounded,
               tone: ActionTone.danger,
-              kind: ActionPillKind.danger,
+              kind: ActionPillKind
+                  .outlined, // 655 — annuler n’est jamais l’action principale : contour rouge
               expand: true,
               onPressed: () => _confirmSelfCancel(booking),
             ),
@@ -413,14 +480,20 @@ class _WalkerBookingsScreenState extends State<WalkerBookingsScreen> {
     // v569 — feuille moderne commune (widgets/cancel_72h_sheet.dart).
     final confirmed = await showCancel72hSheet(canFree: canFree);
     if (confirmed == true && canFree) {
-      await Get.find<WalkerBookingsController>()
-          .selfCancelBooking(bookingId: booking.id);
+      await Get.find<WalkerBookingsController>().selfCancelBooking(
+        bookingId: booking.id,
+      );
     }
   }
 
-  Widget _statusBadge(String status) {
-    // v565 — pastille de statut du kit Réservations.
-    return BookingStatusChip(status: status, accent: _walkerAccent);
+  Widget _statusBadge(BookingModel booking) {
+    // v565 — pastille de statut du kit Réservations. 655 (audit 31) : le
+    // paiement compte (« Paiement attendu », « Payée »), un seul statut.
+    return BookingStatusChip(
+      status: booking.status,
+      paymentStatus: booking.paymentStatus,
+      accent: _walkerAccent,
+      viewer: 'provider',
+    );
   }
-
 }

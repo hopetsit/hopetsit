@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
@@ -547,13 +548,13 @@ class SavedCardRow extends StatelessWidget {
           color: color.withValues(alpha: 0.12),
           borderRadius: BorderRadius.circular(999),
         ),
-        child: InterText(
+        child: OneLine657(child: InterText(
           text: label,
           fontSize: 10.5.sp,
           fontWeight: FontWeight.w700,
           color: color,
           maxLines: 1,
-        ),
+        )),
       );
 
   @override

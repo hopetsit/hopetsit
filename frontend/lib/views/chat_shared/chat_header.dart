@@ -1,6 +1,7 @@
 // v565 — en-tête de discussion : retour, avatar, nom, statut en ligne /
 // vu il y a X (point 10), actions du rôle à droite.
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/utils/app_colors.dart';
@@ -88,7 +89,7 @@ class ChatHeaderBar extends StatelessWidget implements PreferredSizeWidget {
                         ),
                         SizedBox(width: 5.w),
                         Flexible(
-                          child: InterText(
+                          child: OneLine657(child: InterText(
                             text: chatPresenceLabel(online, seen),
                             fontSize: 11.sp,
                             fontWeight: FontWeight.w500,
@@ -96,8 +97,7 @@ class ChatHeaderBar extends StatelessWidget implements PreferredSizeWidget {
                                 ? ChatRoleTheme.online
                                 : AppColors.textSecondary(context),
                             maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
+                          )),
                         ),
                       ],
                     );

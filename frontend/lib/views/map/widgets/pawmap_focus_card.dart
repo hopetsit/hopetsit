@@ -12,6 +12,8 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../utils/pawmap_theme.dart';
+import '../../../utils/video655.dart' show PresentationVideo655;
+import '../../../widgets/video655_owner.dart' show VideoAvatarPlay655;
 import 'pawmap_jewel.dart';
 import '../../../widgets/paw_rank611.dart';
 import '../../../widgets/paw_pins618.dart';
@@ -31,7 +33,14 @@ class PawFocusInfo {
     this.verified = false,
     this.rank,
     this.pins, // 618
+    this.video,
+    this.onPlayVideo,
   });
+
+  /// 655 (lot 8) — vidéo de présentation (gardien / promeneur vu par un
+  /// propriétaire) : bouton lecture sur la photo, rien sinon.
+  final PresentationVideo655? video;
+  final VoidCallback? onPlayVideo;
 
   /// 611 — rang de la personne (Chiot → Légende), null = inconnu.
   final PawRank611? rank;
@@ -126,7 +135,15 @@ class PawFocusCard extends StatelessWidget {
               children: [
             Row(
               children: [
-                _avatar(pal),
+                VideoAvatarPlay655(
+                  key: const ValueKey<String>('focus_video655'),
+                  video: info.onPlayVideo == null ? null : info.video,
+                  name: info.name,
+                  color: pal.dark,
+                  size: 16,
+                  onPlay: info.onPlayVideo ?? () {},
+                  child: _avatar(pal),
+                ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(

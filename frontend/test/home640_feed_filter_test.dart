@@ -72,8 +72,9 @@ void _serve(List<Map<String, dynamic>> posts) {
 }
 
 Finder _results(int n) => find.text(n == 1
-    ? 'home635_results_found_one'.tr
-    : 'home_results_found'.trParams({'count': '$n'}));
+    // Lot 8 (BOB n°4) : « 1 demande » / « N demandes », jamais coupé.
+    ? 'home655_requests_one'.tr
+    : 'home655_requests_n'.tr.replaceAll('{n}', '$n'));
 
 void main() {
   group('règle pure keepPostForAnchor640', () {

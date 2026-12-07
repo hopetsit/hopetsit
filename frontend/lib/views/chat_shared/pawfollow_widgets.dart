@@ -12,6 +12,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -654,14 +655,13 @@ class PawFollowPrimaryButton extends StatelessWidget {
                     Icon(icon, color: Colors.white, size: 20.sp),
                   SizedBox(width: 9.w),
                   Flexible(
-                    child: InterText(
+                    child: OneLine657(child: InterText(
                       text: label,
                       fontSize: 14.sp,
                       fontWeight: FontWeight.w800,
                       color: Colors.white,
                       maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                    )),
                   ),
                 ],
               ),
@@ -828,8 +828,6 @@ class _PawFollowRequestSheetState extends State<_PawFollowRequestSheet> {
                 text: text,
                 fontSize: 12.5.sp,
                 color: AppColors.textSecondary(context),
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
                 height: 1.35,
               ),
             ),
@@ -896,8 +894,6 @@ class _PawFollowRequestSheetState extends State<_PawFollowRequestSheet> {
                   fontSize: 17.sp,
                   fontWeight: FontWeight.w800,
                   color: AppColors.textPrimary(context),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                 ),
               ),
             ],
@@ -938,8 +934,6 @@ class _PawFollowRequestSheetState extends State<_PawFollowRequestSheet> {
                                 : 'cs_pf_sheet_contact_follow'.tr),
                         fontSize: 12.sp,
                         color: AppColors.textSecondary(context),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
                       ),
                     ],
                   ),
@@ -978,16 +972,12 @@ class _PawFollowRequestSheetState extends State<_PawFollowRequestSheet> {
                     fontSize: 13.sp,
                     fontWeight: FontWeight.w800,
                     color: _errorFg(context),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
                   ),
                   SizedBox(height: 3.h),
                   InterText(
                     text: err.body,
                     fontSize: 12.sp,
                     color: AppColors.textPrimary(context),
-                    maxLines: 5,
-                    overflow: TextOverflow.ellipsis,
                     height: 1.35,
                   ),
                   if (err.shop) ...[
@@ -1005,11 +995,10 @@ class _PawFollowRequestSheetState extends State<_PawFollowRequestSheet> {
                         ),
                       ),
                       icon: Icon(Icons.storefront_rounded, size: 17.sp),
-                      label: Text(
+                      label: OneLine657(child: Text(
                         'cs_pf_go_shop'.tr,
                         maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
+                      )),
                     ),
                   ],
                 ],
@@ -1045,8 +1034,6 @@ class _PawFollowRequestSheetState extends State<_PawFollowRequestSheet> {
                         fontSize: 14.sp,
                         fontWeight: FontWeight.w800,
                         color: okGreen,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
                   ],

@@ -10,6 +10,7 @@
 //  (c) v565 — dont on a une position en direct (le serveur a déjà appliqué les
 //      règles d'accès), avec l'état réel « actif / signal perdu · vu il y a X ».
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/controllers/friend_controller.dart';
@@ -24,6 +25,7 @@ import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 import 'package:hopetsit/widgets/dotted_invite_card.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
+import 'package:hopetsit/services/app_log655.dart';
 
 const Color _liveGreen = Color(0xFF16A34A);
 const Color _liveAmber = Color(0xFFE8920A);
@@ -45,7 +47,10 @@ class PeopleLiveScreen extends StatelessWidget {
         if (Get.isRegistered<LiveMapService>()) {
           await Get.find<LiveMapService>().refreshFriendPositions();
         }
-      } catch (_) {/* défensif */}
+      } catch (e, st) {
+        AppLog655.warn('LOAD_FAILED', screen: 'people_live_screen', error: e, stack: st);
+        /* défensif */
+      }
     }
 
     return ProfileSubPageScaffold(
@@ -257,7 +262,7 @@ class _LivePersonCardState extends State<_LivePersonCard> {
                     Row(
                       children: [
                         Flexible(
-                          child: InterText(
+                          child: OneLine657(child: InterText(
                             text: other.name.isEmpty
                                 ? 'common_user'.tr
                                 : other.name,
@@ -265,8 +270,7 @@ class _LivePersonCardState extends State<_LivePersonCard> {
                             fontWeight: FontWeight.w700,
                             color: AppColors.textPrimary(context),
                             maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
+                          )),
                         ),
                         SizedBox(width: 6.w),
                         FriendsBadge(
@@ -293,8 +297,6 @@ class _LivePersonCardState extends State<_LivePersonCard> {
                             color: pos == null
                                 ? AppColors.textSecondary(context)
                                 : dot,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
                       ],

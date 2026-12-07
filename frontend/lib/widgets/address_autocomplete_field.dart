@@ -12,6 +12,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
@@ -328,13 +329,13 @@ class _AddressAutocompleteFieldState extends State<AddressAutocompleteField> {
                 ),
                 SizedBox(width: 10.w),
                 Expanded(
-                  child: InterText(
+                  child: OneLine657(child: InterText(
                     text: 'auth569_searching'.tr,
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
                     color: AppColors.textSecondary(context),
                     maxLines: 1,
-                  ),
+                  )),
                 ),
               ],
             ),

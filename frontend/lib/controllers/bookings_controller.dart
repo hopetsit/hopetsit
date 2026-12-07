@@ -2,6 +2,7 @@ import 'package:get/get.dart';
 import 'package:hopetsit/data/network/api_exception.dart';
 import 'package:hopetsit/models/booking_model.dart';
 import 'package:hopetsit/repositories/owner_repository.dart';
+import 'package:hopetsit/controllers/bookings_refresh657.dart';
 import 'package:hopetsit/services/socket_service.dart';
 import 'package:hopetsit/utils/logger.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
@@ -30,9 +31,22 @@ class BookingsController extends GetxController {
           b.confirmationStatus == 'awaiting_confirmation')
       .length;
 
+  /// 657 — une seule relecture de confort par tranche (voir le fichier).
+  late final BookingsRefresh657 refresh657 =
+      BookingsRefresh657(() => loadBookings(silent: true),
+          // Raccord 2 — retour au premier plan : une relecture, jamais sautée.
+          force: () => loadBookings(silent: true, force: true));
+
+  @override
+  void onClose() {
+    refresh657.detach();
+    super.onClose();
+  }
+
   @override
   void onInit() {
     super.onInit();
+    refresh657.attach();
     loadBookings();
     // v23.1 — listen for backend socket events so the owner banner refreshes
     // immediately after a payment is confirmed (instead of waiting up to 30s
@@ -83,7 +97,23 @@ class BookingsController extends GetxController {
 
   /// [silent] = rafraîchissement de fond (timer 30s) : ne déclenche pas le
   /// spinner plein écran pour ne pas faire clignoter la liste.
-  Future<void> loadBookings({String? status, bool silent = false}) async {
+  ///
+  /// 657 — une relecture de fond peut être sautée (app en arrière-plan,
+  /// lecture toute récente sans rien de changé) ; [force] = relecture voulue
+  /// par un événement (notification, lien, temps réel) : jamais sautée.
+  /// [minGap] : écart minimal accepté pour cette relecture de fond.
+  Future<void> loadBookings({
+    String? status,
+    bool silent = false,
+    bool force = false,
+    Duration? minGap,
+  }) async {
+    if (silent && !force && status == null) {
+      if (minGap != null ? refresh657.skip(gap: minGap) : refresh657.skip()) {
+        return;
+      }
+    }
+    final mark657 = refresh657.begin();
     if (!silent) isLoading.value = true;
     lastError.value = '';
     if (status != null) {
@@ -95,6 +125,7 @@ class BookingsController extends GetxController {
         status: selectedStatus.value.isEmpty ? null : selectedStatus.value,
       );
       bookings.assignAll(bookingsList);
+      refresh657.gate.done(mark657);
     } on ApiException catch (error) {
       // v23.1 part 48 — fix Daniel "page Payée disparait des fois". Root
       // cause : on EVERY API error (network blip, 502 cold-start, rate
@@ -115,6 +146,7 @@ class BookingsController extends GetxController {
       );
       lastError.value = 'v565_bk_error_generic'.tr;
     } finally {
+      refresh657.end();
       if (!silent) isLoading.value = false;
     }
   }

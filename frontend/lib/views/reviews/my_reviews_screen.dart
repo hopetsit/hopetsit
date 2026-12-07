@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/utils/app_colors.dart';
@@ -192,14 +193,13 @@ class MyReviewsScreen extends StatelessWidget {
                   ],
                 ),
                 SizedBox(height: 2.h),
-                InterText(
+                OneLine657(child: InterText(
                   text: '${'reviews_average'.tr} · $count ${'stat_reviews'.tr}',
                   fontSize: 12.5.sp,
                   fontWeight: FontWeight.w600,
                   color: AppColors.textSecondary(context),
                   maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                )),
               ],
             ),
           ),
@@ -287,13 +287,12 @@ class MyReviewsScreen extends StatelessWidget {
                     if (dateStr.isNotEmpty) ...[
                       SizedBox(width: 8.w),
                       Flexible(
-                        child: InterText(
+                        child: OneLine657(child: InterText(
                           text: dateStr,
                           fontSize: 11.sp,
                           color: AppColors.textSecondary(context),
                           maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                        )),
                       ),
                     ],
                   ],

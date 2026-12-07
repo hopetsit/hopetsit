@@ -3,6 +3,7 @@
 //   2. code à 6 chiffres (+ renvoyer) → e-mail remplacé sur les 3 profils
 // Renvoie le nouvel e-mail confirmé, ou null si annulé.
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -105,22 +106,19 @@ class _ChangeEmailSheetState extends State<_ChangeEmailSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      PoppinsText(
+                      OneLine657(child: PoppinsText(
                         text: 'change_email_title'.tr,
                         fontSize: 17.sp,
                         fontWeight: FontWeight.w700,
                         color: AppColors.textPrimary(context),
                         maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
+                      )),
                       InterText(
                         text: step == ChangeEmailStep.code
                             ? 'change_email_code_sent'.trParams({'email': _c.pendingEmail.value})
                             : 'change_email_current'.trParams({'email': widget.currentEmail}),
                         fontSize: 12.sp,
                         color: AppColors.textSecondary(context),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
                       ),
                     ],
                   ),

@@ -10,7 +10,10 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'package:google_maps_flutter/google_maps_flutter.dart' show Marker;
 
+import 'package:hopetsit/views/pet_sitter/applications/my_applications651_screen.dart';
+import 'package:hopetsit/controllers/auth_controller.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
@@ -18,10 +21,25 @@ import 'package:hopetsit/services/deep_link_service.dart';
 import 'package:hopetsit/controllers/quick_request649.dart';
 import 'package:hopetsit/localization/app_translations.dart';
 import 'package:hopetsit/views/guest/published649_screen.dart';
+import 'package:hopetsit/views/map/paw_map_screen.dart';
+import 'package:hopetsit/views/pet_owner/posts/widgets/cand655.dart';
+import 'package:hopetsit/widgets/my_video655_block.dart';
+import 'package:hopetsit/views/pet_owner/pet_profile/pet_media656.dart';
+import 'package:hopetsit/widgets/video655_player.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:hopetsit/services/meta_events_636.dart';
 import 'package:hopetsit/services/meta_events_service.dart';
 import 'package:path_provider/path_provider.dart';
+
+import 'package:hopetsit/services/app_log655.dart';
+import 'package:hopetsit/data/network/secure_token_store.dart';
+import 'package:hopetsit/controllers/profile_controller.dart';
+import 'package:hopetsit/controllers/publish_reservation_request_controller.dart';
+import 'package:hopetsit/controllers/sitter_profile_controller.dart';
+import 'package:hopetsit/utils/pick_image657.dart';
+
+/// 655 (lot 7) — dernières épingles dessinées par la PawMap (banc).
+Set<Marker> lastMarkers655 = <Marker>{};
 
 int _pointer = 9000;
 
@@ -153,6 +171,9 @@ void startDevRemote607() {
       last = seq;
       var res = 'ok';
       final op = c['op'];
+      // 655 (lot 7) — garde les épingles de la PawMap (marqueurs natifs, hors
+      // d'atteinte des appuis simulés) pour `memberPin655`.
+      PawMapScreen.debugMarkersTap616 ??= (m) => lastMarkers655 = m;
       double d(String k) => (c[k] as num).toDouble();
       if (op == 'tap') {
         await _tap(d('x'), d('y'));
@@ -187,6 +208,138 @@ void startDevRemote607() {
       } else if (op == 'text') {
         // 649 — écrit dans le champ qui a le focus (après un `tap` dessus).
         res = _typeFocused(c['text'] as String) ? 'ok' : 'aucun champ actif';
+      } else if (op == 'logout655') {
+        // 655 — diagnostic : la VRAIE déconnexion de l'app (même fonction que
+        // le bouton « Se déconnecter »).
+        await Get.find<AuthController>().logout();
+      } else if (op == 'candlog655') {
+        res = candLoadJournal655.join(' ;; ');
+        if (c['clear'] == true) candLoadJournal655.clear();
+      } else if (op == 'droptoken655') {
+        // 655 journal — banc : le jeton disparaît SANS déconnexion (cas
+        // « jeton manquant ») ; l'écran suivant doit le journaliser.
+        await SecureTokenStore.instance.clear();
+      } else if (op == 'memberPin655') {
+        // 655 (lot 7) — appui sur l'épingle d'un membre : même rappel que le doigt.
+        final want = (c['id'] ?? '').toString();
+        Marker? hit;
+        for (final m in lastMarkers655) {
+          final v = m.markerId.value;
+          if (!v.startsWith('nearby_')) continue;
+          if (want.isEmpty || v == 'nearby_$want') {
+            hit = m;
+            break;
+          }
+        }
+        if (hit == null) {
+          res = 'aucune épingle : ${lastMarkers655.map((m) => m.markerId.value).take(12).join(",")}';
+        } else {
+          hit.onTap?.call();
+          res = 'ok ${hit.markerId.value}';
+        }
+      } else if (op == 'locale655') {
+        // 655 banc : change la langue de l'interface (captures allemand).
+        await LocalizationService.updateLocale('${c['code'] ?? 'fr'}');
+      } else if (op == 'applog655') {
+        // 655 journal — banc : file en attente (codes) ; flush:true = envoi.
+        if (c['flush'] == true) await AppLog655.flush(force: true);
+        res = AppLog655.queue
+            .map((e) => '${e['code']}|${e['screen']}|${e['route'] ?? ''}|${e['status'] ?? ''}')
+            .join(' ;; ');
+      } else if (op == 'video655') {
+        // 655 lot 3 — prochaine vidéo « choisie » = un fichier déposé dans
+        // Documents par le pilote (le sélecteur du système est natif).
+        final dir = await getApplicationDocumentsDirectory();
+        final f = File('${dir.path}/${c['file']}');
+        if (!f.existsSync()) {
+          res = 'fichier absent';
+        } else {
+          debugNextVideo655 = f;
+          res = 'ok';
+        }
+      } else if (op == 'image656') {
+        // 656 — prochaine photo d'animal « choisie » = un fichier déposé dans
+        // Documents par le pilote (le sélecteur du système est natif).
+        final dir = await getApplicationDocumentsDirectory();
+        final f = File('${dir.path}/${c['file']}');
+        if (!f.existsSync()) {
+          res = 'fichier absent';
+        } else {
+          debugNextImage656 = f;
+          res = 'ok';
+        }
+      } else if (op == 'image657') {
+        // 657 — prochaine(s) photo(s) « choisie(s) » par un sélecteur de PHOTO
+        // DE PROFIL (`target: profile` : en-tête du profil, « Modifier le
+        // profil », rappel « Ajoute ta photo », inscription) ou de PHOTOS D'UNE
+        // DEMANDE (`target: request`). Sans `target` : le prochain sélecteur
+        // appelé. `file` (un nom) ou `files` (liste) = fichiers déposés dans
+        // Documents par le pilote ; `clear: true` vide d'abord la file.
+        if (c['clear'] == true) BenchImages657.clear();
+        final names = <String>[
+          if (c['file'] != null) '${c['file']}',
+          if (c['files'] is List) ...(c['files'] as List).map((e) => '$e'),
+        ];
+        final missing =
+            names.where((n) => !File('${dir.path}/$n').existsSync()).toList();
+        if (missing.isNotEmpty) {
+          res = 'fichier absent : ${missing.join(',')}';
+        } else {
+          final target = benchPickFromName657(c['target'] as String?);
+          for (final n in names) {
+            BenchImages657.put(File('${dir.path}/$n'), target: target);
+          }
+          res = 'ok en_attente=${BenchImages657.pending}';
+        }
+      } else if (op == 'photos657') {
+        // 657 — ce que l'app sait de la photo de profil (lecture seule) : le
+        // profil gardé sur le téléphone (relu après un redémarrage à froid),
+        // les contrôleurs d'en-tête, un envoi en cours, les photos de la
+        // demande en cours de rédaction et la file de banc.
+        String urlOf(dynamic a) => a is Map ? '${a['url'] ?? ''}' : '${a ?? ''}';
+        final box = GetStorage();
+        final raw = box.read('user_profile');
+        final head = Get.isRegistered<ProfileController>()
+            ? Get.find<ProfileController>()
+            : null;
+        res = 'role=${box.read('user_role') ?? ''} '
+            'telephone=${raw is Map ? urlOf(raw['avatar']) : ''} '
+            'entete=${head?.profileImageUrl.value ?? '-'} '
+            'gardien=${Get.isRegistered<SitterProfileController>() ? Get.find<SitterProfileController>().profileImageUrl.value : '-'} '
+            'envoi=${head?.isUploadingImage.value ?? false} '
+            'demande=${Get.isRegistered<PublishReservationRequestController>() ? Get.find<PublishReservationRequestController>().imageFiles.length : '-'} '
+            'en_attente=${BenchImages657.pending}';
+      } else if (op == 'video655js') {
+        // 655 lot 3 — exécute du JS dans le dernier lecteur vidéo ouvert.
+        final ctl = debugLastVideoController655;
+        if (ctl == null) {
+          res = 'aucun lecteur';
+        } else {
+          final r = await ctl.runJavaScriptReturningResult(c['js'] as String);
+          res = 'ok $r';
+        }
+      } else if (op == 'reqTap655') {
+        // 655 — appui sur l'épingle « Ma demande » de la PawMap (marqueur
+        // natif, hors d'atteinte des appuis simulés) : même chemin que l'appui.
+        final hook = PawMapScreen.debugRequestTap622;
+        if (hook == null) {
+          res = 'pawmap absente';
+        } else {
+          final who = await hook(c['sheet'] != false);
+          res = who == null ? 'aucune demande' : 'ok $who';
+        }
+      } else if (op == 'candPin655') {
+        // 655 — même rappel que l'appui sur la pastille du candidat `id`.
+        final spec = debugLastCandMapSpec655;
+        final id = (c['id'] as String?) ?? '';
+        if (spec == null) {
+          res = 'carte absente';
+        } else if (!spec.pins.any((p) => p.id == id)) {
+          res = 'pastille inconnue (${spec.pins.map((p) => p.id).join(',')})';
+        } else {
+          spec.onPin(id);
+          res = 'ok sel=${spec.selectedId}';
+        }
       } else if (op == 'info649') {
         // 649 — langue affichée, puis `lang` et `country` envoyés au serveur.
         final l = LocalizationService.getCurrentLanguageCode();

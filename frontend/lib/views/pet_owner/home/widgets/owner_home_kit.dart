@@ -13,6 +13,7 @@
 // colonnes `Expanded` (jamais de `Row` non borné qui déborde).
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -289,8 +290,6 @@ class OwnerTrustRow extends StatelessWidget {
                       fontWeight: FontWeight.w600,
                       color: AppColors.textSecondary(context),
                       height: 1.15,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                 ],
@@ -377,8 +376,6 @@ class OwnerFirstPostCard extends StatelessWidget {
             fontWeight: FontWeight.w800,
             color: AppColors.textPrimary(context),
             textAlign: TextAlign.center,
-            maxLines: 3,
-            overflow: TextOverflow.ellipsis,
           ),
           SizedBox(height: 14.h),
           for (int i = 0; i < steps.length; i++) ...<Widget>[
@@ -443,8 +440,6 @@ class _OwnerStepRow extends StatelessWidget {
             fontWeight: FontWeight.w600,
             color: AppColors.textPrimary(context),
             height: 1.2,
-            maxLines: 3,
-            overflow: TextOverflow.ellipsis,
           ),
         ),
       ],
@@ -532,8 +527,6 @@ class OwnerProvidersEmpty extends StatelessWidget {
                 fontWeight: FontWeight.w800,
                 color: AppColors.textPrimary(context),
                 textAlign: TextAlign.center,
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
               ),
               SizedBox(height: 6.h),
               InterText(
@@ -543,8 +536,6 @@ class OwnerProvidersEmpty extends StatelessWidget {
                 color: AppColors.textSecondary(context),
                 textAlign: TextAlign.center,
                 height: 1.3,
-                maxLines: 4,
-                overflow: TextOverflow.ellipsis,
               ),
               SizedBox(height: 16.h),
               CustomButton(
@@ -643,8 +634,6 @@ class OwnerInviteCard extends StatelessWidget {
                       fontSize: 13.sp,
                       fontWeight: FontWeight.w800,
                       color: AppColors.textPrimary(context),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                     ),
                     SizedBox(height: 3.h),
                     InterText(
@@ -653,8 +642,6 @@ class OwnerInviteCard extends StatelessWidget {
                       fontWeight: FontWeight.w500,
                       color: AppColors.textSecondary(context),
                       height: 1.25,
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
                     ),
                     SizedBox(height: 6.h),
                     Row(
@@ -663,14 +650,13 @@ class OwnerInviteCard extends StatelessWidget {
                         Icon(Icons.ios_share_rounded, size: 13.sp, color: tint),
                         SizedBox(width: 5.w),
                         Flexible(
-                          child: InterText(
+                          child: OneLine657(child: InterText(
                             text: ctaLabel,
                             fontSize: 11.5.sp,
                             fontWeight: FontWeight.w800,
                             color: tint,
                             maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
+                          )),
                         ),
                       ],
                     ),
@@ -744,8 +730,6 @@ class OwnerAddPetCard extends StatelessWidget {
                   fontWeight: FontWeight.w700,
                   color: AppColors.textPrimary(context),
                   height: 1.2,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                 ),
               ),
               SizedBox(width: 8.w),
@@ -754,14 +738,13 @@ class OwnerAddPetCard extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
                     Flexible(
-                      child: InterText(
+                      child: OneLine657(child: InterText(
                         text: ctaLabel,
                         fontSize: 11.5.sp,
                         fontWeight: FontWeight.w800,
                         color: tint,
                         maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
+                      )),
                     ),
                     Icon(
                       Icons.chevron_right_rounded,

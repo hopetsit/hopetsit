@@ -20,6 +20,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:hopetsit/views/shared/pet_sheet655.dart';
 import 'package:hopetsit/utils/storage_keys.dart';
 import 'package:hopetsit/views/pet_sitter/home/sitter_homescreen.dart';
 import 'package:hopetsit/views/pet_sitter/widgets/pet_post_card.dart';
@@ -28,6 +29,7 @@ import 'package:hopetsit/views/shared/widgets/home640_kit.dart';
 import 'package:hopetsit/views/shared/widgets/home_hero3110.dart';
 import 'package:hopetsit/views/shared/widgets/provider_home3110.dart';
 import 'package:hopetsit/services/my_link607.dart';
+import 'package:hopetsit/views/pet_sitter/widgets/short_post_card655.dart';
 
 import 'home640_harness.dart';
 import 'lotd_harness.dart';
@@ -143,6 +145,10 @@ LinearGradient? _shareGradient(WidgetTester tester) {
 }
 
 void main() {
+  // 655 — ces tests couvrent la fiche COMPLÈTE de l'accueil (coupe-circuit
+  // SHORT_POSTS_655=false) ; la carte courte est couverte par short_posts655_test.
+  setUp(() => ShortPosts655.on = false);
+  tearDown(ShortPosts655.reset);
   setUpAll(() async {
     GoogleFonts.config.allowRuntimeFetching = false;
     await home640LoadIconFont();
@@ -239,19 +245,18 @@ void main() {
         final Iterable<PostTypeChip> chips = tester.widgetList<PostTypeChip>(find.byType(PostTypeChip));
         expect(chips, isNotEmpty);
         expect(chips.every((c) => c.outlined), isTrue);
-        expect(find.byType(PostPetPanel640), findsNWidgets(2));
-        expect(_k('post640_pet_photo'), findsNWidgets(2));
+        // Lot 10 (06/12) — la « Fiche de Rex » (PetSheet655) remplace le
+        // panneau 640 en tête de la carte prestataire, à la couleur du rôle.
+        expect(find.byType(PetSheet655), findsNWidgets(2));
         expect(find.text('Rex'), findsWidgets);
         expect(find.text('Luna'), findsWidgets);
-        expect(find.text('pet_sex_male'.tr), findsWidgets);
-        expect(find.text('pet_sex_female'.tr), findsWidgets);
-        // Le panneau de l'animal porte la couleur de rôle de la carte
-        // (gardien #2563EB, promeneur #16A34A : celles de la carte existante).
+        expect(find.text('lot10_male'.tr), findsWidgets);
+        expect(find.text('lot10_female'.tr), findsWidgets);
         final Color cardAccent = walker ? const Color(0xFF16A34A) : const Color(0xFF2563EB);
         expect(
-          tester.widgetList<PostPetPanel640>(find.byType(PostPetPanel640)).every((p) => p.accent == cardAccent),
+          tester.widgetList<PetSheet655>(find.byType(PetSheet655)).every((p) => p.accent == cardAccent),
           isTrue,
-          reason: 'accent du panneau = couleur du rôle',
+          reason: 'accent de la fiche = couleur du rôle',
         );
 
         await home640Precache(tester);

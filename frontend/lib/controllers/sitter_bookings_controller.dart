@@ -2,9 +2,12 @@ import 'package:get/get.dart';
 import 'package:hopetsit/data/network/api_exception.dart';
 import 'package:hopetsit/models/booking_model.dart';
 import 'package:hopetsit/repositories/sitter_repository.dart';
+import 'package:hopetsit/controllers/bookings_refresh657.dart';
+import 'package:hopetsit/services/perf657.dart';
 import 'package:hopetsit/services/socket_service.dart';
 import 'package:hopetsit/utils/logger.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
+import 'package:hopetsit/services/app_log655.dart';
 
 class SitterBookingsController extends GetxController {
   SitterBookingsController({SitterRepository? sitterRepository})
@@ -30,9 +33,29 @@ class SitterBookingsController extends GetxController {
               b.confirmationStatus == 'in_progress'))
       .length;
 
+  /// 657 — une seule relecture de confort par tranche (voir le fichier).
+  late final BookingsRefresh657 refresh657 =
+      BookingsRefresh657(() => loadBookings(silent: true),
+          // Raccord 2 — retour au premier plan : une relecture, jamais sautée.
+          force: () => loadBookings(silent: true, force: true));
+
+  @override
+  void onClose() {
+    refresh657.detach();
+    super.onClose();
+  }
+
+  /// 657 — second passage 2 s après un paiement / une acceptation (v23.1
+  /// part 63) : il doit relire le serveur, jamais une réponse toute fraîche.
+  void _reloadAgain657() {
+    Perf657.touch();
+    loadBookings();
+  }
+
   @override
   void onInit() {
     super.onInit();
+    refresh657.attach();
     loadBookings();
     // v23.1 part 53 — same socket listener pattern as walker. Listens to
     // backend's booking:paid event so the home banner flips to
@@ -55,12 +78,12 @@ class SitterBookingsController extends GetxController {
       s.socket?.off('booking:paid');
       s.socket?.on('booking:paid', (_) {
         loadBookings();
-        Future.delayed(const Duration(seconds: 2), () => loadBookings());
+        Future.delayed(const Duration(seconds: 2), _reloadAgain657);
       });
       s.socket?.off('booking:accepted');
       s.socket?.on('booking:accepted', (_) {
         loadBookings();
-        Future.delayed(const Duration(seconds: 2), () => loadBookings());
+        Future.delayed(const Duration(seconds: 2), _reloadAgain657);
       });
       s.socket?.off('booking:new');
       s.socket?.on('booking:new', (_) => loadBookings());
@@ -70,7 +93,22 @@ class SitterBookingsController extends GetxController {
   }
 
   /// [silent] = rafraîchissement de fond (timer 30s) : pas de spinner.
-  Future<void> loadBookings({String? status, bool silent = false}) async {
+  ///
+  /// 657 — une relecture de fond peut être sautée (app en arrière-plan,
+  /// lecture toute récente sans rien de changé) ; [force] = relecture voulue
+  /// par un événement (notification, lien, temps réel) : jamais sautée.
+  Future<void> loadBookings({
+    String? status,
+    bool silent = false,
+    bool force = false,
+    Duration? minGap,
+  }) async {
+    if (silent && !force && status == null) {
+      if (minGap != null ? refresh657.skip(gap: minGap) : refresh657.skip()) {
+        return;
+      }
+    }
+    final mark657 = refresh657.begin();
     if (!silent) isLoading.value = true;
     lastError.value = '';
     // When status is null, reset to "all" (no filter)
@@ -81,6 +119,7 @@ class SitterBookingsController extends GetxController {
         status: selectedStatus.value.isEmpty ? null : selectedStatus.value,
       );
       bookings.assignAll(bookingsList);
+      refresh657.gate.done(mark657);
     } on ApiException catch (error) {
       // v23.1 part 48 — same defensive fix as BookingsController : keep
       // the previous list on transient API errors so the screen doesn't
@@ -89,14 +128,17 @@ class SitterBookingsController extends GetxController {
         'Failed to load bookings (keeping previous list)',
         error: error.message,
       );
+      AppLog655.error('LOAD_FAILED', screen: 'reservations', error: error);
       lastError.value = error.message;
     } catch (error) {
       AppLogger.logError(
         'Failed to load bookings (keeping previous list)',
         error: error,
       );
+      AppLog655.error('LOAD_FAILED', screen: 'reservations', error: error);
       lastError.value = 'v565_bk_error_generic'.tr;
     } finally {
+      refresh657.end();
       if (!silent) isLoading.value = false;
     }
   }

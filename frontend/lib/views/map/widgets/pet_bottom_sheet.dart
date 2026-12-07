@@ -3,6 +3,7 @@ import 'package:hopetsit/widgets/net_image620.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/utils/units657.dart';
 import 'package:hopetsit/models/pet_map_item.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/widgets/app_text.dart';
@@ -54,8 +55,8 @@ Widget petBottomSheet(
                     ),
                     SizedBox(height: 4.h),
                     InterText(
-                      text:
-                          '${pet.petType} • ${pet.distanceKm?.toStringAsFixed(2) ?? '—'} km',
+                      text: Units657.text(
+                          '${pet.petType} • ${pet.distanceKm?.toStringAsFixed(2) ?? '—'} km'),
                       fontSize: 12.sp,
                       fontWeight: FontWeight.w400,
                       color: AppColors.textSecondary(context),

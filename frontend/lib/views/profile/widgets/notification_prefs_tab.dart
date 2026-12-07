@@ -2,6 +2,7 @@
 // Interrupteurs par catégorie + choix du son avec bouton d'écoute.
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:hopetsit/widgets/paw_icons.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -194,14 +195,13 @@ class _SoundRow extends StatelessWidget {
             ),
             SizedBox(width: 12.w),
             Expanded(
-              child: PoppinsText(
+              child: OneLine657(child: PoppinsText(
                 text: label,
                 fontSize: 14.sp,
                 fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                 color: selected ? accent : AppColors.textPrimary(context),
                 maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+              )),
             ),
             if (canPreview)
               IconButton(

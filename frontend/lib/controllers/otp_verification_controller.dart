@@ -17,6 +17,8 @@ import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 import 'package:hopetsit/views/pet_owner/bottom_nav/bottom_nav_wrapper.dart';
 import 'package:hopetsit/views/pet_sitter/bottom_wrapper/sitter_nav_wrapper.dart';
 import 'package:hopetsit/views/pet_walker/bottom_wrapper/walker_nav_wrapper.dart';
+import 'package:hopetsit/services/app_log655.dart';
+import 'package:hopetsit/utils/units657.dart';
 
 enum VerificationType { signup, login }
 
@@ -360,6 +362,9 @@ class OtpVerificationController extends GetxController
           userProfile['role'] = role;
         }
         await _storage.write(StorageKeys.userProfile, userProfile);
+        // 657 (raccord 5) — entrée par le code : unités du pays du compte
+        // (miles / livres pour un compte US), comme à la connexion.
+        Units657.syncAccount(userProfile);
       }
       if (role != null && role.isNotEmpty) {
         await _storage.write(StorageKeys.userRole, role);
@@ -467,7 +472,10 @@ class OtpVerificationController extends GetxController
             await _storage.write(StorageKeys.userProfile, updated);
           }
         }
-      } catch (_) {/* non-fatal */}
+      } catch (e, st) {
+        AppLog655.warn('LOAD_FAILED', screen: 'otp_verification_controller', error: e, stack: st);
+        /* non-fatal */
+      }
       AppLogger.logInfo('[otp] post-signup profile photo uploaded OK');
     } catch (e) {
       AppLogger.logError(

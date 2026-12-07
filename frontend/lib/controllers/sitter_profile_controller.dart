@@ -1,3 +1,4 @@
+import 'package:hopetsit/services/perf657.dart';
 import 'package:hopetsit/widgets/paw_pattern_background.dart';
 import 'package:hopetsit/utils/map_ui_state.dart';
 import 'dart:async' show unawaited;
@@ -34,6 +35,8 @@ import 'package:hopetsit/models/profile_model.dart';
 import 'package:hopetsit/widgets/custom_confirmation_dialog.dart';
 import 'package:hopetsit/utils/server_error_message.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
+import 'package:hopetsit/services/app_log655.dart';
+import 'package:hopetsit/utils/units657.dart';
 
 class SitterProfileController extends GetxController implements ProfileSettingsHost {
   SitterProfileController({
@@ -130,6 +133,8 @@ class SitterProfileController extends GetxController implements ProfileSettingsH
           ? Get.find<UserRepository>()
           : UserRepository(Get.find<ApiClient>());
       final data = await repo.getMyProfile();
+      // 657 — unités : pays du compte (champ `country`, ISO-2).
+      Units657.syncAccount(data);
       final avatar = data['avatar'];
       final url = avatar is Map
           ? (avatar['url'] ?? '').toString()
@@ -142,10 +147,13 @@ class SitterProfileController extends GetxController implements ProfileSettingsH
         map['avatar'] = avatar;
         await _storage.write(StorageKeys.userProfile, map);
       }
-    } catch (_) {/* défensif — l'écran reste utilisable sans photo */}
+    } catch (e, st) {
+      AppLog655.warn('LOAD_FAILED', screen: 'sitter_profile_controller', error: e, stack: st);
+      /* défensif — l'écran reste utilisable sans photo */
+    }
   }
 
-  Future<void> loadMyProfile() async {
+  Future<void> loadMyProfile({bool retry657 = false}) async {
     isLoading.value = true;
 
     try {
@@ -274,6 +282,9 @@ class SitterProfileController extends GetxController implements ProfileSettingsH
           '';
       selectedCountryCode.value =
           profileData['countryCode']?.toString() ?? '+1';
+      // 657 — unités : pays du compte (champ `country`, ISO-2) ; jamais
+      // l'indicatif ci-dessus (« +1 » n'est pas un pays).
+      Units657.syncAccount(profileData);
 
       // Extract profile image
       final avatar = profileData['avatar'];
@@ -306,6 +317,12 @@ class SitterProfileController extends GetxController implements ProfileSettingsH
       final errorMessage = error.toString();
       if (AuthController.isLoginRequiredError(errorMessage)) {
         await AuthController.handleLoginRequiredError();
+        return;
+      }
+      // 657 — panne réseau juste après un retour au premier plan : pas de
+      // bandeau, le profil reste affiché, un réessai silencieux.
+      if (Perf657.muteAndRetry(error,
+          isRetry: retry657, retry: () => loadMyProfile(retry657: true))) {
         return;
       }
       CustomSnackbar.showError(
@@ -597,6 +614,7 @@ class SitterProfileController extends GetxController implements ProfileSettingsH
       await _storage.remove(StorageKeys.authToken);
       await _storage.remove(StorageKeys.userProfile);
       await _storage.remove(StorageKeys.userRole);
+      Units657.clearAccount();
 
       CustomSnackbar.showSuccess(
         title: 'delete_account_success_title'.tr,

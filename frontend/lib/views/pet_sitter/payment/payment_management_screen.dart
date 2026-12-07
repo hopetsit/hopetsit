@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/controllers/iban_status_controller.dart';
@@ -170,14 +171,13 @@ class PaymentManagementScreen extends StatelessWidget {
             SizedBox(width: 4.w),
           ],
           Flexible(
-            child: InterText(
+            child: OneLine657(child: InterText(
               text: label,
               fontSize: 11.sp,
               fontWeight: FontWeight.w700,
               color: c,
               maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
+            )),
           ),
         ],
       ),
@@ -245,7 +245,7 @@ class PaymentManagementScreen extends StatelessWidget {
               color: active ? color : AppColors.textSecondary(context),
             ),
             SizedBox(height: 4.h),
-            InterText(
+            OneLine657(child: InterText(
               text: active
                   ? 'v565_pay_status_configured'.tr
                   : 'v565_pay_status_missing'.tr,
@@ -255,8 +255,7 @@ class PaymentManagementScreen extends StatelessWidget {
                   ? const Color(0xFF16A34A)
                   : AppColors.textSecondary(context),
               maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
+            )),
           ],
         ),
       ),

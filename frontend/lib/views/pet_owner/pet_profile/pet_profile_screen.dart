@@ -1,10 +1,13 @@
 import 'dart:io';
 
+import 'package:hopetsit/utils/units657.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
-import 'package:image_picker/image_picker.dart';
+import 'package:hopetsit/widgets/paw_icons.dart';
+import 'package:hopetsit/controllers/enriched_pet_form_state.dart';
 import 'package:hopetsit/controllers/my_pets_controller.dart';
 import 'package:hopetsit/data/network/api_exception.dart';
 import 'package:hopetsit/models/pet_model.dart';
@@ -14,6 +17,7 @@ import 'package:hopetsit/utils/pet_age_format.dart';
 import 'package:hopetsit/utils/pet_species_color.dart';
 import 'package:hopetsit/views/booking/widgets/booking_ui_kit.dart';
 import 'package:hopetsit/views/pet_owner/pet_profile/pet_gallery_screen.dart';
+import 'package:hopetsit/views/pet_owner/pet_profile/pet_media656.dart';
 import 'package:hopetsit/views/profile/edit_pet_screen.dart';
 import 'package:hopetsit/views/profile/widgets/profile_ui_kit.dart';
 import 'package:hopetsit/widgets/app_text.dart';
@@ -22,6 +26,7 @@ import 'package:hopetsit/widgets/paw_pattern_background.dart';
 import 'package:hopetsit/widgets/photo_viewer_screen.dart';
 import 'package:hopetsit/widgets/rounded_text_button.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
+import 'package:hopetsit/services/app_log655.dart';
 
 /// Règle « la bannière n'est JAMAIS la photo de l'avatar » (Daniel, v573 :
 /// « dans Modifier l'animal, la photo du chien et la bannière c'est la MÊME
@@ -169,13 +174,41 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
         try {
           await precacheImage(
               CachedNetworkImageProvider(fresh.avatar.url), context);
-        } catch (_) {/* best-effort */}
+        } catch (e, st) {
+          AppLog655.warn('LOAD_FAILED', screen: 'pet_profile_screen', error: e, stack: st);
+          /* best-effort */
+        }
       }
       if (!mounted) return;
       setState(() => _pet = fresh);
-    } catch (_) {
+    } catch (e, st) {
+      AppLog655.warn('LOAD_FAILED', screen: 'pet_profile_screen', error: e, stack: st);
       // Rechargement best-effort : on garde la fiche actuelle si l'API échoue.
     }
+  }
+
+  /// 656 — « Supprimer » de la visionneuse, depuis l'onglet Galerie de SA
+  /// fiche (avant : il fallait passer par « Ajouter des photos » pour trouver
+  /// la corbeille).
+  Future<bool> _deleteGalleryPhoto(BuildContext ctx, String url) async {
+    final bool ok = await confirmPetMediaDelete656(ctx);
+    if (!ok) return false;
+    final PetModel? fresh = await performPetMediaDelete656(pet: _pet, url: url);
+    if (fresh == null) return false;
+    if (mounted) setState(() => _pet = fresh);
+    if (Get.isRegistered<MyPetsController>()) {
+      try {
+        await Get.find<MyPetsController>().refreshPets();
+      } catch (_) {/* la liste se rechargera à sa prochaine ouverture */}
+    }
+    return true;
+  }
+
+  String _dewormingLabel(String raw) {
+    final String nice = EnrichedPetFormState.dewormingDisplay(
+        raw, Get.locale?.languageCode ?? 'en');
+    if (nice.isNotEmpty) return nice;
+    return raw.length >= 10 ? raw.substring(0, 10) : raw;
   }
 
   // ── photo de profil ───────────────────────────────────────────────────────
@@ -199,14 +232,8 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
     }
     File? picked;
     try {
-      final XFile? image = await ImagePicker().pickImage(
-        source: ImageSource.gallery,
-        imageQuality: 80,
-        maxWidth: 1600,
-        maxHeight: 1600,
-      );
-      if (image == null) return;
-      picked = File(image.path);
+      picked = await pickPetImage656(maxSide: 1600);
+      if (picked == null) return;
     } catch (_) {
       CustomSnackbar.showError(
         title: 'profile_upload_failed'.tr,
@@ -257,17 +284,10 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
     if (_uploadingAvatar) return;
     File? picked;
     try {
-      final XFile? image = await ImagePicker().pickImage(
-        source: ImageSource.gallery,
-        // v573 — 1600/q85 → 1280/q80 : ~40 % de moins à téléverser, aucune
-        // perte visible (l'avatar s'affiche à 100 dp). `uploadPetMedia` envoie
-        // le fichier tel quel (multipart), il n'y a pas de 2e compression.
-        imageQuality: 80,
-        maxWidth: 1280,
-        maxHeight: 1280,
-      );
-      if (image == null) return;
-      picked = File(image.path);
+      // v573 — 1280/q80 : l'avatar s'affiche à 100 dp, `uploadPetMedia`
+      // envoie le fichier tel quel (multipart), sans 2e compression.
+      picked = await pickPetImage656(maxSide: 1280);
+      if (picked == null) return;
     } catch (_) {
       CustomSnackbar.showError(
         title: 'profile_upload_failed'.tr,
@@ -834,7 +854,7 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
     final List<Widget> pills = <Widget>[
       if (_pet.category.trim().isNotEmpty)
         _pill(context,
-            emoji: petSpeciesEmoji(_pet.category),
+            pawIcon: petSpeciesPawIcon(_pet.category),
             label: _speciesLabel(_pet.category)),
       if (sex.isNotEmpty)
         _pill(context,
@@ -846,7 +866,7 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
         _pill(context, icon: Icons.cake_rounded, label: age),
       if (_pet.weight.trim().isNotEmpty)
         _pill(context,
-            icon: Icons.monitor_weight_rounded, label: '${_pet.weight} kg'),
+            icon: Icons.monitor_weight_rounded, label: Units657.weight(_pet.weight)),
       if (_pet.height.trim().isNotEmpty)
         _pill(context,
             icon: Icons.straighten_rounded, label: '${_pet.height} cm'),
@@ -856,7 +876,7 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
   }
 
   Widget _pill(BuildContext context,
-      {IconData? icon, String? emoji, required String label}) {
+      {IconData? icon, String? emoji, PawIcon? pawIcon, required String label}) {
     final Color fg = AppColors.accentOn(context, _accent);
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 9.w, vertical: 4.h),
@@ -867,18 +887,20 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          if (emoji != null && emoji.isNotEmpty)
+          if (pawIcon != null)
+            PawIconWidget(pawIcon, size: 13.sp, color: fg)
+          else if (emoji != null && emoji.isNotEmpty)
             Text(emoji, style: TextStyle(fontSize: 11.sp))
           else if (icon != null)
             Icon(icon, size: 13.sp, color: fg),
           SizedBox(width: 5.w),
-          InterText(
+          OneLine657(child: InterText(
             text: label,
             fontSize: 11.5.sp,
             fontWeight: FontWeight.w700,
             color: fg,
             maxLines: 1,
-          ),
+          )),
         ],
       ),
     );
@@ -899,13 +921,13 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
         children: <Widget>[
           Icon(Icons.verified_rounded, size: 13.sp, color: fg),
           SizedBox(width: 4.w),
-          InterText(
+          OneLine657(child: InterText(
             text: 'pet_up_to_date'.tr,
             fontSize: 10.5.sp,
             fontWeight: FontWeight.w700,
             color: fg,
             maxLines: 1,
-          ),
+          )),
         ],
       ),
     );
@@ -931,7 +953,7 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
           _kv(context, 'pet_age'.tr, petAgeDisplay(_pet.age)),
         if (sexLabel.isNotEmpty) _kv(context, 'pet_sex'.tr, sexLabel),
         if (_pet.weight.isNotEmpty)
-          _kv(context, 'pet_weight'.tr, '${_pet.weight} kg'),
+          _kv(context, 'pet_weight'.tr, Units657.weight(_pet.weight)),
         if (_pet.height.isNotEmpty)
           _kv(context, 'pet_height'.tr, '${_pet.height} cm'),
         if (_pet.colour.isNotEmpty) _kv(context, 'pet_color'.tr, _pet.colour),
@@ -997,9 +1019,9 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
               _kv(
                   context,
                   'pet_deworming_last_date'.tr,
-                  _pet.deworming.lastDate.length >= 10
-                      ? _pet.deworming.lastDate.substring(0, 10)
-                      : _pet.deworming.lastDate),
+                  // 656 — même date lisible que dans « Modifier l'animal »
+                  // (« 15 oct. 2026 »), plus l'ISO brut.
+                  _dewormingLabel(_pet.deworming.lastDate)),
             if (_pet.deworming.frequency.isNotEmpty)
               _kv(context, 'pet_deworming_frequency'.tr,
                   _pet.deworming.frequency),
@@ -1196,7 +1218,12 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
               itemBuilder: (BuildContext context, int i) => _thumb(
                 context,
                 urls[i],
-                onTap: () => openPhotoViewer(urls, initialIndex: i),
+                onTap: () => openPhotoViewer(
+                  urls,
+                  initialIndex: i,
+                  // 656 — sa propre fiche : supprimer depuis la photo en grand.
+                  onDelete: _editable ? _deleteGalleryPhoto : null,
+                ),
               ),
             ),
           ]),
@@ -1307,13 +1334,13 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
         color: green.withValues(alpha: _dark(context) ? 0.26 : 0.12),
         borderRadius: BorderRadius.circular(12.r),
       ),
-      child: InterText(
+      child: OneLine657(child: InterText(
         text: 'pet_up_to_date'.tr,
         fontSize: 10.sp,
         fontWeight: FontWeight.w700,
         color: fg,
         maxLines: 1,
-      ),
+      )),
     );
   }
 
@@ -1394,13 +1421,13 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
               color: base.withValues(alpha: _dark(context) ? 0.26 : 0.12),
               borderRadius: BorderRadius.circular(12.r),
             ),
-            child: InterText(
+            child: OneLine657(child: InterText(
               text: _compatLabel(value),
               fontSize: 11.sp,
               fontWeight: FontWeight.w700,
               color: fg,
               maxLines: 1,
-            ),
+            )),
           ),
         ],
       ),
@@ -1431,13 +1458,13 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
               color: base.withValues(alpha: _dark(context) ? 0.26 : 0.12),
               borderRadius: BorderRadius.circular(12.r),
             ),
-            child: InterText(
+            child: OneLine657(child: InterText(
               text: value ? 'pet_yes'.tr : 'pet_no'.tr,
               fontSize: 11.sp,
               fontWeight: FontWeight.w700,
               color: fg,
               maxLines: 1,
-            ),
+            )),
           ),
         ],
       ),

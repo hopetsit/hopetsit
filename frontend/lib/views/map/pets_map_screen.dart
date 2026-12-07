@@ -5,6 +5,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/utils/units657.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:hopetsit/controllers/pets_map_controller.dart';
 import 'package:hopetsit/models/sitter_model.dart';
@@ -188,11 +189,11 @@ class _PetsMapScreenState extends State<PetsMapScreen> {
                                   SizedBox(width: 8.w),
                                   Expanded(
                                     child: InterText(
-                                      text: 'map_distance_filter_label'.trParams({
+                                      text: Units657.text('map_distance_filter_label'.trParams({
                                         'km': controller.selectedRadiusKm.value
                                             .round()
                                             .toString(),
-                                      }),
+                                      })),
                                       fontSize: 13.sp,
                                       fontWeight: FontWeight.w500,
                                       color: AppColors.textPrimary(context),
@@ -205,7 +206,7 @@ class _PetsMapScreenState extends State<PetsMapScreen> {
                                 max: 500,
                                 divisions: 100,
                                 value: controller.selectedRadiusKm.value,
-                                label: '${controller.selectedRadiusKm.value.round()} km',
+                                label: Units657.text('${controller.selectedRadiusKm.value.round()} km'),
                                 onChanged: (value) {
                                   controller.selectedRadiusKm.value = value;
                                 },
@@ -399,7 +400,7 @@ class _PetsMapScreenState extends State<PetsMapScreen> {
                                                     ),
                                                     SizedBox(height: 4.h),
                                                     Text(
-                                                      'map_sitter_services_distance'.trParams({
+                                                      Units657.text('map_sitter_services_distance'.trParams({
                                                         'services':
                                                             sitter
                                                                 .service
@@ -416,7 +417,7 @@ class _PetsMapScreenState extends State<PetsMapScreen> {
                                                                     2,
                                                                   )
                                                             : '—',
-                                                      }),
+                                                      })),
                                                       style: TextStyle(
                                                         color:
                                                             AppColors.textSecondary(context),

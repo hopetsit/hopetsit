@@ -12,6 +12,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -245,14 +246,13 @@ class _InvoiceViewerScreenState extends State<InvoiceViewerScreen> {
         title: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            PoppinsText(
+            OneLine657(child: PoppinsText(
               text: 'invoice_viewer_title'.tr,
               fontSize: 16.sp,
               fontWeight: FontWeight.w700,
               color: AppColors.textPrimary(context),
               maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
+            )),
             if (widget.invoiceNumber.isNotEmpty)
               InterText(
                 text: widget.invoiceNumber,

@@ -1,7 +1,12 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:hopetsit/utils/currency_helper.dart';
 import 'package:hopetsit/widgets/net_image620.dart';
+import 'package:hopetsit/utils/time_phrase656.dart';
+import 'package:hopetsit/utils/unique_labels656.dart';
+import 'package:hopetsit/views/shared/pet_sheet655.dart';
+import 'package:hopetsit/views/pet_owner/booking/provider_sheet656.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:hopetsit/utils/service_location587.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -22,6 +27,7 @@ import 'package:hopetsit/utils/map_ui_state.dart';
 import 'package:hopetsit/views/map/pawmap_friend_focus.dart';
 import 'package:hopetsit/views/map/widgets/pawmap_buttons.dart';
 import 'package:hopetsit/utils/booking_date_format.dart';
+import 'package:hopetsit/services/app_log655.dart';
 
 /// Detail screen for a booking (owner view).
 /// Shows: Service Provider (sitter card), Pets, Note, Pay/Chat/Cancel actions.
@@ -67,7 +73,10 @@ class _OwnerBookingDetailScreenState extends State<OwnerBookingDetailScreen> {
       final r = await Get.find<OwnerRepository>()
           .getMyReview(bookingId: widget.booking.id);
       if (mounted) setState(() => _myReview = r);
-    } catch (_) {/* silencieux */}
+    } catch (e, st) {
+      AppLog655.warn('LOAD_FAILED', screen: 'owner_booking_detail_screen', error: e, stack: st);
+      /* silencieux */
+    }
   }
 
   Future<void> _onReview() async {
@@ -92,7 +101,8 @@ class _OwnerBookingDetailScreenState extends State<OwnerBookingDetailScreen> {
           _confirmationStatus = b.confirmationStatus;
         }
       });
-    } catch (_) {
+    } catch (e, st) {
+      AppLog655.warn('LOAD_FAILED', screen: 'owner_booking_detail_screen', error: e, stack: st);
       // Silencieux : la fiche reçue reste affichée.
     }
   }
@@ -199,49 +209,25 @@ class _OwnerBookingDetailScreenState extends State<OwnerBookingDetailScreen> {
     }
   }
 
-  List<String> get _weekdays => [
-    'owner_weekday_mon'.tr,
-    'owner_weekday_tue'.tr,
-    'owner_weekday_wed'.tr,
-    'owner_weekday_thu'.tr,
-    'owner_weekday_fri'.tr,
-    'owner_weekday_sat'.tr,
-    'owner_weekday_sun'.tr,
-  ];
-  List<String> get _months => [
-    'owner_month_jan'.tr,
-    'owner_month_feb'.tr,
-    'owner_month_mar'.tr,
-    'owner_month_apr'.tr,
-    'owner_month_may'.tr,
-    'owner_month_jun'.tr,
-    'owner_month_jul'.tr,
-    'owner_month_aug'.tr,
-    'owner_month_sep'.tr,
-    'owner_month_oct'.tr,
-    'owner_month_nov'.tr,
-    'owner_month_dec'.tr,
-  ];
-
-  String _formatBookingDate(String? dateIso, String? rawTimeSlot) {
+  /// 656 — date dans le format de la langue (« lun. 28 déc. 2026 », comme la
+  /// liste des réservations) : avant, l'ordre anglais écrit en dur donnait
+  /// « Lun, Déc 28, 2026 ». L'heure suit en phrase (« à 8 h »).
+  String _formatBookingDate(String? dateIso, String? rawTimeSlot,
+      {String? day, bool? dayOnly}) {
+    final String slot = (rawTimeSlot ?? '').trim();
     // 607 (ZOE) — créneau traduit (« morning » → « Matin »…, heure locale).
-    final timeSlot = rawTimeSlot == null
-        ? null
-        : BookingDateFormat.localizedTime(rawTimeSlot.trim());
-    if (dateIso == null || dateIso.isEmpty) {
-      return timeSlot?.trim().isNotEmpty == true ? timeSlot! : '';
-    }
-    try {
-      final d = DateTime.parse(dateIso);
-      final weekday = _weekdays[d.weekday - 1];
-      final dateStr = '$weekday, ${_months[d.month - 1]} ${d.day}, ${d.year}';
-      if (timeSlot != null && timeSlot.trim().isNotEmpty) {
-        return '$dateStr, $timeSlot';
-      }
-      return dateStr;
-    } catch (_) {
-      return timeSlot?.trim().isNotEmpty == true ? timeSlot! : '';
-    }
+    final String named = slot.isEmpty ? '' : BookingDateFormat.localizedTime(slot);
+    final bool isClock = slot.isNotEmpty && TimePhrase656.parse(slot) != null;
+    final String dateStr = BookingDateFormat.localizedDate(
+      (dateIso ?? '').trim(),
+      day: day,
+      dayOnly: dayOnly,
+    ).trim();
+    if (dateStr.isEmpty) return named;
+    if (named.isEmpty) return dateStr;
+    return isClock
+        ? '$dateStr ${BookingDateFormat.atTime(slot)}'
+        : '$dateStr, $named';
   }
 
   String _serviceTypeLabel(String? serviceType) {
@@ -341,7 +327,15 @@ class _OwnerBookingDetailScreenState extends State<OwnerBookingDetailScreen> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    CircleAvatar(onBackgroundImageError: (sitter.avatar.url.isNotEmpty) ? netImageOnError620 : null, 
+                    // 656 (Daniel) — réservation payée : la photo ouvre
+                    // « écrire / garder / noter / voir le profil ».
+                    GestureDetector(
+                      key: const ValueKey<String>('booking_detail_party_tap656'),
+                      behavior: HitTestBehavior.opaque,
+                      onTap: bookingProviderSheetAvailable656(booking)
+                          ? () => showBookingProviderSheet656(context, booking)
+                          : null,
+                      child: CircleAvatar(onBackgroundImageError: (sitter.avatar.url.isNotEmpty) ? netImageOnError620 : null, 
                       radius: 28.r,
                       backgroundColor: AppColors.grey300Color,
                       backgroundImage: sitter.avatar.url.isNotEmpty
@@ -355,16 +349,42 @@ class _OwnerBookingDetailScreenState extends State<OwnerBookingDetailScreen> {
                             )
                           : null,
                     ),
+                    ),
                     SizedBox(width: 14.w),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          InterText(
-                            text: sitter.name,
-                            fontSize: 16.sp,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textPrimary(context),
+                          // 657 — le nom ouvre aussi la feuille, avec un
+                          // petit chevron pour le dire (réservation payée).
+                          GestureDetector(
+                            key: const ValueKey<String>('booking_detail_name_tap657'),
+                            behavior: HitTestBehavior.opaque,
+                            onTap: bookingProviderSheetAvailable656(booking)
+                                ? () => showBookingProviderSheet656(context, booking)
+                                : null,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Flexible(
+                                  child: InterText(
+                                    text: sitter.name,
+                                    fontSize: 16.sp,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.textPrimary(context),
+                                  ),
+                                ),
+                                if (bookingProviderSheetAvailable656(booking)) ...[
+                                  SizedBox(width: 2.w),
+                                  Icon(
+                                    Icons.chevron_right_rounded,
+                                    key: const ValueKey<String>('booking_detail_hint657'),
+                                    size: 19.sp,
+                                    color: AppColors.textSecondary(context),
+                                  ),
+                                ],
+                              ],
+                            ),
                           ),
                           if (city != null && city.isNotEmpty) ...[
                             SizedBox(height: 4.h),
@@ -454,14 +474,16 @@ class _OwnerBookingDetailScreenState extends State<OwnerBookingDetailScreen> {
                     ),
                     // v587 (point 8) — lieu du service recopié de l'annonce.
                     if (serviceLocationDisplay(booking.serviceLocation,
-                            meetingPoint: booking.meetingPoint)
+                            meetingPoint: booking.meetingPoint,
+                            meetingHidden: booking.meetingPointHidden655)
                         .isNotEmpty) ...[
                       SizedBox(height: 12.h),
                       _buildInfoRow(
                         Icons.home_rounded,
                         'svc587_field'.tr,
                         serviceLocationDisplay(booking.serviceLocation,
-                            meetingPoint: booking.meetingPoint),
+                            meetingPoint: booking.meetingPoint,
+                            meetingHidden: booking.meetingPointHidden655),
                       ),
                     ],
                     SizedBox(height: 12.h),
@@ -471,8 +493,11 @@ class _OwnerBookingDetailScreenState extends State<OwnerBookingDetailScreen> {
                       _formatBookingDate(
                             booking.date,
                             booking.timeSlot,
+                            day: booking.serviceDay,
+                            dayOnly: booking.dayOnly,
                           ).trim().isNotEmpty
-                          ? _formatBookingDate(booking.date, booking.timeSlot)
+                          ? _formatBookingDate(booking.date, booking.timeSlot,
+                              day: booking.serviceDay, dayOnly: booking.dayOnly)
                           : 'owner_no_date_available'.tr,
                     ),
                     if (booking.pricing != null ||
@@ -660,7 +685,7 @@ class _OwnerBookingDetailScreenState extends State<OwnerBookingDetailScreen> {
                           ),
                           SizedBox(width: 8.w),
                           Flexible(
-                            child: InterText(
+                            child: OneLine657(child: InterText(
                               text: booking.totalAmount != null
                                   // 624 — « Payer 72,00 € » (le modèle portait un « $ » figé).
                                   ? 'owner_pay_with_amount'.tr
@@ -678,8 +703,7 @@ class _OwnerBookingDetailScreenState extends State<OwnerBookingDetailScreen> {
                               fontWeight: FontWeight.w600,
                               color: AppColors.whiteColor,
                               maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
+                            )),
                           ),
                         ],
                       ),
@@ -702,14 +726,13 @@ class _OwnerBookingDetailScreenState extends State<OwnerBookingDetailScreen> {
                         borderRadius: BorderRadius.circular(16.r),
                       ),
                       alignment: Alignment.center,
-                      child: InterText(
+                      child: OneLine657(child: InterText(
                         text: 'owner_cancel_booking'.tr,
                         fontSize: 15.sp,
                         fontWeight: FontWeight.w600,
                         color: AppColors.textSecondaryStrong(context),
                         maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
+                      )),
                     ),
                   ),
                 );
@@ -1037,10 +1060,12 @@ class _OwnerBookingDetailScreenState extends State<OwnerBookingDetailScreen> {
     required String medication,
     required String imageUrl,
   }) {
-    final typeBreed = [
-      if (category.isNotEmpty) category,
-      if (breed.isNotEmpty) breed,
-    ].join(', ');
+    // 656 — espèce traduite (« Chien », plus « dog ») et même séparateur que
+    // la liste des réservations.
+    final typeBreed = uniqueLabels656(<String>[
+      if (category.trim().isNotEmpty) petSpeciesLabel655(category),
+      breed,
+    ]).join(' · ');
     final context = this.context;
     return Container(
       width: double.infinity,

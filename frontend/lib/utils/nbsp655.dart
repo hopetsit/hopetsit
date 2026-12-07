@@ -1,0 +1,22 @@
+import 'package:hopetsit/utils/name_dots655.dart';
+
+// ZOE 655 (06/12) — typographie : « merci ! » ne doit jamais se couper en
+// « merci » / « ! » en fin de ligne. Un espace ordinaire devant ! ? : ; » (et
+// après «) devient insécable. Rien d'autre ne change.
+String nbsp655(String s) => s
+    .replaceAllMapped(RegExp(r' +([!?:;»])'), (m) => ' ${m[1]}')
+    .replaceAllMapped(RegExp(r'« +'), (_) => '« ');
+
+/// Texte d'un message de discussion tel qu'affiché : masque du serveur dans
+/// la langue de l'utilisateur, puis espaces insécables. Pure (hors langue).
+String chatBodyText655(String s) => nbsp655(masked655(s));
+
+/// ZOE 655 (06/12) — « Libellé : » selon la langue : espace insécable avant
+/// les deux-points en français, deux-points pleine chasse en japonais, « : »
+/// collé ailleurs (capture se5 : « 現在の治療 : » en japonais).
+String labelColon655(String label, [String? languageCode]) {
+  final l = (languageCode ?? '').toLowerCase();
+  if (l == 'fr') return '$label : ';
+  if (l == 'ja') return '$label：';
+  return '$label: ';
+}

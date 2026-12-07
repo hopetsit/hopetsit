@@ -16,6 +16,7 @@
 //   • dates/heures dans la langue de l'app (`Get.locale`), plus dans la
 //     locale par défaut du système.
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/controllers/applications_controller.dart';
@@ -424,18 +425,17 @@ class _NotificationCardState extends State<NotificationCard> {
                               fontWeight:
                                   unread ? FontWeight.w700 : FontWeight.w600,
                               color: AppColors.textPrimary(context),
-                              maxLines: 3, // 646 — titre long lisible en entier
-                              overflow: TextOverflow.ellipsis,
+// 646 — titre long lisible en entier
                             ),
                           ),
                           SizedBox(width: 8.w),
-                          InterText(
+                          OneLine657(child: InterText(
                             text: _formatTime(notification.createdAt),
                             fontSize: 11.sp,
                             fontWeight: FontWeight.w500,
                             color: AppColors.textSecondary(context),
                             maxLines: 1,
-                          ),
+                          )),
                         ],
                       ),
                       SizedBox(height: 4.h),
@@ -499,8 +499,6 @@ class _RequestLine651 extends StatelessWidget {
           fontSize: 12.sp,
           fontWeight: FontWeight.w600,
           color: AppColors.accentOn(context, accent),
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
         ),
       );
     });

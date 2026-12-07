@@ -131,10 +131,9 @@ void main() {
       }
     });
 
-    test('drapeau, pays de départ', () {
-      expect(flag653('FR'), '🇫🇷');
-      expect(flag653('us'), '🇺🇸');
-      expect(flag653('?'), '🌍');
+    // 657 (raccord 4) — ajusté : `flag653` (drapeau émoji, affiché nulle
+    // part) retiré de quick_request649.dart ; reste le pays de départ.
+    test('pays de départ', () {
       expect(defaultCountry653(const Locale('fr', 'FR'), 'fr'), 'FR');
       // le cas de Daniel : téléphone en français, région Espagne → Espagne AFFICHÉE (donc corrigeable)
       expect(defaultCountry653(const Locale('fr', 'ES'), 'fr'), 'ES');
@@ -194,12 +193,12 @@ void main() {
       expect(_country(tester), 'Espagne', reason: 'le pays n\'est plus caché');
       await _type(tester, '06700');
       expect(geo.calls, ['ES:06700']);
-      expect(find.text('🇪🇸 Villanueva de la Serena, Espagne'), findsOneWidget);
+      expect(find.text('Villanueva de la Serena, Espagne'), findsOneWidget);
       expect(find.text('Ou plutôt ici ?'), findsOneWidget);
       expect(find.text('Saint-Laurent-du-Var, France'), findsOneWidget);
       await _tap(tester, 'need653_home_alt_0');
       expect(_country(tester), 'France');
-      expect(find.text('🇫🇷 Saint-Laurent-du-Var, France'), findsOneWidget);
+      expect(find.text('Saint-Laurent-du-Var, France'), findsOneWidget);
       expect(find.byKey(const Key('need653_ok')), findsOneWidget);
       expect(c.sendCountry, 'FR');
       expect(c.sendPostal, '06700');
@@ -227,7 +226,7 @@ void main() {
       expect(find.byKey(const Key('need653_country_sheet')), findsNothing);
       expect(geo.calls, ['ES:06700', 'FR:06700']);
       expect(c.chosenPlace.value?.city, 'Saint-Laurent-du-Var');
-      expect(find.text('🇫🇷 Saint-Laurent-du-Var, France'), findsOneWidget);
+      expect(find.text('Saint-Laurent-du-Var, France'), findsOneWidget);
       // pays FR = pays de la langue : pas de « Ou plutôt ici ? » vers l'Espagne
       expect(find.text('Ou plutôt ici ?'), findsNothing);
       await _end(tester);
@@ -267,14 +266,14 @@ void main() {
       await tester.tap(find.byKey(const Key('need649_animal_chien')));
       c.setDates(_d1, _d2);
       await _type(tester, '75201');
-      expect(find.text('Rien trouvé pour « 75201 » (France) 🤔'), findsOneWidget);
+      expect(find.text('Rien trouvé pour « 75201 » (France)'), findsOneWidget);
       expect(find.text('C\'est peut-être ici ?'), findsOneWidget);
       expect(find.byKey(const Key('need653_ok')), findsNothing, reason: 'jamais de coche verte ici');
       expect(c.missingNow, ['postal']);
       await _tap(tester, 'need653_else_0');
       expect(c.sendCountry, 'US');
       expect(_country(tester), 'États-Unis');
-      expect(find.text('🇺🇸 Dallas, États-Unis'), findsOneWidget);
+      expect(find.text('Dallas, États-Unis'), findsOneWidget);
       expect(c.missingNow, isEmpty);
       expect(c.submitForm(), isNull);
       await _end(tester);
@@ -285,7 +284,7 @@ void main() {
       final geo = _Geo();
       await _open(tester, geo: geo);
       await _type(tester, '99999');
-      expect(find.text('Rien trouvé pour « 99999 » (France) 🤔'), findsOneWidget);
+      expect(find.text('Rien trouvé pour « 99999 » (France)'), findsOneWidget);
       expect(find.byKey(const Key('need653_unknown_country')), findsOneWidget);
       expect(find.byKey(const Key('need653_unknown_city')), findsOneWidget);
       await _tap(tester, 'need653_unknown_country');
@@ -302,7 +301,7 @@ void main() {
       await _type(tester, '98000');
       // ZOE 04/12 — ville-État : « Monaco », jamais « Monaco, Monaco » (le test
       // attendait encore l'ancien libellé et tombait).
-      expect(find.text('🇲🇨 Monaco'), findsOneWidget);
+      expect(find.text('Monaco'), findsWidgets); // pays + lieu, sans drapeau (06/12)
       expect(find.textContaining('Monaco, Monaco'), findsNothing);
       expect(c.sendCountry, 'MC');
       await _end(tester);
@@ -324,7 +323,7 @@ void main() {
       expect(geo.calls, isEmpty);
       await _type(tester, 'Southlake');
       expect(geo.calls, ['US:Southlake']);
-      expect(find.text('🇺🇸 Southlake (Texas), United States'), findsOneWidget);
+      expect(find.text('Southlake (Texas), United States'), findsOneWidget);
       expect(c.chosenPlace.value?.city, 'Southlake');
       expect(c.sendPostal, '');
       expect(c.missingNow, isEmpty);
@@ -357,7 +356,7 @@ void main() {
       await _tap(tester, 'need650_postal_letters');
       await _type(tester, 'Paris');
       expect(find.byKey(const Key('need652_place_choice')), findsOneWidget);
-      expect(find.text('Touche ta ville 👆'), findsOneWidget);
+      expect(find.text('Touche ta ville'), findsOneWidget);
       expect(c.chosenPlace.value, isNull);
       await _tap(tester, 'need652_place_0');
       expect(c.needCodeFor.value?.city, 'Paris');
@@ -366,7 +365,7 @@ void main() {
       expect(find.byKey(const Key('need653_need_code')), findsOneWidget);
       await _type(tester, '75016');
       expect(c.chosenPlace.value?.postalCode, '75016');
-      expect(find.text('🇫🇷 Paris, France'), findsOneWidget);
+      expect(find.text('Paris, France'), findsOneWidget);
       await _end(tester);
     });
   });

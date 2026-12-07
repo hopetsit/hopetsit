@@ -8,6 +8,7 @@
 //
 // Le serveur est la seule source : ici on ne fait que lire, nettoyer, afficher.
 import 'package:get/get.dart';
+import 'package:hopetsit/utils/time_phrase656.dart';
 
 /// « 9:5 » → « 09:05 » ; valeur absente ou invalide → ''.
 String cleanHm1011(Object? v) {
@@ -35,15 +36,28 @@ bool? parseTriBool1011(Object? v) {
   return null;
 }
 
-/// « 09:00 – 18:00 », « À partir de 09:00 », « Jusqu'à 18:00 », ou '' sans
+/// « 9 h – 18 h », « À partir de 9 h », « Jusqu'à 18 h », ou '' sans
 /// horaire. Les deux valeurs sont nettoyées avant l'affichage.
+/// 657 (raccord 3) — forme naturelle de la langue (« 9 h », « 9:00 AM »),
+/// comme le reste de l'app ; AFFICHAGE seul : ce qui part au serveur reste
+/// « HH:mm » ([cleanHm1011], [requestExtras1011]).
 String hoursLabel1011(Object? from, Object? to) {
-  final f = cleanHm1011(from);
-  final t = cleanHm1011(to);
+  final f = _clock657(cleanHm1011(from));
+  final t = _clock657(cleanHm1011(to));
   if (f.isEmpty && t.isEmpty) return '';
   if (f.isNotEmpty && t.isNotEmpty) return '$f – $t';
   if (f.isNotEmpty) return 'c1011_hours_from'.trParams(<String, String>{'time': f});
   return 'c1011_hours_until'.trParams(<String, String>{'time': t});
+}
+
+/// « 09:00 » → « 9 h » (fr) / « 9:00 AM » (en)… ; '' reste ''.
+String _clock657(String hm) {
+  if (hm.length != 5) return hm;
+  final int? h = int.tryParse(hm.substring(0, 2));
+  final int? m = int.tryParse(hm.substring(3));
+  if (h == null || m == null) return hm;
+  final String c = TimePhrase656.clock(h, m);
+  return c.isEmpty ? hm : c;
 }
 
 /// Champs 1011 d'une demande, prêts à partir vers le serveur.

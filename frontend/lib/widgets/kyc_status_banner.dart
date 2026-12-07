@@ -11,6 +11,7 @@
 // Lit GET /users/me/benefits via le même mécanisme que ActiveBenefitsRow.
 
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
@@ -196,8 +197,6 @@ class _KycStatusBannerState extends State<KycStatusBanner> {
                         text: label,
                         fontSize: 13.sp,
                         fontWeight: FontWeight.w700,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
                         color: AppColors.textPrimary(context),
                       ),
                       SizedBox(height: 2.h),
@@ -205,8 +204,6 @@ class _KycStatusBannerState extends State<KycStatusBanner> {
                         text: sublabel,
                         fontSize: 11.sp,
                         height: 1.3,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
                         color: AppColors.textSecondary(context),
                       ),
                     ],
@@ -244,14 +241,13 @@ class _KycStatusBannerState extends State<KycStatusBanner> {
           ),
         ],
       ),
-      child: InterText(
+      child: OneLine657(child: InterText(
         text: label,
         fontSize: 12.sp,
         fontWeight: FontWeight.w700,
         maxLines: 1,
-        overflow: TextOverflow.ellipsis,
         color: Colors.white,
-      ),
+      )),
     );
   }
 
@@ -274,14 +270,13 @@ class _KycStatusBannerState extends State<KycStatusBanner> {
           ),
           SizedBox(width: 6.w),
           Flexible(
-            child: InterText(
+            child: OneLine657(child: InterText(
               text: label,
               fontSize: 11.sp,
               fontWeight: FontWeight.w700,
               maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               color: color,
-            ),
+            )),
           ),
         ],
       ),

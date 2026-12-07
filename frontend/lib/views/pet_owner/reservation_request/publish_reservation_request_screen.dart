@@ -1,7 +1,9 @@
 
+import 'package:hopetsit/utils/duration_label656.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:hopetsit/widgets/net_image620.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter/services.dart';
 import 'package:hopetsit/widgets/paw_icons.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -366,8 +368,6 @@ class _PublishReservationRequestScreenState
                     text: 'v565_pub_intro_hint'.tr,
                     fontSize: 12.sp,
                     color: AppColors.textSecondary(context),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
                   ),
                   SizedBox(height: 10.h),
                   ClipRRect(
@@ -440,8 +440,6 @@ class _PublishReservationRequestScreenState
                       text: 'publish_show_character_hint'.tr,
                       fontSize: 11.5.sp,
                       color: AppColors.textSecondary(context),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                     ),
                   ],
                 ),
@@ -529,7 +527,7 @@ class _PublishReservationRequestScreenState
             _summaryRow(Icons.pets, 'label_pets'.tr, pets),
             _summaryRow(Icons.room_service_rounded,
                 'send_request_service_type_label'.tr,
-                duration.isNotEmpty ? '$service · $duration min' : service),
+                duration.isNotEmpty ? '$service · ${minutesLabel656(duration)}' : service), // 656
             // v587 (point 8) — lieu du service dans le récapitulatif
             // (639 : rangé avec le service, comme dans le formulaire).
             _summaryRow(Icons.home_rounded, 'svc587_field'.tr, location),
@@ -594,8 +592,6 @@ class _PublishReservationRequestScreenState
               text: label,
               fontSize: 12.sp,
               color: AppColors.textSecondary(context),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
             ),
           ),
           SizedBox(width: 6.w),
@@ -607,8 +603,6 @@ class _PublishReservationRequestScreenState
               color: filled
                   ? AppColors.textPrimary(context)
                   : AppColors.textSecondary(context),
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
             ),
           ),
         ],
@@ -650,7 +644,7 @@ class _PublishReservationRequestScreenState
                 ),
                 SizedBox(width: 6.w),
                 Expanded(
-                  child: InterText(
+                  child: OneLine657(child: InterText(
                     text: ready
                         ? 'v565_pub_ready'.tr
                         : 'v565_pub_missing'.trParams({
@@ -662,8 +656,7 @@ class _PublishReservationRequestScreenState
                         ? const Color(0xFF16A34A)
                         : AppColors.textSecondary(context),
                     maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                  )),
                 ),
                 if (!ready)
                   Icon(Icons.chevron_right_rounded,
@@ -1069,8 +1062,6 @@ class _PublishReservationRequestScreenState
                   fontSize: 15.sp,
                   fontWeight: FontWeight.w700,
                   color: AppColors.textPrimary(context),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                 ),
               ),
               if (optional)
@@ -1179,8 +1170,6 @@ class _PublishReservationRequestScreenState
           text: 'neo600_species_hint'.tr,
           fontSize: 11.5.sp,
           color: AppColors.textSecondary(context),
-          maxLines: 3,
-          overflow: TextOverflow.ellipsis,
         ),
         if (error) ...[
           SizedBox(height: 4.h),
@@ -1662,8 +1651,6 @@ class _PublishReservationRequestScreenState
                       text: 'neo600_hours_hint'.tr,
                       fontSize: 11.5.sp,
                       color: AppColors.textSecondary(context),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                 ],
@@ -1704,7 +1691,7 @@ class _PublishReservationRequestScreenState
                 size: 16.sp, color: AppColors.primaryColor),
             SizedBox(width: 10.w),
             Expanded(
-              child: InterText(
+              child: OneLine657(child: InterText(
                 text: dateText,
                 fontSize: 13.5.sp,
                 fontWeight: placeholder ? FontWeight.w500 : FontWeight.w700,
@@ -1712,8 +1699,7 @@ class _PublishReservationRequestScreenState
                     ? AppColors.textSecondary(context)
                     : AppColors.textPrimary(context),
                 maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+              )),
             ),
             Icon(Icons.expand_more_rounded,
                 size: 18.sp, color: AppColors.textSecondary(context)),
@@ -2172,12 +2158,9 @@ class _PublishReservationRequestScreenState
 
   /// "30" → "30 min", "90" → "1 h 30", "180" → "3 h".
   String _formatMinutes(String m) {
+    // 656 — même écriture partout (utils/duration_label656.dart).
     final n = int.tryParse(m) ?? 0;
-    if (n < 60) return '$n min';
-    final hours = n ~/ 60;
-    final rem = n % 60;
-    if (rem == 0) return '$hours h';
-    return '$hours h $rem';
+    return n <= 0 ? '0 min' : minutesLabel656(n);
   }
 
   /// v587 (point 8 de Daniel) — LIEU DU SERVICE, selon le service choisi :
@@ -2657,6 +2640,8 @@ class _PublishReservationRequestScreenState
                         top: -6,
                         right: -6,
                         child: GestureDetector(
+                          // 657 — clé stable pour le banc.
+                          key: ValueKey<String>('publish657_photo_remove_$i'),
                           behavior: HitTestBehavior.opaque,
                           onTap: () => controller.removeImageAt(i),
                           child: Container(
@@ -2689,6 +2674,8 @@ class _PublishReservationRequestScreenState
                   ),
                 ),
               GestureDetector(
+                // 657 — clé stable pour le banc.
+                key: const ValueKey<String>('publish657_photo_add'),
                 onTap: controller.pickImages,
                 child: Container(
                   width: 80.w,

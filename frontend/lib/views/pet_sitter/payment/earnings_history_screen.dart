@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/controllers/auth_controller.dart';
@@ -281,13 +282,12 @@ class _EarningsHistoryScreenState extends State<EarningsHistoryScreen> {
               Icon(icon, size: 13.sp, color: Colors.white),
               SizedBox(width: 4.w),
               Flexible(
-                child: InterText(
+                child: OneLine657(child: InterText(
                   text: label,
                   fontSize: 10.sp,
                   color: Colors.white,
                   maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                )),
               ),
             ],
           ),
@@ -367,13 +367,12 @@ class _EarningsHistoryScreenState extends State<EarningsHistoryScreen> {
                         overflow: TextOverflow.ellipsis,
                       ),
                     if (serviceType.isNotEmpty)
-                      InterText(
+                      OneLine657(child: InterText(
                         text: translateServiceType(serviceType),
                         fontSize: 12.sp,
                         color: AppColors.textSecondary(context),
                         maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
+                      )),
                   ],
                 ),
               ),
@@ -455,14 +454,13 @@ class _EarningsHistoryScreenState extends State<EarningsHistoryScreen> {
                       ),
                       SizedBox(width: 5.w),
                       Flexible(
-                        child: InterText(
+                        child: OneLine657(child: InterText(
                           text: _payoutStatusLabel(payoutStatus),
                           fontSize: 10.5.sp,
                           fontWeight: FontWeight.w700,
                           color: statusColor,
                           maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                        )),
                       ),
                     ],
                   ),

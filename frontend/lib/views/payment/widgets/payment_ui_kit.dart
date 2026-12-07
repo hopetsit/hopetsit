@@ -14,6 +14,7 @@
 //  - textes fournis par l'appelant via `.tr` (rien en dur, rien qui déborde :
 //    `maxLines` + `FittedBox`/`ellipsis` partout où le texte peut grandir).
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:hopetsit/widgets/net_image620.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -73,26 +74,24 @@ class PaySecureAppBar extends StatelessWidget implements PreferredSizeWidget {
                   size: 14.sp, color: AppColors.textSecondary(context)),
               SizedBox(width: 6.w),
               Flexible(
-                child: PoppinsText(
+                child: OneLine657(child: PoppinsText(
                   text: title,
                   fontSize: 16.sp,
                   fontWeight: FontWeight.w700,
                   color: AppColors.textPrimary(context),
                   maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                )),
               ),
             ],
           ),
           if (subtitle != null && subtitle!.isNotEmpty)
-            InterText(
+            OneLine657(child: InterText(
               text: subtitle!,
               fontSize: 11.5.sp,
               fontWeight: FontWeight.w600,
               color: accent,
               maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
+            )),
         ],
       ),
     );
@@ -239,14 +238,13 @@ class _PayRecapCardState extends State<PayRecapCard> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    PoppinsText(
+                    OneLine657(child: PoppinsText(
                       text: widget.title,
                       fontSize: 15.sp,
                       fontWeight: FontWeight.w700,
                       color: AppColors.textPrimary(context),
                       maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                    )),
                     if (widget.subtitle != null &&
                         widget.subtitle!.isNotEmpty) ...[
                       SizedBox(height: 2.h),
@@ -254,8 +252,6 @@ class _PayRecapCardState extends State<PayRecapCard> {
                         text: widget.subtitle!,
                         fontSize: 12.sp,
                         color: AppColors.textSecondary(context),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
                       ),
                     ],
                   ],
@@ -328,14 +324,13 @@ class _PayRecapCardState extends State<PayRecapCard> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Flexible(
-                      child: InterText(
+                      child: OneLine657(child: InterText(
                         text: _open ? widget.collapseLabel : widget.expandLabel,
                         fontSize: 12.5.sp,
                         fontWeight: FontWeight.w700,
                         color: widget.accent,
                         maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
+                      )),
                     ),
                     SizedBox(width: 4.w),
                     AnimatedRotation(
@@ -400,22 +395,19 @@ class PayDetailLine extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              InterText(
+              OneLine657(child: InterText(
                 text: line.label,
                 fontSize: 11.sp,
                 fontWeight: FontWeight.w500,
                 color: AppColors.textSecondary(context),
                 maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+              )),
               SizedBox(height: 1.h),
               PoppinsText(
                 text: line.value,
                 fontSize: 13.sp,
                 fontWeight: FontWeight.w600,
                 color: AppColors.textPrimary(context),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
               ),
             ],
           ),
@@ -466,9 +458,7 @@ class PayTrustRow extends StatelessWidget {
                     color: AppColors.textSecondary(context),
                     // 2 lignes : « Argent bloqué jusqu'à la fin du service »
                     // ne tient pas sur une ligne en allemand ni en polonais.
-                    maxLines: 2,
                     height: 1.25,
-                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
               ],
@@ -478,17 +468,16 @@ class PayTrustRow extends StatelessWidget {
         for (final b in brands)
           _pill(
             context,
-            child: Text(
+            child: OneLine657(child: Text(
               b.toUpperCase(),
               maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 10.sp,
                 fontWeight: FontWeight.w800,
                 letterSpacing: 0.6,
                 color: AppColors.textSecondary(context),
               ),
-            ),
+            )),
             border: AppColors.divider(context),
           ),
       ],
@@ -754,14 +743,13 @@ class PayErrorPanel extends StatelessWidget {
                     Icon(Icons.refresh_rounded, size: 18.sp),
                     SizedBox(width: 8.w),
                     Flexible(
-                      child: PoppinsText(
+                      child: OneLine657(child: PoppinsText(
                         text: retryLabel,
                         fontSize: 15.sp,
                         fontWeight: FontWeight.w700,
                         color: Colors.white,
                         maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
+                      )),
                     ),
                   ],
                 ),
@@ -776,14 +764,13 @@ class PayErrorPanel extends StatelessWidget {
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16.r)),
               ),
-              child: InterText(
+              child: OneLine657(child: InterText(
                 text: cancelLabel,
                 fontSize: 13.5.sp,
                 fontWeight: FontWeight.w700,
                 color: AppColors.textSecondary(context),
                 maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+              )),
             ),
           ],
         ),
@@ -953,14 +940,13 @@ class PayStatusChip extends StatelessWidget {
           ),
           SizedBox(width: 6.w),
           Flexible(
-            child: InterText(
+            child: OneLine657(child: InterText(
               text: label,
               fontSize: 11.5.sp,
               fontWeight: FontWeight.w700,
               color: color,
               maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
+            )),
           ),
         ],
       ),

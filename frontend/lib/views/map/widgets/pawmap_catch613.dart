@@ -32,6 +32,7 @@ import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:hopetsit/views/map/widgets/pawmap_plush607.dart';
 import 'package:hopetsit/views/map/widgets/pawmap_signal.dart';
+import 'package:hopetsit/services/app_log655.dart';
 
 /// Couleurs des confettis par peluche (2 tons + or + framboise de la marque).
 const Map<String, List<Color>> kPawCatchPalette613 = <String, List<Color>>{
@@ -317,7 +318,8 @@ class PawCatchCelebration {
         if (w != null) _pending.add(w);
       }
       if (_pending.isEmpty) _clearStored();
-    } catch (_) {
+    } catch (e, st) {
+      AppLog655.warn('LOAD_FAILED', screen: 'pawmap_catch613', error: e, stack: st);
       _clearStored();
     }
   }

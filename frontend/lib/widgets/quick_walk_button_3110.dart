@@ -32,6 +32,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -1237,12 +1238,12 @@ class _LiveWalkCanvas0311 extends StatelessWidget {
                   ),
                 ),
                 SizedBox(width: _px(6)),
-                Text(
+                OneLine657(child: Text(
                   status.toUpperCase(),
                   key: const ValueKey<String>('quick_walk_3110_status'),
                   style: statusStyle,
                   maxLines: 1,
-                ),
+                )),
               ],
             ),
           ),

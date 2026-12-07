@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/utils/units657.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:hopetsit/controllers/home_controller.dart';
 import 'package:hopetsit/controllers/posts_controller.dart';
@@ -23,7 +24,9 @@ import 'package:hopetsit/views/guest/published649_screen.dart';
 import 'package:hopetsit/utils/conclure1011.dart';
 import 'package:hopetsit/utils/currency_helper.dart';
 import 'package:hopetsit/utils/logger.dart';
+import 'package:hopetsit/utils/pick_image657.dart';
 import 'package:hopetsit/utils/publish_draft600.dart';
+import 'package:hopetsit/utils/time_phrase656.dart';
 import 'package:hopetsit/utils/service_location587.dart';
 import 'package:hopetsit/widgets/city_location_picker.dart'
     show cityPickedFromList610, cityPlaceIdOf610, markCityPicked610;
@@ -36,6 +39,7 @@ import 'package:hopetsit/widgets/app_dialog_kit.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
+import 'package:hopetsit/services/app_log655.dart';
 
 class PublishReservationRequestController extends GetxController {
   PublishReservationRequestController({
@@ -417,13 +421,15 @@ class PublishReservationRequestController extends GetxController {
         'label': ServiceCatalog620.label(def.key),
         'description': ServiceCatalog620.description(def.key),
         'unit': serviceUnit620Wire(def.unit),
+        // 657 — nom d'icône du kit (plus d'émoji) ; l'écran dessine sa
+        // propre icône (`_serviceIcon`), cette valeur n'est qu'indicative.
         'icon': def.key == 'dog_walking'
-            ? '🐾'
+            ? 'pets_rounded'
             : def.key == 'day_care'
-                ? '☀️'
+                ? 'wb_sunny_rounded'
                 : def.key == 'home_visit'
-                    ? '🏠'
-                    : '🏡',
+                    ? 'home_rounded'
+                    : 'cottage_rounded',
       },
   ];
 
@@ -496,17 +502,11 @@ class PublishReservationRequestController extends GetxController {
     }
   }
 
-  String _formatTime(TimeOfDay t) {
-    final lang = Get.locale?.languageCode ?? 'fr';
-    final dt = DateTime(0, 1, 1, t.hour, t.minute);
-    // Formats 24h pour fr/de/es/it/pt, 12h avec AM/PM pour en.
-    final pattern = lang == 'en' ? 'h:mm a' : 'HH:mm';
-    try {
-      return DateFormat(pattern, lang).format(dt);
-    } catch (_) {
-      return '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
-    }
-  }
+  /// 657 (raccord 3) — heure AFFICHÉE dans la forme naturelle de la langue
+  /// (« 8 h 30 », « 8:30 AM », « 8:30 Uhr »…), comme partout ailleurs
+  /// (TimePhrase656). Affichage seulement : l'heure envoyée au serveur passe
+  /// par `_hm` / les champs ISO, jamais par ici.
+  String _formatTime(TimeOfDay t) => TimePhrase656.clock(t.hour, t.minute);
 
   String get formattedStartDate =>
       startDate.value == null ? '' : _formatDate(startDate.value!);
@@ -551,7 +551,7 @@ class PublishReservationRequestController extends GetxController {
       final p = GetStorage().read(StorageKeys.userProfile);
       final pc = p is Map ? (p['postalCode'] ?? '').toString().trim() : '';
       if (pc.isNotEmpty) postalCodeController.text = pc;
-    } catch (_) {}
+    } catch (_) {/* 655 : profil en mémoire illisible : champ laissé vide (voulu) */}
     // v565 — le résumé / la barre collante observent la ville.
     cityController.addListener(() {
       if (cityText.value != cityController.text) {
@@ -1101,7 +1101,11 @@ class PublishReservationRequestController extends GetxController {
 
   Future<void> pickImages() async {
     try {
-      final picked = await _imagePicker.pickMultiImage();
+      // 657 — même sélecteur ; hors release, le banc peut fournir les images.
+      final picked = await pickMultiImageOrBench657(
+        BenchPick657.request,
+        () => _imagePicker.pickMultiImage(),
+      );
       if (picked.isEmpty) return;
       for (final x in picked) {
         if (x.path.isNotEmpty) {
@@ -1620,10 +1624,12 @@ class PublishReservationRequestController extends GetxController {
       // 617 (BOB, §D.1) — « N gardiens à moins de X km ont été prévenus ; en
       // général ils répondent dans la journée ». X = rayon RÉEL d'alerte
       // renvoyé par le serveur (`alertRadiusKm`, 100 km), jamais écrit en dur.
-      return (role == 'walker' ? 'bob617_sent_walkers' : 'bob617_sent_sitters')
+      // 657 (raccord 5) — « 100 km » → « 62 mi » pour un compte US
+      // (affichage seul : le rayon du serveur n'est pas modifié).
+      return Units657.text((role == 'walker' ? 'bob617_sent_walkers' : 'bob617_sent_sitters')
           .tr
           .replaceAll('{n}', '$n')
-          .replaceAll('{km}', '${alertRadiusKmFromResponse(res)}');
+          .replaceAll('{km}', '${alertRadiusKmFromResponse(res)}'));
     }
     return 'zoe613_published_no_count'.tr;
   }
@@ -1728,7 +1734,8 @@ class PublishReservationRequestController extends GetxController {
         // Use whichever "refresh" API the controller exposes.
         try {
           await pc.refreshPosts();
-        } catch (_) {
+        } catch (e, st) {
+          AppLog655.warn('LOAD_FAILED', screen: 'publish_reservation_request_controller', error: e, stack: st);
           await pc.loadPostsWithoutMedia();
           await pc.loadMediaPosts();
         }
@@ -1737,7 +1744,10 @@ class PublishReservationRequestController extends GetxController {
         final hc = Get.find<HomeController>();
         try {
           await hc.loadSitters();
-        } catch (_) {/* ignore — best effort */}
+        } catch (e, st) {
+          AppLog655.warn('LOAD_FAILED', screen: 'publish_reservation_request_controller', error: e, stack: st);
+          /* ignore — best effort */
+        }
       }
     } catch (e) {
       AppLogger.logError('refresh feeds after publish failed', error: e);

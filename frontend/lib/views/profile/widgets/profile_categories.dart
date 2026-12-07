@@ -7,6 +7,7 @@
 // Aucune fonction retirée : chaque ancienne tuile a sa rangée ici.
 import 'package:hopetsit/utils/map_ui_state.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
@@ -431,14 +432,13 @@ class ProfileCategories extends StatelessWidget {
                       .withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(999),
                 ),
-                child: InterText(
+                child: OneLine657(child: InterText(
                   text: 'promo_popup_cta'.tr,
                   maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   fontSize: 11.sp,
                   fontWeight: FontWeight.w700,
                   color: AppColors.accentOn(context, _purple),
-                ),
+                )),
               ),
             ),
           ),

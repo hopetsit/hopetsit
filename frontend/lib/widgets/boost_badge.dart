@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/widgets/app_text.dart';
@@ -46,17 +47,16 @@ class BoostBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text('🔥', style: TextStyle(fontSize: 10.sp)),
+          Icon(Icons.local_fire_department_rounded, size: 11.sp, color: Colors.white),
           SizedBox(width: 4.w),
-          InterText(
+          OneLine657(child: InterText(
             text: 'boost_badge'.tr,
             fontSize: 10.sp,
             fontWeight: FontWeight.w800,
             maxLines: 1,
-            overflow: TextOverflow.ellipsis,
             letterSpacing: 0.1,
             color: Colors.white,
-          ),
+          )),
         ],
       ),
     );
@@ -100,15 +100,14 @@ class TopProviderBadge extends StatelessWidget {
           Icon(Icons.workspace_premium_rounded,
               size: 12.sp, color: const Color(0xFF8A6508)),
           SizedBox(width: 4.w),
-          InterText(
+          OneLine657(child: InterText(
             text: 'top_badge'.tr,
             fontSize: 10.sp,
             fontWeight: FontWeight.w800,
             maxLines: 1,
-            overflow: TextOverflow.ellipsis,
             letterSpacing: 0.1,
             color: const Color(0xFF8A6508),
-          ),
+          )),
         ],
       ),
     );

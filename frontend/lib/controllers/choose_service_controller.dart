@@ -267,7 +267,7 @@ class ChooseServiceController extends GetxController {
     if (!_allowedServiceValuesForRole.contains(serviceValue)) {
       if (kDebugMode) {
         debugPrint(
-          '[HOPETSIT] ⚠️ Ignoring selection of disallowed service "$serviceValue" for userType="$userType"',
+          '[HOPETSIT] WARN Ignoring selection of disallowed service "$serviceValue" for userType="$userType"',
         );
       }
       return;
@@ -330,7 +330,7 @@ class ChooseServiceController extends GetxController {
     if (filteredSelected.isEmpty) {
       if (kDebugMode) {
         debugPrint(
-          '[HOPETSIT] ⚠️ chooseService: No valid services selected for userType="$userType".',
+          '[HOPETSIT] WARN chooseService: No valid services selected for userType="$userType".',
         );
       }
       CustomSnackbar.showWarning(
@@ -345,7 +345,7 @@ class ChooseServiceController extends GetxController {
     if (emailToUse.isEmpty) {
       if (kDebugMode) {
         debugPrint(
-          '[HOPETSIT] ⚠️ ChooseServiceController: No email available for API call',
+          '[HOPETSIT] WARN ChooseServiceController: No email available for API call',
         );
       }
       return false;

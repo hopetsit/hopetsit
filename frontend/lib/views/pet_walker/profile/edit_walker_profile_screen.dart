@@ -6,7 +6,6 @@ import 'package:hopetsit/controllers/edit_walker_profile_controller.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/utils/date_slash_formatter.dart';
-import 'package:hopetsit/utils/pet_species_color.dart';
 import 'package:hopetsit/widgets/city_location_picker.dart';
 import 'package:hopetsit/utils/postal_code2310.dart';
 import 'package:hopetsit/views/profile/widgets/profile_field_widgets.dart';
@@ -316,7 +315,6 @@ class _EditWalkerProfileScreenState extends State<EditWalkerProfileScreen> {
                                 ].map((e) => [e[0], e[1].tr]).toList(),
                                 selected: controller.acceptedAnimals.toList(),
                                 onToggle: (v) => _toggle(controller.acceptedAnimals, v),
-                                emojiFor: petSpeciesEmoji,
                               )),
                           ProfileFieldLabel('signup_experience'.tr),
                           Obx(() => ProfileChoiceChips(

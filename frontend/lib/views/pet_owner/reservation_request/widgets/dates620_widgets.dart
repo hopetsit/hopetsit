@@ -26,7 +26,7 @@ String estimateText620(PricingEstimate620? e, {required bool tbd}) {
   // estimation ~86 € » ; en « à prévoir » le « à partir de » seul ; aucun
   // prestataire (`basedOn 0`) → les textes d'avant.
   if (e != null && e.market) {
-    final from = fromRateText620(e);
+    final from = fromRateText620(e, owner: true); // 655 (audit 12) — frais compris
     if (from.isNotEmpty) return from;
     if (tbd) return 'dates620_estimate_tbd'.tr;
     // Une réponse de marché est toujours « indicative » : avec des dates, la

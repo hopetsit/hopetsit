@@ -91,6 +91,27 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('lot 10 — prestataire non payé (passeport, puce, vaccins vides) : aucune section ni ligne vide', (tester) async {
+      await tester.pumpWidget(_harness(const PetDetailScreen(
+        petName: 'Rex',
+        breed: 'Corgi',
+        age: '3',
+        gender: 'male',
+        weight: '',
+        height: '',
+        description: '',
+        vaccinations: <String>[],
+        galleryImages: <String>[],
+        petImages: <String>[],
+        passportNumber: null,
+        chipNumber: null,
+      )));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(tester.takeException(), isNull);
+      expect(find.byIcon(Icons.vaccines_rounded), findsNothing);
+      expect(find.textContaining('null'), findsNothing);
+    });
+
     testWidgets('mode sombre : se peint sans exception', (tester) async {
       await tester.pumpWidget(
         _harness(_petWithoutPhotos(), brightness: Brightness.dark),

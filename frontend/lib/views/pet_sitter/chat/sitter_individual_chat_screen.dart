@@ -17,6 +17,11 @@ import 'package:hopetsit/views/chat_shared/chat_conversation_body.dart';
 import 'package:hopetsit/views/chat_shared/chat_gates.dart';
 import 'package:hopetsit/views/chat_shared/chat_header.dart';
 import 'package:hopetsit/views/chat_shared/chat_peer_map605.dart';
+import 'package:hopetsit/views/chat_shared/chat_follow655.dart';
+import 'package:hopetsit/controllers/friend_controller.dart';
+import 'package:hopetsit/controllers/sitter_bookings_controller.dart';
+import 'package:hopetsit/controllers/walker_bookings_controller.dart';
+import 'package:hopetsit/models/booking_model.dart';
 import 'package:hopetsit/views/chat_shared/chat_models.dart';
 import 'package:hopetsit/views/chat_shared/chat_theme.dart';
 import 'package:hopetsit/views/chat_shared/contacts_locked_sheet.dart';
@@ -63,6 +68,20 @@ class _SitterIndividualChatScreenState
     // v604 (ZOE) — état SERVEUR du suivi en direct de ce fil.
     PawFollowStateStore.watch(widget.conversationId);
     chatController = Get.find<SitterChatController>();
+    // P3 (ZOE 06/12) — « Partager ma position » lit mes réservations (payée
+    // avec ce propriétaire ?) et mes amis ; sans eux : pas de pastille.
+    if (kChatFollow655) {
+      try {
+        if (chatController.myRole == 'walker') {
+          if (!Get.isRegistered<WalkerBookingsController>()) Get.put(WalkerBookingsController());
+        } else if (!Get.isRegistered<SitterBookingsController>()) {
+          Get.put(SitterBookingsController());
+        }
+      } catch (_) {/* sans réservations lues : pas de pastille */}
+      try {
+        if (!Get.isRegistered<FriendController>()) Get.put(FriendController());
+      } catch (_) {/* sans amis lus : règle des réservations seule */}
+    }
     // Create a local controller that syncs with the shared one
     _localMessageController = TextEditingController(
       text: chatController.messageController.text,
@@ -372,7 +391,9 @@ class _SitterIndividualChatScreenState
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primaryColor,
+              // 656 — une confirmation normale n'est pas rouge : couleur du
+              // rôle (vert gardien, bleu promeneur), comme le reste du chat.
+              backgroundColor: _theme.accent,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12.r),
               ),
@@ -475,6 +496,28 @@ class _SitterIndividualChatScreenState
     return null;
   }
 
+  /// P3 (ZOE 06/12) — partager sa position : réservation payée en cours avec
+  /// ce propriétaire, ou ami (inchangé). Lu dans un Obx : réactif.
+  bool _shareAllowed655() {
+    final String peerId =
+        pawFollowContactId(chatController.conversations, widget.conversationId);
+    final List<BookingModel> bookings = chatController.myRole == 'walker'
+        ? (Get.isRegistered<WalkerBookingsController>()
+            ? Get.find<WalkerBookingsController>().bookings.toList()
+            : const <BookingModel>[])
+        : (Get.isRegistered<SitterBookingsController>()
+            ? Get.find<SitterBookingsController>().bookings.toList()
+            : const <BookingModel>[]);
+    final bool paid = hasLivePaidBookingAsProvider655(bookings,
+        ownerId: peerId, ownerName: widget.contactName);
+    final bool friend = Get.isRegistered<FriendController>() &&
+        chatPeerFriend(Get.find<FriendController>().friends, peerId) != null;
+    final h = pawFollowHeaderFor(chatController.currentChatMessages,
+        conversationId: widget.conversationId, contactId: peerId);
+    return providerShareChipVisible655(
+        existingShare: h.kind != PawFollowHeaderKind.none, paid: paid, friend: friend);
+  }
+
   List<ChatMenuItem> _roleMenuItems() => [
         ChatMenuItem(
           icon: Icons.phone_rounded,
@@ -490,6 +533,8 @@ class _SitterIndividualChatScreenState
           color: _theme.accentDark,
           onTap: _onShareAddressTap,
         ),
+        // P3 (ZOE 06/12) — même règle que la pastille de l'en-tête.
+        if (_shareAllowed655())
         ChatMenuItem(
           icon: Icons.share_location_rounded,
           label: 'follow_share_position_button'.tr,
@@ -575,6 +620,11 @@ class _SitterIndividualChatScreenState
                   lat: m?.pawfollowLastLat,
                   lng: m?.pawfollowLastLng,
                 );
+            // P3 (ZOE 06/12) — pas de « Partager ma position » avant une
+            // réservation payée avec ce propriétaire (amis : inchangé).
+            if (h.kind == PawFollowHeaderKind.none && !_shareAllowed655()) {
+              return const SizedBox.shrink(key: ValueKey<String>('chat655_no_share'));
+            }
             return PawFollowPill(
               key: ValueKey<String>('chat_pf_pill_${h.kind.name}'),
               icon: Icons.share_location_rounded,

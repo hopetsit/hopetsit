@@ -240,7 +240,7 @@ class _SplashScreenState extends State<SplashScreen>
     // storage so AuthController.onInit reads the correct value next time.
     if (storedRole != jwtRole) {
       debugPrint(
-        '[HOPETSIT] ⚠️ Role drift (storage=$storedRole, jwt=$jwtRole). Forcing JWT role.',
+        '[HOPETSIT] Role drift (storage=$storedRole, jwt=$jwtRole). Forcing JWT role.',
       );
       storage.write(StorageKeys.userRole, jwtRole);
     }

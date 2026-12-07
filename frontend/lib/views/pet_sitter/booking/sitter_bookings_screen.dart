@@ -1,6 +1,13 @@
+import 'package:hopetsit/controllers/bookings_refresh657.dart';
+import 'package:hopetsit/services/perf657.dart';
+import 'package:hopetsit/utils/duration_label656.dart';
+import 'package:hopetsit/views/shared/pet_sheet655.dart';
+import 'package:hopetsit/views/booking/booking_agreement_screen.dart';
+import 'package:hopetsit/views/booking/widgets/booking_when655.dart';
 import 'dart:async';
 
 import 'package:hopetsit/utils/currency_helper.dart';
+import 'package:hopetsit/views/shared/wallet_shortcut656.dart';
 import 'package:flutter/material.dart';
 import 'package:hopetsit/widgets/cancel_72h_sheet.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -15,7 +22,6 @@ import 'package:hopetsit/widgets/service_confirmation_card.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/booking_date_format.dart';
-import 'package:hopetsit/utils/pricing_display_helper.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/views/booking/widgets/booking_ui_kit.dart';
 import 'package:hopetsit/widgets/custom_confirmation_dialog.dart';
@@ -25,6 +31,7 @@ import 'package:hopetsit/utils/bottom_inset.dart';
 // v571 — fond à motif de pattes + service traduit dans la tête de carte.
 import 'package:hopetsit/utils/service_type_translator.dart';
 import 'package:hopetsit/widgets/paw_pattern_background.dart';
+import 'package:hopetsit/widgets/pay_due655.dart';
 
 class SitterBookingsScreen extends StatefulWidget {
   const SitterBookingsScreen({super.key});
@@ -39,6 +46,7 @@ class _SitterBookingsScreenState extends State<SitterBookingsScreen> {
   String? _busySvcId;
   // v23.1.265 — refresh auto silencieux toutes les 30s.
   Timer? _autoRefresh;
+  BookingsRefresh657? _held657; // 657 (raccord 2)
 
   Future<void> _onServiceStart(BookingModel booking) async {
     // v532 — preuve de remise : photo de l'animal + code a 4 chiffres
@@ -124,14 +132,24 @@ class _SitterBookingsScreenState extends State<SitterBookingsScreen> {
     _bookingsController = Get.put(SitterBookingsController());
     _selectedStatus = 'all';
     // v23.1.265 — refresh auto toutes les 30s tant que l'écran est visible.
-    _autoRefresh = Timer.periodic(const Duration(seconds: 30), (_) {
-      if (mounted) _bookingsController.loadBookings(silent: true);
-    });
+    // 657 (raccord 2) — PERF657=on : plus de minuterie ici. L'unique
+    // minuterie de la liste vit dans le contrôleur (`BookingsRefresh657`),
+    // arrêtée en arrière-plan ; cet écran restait monté dans le menu et
+    // relisait la liste en double avec le bandeau de l'accueil.
+    if (!Perf657.on) {
+      _autoRefresh = Timer.periodic(const Duration(seconds: 30), (_) {
+        if (mounted) _bookingsController.loadBookings(silent: true);
+      });
+    }
+    // La minuterie du contrôleur ne vit que tant qu'un écran de la liste
+    // est monté (sans effet avec PERF657=off).
+    _held657 = _bookingsController.refresh657..hold();
   }
 
   @override
   void dispose() {
     _autoRefresh?.cancel();
+    _held657?.release();
     super.dispose();
   }
 
@@ -159,7 +177,10 @@ class _SitterBookingsScreenState extends State<SitterBookingsScreen> {
         scrolledUnderElevation: 0,
         surfaceTintColor: Colors.transparent,
         iconTheme: IconThemeData(color: _sitterAccent),
-        leading: BackButton(),
+        // 657 (ZOE) — `leading: BackButton()` forcé affichait une flèche MORTE
+        // sur l'onglet Réservations (écran racine, rien à dépiler). Comportement
+        // standard, comme chez le promeneur : flèche seulement si l'écran a été
+        // poussé (repli de openMainTabOr, lien profond).
         title: Obx(() => BookingAppBarTitle(
               title: 'sitter_bookings_title'.tr,
               subtitle: _headerSubtitle(_bookingsController.bookings.length),
@@ -171,6 +192,8 @@ class _SitterBookingsScreenState extends State<SitterBookingsScreen> {
         child: Column(
           children: [
             // Status Filter Chips
+            // 656 — « Voir mon portefeuille » : bouton fixe, au-dessus des onglets.
+            const WalletShortcut656(accent: _sitterAccent),
             _buildStatusFilter(),
 
             // Bookings List
@@ -304,16 +327,19 @@ class _SitterBookingsScreenState extends State<SitterBookingsScreen> {
     return BookingCard(
       accent: _sitterAccent,
       margin: EdgeInsets.only(bottom: 16.h),
+      onTap: () => Get.to(() => BookingAgreementScreen(booking: booking, viewerRole: 'sitter')),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // En-tête : propriétaire (avatar + nom + service) et statut.
+          // Lot 10 — l'animal en tête de la réservation (vignette + nom).
+          BookingPetHeader655(pets: booking.pets, color: const Color(0xFF2563EB)),
           BookingPartyHeader(
             name: booking.owner.name,
             avatarUrl: booking.owner.avatar.url,
             subtitle: service.isNotEmpty ? service : null,
             accent: _sitterAccent,
-            trailing: _buildStatusBadge(booking.status),
+            trailing: _buildStatusBadge(booking),
           ),
 
           SizedBox(height: 14.h),
@@ -332,18 +358,19 @@ class _SitterBookingsScreenState extends State<SitterBookingsScreen> {
               // v18.9 — date + heure localisées (plus d'ISO brut / AM/PM en FR).
               BookingMetaChip(
                 icon: Icons.calendar_today_rounded,
-                value: BookingDateFormat.localizedDate(booking.date, day: booking.serviceDay, dayOnly: booking.dayOnly),
+                value: bookingWhen655(booking), // 655 (audit 13) — toute la garde
                 semanticsLabel: 'sitter_bookings_date_label'.tr,
               ),
-              BookingMetaChip(
+              if (bookingShowsSlot655(booking))
+                BookingMetaChip(
                 icon: Icons.access_time_rounded,
                 value: BookingDateFormat.localizedTime(booking.timeSlot),
                 semanticsLabel: 'sitter_bookings_time_label'.tr,
               ),
-              if (booking.duration != null && booking.duration! > 0)
+              if (booking.duration != null && booking.duration! > 0 && !bookingMultiDay655(booking))
                 BookingMetaChip(
                   icon: Icons.timer_rounded,
-                  value: '${booking.duration} min',
+                  value: minutesLabel656(booking.duration), // 656 — « 1 h », plus « 60 min »
                   semanticsLabel: 'duration_label'.tr,
                 ),
             ],
@@ -356,12 +383,11 @@ class _SitterBookingsScreenState extends State<SitterBookingsScreen> {
             accent: _sitterAccent,
             icon: paid ? Icons.account_balance_wallet_rounded
                 : Icons.sell_rounded,
-            caption: paid ? null : 'sitter_bookings_rate_label'.tr,
-            amount: paid
-                ? 'bookings_card_you_receive'.trParams({
-                    'amount': CurrencyHelper.format(currency, net), // 624 — « 14,40 € »
-                  })
-                : PricingDisplayHelper.sitterBookingRateLine(booking),
+            // 655 (audit 12) — payée ou non, le gardien lit ce qu'IL reçoit
+            // (avant : « 132 €/h » pour 4 jours à 33 €).
+            amount: 'bookings_card_you_receive'.trParams({
+              'amount': CurrencyHelper.format(currency, net), // 624 — « 14,40 € »
+            }),
           ),
 
           if (booking.description.isNotEmpty) ...[
@@ -369,7 +395,27 @@ class _SitterBookingsScreenState extends State<SitterBookingsScreen> {
             _buildDescription(booking.description),
           ],
 
-          SizedBox(height: 16.h),
+          // 655 (lot 5) — « payer plus tard » : le prestataire voit l'échéance
+          // du propriétaire (« Paiement attendu avant le … »).
+          PayDue655(
+            key: ValueKey<String>('pay655_due_card_${booking.id}'),
+            payLater: booking.payLater,
+            provider: true,
+            color: _sitterAccent,
+            padding: EdgeInsets.only(top: 10.h),
+          ),
+          // 655 (retouche BOB) — le gardien ouvre l'accord, comme le propriétaire.
+          SizedBox(height: 12.h),
+          ActionPillButton(
+            key: ValueKey<String>('bk655_details_${booking.id}'),
+            label: 'bookings_action_view_details'.tr,
+            icon: Icons.receipt_long_outlined,
+            tone: _sitterAccent,
+            kind: ActionPillKind.outlined,
+            expand: true,
+            onPressed: () => Get.to(() => BookingAgreementScreen(booking: booking, viewerRole: 'sitter')),
+          ),
+          SizedBox(height: 10.h),
 
           // Action Buttons
           _buildActionButtons(booking),
@@ -392,9 +438,14 @@ class _SitterBookingsScreenState extends State<SitterBookingsScreen> {
     );
   }
 
-  Widget _buildStatusBadge(String status) {
-    // v565 — pastille de statut du kit Réservations.
-    return BookingStatusChip(status: status, accent: _sitterAccent);
+  Widget _buildStatusBadge(BookingModel booking) {
+    // v565 — pastille de statut du kit Réservations. 655 (audit 31) : le
+    // paiement compte (« Paiement attendu », « Payée »), un seul statut.
+    return BookingStatusChip(
+        status: booking.status,
+        paymentStatus: booking.paymentStatus,
+        accent: _sitterAccent,
+        viewer: 'provider');
   }
 
   Widget _buildDescription(String description) {
@@ -468,7 +519,7 @@ class _SitterBookingsScreenState extends State<SitterBookingsScreen> {
               label: 'sitter_bookings_cancel_button'.tr,
               icon: Icons.close_rounded,
               tone: ActionTone.danger,
-              kind: ActionPillKind.danger,
+              kind: ActionPillKind.outlined, // 655 — annuler n’est jamais l’action principale : contour rouge
               expand: true,
               onPressed: () {
                 _showCancelBookingDialog(context, booking);
@@ -486,7 +537,7 @@ class _SitterBookingsScreenState extends State<SitterBookingsScreen> {
               label: 'cancel_72h_button'.tr,
               icon: Icons.event_busy_rounded,
               tone: ActionTone.danger,
-              kind: ActionPillKind.danger,
+              kind: ActionPillKind.outlined, // 655 — annuler n’est jamais l’action principale : contour rouge
               expand: true,
               onPressed: () => _confirmSelfCancel(booking),
             ),

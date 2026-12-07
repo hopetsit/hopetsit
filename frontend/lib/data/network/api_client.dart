@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:get_storage/get_storage.dart';
 import 'package:http/http.dart' as http;
 // ignore: depend_on_referenced_packages
@@ -12,22 +13,32 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'api_config.dart';
 import 'api_exception.dart';
 import 'secure_token_store.dart';
+import '../../services/app_log655.dart';
+import '../../services/perf657.dart';
 import '../../utils/logger.dart';
 import '../../utils/storage_keys.dart';
 
 /// Lightweight HTTP client wrapper with shared configuration.
 class ApiClient {
-  ApiClient({http.Client? httpClient, GetStorage? storage})
-    : _httpClient = httpClient ?? http.Client(),
-      _storage = storage ?? GetStorage() {
+  /// 657 — [newClient] : fabrique d'un client neuf, utilisée au retour d'une
+  /// mise en veille longue (connexions mortes). Par défaut : seulement quand
+  /// ApiClient possède son client (aucun [httpClient] fourni).
+  ApiClient({
+    http.Client? httpClient,
+    GetStorage? storage,
+    http.Client Function()? newClient,
+  })  : _client = httpClient ?? http.Client(),
+        _newClient = newClient ?? (httpClient == null ? http.Client.new : null),
+        _storage = storage ?? GetStorage() {
     _loadAppVersion();
+    if (Perf657.on) Perf657.ensureWatching();
   }
 
   // v565 audit-inscription — en-têtes `X-App-Version` (« 23.1.562+565 », lu
   // depuis package_info_plus, sinon constante) et `X-App-Platform` : le
   // serveur s'en sert pour exiger la ville à l'inscription (build ≥ 565)
   // sans casser les anciennes apps.
-  static const String _fallbackAppVersion = '23.1.613+650';
+  static const String _fallbackAppVersion = '23.1.621+657';
   static String _appVersion = _fallbackAppVersion;
   static bool _versionLoading = false;
   static String get appVersion => _appVersion;
@@ -44,8 +55,180 @@ class ApiClient {
     }).catchError((_) {/* constante conservée */});
   }
 
-  final http.Client _httpClient;
+  http.Client _client;
+  final http.Client Function()? _newClient;
+  int _clientGen = Perf657.longResumeGen;
   final GetStorage _storage;
+
+  /// 657 — le client HTTP courant. Au retour d'une mise en veille de plus de
+  /// 30 s, iOS a coupé les connexions gardées ouvertes : les réutiliser fait
+  /// attendre 30 s pour rien (journal : toutes les routes expirent à la même
+  /// minute). On repart donc sur un client NEUF. L'ancien n'est PAS fermé
+  /// tout de suite : une écriture encore en cours dessus (paiement, envoi)
+  /// se termine normalement ; il est rendu 90 s plus tard, quand plus aucun
+  /// appel ne peut l'attendre (délai maximal d'un appel : 30 s).
+  http.Client get _httpClient {
+    final make = _newClient;
+    if (make != null && Perf657.on && _clientGen != Perf657.longResumeGen) {
+      final old = _client;
+      _client = make();
+      _clientGen = Perf657.longResumeGen;
+      Timer(const Duration(seconds: 90), () {
+        try {
+          old.close();
+        } catch (_) {/* déjà fermé */}
+      });
+    }
+    return _client;
+  }
+
+  // ── 657 — lectures identiques : une seule requête ──────────────────────
+  final Map<String, _Flight657> _inFlight657 = <String, _Flight657>{};
+  final Map<String, _Recent657> _recent657 = <String, _Recent657>{};
+
+  /// Nombre de requêtes GET réellement parties / économisées (mesures).
+  @visibleForTesting
+  int debugGetSent657 = 0;
+  @visibleForTesting
+  int debugGetShared657 = 0;
+
+  String _getKey657(Uri uri, Map<String, String> headers) {
+    final b = StringBuffer(uri.toString());
+    final keys = headers.keys.toList()..sort();
+    for (final k in keys) {
+      b
+        ..write('\n')
+        ..write(k)
+        ..write('=')
+        ..write(headers[k]);
+    }
+    return b.toString();
+  }
+
+  /// GET partagé : même URL (paramètres compris) + mêmes en-têtes (donc même
+  /// jeton) → une seule requête, la même réponse brute pour tous les
+  /// appelants (chacun la décode de son côté : aucun objet partagé).
+  ///   · EN VOL : toujours, sauf si l'app a écrit quelque chose ou reçu un
+  ///     événement depuis le départ de la requête (la donnée a pu changer) ;
+  ///   · TOUT JUSTE TERMINÉE (< 2 s) : seulement pendant la rafale du
+  ///     démarrage, réponse 2xx, et rien de changé entre-temps.
+  Future<http.Response> _sharedGet657(Uri uri, Map<String, String> headers) {
+    final key = _getKey657(uri, headers);
+    final epoch = Perf657.epoch;
+    if (Perf657.inStartupBurst) {
+      final hit = _recent657[key];
+      if (hit != null &&
+          hit.epoch == epoch &&
+          Perf657.now.difference(hit.at) < Perf657.justDone) {
+        debugGetShared657++;
+        return Future<http.Response>.value(hit.response);
+      }
+    }
+    final running = _inFlight657[key];
+    if (running != null && running.epoch == epoch) {
+      debugGetShared657++;
+      return running.future;
+    }
+    debugGetSent657++;
+    final future = _resilientGet657(uri, headers);
+    final flight = _Flight657(future, epoch);
+    _inFlight657[key] = flight;
+    // Le résultat (ou l'erreur) appartient aux appelants ; ici on ne fait
+    // que ranger la réponse et libérer la place.
+    future.then((http.Response r) {
+      // Gardée 2 s, et seulement pendant la rafale du démarrage (hors de
+      // cette fenêtre, aucune réponse n'est retenue en mémoire).
+      if (!Perf657.inStartupBurst) {
+        if (_recent657.isNotEmpty) _recent657.clear();
+        return;
+      }
+      if (r.statusCode >= 200 && r.statusCode < 300) {
+        final now = Perf657.now;
+        _recent657.removeWhere(
+            (_, v) => now.difference(v.at) >= Perf657.justDone);
+        _recent657[key] = _Recent657(r, now, epoch);
+      }
+    }, onError: (Object _) {}).whenComplete(() {
+      if (identical(_inFlight657[key], flight)) _inFlight657.remove(key);
+    });
+    return future;
+  }
+
+  static bool _transportError657(Object e) =>
+      e is TimeoutException ||
+      e is SocketException ||
+      e is http.ClientException ||
+      e is HandshakeException;
+
+  static final Object _abandoned657 = Object();
+
+  /// GET qui survit au réveil de l'app (iPhone surtout).
+  ///   · lancé AVANT une mise en veille de plus de 30 s et toujours en
+  ///     attente au retour : abandonné tout de suite (sa connexion est
+  ///     morte), relancé avec un délai court (8 s), puis une dernière fois au
+  ///     délai normal ;
+  ///   · lancé dans les 10 s qui suivent un retour : premier essai au délai
+  ///     court, puis UN réessai silencieux au délai normal ;
+  ///   · échec réseau dans les 10 s qui suivent un retour : un réessai.
+  /// Hors de ces cas : exactement le GET de la 656.
+  Future<http.Response> _resilientGet657(
+      Uri uri, Map<String, String> headers) async {
+    final gen0 = Perf657.longResumeGen;
+    final quiet0 = Perf657.justResumed;
+    final first = _plainGet(uri, headers,
+        timeout: quiet0 ? Perf657.shortTimeout : ApiConfig.receiveTimeout);
+    final watch = Perf657.watchLongResume();
+    try {
+      Object? outcome;
+      try {
+        outcome = await Future.any<Object?>(<Future<Object?>>[
+          first,
+          watch.future.then<Object?>((_) => _abandoned657),
+        ]);
+      } catch (e) {
+        if (!_transportError657(e)) rethrow;
+        final afterResume = Perf657.longResumeGen != gen0 ||
+            quiet0 ||
+            Perf657.justResumed;
+        if (!afterResume) rethrow;
+        return await _plainGet(uri, headers, timeout: ApiConfig.receiveTimeout);
+      }
+      if (!identical(outcome, _abandoned657)) return outcome as http.Response;
+      // Abandon : la réponse tardive (ou l'erreur) de l'ancien essai n'a plus
+      // de destinataire.
+      unawaited(first.then<void>((_) {}, onError: (Object _) {}));
+      try {
+        return await _plainGet(uri, headers, timeout: Perf657.shortTimeout);
+      } catch (e) {
+        if (!_transportError657(e)) rethrow;
+        return await _plainGet(uri, headers, timeout: ApiConfig.receiveTimeout);
+      }
+    } finally {
+      Perf657.unwatchLongResume(watch);
+    }
+  }
+
+  /// Le GET de la 656, tel quel (rejeu unique sur connexion périmée).
+  Future<http.Response> _plainGet(
+    Uri uri,
+    Map<String, String> resolvedHeaders, {
+    required Duration timeout,
+  }) async {
+    try {
+      return await _httpClient
+          .get(uri, headers: resolvedHeaders)
+          .timeout(timeout);
+    } on http.ClientException catch (e) {
+      // ZOE 655 (06/12) — connexion « keep-alive » déjà fermée par le
+      // serveur : la 1re requête échoue avant tout en-tête (« Connection
+      // closed before full header was received ») alors que le serveur va
+      // bien. Vu au banc : liste des conversations du promeneur en erreur,
+      // « Réessayer » la charge. Un GET ne change rien côté serveur : on le
+      // rejoue UNE fois, sur ce cas seulement.
+      if (!isStaleConnection655(e)) rethrow;
+      return _httpClient.get(uri, headers: resolvedHeaders).timeout(timeout);
+    }
+  }
 
   /// v23.1 part 113 — public getter so external multipart uploaders can
   /// re-use the stored auth token without re-implementing storage access.
@@ -77,27 +260,35 @@ class ApiClient {
     Future<http.Response> Function() task,
   ) async {
     final start = DateTime.now();
+    // 657 (raccord 6a) — écran d'où PART la requête : l'erreur qui tombe
+    // plus tard (autre écran, autre onglet) est notée sur celui-ci.
+    // Journal seulement : aucun effet sur la requête elle-même.
+    final String? screen0 = AppLog655.screenAtStart();
     try {
       final response = await task();
       _logResponse(uri, response);
-      return _decodeResponse(response);
+      return _decodeResponse(response, method: method, uri: uri, screen: screen0);
     } on SocketException catch (e) {
+      journal655('NO_NETWORK', method: method, uri: uri, screen: screen0);
       throw NetworkUnreachableException(
         'No internet connection',
         cause: e,
       );
     } on TimeoutException {
+      journal655('TIMEOUT', method: method, uri: uri, screen: screen0);
       throw ApiTimeoutException(
         '$method ${uri.path} timed out',
         elapsed: DateTime.now().difference(start),
       );
     } on http.ClientException catch (e) {
       // Réseau interrompu, TLS handshake KO, DNS introuvable, etc.
+      journal655('NO_NETWORK', method: method, uri: uri, screen: screen0);
       throw NetworkUnreachableException(
         'Network request failed: ${e.message}',
         cause: e,
       );
     } on HandshakeException catch (e) {
+      journal655('NO_NETWORK', method: method, uri: uri, screen: screen0);
       throw NetworkUnreachableException(
         'TLS handshake failed',
         cause: e,
@@ -116,11 +307,20 @@ class ApiClient {
     final resolvedHeaders = _resolveHeaders(
       headers,
       requiresAuth: requiresAuth,
+      uri: uri,
     );
     _logRequest('GET', uri, resolvedHeaders);
-    return _runRequest('GET', uri, () => _httpClient
-        .get(uri, headers: resolvedHeaders)
-        .timeout(ApiConfig.receiveTimeout));
+    // 657 — lectures identiques partagées + réveil de l'app. Avec
+    // `--dart-define=PERF657=off` : le GET de la 656, sans rien d'autre.
+    if (Perf657.on) {
+      return _runRequest(
+          'GET', uri, () => _sharedGet657(uri, resolvedHeaders));
+    }
+    return _runRequest(
+        'GET',
+        uri,
+        () => _plainGet(uri, resolvedHeaders,
+            timeout: ApiConfig.receiveTimeout));
   }
 
   /// Executes a POST request and returns the decoded JSON body.
@@ -135,11 +335,12 @@ class ApiClient {
     final resolvedHeaders = _resolveHeaders(
       headers,
       requiresAuth: requiresAuth,
+      uri: uri,
     );
     _logRequest('POST', uri, resolvedHeaders, body: body);
-    return _runRequest('POST', uri, () => _httpClient
+    return _write657(uri, () => _runRequest('POST', uri, () => _httpClient
         .post(uri, headers: resolvedHeaders, body: _encodeBody(body))
-        .timeout(ApiConfig.receiveTimeout));
+        .timeout(ApiConfig.receiveTimeout)));
   }
 
   /// Executes a PUT request and returns the decoded JSON body.
@@ -154,11 +355,12 @@ class ApiClient {
     final resolvedHeaders = _resolveHeaders(
       headers,
       requiresAuth: requiresAuth,
+      uri: uri,
     );
     _logRequest('PUT', uri, resolvedHeaders, body: body);
-    return _runRequest('PUT', uri, () => _httpClient
+    return _write657(uri, () => _runRequest('PUT', uri, () => _httpClient
         .put(uri, headers: resolvedHeaders, body: _encodeBody(body))
-        .timeout(ApiConfig.receiveTimeout));
+        .timeout(ApiConfig.receiveTimeout)));
   }
 
   /// Executes a PATCH request and returns the decoded JSON body.
@@ -173,11 +375,12 @@ class ApiClient {
     final resolvedHeaders = _resolveHeaders(
       headers,
       requiresAuth: requiresAuth,
+      uri: uri,
     );
     _logRequest('PATCH', uri, resolvedHeaders, body: body);
-    return _runRequest('PATCH', uri, () => _httpClient
+    return _write657(uri, () => _runRequest('PATCH', uri, () => _httpClient
         .patch(uri, headers: resolvedHeaders, body: _encodeBody(body))
-        .timeout(ApiConfig.receiveTimeout));
+        .timeout(ApiConfig.receiveTimeout)));
   }
 
   /// Executes a DELETE request and returns the decoded JSON body (if any).
@@ -192,11 +395,12 @@ class ApiClient {
     final resolvedHeaders = _resolveHeaders(
       headers,
       requiresAuth: requiresAuth,
+      uri: uri,
     );
     _logRequest('DELETE', uri, resolvedHeaders, body: body);
-    return _runRequest('DELETE', uri, () => _httpClient
+    return _write657(uri, () => _runRequest('DELETE', uri, () => _httpClient
         .delete(uri, headers: resolvedHeaders, body: _encodeBody(body))
-        .timeout(ApiConfig.receiveTimeout));
+        .timeout(ApiConfig.receiveTimeout)));
   }
 
   /// Executes a POST request with multipart/form-data for file uploads.
@@ -214,6 +418,7 @@ class ApiClient {
     final resolvedHeaders = _resolveHeaders(
       headers,
       requiresAuth: requiresAuth,
+      uri: uri,
     );
 
     // Remove Content-Type header for multipart requests (it will be set automatically)
@@ -256,13 +461,19 @@ class ApiClient {
 
     _logRequest('POST (multipart)', uri, multipartHeaders);
 
-    final streamedResponse = await _httpClient
-        .send(request)
-        .timeout(ApiConfig.receiveTimeout);
+    Perf657.touch(); // 657 — une écriture part : plus aucune lecture partagée
+    final String? screen0 = AppLog655.screenAtStart(); // 657 (raccord 6a)
+    try {
+      final streamedResponse = await _httpClient
+          .send(request)
+          .timeout(ApiConfig.receiveTimeout);
 
-    final response = await http.Response.fromStream(streamedResponse);
-    _logResponse(uri, response);
-    return _decodeResponse(response);
+      final response = await http.Response.fromStream(streamedResponse);
+      _logResponse(uri, response);
+      return _decodeResponse(response, uri: uri, screen: screen0);
+    } finally {
+      Perf657.touch();
+    }
   }
 
   /// Executes a POST request with multipart/form-data supporting multiple files
@@ -281,6 +492,7 @@ class ApiClient {
     final resolvedHeaders = _resolveHeaders(
       headers,
       requiresAuth: requiresAuth,
+      uri: uri,
     );
 
     // Remove Content-Type header for multipart requests
@@ -329,13 +541,19 @@ class ApiClient {
 
     _logRequest('POST (multipart)', uri, multipartHeaders);
 
-    final streamedResponse = await _httpClient
-        .send(request)
-        .timeout(ApiConfig.receiveTimeout);
+    Perf657.touch(); // 657 — une écriture part : plus aucune lecture partagée
+    final String? screen0 = AppLog655.screenAtStart(); // 657 (raccord 6a)
+    try {
+      final streamedResponse = await _httpClient
+          .send(request)
+          .timeout(ApiConfig.receiveTimeout);
 
-    final response = await http.Response.fromStream(streamedResponse);
-    _logResponse(uri, response);
-    return _decodeResponse(response);
+      final response = await http.Response.fromStream(streamedResponse);
+      _logResponse(uri, response);
+      return _decodeResponse(response, uri: uri, screen: screen0);
+    } finally {
+      Perf657.touch();
+    }
   }
 
   /// Executes a PUT request with multipart/form-data for file uploads.
@@ -352,6 +570,7 @@ class ApiClient {
     final resolvedHeaders = _resolveHeaders(
       headers,
       requiresAuth: requiresAuth,
+      uri: uri,
     );
 
     // Remove Content-Type header for multipart requests (it will be set automatically)
@@ -381,13 +600,72 @@ class ApiClient {
 
     _logRequest('PUT (multipart)', uri, multipartHeaders);
 
-    final streamedResponse = await _httpClient
-        .send(request)
-        .timeout(ApiConfig.receiveTimeout);
+    Perf657.touch(); // 657 — une écriture part : plus aucune lecture partagée
+    final String? screen0 = AppLog655.screenAtStart(); // 657 (raccord 6a)
+    try {
+      final streamedResponse = await _httpClient
+          .send(request)
+          .timeout(ApiConfig.receiveTimeout);
 
-    final response = await http.Response.fromStream(streamedResponse);
-    _logResponse(uri, response);
-    return _decodeResponse(response);
+      final response = await http.Response.fromStream(streamedResponse);
+      _logResponse(uri, response);
+      return _decodeResponse(response, uri: uri, screen: screen0);
+    } finally {
+      Perf657.touch();
+    }
+  }
+
+  /// 657 — toute écriture (POST / PUT / PATCH / DELETE) avance le compteur
+  /// « quelque chose a changé », au départ ET à la fin : une lecture lancée
+  /// avant ou pendant l'écriture n'est jamais resservie à une lecture
+  /// lancée après. Une écriture n'est JAMAIS relancée automatiquement.
+  ///
+  /// Exception : l'envoi du journal de l'app et de la mesure d'audience
+  /// (toutes les 30 s) ne change aucune donnée affichée — il ne compte pas,
+  /// sinon aucune lecture ne resterait « fraîche » plus de 30 s.
+  Future<dynamic> _write657(Uri uri, Future<dynamic> Function() task) async {
+    final bool counts = !kAppLogSkipRoutes655.any(uri.path.contains);
+    if (counts) Perf657.touch();
+    try {
+      return await task();
+    } finally {
+      if (counts) Perf657.touch();
+    }
+  }
+
+  /// 655 — journal de l'app (CONTRAT_JOURNAL_655) : route en gabarit,
+  /// statut et code serveur court, JAMAIS le corps. 401 (session) et 404
+  /// (ressource absente, souvent voulue) ne sont pas journalisés ici ; les
+  /// routes du journal lui-même et de la mesure sont ignorées (pas de boucle).
+  static void journal655(
+    String code, {
+    String? method,
+    Uri? uri,
+    int? status,
+    String? serverCode,
+    String? screen,
+  }) {
+    try {
+      final path = uri?.path ?? '';
+      if (kAppLogSkipRoutes655.any(path.contains)) return;
+      final route = templateRoute655(path);
+      final m = method ?? '';
+      final msg = [
+        if (m.isNotEmpty) m,
+        route,
+        if (status != null) '→ $status' else '→ $code',
+        if (serverCode != null) '($serverCode)',
+      ].join(' ');
+      // 655 (lot 6) — niveaux, limites (NO_NETWORK, TIMEOUT, MISSING_TOKEN)
+      // et absorption par l'écran : dans AppLog655.api.
+      // 657 (raccord 6a) — [screen] : écran au départ de la requête.
+      AppLog655.api(code,
+          route: route,
+          status: status,
+          serverCode: serverCode,
+          message: msg,
+          screen: screen);
+    } catch (_) {/* jamais bloquant */}
   }
 
   Uri _buildUri(String endpoint, Map<String, dynamic>? queryParameters) {
@@ -413,6 +691,7 @@ class ApiClient {
   Map<String, String> _resolveHeaders(
     Map<String, String>? headers, {
     required bool requiresAuth,
+    Uri? uri,
   }) {
     final mergedHeaders = _mergeHeaders(headers);
 
@@ -427,6 +706,12 @@ class ApiClient {
         _storage.read<String>(StorageKeys.authToken);
 
     if (token == null || token.isEmpty) {
+      // Pas connecté (aucun rôle enregistré) : appel attendu sans jeton, non
+      // journalisé ; connecté sans jeton = anomalie, journalisée.
+      final role = _storage.read<String>(StorageKeys.userRole);
+      if (role != null && role.isNotEmpty) {
+        journal655('MISSING_TOKEN', uri: uri);
+      }
       throw ApiException(
         'Missing auth token for authenticated request.',
         details: token,
@@ -535,12 +820,21 @@ class ApiClient {
     return jsonEncode(body);
   }
 
-  dynamic _decodeResponse(http.Response response) {
+  dynamic _decodeResponse(http.Response response,
+      {String? method, Uri? uri, String? screen}) {
     final statusCode = response.statusCode;
     if (statusCode < 200 || statusCode >= 300) {
       final decodedBody = response.body.isEmpty
           ? null
           : _tryDecodeJson(response.body);
+      if (statusCode >= 400 && statusCode != 401 && statusCode != 404) {
+        journal655('API_$statusCode',
+            method: method ?? response.request?.method,
+            uri: uri ?? response.request?.url,
+            status: statusCode,
+            serverCode: serverCode655(decodedBody),
+            screen: screen);
+      }
       throw ApiException(
         _extractErrorMessage(decodedBody, statusCode),
         statusCode: statusCode,
@@ -633,6 +927,27 @@ class ApiClient {
 
   /// Dispose the underlying HTTP client when no longer needed.
   void dispose() {
-    _httpClient.close();
+    _client.close();
   }
+}
+
+class _Flight657 {
+  _Flight657(this.future, this.epoch);
+  final Future<http.Response> future;
+  final int epoch;
+}
+
+class _Recent657 {
+  _Recent657(this.response, this.at, this.epoch);
+  final http.Response response;
+  final DateTime at;
+  final int epoch;
+}
+
+/// ZOE 655 — socket réutilisé déjà fermé par le serveur (aucun octet de
+/// réponse reçu) : seul cas où un GET est rejoué une fois.
+bool isStaleConnection655(http.ClientException e) {
+  return e.message
+      .toLowerCase()
+      .contains('connection closed before full header was received');
 }

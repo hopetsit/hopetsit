@@ -10,6 +10,7 @@
 // fois par personne, noté côté serveur : POST /pawpoints/rank-seen).
 // Le rang est honorifique : aucun avantage payant, aucune valeur en argent.
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -18,6 +19,7 @@ import 'package:hopetsit/data/network/api_client.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 import 'package:hopetsit/widgets/paw_icons.dart';
 import 'package:hopetsit/widgets/paw_pins618.dart';
+import 'package:hopetsit/services/app_log655.dart';
 
 /// Seuils (miroir de backend/src/services/ranks611.js — le serveur fait foi
 /// pour le rang, l'app ne s'en sert que pour la barre de progression).
@@ -145,17 +147,16 @@ class PawRankPill611 extends StatelessWidget {
             ),
             const SizedBox(width: 4),
             Flexible(
-              child: Text(
+              child: OneLine657(child: Text(
                 rank.label,
                 maxLines: 1,
-                overflow: TextOverflow.ellipsis,
                 style: GoogleFonts.poppins(
                   fontSize: fs,
                   fontWeight: FontWeight.w700,
                   color: ink,
                   height: 1.1,
                 ),
-              ),
+              )),
             ),
             if (!compact) ...[
               const SizedBox(width: 5),
@@ -287,7 +288,10 @@ class PawRankService611 {
       final me = await Get.find<ApiClient>().get('/pawpoints/me', requiresAuth: true);
       ingestMe(me);
       if (celebrate) await maybeCelebrate();
-    } catch (_) {/* best-effort : pas de rang affiché */}
+    } catch (e, st) {
+      AppLog655.warn('LOAD_FAILED', screen: 'paw_rank611', error: e, stack: st);
+      /* best-effort : pas de rang affiché */
+    }
   }
 
   /// « Tu passes Explorateur ! » une seule fois par rang et par personne.
@@ -428,8 +432,6 @@ class PawLeaderboardMeRow611 extends StatelessWidget {
             child: Text(
               line,
               key: const ValueKey<String>('lb611_me_line'),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
               style: GoogleFonts.inter(fontSize: 12.5, fontWeight: FontWeight.w600, color: ink),
             ),
           ),

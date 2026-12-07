@@ -265,7 +265,8 @@ class ReportCategoryGridScreen extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  Text('✨', style: TextStyle(fontSize: 13.sp)),
+                  Icon(Icons.auto_awesome_rounded,
+                      size: 14.sp, color: const Color(0xFF7C3AED)),
                   SizedBox(width: 8.w),
                   Expanded(
                     child: InterText(

@@ -1538,9 +1538,9 @@ class DeepLinkService {
       if (booking == null) {
         // Réservation plus récente que la liste en mémoire → on recharge une fois.
         if (isWalker && Get.isRegistered<WalkerBookingsController>()) {
-          await Get.find<WalkerBookingsController>().loadBookings(silent: true);
+          await Get.find<WalkerBookingsController>().loadBookings(silent: true, force: true);
         } else if (!isWalker && Get.isRegistered<SitterBookingsController>()) {
-          await Get.find<SitterBookingsController>().loadBookings(silent: true);
+          await Get.find<SitterBookingsController>().loadBookings(silent: true, force: true);
         }
         booking = find();
       }

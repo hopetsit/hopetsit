@@ -7,6 +7,7 @@
 // `endDate`, `houseSittingVenue`), même `PostRepository.updatePost`, même
 // rafraîchissement de `PostsController`, mêmes messages, même `pop(true)`.
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/controllers/posts_controller.dart';
@@ -60,7 +61,7 @@ class _EditPostScreenState extends State<EditPostScreen> {
       final dynamic p = post;
       final v = p.houseSittingVenue;
       if (v is String && v.isNotEmpty) return v;
-    } catch (_) {}
+    } catch (_) {/* 655 : champ absent du modèle : valeur par défaut (voulu) */}
     return null;
   }
 
@@ -167,16 +168,15 @@ class _EditPostScreenState extends State<EditPostScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    InterText(
+                    OneLine657(child: InterText(
                       text: label,
                       fontSize: 10.5.sp,
                       fontWeight: FontWeight.w500,
                       color: AppColors.textSecondary(context),
                       maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                    )),
                     SizedBox(height: 2.h),
-                    InterText(
+                    OneLine657(child: InterText(
                       text: _dateLabel(value, placeholderKey),
                       fontSize: 13.sp,
                       fontWeight: FontWeight.w700,
@@ -184,8 +184,7 @@ class _EditPostScreenState extends State<EditPostScreen> {
                           ? AppColors.textSecondary(context)
                           : AppColors.textPrimary(context),
                       maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                    )),
                   ],
                 ),
               ),

@@ -34,6 +34,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 
+import 'package:hopetsit/views/shared/photo_nudge644.dart';
 import 'package:hopetsit/controllers/profile_controller.dart';
 import 'package:hopetsit/controllers/sitter_profile_controller.dart';
 import 'package:hopetsit/data/network/api_client.dart';
@@ -49,6 +50,7 @@ import 'package:hopetsit/utils/server_error_message.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 import 'package:hopetsit/services/location_service.dart';
 import 'package:hopetsit/widgets/city_location_picker.dart';
+import 'package:hopetsit/services/app_log655.dart';
 
 /// Vrai si le téléphone ET l'adresse sont renseignés.
 bool profileHasContactInfo(ProfileModel profile) => profile.hasContactInfo;
@@ -87,12 +89,40 @@ Future<void> _refreshProfileControllers() async {
     if (Get.isRegistered<ProfileController>()) {
       await Get.find<ProfileController>().loadMyProfile();
     }
-  } catch (_) {/* best-effort */}
+  } catch (e, st) {
+    AppLog655.warn('LOAD_FAILED', screen: 'contact_info_gate', error: e, stack: st);
+    /* best-effort */
+  }
   try {
     if (Get.isRegistered<SitterProfileController>()) {
       await Get.find<SitterProfileController>().loadMyProfile();
     }
-  } catch (_) {/* best-effort */}
+  } catch (e, st) {
+    AppLog655.warn('LOAD_FAILED', screen: 'contact_info_gate', error: e, stack: st);
+    /* best-effort */
+  }
+}
+
+/// 655 (PAM, audit 17 de ZOE — « Promeneur : 3 écrans avant d'envoyer ») :
+/// la candidature part au PREMIER geste ; les coordonnées (et la photo) sont
+/// demandées APRÈS l'envoi, sans jamais le bloquer. Coupe-circuit : false =
+/// coordonnées exigées avant, comme avant.
+bool kApplyFirst655 = true;
+
+/// 655 — après une candidature envoyée : propose de compléter les
+/// coordonnées si elles manquent (jamais bloquant, le résultat est ignoré).
+Future<void> contactAfterApply655(BuildContext context, {required String role}) async {
+  if (!kApplyFirst655 || !context.mounted) return;
+  // ZOE P3 (06/12) — la feuille photo vient d'être montrée pour cette
+  // candidature : pas de seconde feuille derrière (les coordonnées seront
+  // proposées à la prochaine candidature).
+  final shown = PhotoNudge644.lastShownAt;
+  if (shown != null && DateTime.now().difference(shown) < const Duration(minutes: 2)) return;
+  try {
+    await ensureContactInfo(context, role: role);
+  } catch (e) {
+    AppLogger.logError('contactAfterApply655', error: e);
+  }
 }
 
 /// Ouvre la feuille de complétion si téléphone/adresse manquent.
@@ -208,6 +238,10 @@ class _ContactInfoSheetState extends State<_ContactInfoSheet> {
     _phone.text = PhonePrefix.nationalNumber(p?.mobile ?? '', _dial);
     _address.text = p?.address ?? '';
     _city.text = p?.city ?? '';
+    // ZOE P3 — jamais de clavier ouvert d'office : on lit la feuille d'abord.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) FocusManager.instance.primaryFocus?.unfocus();
+    });
   }
 
   @override
@@ -427,6 +461,7 @@ class _ContactInfoSheetState extends State<_ContactInfoSheet> {
               // v610 NEO (Daniel, 04/10) — la ville se CHOISIT dans la liste
               // (ou « Ma position » / carte), jamais du texte libre.
               CityLocationPicker(
+                accent: accent,
                 cityController: _city,
                 onGetLocation: _detectCity,
                 isGettingLocation: _locating,

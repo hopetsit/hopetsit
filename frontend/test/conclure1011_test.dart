@@ -40,6 +40,7 @@ import 'package:hopetsit/views/pet_walker/profile/edit_walker_profile_screen.dar
 import 'package:hopetsit/views/service_provider/widgets/service_provider_card.dart';
 import 'package:hopetsit/widgets/vehicle_badge1011.dart';
 
+import 'cand655_harness.dart';
 import 'lotd_harness.dart';
 
 const _langs = <String>['fr', 'en', 'es', 'de', 'it', 'pt', 'ko', 'ja', 'pl'];
@@ -176,14 +177,14 @@ void main() {
       expect(p.timeFrom, '09:00');
       expect(p.timeTo, '18:00');
       expect(p.ownerNoCar, isTrue);
-      expect(p.hoursLabel, '09:00 – 18:00');
+      expect(p.hoursLabel, '9 h – 18 h'); // 657 (raccord 3) : forme naturelle
 
       final n = NearbyRequestPost.fromJson(_nearby(filled));
-      expect(n.hoursLabel, '09:00 – 18:00');
+      expect(n.hoursLabel, '9 h – 18 h');
       expect(n.ownerNoCar, isTrue);
 
       final o = OwnerActiveRequest.fromJson(<String, dynamic>{'id': 'p1', 'ownerId': 'o1', ...filled});
-      expect(o.hoursLabel, '09:00 – 18:00');
+      expect(o.hoursLabel, '9 h – 18 h');
       expect(o.ownerNoCar, isTrue);
     });
 
@@ -207,8 +208,8 @@ void main() {
     });
 
     test('une seule heure : « à partir de » / « jusqu\'à »', () {
-      expect(PostModel.fromJson(_postJson(const {'timeFrom': '08:30'})).hoursLabel, 'à partir de 08:30');
-      expect(PostModel.fromJson(_postJson(const {'timeTo': '19:00'})).hoursLabel, 'jusqu\'à 19:00');
+      expect(PostModel.fromJson(_postJson(const {'timeFrom': '08:30'})).hoursLabel, 'à partir de 8 h 30');
+      expect(PostModel.fromJson(_postJson(const {'timeTo': '19:00'})).hoursLabel, 'jusqu\'à 19 h');
     });
 
     test('hasVehicle : candidature (gardien ET promeneur), profils — vrai, faux, pas dit', () {
@@ -342,7 +343,7 @@ void main() {
         await lotdSettle(t, frames: 4);
         expect(c.timeFromWire, '09:00');
         expect(c.timeToWire, '18:30');
-        expect(c.hoursSummary1011, '09:00 – 18:30');
+        expect(c.hoursSummary1011, lang == 'fr' ? '9 h – 18 h 30' : '9時 – 18時30分');
         // La case affiche « De 09:00 » en entier, même à 320 px (pas de « … »).
         final cell = find.descendant(
           of: find.byKey(const Key('c1011_time_from'), skipOffstage: false),
@@ -390,7 +391,7 @@ void main() {
       // vraie demande (dépôt le soir, reprise le matin) → acceptée.
       expect(c.setHour1011(isFrom: true, picked: const TimeOfDay(hour: 20, minute: 0)), isTrue);
       expect(c.setHour1011(isFrom: false, picked: const TimeOfDay(hour: 8, minute: 0)), isTrue);
-      expect(c.hoursSummary1011, '20:00 – 08:00');
+      expect(c.hoursSummary1011, '20 h – 8 h');
       c.startDate.value = DateTime(2030, 6, 10);
       c.endDate.value = DateTime(2030, 6, 12);
       expect(c.hoursSameDay1011, isFalse);
@@ -414,7 +415,7 @@ void main() {
       expect(c.timeToWire, '', reason: 'aucune heure de fin invalide ne part au serveur');
       // Fin après le début : acceptée.
       expect(c.setHour1011(isFrom: false, picked: const TimeOfDay(hour: 18, minute: 0)), isTrue);
-      expect(c.hoursSummary1011, '09:00 – 18:00');
+      expect(c.hoursSummary1011, '9 h – 18 h');
       // Début repoussé après la fin : la fin est effacée, à rechoisir.
       expect(c.setHour1011(isFrom: true, picked: const TimeOfDay(hour: 19, minute: 0)), isTrue);
       expect(c.timeFromWire, '19:00');
@@ -630,6 +631,7 @@ void main() {
         }
         return <String, dynamic>{};
       };
+      installFakeCandMap655();
       lotdPhone(tester, width: 375, height: 667);
       await tester.pumpWidget(lotdApp(Builder(builder: (ctx) {
         return Scaffold(
@@ -645,6 +647,7 @@ void main() {
       await lotdSettle(tester);
       await tester.tap(find.byKey(const Key('open_sheet')));
       await lotdSettle(tester, frames: 14);
+      await expandAllCand655(tester);
     }
 
     testWidgets('feuille des candidats : pastille pour le gardien ET le promeneur véhiculés, rien pour les autres',
@@ -696,6 +699,31 @@ void main() {
       expect(t.takeException(), isNull);
       expect(find.byKey(const Key('c1011_vehicle_badge')), findsNothing);
       expect(find.text('Véhiculé'), findsNothing);
+    });
+
+    testWidgets('655d — e-mail de l\'autre vide avant paiement : aucune ligne e-mail vide', (t) async {
+      lotdPhone(t, width: 375, height: 812);
+      await t.pumpWidget(lotdApp(Scaffold(
+        body: SingleChildScrollView(
+          child: ServiceProviderCard(
+            name: 'Léa M.',
+            phoneNumber: '',
+            email: '',
+            rating: 0,
+            location: 'Zone test',
+            status: 'pending',
+            pricePerHour: '0',
+            sitterId: 's1',
+            cardType: ServiceProviderCardType.home,
+          ),
+        ),
+      )));
+      await lotdSettle(t, frames: 8);
+      expect(t.takeException(), isNull);
+      // Une seule ligne de contact (téléphone) : un seul cadenas.
+      bool isLock(Widget w) => w is Icon && (w.icon == Icons.lock || w.icon == Icons.lock_open);
+      expect(find.byWidgetPredicate(isLock), findsOneWidget);
+      expect(find.textContaining('null'), findsNothing);
     });
   });
 

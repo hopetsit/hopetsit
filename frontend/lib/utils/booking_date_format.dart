@@ -1,3 +1,4 @@
+import 'package:hopetsit/utils/time_phrase656.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import 'package:hopetsit/utils/service_day650.dart';
@@ -176,26 +177,24 @@ class BookingDateFormat {
     // bruts, donc « morning » en anglais dans Mes réservations, 9 langues.
     final named = namedSlot(raw);
     if (named != null) return named;
-    if (raw.contains('T')) {
-      try {
-        final dt = DateTime.parse(raw).toLocal();
-        final pattern = _lang() == 'en' ? 'h:mm a' : 'HH:mm';
-        return DateFormat(pattern, _lang()).format(dt);
-      } catch (_) {}
-    }
-    final m = RegExp(r'^(\d{1,2}):(\d{2})\s*(AM|PM)?$',
-            caseSensitive: false)
-        .firstMatch(raw.trim());
-    if (m != null) {
-      int h = int.parse(m.group(1)!);
-      final mm = int.parse(m.group(2)!);
-      final ampm = m.group(3)?.toUpperCase();
-      if (ampm == 'PM' && h < 12) h += 12;
-      if (ampm == 'AM' && h == 12) h = 0;
-      final dt = DateTime(0, 1, 1, h, mm);
-      final pattern = _lang() == 'en' ? 'h:mm a' : 'HH:mm';
-      return DateFormat(pattern, _lang()).format(dt);
-    }
+    // 656 — une seule mise en forme de l'heure (utils/time_phrase656.dart) :
+    // « 8 h » en français, « 8:00 AM » en anglais, « 8:00 Uhr » en allemand…
+    // Ici l'heure SEULE : ces écrans la posent derrière un libellé « Heure »
+    // ou une icône d'horloge.
+    final t = TimePhrase656.parse(raw);
+    if (t != null) return TimePhrase656.clock(t.h, t.m, _lang());
+    return raw;
+  }
+
+  /// 656 — la même heure en phrase qui se lit seule : « à 8 h »,
+  /// « at 8:00 AM », « a las 8:00 »… Créneau nommé (« Matin ») ou texte
+  /// illisible : rendu comme [localizedTime].
+  static String atTime(String raw) {
+    if (raw.isEmpty) return '';
+    final named = namedSlot(raw);
+    if (named != null) return named;
+    final t = TimePhrase656.parse(raw);
+    if (t != null) return TimePhrase656.at(t.h, t.m, _lang());
     return raw;
   }
 }

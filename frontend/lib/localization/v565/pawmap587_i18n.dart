@@ -11,7 +11,7 @@ const Map<String, Map<String, String>> pawmap587I18n =
     'pawmap587_bar_show': 'Show the buttons',
   },
   'fr': <String, String>{
-    'pawmap587_direct_off': 'Direct off',
+    'pawmap587_direct_off': 'Direct coupé',
     'pawmap587_direct_on_now': 'En direct',
     'pawmap587_direct_on': 'En direct · @min min',
     'pawmap587_direct_no_gps': 'Direct · pas de GPS',
@@ -19,7 +19,7 @@ const Map<String, Map<String, String>> pawmap587I18n =
     'pawmap587_bar_show': 'Afficher les boutons',
   },
   'es': <String, String>{
-    'pawmap587_direct_off': 'En vivo off',
+    'pawmap587_direct_off': 'En vivo apagado',
     'pawmap587_direct_on_now': 'En vivo',
     'pawmap587_direct_on': 'En vivo · @min min',
     'pawmap587_direct_no_gps': 'En vivo · sin GPS',
@@ -35,7 +35,7 @@ const Map<String, Map<String, String>> pawmap587I18n =
     'pawmap587_bar_show': 'Tasten einblenden',
   },
   'it': <String, String>{
-    'pawmap587_direct_off': 'Diretta off',
+    'pawmap587_direct_off': 'Diretta spenta',
     'pawmap587_direct_on_now': 'In diretta',
     'pawmap587_direct_on': 'In diretta · @min min',
     'pawmap587_direct_no_gps': 'Diretta · niente GPS',
@@ -43,7 +43,7 @@ const Map<String, Map<String, String>> pawmap587I18n =
     'pawmap587_bar_show': 'Mostra i pulsanti',
   },
   'pt': <String, String>{
-    'pawmap587_direct_off': 'Direto off',
+    'pawmap587_direct_off': 'Direto desligado',
     'pawmap587_direct_on_now': 'Em direto',
     'pawmap587_direct_on': 'Em direto · @min min',
     'pawmap587_direct_no_gps': 'Direto · sem GPS',
@@ -59,7 +59,7 @@ const Map<String, Map<String, String>> pawmap587I18n =
     'pawmap587_bar_show': '버튼 보이기',
   },
   'ja': <String, String>{
-    'pawmap587_direct_off': 'ライブ オフ',
+    'pawmap587_direct_off': 'ライブ停止',
     'pawmap587_direct_on_now': 'ライブ中',
     'pawmap587_direct_on': 'ライブ中 · @min分',
     'pawmap587_direct_no_gps': 'ライブ · GPSなし',

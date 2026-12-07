@@ -14,6 +14,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/utils/units657.dart';
 
 /// État annoncé par la pastille (fixe la couleur du disque et l'icône).
 enum PawSignalKind { live, liveOff, friends, all, hidden, noGps, error, plush }
@@ -343,7 +344,7 @@ class PawSignal {
       'hidden' => 'vis587_hidden_d',
       _ => 'vis587_all_d',
     };
-    show(context, kind, key.tr, onTap: onTap);
+    show(context, kind, Units657.text(key.tr), onTap: onTap);
   }
 }
 

@@ -20,6 +20,7 @@ import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 import 'package:hopetsit/views/auth/otp_verification_screen.dart';
 import 'package:hopetsit/controllers/otp_verification_controller.dart';
 import 'package:hopetsit/utils/logger.dart';
+import 'package:hopetsit/utils/pick_image657.dart';
 import 'package:hopetsit/utils/profile_completion.dart' show joinPersonName;
 import 'package:hopetsit/utils/currency_helper.dart';
 import 'package:country_code_picker/country_code_picker.dart'
@@ -95,9 +96,13 @@ class SignUpController extends GetxController {
 
   Future<void> pickProfileImage() async {
     try {
-      final x = await _imagePicker.pickImage(
-        source: ImageSource.gallery,
-        imageQuality: 85,
+      // 657 — même sélecteur ; hors release, le banc peut fournir l'image.
+      final x = await pickImageOrBench657(
+        BenchPick657.profile,
+        () => _imagePicker.pickImage(
+          source: ImageSource.gallery,
+          imageQuality: 85,
+        ),
       );
       if (x != null) {
         final f = File(x.path);

@@ -11,6 +11,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/utils/app_colors.dart';
@@ -264,7 +265,7 @@ class VoiceRecordingBar extends StatelessWidget {
                             : AppColors.textSecondary(context)),
                     ConstrainedBox(
                       constraints: BoxConstraints(maxWidth: 96.w),
-                      child: InterText(
+                      child: OneLine657(child: InterText(
                         text: armed
                             ? 'cs_rec_release_cancel'.tr
                             : 'cs_rec_slide_cancel'.tr,
@@ -274,8 +275,7 @@ class VoiceRecordingBar extends StatelessWidget {
                             ? AppColors.errorColor
                             : AppColors.textSecondary(context),
                         maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
+                      )),
                     ),
                   ],
                 ),

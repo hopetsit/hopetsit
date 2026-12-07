@@ -14,6 +14,8 @@ import 'dart:async';
 import '../data/network/api_client.dart';
 import 'services620.dart';
 import 'service_day650.dart';
+import 'package:hopetsit/services/app_log655.dart';
+import 'package:hopetsit/utils/owner_price655.dart';
 
 enum DateMode620 { exact, approx, tbd }
 
@@ -75,7 +77,25 @@ class PricingEstimate620 {
     this.ownerTotalFrom,
     this.basedOn = 0,
     this.market = false,
+    this.commissionRate,
   });
+
+  /// 655 (audit 12) — taux de commission que le serveur a appliqué (0,2 = 20 %),
+  /// s'il le renvoie : sert à dire au propriétaire le tarif FRAIS COMPRIS.
+  final double? commissionRate;
+
+  /// 655 (audit 12) — « à partir de » vu par le PROPRIÉTAIRE : ce qu'il paie
+  /// par unité, frais compris. Total ÷ quantité quand le serveur a compté ;
+  /// sinon tarif × (1 + commission renvoyée) ; null si on ne sait pas.
+  double? get ownerFromRate {
+    if (!hasFromRate) return null;
+    if (hasFromTotal && (quantity ?? 0) > 0) {
+      return (ownerTotalFrom! / quantity! * 100).round() / 100;
+    }
+    final c = commissionRate;
+    if (c == null || c <= 0 || c >= 1) return null;
+    return ownerPays655(fromRate!, c);
+  }
 
   /// `true` quand `dateMode = tbd` : seule la quantité est inconnue, le
   /// serveur ne renvoie que le tarif unitaire.
@@ -138,6 +158,7 @@ class PricingEstimate620 {
       currency: (m['currency'] ?? '').toString(),
       unit: unitRaw == 'night' ? ServiceUnit620.day : serviceUnit620Parse(unitRaw),
       night: unitRaw == 'night',
+      commissionRate: d(m['commissionRate']),
     );
   }
 }
@@ -216,7 +237,11 @@ Future<PricingEstimate620?> fetchEstimate620(
         .post('/pricing/estimate', body: body, requiresAuth: true)
         .timeout(const Duration(seconds: 8));
     return PricingEstimate620.tryParse(res);
-  } catch (_) {
+  } catch (e, st) {
+    // 657 (raccord 6b) — délai maison (8 s) : la route, sinon l'événement
+    // arrive sans route et ne dit pas quel appel a échoué.
+    AppLog655.warn('LOAD_FAILED',
+        screen: 'dates620', error: e, stack: st, route: '/pricing/estimate');
     return null;
   }
 }

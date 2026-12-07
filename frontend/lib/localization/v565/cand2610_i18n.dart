@@ -49,7 +49,7 @@ const Map<String, Map<String, String>> cand2610I18n = <String, Map<String, Strin
     'cand2610_tbd_cta': 'Choose my dates',
     'cand2610_total': 'Total',
     'cand2610_rate': 'Rate',
-    'cand2610_stale_short': 'Rate coming soon',
+    'cand2610_stale_short': 'Price coming soon',
     'cand2610_no_reviews': 'New on HoPetSit',
     'cand2610_cand_choose_blocked': 'You can choose once your dates are set.',
     'cand2610_cand_stale_hint': 'This candidate has no rate for this service yet. You can choose them once they add it.',

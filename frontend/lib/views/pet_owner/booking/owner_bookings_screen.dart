@@ -1,5 +1,11 @@
+import 'package:hopetsit/controllers/bookings_refresh657.dart';
+import 'package:hopetsit/services/perf657.dart';
+import 'package:hopetsit/utils/duration_label656.dart';
+import 'package:hopetsit/views/shared/pet_sheet655.dart';
+import 'package:hopetsit/views/booking/widgets/booking_when655.dart';
 import 'dart:async';
 
+import 'package:hopetsit/views/pet_owner/booking/provider_sheet656.dart';
 import 'package:flutter/material.dart';
 import 'package:hopetsit/widgets/cancel_72h_sheet.dart';
 // v532 — copie du code de remise en pression longue.
@@ -17,6 +23,7 @@ import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/booking_date_format.dart';
 import 'package:hopetsit/utils/currency_helper.dart';
 import 'package:hopetsit/views/booking/booking_agreement_screen.dart';
+import 'package:hopetsit/widgets/pay_due655.dart';
 import 'package:hopetsit/views/payment/airwallex_payment_screen.dart';
 // v23.1 — onglet Factures auto-générées.
 import 'package:hopetsit/views/invoices/invoices_screen.dart';
@@ -26,6 +33,7 @@ import 'package:hopetsit/utils/bottom_inset.dart';
 // v571 — fond à motif de pattes + service traduit dans la tête de carte.
 import 'package:hopetsit/utils/service_type_translator.dart';
 import 'package:hopetsit/widgets/paw_pattern_background.dart';
+import 'package:hopetsit/services/app_log655.dart';
 
 /// v18.9 — "Mes réservations" côté Owner, clone du design walker/sitter
 /// (cartes compactes + filter chips) avec l'accent ORANGE du rôle owner.
@@ -48,6 +56,7 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
   // v23.1.265 — Daniel : "les pages réservation se mettent à jour toutes les
   // 30s". Rafraîchissement de fond silencieux (pas de spinner).
   Timer? _autoRefresh;
+  BookingsRefresh657? _held657; // 657 (raccord 2)
 
   // v565 (point 24) — le propriétaire confirme la récupération déclarée par
   // le prestataire (POST /bookings/:id/handover/confirm-pickup).
@@ -126,14 +135,24 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
         ? Get.find<BookingsController>()
         : Get.put(BookingsController());
     // v23.1.265 — refresh auto toutes les 30s tant que l'écran est visible.
-    _autoRefresh = Timer.periodic(const Duration(seconds: 30), (_) {
-      if (mounted) _bookingsController.loadBookings(silent: true);
-    });
+    // 657 (raccord 2) — PERF657=on : plus de minuterie ici. L'unique
+    // minuterie de la liste vit dans le contrôleur (`BookingsRefresh657`),
+    // arrêtée en arrière-plan ; cet écran restait monté dans le menu et
+    // relisait la liste en double avec le bandeau de l'accueil.
+    if (!Perf657.on) {
+      _autoRefresh = Timer.periodic(const Duration(seconds: 30), (_) {
+        if (mounted) _bookingsController.loadBookings(silent: true);
+      });
+    }
+    // La minuterie du contrôleur ne vit que tant qu'un écran de la liste
+    // est monté (sans effet avec PERF657=off).
+    _held657 = _bookingsController.refresh657..hold();
   }
 
   @override
   void dispose() {
     _autoRefresh?.cancel();
+    _held657?.release();
     super.dispose();
   }
 
@@ -316,15 +335,27 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+            // Lot 10 — l'animal en tête de la réservation (vignette + nom).
+            BookingPetHeader655(pets: booking.pets),
             BookingPartyHeader(
               name: booking.sitter.name,
               avatarUrl: booking.sitter.avatar.url,
               subtitle: service.isNotEmpty ? service : null,
               accent: _ownerAccent,
+              // 656 (Daniel) — réservation payée : la photo ou le nom ouvre
+              // « écrire / garder / noter / voir le profil ». Sinon l'appui
+              // remonte à la carte, comme avant.
+              onPartyTap: bookingProviderSheetAvailable656(booking)
+                  ? () => showBookingProviderSheet656(context, booking)
+                  : null,
+              partyTapLabel: 'prov656_open'
+                  .tr
+                  .replaceAll('{name}', booking.sitter.name.split(' ').first),
               trailing: BookingStatusChip(
                 status: booking.status,
                 paymentStatus: booking.paymentStatus,
                 accent: _ownerAccent,
+                viewer: 'owner', // 655 (audit 31) — « À payer »
               ),
             ),
             SizedBox(height: 14.h),
@@ -340,18 +371,19 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
                 ),
                 BookingMetaChip(
                   icon: Icons.calendar_today_rounded,
-                  value: BookingDateFormat.localizedDate(booking.date, day: booking.serviceDay, dayOnly: booking.dayOnly),
+                  value: bookingWhen655(booking), // 655 (audit 13) — toute la garde
                   semanticsLabel: 'sitter_bookings_date_label'.tr,
                 ),
-                BookingMetaChip(
+                if (bookingShowsSlot655(booking))
+                  BookingMetaChip(
                   icon: Icons.access_time_rounded,
                   value: BookingDateFormat.localizedTime(booking.timeSlot),
                   semanticsLabel: 'sitter_bookings_time_label'.tr,
                 ),
-                if (booking.duration != null && booking.duration! > 0)
+                if (booking.duration != null && booking.duration! > 0 && !bookingMultiDay655(booking))
                   BookingMetaChip(
                     icon: Icons.timer_rounded,
-                    value: '${booking.duration} min',
+                    value: minutesLabel656(booking.duration), // 656 — « 1 h », plus « 60 min »
                     semanticsLabel: 'duration_label'.tr,
                   ),
               ],
@@ -476,6 +508,12 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // 655 — « réserver, payer plus tard » : l'échéance au-dessus de « Payer ».
+        if (isEligibleForPayment)
+          PayDue655(
+            payLater: booking.payLater,
+            padding: EdgeInsets.only(bottom: 8.h),
+          ),
         Row(
           children: [
             Expanded(
@@ -533,7 +571,7 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
             label: 'cancel_72h_button'.tr,
             icon: Icons.event_busy_rounded,
             tone: ActionTone.danger,
-            kind: ActionPillKind.danger,
+            kind: ActionPillKind.outlined, // 655 — annuler : contour rouge, pas d’aplat
             expand: true,
             onPressed: () => _confirmSelfCancel(booking),
           ),
@@ -579,7 +617,8 @@ class _ReviewPromptTileState extends State<_ReviewPromptTile> {
           _loading = false;
         });
       }
-    } catch (_) {
+    } catch (e, st) {
+      AppLog655.warn('LOAD_FAILED', screen: 'owner_bookings_screen', error: e, stack: st);
       if (mounted) setState(() => _loading = false);
     }
   }

@@ -1,3 +1,4 @@
+import 'package:hopetsit/utils/units657.dart';
 import 'package:country_code_picker/country_code_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:hopetsit/utils/paw_menu_theme.dart';
@@ -390,6 +391,8 @@ class SignupWizardScreen extends StatelessWidget {
         // EN ÉVIDENCE (carte teintée + anneau accent + halo) avec le libellé
         // « Photo de profil » écrit À GAUCHE et le cercle photo à droite.
         GestureDetector(
+          // 657 — clé stable pour le banc (aucun effet à l'écran).
+          key: const ValueKey<String>('signup657_photo'),
           onTap: c.pickProfileImage,
           child: Container(
             padding: EdgeInsets.all(12.w),
@@ -1106,10 +1109,31 @@ class SignupWizardScreen extends StatelessWidget {
                         color: AppColors.textSecondary(context),
                       ),
                     if (!_isOwner)
-                      InterText(
-                        text: '⏱ ${'signup_response_15'.tr}  ·  🟢 ${'signup_available_today'.tr}',
-                        fontSize: 11.sp,
-                        color: AppColors.textSecondary(context),
+                      // 657 — icônes du kit à la place des émojis ; les deux
+                      // mentions passent à la ligne si elles ne tiennent pas.
+                      Wrap(
+                        spacing: 10.w,
+                        runSpacing: 2.h,
+                        children: [
+                          for (final (IconData ic, Color col, String key) in <(IconData, Color, String)>[
+                            (Icons.timer_rounded, AppColors.textSecondary(context), 'signup_response_15'),
+                            (Icons.circle, const Color(0xFF16A34A), 'signup_available_today'),
+                          ])
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(ic, size: ic == Icons.circle ? 9.sp : 12.sp, color: col),
+                                SizedBox(width: 4.w),
+                                Flexible(
+                                  child: InterText(
+                                    text: key.tr,
+                                    fontSize: 11.sp,
+                                    color: AppColors.textSecondary(context),
+                                  ),
+                                ),
+                              ],
+                            ),
+                        ],
                       ),
                   ],
                 ),
@@ -1478,12 +1502,12 @@ class SignupWizardScreen extends StatelessWidget {
           dropdownColor: PawMenuColors.paper(Get.context!),
           borderRadius: BorderRadius.circular(16),
           selectedItemBuilder: pawDropdownSelected<String>(opts
-              .map((e) => DropdownMenuItem(value: e, child: Text('$e km')))
+              .map((e) => DropdownMenuItem(value: e, child: Text(Units657.text('$e km'))))
               .toList()),
           items: pawDropdownItems<String>(
               Get.context!,
               opts
-                  .map((e) => DropdownMenuItem(value: e, child: Text('$e km')))
+                  .map((e) => DropdownMenuItem(value: e, child: Text(Units657.text('$e km'))))
                   .toList(),
               selected: opts.contains(c.coverageRadius.value)
                   ? c.coverageRadius.value

@@ -1,6 +1,8 @@
 import 'dart:io';
 
+import 'package:hopetsit/views/shared/widgets/status_bar_light656.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:hopetsit/controllers/quick_request649.dart' show Flags649;
 import 'package:hopetsit/views/guest/need649_screen.dart';
 import 'package:hopetsit/widgets/paw_button_kit.dart';
@@ -107,7 +109,9 @@ class _LoginScreenState extends State<LoginScreen> {
     final mutedColor =
         isDark ? AppColors.textSecondaryDark : const Color(0xFF6B6259);
 
-    return Scaffold(
+    return StatusBarLight656(
+      // 656 — heure et icônes lisibles sur ce fond clair.
+      child: Scaffold(
       backgroundColor: isDark ? AppColors.backgroundDark : const Color(0xFFFFF9F4),
       // v578 — le motif de pattes se place DANS le dégradé, sinon le fond
       // opaque le recouvrait et on ne voyait rien.
@@ -199,13 +203,13 @@ class _LoginScreenState extends State<LoginScreen> {
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       Flexible(
-                        child: FredokaText(
+                        child: OneLine657(child: FredokaText(
                           text: 'welcome_back'.tr,
                           fontSize: 28.sp,
                           fontWeight: FontWeight.w600,
                           color: titleColor,
                           maxLines: 1,
-                        ),
+                        )),
                       ),
                       SizedBox(width: 8.w),
                       HeartBeat(
@@ -329,12 +333,15 @@ class _LoginScreenState extends State<LoginScreen> {
 
                         // ── « Se souvenir de moi » + « Mot de passe oublié ? » ──
                         Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            GestureDetector(
+                            Flexible(
+                            child: GestureDetector(
                               onTap: () =>
                                   setState(() => _remember = !_remember),
                               behavior: HitTestBehavior.opaque,
                               child: Row(
+                                mainAxisSize: MainAxisSize.min,
                                 children: [
                                   SizedBox(
                                     width: 22.w,
@@ -359,17 +366,26 @@ class _LoginScreenState extends State<LoginScreen> {
                                     ),
                                   ),
                                   SizedBox(width: 8.w),
-                                  InterText(
-                                    text: 'login_remember'.tr,
-                                    fontSize: 12.5.sp,
-                                    fontWeight: FontWeight.w600,
-                                    color: mutedColor,
+                                  // 656 — ligne souple : elle débordait de
+                                  // 4,3 px (texte coupé). Les deux textes se
+                                  // partagent la largeur et passent sur deux
+                                  // lignes s'il le faut (allemand, portugais).
+                                  Flexible(
+                                    child: InterText(
+                                      text: 'login_remember'.tr,
+                                      fontSize: 12.5.sp,
+                                      fontWeight: FontWeight.w600,
+                                      color: mutedColor,
+                                      maxLines: 2,
+                                    ),
                                   ),
                                 ],
                               ),
                             ),
-                            const Spacer(),
-                            GestureDetector(
+                            ),
+                            SizedBox(width: 10.w),
+                            Flexible(
+                            child: GestureDetector(
                               onTap: () => Get.to(
                                 () => const ForgotPasswordEmailScreen(),
                                 transition: Transition.rightToLeft,
@@ -380,7 +396,10 @@ class _LoginScreenState extends State<LoginScreen> {
                                 fontSize: 12.5.sp,
                                 fontWeight: FontWeight.w700,
                                 color: const Color(0xFFC92A12),
+                                textAlign: TextAlign.end,
+                                maxLines: 2,
                               ),
+                            ),
                             ),
                           ],
                         ),
@@ -577,6 +596,7 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
       ),
         ),
+    ),
     );
   }
 
@@ -717,7 +737,7 @@ class _ResumeCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
                 SizedBox(height: 2.h),
-                InterText(
+                OneLine657(child: InterText(
                   text: sub,
                   fontSize: 11.5.sp,
                   fontWeight: FontWeight.w500,
@@ -725,8 +745,7 @@ class _ResumeCard extends StatelessWidget {
                       ? AppColors.textSecondaryDark
                       : const Color(0xFF6B6259),
                   maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                )),
               ],
             ),
           ),

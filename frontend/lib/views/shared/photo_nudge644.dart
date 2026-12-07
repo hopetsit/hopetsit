@@ -130,6 +130,10 @@ class PhotoNudge644 {
 
   static bool _inFlight = false;
 
+  /// ZOE P3 (06/12) — moment où la feuille photo a été montrée : la feuille
+  /// « coordonnées » ne s'enchaîne pas juste derrière (une seule à la fois).
+  static DateTime? lastShownAt;
+
   static Future<bool> _maybeShow(String requestKey, BuildContext? context) async {
     try {
       if (!enabled || requestKey.trim().isEmpty || !_isProvider()) return false;
@@ -144,6 +148,7 @@ class PhotoNudge644 {
       final BuildContext? ctx = context ?? Get.context;
       if (ctx == null || !ctx.mounted) return false;
       _remember(requestKey);
+      lastShownAt = DateTime.now();
       final bool? add = await _showSheet(ctx);
       if (add == true) {
         try {

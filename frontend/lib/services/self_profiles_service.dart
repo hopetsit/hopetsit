@@ -10,6 +10,7 @@ import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:hopetsit/repositories/user_repository.dart';
 import 'package:hopetsit/utils/storage_keys.dart';
+import 'package:hopetsit/services/app_log655.dart';
 
 class SelfProfiles {
   SelfProfiles._();
@@ -79,9 +80,13 @@ class SelfProfiles {
         setIds(list);
         try {
           GetStorage().write(_kIds, list);
-        } catch (_) {/* mémoire seulement */}
+        } catch (e, st) {
+          AppLog655.warn('LOAD_FAILED', screen: 'self_profiles_service', error: e, stack: st);
+          /* mémoire seulement */
+        }
       }
-    } catch (_) {
+    } catch (e, st) {
+      AppLog655.warn('LOAD_FAILED', screen: 'self_profiles_service', error: e, stack: st);
       // réseau / invité : on garde ce qu'on sait.
     } finally {
       _loading = false;

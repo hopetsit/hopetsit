@@ -1,3 +1,4 @@
+import 'package:hopetsit/utils/units657.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -318,7 +319,7 @@ class _ReservationRequestFilterDialogState
                           max: _kMaxRadiusKm,
                           divisions:
                               ((_kMaxRadiusKm - _kMinRadiusKm) ~/ 10),
-                          label: '${_maxDistanceKm.toInt()} km',
+                          label: Units657.text('${_maxDistanceKm.toInt()} km'),
                           onChanged: (value) {
                             final v = value
                                 .clamp(_kMinRadiusKm, _kMaxRadiusKm)
@@ -329,8 +330,8 @@ class _ReservationRequestFilterDialogState
                         Padding(
                           padding: EdgeInsets.symmetric(horizontal: 18.w),
                           child: InterText(
-                            text: 'filter_distance_km'
-                                .trParams({'km': _maxDistanceKm.toInt().toString()}),
+                            text: Units657.text('filter_distance_km'
+                                .trParams({'km': _maxDistanceKm.toInt().toString()})),
                             fontSize: 13.sp,
                             fontWeight: FontWeight.w500,
                             color: AppColors.textPrimary(context),

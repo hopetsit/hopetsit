@@ -1,6 +1,9 @@
+import 'package:hopetsit/views/profile/edit_pet_screen.dart';
+import 'package:hopetsit/views/pet_owner/pet_profile/open_pet_gallery655.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -183,14 +186,13 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
               ),
               SizedBox(width: 8.w),
               Expanded(
-                child: InterText(
+                child: OneLine657(child: InterText(
                   text: label,
                   fontSize: 13.sp,
                   fontWeight: FontWeight.w700,
                   color: AppColors.textPrimary(context),
                   maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                )),
               ),
             ],
           ),
@@ -251,7 +253,7 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
                   : AppColors.divider(context),
             ),
           ),
-          child: InterText(
+          child: OneLine657(child: InterText(
             text: label,
             fontSize: 12.sp,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
@@ -259,8 +261,7 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
                 ? AppColors.primaryColor
                 : AppColors.textSecondary(context),
             maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
+          )),
         ),
       ),
     );
@@ -335,6 +336,7 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
     return FromRate620Builder(
       key: ValueKey<String>('from_rate_card_${post.id}'),
       future: FromRateCache620.forPost(post),
+      owner: true, // 655 (audit 12) — ce que le propriétaire paiera, frais compris
       builder: (ctx, label) => _buildPostCardWith(ctx, post, postsController, label),
     );
   }
@@ -367,6 +369,12 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
           children: [
             PostCandidatesBanner(postId: post.id),
             PetPostCard(
+          onPetTap: openOwnPetGallery655, // 655 (audit P3-28)
+          // Lot 10 — animal sans photo : « Ajoute une photo de Rex » → sa fiche.
+          onAddPetPhoto: (pet) async {
+            await Get.to(() => EditPetScreen(petId: pet.id));
+            await postsController.refreshPosts();
+          },
           userName: post.owner.name,
           userEmail: post.owner.email,
           userAvatar: post.owner.avatar.isNotEmpty ? post.owner.avatar : null,
@@ -454,6 +462,12 @@ isOwnerBoosted: post.isOwnerBoosted ||
         children: [
           PostCandidatesBanner(postId: post.id),
           PetPostCard(
+        onPetTap: openOwnPetGallery655, // 655 (audit P3-28)
+          // Lot 10 — animal sans photo : « Ajoute une photo de Rex » → sa fiche.
+          onAddPetPhoto: (pet) async {
+            await Get.to(() => EditPetScreen(petId: pet.id));
+            await postsController.refreshPosts();
+          },
         userName: post.owner.name,
         userEmail: post.owner.email,
         userAvatar: post.owner.avatar.isNotEmpty ? post.owner.avatar : null,

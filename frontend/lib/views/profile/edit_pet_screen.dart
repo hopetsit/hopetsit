@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/widgets/paw_icons.dart';
 import 'package:hopetsit/controllers/edit_pet_controller.dart';
 import 'package:hopetsit/controllers/enriched_pet_form_state.dart';
 import 'package:hopetsit/models/pet_model.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/date_slash_formatter.dart' show ageInYears;
-import 'package:hopetsit/utils/pet_species_color.dart';
 import 'package:hopetsit/views/profile/widgets/edit_profile_widgets.dart';
 import 'package:hopetsit/views/profile/widgets/breed_suggestions639.dart';
 import 'package:hopetsit/views/profile/widgets/pet_form_widgets.dart';
@@ -62,7 +62,6 @@ class EditPetScreen extends StatelessWidget {
     MapEntry('Other', 'create_pet_category_other'),
   ];
 
-  String _speciesEmoji(String token) => petSpeciesEmoji(token.toLowerCase());
 
   Future<void> _confirmRemovePhoto(
       BuildContext context, EditPetController controller) async {
@@ -164,6 +163,24 @@ class EditPetScreen extends StatelessWidget {
       final years = ageInYears(picked);
       if (years >= 0) controller.ageController.text = years.toString();
     }
+  }
+
+  /// 656 — « Dernier vermifuge » : calendrier, jamais de date future.
+  Future<void> _pickDeworming(
+      BuildContext context, EnrichedPetFormState enriched) async {
+    final DateTime now = DateTime.now();
+    final DateTime today = DateTime(now.year, now.month, now.day);
+    final DateTime first = DateTime(2000);
+    DateTime initial = enriched.dewormingLastDay ?? today;
+    if (initial.isAfter(today)) initial = today;
+    if (initial.isBefore(first)) initial = first;
+    final DateTime? picked = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: first,
+      lastDate: today,
+    );
+    if (picked != null) enriched.setDewormingLastDate(picked);
   }
 
   List<MapEntry<String, String>> _opts(List<List<String>> raw) =>
@@ -268,7 +285,7 @@ class EditPetScreen extends StatelessWidget {
                                         selected: current.toLowerCase() ==
                                             s.key.toLowerCase(),
                                         accent: accent,
-                                        emoji: _speciesEmoji(s.key),
+                                        pawIcon: petSpeciesPawIcon(s.key),
                                         onTap: () => controller.setCategory(s.key),
                                       ))
                                   .toList(),
@@ -459,28 +476,42 @@ class EditPetScreen extends StatelessWidget {
                                   textInputAction: TextInputAction.next,
                                 )
                               : const SizedBox.shrink()),
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Expanded(
-                                child: ProfileInput(
-                                  label: 'pet_deworming_last_date'.tr,
-                                  hint: 'date_hint_dmy'.tr,
-                                  controller: enriched.dewormingLastDateController,
-                                  accent: accent,
-                                  textInputAction: TextInputAction.next,
-                                ),
-                              ),
-                              SizedBox(width: 12.w),
-                              Expanded(
-                                child: ProfileInput(
-                                  label: 'pet_deworming_frequency'.tr,
-                                  controller: enriched.dewormingFrequencyController,
-                                  accent: accent,
-                                  textInputAction: TextInputAction.next,
-                                ),
-                              ),
-                            ],
+                          // 656 — calendrier au lieu d'un texte libre
+                          // (« JJ/MM/AAAA » tapé à la main faisait refuser la
+                          // fiche). La croix efface la date. Champ en pleine
+                          // largeur : une date localisée (« 15 oct. 2026 ») +
+                          // la croix ne tiennent pas dans une demi-colonne.
+                          Obx(() {
+                            final hasDate =
+                                enriched.dewormingLastDateIso.value.isNotEmpty;
+                            return ProfileInput(
+                              label: 'pet_deworming_last_date'.tr,
+                              hint: 'edit_pet_dob_hint'.tr,
+                              controller: enriched.dewormingLastDateController,
+                              accent: accent,
+                              readOnly: true,
+                              onTap: () => _pickDeworming(context, enriched),
+                              suffix: hasDate
+                                  ? IconButton(
+                                      key: const ValueKey<String>(
+                                          'deworming656_clear'),
+                                      tooltip: 'common_clear'.tr,
+                                      icon: Icon(Icons.close_rounded,
+                                          size: 20.sp,
+                                          color:
+                                              AppColors.textSecondary(context)),
+                                      onPressed: () =>
+                                          enriched.setDewormingLastDate(null),
+                                    )
+                                  : Icon(Icons.calendar_month_rounded,
+                                      size: 20.sp, color: accent),
+                            );
+                          }),
+                          ProfileInput(
+                            label: 'pet_deworming_frequency'.tr,
+                            controller: enriched.dewormingFrequencyController,
+                            accent: accent,
+                            textInputAction: TextInputAction.next,
                           ),
                           ProfileInput(
                             label: 'pet_food_restrictions'.tr,

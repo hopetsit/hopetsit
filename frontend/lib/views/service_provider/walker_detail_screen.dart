@@ -12,7 +12,14 @@
 //     existante `role_walker` (l'écran l'utilisait déjà plus bas) ;
 //   · la ville / l'adresse (même expression qu'avant) remonte dans l'en-tête
 //     au lieu d'une carte à elle seule — rien n'est perdu.
+import 'dart:async';
+import 'package:hopetsit/widgets/ret655_widgets.dart';
+import 'package:hopetsit/widgets/video655_owner.dart';
+
+import 'package:hopetsit/utils/unique_labels656.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
+import 'package:hopetsit/utils/owner_fee655.dart';
 import 'package:hopetsit/widgets/bring_clients607.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -24,6 +31,7 @@ import 'package:hopetsit/views/map/pawmap_rates.dart';
 import 'package:hopetsit/views/pet_owner/chat/individual_chat_screen.dart';
 import 'package:hopetsit/views/service_provider/send_request_screen.dart';
 import 'package:hopetsit/views/service_provider/widgets/provider_action_bar.dart';
+import 'package:hopetsit/views/service_provider/widgets/cand_profile_bar655.dart';
 import 'package:hopetsit/views/service_provider/widgets/book_as_owner.dart';
 import 'package:hopetsit/services/self_profiles_service.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
@@ -100,14 +108,15 @@ class _WalkerDetailScreenState extends State<WalkerDetailScreen> {
       backgroundColor: AppColors.scaffold(context),
       appBar: publicProfileAppBar(
         palette: _palette,
-        title: PoppinsText(
+        title: CandProfileCtx655.forProvider(widget.walkerId) != null
+            ? candProfileTitle655()
+            : OneLine657(child: PoppinsText(
           text: _walker?.name ?? 'role_walker'.tr,
           fontSize: 17,
           fontWeight: FontWeight.w700,
           color: Colors.white,
           maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
+        )),
       ),
       body: PawPatternBackground(
           color: AppColors.activeRoleAccent(),
@@ -140,7 +149,18 @@ class _WalkerDetailScreenState extends State<WalkerDetailScreen> {
         w.service.where((String s) => s.trim().isNotEmpty).toList();
     // v584 (25/09, point 8) — tarifs HAUT placés (sous l'en-tête, avant la
     // bio), dans SA devise, et barre du bas Réserver · dès X + Message.
-    final PawProviderRates providerRates = _ratesOf(w);
+    // 655 (audit 12) — tarifs affichés frais compris (sauf sa propre fiche).
+    final bool self655 = SelfProfiles.isMe(widget.walkerId) ||
+        SelfProfiles.isMe(w.id) ||
+        !viewerPays655(viewerRoleNow());
+    if (!self655) {
+      unawaited(loadOwnerFee655(w.id, 'walker').then((bool fresh) {
+        if (fresh && mounted) setState(() {});
+      }));
+    }
+    final PawProviderRates providerRates = self655
+        ? _ratesOf(w)
+        : _ratesOf(w).withOwnerFee(ownerFeeFor655(w.id, isTop: w.isTopWalker));
     return Column(
       children: <Widget>[
         Expanded(
@@ -156,6 +176,22 @@ class _WalkerDetailScreenState extends State<WalkerDetailScreen> {
             _buildHero(w),
             // 607 NEO — badge « Pionnier » (seul à 25 km).
             PioneerFicheBadge607(role: 'walker', providerId: w.id),
+                        // 655 (lot 4) — cœur « Garder » + repère « vu récemment ».
+                        ProfileRet655(
+                          providerId: w.id,
+                          role: 'walker',
+                          name: w.name.split(' ').first,
+                          applicationId: CandProfileCtx655.current?.providerId == w.id
+                              ? CandProfileCtx655.current?.applicationId
+                              : null,
+                        ),
+            // 655 (lot 3) — présentation vidéo en tête (comme le site).
+            ProfileVideo655(
+              video: w.presentationVideo655,
+              name: w.name.split(' ').first,
+              role: 'walker',
+              providerId: w.id,
+            ),
             SizedBox(height: 18.h),
             Padding(
               padding: EdgeInsets.symmetric(horizontal: 16.w),
@@ -172,13 +208,14 @@ class _WalkerDetailScreenState extends State<WalkerDetailScreen> {
                       title: 'pawmap_rates_title'.tr,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
-                        children: providerRates.lines
-                            .map<Widget>((line) => PublicProfileRateRow(
-                                  label: line.label,
-                                  value: line.value,
-                                  accent: _palette.accent,
-                                ))
-                            .toList(),
+                        children: <Widget>[
+                          ...providerRates.lines.map<Widget>((line) => PublicProfileRateRow(
+                                label: line.label,
+                                value: line.value,
+                                accent: _palette.accent,
+                              )),
+                          if (providerRates.feesIncluded) feesIncludedNote655(context),
+                        ],
                       ),
                     ),
                     SizedBox(height: 14.h),
@@ -218,9 +255,10 @@ class _WalkerDetailScreenState extends State<WalkerDetailScreen> {
                       child: Wrap(
                         spacing: 8.w,
                         runSpacing: 8.h,
-                        children: services
-                            .map<Widget>((String s) => PublicProfileTag(
-                                  label: translateServiceType(s),
+                        // 656 — même libellé affiché une seule fois.
+                        children: uniqueLabels656(services.map(translateServiceType))
+                            .map<Widget>((String label) => PublicProfileTag(
+                                  label: label,
                                   accent: _palette.accent,
                                 ))
                             .toList(),
@@ -244,7 +282,12 @@ class _WalkerDetailScreenState extends State<WalkerDetailScreen> {
         // exception : sa propre fiche, sans barre d'action.
         Obx(() => SelfProfiles.isMe(widget.walkerId) || SelfProfiles.isMe(w.id)
             ? const SizedBox.shrink(key: ValueKey<String>('provider_self_no_actions'))
-            : ProviderActionBar(
+            : (CandProfileCtx655.forProvider(widget.walkerId) ?? CandProfileCtx655.forProvider(w.id)) != null
+                ? CandProfileBar655(
+                    // 655 (ZOE P1 n°3) — ouvert depuis « Tes candidats ».
+                    ctx: (CandProfileCtx655.forProvider(widget.walkerId) ??
+                        CandProfileCtx655.forProvider(w.id))!)
+                : ProviderActionBar(
                 role: 'walker',
                 rates: providerRates,
                 messageLoading: _startingChat,

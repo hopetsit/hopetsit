@@ -14,6 +14,7 @@
 //      widget, avec la variante [RoleChipVariant.glass] (fond translucide +
 //      logo) prévue pour les bandeaux en dégradé.
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/utils/app_colors.dart';
@@ -117,17 +118,16 @@ class RoleChip extends StatelessWidget {
             ),
             SizedBox(width: 8.w),
             Flexible(
-              child: Text(
+              child: OneLine657(child: Text(
                 label,
                 maxLines: 1,
-                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: Colors.white,
                   fontSize: 13.sp,
                   fontWeight: FontWeight.w800,
                   height: 1.1,
                 ),
-              ),
+              )),
             ),
           ],
         ),
@@ -157,10 +157,9 @@ class RoleChip extends StatelessWidget {
           Icon(icon, size: compact ? 10.sp : 11.sp, color: color),
           SizedBox(width: 3.5.w),
           Flexible(
-            child: Text(
+            child: OneLine657(child: Text(
               label,
               maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 color: color,
                 fontSize: compact ? 9.5.sp : 10.5.sp,
@@ -168,7 +167,7 @@ class RoleChip extends StatelessWidget {
                 letterSpacing: 0.2,
                 height: 1.1,
               ),
-            ),
+            )),
           ),
         ],
       ),

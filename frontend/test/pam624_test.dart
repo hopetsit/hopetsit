@@ -12,6 +12,7 @@ import 'package:hopetsit/utils/currency_helper.dart';
 import 'package:hopetsit/views/pet_owner/posts/widgets/post_candidates_sheet.dart';
 import 'package:hopetsit/views/pet_owner/posts/widgets/post_dates_sheet2610.dart';
 
+import 'cand655_harness.dart';
 import 'lotd_harness.dart';
 
 Map<String, dynamic> _app(String id, String name, Map<String, dynamic> pricing,
@@ -162,6 +163,7 @@ void main() {
         }
         return <String, dynamic>{};
       };
+      installFakeCandMap655();
       lotdPhone(tester, width: 375, height: 667);
       await tester.pumpWidget(lotdApp(Builder(builder: (ctx) {
         return Scaffold(
@@ -178,6 +180,7 @@ void main() {
       await lotdSettle(tester);
       await tester.tap(find.byKey(const Key('open_sheet')));
       await lotdSettle(tester, frames: 14);
+      await expandAllCand655(tester);
     }
 
     testWidgets('titre (N), Écrire en principal, Choisir · total, repère ADA, candidat de la notification en premier',
@@ -188,7 +191,7 @@ void main() {
       ], highlight: 'a2');
       expect(find.text('Tes candidats (2)'), findsOneWidget);
       // 644 — « Écrire à (prénom) » s'appelle désormais « Lui parler avant de réserver » (site du 22/11).
-      expect(find.text('Lui parler avant de réserver'), findsNWidgets(2));
+      expect(find.text('Lui parler'), findsNWidgets(2));
       expect(find.textContaining('72,00'), findsWidgets);
       expect(find.text('tarif semaine appliqué'), findsWidgets);
       // Le candidat de la notification (Tom) est posé en premier.

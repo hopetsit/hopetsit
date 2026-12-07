@@ -8,6 +8,7 @@
 // « Enregistrer » collant, états chargement / erreur « Réessayer »).
 
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -534,8 +535,8 @@ class _CurrencyCard extends StatelessWidget {
             items: CurrencyHelper.supportedCurrencies
                 .map((c) => DropdownMenuItem(
                       value: c,
-                      child: Text(CurrencyHelper.label(c),
-                          maxLines: 1, overflow: TextOverflow.ellipsis),
+                      child: OneLine657(child: Text(CurrencyHelper.label(c),
+                          maxLines: 1,)),
                     ))
                 .toList(),
             onChanged: (v) {

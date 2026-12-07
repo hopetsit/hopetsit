@@ -18,6 +18,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:hopetsit/utils/commission_rate.dart';
 import 'package:hopetsit/utils/currency_helper.dart';
+import 'package:hopetsit/services/app_log655.dart';
 
 class InvoicePdfGenerator {
   InvoicePdfGenerator._();
@@ -39,7 +40,8 @@ class InvoicePdfGenerator {
       try {
         final data = await rootBundle.load(asset);
         return pw.MemoryImage(data.buffer.asUint8List());
-      } catch (_) {
+      } catch (e, st) {
+        AppLog655.warn('LOAD_FAILED', screen: 'invoice_pdf_generator', error: e, stack: st);
         return null;
       }
     }

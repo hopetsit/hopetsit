@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
@@ -232,14 +233,13 @@ class _SubmitVisitReportScreenState extends State<SubmitVisitReportScreen> {
           ),
         ),
         child: Center(
-          child: InterText(
+          child: OneLine657(child: InterText(
             text: label,
             fontSize: 12.5.sp,
             fontWeight: FontWeight.w700,
             color: selected ? accent : AppColors.textPrimary(context),
             maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
+          )),
         ),
       ),
     );

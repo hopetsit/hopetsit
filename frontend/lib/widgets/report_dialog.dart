@@ -312,8 +312,6 @@ class ReportDialog {
                   child: InterText(
                     text: label,
                     fontSize: 13.sp,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
                     fontWeight: isSelected ? FontWeight.w700 : FontWeight.w400,
                     color: AppColors.textPrimary(context),
                   ),

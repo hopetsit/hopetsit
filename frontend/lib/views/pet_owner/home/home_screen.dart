@@ -1,3 +1,5 @@
+import 'package:hopetsit/utils/units657.dart';
+import 'package:hopetsit/views/pet_owner/pet_profile/open_pet_gallery655.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -7,6 +9,7 @@ import 'package:get_storage/get_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:hopetsit/widgets/notif_nudge654.dart';
+import 'package:hopetsit/widgets/ret655_widgets.dart';
 import 'package:hopetsit/controllers/favorites_controller.dart';
 import 'package:hopetsit/controllers/home_controller.dart';
 import 'package:hopetsit/controllers/my_pets_controller.dart';
@@ -55,6 +58,8 @@ import 'package:hopetsit/views/shared/widgets/city_picker_sheet.dart';
 import 'package:hopetsit/views/guest/password_card650.dart';
 import 'package:hopetsit/views/shared/widgets/status_bar_veil650.dart'; // 650f
 import 'package:share_plus/share_plus.dart';
+import 'package:hopetsit/views/pet_owner/posts/widgets/cand644.dart';
+import 'package:hopetsit/widgets/cand_banner655.dart';
 
 enum HomeMyPostsSortOrder { newestFirst, oldestFirst }
 
@@ -93,6 +98,29 @@ class _HomeScreenState extends State<HomeScreen> {
   // chiffre en dur). Dès que celui de la carte est visible, l'épinglé s'efface.
   final GlobalKey _firstCtaAnchor642 = GlobalKey();
   bool _pinPublish642 = false;
+  // Lot 9 (BOB A1) — hauteur mesurée de la bande « Publier… » posée.
+  final GlobalKey _band655Key = GlobalKey();
+  double _band655H = 0;
+
+  void _measureBand655() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final h = (_band655Key.currentContext?.findRenderObject() as RenderBox?)
+              ?.size
+              .height ??
+          0;
+      if ((h - _band655H).abs() > 0.5) setState(() => _band655H = h);
+    });
+  }
+
+  /// Libellé de la bande selon l'onglet : « Publier pour tous les gardiens »
+  /// sur Pet-sitters, « … promeneurs » sur Promeneurs, sinon « Publier une
+  /// demande ».
+  String get _bandLabel655 => _selectedTabIndex == 1
+      ? 'lot9_publish_all_sitters'.tr
+      : (_selectedTabIndex == 2
+          ? 'lot9_publish_all_walkers'.tr
+          : 'publish_request_title'.tr);
   bool _pinSyncScheduled642 = false;
 
   /// Écart entre le bouton épinglé et le haut du menu.
@@ -184,6 +212,8 @@ class _HomeScreenState extends State<HomeScreen> {
     // PAM-B 3110 — ligne « N gardiens … à <ville> » du hero (même source que
     // l'ancien bandeau neo600 : /supply/city sur la ville du profil).
     WidgetsBinding.instance.addPostFrameCallback((_) => _loadSupply3110());
+    // 655 (audit ZOE P1 n°5) — portée de mes demandes (`reach0512`).
+    WidgetsBinding.instance.addPostFrameCallback((_) => loadOwnerReach655());
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       try {
         await _postsController.refreshPosts();
@@ -242,7 +272,26 @@ class _HomeScreenState extends State<HomeScreen> {
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           HeroRequestField3110(onTap: () => _openPublishRequest()),
-          HeroAvailableLine3110(text: _availableText3110()),
+          // 655 (audit ZOE P1 n°5) — demande en ligne : « 12 gardiens
+          // prévenus · 6 candidats » (rien si le serveur ne le dit pas),
+          // plus jamais « … seront prévenus » à côté d'une demande publiée.
+          Obx(() {
+            final String? reach = Flags644.homeBanner
+                ? heroReachLine655(ownerReach655,
+                    loaded: ownerReachLoaded655.value,
+                    summary: ownerReachSummary655.value)
+                : null;
+            if (reach == null) return HeroAvailableLine3110(text: _availableText3110());
+            if (reach.isEmpty) return const SizedBox.shrink();
+            // 657 (raccord 10, ZOE) — la ligne « N candidats sur tes M
+            // demandes » ouvre la feuille des candidats.
+            final bool tap = heroReachHasCandidates657(ownerReach655,
+                summary: ownerReachSummary655.value);
+            return HeroAvailableLine3110(
+              text: reach,
+              onTap: tap ? () => openOwnerCandidates657(context) : null,
+            );
+          }),
         ],
       ),
     );
@@ -300,6 +349,7 @@ class _HomeScreenState extends State<HomeScreen> {
         setState(() => _selectedTabIndex = 0);
       }
       _postsController.refreshPosts();
+      loadOwnerReach655(); // 655 — la demande publiée compte ses prévenus
     });
   }
 
@@ -389,41 +439,59 @@ class _HomeScreenState extends State<HomeScreen> {
 
   /// 642 — le bouton « Publier » épinglé au-dessus du menu, sur une bande au
   /// fond de la page (le contenu qui défile ne passe pas derrière le texte).
-  Widget _buildPinnedPublish642(BuildContext context) {
+  Widget _buildPinnedPublish642(BuildContext context,
+      {String? label,
+      String keyName = 'owner_first_post_cta_pinned',
+      bool docked = false}) {
     final Color bg = HomeTokens3110.owner.pageBackground(context);
     return Positioned(
       left: 0,
       right: 0,
       bottom: 0,
       child: Column(
+        key: docked ? _band655Key : null,
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          IgnorePointer(
-            child: Container(
-              height: 18,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: <Color>[bg.withValues(alpha: 0), bg],
+          // Lot 9 (BOB A1) — bande posée : fond opaque et ombre nette (plus
+          // de dégradé sur le contenu) ; la liste s'arrête AU-DESSUS d'elle.
+          if (!docked)
+            IgnorePointer(
+              child: Container(
+                height: 18,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: <Color>[bg.withValues(alpha: 0), bg],
+                  ),
                 ),
               ),
             ),
-          ),
-          ColoredBox(
-            color: bg,
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: bg,
+              boxShadow: docked
+                  ? <BoxShadow>[
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.10),
+                        blurRadius: 10,
+                        offset: const Offset(0, -3),
+                      ),
+                    ]
+                  : null,
+            ),
             child: Padding(
               // Même marge que le bouton de la carte (20 + 18).
               padding: EdgeInsets.fromLTRB(
                 38,
-                0,
+                docked ? 12 : 0,
                 38,
                 pawTabBarTotalHeight(windowBottomViewPadding(context)) +
                     _kPinnedGap642,
               ),
               child: PrimaryPill3110(
-                key: const ValueKey<String>('owner_first_post_cta_pinned'),
-                label: 'ownerhome571_first_cta'.tr,
+                key: ValueKey<String>(keyName),
+                label: label ?? 'ownerhome571_first_cta'.tr,
                 color: HomeTokens3110.owner.primary,
                 shadow: HomeTokens3110.owner.shadowColor,
                 onTap: _openPublishRequest,
@@ -511,10 +579,10 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       widenLabel: next == null
           ? null
-          : 'ownerhome571_widen_to_km'.tr.replaceAll(
+          : Units657.text('ownerhome571_widen_to_km'.tr.replaceAll(
               '{km}',
               next.round().toString(),
-            ),
+            )),
       onWiden: next == null ? null : _widenRadius,
       inviteTitle: 'ownerhome571_invite_title'.tr,
       inviteBody: 'ownerhome571_invite_body'.tr,
@@ -560,6 +628,7 @@ class _HomeScreenState extends State<HomeScreen> {
           final postRepository = Get.find<PostRepository>();
           await postRepository.deletePost(postId);
           await _postsController.refreshPosts();
+          loadOwnerReach655(); // 655
           CustomSnackbar.showSuccess(
             title: 'common_success'.tr,
             message: 'my_posts_delete_success'.tr,
@@ -802,9 +871,10 @@ class _HomeScreenState extends State<HomeScreen> {
   /// bottomsheet placeholder léger ; "Trier" ouvre un sheet de tri fonctionnel.
   Widget _buildFilterRow(BuildContext context) {
     final accent = _accent;
+    // Lot 9 (BOB A2) — libellés courts, jamais « Animau… » ni « Disponi… ».
     final keptLabel = _isWalkerTab
-        ? 'home_filter_walks'.tr
-        : 'home_filter_kept_pets'.tr;
+        ? 'lot9_filter_walks'.tr
+        : 'lot9_filter_pets'.tr;
     final keptIcon = _isWalkerTab
         ? Icons.directions_walk_rounded
         : Icons.pets_rounded;
@@ -812,13 +882,13 @@ class _HomeScreenState extends State<HomeScreen> {
     final petActive = _petTypeFilter != null;
     final availActive = _availabilityFilter != null;
     final keptDynamicLabel = petActive
-        ? '$keptLabel · ${_petTypeShortLabel(_petTypeFilter!)}'
+        ? _petTypeShortLabel(_petTypeFilter!)
         : keptLabel;
     final availLabel = availActive
         ? (_availabilityFilter == 'today'
               ? 'home_avail_today'.tr
               : 'home_avail_week'.tr)
-        : 'home_filter_availability'.tr;
+        : 'lot9_filter_dates'.tr;
     return Row(
       children: [
         Expanded(
@@ -891,13 +961,16 @@ class _HomeScreenState extends State<HomeScreen> {
               Icon(icon, size: 15.sp, color: fg),
               SizedBox(width: 5.w),
               Flexible(
-                child: InterText(
-                  text: label,
-                  fontSize: 11.sp,
-                  fontWeight: FontWeight.w600,
-                  color: fg,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                // Lot 9 (BOB A2) — rétréci plutôt que coupé.
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: InterText(
+                    text: label,
+                    fontSize: 11.sp,
+                    fontWeight: FontWeight.w600,
+                    color: fg,
+                    maxLines: 1,
+                  ),
                 ),
               ),
               if (showChevron)
@@ -926,29 +999,27 @@ class _HomeScreenState extends State<HomeScreen> {
           : (count == 1
               ? 'home635_results_sitter_one'.tr
               : 'home_results_sitters'.trParams({'count': count.toString()}));
+      // Lot 9 (BOB A4) — une seule mention du nombre (plus de « 7 résultats
+      // trouvés » à côté de « 7 pet-sitters autour de moi ») ; icône de la
+      // maison au lieu de l'émoji ; jamais coupé.
       return Row(
+        key: const ValueKey<String>('owner_results_header'),
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Text('🎯', style: TextStyle(fontSize: 14.sp)),
+          Icon(Icons.my_location_rounded, size: 15.sp, color: _accent),
           SizedBox(width: 6.w),
           Expanded(
-            child: PoppinsText(
-              text: leftText,
-              fontSize: 13.sp,
-              fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary(context),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: PoppinsText(
+                text: leftText,
+                fontSize: 13.sp,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary(context),
+                maxLines: 1,
+              ),
             ),
-          ),
-          SizedBox(width: 6.w),
-          InterText(
-            text: count == 1
-                ? 'home635_results_found_one'.tr
-                : 'home_results_found'.trParams({'count': count.toString()}),
-            fontSize: 12.sp,
-            fontWeight: FontWeight.w600,
-            color: _accent,
           ),
         ],
       );
@@ -1401,6 +1472,12 @@ class _HomeScreenState extends State<HomeScreen> {
             // v18.6 — ajout onEdit + isReserved + ownerViewOfOwnPost
             // + share subject deep-link (cohérence avec my_posts_screen).
             return PetPostCard(
+              onPetTap: openOwnPetGallery655, // 655 (audit P3-28)
+          // Lot 10 — animal sans photo : « Ajoute une photo de Rex » → sa fiche.
+          onAddPetPhoto: (pet) async {
+            await Get.to(() => EditPetScreen(petId: pet.id));
+            await _postsController.refreshPosts();
+          },
               userName: post.owner.name,
               userEmail: post.owner.email,
               // 1011 — heures de la garde en journée + « propriétaire sans voiture ».
@@ -1693,6 +1770,8 @@ class _HomeScreenState extends State<HomeScreen> {
     return Obx(() {
       // 642 — lu ici pour que l'Obx suive la fin du chargement des annonces.
       final bool pinPublish = _firstPostCardShown642 && _pinPublish642;
+      final bool docked655 = !pinPublish && _fabVisible635();
+      if (docked655) _measureBand655();
       _schedulePinnedSync642();
       return Scaffold(
         // PAM-B 3110 — maquettes du 31/10 : fond uni de la page, plus
@@ -1702,8 +1781,15 @@ class _HomeScreenState extends State<HomeScreen> {
         extendBody: false,
         extendBodyBehindAppBar: false,
         body: Stack(
+          // Lot 9 — tous les enfants sont positionnés : la pile prend tout
+          // le corps (sinon elle mesurait 0 et la liste disparaissait).
+          fit: StackFit.expand,
           children: <Widget>[
-            NotificationListener<ScrollNotification>(
+            // Lot 9 (BOB A1) — bande posée : la liste s'arrête au-dessus
+            // d'elle (aucun bouton de carte ne passe jamais dessous).
+            Positioned.fill(
+              bottom: docked655 ? _band655H : 0,
+              child: NotificationListener<ScrollNotification>(
             onNotification: (ScrollNotification n) {
               if (n.metrics.axis == Axis.vertical) {
                 if (n.depth == 0) _scroll650.value = n.metrics.pixels; // 650f
@@ -1737,6 +1823,14 @@ class _HomeScreenState extends State<HomeScreen> {
                   surface: 'accueil',
                   hasOpenRequest: _myPostsCount() > 0,
                   padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+                ),
+              ),
+
+              // ── 655 (lot 4) : « Tes profils » (préférés + vus récemment) ──
+              // Absent tant que les deux listes sont vides (aucun espace).
+              const SliverToBoxAdapter(
+                child: TesProfils655(
+                  padding: EdgeInsets.fromLTRB(20, 16, 20, 0),
                 ),
               ),
 
@@ -1824,11 +1918,13 @@ class _HomeScreenState extends State<HomeScreen> {
               SliverToBoxAdapter(
                 // 635 — + la hauteur du « + » flottant (52) et son écart :
                 // la dernière carte ne passe plus jamais dessous.
-                child: SizedBox(height: 180.h + appBottomInset(context)),
+                child: SizedBox(
+                    height: docked655 ? 24.h : 180.h + appBottomInset(context)),
               ),
             ],
           ),
         ),
+            ),
             // 650f (30/11/2026, vu à l'écran à Dallas) — comme l'accueil
             // gardien : le contenu ne défile plus sous l'heure du téléphone.
             StatusBarVeil650(
@@ -1836,54 +1932,17 @@ class _HomeScreenState extends State<HomeScreen> {
               color: HomeTokens3110.owner.pageBackground(context),
             ),
             if (pinPublish) _buildPinnedPublish642(context),
+            // 655 (lot 8, BOB) — l'ancien « + » rond flottait SUR les cartes
+            // (bord de la case prix de « Pet-sitters »). Après défilement, le
+            // même geste vit sur une bande au fond de la page, au-dessus du
+            // menu : il ne recouvre plus aucun contenu, sur aucun onglet.
+            if (docked655)
+              _buildPinnedPublish642(context,
+                  label: _bandLabel655,
+                  keyName: 'owner_publish_docked655',
+                  docked: true),
           ],
         ),
-        // v23.1 — FAB compact bottom-right : icône + uniquement, gradient,
-        // taille discrète pour ne pas masquer le contenu.
-        // v471 — Daniel : « remonter encore un peu » le bouton + de l'accueil
-        // owner. On le relève davantage (120) + l'inset Samsung.
-        floatingActionButton: AnimatedScale(
-          scale: _fabVisible635() ? 1 : 0,
-          duration: const Duration(milliseconds: 180),
-          curve: Curves.easeOutCubic,
-          child: IgnorePointer(
-            ignoring: !_fabVisible635(),
-            child: Padding(
-          padding: EdgeInsets.only(bottom: 120.h + appBottomInset(context)),
-          child: Container(
-            width: 52.w,
-            height: 52.w,
-            decoration: BoxDecoration(
-              gradient: AppColors.linearGradient,
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.primaryColor.withValues(alpha: 0.35),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Material(
-              color: Colors.transparent,
-              shape: const CircleBorder(),
-              child: InkWell(
-                customBorder: const CircleBorder(),
-                onTap: () => _openPublishRequest(),
-                child: Center(
-                  child: Icon(
-                    Icons.add_rounded,
-                    size: 26.sp,
-                    color: AppColors.whiteColor,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-          ),
-        ),
-        floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       );
     });
   }

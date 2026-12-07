@@ -34,6 +34,7 @@ import 'package:hopetsit/widgets/net_image620.dart';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:hopetsit/utils/app_colors.dart';
@@ -244,6 +245,21 @@ class ActionBanner extends StatelessWidget {
 
   final EdgeInsetsGeometry? margin;
 
+  /// 655 — remplace la pastille d'icône (ex. pile de visages des candidats).
+  final Widget? leading;
+
+  /// 655 — le bouton passe SOUS tout le bandeau, pleine largeur.
+  final bool wideAction;
+
+  /// 655 — seconde ligne discrète (ce qui aide à choisir, portée).
+  final String footnote;
+
+  /// 655 — ligne discrète sous [footnote] (« 12 gardiens prévenus ») ; rien si vide.
+  final String quietNote;
+
+  /// 655 — titre sur UNE ligne, réduit en douceur s'il le faut (jamais « … »).
+  final bool titleOneLine;
+
   const ActionBanner({
     super.key,
     required this.tone,
@@ -256,6 +272,11 @@ class ActionBanner extends StatelessWidget {
     this.extraCount = 0,
     this.onDismiss,
     this.margin,
+    this.leading,
+    this.wideAction = false,
+    this.footnote = '',
+    this.quietNote = '',
+    this.titleOneLine = false,
   });
 
   @override
@@ -267,15 +288,26 @@ class ActionBanner extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Flexible(
-          child: PoppinsText(
-            text: title,
-            fontSize: 15,
-            fontWeight: FontWeight.w800,
-            color: AppColors.textPrimary(context),
-            // v571 — « Pas de demande en atten… » était coupé : 2 lignes.
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
+          child: titleOneLine
+              ? FittedBox(
+                  key: const Key('banner655_title'),
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: PoppinsText(
+                    text: title,
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textPrimary(context),
+                    maxLines: 1,
+                  ),
+                )
+              : PoppinsText(
+                  text: title,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.textPrimary(context),
+                  // v571 — « Pas de demande en atten… » était coupé : 2 lignes.
+                ),
         ),
         if (extraCount > 0) ...[
           SizedBox(width: 6.w),
@@ -292,12 +324,13 @@ class ActionBanner extends StatelessWidget {
     final body = Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _ActionBadge(
-          tone: tone,
-          icon: icon,
-          ringColor: surface,
-          pulse: pulse,
-        ),
+        leading ??
+            _ActionBadge(
+              tone: tone,
+              icon: icon,
+              ringColor: surface,
+              pulse: pulse,
+            ),
         SizedBox(width: 12.w),
         Expanded(
           child: Column(
@@ -312,11 +345,28 @@ class ActionBanner extends StatelessWidget {
                   fontSize: 13,
                   fontWeight: FontWeight.w400,
                   color: AppColors.textSecondary(context),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                 ),
               ],
-              if (trailing != null) ...[
+              if (footnote.isNotEmpty) ...[
+                SizedBox(key: const Key('banner655_footnote'), height: 3.h),
+                InterText(
+                  text: footnote,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.accentOn(context, tone),
+                ),
+              ],
+              if (quietNote.isNotEmpty) ...[
+                SizedBox(key: const Key('banner655_quiet'), height: 2.h),
+                OneLine657(child: InterText(
+                  text: quietNote,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.textSecondary(context),
+                  maxLines: 1,
+                )),
+              ],
+              if (trailing != null && !wideAction) ...[
                 SizedBox(height: 10.h),
                 Align(
                   key: const Key('banner628_trailing'),
@@ -383,7 +433,17 @@ class ActionBanner extends StatelessWidget {
                     constraints: BoxConstraints(minHeight: 74.h),
                     child: Padding(
                       padding: EdgeInsets.fromLTRB(16.w, 12.h, 12.w, 12.h),
-                      child: body,
+                      child: (wideAction && trailing != null)
+                          ? Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                body,
+                                SizedBox(height: 12.h),
+                                KeyedSubtree(key: const Key('banner628_trailing'), child: trailing!),
+                              ],
+                            )
+                          : body,
                     ),
                   ),
                 ],
@@ -815,8 +875,6 @@ class ActionSheetRow extends StatelessWidget {
               color: strong
                   ? (tone ?? AppColors.textPrimary(context))
                   : AppColors.textPrimary(context),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
             ),
           ),
         ],
@@ -868,8 +926,6 @@ class ActionSheetTitle extends StatelessWidget {
           fontWeight: FontWeight.w800,
           color: AppColors.textPrimary(context),
           textAlign: TextAlign.center,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
         ),
         if (subtitle != null && subtitle!.isNotEmpty) ...[
           SizedBox(height: 5.h),
@@ -879,8 +935,6 @@ class ActionSheetTitle extends StatelessWidget {
             fontWeight: FontWeight.w400,
             color: AppColors.textSecondary(context),
             textAlign: TextAlign.center,
-            maxLines: 3,
-            overflow: TextOverflow.ellipsis,
           ),
         ],
       ],

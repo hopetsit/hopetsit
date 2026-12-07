@@ -23,6 +23,7 @@ import 'package:get/get.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/widgets/app_text.dart';
+import 'package:hopetsit/widgets/emoji_icon657.dart';
 import 'package:hopetsit/widgets/rounded_text_button.dart';
 
 bool _isDark(BuildContext context) =>
@@ -85,9 +86,10 @@ class MapSheetTitle extends StatelessWidget {
       tint ?? AppColors.primaryColor,
     );
     Widget? lead;
-    if (emoji != null) {
-      lead = Text(emoji!, style: TextStyle(fontSize: 20.sp));
-    } else if (icon != null) {
+    // 657 — plus d'émoji dans l'interface : [icon] d'abord ; un [emoji]
+    // (ancien appel) est rendu par son icône du kit (`EmojiIcon657`), dans
+    // le même rond teinté.
+    if (icon != null || emoji != null) {
       lead = Container(
         width: 38.w,
         height: 38.w,
@@ -96,7 +98,9 @@ class MapSheetTitle extends StatelessWidget {
           color: tone.withValues(alpha: _isDark(context) ? 0.22 : 0.12),
           shape: BoxShape.circle,
         ),
-        child: Icon(icon, size: 19.sp, color: tone),
+        child: icon != null
+            ? Icon(icon, size: 19.sp, color: tone)
+            : EmojiIcon657(emoji, size: 19.sp, color: tone),
       );
     }
 
@@ -836,6 +840,7 @@ class MapEmptyBlock extends StatelessWidget {
     this.message,
     this.tint,
     this.emoji,
+    this.badge,
     this.action,
     this.compact = false,
   });
@@ -844,7 +849,13 @@ class MapEmptyBlock extends StatelessWidget {
   final String title;
   final String? message;
   final Color? tint;
+
+  /// Ancien petit pictogramme en bas à droite du disque. 657 : rendu par son
+  /// icône du kit ; préférer [badge].
   final String? emoji;
+
+  /// 657 — petite icône en pastille blanche en bas à droite du disque.
+  final IconData? badge;
   final Widget? action;
   final bool compact;
 
@@ -871,11 +882,29 @@ class MapEmptyBlock extends StatelessWidget {
               ),
             ),
             Icon(icon, size: compact ? 32.sp : 44.sp, color: tone),
-            if (emoji != null)
+            if (badge != null || emoji != null)
               Positioned(
                 bottom: 0,
                 right: compact ? 6.w : 10.w,
-                child: Text(emoji!, style: TextStyle(fontSize: 18.sp)),
+                child: Container(
+                  width: 26.w,
+                  height: 26.w,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: AppColors.card(context),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.10),
+                        blurRadius: 6,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: badge != null
+                      ? Icon(badge, size: 15.sp, color: tone)
+                      : EmojiIcon657(emoji, size: 15.sp, color: tone),
+                ),
               ),
           ],
         ),

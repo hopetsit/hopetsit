@@ -1,6 +1,7 @@
 // v565 — panneaux du bas quand la saisie est indisponible : « paiement
 // requis » (403 PAYMENT_REQUIRED) et « verrouillé après paiement ».
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/utils/app_colors.dart';
@@ -36,8 +37,6 @@ class ChatPaymentGate extends StatelessWidget {
                   fontSize: 14.sp,
                   fontWeight: FontWeight.w800,
                   color: AppColors.textPrimary(context),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                 ),
               ),
             ],
@@ -48,8 +47,6 @@ class ChatPaymentGate extends StatelessWidget {
             fontSize: 12.5.sp,
             color: AppColors.textSecondary(context),
             height: 1.35,
-            maxLines: 6,
-            overflow: TextOverflow.ellipsis,
           ),
           SizedBox(height: 10.h),
           Row(
@@ -65,12 +62,11 @@ class ChatPaymentGate extends StatelessWidget {
                       borderRadius: BorderRadius.circular(24.r),
                     ),
                   ),
-                  child: Text(
+                  child: OneLine657(child: Text(
                     'chat_pay_now_button'.tr,
                     maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 13.sp),
-                  ),
+                  )),
                 ),
               ),
               SizedBox(width: 10.w),
@@ -84,12 +80,11 @@ class ChatPaymentGate extends StatelessWidget {
                       borderRadius: BorderRadius.circular(24.r),
                     ),
                   ),
-                  child: Text(
+                  child: OneLine657(child: Text(
                     'chat_gate_shop'.tr,
                     maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 13.sp),
-                  ),
+                  )),
                 ),
               ),
             ],
@@ -124,8 +119,6 @@ class ChatLockedNotice extends StatelessWidget {
               fontSize: 13.sp,
               fontWeight: FontWeight.w500,
               color: AppColors.textSecondary(context),
-              maxLines: 4,
-              overflow: TextOverflow.ellipsis,
             ),
           ),
         ],

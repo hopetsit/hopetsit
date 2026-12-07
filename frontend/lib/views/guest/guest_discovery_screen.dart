@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
@@ -14,6 +15,7 @@ import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/paw_pattern_background.dart';
 import 'package:hopetsit/widgets/rounded_text_button.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
+import 'package:hopetsit/services/app_log655.dart';
 
 /// v535 — SPEC ONBOARDING P1.1 : l'ÉCRAN DÉCOUVERTE INVITÉ.
 /// v540 — maquette LAP écran 3 « Gardiens près de chez vous » : grille
@@ -84,7 +86,10 @@ class _GuestDiscoveryScreenState extends State<GuestDiscoveryScreen> {
           m['_role'] = entry[2];
           out.add(m);
         }
-      } catch (_) {/* best-effort */}
+      } catch (e, st) {
+        AppLog655.warn('LOAD_FAILED', screen: 'guest_discovery_screen', error: e, stack: st);
+        /* best-effort */
+      }
     }
     // v537 — vitrine PRO : on masque les profils fantômes (ni photo ni
     // ville) qui décrédibilisaient la première impression (Daniel).
@@ -243,16 +248,15 @@ class _GuestDiscoveryScreenState extends State<GuestDiscoveryScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            PoppinsText(
+                            OneLine657(child: PoppinsText(
                               text: 'guest_near_title'.tr,
                               fontSize: 17.sp,
                               fontWeight: FontWeight.w800,
                               color: AppColors.textPrimary(context),
                               maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
+                            )),
                             SizedBox(height: 1.h),
-                            InterText(
+                            OneLine657(child: InterText(
                               text: _topCity.isEmpty
                                   ? 'guest_latest'.tr
                                   : '${'guest_latest'.tr} · $_topCity',
@@ -260,8 +264,7 @@ class _GuestDiscoveryScreenState extends State<GuestDiscoveryScreen> {
                               fontWeight: FontWeight.w500,
                               color: AppColors.textSecondary(context),
                               maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
+                            )),
                           ],
                         ),
                       ),
@@ -368,15 +371,14 @@ class _GuestDiscoveryScreenState extends State<GuestDiscoveryScreen> {
               ? null
               : Border.all(color: AppColors.divider(context), width: 1),
         ),
-        child: InterText(
+        child: OneLine657(alignment: Alignment.center, child: InterText(
           text: label,
           fontSize: 12.sp,
           fontWeight: FontWeight.w700,
           color: fg,
           maxLines: 1,
-          overflow: TextOverflow.ellipsis,
           textAlign: TextAlign.center,
-        ),
+        )),
       ),
     );
   }
@@ -501,13 +503,13 @@ class _GuestDiscoveryScreenState extends State<GuestDiscoveryScreen> {
               color: roleColor.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(99.r),
             ),
-            child: InterText(
+            child: OneLine657(child: InterText(
               text: _roleName(isWalker),
               fontSize: 9.5.sp,
               fontWeight: FontWeight.w700,
               color: roleColor,
               maxLines: 1,
-            ),
+            )),
           ),
         ],
       ),
@@ -543,14 +545,13 @@ class _GuestDiscoveryScreenState extends State<GuestDiscoveryScreen> {
             ),
           ),
           SizedBox(height: 6.h),
-          InterText(
+          OneLine657(child: InterText(
             text: 'guest_see_all'.tr,
             fontSize: 11.5.sp,
             fontWeight: FontWeight.w700,
             color: brand,
             maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
+          )),
         ],
       ),
     );
@@ -734,13 +735,13 @@ class _GuestDiscoveryScreenState extends State<GuestDiscoveryScreen> {
                     SizedBox(width: 12.w),
                   ],
                   if (priceText.isNotEmpty)
-                    InterText(
+                    OneLine657(child: InterText(
                       text: 'guest_from_price'.trParams({'price': priceText}),
                       fontSize: 12.5.sp,
                       fontWeight: FontWeight.w800,
                       color: brand,
                       maxLines: 1,
-                    ),
+                    )),
                 ],
               ),
 
@@ -797,14 +798,13 @@ class _GuestDiscoveryScreenState extends State<GuestDiscoveryScreen> {
                     ),
                     SizedBox(width: 8.w),
                     Expanded(
-                      child: PoppinsText(
+                      child: OneLine657(child: PoppinsText(
                         text: 'guest_services'.tr,
                         fontSize: 13.sp,
                         fontWeight: FontWeight.w800,
                         color: ink,
                         maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
+                      )),
                     ),
                   ],
                 ),
@@ -826,23 +826,22 @@ class _GuestDiscoveryScreenState extends State<GuestDiscoveryScreen> {
                     child: Row(
                       children: [
                         Expanded(
-                          child: InterText(
+                          child: OneLine657(child: InterText(
                             text: _serviceLabel(s.key),
                             fontSize: 12.5.sp,
                             fontWeight: FontWeight.w600,
                             color: ink,
                             maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
+                          )),
                         ),
                         SizedBox(width: 8.w),
-                        InterText(
+                        OneLine657(child: InterText(
                           text: '${s.value.toStringAsFixed(0)} $currency',
                           fontSize: 12.5.sp,
                           fontWeight: FontWeight.w800,
                           color: brand,
                           maxLines: 1,
-                        ),
+                        )),
                       ],
                     ),
                   ),

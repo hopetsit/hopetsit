@@ -19,6 +19,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/utils/units657.dart';
 
 import '../../../utils/pawmap_theme.dart';
 import 'paw_rail_button.dart';
@@ -69,7 +70,8 @@ class PawRailSpec {
   final String helpKey;
 
   String get label => labelKey.tr;
-  String get help => helpKey.tr;
+  // 657 (raccord 5) — « 10 km » → « 6.2 mi » pour un compte US.
+  String get help => Units657.text(helpKey.tr);
 }
 
 /// Les boutons du rail, dans l'ordre d'origine (celui de la v565/v573,
@@ -388,7 +390,8 @@ class PawDockSpec {
   final String helpKey;
 
   String get label => labelKey.tr;
-  String get help => helpKey.tr;
+  // 657 (raccord 5) — « 10 km » → « 6.2 mi » pour un compte US.
+  String get help => Units657.text(helpKey.tr);
 }
 
 const List<PawDockSpec> kPawDockSpecs = <PawDockSpec>[

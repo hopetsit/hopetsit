@@ -21,6 +21,7 @@ import 'app_colors.dart';
 import 'currency_helper.dart';
 import 'dates620.dart';
 import 'services620.dart';
+import 'package:hopetsit/services/app_log655.dart';
 
 /// Unité « fil » (day | night | visit | walk) d'une réponse du moteur.
 String fromRateUnitWire620(PricingEstimate620 e) {
@@ -37,16 +38,25 @@ String fromRateUnitWire620(PricingEstimate620 e) {
 /// Texte « à partir de 12 €/visite · estimation ~86 € » ; « à partir de
 /// 12 €/visite » sans total ; vide quand aucun prestataire (`basedOn 0`) ou
 /// quand la réponse n'est pas une réponse de marché.
-String fromRateText620(PricingEstimate620? e) {
+///
+/// 655 (audit 12) — [owner] : le propriétaire voit ce qu'il PAIE (frais
+/// compris) ; sans tarif frais compris connu, rien plutôt qu'un prix hors frais.
+String fromRateText620(PricingEstimate620? e, {bool owner = false}) {
   if (e == null || !e.hasFromRate) return '';
   final cur = e.currency.isNotEmpty ? e.currency : 'EUR';
-  final price = CurrencyHelper.formatCompact(cur, e.fromRate!);
+  final double? unitPrice = owner ? e.ownerFromRate : e.fromRate;
+  if (unitPrice == null) return '';
+  final price = CurrencyHelper.formatCompact(cur, unitPrice);
   final suffix = priceUnitSuffix620(fromRateUnitWire620(e));
-  final base = (e.hasFromTotal ? 'dates620_from_rate_total' : 'dates620_from_rate').tr;
+  // Lot 8 (ZOE P2 n°9) — « 14,40 €/balade · estimation ~14,40 € » disait
+  // deux fois le même montant : l'estimation n'apparaît que si elle diffère.
+  final bool withTotal = e.hasFromTotal &&
+      CurrencyHelper.formatCompact(cur, e.ownerTotalFrom!) != price;
+  final base = (withTotal ? 'dates620_from_rate_total' : 'dates620_from_rate').tr;
   var out = base
       .replaceAll('@price', price)
       .replaceAll('/@unit', suffix.isEmpty ? '' : suffix);
-  if (e.hasFromTotal) {
+  if (withTotal) {
     out = out.replaceAll('@total', CurrencyHelper.formatCompact(cur, e.ownerTotalFrom!));
   }
   return out;
@@ -55,13 +65,17 @@ String fromRateText620(PricingEstimate620? e) {
 /// Valeur SANS le préfixe « à partir de » pour une case dont l'étiquette le
 /// porte déjà (grille de la carte d'annonce) : « 12 €/visite · estimation
 /// ~43,20 € », ou « 12 €/visite » seul ; vide quand rien à montrer.
-String fromRateValueText620(PricingEstimate620? e) {
+String fromRateValueText620(PricingEstimate620? e, {bool owner = false}) {
   if (e == null || !e.hasFromRate) return '';
   final cur = e.currency.isNotEmpty ? e.currency : 'EUR';
-  final price = CurrencyHelper.formatCompact(cur, e.fromRate!);
+  final double? unitPrice = owner ? e.ownerFromRate : e.fromRate;
+  if (unitPrice == null) return '';
+  final price = CurrencyHelper.formatCompact(cur, unitPrice);
   final suffix = priceUnitSuffix620(fromRateUnitWire620(e));
   final unit = '$price${suffix.isEmpty ? '' : suffix}';
-  if (!e.hasFromTotal) return unit;
+  if (!e.hasFromTotal || CurrencyHelper.formatCompact(cur, e.ownerTotalFrom!) == price) {
+    return unit;
+  }
   return 'dates620_from_rate_value_total'.tr
       .replaceAll('@price', price)
       .replaceAll('/@unit', suffix.isEmpty ? '' : suffix)
@@ -164,6 +178,7 @@ class FromRateCache620 {
       <String, Future<PricingEstimate620?>>{};
 
   static void reset() {
+    MyGain655.reset(); // 655
     _publicCalls.clear();
     _values.clear();
     _at.clear();
@@ -309,7 +324,10 @@ Future<PricingEstimate620?> fetchPublicEstimate622(
         .post('/pricing/estimate/public', body: body, requiresAuth: false)
         .timeout(const Duration(seconds: 8));
     return PricingEstimate620.tryParse(res);
-  } catch (_) {
+  } catch (e, st) {
+    // 657 (raccord 6b) — délai maison (8 s) : la route jointe à l'événement.
+    AppLog655.warn('LOAD_FAILED',
+        screen: 'from_rate620', error: e, stack: st, route: '/pricing/estimate/public');
     return null;
   }
 }
@@ -320,12 +338,14 @@ bool inContinentalUS622(double lat, double lng) =>
 
 /// 622 — texte court d'une ÉPINGLE de demande : « dès 40 $/jour » (comme le
 /// site) ; vide sans prestataire autour (`basedOn 0`).
-String fromRatePinText622(PricingEstimate620? e) {
+String fromRatePinText622(PricingEstimate620? e, {bool owner = false}) {
   if (e == null || !e.hasFromRate) return '';
   final cur = e.currency.isNotEmpty ? e.currency : 'EUR';
+  final double? unitPrice = owner ? e.ownerFromRate : e.fromRate;
+  if (unitPrice == null) return '';
   final suffix = priceUnitSuffix620(fromRateUnitWire620(e));
   return 'pawmap622_from_pin'.tr.replaceAll(
-      '@price', '${CurrencyHelper.formatCompact(cur, e.fromRate!)}$suffix');
+      '@price', '${CurrencyHelper.formatCompact(cur, unitPrice)}$suffix');
 }
 
 /// Fournit le texte « à partir de … » d'une demande à un constructeur
@@ -336,7 +356,10 @@ class FromRate620Builder extends StatelessWidget {
     required this.future,
     required this.builder,
     this.valueOnly = true,
+    this.owner = false,
   });
+  /// 655 (audit 12) — vu par le propriétaire : frais compris.
+  final bool owner;
   final Future<PricingEstimate620?> future;
   final Widget Function(BuildContext context, String label) builder;
   /// Vrai (défaut) : sans le préfixe « à partir de » (case étiquetée).
@@ -347,7 +370,10 @@ class FromRate620Builder extends StatelessWidget {
     return FutureBuilder<PricingEstimate620?>(
       future: future,
       builder: (ctx, snap) => builder(
-          ctx, valueOnly ? fromRateValueText620(snap.data) : fromRateText620(snap.data)),
+          ctx,
+          valueOnly
+              ? fromRateValueText620(snap.data, owner: owner)
+              : fromRateText620(snap.data, owner: owner)),
     );
   }
 }
@@ -361,10 +387,13 @@ class FromRateLine620 extends StatelessWidget {
     required this.future,
     this.tone,
     this.compact = false,
+    this.owner = false,
   });
   final Future<PricingEstimate620?> future;
   final Color? tone;
   final bool compact;
+  /// 655 (audit 12) — vu par le propriétaire : frais compris.
+  final bool owner;
 
   @override
   Widget build(BuildContext context) {
@@ -373,7 +402,7 @@ class FromRateLine620 extends StatelessWidget {
     return FutureBuilder<PricingEstimate620?>(
       future: future,
       builder: (ctx, snap) {
-        final text = fromRateText620(snap.data);
+        final text = fromRateText620(snap.data, owner: owner);
         if (text.isEmpty) return const SizedBox.shrink();
         return Container(
           key: const Key('dates620_from_rate_line'),
@@ -393,6 +422,118 @@ class FromRateLine620 extends StatelessWidget {
                 child: InterText(
                   text: text,
                   fontSize: compact ? 12.sp : 13.sp,
+                  fontWeight: FontWeight.w700,
+                  color: on,
+                  maxLines: 2,
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// 655 (PAM, audit 19 de ZOE) — ce que le gardien / promeneur CONNECTÉ
+/// recevrait pour une demande : `POST /pricing/estimate { postId }` sans tarif
+/// prend SON tarif (serveur 620) ; `unitTotal` = tarif × quantité, sans la
+/// commission (ajoutée au propriétaire). Même chiffre que « Tu reçois » de la
+/// carte de l'accueil. Cache 5 min ; un échec n'est jamais gardé.
+class MyGain655 {
+  MyGain655._();
+  static final Map<String, PricingEstimate620> _values = <String, PricingEstimate620>{};
+  static final Map<String, DateTime> _at = <String, DateTime>{};
+  static final Map<String, Future<PricingEstimate620?>> _run = <String, Future<PricingEstimate620?>>{};
+
+  static void reset() {
+    _values.clear();
+    _at.clear();
+    _run.clear();
+  }
+
+  /// Gain connu (sans requête), null sinon.
+  static PricingEstimate620? peek(String postId) {
+    final at = _at[postId];
+    if (at == null || DateTime.now().difference(at) > FromRateCache620.ttl) return null;
+    return _values[postId];
+  }
+
+  /// Une requête est-elle en cours ou déjà faite (gain ou pas de tarif) ?
+  static bool asked(String postId) => _run.containsKey(postId) || peek(postId) != null;
+
+  static Future<PricingEstimate620?> fetch(String postId) {
+    if (postId.isEmpty) return Future<PricingEstimate620?>.value(null);
+    final hit = peek(postId);
+    if (hit != null) return Future<PricingEstimate620?>.value(hit);
+    final running = _run[postId];
+    if (running != null) return running;
+    if (!Get.isRegistered<ApiClient>()) return Future<PricingEstimate620?>.value(null);
+    final f = fetchEstimate620(Get.find<ApiClient>(), <String, dynamic>{'postId': postId}).then((e) {
+      _run.remove(postId);
+      if (e == null || e.market || (e.unitTotal ?? 0) <= 0 || e.indicative) return null;
+      _values[postId] = e;
+      _at[postId] = DateTime.now();
+      return e;
+    });
+    _run[postId] = f;
+    return f;
+  }
+
+  /// Tests.
+  static void seed(String postId, PricingEstimate620 e) {
+    _values[postId] = e;
+    _at[postId] = DateTime.now();
+  }
+}
+
+/// « Tu reçois 120 € » ; vide sans gain connu.
+String myGainText655(PricingEstimate620? e) {
+  if (e == null || (e.unitTotal ?? 0) <= 0) return '';
+  final cur = e.currency.isNotEmpty ? e.currency : 'EUR';
+  return 'pawmap655_you_get'.tr.replaceAll('{price}', CurrencyHelper.formatCompact(cur, e.unitTotal!));
+}
+
+/// Montant seul pour la bulle de l'épingle : « 120 € » ; vide sinon.
+String myGainPin655(PricingEstimate620? e) {
+  if (e == null || (e.unitTotal ?? 0) <= 0) return '';
+  final cur = e.currency.isNotEmpty ? e.currency : 'EUR';
+  return CurrencyHelper.formatCompact(cur, e.unitTotal!);
+}
+
+/// Ligne « Tu reçois ~120 € » de la feuille d'une demande (prestataire).
+class MyGainLine655 extends StatelessWidget {
+  const MyGainLine655({super.key, required this.postId, required this.tone});
+  final String postId;
+  final Color tone;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color on = AppColors.accentOn(context, tone);
+    return FutureBuilder<PricingEstimate620?>(
+      future: MyGain655.fetch(postId),
+      initialData: MyGain655.peek(postId),
+      builder: (ctx, snap) {
+        final text = myGainText655(snap.data);
+        if (text.isEmpty) return const SizedBox.shrink();
+        return Container(
+          key: const Key('pawmap655_gain_line'),
+          margin: EdgeInsets.only(top: 6.h),
+          padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
+          decoration: BoxDecoration(
+            color: tone.withValues(alpha: 0.10),
+            borderRadius: BorderRadius.circular(12.r),
+            border: Border.all(color: tone.withValues(alpha: 0.30)),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.savings_rounded, size: 14.sp, color: on),
+              SizedBox(width: 6.w),
+              Flexible(
+                child: InterText(
+                  text: text,
+                  fontSize: 12.sp,
                   fontWeight: FontWeight.w700,
                   color: on,
                   maxLines: 2,

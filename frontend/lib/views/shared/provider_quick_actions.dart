@@ -8,6 +8,7 @@ import 'package:hopetsit/utils/currency_helper.dart';
 import 'package:hopetsit/views/shared/availability_calendar_screen.dart';
 import 'package:hopetsit/views/wallet/wallet_screen.dart';
 import 'package:hopetsit/widgets/app_text.dart';
+import 'package:hopetsit/services/app_log655.dart';
 
 /// v565 (lot app-calendar-wallet) — rangée de 2 grandes cartes d'action sous
 /// l'en-tête des profils sitter et walker :
@@ -34,8 +35,9 @@ class ProviderQuickActions extends StatefulWidget {
 }
 
 class _ProviderQuickActionsState extends State<ProviderQuickActions> {
-  final ApiClient _api =
-      Get.isRegistered<ApiClient>() ? Get.find<ApiClient>() : ApiClient();
+  final ApiClient _api = Get.isRegistered<ApiClient>()
+      ? Get.find<ApiClient>()
+      : ApiClient();
 
   bool _loading = true;
   int? _daysThisMonth;
@@ -74,7 +76,13 @@ class _ProviderQuickActionsState extends State<ProviderQuickActions> {
         }
       }
       _daysThisMonth = n;
-    } catch (_) {
+    } catch (e, st) {
+      AppLog655.warn(
+        'LOAD_FAILED',
+        screen: 'provider_quick_actions',
+        error: e,
+        stack: st,
+      );
       _daysThisMonth = null;
     }
   }
@@ -86,7 +94,13 @@ class _ProviderQuickActionsState extends State<ProviderQuickActions> {
         _balance = (w['balance'] as num?)?.toDouble() ?? 0;
         _currency = (w['currency'] as String?) ?? 'EUR';
       }
-    } catch (_) {
+    } catch (e, st) {
+      AppLog655.warn(
+        'LOAD_FAILED',
+        screen: 'provider_quick_actions',
+        error: e,
+        stack: st,
+      );
       _balance = null;
     }
   }
@@ -98,7 +112,13 @@ class _ProviderQuickActionsState extends State<ProviderQuickActions> {
         final masked = (r['ibanNumberMasked'] ?? '').toString();
         _ibanConfigured = masked.isNotEmpty;
       }
-    } catch (_) {
+    } catch (e, st) {
+      AppLog655.warn(
+        'LOAD_FAILED',
+        screen: 'provider_quick_actions',
+        error: e,
+        stack: st,
+      );
       _ibanConfigured = null;
     }
   }
@@ -119,8 +139,9 @@ class _ProviderQuickActionsState extends State<ProviderQuickActions> {
   }
 
   void _openCalendar() {
-    Get.to(() => AvailabilityCalendarScreen(role: widget.role))
-        ?.then((_) => _load());
+    Get.to(
+      () => AvailabilityCalendarScreen(role: widget.role),
+    )?.then((_) => _load());
   }
 
   void _openWallet() {
@@ -129,31 +150,37 @@ class _ProviderQuickActionsState extends State<ProviderQuickActions> {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: _QuickActionCard(
-            emoji: '📅',
-            title: 'quick_availability_title'.tr,
-            subtitle: _availabilitySubtitle,
-            accent: widget.accent,
-            highlight: false,
-            onTap: _openCalendar,
+    // 656 (PAM, vu sur iPhone SE en allemand : débordement de 7,9 px) — plus
+    // de hauteur fixe : les 2 cartes prennent la hauteur de la plus haute
+    // (132 au moins, comme avant) et restent alignées.
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: _QuickActionCard(
+              icon: Icons.calendar_month_rounded,
+              title: 'quick_availability_title'.tr,
+              subtitle: _availabilitySubtitle,
+              accent: widget.accent,
+              highlight: false,
+              onTap: _openCalendar,
+            ),
           ),
-        ),
-        SizedBox(width: 12.w),
-        Expanded(
-          child: _QuickActionCard(
-            emoji: '💼',
-            title: 'quick_wallet_title'.tr,
-            subtitle: _walletSubtitle,
-            accent: widget.accent,
-            // IBAN manquant → sous-titre mis en avant (ambre) pour attirer l'œil.
-            highlight: !_loading && _ibanConfigured == false,
-            onTap: _openWallet,
+          SizedBox(width: 12.w),
+          Expanded(
+            child: _QuickActionCard(
+              icon: Icons.account_balance_wallet_rounded,
+              title: 'quick_wallet_title'.tr,
+              subtitle: _walletSubtitle,
+              accent: widget.accent,
+              // IBAN manquant → sous-titre mis en avant (ambre) pour attirer l'œil.
+              highlight: !_loading && _ibanConfigured == false,
+              onTap: _openWallet,
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -163,7 +190,7 @@ class _ProviderQuickActionsState extends State<ProviderQuickActions> {
 /// textes en ellipse → aucun débordement quelle que soit la langue.
 class _QuickActionCard extends StatefulWidget {
   const _QuickActionCard({
-    required this.emoji,
+    required this.icon,
     required this.title,
     required this.subtitle,
     required this.accent,
@@ -171,7 +198,7 @@ class _QuickActionCard extends StatefulWidget {
     required this.onTap,
   });
 
-  final String emoji;
+  final IconData icon;
   final String title;
   final String subtitle;
   final Color accent;
@@ -207,7 +234,7 @@ class _QuickActionCardState extends State<_QuickActionCard> {
           // 650f (30/11/2026 — ZOE, vu à l'écran en allemand) — « 0 Tage
           // verfügbar diese… » : le sous-titre passe sur 2 lignes et la carte
           // grandit d'autant ; plus aucune coupe dans les 9 langues à 320 px.
-          height: 132.h,
+          constraints: BoxConstraints(minHeight: 132.h),
           padding: EdgeInsets.fromLTRB(14.w, 12.h, 10.w, 12.h),
           decoration: BoxDecoration(
             color: AppColors.card(context),
@@ -231,14 +258,11 @@ class _QuickActionCardState extends State<_QuickActionCard> {
                       borderRadius: BorderRadius.circular(12.r),
                     ),
                     alignment: Alignment.center,
-                    child: Text(
-                      widget.emoji,
-                      style: TextStyle(fontSize: 20.sp, height: 1.0),
-                    ),
+                    // 657 — icône du kit à la couleur du rôle (plus d'émoji).
+                    child: Icon(widget.icon, size: 22.sp, color: accent),
                   ),
                   const Spacer(),
-                  Icon(Icons.chevron_right_rounded,
-                      size: 22.sp, color: accent),
+                  Icon(Icons.chevron_right_rounded, size: 22.sp, color: accent),
                 ],
               ),
               SizedBox(height: 8.h),
@@ -264,13 +288,12 @@ class _QuickActionCardState extends State<_QuickActionCard> {
                     InterText(
                       text: widget.subtitle,
                       fontSize: 11.5.sp,
-                      fontWeight:
-                          widget.highlight ? FontWeight.w700 : FontWeight.w500,
+                      fontWeight: widget.highlight
+                          ? FontWeight.w700
+                          : FontWeight.w500,
                       color: widget.highlight
                           ? amber
                           : AppColors.textSecondary(context),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                     ),
                   ],
                 ),

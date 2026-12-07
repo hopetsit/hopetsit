@@ -2666,8 +2666,8 @@ const Map<String, String> frFRTranslations = <String, String>{
     'identity_section_subtitle_pending': 'Vérification en cours...',
     'identity_section_subtitle_none': 'Vérifie ton identité pour rassurer les propriétaires.',
     // v19.0 — Wallet Vinted-style
-    'wallet_title': 'Mon portefeuille',
-    'wallet_menu_title': 'Mon portefeuille',
+    'wallet_title': 'Mon wallet',
+    'wallet_menu_title': 'Mon wallet',
     'wallet_menu_subtitle': 'Gagne, retire ou dépense ton solde',
     'wallet_available_balance': 'Solde disponible',
     'wallet_held_funds_info': 'Tes gains d\'une prestation sont bloqués jusqu\'à ce que le propriétaire confirme la fin du service. Ils sont alors débloqués et retirables.',

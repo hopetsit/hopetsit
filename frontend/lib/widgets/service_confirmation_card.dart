@@ -3,8 +3,10 @@ import 'package:hopetsit/widgets/net_image620.dart';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/utils/time_phrase656.dart';
 import 'package:hopetsit/models/booking_model.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/widgets/app_text.dart';
@@ -186,8 +188,8 @@ class _ServiceConfirmationCardState extends State<ServiceConfirmationCard> {
     final l = d.toLocal();
     final now = DateTime.now();
     final loc = MaterialLocalizations.of(context);
-    final time = loc.formatTimeOfDay(TimeOfDay.fromDateTime(l),
-        alwaysUse24HourFormat: true);
+    // 657 — même mise en forme de l'heure que partout (« 1 h », « 1:00 AM »).
+    final time = TimePhrase656.ofDate(l);
     final sameDay =
         l.year == now.year && l.month == now.month && l.day == now.day;
     if (sameDay) return time;
@@ -229,14 +231,13 @@ class _ServiceConfirmationCardState extends State<ServiceConfirmationCard> {
               ),
               SizedBox(width: 10.w),
               Expanded(
-                child: InterText(
+                child: OneLine657(child: InterText(
                   text: 'service_card_header'.tr,
                   fontSize: 14.sp,
                   fontWeight: FontWeight.w800,
                   color: AppColors.textPrimary(context),
                   maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                )),
               ),
               if (_awaitingMe(st)) _badge(context, 'v565_ho_awaiting_you'.tr, accent),
             ],
@@ -266,14 +267,13 @@ class _ServiceConfirmationCardState extends State<ServiceConfirmationCard> {
         color: c.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(999),
       ),
-      child: InterText(
+      child: OneLine657(child: InterText(
         text: text,
         fontSize: 10.sp,
         fontWeight: FontWeight.w700,
         color: c,
         maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-      ),
+      )),
     );
   }
 
@@ -387,15 +387,14 @@ class _ServiceConfirmationCardState extends State<ServiceConfirmationCard> {
                       Row(
                         children: [
                           Flexible(
-                            child: InterText(
+                            child: OneLine657(child: InterText(
                               text: s.label,
                               fontSize: 13.sp,
                               fontWeight:
                                   s.done || s.current ? FontWeight.w700 : FontWeight.w500,
                               color: s.done || s.current ? primary : secondary,
                               maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
+                            )),
                           ),
                           if (s.hasGps) ...[
                             SizedBox(width: 4.w),
@@ -518,8 +517,6 @@ class _ServiceConfirmationCardState extends State<ServiceConfirmationCard> {
                 fontSize: 12.sp,
                 fontWeight: FontWeight.w600,
                 color: AppColors.accentOn(context, color),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
               ),
             ),
           ],
@@ -532,7 +529,7 @@ class _ServiceConfirmationCardState extends State<ServiceConfirmationCard> {
   List<Widget> _buildBody(BuildContext context, String st, Color accent) {
     if (st == 'confirmed') {
       return [
-        _infoLine(context, '✅ ${'service_card_confirmed'.tr}', green: true),
+        _infoLine(context, 'service_card_confirmed'.tr, green: true),
         if (!_isProvider && widget.onReview != null) ...[
           SizedBox(height: 10.h),
           _actionButton(
@@ -552,7 +549,7 @@ class _ServiceConfirmationCardState extends State<ServiceConfirmationCard> {
       return [
         _infoLine(
           context,
-          '⚠️ ${(_isProvider ? 'service_card_disputed_provider' : 'service_card_disputed_owner').tr}',
+          (_isProvider ? 'service_card_disputed_provider' : 'service_card_disputed_owner').tr,
           warn: true,
         ),
       ];
@@ -661,8 +658,6 @@ class _ServiceConfirmationCardState extends State<ServiceConfirmationCard> {
       text: text,
       fontSize: 11.sp,
       color: AppColors.textSecondary(context),
-      maxLines: 2,
-      overflow: TextOverflow.ellipsis,
     );
   }
 
@@ -673,13 +668,28 @@ class _ServiceConfirmationCardState extends State<ServiceConfirmationCard> {
         : warn
             ? const Color(0xFFDC2626)
             : AppColors.textSecondary(context);
-    return InterText(
+    final Widget line = InterText(
       text: text,
       fontSize: 13.sp,
       fontWeight: (green || warn) ? FontWeight.w700 : FontWeight.w500,
       color: c,
-      maxLines: 3,
-      overflow: TextOverflow.ellipsis,
+    );
+    if (!green && !warn) return line;
+    // 657 — icône du kit à la place de l'émoji (coche verte / alerte).
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: EdgeInsets.only(top: 1.h),
+          child: Icon(
+            green ? Icons.check_circle_rounded : Icons.warning_amber_rounded,
+            size: 16.sp,
+            color: c,
+          ),
+        ),
+        SizedBox(width: 6.w),
+        Expanded(child: line),
+      ],
     );
   }
 
@@ -736,15 +746,14 @@ class _ServiceConfirmationCardState extends State<ServiceConfirmationCard> {
                     SizedBox(width: 6.w),
                   ],
                   Flexible(
-                    child: InterText(
+                    child: OneLine657(alignment: Alignment.center, child: InterText(
                       text: label,
                       fontSize: 13.sp,
                       fontWeight: FontWeight.w700,
                       color: fg,
                       textAlign: TextAlign.center,
                       maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                    )),
                   ),
                 ],
               ),

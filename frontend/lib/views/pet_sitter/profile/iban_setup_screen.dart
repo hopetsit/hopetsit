@@ -13,6 +13,7 @@ import 'package:hopetsit/views/profile/widgets/profile_ui_kit.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
+import 'package:hopetsit/services/app_log655.dart';
 
 /// IbanSetupScreen — lets a pet sitter enter their IBAN for bank-transfer
 /// payouts (like Vinted). The IBAN is stored encrypted server-side and must
@@ -95,7 +96,8 @@ class _IbanSetupScreenState extends State<IbanSetupScreen> {
       if (e.statusCode != 404) {
         _loadError = e.message.isNotEmpty ? e.message : 'iban_load_error'.tr;
       }
-    } catch (_) {
+    } catch (e, st) {
+      AppLog655.warn('LOAD_FAILED', screen: 'iban_setup_screen', error: e, stack: st);
       _loadError = 'iban_load_error'.tr;
     } finally {
       if (mounted) setState(() => _loading = false);

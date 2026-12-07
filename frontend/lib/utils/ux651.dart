@@ -9,6 +9,7 @@
 //   5.   « Traduire » masqué sous un message déjà dans la langue de l'app ;
 //   6.   titre du bandeau de l'accueil prestataire selon la liste.
 import 'package:get/get.dart';
+import 'package:hopetsit/utils/provider_distance655.dart' show serverKm655;
 import 'package:intl/intl.dart';
 import 'package:hopetsit/models/application_model.dart';
 import 'package:hopetsit/utils/booking_date_format.dart';
@@ -58,7 +59,6 @@ String dateRange651({
   if (s == null) {
     return e == null ? '' : full(null, null, _ymd651(e), null);
   }
-  if (e == null || !e.isAfter(s)) return full(null, null, _ymd651(s), null);
   final lang = Get.locale?.languageCode ?? 'fr';
   String fmt(DateFormat Function(String) f, DateTime d) {
     try {
@@ -69,6 +69,12 @@ String dateRange651({
   }
 
   final year = (now ?? DateTime.now()).year;
+  if (e == null || !e.isAfter(s)) {
+    // ZOE P3 (06/12) — un seul jour : MÊME format qu'une plage (« 28 déc. »
+    // l'année en cours, l'année seulement pour une autre année). Avant, la
+    // promenade portait l'année (« 2026年12月28日 ») et la garde non.
+    return s.year == year ? fmt(DateFormat.MMMd, s) : full(null, null, _ymd651(s), null);
+  }
   if (s.year != year || e.year != year) {
     return '${full(null, null, _ymd651(s), null)} → '
         '${full(null, null, _ymd651(e), null)}';
@@ -149,16 +155,29 @@ class MyApplication651 {
     required this.status,
     required this.dates,
     this.ownerAvatarUrl = '',
+    this.ownerId = '',
+    this.postId = '',
     this.total,
     this.net,
     this.commissionRate = 0.2,
     this.currency = 'EUR',
     this.offer,
+    this.distanceKm655,
+    this.otherChosen655 = false,
   });
 
   final String id;
+  /// Lot 9 (BOB B) — distance PUBLIQUE demande ↔ mon profil (serveur), la
+  /// même que voit le propriétaire sur ma carte de candidat ; null si absente.
+  final double? distanceKm655;
+  /// BOB 06/12 (serveur 655e) — le propriétaire a retenu une autre
+  /// candidature, ni payée ni annulée : la mienne reste ouverte.
+  final bool otherChosen655;
   final String ownerName;
   final String ownerAvatarUrl;
+  /// 655 (audit P3-30) — pour « Voir la demande » et « Écrire à Camille ».
+  final String ownerId;
+  final String postId;
   final String petName;
   final String serviceType;
 
@@ -197,6 +216,8 @@ class MyApplication651 {
       id: _str651(j['id'] ?? j['_id']),
       ownerName: _str651(owner['name']),
       ownerAvatarUrl: avatarUrl,
+      ownerId: _str651(owner['id'] ?? owner['_id'] ?? j['ownerId']),
+      postId: _str651(j['postId'] is Map ? (j['postId']['_id'] ?? j['postId']['id']) : j['postId']),
       petName: pet,
       serviceType: _str651(j['serviceType']),
       status: _str651(j['status']).toLowerCase(),
@@ -214,6 +235,9 @@ class MyApplication651 {
       commissionRate: rate ?? 0.2,
       currency: cur.isEmpty ? 'EUR' : cur,
       offer: PendingOffer651.fromRaw(j['priceOffer2211'], now: now),
+      otherChosen655: j['otherChosen655'] == true,
+      distanceKm655: serverKm655(j['distanceKm655'] ??
+          (j['postId'] is Map ? (j['postId'] as Map)['distanceKm655'] : null)),
     );
   }
 }
@@ -501,6 +525,12 @@ bool touchesMyApplications651(String type) {
       t == 'booking_accepted' ||
       t == 'booking_mutually_accepted';
 }
+
+/// P3 (ZOE 06/12) — incrémenté dès que le prestataire répond à une
+/// proposition de prix (Accepter / Garder mon prix) : l'accueil recharge ses
+/// cartes tout de suite, sans attendre le tirer-pour-rafraîchir, le retour au
+/// premier plan ou la notification.
+final RxInt priceOfferAnswered655 = 0.obs;
 
 void pingMyApplications651(String type) {
   if (touchesMyApplications651(type)) myApplicationsPing651.value++;

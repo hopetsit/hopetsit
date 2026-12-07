@@ -1,0 +1,72 @@
+// 655 (PAM, audits 13 et 31 de ZOE) — Réservations : toute la garde
+// (« 25 → 28 déc. · 4 jours »), pas de créneau pour plusieurs jours, un seul
+// statut (« À payer » / « Paiement attendu ») au lieu de « Acceptée ».
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:get/get.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:hopetsit/localization/v565/agreement569_i18n.dart';
+import 'package:hopetsit/localization/v565/cand655_i18n.dart';
+import 'package:hopetsit/models/booking_model.dart';
+import 'package:hopetsit/views/booking/widgets/booking_ui_kit.dart';
+import 'package:hopetsit/views/booking/widgets/booking_when655.dart';
+
+BookingModel _b({String date = '2026-12-25T10:00:00Z', String? end = '2026-12-28T10:00:00Z',
+        String status = 'agreed', String pay = 'pending', String slot = '15:00'}) =>
+    BookingModel.fromJson(<String, dynamic>{
+      'id': 'b1',
+      'status': status,
+      'paymentStatus': pay,
+      'serviceType': 'pet_sitting',
+      'petName': 'Rex',
+      'date': date,
+      if (end != null) 'endDate': end,
+      'timeSlot': slot,
+      'owner': <String, dynamic>{},
+      'sitter': <String, dynamic>{'id': 's1', 'name': 'Nora Lambert'},
+      'createdAt': '2026-12-05T10:00:00Z',
+      'updatedAt': '2026-12-05T10:00:00Z',
+    });
+
+void main() {
+  setUpAll(() async {
+    await initializeDateFormatting('fr');
+    Get.testMode = true;
+    Get.addTranslations(<String, Map<String, String>>{
+      'fr_FR': <String, String>{...agreement569I18n['fr']!, ...cand655I18n['fr']!},
+    });
+    Get.locale = const Locale('fr', 'FR');
+  });
+
+  test('garde de 4 jours : toute la garde, pas de créneau', () {
+    final b = _b();
+    expect(bookingMultiDay655(b), isTrue);
+    expect(bookingDays655(b), 4);
+    expect(bookingWhen655(b), '25 → 28 déc. · 4 jours');
+    expect(bookingShowsSlot655(b), isFalse);
+  });
+
+  test('un seul jour : date et créneau comme avant', () {
+    final b = _b(end: null);
+    expect(bookingMultiDay655(b), isFalse);
+    expect(bookingShowsSlot655(b), isTrue);
+    expect(bookingWhen655(b), isNot(contains('→')));
+  });
+
+  test('acceptée non payée : « À payer » (propriétaire) / « Paiement attendu » (prestataire)', () {
+    expect(BookingStatusStyle.resolve('agreed', paymentStatus: 'pending', viewer: 'owner').label, 'À payer');
+    expect(BookingStatusStyle.resolve('agreed', paymentStatus: 'pending', viewer: 'provider').label, 'Paiement attendu');
+    // payée : « Payée », quel que soit le spectateur
+    expect(BookingStatusStyle.resolve('agreed', paymentStatus: 'paid', viewer: 'owner').label,
+        isNot('À payer'));
+    // sans spectateur : comme avant
+    expect(BookingStatusStyle.resolve('agreed', paymentStatus: 'pending').label, 'status_agreed_label'.tr);
+  });
+
+  test('9 langues : clés de statut présentes', () {
+    for (final l in cand655I18n.keys) {
+      expect(cand655I18n[l]!['bk655_to_pay'], isNotEmpty, reason: l);
+      expect(cand655I18n[l]!['bk655_awaiting_pay'], isNotEmpty, reason: l);
+    }
+  });
+}

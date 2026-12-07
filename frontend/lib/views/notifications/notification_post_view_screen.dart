@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/views/pet_sitter/widgets/short_post_card655.dart' show myApplicationPrices655;
 import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -218,6 +219,9 @@ class _NotificationPostViewScreenState
     );
   }
 
+  /// ZOE P2 — prix de MA candidature sur cette demande (négocié si accepté).
+  PostPriceEstimate? _myPrice655;
+
   /// 646 — ai-je déjà une candidature en attente sur cette demande ?
   Future<void> _loadMyApplication646() async {
     final role = _viewerRole;
@@ -240,6 +244,7 @@ class _NotificationPostViewScreenState
       setState(() {
         _myApplicationId646 = id;
         _myApplicationRateToCome646 = toCome;
+        _myPrice655 = myApplicationPrices655(apps)[widget.post.id]; // ZOE P2
       });
     } catch (e) {
       AppLogger.logDebug('notif loadMyApplication failed: $e');
@@ -264,7 +269,8 @@ class _NotificationPostViewScreenState
   Future<void> _onSendOrCancel646(PostModel post) async {
     if (_applyBusy646) return;
     final role = _viewerRole;
-    if (!await ensureContactInfo(context, role: role)) return;
+    // 655 (audit 17) — la candidature part d'abord ; coordonnées après.
+    if (!kApplyFirst655 && !await ensureContactInfo(context, role: role)) return;
     if (!mounted) return;
     final petId = _petIdOf646(post);
     if (post.owner.id.isEmpty || petId == null || post.serviceTypes.isEmpty) {
@@ -305,6 +311,9 @@ class _NotificationPostViewScreenState
       if (state == OwnerRequestApplyState.sent ||
           state == OwnerRequestApplyState.already) {
         await _loadMyApplication646();
+        if (state == OwnerRequestApplyState.sent && mounted) {
+          await contactAfterApply655(context, role: role);
+        }
       }
     } on ApiException catch (error) {
       AppLogger.logError('notif apply/cancel failed', error: error.message);
@@ -446,9 +455,9 @@ class _NotificationPostViewScreenState
         }
       }
 
-      final vaccinations = pet.vaccinations.isNotEmpty
-          ? pet.vaccinations
-          : ['pet_detail_no_vaccinations'.tr];
+      // Lot 10 — rien de renseigné (ou masqué par le serveur) : section
+      // cachée, jamais « Aucune vaccination » à la place de « non précisé ».
+      final vaccinations = pet.vaccinations;
 
       final List<String> petImages = [];
       if (pet.avatar.url.isNotEmpty) {
@@ -526,6 +535,13 @@ class _NotificationPostViewScreenState
     return widget.post;
   }
 
+  static String _title655(PostModel post) {
+    final first = post.owner.name.trim().split(RegExp(r'\s+')).first;
+    return first.isEmpty
+        ? 'notifications_post_view_title'.tr
+        : 'post655_request_of'.tr.replaceAll('{name}', first);
+  }
+
   @override
   Widget build(BuildContext context) {
     final postsController = Get.isRegistered<PostsController>()
@@ -539,9 +555,10 @@ class _NotificationPostViewScreenState
         scrolledUnderElevation: 0.5,
         backgroundColor: AppColors.appBar(context),
         surfaceTintColor: Colors.transparent,
-        iconTheme: IconThemeData(color: AppColors.primaryColor),
+        iconTheme: IconThemeData(color: AppColors.activeRoleAccent()), // 655 — couleur du rôle
         title: InterText(
-          text: 'notifications_post_view_title'.tr,
+          // 655 (audit P3-21) — « Demande de Camille », plus « Publication ».
+          text: _title655(widget.post),
           fontSize: 18.sp,
           fontWeight: FontWeight.w700,
           color: AppColors.textPrimary(context),
@@ -576,7 +593,7 @@ class _NotificationPostViewScreenState
             // 646 — gain réel, sinon la phrase « Ajoute ton prix… » ; jamais
             // de gain inventé. « Tarif à venir » si ma candidature est partie
             // sans prix.
-            final estimate646 = isProvider ? _estimateForPost(post) : null;
+            final estimate646 = isProvider ? (_myPrice655 ?? _estimateForPost(post)) : null;
             final missing646 =
                 (isProvider && estimate646 == null) ? _missingRateFor(post) : null;
             final applied646 = (_myApplicationId646 ?? '').isNotEmpty;
@@ -587,6 +604,7 @@ class _NotificationPostViewScreenState
               future: isProvider
                   ? Future<PricingEstimate620?>.value(null)
                   : FromRateCache620.forPost(post),
+              owner: !isProvider, // 655 (audit 12) — frais compris
               builder: (ctx, fromRate621) => PetPostCard(
               userName: post.owner.name,
               userEmail: '',
@@ -599,6 +617,7 @@ class _NotificationPostViewScreenState
               ownerBio: post.owner.bio,
               serviceLocation: post.serviceLocation,
               meetingPoint: post.meetingPoint,
+              meetingPointHidden: post.meetingPointHidden655,
               budgetLabel: post.budgetLabel,
               hoursLabel: post.hoursLabel, // 1011
               ownerNoCar: post.ownerNoCar, // 1011
