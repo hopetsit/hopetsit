@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "@/components/SiteLink";
 
 // 2026-W49 — SEO : article de recrutement ciblé sur le 17e arrondissement
@@ -9,12 +10,24 @@ import Link from "@/components/SiteLink";
 // dans « devenir-pet-sitter-combien-ca-rapporte », qui pointe vers la page
 // ville /devenir-petsitter/paris-17 — ce nouvel article lui donne enfin son
 // propre contenu, avec un lien entrant depuis un article déjà indexé.
+// Image propre ajoutée le 07/12/2026 (GUS, contrôle du lundi).
+const COVER = "https://www.hopetsit.com/blog/devenir-pet-sitter-paris-17e.jpg";
+const COVER_ALT = "Chat roux en gros plan, couverture du guide pour devenir pet sitter dans le 17e arrondissement de Paris";
 export const metadata: Metadata = {
   title: "Devenir pet sitter dans le 17e arrondissement de Paris : le guide",
   description:
     "Batignolles, Ternes, parc Martin-Luther-King : un arrondissement plein de nouveaux chiots à sociabiliser. Comment y trouver ses premiers clients en pet sitting.",
   alternates: {
     canonical: "https://www.hopetsit.com/blog/devenir-pet-sitter-paris-17e",
+  },
+  openGraph: {
+    title: "Devenir pet sitter dans le 17e arrondissement de Paris : le guide",
+    description: "Batignolles, Ternes, parc Martin-Luther-King : un arrondissement plein de nouveaux chiots à sociabiliser. Comment y trouver ses premiers clients en pet sitting.",
+    url: "https://www.hopetsit.com/blog/devenir-pet-sitter-paris-17e",
+    type: "article",
+    locale: "fr_FR",
+    siteName: "HoPetSit",
+    images: [{ url: COVER, width: 1200, height: 630, alt: COVER_ALT }],
   },
 };
 
@@ -49,6 +62,7 @@ export default function ArticleParis17e() {
         "@type": "Article",
         headline: "Devenir pet sitter dans le 17e arrondissement de Paris : le guide",
         inLanguage: "fr",
+        image: { "@type": "ImageObject", url: COVER, width: 1200, height: 630 },
         author: { "@type": "Organization", name: "HoPetSit" },
         publisher: {
           "@type": "Organization",
@@ -77,6 +91,15 @@ export default function ArticleParis17e() {
       <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl">
         Devenir pet sitter dans le 17e arrondissement de Paris
       </h1>
+      <Image
+        src="/blog/devenir-pet-sitter-paris-17e.jpg"
+        alt={COVER_ALT}
+        width={1200}
+        height={630}
+        priority
+        sizes="(max-width: 768px) 100vw, 768px"
+        className="mt-6 h-auto w-full rounded-2xl"
+      />
       <p className="mt-4 text-lg leading-relaxed text-ink-muted">
         Batignolles, les Ternes, le parc Martin-Luther-King : le 17e a vu
         s'installer beaucoup de nouveaux habitants ces dernières années, et

@@ -9,9 +9,9 @@ import Link from "@/components/SiteLink";
 // revenus. Les règles locales (licence, laisse) sont décrites en termes généraux avec renvoi aux
 // sources officielles de la ville. Relié à /pet-sitting/seattle et /become-a-pet-sitter/seattle.
 const URL = "https://www.hopetsit.com/blog/finding-a-pet-sitter-in-seattle";
-const TITLE = "Finding a Pet Sitter in Seattle: A Practical Guide for Owners";
+const TITLE = "Pet Sitter in Seattle: Dog & Cat Sitting Guide for Owners";
 const DESCRIPTION =
-  "How to find a dog or cat sitter in Seattle: in-home sitting vs boarding, rainy-day walks, what to ask at the meet-and-greet, and what to leave for your sitter.";
+  "How to find a pet sitter in Seattle: dog sitting at home or overnight, cat sitting visits, rainy-day walks, what to ask a dog sitter, and what to leave behind.";
 const HEADLINE = "Finding a pet sitter in Seattle: a practical guide for dog and cat owners";
 const COVER = "https://www.hopetsit.com/blog/finding-a-pet-sitter-in-seattle.jpg";
 const COVER_ALT = "A happy black dog on a red leash in a Pacific Northwest forest, cover of the Seattle pet sitter guide";
@@ -115,6 +115,41 @@ export default function ArticleFindingPetSitterSeattle() {
           dog boarding vs pet sitting
         </Link>
         .
+      </p>
+
+      {/* 07/12/2026 (GUS) : « dog sitting / dog sitters seattle » arrivent sur cet article en 16e-22e
+          place, 0 clic, et l'article ne parlait du chien qu'en passant. Partie dédiée, sans chiffre ni tarif. */}
+      <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">Dog sitting in Seattle: what a good dog sitter does</h2>
+      <p className="mt-4 leading-relaxed text-ink-muted">
+        A dog sitter is not just someone who fills the bowl. For most dogs, the stay works when the day
+        still looks like a normal day: the same walk times, the same food, the same rules about the couch.
+        Before you book, decide which kind of dog sitting you need:
+      </p>
+      <ul className="mt-4 space-y-2 text-ink-muted">
+        {[
+          "Overnight dog sitting: the sitter sleeps at your place. Best for dogs that hate being alone at night, puppies and older dogs.",
+          "Daytime visits: two or three visits a day with a walk, food and play. Fine for calm adult dogs that already stay alone during the workday.",
+          "A midday walk only: you are in town but at work all day. This is dog walking more than dog sitting, and many Seattle owners combine both.",
+        ].map((item) => (
+          <li key={item} className="flex gap-3 leading-relaxed">
+            <span aria-hidden="true" className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-owner" />
+            <span>{item}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-4 leading-relaxed text-ink-muted">
+        When you talk to a dog sitter, ask how long a walk really lasts and where they would go near your
+        home, whether they have handled a dog of your dog&apos;s size and energy, how they deal with other
+        dogs on the sidewalk, and what they would do if your dog stopped eating. A good dog sitter asks you
+        questions too: about recall, about pulling on the leash, about the one thing your dog is afraid of.
+        In an apartment building, show them the elevator, the trash room and the quickest way outside, and
+        tell the front desk or a neighbor that someone will be coming in.
+      </p>
+      <p className="mt-4 leading-relaxed text-ink-muted">
+        Cat owners need something different. A cat sitter usually comes once or twice a day: food, fresh
+        water, a clean litter box, a check that the cat is eating and using the box, and time to play or
+        just sit nearby. Ask the sitter to send a short message after each visit, and tell them where your
+        cat hides when strangers come in, so they do not spend the visit worrying.
       </p>
 
       <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">Plan for the rain</h2>

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "@/components/SiteLink";
 
 // 2026-W49 — SEO recruiting post for Seattle (weekly marketing routine, odd
@@ -10,12 +11,24 @@ import Link from "@/components/SiteLink";
 // no earnings figures, no sitter counts and no review counts are invented —
 // recruit-cities.ts carries no dayRate/walkRate for this city, and the only
 // real median rates on file are for Paris and New York.
+// Image propre ajoutée le 07/12/2026 (GUS, contrôle du lundi).
+const COVER = "https://www.hopetsit.com/blog/become-a-pet-sitter-in-seattle.jpg";
+const COVER_ALT = "A black Labrador on a red leash in an autumn forest, cover of the guide to becoming a pet sitter in Seattle";
 export const metadata: Metadata = {
   title: "How to become a pet sitter or dog walker in Seattle",
   description:
     "HoPetSit is brand new in Seattle: how dog walking and pet sitting work here, what owners actually need, and how to land your first clients as one of the first sitters in the city.",
   alternates: {
     canonical: "https://www.hopetsit.com/blog/become-a-pet-sitter-in-seattle",
+  },
+  openGraph: {
+    title: "How to become a pet sitter or dog walker in Seattle",
+    description: "HoPetSit is brand new in Seattle: how dog walking and pet sitting work here, what owners actually need, and how to land your first clients as one of the first sitters in the city.",
+    url: "https://www.hopetsit.com/blog/become-a-pet-sitter-in-seattle",
+    type: "article",
+    locale: "en_US",
+    siteName: "HoPetSit",
+    images: [{ url: COVER, width: 1200, height: 630, alt: COVER_ALT }],
   },
 };
 
@@ -50,6 +63,7 @@ export default function ArticleBecomeAPetSitterSeattle() {
         "@type": "Article",
         headline: "How to become a pet sitter or dog walker in Seattle",
         inLanguage: "en-US",
+        image: { "@type": "ImageObject", url: COVER, width: 1200, height: 630 },
         author: { "@type": "Organization", name: "HoPetSit" },
         publisher: {
           "@type": "Organization",
@@ -79,6 +93,15 @@ export default function ArticleBecomeAPetSitterSeattle() {
       <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl">
         How to become a pet sitter or dog walker in Seattle
       </h1>
+      <Image
+        src="/blog/become-a-pet-sitter-in-seattle.jpg"
+        alt={COVER_ALT}
+        width={1200}
+        height={630}
+        priority
+        sizes="(max-width: 768px) 100vw, 768px"
+        className="mt-6 h-auto w-full rounded-2xl"
+      />
       <p className="mt-4 text-lg leading-relaxed text-ink-muted">
         Capitol Hill, Ballard, Green Lake: Seattle is one of the most
         dog-owning cities in the country, and a lot of those owners work long
