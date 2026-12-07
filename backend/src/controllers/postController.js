@@ -1261,11 +1261,13 @@ const getRequestPosts = async (req, res) => {
         try {
           if (owner?._id) {
             const UserSubscription = require('../models/UserSubscription');
-            const sub = await UserSubscription.findOne({
+            // 657 — un propriétaire qui a plusieurs demandes dans la liste : son abonnement n'est lu qu'une fois
+            // par requête (mesuré au banc : une lecture par DEMANDE). Même lecture, même réponse.
+            const sub = await require('../utils/requestMemo657').memo657(`ownerSubActive:${String(owner._id)}`, () => UserSubscription.findOne({
               userId: owner._id,
               userModel: 'Owner',
               status: 'active',
-            }).select('currentPeriodEnd').lean();
+            }).select('currentPeriodEnd').lean());
             isSubscriptionActive = Boolean(
               sub &&
               sub.currentPeriodEnd &&

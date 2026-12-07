@@ -349,6 +349,20 @@ const getChatList = async (req, res) => {
       .populate('sitterId', 'name email avatar oldId lastSeenAt')
       .populate('walkerId', 'name email avatar oldId lastSeenAt');
 
+    // 657 — « réservation payée entre moi et ce correspondant ? » : posée en UN lot pour toute la liste, pendant la
+    // suite (avant : une lecture par correspondant, l'une après l'autre, dans le masque des noms — 15 fils = 2 s).
+    try {
+      const rm657 = require('../utils/requestMemo657');
+      if (rm657.active657() && conversations.length) {
+        const ids657 = new Set();
+        for (const c of conversations) {
+          [c.ownerId, c.sitterId, c.walkerId].forEach((r) => { const x = rm657.idStr(r); if (x) ids657.add(x); });
+          (c.participants || []).forEach((p) => { const x = rm657.idStr(p && p.userId); if (x) ids657.add(x); });
+        }
+        rm657.primePairs657(userId, [...ids657]).catch(() => {});
+      }
+    } catch (_) { /* lectures une par une, comme avant */ }
+
     // v565 §6 — présence réelle : un index (sockets connectés → ids/e-mails/
     // oldId) construit UNE fois, puis chaque correspondant testé en O(1) sur
     // son identité complète (owner/sitter/walker).

@@ -76,7 +76,58 @@ const adminLimiter = rateLimit({
   handler: jsonResponse('Too many admin requests. Slow down.'),
 });
 
+// 657 (07/12/2026, trouvé au banc, tranché par BOB) — LES LECTURES NE MANGENT PLUS LE QUOTA DES PAIEMENTS.
+// `sensitiveLimiter` est UN seul compteur (20 appels / minute / adresse IP) partagé par TOUS les routeurs où il est
+// monté : /bookings, /subscriptions, /map-boost, /chat-addon, /owner/payments, /donations, /reports… L'app lit au
+// démarrage /bookings/my (deux fois), /subscriptions/status, /map-boost/status, /chat-addon/status, puis relit
+// /bookings/my à chaque arrivée sur l'onglet et par deux minuteries de 30 s. Une famille ou un bureau derrière la
+// même adresse dépassait 20 → 429, liste vide… et le paiement suivant refusé aussi (même compteur).
+// Désormais, sur les routeurs qui le demandent (readsApart657) :
+//   - les LECTURES (GET / HEAD) passent par `readLimiter657` : 90 / minute, comptées par COMPTE quand le jeton est
+//     valable (signature vérifiée — un faux jeton ne donne pas un quota neuf), sinon par adresse IP ;
+//   - tout le reste (POST / PUT / PATCH / DELETE : paiement, annulation, remboursement…) et les lectures nommées
+//     « sensibles » (ex. /bookings/:id/payment-status, qui interroge le prestataire de paiement) GARDENT
+//     `sensitiveLimiter`, inchangé.
+// La réponse 429 a la même forme et le même texte. Coupe-circuit sans republier : READ_LIMIT_657=off (tout repasse
+// par `sensitiveLimiter`, comme avant). Plafond réglable : READ_LIMIT_657_MAX (90 par défaut).
+const READ_MAX_657 = (() => { const n = parseInt(process.env.READ_LIMIT_657_MAX, 10); return Number.isInteger(n) && n > 0 ? n : 90; })();
+// Adresse IPv6 regroupée par sous-réseau (ipKeyGenerator du limiteur) : un téléphone change de suffixe sans cesse.
+const ipKeyGenerator = typeof rateLimit.ipKeyGenerator === 'function' ? rateLimit.ipKeyGenerator : (ip) => String(ip || '');
+const readKey657 = (req) => {
+  try {
+    // Même lecture du jeton que middleware/auth (« Bearer <jeton> », signature vérifiée avec JWT_SECRET).
+    const header = String((req.headers && req.headers.authorization) || '').trim();
+    if (process.env.JWT_SECRET && header.toLowerCase().startsWith('bearer ')) {
+      const payload = require('jsonwebtoken').verify(header.slice(7).trim(), process.env.JWT_SECRET);
+      if (payload && payload.id && /^[A-Za-z0-9_-]{1,64}$/.test(String(payload.id))) return `u:${payload.id}`;
+    }
+  } catch (_) { /* jeton absent, expiré ou faux : compté par adresse */ }
+  return `ip:${ipKeyGenerator(req.ip)}`;
+};
+const readLimiter657 = rateLimit({
+  windowMs: 60 * 1000,
+  max: READ_MAX_657,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: readKey657,
+  handler: jsonResponse('Too many requests on sensitive endpoint. Slow down.'),
+});
+const readLimitEnabled657 = () => String(process.env.READ_LIMIT_657 || '').trim().toLowerCase() !== 'off';
+/**
+ * À monter À LA PLACE de `sensitiveLimiter` sur un routeur dont les lectures de liste ne doivent plus partager le
+ * quota sensible. `sensitiveGet` : expressions (sur le chemin relatif au routeur) des lectures qui RESTENT sensibles.
+ */
+const readsApart657 = ({ sensitiveGet = [] } = {}) => (req, res, next) => {
+  const isRead = req.method === 'GET' || req.method === 'HEAD';
+  if (!readLimitEnabled657() || !isRead || sensitiveGet.some((rx) => rx.test(req.path))) return sensitiveLimiter(req, res, next);
+  return readLimiter657(req, res, next);
+};
+
 module.exports = {
+  readLimiter657,
+  readsApart657,
+  readKey657,
+  READ_MAX_657,
   authLimiter,
   signupFlowLimiter,
   isSignupFlow,

@@ -353,6 +353,8 @@ router.get(
         role,
         isStaff,
         contactsLocked,
+        // 657 — seuil réel du verrou des contacts (CONTACTS_FREE_UNTIL_USERS), pour le texte de la feuille de verrou.
+        contactsFreeUntil: require('../services/chatAccessService').CONTACTS_FREE_UNTIL_USERS,
         boostExpiry: (personBoostRes && personBoostRes.boostExpiry) || user.boostExpiry || null,
         boostTier: (personBoostRes && personBoostRes.boostTier) || user.boostTier || null,
         mapBoostExpiry: user.mapBoostExpiry || null,

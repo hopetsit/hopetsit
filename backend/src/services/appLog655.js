@@ -107,6 +107,23 @@ const RX = {
   // ZOE 655 : toute suite de 9 chiffres ou plus collée à des lettres (« user0612345678 », « FR76300… » sans IBAN valide).
   digits: /\d{9,}/g,
 };
+/**
+ * 657 (07/12/2026) — une CLÉ DE TEXTE de l'app (« auth_apple_signin_failed_generic », 32 caractères) était prise pour
+ * un jeton et remplacée par « [jeton] » : le journal ne disait plus quel message l'utilisateur avait vu.
+ * Clé de texte = mots en minuscules séparés par des tirets bas. Garde-fous pour qu'un vrai secret ne passe pas :
+ * aucune majuscule (donc ni base64 ni JWT), au moins un tiret bas, chaque mot ≤ 20 caractères, 4 chiffres au plus en
+ * tout (« sk_live_<32 caractères> », un haché hexadécimal, un identifiant à tirets ou une clé d'API restent masqués).
+ * Les mots peuvent aussi être reliés par un tiret : la cause d'un échec de connexion reprend le code de Firebase
+ * (« firebase_account-exists-with-different-credential », 49 caractères) — complément de BOB du 07/12.
+ * Coupe-circuit : APP_LOG_TEXT_KEYS_657=off (tout mot de 32 caractères ou plus redevient « [jeton] »).
+ */
+const TEXT_KEY_657 = /^[a-z]+(?:[_-][a-z0-9]+)+$/;
+function isTextKey657(m) {
+  if (String(process.env.APP_LOG_TEXT_KEYS_657 || '').toLowerCase() === 'off') return false;
+  if (typeof m !== 'string' || m.length > 80 || !m.includes('_') || !TEXT_KEY_657.test(m)) return false;
+  if ((m.match(/\d/g) || []).length > 4) return false;
+  return m.split(/[_-]/).every((seg) => seg.length <= 20);
+}
 function scrub(input, max) {
   if (typeof input !== 'string' && typeof input !== 'number') return '';
   let s = String(input).slice(0, max * 4); // borne le travail des expressions
@@ -120,7 +137,7 @@ function scrub(input, max) {
   s = s.replace(RX.email, '[e-mail]');
   s = s.replace(RX.iban, '[iban]');
   s = s.replace(RX.mongo, ':id');
-  s = s.replace(RX.longTok, '[jeton]');
+  s = s.replace(RX.longTok, (m) => (isTextKey657(m) ? m : '[jeton]'));
   s = s.replace(RX.gps, '[gps]');
   s = s.replace(RX.phone, (m) => {
     const digits = (m.match(/\d/g) || []).length;
@@ -203,12 +220,90 @@ function cleanEvent(raw, now = new Date()) {
     locale: strMatch(raw.locale, /^[a-z]{2}(?:[-_][A-Za-z]{2})?$/, 5),
     role: ROLES.includes(raw.role) ? raw.role : null,
     at,
+    // 657 — cause courte d'un échec, envoyée par l'app 657 (« apple_1001 », « server_401 », « empty_token »…).
+    // Facultative : absente des apps 654-656 → champ non écrit. Nettoyée comme le reste, 80 caractères au plus.
+    cause: scrub(raw.cause, 80) || undefined,
   };
 }
 
+/**
+ * 657 (07/12/2026) — partie STABLE du message d'un bandeau d'erreur : ses clés de texte (« posts_load_failed »),
+ * dans l'ordre, sans doublon, 120 caractères au plus. Le message est déjà nettoyé (cleanEvent) : aucune donnée
+ * personnelle ne peut s'y trouver, et un texte libre (sans clé) ne donne rien → l'empreinte reste celle d'avant.
+ */
+function messageKey657(message) {
+  if (typeof message !== 'string' || !message) return '';
+  const keys = [];
+  for (const m of message.match(/[a-z][a-z0-9]*(?:_[a-z0-9]+)+/g) || []) {
+    if (m.length <= 80 && !keys.includes(m)) keys.push(m);
+    if (keys.length >= 4) break;
+  }
+  return keys.join('+').slice(0, 120);
+}
+/**
+ * Empreinte = code | écran | route | statut | build | plate-forme.
+ * 657 — pour ERROR_SHOWN (bandeau d'erreur, sans route) on ajoute les clés de texte du message : avant, tous les
+ * bandeaux d'un écran tombaient sur UNE ligne, et « Traité » redevenait « à traiter » dès qu'un autre bandeau du même
+ * écran apparaissait. Les lignes écrites avant ce changement gardent leur empreinte et restent lisibles ; un bandeau
+ * dont le message n'a aucune clé garde l'ancienne empreinte. Coupe-circuit : APP_LOG_FP_MESSAGE_657=off.
+ */
 function fingerprintOf(e) {
-  const k = [e.code, e.screen, e.route, e.status == null ? '' : e.status, e.build == null ? '' : e.build, e.platform].join('|');
-  return crypto.createHash('sha1').update(k).digest('hex').slice(0, 16);
+  const parts = [e.code, e.screen, e.route, e.status == null ? '' : e.status, e.build == null ? '' : e.build, e.platform];
+  const mk = lineKey657(e);
+  if (mk) parts.push(mk);
+  return crypto.createHash('sha1').update(parts.join('|')).digest('hex').slice(0, 16);
+}
+/**
+ * Ce qui, en plus du code et de l'écran, sépare deux lignes du journal ('' : rien, empreinte de la 656) :
+ *  - ERROR_SHOWN : les clés de texte du message ;
+ *  - SIGNIN_APPLE_FAILED / SIGNIN_GOOGLE_FAILED (app 657, complément de BOB du 07/12) : la CAUSE (`cause`, sinon le
+ *    message qui la répète) — une ligne par cause, « serveur en erreur » ne se mélange pas avec « fenêtre fermée ».
+ */
+function lineKey657(e) {
+  if (!e || String(process.env.APP_LOG_FP_MESSAGE_657 || '').toLowerCase() === 'off') return '';
+  const code = String(e.code || '').toUpperCase();
+  if (code === 'ERROR_SHOWN') return messageKey657(e.message);
+  if (SIGNIN_CODE_657.test(code)) return signinCause657(e);
+  return '';
+}
+
+// ── 657 (complément de BOB, 07/12) — échec de connexion Apple / Google : la cause, rangée par famille ──
+const SIGNIN_CODE_657 = /^SIGNIN_(APPLE|GOOGLE)_FAILED$/;
+/** Cause d'un échec de connexion, telle que l'app l'envoie (« apple_auth_canceled », « server_401 »…), ou ''. */
+function signinCause657(r) {
+  if (!r || !SIGNIN_CODE_657.test(String(r.code || '').toUpperCase())) return '';
+  for (const src of [r.cause, r.message, r.detail]) {
+    const m = /[A-Za-z][A-Za-z0-9]*(?:[_-][A-Za-z0-9]+)+/.exec(String(src || ''));
+    if (m && m[0].length <= 80) return m[0];
+  }
+  return '';
+}
+/**
+ * Famille d'une cause (fonction pure) :
+ *  - 'network'    : pas de réponse ou pas de réseau (`api_timeout`, `api_no_network`, et les deux codes « réseau »
+ *                   des fournisseurs : `firebase_network-request-failed`, `google_auth_network_error`) ;
+ *  - 'cancel'     : la personne a fermé la fenêtre, ou l'appareil n'a pas de compte Apple. Apple
+ *                   (ASAuthorizationError) : canceled = 1001 ; unknown = 1000 est ce que renvoie un appareil sans
+ *                   identifiant Apple connecté. Google : `google_no_account`, `google_auth_sign_in_canceled`.
+ *                   notHandled (1003), notInteractive (1005), failed (1004), invalidResponse (1002) ne sont PAS une
+ *                   annulation : la demande n'a pas pu être traitée → 'provider' ;
+ *  - 'server'     : notre serveur a répondu une erreur ou n'a pas donné de jeton (`server_<statut>`, `server_no_token`) ;
+ *  - 'empty_token': Apple / Google / Firebase n'a renvoyé aucune preuve d'identité (`*_token_empty`) ;
+ *  - 'provider'   : autre erreur d'Apple, de Google ou de Firebase (`apple_auth_*`, `google_auth_*`, `firebase_*`) ;
+ *  - 'app'        : `api_error` et toute cause inconnue.
+ */
+function signinFamily657(cause) {
+  const c = String(cause || '').trim();
+  const l = c.toLowerCase();
+  if (!l) return 'app';
+  if (l === 'api_timeout' || l === 'api_no_network' || l === 'firebase_network-request-failed' || l === 'google_auth_network_error') return 'network';
+  if (l === 'google_no_account') return 'cancel';
+  if (/^apple_auth_(cancell?ed|unknown|1000|1001)$/.test(l)) return 'cancel';
+  if (/^google_auth_(sign_in_)?cancell?ed$/.test(l)) return 'cancel';
+  if (/_token_empty$/.test(l)) return 'empty_token';
+  if (/^server_/.test(l)) return 'server';
+  if (/^(apple_auth|google_auth|firebase)_/.test(l)) return 'provider';
+  return 'app';
 }
 
 /**
@@ -260,7 +355,10 @@ async function ingest({ body, ip, user }, deps = {}) {
       updateOne: {
         filter: { fp: d.fp },
         update: {
-          $setOnInsert: { fp: d.fp, code: d.code, screen: d.screen, route: d.route, status: d.status, build: d.build, platform: d.platform, firstSeenAt: now },
+          $setOnInsert: { fp: d.fp, code: d.code, screen: d.screen, route: d.route, status: d.status, build: d.build, platform: d.platform, firstSeenAt: now,
+            // 657 — clés de texte du bandeau (ERROR_SHOWN) ou cause de l'échec de connexion (SIGNIN_*) : dit de quoi
+            // cette ligne est faite.
+            messageKey: lineKey657(d) },
           $set: { lastSeenAt: now },
         },
         upsert: true,
@@ -314,6 +412,7 @@ async function aggregate(since, filters = {}) {
         message: { $last: '$message' },
         detail: { $last: '$detail' },
         version: { $last: '$version' },
+        cause: { $last: '$cause' },
       },
     },
     { $sort: { '_id.day': 1 } },
@@ -335,6 +434,7 @@ async function aggregate(since, filters = {}) {
         message: { $last: '$message' },
         detail: { $last: '$detail' },
         version: { $last: '$version' },
+        cause: { $last: '$cause' },
       },
     },
     { $limit: 2000 },
@@ -360,6 +460,7 @@ async function aggregate(since, filters = {}) {
       version: r.version,
       message: r.message,
       detail: r.detail,
+      cause: r.cause || '', // 657 — cause de la dernière occurrence ('' : app ≤ 656 ou non renseignée)
       byDay: r.byDay,
     };
     // ZOE 06/12 — gardé hors JSON (non énumérable) : sert à compter les comptes distincts entre plusieurs lignes.
@@ -578,6 +679,13 @@ function kindOf0612(r) {
   // ZOE 06/12 — pas de réponse sur une route d'argent : jamais rangé « connexion », même pour un seul compte.
   if (code === 'TIMEOUT' && /pay|stripe|checkout|paypal|iap|purchase|payout|wallet/i.test(String(r.route || ''))) return 'bug';
   if (code === 'NO_NETWORK' || code === 'TIMEOUT') return 'network';
+  // 657 (complément de BOB) — échec de connexion Apple / Google, rangé par la cause que l'app envoie.
+  if (SIGNIN_CODE_657.test(code)) {
+    const fam = signinFamily657(signinCause657(r));
+    if (fam === 'network') return 'network';
+    if (fam === 'cancel') return 'expected'; // filet : à traiter si 10 comptes ou téléphones en 24 h
+    return 'bug'; // serveur, fournisseur, preuve vide, cause inconnue : à traiter dès la première fois
+  }
   if (code === 'LOAD_FAILED' && /TimeoutException|NetworkUnreachable|SocketException|No internet|Connection (closed|refused|reset)|Failed host lookup/i.test(msg)) return 'network';
   if (code === 'API_400' && /^\/auth\/(google|apple)$/.test(String(r.route || '')) && /ROLE_REQUIRED/.test(msg)) return 'expected';
   // 0612b (BOB) — trois cas CONNUS qui revenaient « à traiter » toutes les heures après avoir été classés :
@@ -629,11 +737,16 @@ async function adminList({ days, build, platform, screen, summary } = {}, deps =
     r.acked = !!(m.ackAt && new Date(m.ackAt) >= new Date(r.lastAt));
     // 06/12 (BOB) — Daniel voyait 23 « à traiter » dont 13 étaient la connexion du téléphone ou une étape normale.
     r.kind = kindOf0612(r);
+    // 657 — échec de connexion Apple / Google : fournisseur, cause et famille, pour la phrase de l'admin.
+    if (SIGNIN_CODE_657.test(String(r.code || '').toUpperCase())) {
+      const cause657 = signinCause657(r);
+      r.signin657 = { provider: /APPLE/i.test(String(r.code)) ? 'apple' : 'google', cause: cause657, family: signinFamily657(cause657) };
+    }
     // 0712 — PawMap sans route (photo de profil ou fond de carte tiers trop lent) : le serveur n'est pas en cause, 10 comptes.
     if (r.kind === 'network') r.toTreat = !r.acked && r.accounts24h >= networkThreshold0712(r);
     // ZOE 0612b — filet : le refus « sans tarif » sort AUSSI quand le calcul du prix échoue (applicationController :
     // `!priced` → RATE_REQUIRED). Beaucoup de prestataires refusés le même jour = le calcul est peut-être cassé.
-    else if (r.kind === 'expected') r.toTreat = !r.acked && (/RATE_REQUIRED\)/.test(String(r.message || '')) || KNOWN_REFUSALS_0712.test(String(r.message || ''))) && r.accounts24h >= USER_ERROR_ACCOUNTS_0612;
+    else if (r.kind === 'expected') r.toTreat = !r.acked && (/RATE_REQUIRED\)/.test(String(r.message || '')) || KNOWN_REFUSALS_0712.test(String(r.message || '')) || SIGNIN_CODE_657.test(String(r.code || '').toUpperCase())) && r.accounts24h >= USER_ERROR_ACCOUNTS_0612;
     else if (r.kind === 'user') r.toTreat = !r.acked && r.accounts24h >= USER_ERROR_ACCOUNTS_0612;
     else r.toTreat = !r.acked && (r.newToday || r.accounts24h >= 3);
   }
@@ -653,8 +766,9 @@ async function adminList({ days, build, platform, screen, summary } = {}, deps =
     if (cand.length || netWho.size >= 3 || anyFilter) {
       const { AppLog655 } = require('../models/AppLog655');
       // Sans les filtres de l'écran : « le reste du téléphone était-il coupé ? » se juge sur toutes les lignes.
-      const occ = await AppLog655.find({ createdAt: { $gte: since24 }, code: { $in: ['NO_NETWORK', 'TIMEOUT', 'LOAD_FAILED'] } })
-        .select('fp who userRole role at createdAt code screen route message').limit(NETWORK_SCAN_LIMIT_0712 + 1).lean();
+      // 657 — les échecs de connexion Apple / Google dont la cause est « réseau » suivent la même règle.
+      const occ = await AppLog655.find({ createdAt: { $gte: since24 }, code: { $in: ['NO_NETWORK', 'TIMEOUT', 'LOAD_FAILED', 'SIGNIN_APPLE_FAILED', 'SIGNIN_GOOGLE_FAILED'] } })
+        .select('fp who userRole role at createdAt code screen route message cause').limit(NETWORK_SCAN_LIMIT_0712 + 1).lean();
       if (occ.length <= NETWORK_SCAN_LIMIT_0712) {
         let v = networkVerdict0712(occ);
         const hot = v.together.hit || cand.some((r) => { const x = v.perFp.get(r.fingerprint); return x && (x.burst >= 3 || x.alone >= 3); });
@@ -685,7 +799,8 @@ async function adminList({ days, build, platform, screen, summary } = {}, deps =
     }
   } catch (_) { /* en cas d'échec de lecture : la ligne reste « à traiter » */ }
   // 0712c (BOB, revu ZOE) — bandeau d'erreur affiché pendant une coupure complète du téléphone : pas « à traiter ».
-  // Une ligne = TOUS les messages d'un écran (l'empreinte ne contient pas le message). Donc :
+  // Jusqu'à la 656, une ligne = TOUS les messages d'un écran (l'empreinte ne contenait pas le message) ; depuis le 657 une
+  // ligne = un message (clés de texte dans l'empreinte), sauf message sans clé. La règle reste écrite pour le cas large :
   //  - chaque occurrence est jugée seule ; la ligne n'est excusée que si TOUTES le sont ;
   //  - une ligne excusée hier puis touchée aujourd'hui par un bandeau HORS coupure passe « à traiter » (sinon, n'étant
   //    plus « nouvelle », elle ne sonnerait jamais) — tant que personne n'a cliqué « Traité » ;
@@ -756,7 +871,7 @@ async function adminOccurrences(fp) {
   if (!meta && !list.length) return null;
   return {
     fingerprint: fp,
-    meta: meta ? { code: meta.code, screen: meta.screen, route: meta.route, status: meta.status, build: meta.build, platform: meta.platform, firstSeenAt: meta.firstSeenAt, lastSeenAt: meta.lastSeenAt, ackAt: meta.ackAt, ackNote: meta.ackNote } : null,
+    meta: meta ? { code: meta.code, screen: meta.screen, route: meta.route, status: meta.status, build: meta.build, platform: meta.platform, messageKey: meta.messageKey || '', firstSeenAt: meta.firstSeenAt, lastSeenAt: meta.lastSeenAt, ackAt: meta.ackAt, ackNote: meta.ackNote } : null,
     items: list.map((e) => ({
       at: e.createdAt,
       phoneAt: e.at,
@@ -773,6 +888,7 @@ async function adminOccurrences(fp) {
       role: e.role,
       message: e.message,
       detail: e.detail,
+      cause: e.cause || '', // 657
       account: e.userId ? { id: e.userId, role: e.userRole || e.role || '' } : null,
       device: !e.userId && String(e.who || '').startsWith('d:') ? e.who.slice(2) : '',
     })),
@@ -792,6 +908,6 @@ async function adminAck(fp, { note, by } = {}) {
 
 module.exports = {
   MAX_BODY, MAX_BODY_BYTES, MAX_EVENTS, HOURLY_EVENTS, LEVELS, PLATFORMS,
-  enabled, scrub, globalHourly, globalDaily, cleanRoute, cleanEvent, fingerprintOf, budgetFor, ingest, resetLimits, parisDayStart,
+  enabled, scrub, isTextKey657, messageKey657, lineKey657, signinCause657, signinFamily657, globalHourly, globalDaily, cleanRoute, cleanEvent, fingerprintOf, budgetFor, ingest, resetLimits, parisDayStart,
   adminList, adminOccurrences, adminAck, kindOf0612, knownRefusal0712, networkThreshold0712, maxBurst0712, offlineBanner0712, offlineOcc0712, offlineIndex0712, burstWindow0712, occTime0712, networkVerdict0712,
 };

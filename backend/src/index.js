@@ -169,6 +169,9 @@ async function startServer() {
     // v23.1.288 — supprime les annonces 48h après la fin du service.
     startPostCleanupScheduler();
     require('./services/handoverScheduler').startHandoverScheduler(); // v565 — remise/rendu (§7) + partage en direct (§8)
+    // 657 — vidéos d'animal envoyées au stockage mais jamais rattachées : effacées après 2 h (1er passage 2 min après
+    // le démarrage, puis toutes les 6 h, 50 fichiers au plus). Coupe-circuit PET_VIDEO_CLEANUP_657=off.
+    require('./services/petVideoDirect657').startCleanupScheduler657();
     // v560 — moteur de croissance : e-mails de cycle de vie (1 passage/heure, 9h-19h Paris).
     require('./services/lifecycleEmailScheduler').startLifecycleEmailScheduler();
     // v599 (ZOE, 29/09 08 h) — e-mail « message non lu » différé 15 min, balayage 1/min.

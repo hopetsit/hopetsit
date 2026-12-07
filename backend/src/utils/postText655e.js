@@ -82,6 +82,25 @@ async function isStaffReader655e(req) {
   return req._staff655e;
 }
 
+/**
+ * 657 — candidatures liées à une liste de réservations (« la description vient-elle d'une candidature ? ») : la même
+ * lecture qu'avant, partagée pendant la requête pour que le contrôleur puisse la lancer plus tôt (primeBookingApps657).
+ */
+function bookingAppRows657(ids) {
+  const rm657 = require('./requestMemo657');
+  const list = [...new Set(ids.map(String))].sort();
+  return rm657.memo657(`appsByBooking:${list.join(',')}`, () => {
+    const Application = require('../models/Application');
+    return Application.find({ bookingId: { $in: list } }).select('bookingId').lean();
+  });
+}
+function primeBookingApps657(ids) {
+  const rm657 = require('./requestMemo657');
+  if (!rm657.active657() || !enabled()) return;
+  const list = (ids || []).map(String).filter((x) => /^[a-f0-9]{24}$/i.test(x));
+  if (list.length) Promise.resolve(bookingAppRows657(list)).catch(() => {});
+}
+
 const idOf = (v) => {
   if (!v) return '';
   if (typeof v === 'object') {
@@ -154,8 +173,7 @@ async function maskBodyTexts655e(body, req) {
       let fromApp = new Set();
       if (ids.length) {
         try {
-          const Application = require('../models/Application');
-          const rows = await Application.find({ bookingId: { $in: ids } }).select('bookingId').lean();
+          const rows = await bookingAppRows657(ids);
           fromApp = new Set(rows.map((r) => idOf(r.bookingId)));
         } catch (_) { fromApp = new Set(); }
       }
@@ -179,4 +197,4 @@ async function maskBodyTexts655e(body, req) {
   return body;
 }
 
-module.exports = { enabled, cleanText655e, cleanPostTexts655e, cleanPostComments655e, cleanAddOns655e, isStaffReader655e, maskBodyTexts655e };
+module.exports = { enabled, cleanText655e, cleanPostTexts655e, cleanPostComments655e, cleanAddOns655e, isStaffReader655e, maskBodyTexts655e, primeBookingApps657 };

@@ -33,6 +33,7 @@ const appLog655Schema = new mongoose.Schema(
     locale: { type: String, default: '' },
     role: { type: String, enum: ['owner', 'sitter', 'walker', null], default: null }, // rôle déclaré par l'app
     at: { type: Date, default: null }, // heure du téléphone
+    cause: { type: String }, // 657 (écrit seulement s'il est renseigné) — cause courte de l'échec (app ≥ 657), nettoyée, ≤ 80 caractères
     // Qui : 'u:<id compte>' (jeton valide), 'd:<empreinte de l'appareil>' (sans compte), '' (inconnu).
     who: { type: String, default: '' },
     userId: { type: String, default: '' },
@@ -55,6 +56,7 @@ const appLogFp655Schema = new mongoose.Schema(
     platform: { type: String, default: '' },
     firstSeenAt: { type: Date, default: Date.now },
     lastSeenAt: { type: Date, default: Date.now },
+    messageKey: { type: String, default: '' }, // 657 — clés de texte du bandeau (ERROR_SHOWN)
     ackAt: { type: Date, default: null },
     ackNote: { type: String, default: '' },
     ackBy: { type: String, default: '' },

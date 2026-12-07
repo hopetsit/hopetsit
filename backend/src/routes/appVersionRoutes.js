@@ -29,6 +29,9 @@ router.get('/', async (req, res) => {
         message: doc.ios?.message || '',
       },
     };
+    // 657 — seuil du verrou des contacts (CONTACTS_FREE_UNTIL_USERS) : l'app le lit ici, sans compte, au lieu du
+    // « 700 membres » écrit en dur. Champ ajouté ; les apps 654-656 l'ignorent.
+    try { body.contactsFreeUntil = require('../services/chatAccessService').CONTACTS_FREE_UNTIL_USERS; } catch (_) { /* champ facultatif */ }
     cache = { at: Date.now(), body };
     res.set('Cache-Control', 'public, max-age=60');
     res.json(body);

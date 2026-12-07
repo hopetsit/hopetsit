@@ -389,6 +389,22 @@ router.put('/:id', requireAuth, requireRole('owner'), updatePetProfile);
  */
 router.put('/:id/media', requireAuth, requireRole('owner'), petMediaUpload, updatePetMedia);
 
+// 657 (07/12) — vidéos de la galerie : ENVOI DIRECT au stockage (services/petVideoDirect657, contrat
+// ~/hopetsit-social/CONTRAT_657.md). L'ancienne voie ci-dessus (10 Mo par le serveur) reste telle quelle pour les
+// apps 654-656. Propriétaire de l'animal seulement ; coupe-circuit PET_VIDEO_DIRECT_657=off.
+router.post('/:id/media/sign', requireAuth, requireRole('owner'), async (req, res) => {
+  const svc = require('../services/petVideoDirect657');
+  try {
+    return res.json(await svc.sign({ petId: req.params.id, ownerId: req.user.id, kind: req.body && req.body.kind }));
+  } catch (e) { return svc.sendError(res, e); }
+});
+router.post('/:id/media/attach', requireAuth, requireRole('owner'), async (req, res) => {
+  const svc = require('../services/petVideoDirect657');
+  try {
+    return res.json(await svc.attach({ petId: req.params.id, ownerId: req.user.id, uploadToken: req.body && req.body.uploadToken }));
+  } catch (e) { return svc.sendError(res, e); }
+});
+
 /**
  * @swagger
  * /pets/me:

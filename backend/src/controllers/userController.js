@@ -999,6 +999,38 @@ const getOwnerProfile = async (req, res) => {
       return res.json({ profile: p });
     }
 
+    // 657 (07/12) — les 6 listes du profil (animaux, réservations, demandes, tâches, avis donnés / reçus) ne dépendent
+    // que de l'identifiant : elles partent ENSEMBLE, pendant la lecture du compte (mesuré au banc : 8 lectures à la
+    // suite, 130 ms chacune). Mêmes lectures, même réponse. PERF_657=off : l'une après l'autre, comme avant.
+    const fast657 = require('../utils/requestMemo657').enabled();
+    const readRelated657 = () => [
+      Pet.find({ ownerId: ownerId }).sort({ createdAt: -1 }),
+      Booking.find({ ownerId: ownerId })
+        .populate('sitterId', 'name email avatar')
+        .sort({ createdAt: -1 }),
+      Post.find({ ownerId: ownerId }).sort({ createdAt: -1 }),
+      Task.find({ ownerId: ownerId }).sort({ createdAt: -1 }),
+      // Get reviews where owner is the reviewer
+      Review.find({
+        reviewerId: ownerId,
+        reviewerModel: 'Owner',
+      })
+        .populate('revieweeId', 'name email avatar')
+        .sort({ createdAt: -1 }),
+      // Get reviews where owner is the reviewee (if applicable, though owners typically don't receive reviews)
+      Review.find({
+        revieweeId: ownerId,
+        revieweeModel: 'Owner',
+      })
+        .populate('reviewerId', 'name email avatar')
+        .sort({ createdAt: -1 }),
+    ];
+    let related657 = null;
+    if (fast657) {
+      related657 = Promise.all(readRelated657().map((q) => q.exec()));
+      related657.catch(() => {}); // l'erreur est relevée plus bas, à l'attente
+    }
+
     const owner = await Owner.findById(ownerId);
     if (!owner) {
       return res.status(404).json({ error: 'Owner not found.' });
@@ -1009,28 +1041,18 @@ const getOwnerProfile = async (req, res) => {
     await fillMissingIdentityFromSiblings(owner, 'owner');
 
     // Fetch related data
-    const pets = await Pet.find({ ownerId: ownerId }).sort({ createdAt: -1 });
-    const bookings = await Booking.find({ ownerId: ownerId })
-      .populate('sitterId', 'name email avatar')
-      .sort({ createdAt: -1 });
-    const posts = await Post.find({ ownerId: ownerId }).sort({ createdAt: -1 });
-    const tasks = await Task.find({ ownerId: ownerId }).sort({ createdAt: -1 });
-
-    // Get reviews where owner is the reviewer
-    const reviewsGiven = await Review.find({
-      reviewerId: ownerId,
-      reviewerModel: 'Owner',
-    })
-      .populate('revieweeId', 'name email avatar')
-      .sort({ createdAt: -1 });
-
-    // Get reviews where owner is the reviewee (if applicable, though owners typically don't receive reviews)
-    const reviewsReceived = await Review.find({
-      revieweeId: ownerId,
-      revieweeModel: 'Owner',
-    })
-      .populate('reviewerId', 'name email avatar')
-      .sort({ createdAt: -1 });
+    let pets; let bookings; let posts; let tasks; let reviewsGiven; let reviewsReceived;
+    if (related657) {
+      [pets, bookings, posts, tasks, reviewsGiven, reviewsReceived] = await related657;
+    } else {
+      const q657 = readRelated657();
+      pets = await q657[0];
+      bookings = await q657[1];
+      posts = await q657[2];
+      tasks = await q657[3];
+      reviewsGiven = await q657[4];
+      reviewsReceived = await q657[5];
+    }
 
     const ownerOut = sanitizeUser(owner, { includeEmail: true });
     // v565 — ville plate (point 1) ; countryCode renvoyé tel quel (point 12).

@@ -677,7 +677,9 @@ router.get('/members/nearby', requireAuth, async (req, res) => {
     // 618 (ZOE) — pins par membre (podium général, 1er Chef de meute).
     let pinned = withVideo655;
     try { pinned = await require('../services/pins618').withMemberPins(withVideo655); } catch (_) { /* sans pins */ }
-    return res.json({ members: pinned, count: pinned.length });
+    // 657 — une photo de profil connue morte (lecture admin dead-avatars-657) part vide : l'app affiche l'initiale.
+    const shown657 = require('../services/deadAvatars657').blankDeadAvatars(pinned);
+    return res.json({ members: shown657, count: shown657.length });
   } catch (e) {
     logger.error('[friends/members/nearby]', e);
     return res.status(500).json({ error: 'Unable to fetch nearby members.' });
@@ -962,7 +964,7 @@ router.get('/members/world', requireAuth, async (req, res) => {
     await require('../utils/geocodeCity').ensureAnchorsLoaded();
     const now = Date.now();
     if (_worldCache.payload && now - _worldCache.at < WORLD_TTL_MS) {
-      return res.json(await _withPins618(await _withVideos655(await _withHiddenFriends(req, _worldCache.payload))));
+      return res.json(require('../services/deadAvatars657').blankDeadInPayload(await _withPins618(await _withVideos655(await _withHiddenFriends(req, _worldCache.payload))))); // 657 — photos mortes vidées
     }
     const nowDate = new Date();
     const UserSubscription = require('../models/UserSubscription');
@@ -1134,7 +1136,7 @@ router.get('/members/world', requireAuth, async (req, res) => {
       approxKm: WORLD_APPROX_KM,
     };
     _worldCache = { at: now, payload };
-    return res.json(await _withPins618(await _withVideos655(await _withHiddenFriends(req, payload))));
+    return res.json(require('../services/deadAvatars657').blankDeadInPayload(await _withPins618(await _withVideos655(await _withHiddenFriends(req, payload))))); // 657 — photos mortes vidées
   } catch (e) {
     logger.error('[friends/members/world]', e);
     return res.status(500).json({ error: 'Unable to fetch world members.' });

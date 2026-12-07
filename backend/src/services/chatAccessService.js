@@ -196,6 +196,58 @@ function _staffEmailSet() {
  * revient à « tout abonnement actif ».
  */
 async function hasContactsUnlock(userId) {
+  // 657 — une seule fois par requête de lecture (elle était relue pour chaque réservation et par chaque masque),
+  // et les trois recherches partent ensemble ; l'ordre de priorité staff > abonnement > add-on est le même.
+  const rm657 = require('../utils/requestMemo657');
+  if (rm657.active657()) return rm657.memo657(`unlock:${String(userId)}`, () => _hasContactsUnlockFast657(userId));
+  return _hasContactsUnlock(userId);
+}
+
+async function _hasContactsUnlockFast657(userId) {
+  const { identityGroup } = require('../utils/identityGroup');
+  const g = await identityGroup(userId);
+  const now = new Date();
+  const staffEmails = _staffEmailSet();
+  const staffP = (async () => {
+    try {
+      const docs = (await Promise.all([Owner, Sitter, Walker].map((M) =>
+        M.find({ _id: { $in: g.ids } }).select('isStaff email').lean(),
+      ))).flat();
+      return docs.some((d) => d.isStaff === true || (d.email && staffEmails.has(String(d.email).toLowerCase())));
+    } catch (_) { return false; }
+  })();
+  const subP = (async () => {
+    try {
+      const { hasAnyActiveSubscription } = require('../models/UserSubscription');
+      const paid0612 = require('../utils/paidSubscription0612');
+      if (paid0612.enabled()) {
+        const subs = await UserSubscription.find({ userId: { $in: g.ids } })
+          .select('currentPeriodEnd familyExpiry pawspotExpiry premiumExpiry history payments').lean();
+        return paid0612.isPaidActivePerson(subs, now);
+      }
+      for (const id of g.ids) {
+        // eslint-disable-next-line no-await-in-loop
+        if (await hasAnyActiveSubscription(id)) return true;
+      }
+      return false;
+    } catch (_) { return false; }
+  })();
+  const addonP = (async () => {
+    try {
+      const [addon, legacy] = await Promise.all([
+        UserChatAddon.findOne({ userId: { $in: g.ids }, status: 'active', currentPeriodEnd: { $gt: now } }).select('_id').lean(),
+        UserSubscription.findOne({ userId: { $in: g.ids }, chatAddonActive: true, chatAddonExpiresAt: { $gt: now } }).select('_id').lean(),
+      ]);
+      return !!(addon || legacy);
+    } catch (_) { return false; }
+  })();
+  if (await staffP) return { unlocked: true, reason: 'staff' };
+  if (await subP) return { unlocked: true, reason: 'subscription' };
+  if (await addonP) return { unlocked: true, reason: 'chat_addon' };
+  return { unlocked: false, reason: null };
+}
+
+async function _hasContactsUnlock(userId) {
   const { identityGroup } = require('../utils/identityGroup');
   const g = await identityGroup(userId);
   const now = new Date();
@@ -259,6 +311,13 @@ async function hasOfferedSubscriptionOnly(userId) {
 /** Réservation PAYÉE entre deux personnes, quel que soit le rôle de chacune. */
 async function hasPaidBookingBetween(userIdA, userIdB) {
   if (!userIdA || !userIdB) return false;
+  // 657 — une seule fois par paire et par requête de lecture (peut avoir été posée en lot : primePairs657).
+  const rm657 = require('../utils/requestMemo657');
+  if (rm657.active657()) return rm657.memo657(`paid:${rm657.idStr(userIdA)}:${rm657.idStr(userIdB)}`, () => _hasPaidBookingBetween(userIdA, userIdB));
+  return _hasPaidBookingBetween(userIdA, userIdB);
+}
+
+async function _hasPaidBookingBetween(userIdA, userIdB) {
   const { identityGroup } = require('../utils/identityGroup');
   const Booking = require('../models/Booking');
   const [ga, gb] = await Promise.all([identityGroup(userIdA), identityGroup(userIdB)]);

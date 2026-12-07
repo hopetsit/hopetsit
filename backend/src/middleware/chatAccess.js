@@ -315,6 +315,9 @@ const checkContactsLock = async (req, conversation) => {
         error: 'Le partage de contacts est réservé aux membres ayant une réservation payée ou un abonnement payé.',
         code: 'CONTACTS_LOCKED',
         threshold: verdict.threshold,
+        // 657 — seuil réel du verrou (CONTACTS_FREE_UNTIL_USERS), sous un nom explicite : l'app 657 l'affiche à la
+        // place du « 700 membres » écrit en dur. Même valeur que `threshold` (gardé pour les apps en vente).
+        contactsFreeUntil: verdict.threshold,
         offeredSubscription,
       },
     };

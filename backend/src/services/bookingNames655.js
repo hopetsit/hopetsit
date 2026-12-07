@@ -109,6 +109,24 @@ function accessFor(viewerId) {
   return { allowed, selfIds };
 }
 
+/** 657 — identifiants des personnes citées dans une réponse (parties, auteurs, propriétaires des animaux) : 400 au plus. */
+function collectPartyIds657(body) {
+  const out = new Set();
+  const seen = new Set();
+  const ID_KEYS = ['ownerId', 'sitterId', 'walkerId', 'providerId', 'otherPartyId'];
+  const add = (v) => { const x = idOf(v); if (/^[a-f0-9]{24}$/i.test(x) && out.size < 400) out.add(x); };
+  const visit = (node, depth) => {
+    if (!node || typeof node !== 'object' || depth > 8 || seen.has(node) || out.size >= 400) return;
+    seen.add(node);
+    if (Array.isArray(node)) { for (const it of node) visit(it, depth + 1); return; }
+    for (const k of PARTY_KEYS) if (node[k] && typeof node[k] === 'object' && !Array.isArray(node[k])) add(node[k]);
+    for (const k of ID_KEYS) if (node[k]) add(node[k]);
+    for (const v of Object.values(node)) if (v && typeof v === 'object') visit(v, depth + 1);
+  };
+  try { visit(body, 0); } catch (_) { /* liste partielle */ }
+  return [...out];
+}
+
 /**
  * Parcourt une réponse JSON et masque le nom de chaque partie (owner / sitter /
  * walker / otherParty / provider) qui n'est pas le lecteur, sauf accès accordé.
@@ -117,6 +135,12 @@ async function maskBody655(body, viewerId, access, role) {
   if (!enabled() || !body || typeof body !== 'object' || !viewerId) return body;
   const viewerRole = String(role || '').toLowerCase();
   const acc = access || accessFor(String(viewerId));
+  // 657 — toutes les personnes citées dans la réponse sont vérifiées en UN lot (avant : une lecture par personne,
+  // l'une après l'autre — 15 correspondants = 2 s). Hors requête de lecture, ou PERF_657=off : rien ne change.
+  try {
+    const rm657 = require('../utils/requestMemo657');
+    if (rm657.active657()) await rm657.primePairs657(String(viewerId), collectPartyIds657(body));
+  } catch (_) { /* lectures une par une, comme avant */ }
   const self = await acc.selfIds();
   const seen = new Set();
   const visit = async (node, depth, paidAbove) => {
@@ -224,6 +248,7 @@ module.exports = {
   publicNameOf,
   accessFor,
   maskBody655,
+  collectPartyIds657,
   namesMiddleware655,
   maskNotificationData655,
 };

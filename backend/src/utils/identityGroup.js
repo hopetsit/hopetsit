@@ -36,6 +36,13 @@ function invalidateIdentityGroup(userId) {
 }
 
 async function identityGroup(userId) {
+  // 657 — pendant une requête de lecture, le groupe n'est lu qu'une fois (et peut être posé en lot : requestMemo657).
+  const rm657 = require('./requestMemo657');
+  if (rm657.active657()) return _copy(await rm657.memo657(`ig:${String(userId)}`, () => _identityGroupCached(userId)));
+  return _identityGroupCached(userId);
+}
+
+async function _identityGroupCached(userId) {
   if (!_cacheOn()) return _identityGroupUncached(userId);
   const key = String(userId);
   const now = Date.now();

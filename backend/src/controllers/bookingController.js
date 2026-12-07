@@ -1616,22 +1616,116 @@ const getMyBookings = async (req, res) => {
       }
     }
 
-    const bookings = await Booking.find(filter)
-      .sort({ updatedAt: -1 })
+    // 657 (07/12) — PAGINATION FACULTATIVE : `?limit=20` (1 à 100) et `?before=<nextBefore de la page précédente>`.
+    // Sans `limit`, la réponse est exactement celle d'avant (toute la liste, mêmes champs). Avec `limit` :
+    // la page demandée + `hasMore`, `nextBefore`, `total`, et `statusCounts` compté sur TOUTE la liste filtrée.
+    const page657 = _parsePage657(req.query);
+    const rm657 = require('../utils/requestMemo657');
+    // 657 — les questions qui ne dépendent que du lecteur partent pendant la lecture des réservations.
+    if (rm657.active657()) rm657.primePairs657(userId, []).catch(() => {});
+
+    let query657 = Booking.find(page657 ? { $and: [filter, page657.cursorFilter] } : filter)
+      .sort(page657 ? { updatedAt: -1, _id: -1 } : { updatedAt: -1 })
       .populate('ownerId', 'name email avatar mobile address city location.city')
       .populate('sitterId', 'name email avatar mobile address location rating reviewsCount')
       .populate('walkerId', 'name email avatar mobile address location rating reviewsCount')
       .populate('petIds');
+    if (page657) query657 = query657.limit(page657.limit + 1);
+    const [found657, counts657] = await Promise.all([
+      query657,
+      page657 ? Booking.aggregate([{ $match: _castFilter657(filter) }, { $group: { _id: '$status', n: { $sum: 1 } } }]) : null,
+    ]);
+    const hasMore657 = !!page657 && found657.length > page657.limit;
+    const bookings = hasMore657 ? found657.slice(0, page657.limit) : found657;
+
+    // 657 — une lecture groupée au lieu d'une (ou plusieurs) par réservation : réservation payée entre le lecteur et
+    // chaque autre personne, autres profils de chacun, notes des propriétaires, candidatures liées (masque des textes).
+    const ctx657 = await _prepareBookingsContext657(bookings, userId, userRole);
 
     // v565 — la sérialisation est partagée avec GET /bookings/:id (détail).
     const formattedBookings = await Promise.all(
-      bookings.map((booking) => _formatBookingForUser(booking, userRole)),
+      bookings.map((booking) => _formatBookingForUser(booking, userRole, ctx657)),
     );
+    if (page657) {
+      const last = bookings[bookings.length - 1];
+      return _respondMyBookings(res, bookings, formattedBookings, {
+        counts: counts657 || [],
+        hasMore: hasMore657,
+        nextBefore: hasMore657 && last ? `${new Date(last.updatedAt).toISOString()}_${String(last._id)}` : null,
+        limit: page657.limit,
+      });
+    }
     return _respondMyBookings(res, bookings, formattedBookings);
   } catch (error) {
     logger.error('Get my bookings error', error);
     res.status(500).json({ error: 'Unable to fetch bookings. Please try again later.' });
   }
+};
+
+/** 657 — `?limit=&before=` de GET /bookings/my. null = pas de pagination (réponse d'avant). */
+const _parsePage657 = (q) => {
+  const mongoose = require('mongoose');
+  if (!q || q.limit === undefined || q.limit === null || q.limit === '') return null;
+  const n = parseInt(q.limit, 10);
+  if (!Number.isInteger(n) || n < 1) return null;
+  const limit = Math.min(100, n);
+  let cursorFilter = {};
+  const m = /^(\d{4}-\d{2}-\d{2}T[0-9:.]+Z)(?:_([a-f0-9]{24}))?$/i.exec(String(q.before || ''));
+  if (m && Number.isFinite(Date.parse(m[1]))) {
+    const d = new Date(m[1]);
+    cursorFilter = m[2]
+      ? { $or: [{ updatedAt: { $lt: d } }, { updatedAt: d, _id: { $lt: new mongoose.Types.ObjectId(m[2]) } }] }
+      : { updatedAt: { $lt: d } };
+  }
+  return { limit, cursorFilter };
+};
+/** 657 — `aggregate` ne convertit pas les identifiants comme `find` : on le fait ici. */
+const _castFilter657 = (filter) => {
+  const mongoose = require('mongoose');
+  const out = { ...filter };
+  for (const k of ['ownerId', 'sitterId', 'walkerId']) {
+    if (typeof out[k] === 'string' && /^[a-f0-9]{24}$/i.test(out[k])) out[k] = new mongoose.Types.ObjectId(out[k]);
+  }
+  return out;
+};
+
+/**
+ * 657 — lectures GROUPÉES avant de sérialiser une liste de réservations (mesure : 252 lectures pour 60 réservations).
+ *  - primePairs657 : « réservation payée entre le lecteur et X ? » pour tous les X en une lecture ;
+ *  - notes des propriétaires (vue prestataire) : une lecture pour tous, même calcul que dans _formatBookingForUser ;
+ *  - candidatures liées (utils/postText655e) : la lecture part en même temps.
+ * Renvoie null si la mémoire de requête est éteinte (PERF_657=off) : chaque réservation relit alors la base, comme avant.
+ */
+const _prepareBookingsContext657 = async (bookings, userId, userRole) => {
+  const rm657 = require('../utils/requestMemo657');
+  if (!rm657.active657() || !Array.isArray(bookings) || !bookings.length) return null;
+  const idOf = (ref) => (ref && ref._id ? String(ref._id) : (ref ? String(ref) : ''));
+  const others = new Set();
+  const ownerIds = new Set();
+  for (const b of bookings) {
+    [b.ownerId, b.sitterId, b.walkerId].forEach((r) => { const x = idOf(r); if (x) others.add(x); });
+    const o = idOf(b.ownerId);
+    if (o) ownerIds.add(o);
+  }
+  const ctx = { ownerRatings: null };
+  const jobs = [rm657.primePairs657(userId, [...others])];
+  if (userRole !== 'owner' && ownerIds.size) {
+    jobs.push((async () => {
+      try {
+        const rows = await Review.find({ revieweeId: { $in: [...ownerIds] }, revieweeModel: 'Owner' }).select('revieweeId rating').lean();
+        const by = new Map();
+        for (const r of rows) {
+          const k = String(r.revieweeId);
+          if (!by.has(k)) by.set(k, []);
+          by.get(k).push(r.rating);
+        }
+        ctx.ownerRatings = by;
+      } catch (_) { ctx.ownerRatings = null; /* lecture par réservation, comme avant */ }
+    })());
+  }
+  try { require('../utils/postText655e').primeBookingApps657(bookings.map((b) => String(b._id))); } catch (_) { /* facultatif */ }
+  await Promise.all(jobs);
+  return ctx;
 };
 
 /**
@@ -1716,7 +1810,7 @@ async function contactsAllowedForBooking(booking, userRole, otherPartyRaw) {
   }
 }
 
-const _formatBookingForUser = async (booking, userRole) => {
+const _formatBookingForUser = async (booking, userRole, ctx657) => {
       // v532 — le code de remise n'est exposé qu'au propriétaire (cf. plus bas).
       const isOwnerView = userRole === 'owner';
       const sanitized = sanitizeBooking(booking);
@@ -1768,7 +1862,9 @@ const _formatBookingForUser = async (booking, userRole) => {
         reviewsCount = otherPartyRaw?.reviewsCount || 0;
       } else {
         // For owner, calculate rating from Review model
-        const ownerReviews = await Review.find({
+        // 657 — notes lues en une fois pour toute la liste (ctx657.ownerRatings) ; sinon lecture comme avant.
+        const pre657 = ctx657 && ctx657.ownerRatings && otherPartyRaw?._id ? (ctx657.ownerRatings.get(String(otherPartyRaw._id)) || []) : null;
+        const ownerReviews = pre657 ? pre657.map((r) => ({ rating: r })) : await Review.find({
           revieweeId: otherPartyRaw?._id,
           revieweeModel: 'Owner',
         });
@@ -1886,7 +1982,21 @@ const _formatBookingForUser = async (booking, userRole) => {
       };
 };
 
-const _respondMyBookings = (res, bookings, formattedBookings) => {
+const _respondMyBookings = (res, bookings, formattedBookings, page657) => {
+    if (page657) {
+      // 657 — page demandée (`?limit=`) : les compteurs portent sur TOUTE la liste filtrée, pas sur la page.
+      const n = (st) => (page657.counts.find((c) => c._id === st) || { n: 0 }).n;
+      const total = page657.counts.reduce((s, c) => s + c.n, 0);
+      return res.json({
+        bookings: formattedBookings,
+        statusCounts: { all: total, pending: n('pending'), agreed: n('agreed'), paid: n('paid'), failed: n('payment_failed'), cancelled: n('cancelled'), refunded: n('refunded') },
+        count: formattedBookings.length,
+        total,
+        limit: page657.limit,
+        hasMore: page657.hasMore,
+        nextBefore: page657.nextBefore,
+      });
+    }
     // Count bookings by status
     const statusCounts = {
       all: bookings.length,

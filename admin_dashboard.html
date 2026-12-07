@@ -3320,6 +3320,23 @@ input[type="file"] { font-size: 13px; color: var(--ink-2); }
           <div id="applog-list"><div class="loading"><div class="spinner"></div></div></div>
         </div>
         <div class="panel" id="applog-detail" style="margin-top:22px;display:none"></div>
+        <!-- 657 (07/12/2026) — temps de réponse du serveur par page de l'app (GET /admin/perf-657, mémoire du serveur,
+             24 h glissantes, repart de zéro à chaque mise en ligne) et photos de profil qui ne répondent plus
+             (GET /admin/dead-avatars-657, liste seulement : rien n'est modifié). Texte seulement (textContent). -->
+        <div class="panel" id="applog-perf" style="margin-top:22px">
+          <div class="section-title" style="margin:0 0 6px">⏱️ <span>Routes les plus lentes aujourd'hui</span></div>
+          <p style="color:var(--text-muted);font-size:13px;margin:0 0 12px;max-width:760px">Le temps que met le serveur à répondre à l'app, page par page, sur les dernières 24 heures. Une page qui met plus de 2 secondes fait attendre l'utilisateur.</p>
+          <div id="applog-perf-list"><div class="loading"><div class="spinner"></div></div></div>
+        </div>
+        <div class="panel" id="applog-avatars" style="margin-top:22px">
+          <div class="section-title" style="margin:0 0 6px">🖼️ <span>Photos de profil qui ne répondent plus</span></div>
+          <p style="color:var(--text-muted);font-size:13px;margin:0 0 12px;max-width:760px">Le serveur interroge un échantillon de photos de profil et liste celles qui n'existent plus au stockage. Rien n'est modifié : ces photos sont seulement masquées sur la PawMap (l'initiale s'affiche à la place) pendant 24 heures, ou jusqu'au prochain redémarrage du serveur s'il arrive avant.</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+            <button class="action-btn" type="button" onclick="applogAvatarsCheck(150)"><span>Vérifier 150 profils au hasard</span></button>
+            <button class="action-btn" type="button" onclick="applogAvatarsCheck(600)"><span>Vérifier 600 profils (environ 20 secondes)</span></button>
+          </div>
+          <div id="applog-avatars-list" style="font-size:13px;color:var(--text-muted)"></div>
+        </div>
       </div>
 
       <!-- BOOSTS -->
@@ -7743,6 +7760,8 @@ async function applogLoad() {
     // ZOE 655 : plafond global atteint dans les 24 h (rafale anormale) : des erreurs ont pu ne pas être enregistrées.
     if (d.saturatedAt) sum.appendChild(card('Journal plein', applogWhen(d.saturatedAt), '#EF4324'));
     applogRender();
+    applogPerfLoad(); // 657
+    applogAvatarsState(); // 657
   } catch (e) {
     list.textContent = '';
     list.appendChild(applogEl('div', { style: 'color:var(--red);padding:12px' }, 'Journal indisponible : ' + (e && e.message ? e.message : '')));
@@ -7798,10 +7817,12 @@ function applogRender() {
     if (r.kind === 'network' && r.toTreat && r.together0712) c1.appendChild(applogEl('div', { style: 'font-size:12px;margin-top:4px;color:#7A4B00' }, String(r.together0712.accounts) + " comptes n'ont eu aucune réponse dans le même quart d'heure (vers " + applogWhen(r.together0712.at) + "), sur plusieurs pages : le serveur a pu s'arrêter à ce moment-là."));
     else if (r.kind === 'network' && r.toTreat && r.burst24h >= 3) c1.appendChild(applogEl('div', { style: 'font-size:12px;margin-top:4px;color:#7A4B00' }, String(r.burst24h) + " comptes l'ont eue dans la même demi-heure."));
     else if (r.kind === 'network' && r.toTreat && r.alone24h >= 3) c1.appendChild(applogEl('div', { style: 'font-size:12px;margin-top:4px;color:#7A4B00' }, String(r.alone24h) + " comptes ont attendu cette page sans réponse alors que le reste de leur app marchait : cette page est peut-être trop lente."));
-    if (r.kind === 'expected') c1.appendChild(applogEl('div', { style: 'font-size:12px;margin-top:4px;color:#374151' }, /jeton manquant/i.test(String(r.message || '')) ? "L'app demande les notifications alors que personne n'est connecté : rien ne s'affiche à l'écran. Retiré dans la prochaine version de l'app." : /RESEND_TOO_SOON|TOO_MANY/.test(String(r.message || '')) ? "Code d'inscription redemandé trop vite ou trop souvent : protection normale, l'app affiche le temps à attendre. Devient « à traiter » si 10 comptes ou téléphones différents l'ont en 24 h." : /NO_RATE/.test(String(r.message || '')) ? "Un gardien ou promeneur sans aucun tarif a voulu répondre à une demande : l'app lui dit d'ajouter son prix. Devient « à traiter » si 10 comptes différents l'ont en 24 h." : /RATE_REQUIRED/.test(String(r.message || '')) ? "Un gardien ou promeneur sans tarif a voulu répondre à une demande : l'app lui dit d'ajouter son prix dans Profil › Mes tarifs. Refus voulu. Devient « à traiter » si 10 comptes différents l'ont en 24 h (le calcul du prix serait alors en cause)." : "Nouveau compte Google ou Apple : l'app demande ensuite de choisir un profil. Rien à corriger."));
+    if (r.signin657) applogSignin657(c1, r); // 657 — échec de connexion Apple / Google : phrase selon la cause
+    if (r.kind === 'expected' && !r.signin657) c1.appendChild(applogEl('div', { style: 'font-size:12px;margin-top:4px;color:#374151' }, /jeton manquant/i.test(String(r.message || '')) ? "L'app demande les notifications alors que personne n'est connecté : rien ne s'affiche à l'écran. Retiré dans la prochaine version de l'app." : /RESEND_TOO_SOON|TOO_MANY/.test(String(r.message || '')) ? "Code d'inscription redemandé trop vite ou trop souvent : protection normale, l'app affiche le temps à attendre. Devient « à traiter » si 10 comptes ou téléphones différents l'ont en 24 h." : /NO_RATE/.test(String(r.message || '')) ? "Un gardien ou promeneur sans aucun tarif a voulu répondre à une demande : l'app lui dit d'ajouter son prix. Devient « à traiter » si 10 comptes différents l'ont en 24 h." : /RATE_REQUIRED/.test(String(r.message || '')) ? "Un gardien ou promeneur sans tarif a voulu répondre à une demande : l'app lui dit d'ajouter son prix dans Profil › Mes tarifs. Refus voulu. Devient « à traiter » si 10 comptes différents l'ont en 24 h (le calcul du prix serait alors en cause)." : "Nouveau compte Google ou Apple : l'app demande ensuite de choisir un profil. Rien à corriger."));
     if (r.kind === 'user') c1.appendChild(applogEl('div', { style: 'font-size:12px;margin-top:4px;color:#374151' }, "La connexion a été refusée — le plus souvent un mauvais e-mail ou mot de passe. Devient « à traiter » si 10 comptes ou téléphones différents l'ont en 24 h (la connexion elle-même serait alors en panne)."));
     if (r.message) c1.appendChild(applogEl('div', { 'data-no-i18n': '1', style: 'font-size:13px;margin-top:4px;white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere' }, r.message));
     if (r.detail) c1.appendChild(applogEl('div', { 'data-no-i18n': '1', style: 'font-size:12px;color:var(--text-muted);margin-top:4px;white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere;font-family:ui-monospace,Menlo,monospace' }, r.detail));
+    if (r.cause) applogCause(c1, r.cause); // 657 — cause envoyée par l'app (dernière occurrence)
     if (r.acked && r.ackNote) {
       const nt = applogEl('div', { style: 'font-size:12px;color:#14532D;margin-top:4px;overflow-wrap:anywhere' });
       nt.appendChild(applogEl('span', null, 'Note :'));
@@ -7853,12 +7874,154 @@ async function applogOpen(fp) {
       row.appendChild(applogEl('div', { style: 'color:var(--text-muted)' }, [e.build != null ? 'build ' + e.build : '', e.version || '', APPLOG655_PF[e.platform] || e.platform || '', e.os || '', e.locale || '', e.route ? e.route + (e.status != null ? ' → ' + e.status : '') : ''].filter(Boolean).join(' · ')));
       if (e.message) row.appendChild(applogEl('div', { 'data-no-i18n': '1', style: 'white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere' }, e.message));
       if (e.detail) row.appendChild(applogEl('div', { 'data-no-i18n': '1', style: 'white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere;font-family:ui-monospace,Menlo,monospace;color:var(--text-muted)' }, e.detail));
+      if (e.cause) applogCause(row, e.cause); // 657
       box.appendChild(row);
     });
     if (box.scrollIntoView) box.scrollIntoView({ behavior: 'smooth', block: 'start' });
   } catch (e) {
     box.textContent = '';
     box.appendChild(applogEl('div', { style: 'color:var(--red)' }, 'Détail indisponible : ' + (e && e.message ? e.message : '')));
+  }
+}
+// ── 657 (07/12/2026) — cause d'un échec, temps de réponse par route, photos de profil mortes ──
+// Complément de BOB (07/12) — SIGNIN_APPLE_FAILED / SIGNIN_GOOGLE_FAILED : une ligne par cause, une phrase par famille.
+function applogSignin657(parent, r) {
+  const who = r.signin657.provider === 'apple' ? 'Apple' : 'Google';
+  const fam = r.signin657.family;
+  const cause = String(r.signin657.cause || '');
+  let text; let warn = true;
+  if (fam === 'network') { warn = false; text = 'Connexion avec ' + who + " : le serveur n'a pas répondu à temps, ou le téléphone n'avait pas de réseau. Le plus souvent le téléphone."; }
+  else if (fam === 'cancel') {
+    warn = false;
+    text = (r.signin657.provider === 'apple'
+      ? "Connexion avec Apple : la personne a fermé la fenêtre d'Apple, ou son appareil n'a pas de compte Apple."
+      : "Connexion avec Google : la personne a fermé la fenêtre de Google sans choisir de compte.")
+      + " Rien à corriger. Devient « à traiter » si 10 comptes ou téléphones différents l'ont en 24 h (la connexion avec " + who + ' serait alors en panne).';
+  } else if (fam === 'server') {
+    const st = /^server_(\d{3})$/.exec(cause);
+    text = 'Connexion avec ' + who + ' : ' + who + ' a accepté la personne, mais NOTRE serveur ' + (st ? 'a répondu une erreur (' + st[1] + ').' : "n'a pas donné l'accès.") + ' À regarder vite : si cela se répète, plus personne n\'entre par ce bouton.';
+  } else if (fam === 'empty_token') text = 'Connexion avec ' + who + " : aucune preuve d'identité n'a été renvoyée à l'app, la connexion ne peut pas continuer.";
+  else if (fam === 'provider') text = 'Connexion avec ' + who + ' : ' + (/^firebase_/i.test(cause) ? 'Firebase (le service de connexion de Google)' : who) + " a renvoyé une erreur. La personne n'a pas pu se connecter.";
+  else text = 'Connexion avec ' + who + " : l'app n'a pas pu appeler le serveur, pour une raison qu'elle ne connaît pas.";
+  parent.appendChild(applogEl('div', { style: 'font-size:12px;margin-top:4px;color:' + (warn ? '#7A4B00' : '#374151') }, text));
+}
+function applogCause(parent, cause) {
+  const line = applogEl('div', { style: 'font-size:12px;margin-top:4px;overflow-wrap:anywhere' });
+  line.appendChild(applogEl('strong', null, 'Cause :'));
+  line.appendChild(document.createTextNode(' '));
+  line.appendChild(applogEl('span', { 'data-no-i18n': '1', style: 'font-family:ui-monospace,Menlo,monospace' }, String(cause)));
+  parent.appendChild(line);
+}
+const PERF657_NAMES = {
+  'GET /bookings/my': 'Liste des réservations', 'GET /applications/my': 'Liste des candidatures', 'GET /posts/requests': 'Demandes autour de moi',
+  'GET /conversations/list': 'Liste des conversations', 'GET /users/me/profile': 'Mon profil', 'GET /notifications/my': 'Notifications',
+  'GET /friends/members/world': 'PawMap, tous les membres', 'GET /friends/members/nearby': 'PawMap, membres proches', 'GET /posts': 'Publications',
+};
+function perf657Sec(ms) {
+  const n = Number(ms) || 0;
+  if (n < 1000) return String(Math.round(n)) + ' ms';
+  return (Math.round(n / 100) / 10).toString().replace('.', ',') + ' s';
+}
+async function applogPerfLoad() {
+  const box = document.getElementById('applog-perf-list');
+  if (!box) return;
+  try {
+    const d = await api('/admin/perf-657?limit=15&minCalls=3');
+    box.textContent = '';
+    if (d.enabled === false) { box.appendChild(applogEl('div', { style: 'color:var(--text-muted)' }, 'La mesure est éteinte sur le serveur.')); return; }
+    const items = d.items || [];
+    const since = applogEl('div', { style: 'font-size:12px;color:var(--text-muted);margin-bottom:8px' });
+    since.appendChild(applogEl('span', null, 'Mesuré depuis le'));
+    since.appendChild(document.createTextNode(' ' + applogWhen(d.since) + ' · '));
+    since.appendChild(applogEl('strong', null, String(d.calls || 0)));
+    since.appendChild(document.createTextNode(' '));
+    since.appendChild(applogEl('span', null, 'réponses comptées. Les chiffres repartent de zéro à chaque redémarrage du serveur (une mise en ligne en est un).'));
+    box.appendChild(since);
+    if (!items.length) { box.appendChild(applogEl('div', { style: 'color:var(--text-muted);padding:8px 0' }, 'Pas encore assez de réponses pour faire un classement (il en faut 3 par page).')); return; }
+    const table = applogEl('table', { class: 'data-table' });
+    const head = applogEl('tr');
+    ['Page', 'La moitié des réponses en moins de', '19 réponses sur 20 en moins de', 'La plus lente', 'Appels', ''].forEach(function (h) { head.appendChild(applogEl('th', null, h)); });
+    const thead = applogEl('thead'); thead.appendChild(head); table.appendChild(thead);
+    const tbody = applogEl('tbody');
+    items.forEach(function (r) {
+      const tr = applogEl('tr');
+      const c1 = applogEl('td', { style: 'max-width:360px' });
+      if (PERF657_NAMES[r.route]) c1.appendChild(applogEl('div', { style: 'font-weight:700' }, PERF657_NAMES[r.route]));
+      c1.appendChild(applogEl('div', { 'data-no-i18n': '1', style: 'font-size:12px;color:var(--text-muted);font-family:ui-monospace,Menlo,monospace;overflow-wrap:anywhere' }, r.route || ''));
+      tr.appendChild(c1);
+      tr.appendChild(applogEl('td', null, perf657Sec(r.medianMs)));
+      tr.appendChild(applogEl('td', { style: 'font-weight:700' }, perf657Sec(r.p95Ms)));
+      tr.appendChild(applogEl('td', null, perf657Sec(r.maxMs)));
+      tr.appendChild(applogEl('td', null, String(r.calls || 0)));
+      const c6 = applogEl('td');
+      if (r.p95Ms >= 2000) c6.appendChild(applogBadge('Lente', '#FCE4DC', '#8A1D0C'));
+      else if (r.p95Ms >= 1000) c6.appendChild(applogBadge('À surveiller', '#FEF3C7', '#7A4B00'));
+      else c6.appendChild(applogBadge('Rapide', '#DCFCE7', '#14532D'));
+      if (r.errors5xx > 0) c6.appendChild(applogBadge(String(r.errors5xx) + ' erreurs du serveur', '#FCE4DC', '#8A1D0C'));
+      tr.appendChild(c6);
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+    box.appendChild(table);
+  } catch (e) {
+    box.textContent = '';
+    box.appendChild(applogEl('div', { style: 'color:var(--red)' }, 'Temps de réponse indisponibles : ' + (e && e.message ? e.message : '')));
+  }
+}
+async function applogAvatarsState() {
+  const box = document.getElementById('applog-avatars-list');
+  if (!box || box.getAttribute('data-filled') === '1') return;
+  try {
+    const d = await api('/admin/dead-avatars-657/state');
+    box.textContent = '';
+    if (d.lastScan && d.lastScan.at) box.appendChild(applogEl('div', null, 'Dernière vérification : ' + applogWhen(d.lastScan.at) + ' · ' + String(d.lastScan.checked || 0) + ' profils regardés · ' + String(d.hiddenOnMap || 0) + ' photos masquées sur la PawMap.'));
+    else box.appendChild(applogEl('div', null, 'Aucune vérification depuis le dernier redémarrage du serveur.'));
+  } catch (e) { /* carte facultative */ }
+}
+async function applogAvatarsCheck(limit) {
+  const box = document.getElementById('applog-avatars-list');
+  if (!box) return;
+  box.setAttribute('data-filled', '1');
+  box.innerHTML = '<div class="loading"><div class="spinner"></div></div>';
+  try {
+    const d = await api('/admin/dead-avatars-657?mode=sample&limit=' + encodeURIComponent(String(limit === 600 ? 600 : 150)));
+    box.textContent = '';
+    const sum = applogEl('div', { style: 'margin-bottom:8px;color:var(--text)' });
+    sum.appendChild(applogEl('strong', null, String(d.checked || 0)));
+    sum.appendChild(document.createTextNode(' '));
+    sum.appendChild(applogEl('span', null, 'profils regardés :'));
+    sum.appendChild(document.createTextNode(' ' + String(d.alive || 0) + ' '));
+    sum.appendChild(applogEl('span', null, 'photos répondent,'));
+    sum.appendChild(document.createTextNode(' '));
+    sum.appendChild(applogEl('strong', null, String(d.deadCount || 0)));
+    sum.appendChild(document.createTextNode(' '));
+    sum.appendChild(applogEl('span', null, "n'existent plus,"));
+    sum.appendChild(document.createTextNode(' ' + String(d.unknownCount || 0) + ' '));
+    sum.appendChild(applogEl('span', null, "n'ont pas répondu à temps (on ne sait pas)."));
+    box.appendChild(sum);
+    if (!(d.dead || []).length) { box.appendChild(applogEl('div', null, 'Aucune photo morte dans cet échantillon.')); return; }
+    const table = applogEl('table', { class: 'data-table' });
+    const head = applogEl('tr');
+    ['Profil', 'Rôle', 'Réponse du stockage', 'Adresse de la photo'].forEach(function (h) { head.appendChild(applogEl('th', null, h)); });
+    const thead = applogEl('thead'); thead.appendChild(head); table.appendChild(thead);
+    const tbody = applogEl('tbody');
+    (d.dead || []).forEach(function (r) {
+      const tr = applogEl('tr');
+      const c1 = applogEl('td');
+      c1.appendChild(applogEl('div', { 'data-no-i18n': '1', style: 'font-weight:700' }, r.name || '—'));
+      c1.appendChild(applogEl('div', { 'data-no-i18n': '1', style: 'font-size:11px;color:var(--text-muted);font-family:ui-monospace,Menlo,monospace' }, r.id || ''));
+      tr.appendChild(c1);
+      tr.appendChild(applogEl('td', null, r.role === 'owner' ? 'Propriétaire' : r.role === 'sitter' ? 'Gardien' : r.role === 'walker' ? 'Promeneur' : (r.role || '')));
+      tr.appendChild(applogEl('td', null, r.status === 410 ? 'Supprimée (410)' : 'Introuvable (404)'));
+      tr.appendChild(applogEl('td', { 'data-no-i18n': '1', style: 'font-size:11px;font-family:ui-monospace,Menlo,monospace;overflow-wrap:anywhere;max-width:420px' }, r.url || ''));
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+    box.appendChild(table);
+    box.appendChild(applogEl('div', { style: 'margin-top:8px' }, 'Que faire : envoyer cette liste à BOB. Rien n\'a été modifié dans les profils.'));
+  } catch (e) {
+    box.textContent = '';
+    box.appendChild(applogEl('div', { style: 'color:var(--red)' }, 'Vérification impossible : ' + (e && e.message ? e.message : '')));
   }
 }
 async function applogAck(fp) {

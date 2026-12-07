@@ -73,6 +73,14 @@ function run(fn, { user, params = {}, body = {}, headers = {} }) {
   });
 }
 const flush = () => new Promise((r) => setTimeout(r, 80));
+// ZOE 657 (07/12) — les poussées socket partent APRÈS la réponse : sous charge (suite complète en série), 80 ms ne
+// suffisaient pas toujours (échec reproduit 1 fois sur 9 : « Le démarrage de B est poussé à A »). On attend la
+// condition elle-même, 3 s au plus, au lieu d'un délai fixe. Ce qui est vérifié ne change pas.
+const until = async (cond, ms = 3000) => {
+  const t0 = Date.now();
+  // eslint-disable-next-line no-await-in-loop
+  while (!cond() && Date.now() - t0 < ms) await new Promise((r) => setTimeout(r, 20));
+};
 
 const api = {
   ask: (user, convId) => run(booking.requestLiveTrackingByConversation, { user, params: { id: String(convId) } }),
@@ -185,6 +193,7 @@ describe('suivi MUTUEL A (gardien) ⇄ B (promeneur), ordre de Daniel', () => {
     expect(sb.incoming).toMatchObject({ following: true, live: false, messageId: aMsg });
     saveFixture('mutual_accepted_nolive_A', sa);
     // Accepter pousse l'état aux deux (pilule d'en-tête sans attendre).
+    await until(() => lastStateFor(A) && lastStateFor(B));
     expect(lastStateFor(A)).not.toBeNull();
     expect(lastStateFor(B)).not.toBeNull();
   });
@@ -203,6 +212,7 @@ describe('suivi MUTUEL A (gardien) ⇄ B (promeneur), ordre de Daniel', () => {
     saveFixture('mutual_both_live_A', sa);
     saveFixture('mutual_both_live_B', sb);
     // Le démarrage de B est poussé à A (son sens entrant passe en direct).
+    await until(() => statesFor(A).some((e) => e.payload.incoming.live === true));
     expect(statesFor(A).some((e) => e.payload.incoming.live === true)).toBe(true);
   });
 
@@ -219,6 +229,8 @@ describe('suivi MUTUEL A (gardien) ⇄ B (promeneur), ordre de Daniel', () => {
     saveFixture('mutual_A_stopped_following_A', r.body);
     saveFixture('mutual_A_stopped_following_B', sb);
     // Les deux téléphones sont prévenus : la carte (message:updated) + l'en-tête.
+    await until(() => mockEmits.some((e) => e.event === 'message:updated' && String(e.payload.message._id) === bMsg && e.payload.message.metadata.status === 'ended')
+      && lastStateFor(B) && lastStateFor(B).outgoing.status === 'ended' && lastStateFor(A) && lastStateFor(A).incoming.status === 'ended');
     expect(mockEmits.some((e) => e.event === 'message:updated' && String(e.payload.message._id) === bMsg && e.payload.message.metadata.status === 'ended')).toBe(true);
     expect(lastStateFor(B).outgoing.status).toBe('ended');
     expect(lastStateFor(A).incoming.status).toBe('ended');
@@ -256,6 +268,10 @@ describe('suivi MUTUEL : B arrête son direct pendant que A le suit encore', () 
     await api.goLive(A);
     await api.goLive(B);
     await flush();
+    // ZOE 657 : sous charge, une poussée « en direct » de cette mise en place arrivait APRÈS l'arrêt et passait pour la
+    // dernière (échec 1 fois sur 50). On attend qu'elles soient toutes arrivées avant de commencer.
+    await until(() => statesFor(A).some((e) => e.payload.incoming.live === true) && statesFor(B).some((e) => e.payload.incoming.live === true));
+    await flush();
   });
 
   test('après l\'arrêt de B : pour A « direct arrêté » (B→A terminé), A reste en direct pour B', async () => {
@@ -275,6 +291,7 @@ describe('suivi MUTUEL : B arrête son direct pendant que A le suit encore', () 
     saveFixture('mutual_B_stopped_live_A', sa);
     saveFixture('mutual_B_stopped_live_B', sb);
     // Poussé aux deux dans la foulée (pas d'attente de la relecture).
+    await until(() => lastStateFor(A) && lastStateFor(A).incoming.status === 'ended' && lastStateFor(B) && lastStateFor(B).outgoing.status === 'ended');
     expect(lastStateFor(A).incoming.status).toBe('ended');
     expect(lastStateFor(B).outgoing.status).toBe('ended');
     // Le suivi de B par A n'existe plus, celui de A par B tient.
@@ -391,6 +408,8 @@ describe('un seul sens : O (propriétaire) suit A (gardien)', () => {
     expect(sa.outgoing).toMatchObject({ status: 'ended', following: false, live: false });
     saveFixture('single_stopped_O', so);
     saveFixture('single_stopped_A', sa);
+    await until(() => lastStateFor(O) && lastStateFor(O).incoming.status === 'ended' && lastStateFor(A) && lastStateFor(A).outgoing.status === 'ended'
+      && mockEmits.some((e) => e.event === 'message:updated'));
     expect(lastStateFor(O).incoming.status).toBe('ended');
     expect(lastStateFor(A).outgoing.status).toBe('ended');
     const upd = mockEmits.find((e) => e.event === 'message:updated');

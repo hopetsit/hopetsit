@@ -943,12 +943,23 @@ const listApplications = async (req, res) => {
       filter.status = status;
     }
 
+    // 657 — les questions qui ne dépendent que du lecteur (staff, abonnement, autres profils) partent pendant la
+    // lecture des candidatures ; celles « par autre personne » dès que la liste est connue, pendant la suite.
+    const rm657 = require('../utils/requestMemo657');
+    if (userId && rm657.active657()) rm657.primePairs657(userId, []).catch(() => {});
+
     const found = await Application.find(filter)
       .sort({ createdAt: -1 })
       .populate('ownerId')
       .populate('sitterId')
       .populate('walkerId')
       .populate('bookingId');
+
+    if (userId && rm657.active657() && found.length) {
+      const ids657 = new Set();
+      for (const a of found) [a.ownerId, a.sitterId, a.walkerId].forEach((r) => { const x = rm657.idStr(r); if (x) ids657.add(x); });
+      rm657.primePairs657(userId, [...ids657]).catch(() => {});
+    }
 
     // 3110 (ADA, bug vu par ZOE) — une candidature dont la demande a été supprimée (ou masquée,
     // ou fermée et restée `pending`) ne sort plus : l'app en faisait un bandeau « Nouvelle
