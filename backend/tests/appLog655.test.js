@@ -442,6 +442,121 @@ describe('0712b — connexion : ensemble, route lente ou 10 comptes', () => {
     const spy = jest.spyOn(AppLog655, 'find').mockImplementationOnce(() => { throw new Error('lecture impossible'); });
     try { expect(await line(fp)).toMatchObject({ accounts24h: 3, toTreat: true }); } finally { spy.mockRestore(); }
   });
+  // ZOE 0712c — bout en bout : bandeau d'erreur (ERROR_SHOWN sans route) pendant une coupure complète du téléphone.
+  describe('0712c — bandeau affiché pendant une coupure du téléphone', () => {
+    const SHOWN = { code: 'ERROR_SHOWN', screen: 'published649', route: undefined, status: null, message: 'texte / texte', detail: '', role: 'owner' };
+    const cut = (route) => ({ code: 'TIMEOUT', screen: 'published649', route, status: null, message: `GET ${route} → TIMEOUT`, detail: '', role: 'owner' });
+    // « nouvelle aujourd'hui » : première réception = la plus ancienne occurrence de la ligne (comme le fait l'écriture réelle)
+    const fresh = async (fp) => {
+      const o = await AppLog655.find({ fp }).sort({ createdAt: 1 }).limit(1).lean();
+      await AppLogFp655.updateOne({ fp }, { $set: { firstSeenAt: o[0].createdAt } });
+    };
+    const offline = async (id, ago, late = 0) => {
+      const fp = await put(SHOWN, id, ago, late, 'owner');
+      for (const r of ['/posts', '/friends', '/bookings/my']) await put(cut(r), id, ago, late, 'owner'); // eslint-disable-line no-await-in-loop
+      return fp;
+    };
+    test('bandeau + 3 routes coupées = pas à traiter ; bandeau seul = à traiter ; 2 routes = à traiter', async () => {
+      const id = oid();
+      // reçu 22 minutes après (le téléphone envoie son journal au retour de la connexion) : jugé à l'heure du téléphone
+      const fp = await offline(id, 30, 22); await fresh(fp);
+      let r = await line(fp);
+      expect(r).toMatchObject({ newToday: true, accounts24h: 1, toTreat: false, kind: 'network', offline0712: true });
+      let s = await summary();
+      expect(s.toTreat).toBe(0);
+      expect(s.networkAccounts24h).toBe(1);
+      expect(s.networkBurst24h).toBeNull(); // 1 seul téléphone coupé : la lecture « ensemble » n'est pas lancée (comme avant)
+      // même verdict sur 1 jour et avec un filtre d'écran ou de build (le reste du téléphone est lu sans le filtre)
+      expect(await line(fp, '?days=1')).toMatchObject({ toTreat: false, offline0712: true });
+      expect(await line(fp, '?days=7&screen=published649&build=655&platform=ios')).toMatchObject({ toTreat: false, offline0712: true });
+      // lecture en échec : la ligne RESTE à traiter
+      const spy = jest.spyOn(AppLog655, 'find').mockImplementation(() => { throw new Error('lecture impossible'); });
+      try { expect(await line(fp)).toMatchObject({ toTreat: true, kind: 'bug' }); } finally { spy.mockRestore(); }
+      // bandeau seul
+      await AppLog655.deleteMany({}); await AppLogFp655.deleteMany({});
+      const solo = await put(SHOWN, oid(), 30, 0, 'owner'); await fresh(solo);
+      r = await line(solo);
+      expect(r).toMatchObject({ toTreat: true, kind: 'bug' });
+      expect(r.offline0712).toBeUndefined();
+      expect((await summary()).toTreat).toBe(1);
+      // 2 routes coupées seulement, puis une 3e mais 20 minutes plus tard
+      const id2 = oid();
+      await AppLog655.deleteMany({}); await AppLogFp655.deleteMany({});
+      const two = await put(SHOWN, id2, 30, 0, 'owner'); await fresh(two);
+      await put(cut('/posts'), id2, 30, 0, 'owner'); await put(cut('/friends'), id2, 30, 0, 'owner'); await put(cut('/bookings/my'), id2, 10, 0, 'owner');
+      expect(await line(two)).toMatchObject({ toTreat: true, kind: 'bug' });
+      // les 3 routes coupées sont celles d'un AUTRE téléphone
+      await AppLog655.deleteMany({}); await AppLogFp655.deleteMany({});
+      const other = await put(SHOWN, oid(), 30, 0, 'owner'); await fresh(other);
+      const id3 = oid();
+      for (const x of ['/posts', '/friends', '/bookings/my']) await put(cut(x), id3, 30, 0, 'owner'); // eslint-disable-line no-await-in-loop
+      expect(await line(other)).toMatchObject({ toTreat: true, kind: 'bug' });
+    });
+    test('3 comptes = à traiter ; le serveur a répondu (500) dans les 5 minutes = à traiter ; écran d’argent = à traiter ; « Traité » respecté', async () => {
+      let fp;
+      for (const ago of [300, 200, 100]) fp = await offline(oid(), ago); // eslint-disable-line no-await-in-loop
+      await fresh(fp);
+      let r = await line(fp);
+      expect(r).toMatchObject({ accounts24h: 3, toTreat: true, kind: 'bug' });
+      expect(r.offline0712).toBeUndefined();
+      // une occurrence sur deux hors coupure → à traiter
+      await AppLog655.deleteMany({}); await AppLogFp655.deleteMany({});
+      const id = oid();
+      fp = await offline(id, 40); await put(SHOWN, id, 20, 0, 'owner'); await fresh(fp);
+      expect(await line(fp)).toMatchObject({ count: 2, toTreat: true, kind: 'bug' });
+      // le serveur répondait (erreur 500) pendant la « coupure » : ce n'est pas le téléphone
+      await AppLog655.deleteMany({}); await AppLogFp655.deleteMany({});
+      const id2 = oid();
+      fp = await offline(id2, 60); await fresh(fp);
+      await put({ code: 'API_500', screen: 'published649', route: '/posts/requests', status: 500, message: 'GET /posts/requests → 500', detail: '', role: 'owner' }, id2, 61, 0, 'owner');
+      expect(await line(fp)).toMatchObject({ toTreat: true, kind: 'bug' });
+      // écran d'argent : jamais excusé
+      await AppLog655.deleteMany({}); await AppLogFp655.deleteMany({});
+      const id3 = oid();
+      const pay = await put({ ...SHOWN, screen: 'paiement_checkout' }, id3, 60, 0, 'owner'); await fresh(pay);
+      for (const x of ['/posts', '/friends', '/bookings/my']) await put(cut(x), id3, 60, 0, 'owner'); // eslint-disable-line no-await-in-loop
+      expect(await line(pay)).toMatchObject({ toTreat: true, kind: 'bug' });
+      // route d'argent sans réponse : ne compte pas parmi les « routes coupées »
+      await AppLog655.deleteMany({}); await AppLogFp655.deleteMany({});
+      const id4 = oid();
+      fp = await put(SHOWN, id4, 60, 0, 'owner'); await fresh(fp);
+      await put(cut('/posts'), id4, 60, 0, 'owner'); await put(cut('/friends'), id4, 60, 0, 'owner'); await put(cut('/bookings/:id/create-payment-intent'), id4, 60, 0, 'owner');
+      expect(await line(fp)).toMatchObject({ toTreat: true, kind: 'bug' });
+    });
+    test('excusée hier, bandeau HORS coupure aujourd’hui → à traiter (sinon la ligne, plus « nouvelle », ne sonnerait jamais)', async () => {
+      const id = oid();
+      const fp = await offline(id, 26 * 60); // hier : coupure complète
+      await AppLogFp655.updateOne({ fp }, { $set: { firstSeenAt: new Date(Date.now() - 26 * 3600000) } });
+      let r = await line(fp);
+      expect(r).toMatchObject({ newToday: false, toTreat: false });
+      // aujourd'hui (il y a 1 minute, donc après minuit à Paris sauf dans la 1re minute du jour) : le même écran affiche une erreur, connexion bonne
+      const now = new Date();
+      const justAfterMidnight = now.getTime() - svc.parisDayStart(now).getTime() < 2 * MIN;
+      await put(SHOWN, oid(), 1, 0, 'owner');
+      r = await line(fp);
+      if (!justAfterMidnight) {
+        expect(r).toMatchObject({ newToday: false, count: 2, toTreat: true, kind: 'bug', afterOffline0712: true });
+        expect((await summary()).toTreat).toBe(1);
+        // « Traité » : plus à traiter
+        expect((await request(app).post(`/api/v1/admin/app-log-655/${fp}/ack`).set('Authorization', ADMIN).send({ note: 'vu' })).status).toBe(200);
+        expect(await line(fp)).toMatchObject({ toTreat: false });
+      }
+      // ligne ancienne dont TOUTES les occurrences sont hors coupure : inchangée (règle d'avant : nouvelle ou 3 comptes)
+      await AppLog655.deleteMany({}); await AppLogFp655.deleteMany({});
+      const old = await put(SHOWN, oid(), 26 * 60, 0, 'owner'); await put(SHOWN, oid(), 1, 0, 'owner');
+      await AppLogFp655.updateOne({ fp: old }, { $set: { firstSeenAt: new Date(Date.now() - 26 * 3600000) } });
+      r = await line(old);
+      expect(r).toMatchObject({ toTreat: false, kind: 'bug' });
+      expect(r.afterOffline0712).toBeUndefined();
+    });
+    test('lectures ciblées : par index, jamais de parcours complet', async () => {
+      const id = oid();
+      const fp = await offline(id, 30);
+      const ex1 = JSON.stringify(await AppLog655.find({ fp: { $in: [fp] }, createdAt: { $gte: new Date(Date.now() - 7 * 86400000) } }).select('fp who at createdAt').explain());
+      const ex2 = JSON.stringify(await AppLog655.find({ who: { $in: [`u:${id}`] }, createdAt: { $gte: new Date(Date.now() - 3600000) } }).select('who at createdAt code').explain());
+      for (const ex of [ex1, ex2]) { expect(ex).toContain('IXSCAN'); expect(ex).not.toContain('COLLSCAN'); }
+    });
+  });
   test('fonctions pures : heure retenue, seuil relevé avec le trafic, lecture par index', async () => {
     const { occTime0712, networkVerdict0712 } = svc;
     const c = Date.UTC(2026, 11, 7, 12, 0);
@@ -468,6 +583,21 @@ describe('0712b — connexion : ensemble, route lente ou 10 comptes', () => {
 });
 
 describe('appLog655 — nature des erreurs (06/12)', () => {
+  test('0712c — offlineBanner0712 : bandeau affiché pendant une coupure complète', () => {
+    const { offlineBanner0712 } = require('../src/services/appLog655');
+    const at = (m, sec = 0) => new Date(Date.UTC(2026, 11, 7, 8, m, sec));
+    const net = (who, route, m) => ({ who, code: 'TIMEOUT', route, at: at(m), createdAt: at(m) });
+    const shown = [{ who: 'a', code: 'ERROR_SHOWN', at: at(24), createdAt: at(24) }];
+    expect(offlineBanner0712(shown, [net('a', '/posts', 24), net('a', '/friends', 24), net('a', '/bookings/my', 25)])).toBe(true);
+    expect(offlineBanner0712(shown, [net('a', '/posts', 24), net('a', '/friends', 24)])).toBe(false); // 2 routes seulement
+    expect(offlineBanner0712(shown, [net('a', '/posts', 24), net('a', '/posts', 24), net('a', '/posts', 25)])).toBe(false); // la même route
+    expect(offlineBanner0712(shown, [net('b', '/posts', 24), net('b', '/friends', 24), net('b', '/x', 24)])).toBe(false); // un autre téléphone
+    expect(offlineBanner0712(shown, [net('a', '/posts', 40), net('a', '/friends', 40), net('a', '/x', 40)])).toBe(false); // 16 min plus tard
+    const two = shown.concat([{ who: 'a', code: 'ERROR_SHOWN', at: at(50), createdAt: at(50) }]);
+    expect(offlineBanner0712(two, [net('a', '/posts', 24), net('a', '/friends', 24), net('a', '/x', 24)])).toBe(false); // une occurrence hors coupure
+    expect(offlineBanner0712([], [])).toBe(false);
+    expect(offlineBanner0712([{ who: '', at: at(24) }], [])).toBe(false);
+  });
   test('0712b — maxBurst0712 : comptes distincts dans la même demi-heure', () => {
     const { maxBurst0712 } = require('../src/services/appLog655');
     const at = (h, m) => new Date(Date.UTC(2026, 11, 7, h, m));

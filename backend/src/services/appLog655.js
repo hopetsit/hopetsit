@@ -522,6 +522,49 @@ async function personWho0712(docs) {
   return out;
 }
 
+/**
+ * 0712c (BOB, revu ZOE) — un message d'erreur affiché (ERROR_SHOWN, sans route) pendant que TOUT le téléphone est coupé :
+ * c'est le bandeau « pas de connexion », pas un défaut. Vrai seulement si CHAQUE occurrence de la ligne a, pour le même
+ * compte, au moins 3 routes différentes sans réponse dans les 5 minutes autour (heure du téléphone).
+ * ZOE : si, dans ces mêmes 5 minutes, le serveur a RÉPONDU à ce téléphone (une erreur avec un statut, API_4xx / 5xx),
+ * le téléphone n'était pas coupé : l'occurrence n'est pas excusée.
+ */
+const OFFLINE_NEAR_MS_0712 = 5 * 60 * 1000;
+const OFFLINE_BACK_DAYS_0712 = 7;
+const OFFLINE_FP_LIMIT_0712 = 500;
+const MONEY_SCREEN_0712 = /pay|stripe|checkout|paypal|iap|purchase|payout|wallet|virement|boutique|shop/i;
+/** Par compte : routes sans réponse et réponses du serveur, à l'heure du téléphone. */
+function offlineIndex0712(net) {
+  const byWho = new Map();
+  for (const d of (Array.isArray(net) ? net : [])) {
+    if (!d || !d.who) continue;
+    const t = occTime0712(d);
+    if (!Number.isFinite(t)) continue;
+    const answered = Number.isFinite(d.status) || /^API_/i.test(String(d.code || ''));
+    const cut = !answered && kindOf0612(d) === 'network' && !!String(d.route || '').trim();
+    if (!answered && !cut) continue;
+    const w = String(d.who);
+    if (!byWho.has(w)) byWho.set(w, []);
+    byWho.get(w).push({ t, route: String(d.route || ''), answered });
+  }
+  return byWho;
+}
+/** Une occurrence du bandeau : affichée pendant une coupure complète de CE téléphone ? */
+function offlineOcc0712(d, byWho) {
+  const who = String((d && d.who) || '');
+  const t = occTime0712(d);
+  if (!who || !Number.isFinite(t)) return false;
+  const near = (byWho.get(who) || []).filter((x) => Math.abs(x.t - t) <= OFFLINE_NEAR_MS_0712);
+  if (near.some((x) => x.answered)) return false;
+  return new Set(near.map((x) => x.route)).size >= 3;
+}
+function offlineBanner0712(shown, net) {
+  const list = Array.isArray(shown) ? shown : [];
+  if (!list.length) return false;
+  const byWho = offlineIndex0712(net);
+  return list.every((o) => offlineOcc0712(o, byWho));
+}
+
 function networkThreshold0712(r) {
   const noRoute = !String((r && r.route) || '').trim();
   const pawmapFile = noRoute && String((r && r.code) || '').toUpperCase() === 'LOAD_FAILED' && String((r && r.screen) || '').toLowerCase() === 'pawmap';
@@ -641,6 +684,44 @@ async function adminList({ days, build, platform, screen, summary } = {}, deps =
       }
     }
   } catch (_) { /* en cas d'échec de lecture : la ligne reste « à traiter » */ }
+  // 0712c (BOB, revu ZOE) — bandeau d'erreur affiché pendant une coupure complète du téléphone : pas « à traiter ».
+  // Une ligne = TOUS les messages d'un écran (l'empreinte ne contient pas le message). Donc :
+  //  - chaque occurrence est jugée seule ; la ligne n'est excusée que si TOUTES le sont ;
+  //  - une ligne excusée hier puis touchée aujourd'hui par un bandeau HORS coupure passe « à traiter » (sinon, n'étant
+  //    plus « nouvelle », elle ne sonnerait jamais) — tant que personne n'a cliqué « Traité » ;
+  //  - jamais sur un écran d'argent ; 3 comptes ou plus en 24 h : rien n'est excusé.
+  // Lecture ciblée (les lignes concernées, puis ces téléphones seulement), sans les filtres de l'écran.
+  // Échec de lecture ou trop de lignes : rien n'est changé.
+  try {
+    const back = new Date(now.getTime() - OFFLINE_BACK_DAYS_0712 * 86400000);
+    const shown = rows.filter((r) => r.kind === 'bug' && !r.acked && String(r.code || '').toUpperCase() === 'ERROR_SHOWN' && !String(r.route || '').trim()
+      && !MONEY_SCREEN_0712.test(String(r.screen || '')) && r.accounts24h < 3
+      && (r.toTreat || (!r.ackAt && r.today && new Date(r.firstSeenAt) >= back)));
+    if (shown.length) {
+      const { AppLog655 } = require('../models/AppLog655');
+      const first = new Date(Math.max(back.getTime(), Math.min(...shown.map((r) => new Date(r.firstSeenAt).getTime())) - 60000));
+      const mineAll = await AppLog655.find({ fp: { $in: shown.map((r) => r.fingerprint) }, createdAt: { $gte: first } })
+        .select('fp who at createdAt').limit(OFFLINE_FP_LIMIT_0712 + 1).lean();
+      const whos = [...new Set(mineAll.map((o) => String(o.who || '')).filter(Boolean))];
+      if (mineAll.length && mineAll.length <= OFFLINE_FP_LIMIT_0712 && whos.length) {
+        const t0 = Math.min(...mineAll.map((o) => occTime0712(o)).filter(Number.isFinite));
+        // un journal arrive toujours APRÈS l'heure du téléphone : reçu depuis (plus ancienne occurrence − 10 min) suffit
+        const around = await AppLog655.find({ who: { $in: whos }, createdAt: { $gte: new Date(t0 - 2 * OFFLINE_NEAR_MS_0712) } })
+          .select('who at createdAt code screen route status message').limit(NETWORK_SCAN_LIMIT_0712 + 1).lean();
+        if (around.length <= NETWORK_SCAN_LIMIT_0712) {
+          const byWho = offlineIndex0712(around);
+          for (const r of shown) {
+            const mine = mineAll.filter((o) => o.fp === r.fingerprint);
+            // toutes les occurrences de la ligne doivent avoir été lues (sinon on ne sait pas juger les autres)
+            if (!mine.length || mine.length < r.count) continue;
+            const real = mine.filter((o) => !offlineOcc0712(o, byWho));
+            if (!real.length) { r.toTreat = false; r.kind = 'network'; r.offline0712 = true; }
+            else if (!r.toTreat && real.length < mine.length && Math.min(...real.map((o) => new Date(o.createdAt).getTime())) >= day0.getTime()) { r.toTreat = true; r.afterOffline0712 = true; }
+          }
+        }
+      }
+    }
+  } catch (_) { /* rien n'est changé */ }
   rows.sort(sortRows);
   const total = rows.reduce((s, r) => s + r.count, 0);
   const out = {
@@ -712,5 +793,5 @@ async function adminAck(fp, { note, by } = {}) {
 module.exports = {
   MAX_BODY, MAX_BODY_BYTES, MAX_EVENTS, HOURLY_EVENTS, LEVELS, PLATFORMS,
   enabled, scrub, globalHourly, globalDaily, cleanRoute, cleanEvent, fingerprintOf, budgetFor, ingest, resetLimits, parisDayStart,
-  adminList, adminOccurrences, adminAck, kindOf0612, knownRefusal0712, networkThreshold0712, maxBurst0712, burstWindow0712, occTime0712, networkVerdict0712,
+  adminList, adminOccurrences, adminAck, kindOf0612, knownRefusal0712, networkThreshold0712, maxBurst0712, offlineBanner0712, offlineOcc0712, offlineIndex0712, burstWindow0712, occTime0712, networkVerdict0712,
 };
