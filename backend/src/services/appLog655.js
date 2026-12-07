@@ -408,6 +408,120 @@ const NETWORK_NO_ROUTE_ACCOUNTS_0712 = 10;
  * qui ne répond pas. Le seuil haut ne vaut donc que pour l'écran PawMap (photos de profil et fond de carte, tiers) ;
  * les appels au serveur de la carte passent par ApiClient et portent leur route. Partout ailleurs : 3, comme avant.
  */
+/**
+ * 0712b (BOB) — une vraie panne du serveur touche plusieurs comptes EN MÊME TEMPS. Trois téléphones qui perdent chacun
+ * leur connexion à des heures différentes de la journée (réveil de l'app, métro…) ne sont pas une panne.
+ * Renvoie le plus grand nombre de comptes distincts vus dans une même fenêtre glissante.
+ */
+const NETWORK_BURST_MS_0712 = 30 * 60 * 1000;
+const NETWORK_ANYWAY_ACCOUNTS_0712 = 10;
+/** ZOE 0712b — fenêtre « ensemble, toutes routes confondues » (panne courte du serveur) et voisinage « tout le téléphone ». */
+const NETWORK_TOGETHER_MS_0712 = 15 * 60 * 1000;
+const NETWORK_NEAR_MS_0712 = 5 * 60 * 1000;
+const NETWORK_SCAN_LIMIT_0712 = 5000; // plafond global du journal : 3 000 lignes par jour
+/**
+ * ZOE 0712b — heure d'une occurrence = heure du TÉLÉPHONE (`at`), pas celle de la réception (`createdAt`). Un téléphone
+ * coupé envoie son journal quand la connexion revient : mesuré en production le 07/12, médiane 80 s, jusqu'à 8 h 28 de
+ * retard. Après une panne du serveur, chaque téléphone envoie à une heure différente : à l'heure de réception la panne
+ * aurait l'air « étalée ». On ne garde `at` que s'il est plausible (pas après la réception, pas plus de 7 jours avant).
+ */
+function occTime0712(x) {
+  if (x && Number.isFinite(x.t)) return x.t;
+  const c = x && x.createdAt != null ? new Date(x.createdAt).getTime() : NaN;
+  const a = x && x.at != null ? new Date(x.at).getTime() : NaN;
+  if (Number.isFinite(a) && (!Number.isFinite(c) || (a <= c + 5 * 60000 && a >= c - 7 * 86400000))) return a;
+  return c;
+}
+/** Fenêtre glissante qui contient le plus de comptes distincts : { n, from, to, whos }. */
+function burstWindow0712(list, windowMs = NETWORK_BURST_MS_0712) {
+  const rows = (Array.isArray(list) ? list : [])
+    .map((x) => ({ t: occTime0712(x), who: String((x && x.who) || '') }))
+    .filter((x) => Number.isFinite(x.t) && x.who)
+    .sort((a, b) => a.t - b.t);
+  let best = { n: 0, from: null, to: null, whos: new Set() };
+  for (let i = 0; i < rows.length; i += 1) {
+    const seen = new Set();
+    let to = rows[i].t;
+    for (let j = i; j < rows.length && rows[j].t - rows[i].t <= windowMs; j += 1) { seen.add(rows[j].who); to = rows[j].t; }
+    if (seen.size > best.n) best = { n: seen.size, from: rows[i].t, to, whos: seen };
+  }
+  return best;
+}
+function maxBurst0712(list, windowMs = NETWORK_BURST_MS_0712) {
+  return burstWindow0712(list, windowMs).n;
+}
+/**
+ * ZOE 0712b — verdict sur les erreurs « connexion » des 24 h (fonction pure, testée). `docs` = occurrences
+ * { fp, who, at, createdAt, code, screen, route, message }.
+ *  - perFp.get(fp).burst : comptes distincts dans la même demi-heure sur CETTE ligne ;
+ *  - perFp.get(fp).alone : comptes qui ont attendu CETTE route sans réponse (délai dépassé) alors qu'aucune autre route
+ *    de leur téléphone n'échouait dans les 5 minutes → le téléphone marchait, c'est la route qui est lente. Sans ce
+ *    compteur, une route trop lente pour 3 comptes à des heures différentes serait rangée « téléphones » ;
+ *  - together : plus grand nombre de comptes sans réponse du SERVEUR dans le même quart d'heure, toutes routes et tous
+ *    builds confondus (une ligne = route + écran + build + plate-forme : avec peu d'utilisateurs connectés, une panne
+ *    de quelques minutes ne met jamais 3 comptes sur la même ligne).
+ */
+function networkVerdict0712(docs) {
+  const list = (Array.isArray(docs) ? docs : [])
+    .filter((d) => d && d.who && kindOf0612(d) === 'network')
+    .map((d) => ({
+      fp: d.fp,
+      who: String(d.who),
+      t: occTime0712(d),
+      route: String(d.route || ''),
+      slow: String(d.code || '').toUpperCase() === 'TIMEOUT' || /timeout/i.test(String(d.message || '')),
+      server: networkThreshold0712(d) === 3,
+    }))
+    .filter((d) => Number.isFinite(d.t));
+  const byWho = new Map(); const byFp = new Map();
+  for (const o of list) {
+    if (!byWho.has(o.who)) byWho.set(o.who, []);
+    byWho.get(o.who).push(o);
+    if (!byFp.has(o.fp)) byFp.set(o.fp, []);
+    byFp.get(o.fp).push(o);
+  }
+  const perFp = new Map();
+  for (const [fp, l] of byFp) {
+    const alone = new Set();
+    for (const o of l) {
+      if (!o.slow || alone.has(o.who)) continue;
+      if (!byWho.get(o.who).some((x) => x.route !== o.route && Math.abs(x.t - o.t) <= NETWORK_NEAR_MS_0712)) alone.add(o.who);
+    }
+    perFp.set(fp, { burst: burstWindow0712(l, NETWORK_BURST_MS_0712).n, alone: alone.size });
+  }
+  const g = burstWindow0712(list.filter((o) => o.server), NETWORK_TOGETHER_MS_0712);
+  const fps = new Map(); // ligne → comptes de la fenêtre qui l'ont eue
+  if (g.n) {
+    for (const o of list) {
+      if (!o.server || o.t < g.from || o.t > g.to) continue;
+      if (!fps.has(o.fp)) fps.set(o.fp, new Set());
+      fps.get(o.fp).add(o.who);
+    }
+  }
+  // Seuil : 3 comptes, relevé quand beaucoup de comptes ont une coupure dans la journée (un quart d'entre eux) — sinon,
+  // le trafic montant, trois téléphones coupés par hasard dans le même quart d'heure sonneraient tous les jours.
+  const serverWho = new Set(list.filter((o) => o.server).map((o) => o.who));
+  const need = Math.max(3, Math.ceil(serverWho.size / 4));
+  return { perFp, together: { accounts: g.n, need, hit: g.n >= need, from: g.from, to: g.to, fps } };
+}
+/** Une PERSONNE = ses 3 profils (règle du 31/10) : 'u:<id>' → clé commune. Sans fiche trouvée : le compte lui-même. */
+async function personWho0712(docs) {
+  const entries = new Map();
+  for (const d of docs) {
+    const m = /^u:([0-9a-fA-F]{24})$/.exec(String(d.who || ''));
+    const role = ['owner', 'sitter', 'walker'].includes(d.userRole) ? d.userRole : (['owner', 'sitter', 'walker'].includes(d.role) ? d.role : '');
+    if (m && role && !entries.has(d.who)) entries.set(d.who, { role, id: m[1] });
+  }
+  const out = new Map();
+  if (!entries.size) return out;
+  const groups = await require('../utils/person3110').personGroups([...entries.values()]);
+  for (const [who, e] of entries) {
+    const g = groups.get(`${e.role}:${e.id}`);
+    if (g && Array.isArray(g.allIds) && g.allIds.length > 1) out.set(who, `p:${[...g.allIds].sort()[0]}`);
+  }
+  return out;
+}
+
 function networkThreshold0712(r) {
   const noRoute = !String((r && r.route) || '').trim();
   const pawmapFile = noRoute && String((r && r.code) || '').toUpperCase() === 'LOAD_FAILED' && String((r && r.screen) || '').toLowerCase() === 'pawmap';
@@ -480,10 +594,55 @@ async function adminList({ days, build, platform, screen, summary } = {}, deps =
     else if (r.kind === 'user') r.toTreat = !r.acked && r.accounts24h >= USER_ERROR_ACCOUNTS_0612;
     else r.toTreat = !r.acked && (r.newToday || r.accounts24h >= 3);
   }
-  rows.sort(sortRows);
-  const total = rows.reduce((s, r) => s + r.count, 0);
+  // 0712b (BOB, revu ZOE) — « connexion » sur une route du serveur. 3 comptes en 24 h ne suffisent plus : il faut
+  //  - 3 comptes sur la ligne dans la même demi-heure (heure du téléphone), ou
+  //  - 3 comptes qui ont attendu CETTE route seule (le reste de leur app répondait) : route trop lente, ou
+  //  - 10 comptes en 24 h.
+  // En plus : 3 comptes sans réponse du serveur dans le même quart d'heure, toutes lignes confondues → UNE ligne
+  // (la plus touchée) passe « à traiter » : c'est ainsi qu'une panne de quelques minutes se voit avec peu d'utilisateurs.
+  // Tout échec de lecture, ou journal trop gros pour être lu : rien n'est déclassé.
   const netWho = new Set();
   for (const r of rows24) if (kindOf0612(r) === 'network' && r.whoSet0612) for (const w of r.whoSet0612) netWho.add(w);
+  let networkBurst = null;
+  try {
+    const cand = rows.filter((r) => r.kind === 'network' && r.toTreat && networkThreshold0712(r) === 3 && r.accounts24h < NETWORK_ANYWAY_ACCOUNTS_0712);
+    const anyFilter = Object.keys(filters).length > 0;
+    if (cand.length || netWho.size >= 3 || anyFilter) {
+      const { AppLog655 } = require('../models/AppLog655');
+      // Sans les filtres de l'écran : « le reste du téléphone était-il coupé ? » se juge sur toutes les lignes.
+      const occ = await AppLog655.find({ createdAt: { $gte: since24 }, code: { $in: ['NO_NETWORK', 'TIMEOUT', 'LOAD_FAILED'] } })
+        .select('fp who userRole role at createdAt code screen route message').limit(NETWORK_SCAN_LIMIT_0712 + 1).lean();
+      if (occ.length <= NETWORK_SCAN_LIMIT_0712) {
+        let v = networkVerdict0712(occ);
+        const hot = v.together.hit || cand.some((r) => { const x = v.perFp.get(r.fingerprint); return x && (x.burst >= 3 || x.alone >= 3); });
+        if (hot) {
+          // Une même personne sur ses 3 profils ne fait pas 3 comptes (règle du 31/10). Échec de lecture : comptes bruts.
+          try {
+            const same = await personWho0712(occ);
+            if (same.size) v = networkVerdict0712(occ.map((o) => (same.has(o.who) ? { ...o, who: same.get(o.who) } : o)));
+          } catch (_) { /* comptes bruts */ }
+        }
+        for (const r of cand) {
+          const x = v.perFp.get(r.fingerprint) || { burst: 0, alone: 0 };
+          r.burst24h = x.burst;
+          r.alone24h = x.alone;
+          if (x.burst < 3 && x.alone < 3) { r.toTreat = false; r.spread0712 = true; }
+        }
+        const t = v.together;
+        if (t.accounts) networkBurst = { accounts: t.accounts, need: t.need, at: new Date(t.from), minutes: NETWORK_TOGETHER_MS_0712 / 60000 };
+        if (t.hit) {
+          const touched = rows.filter((r) => r.kind === 'network' && t.fps.has(r.fingerprint));
+          // « Traité » posé sur une des lignes après la coupure : la coupure est traitée, on n'en désigne pas une autre.
+          const done = touched.some((r) => r.ackAt && new Date(r.ackAt).getTime() >= t.to);
+          const pick = done ? null : touched.filter((r) => !r.acked)
+            .sort((a, b) => (t.fps.get(b.fingerprint).size - t.fps.get(a.fingerprint).size) || (b.count - a.count) || (a.fingerprint < b.fingerprint ? -1 : 1))[0]; // toujours la même ligne d'un appel à l'autre
+          if (pick) { pick.toTreat = true; pick.spread0712 = false; pick.together0712 = { accounts: t.accounts, at: new Date(t.from) }; }
+        }
+      }
+    }
+  } catch (_) { /* en cas d'échec de lecture : la ligne reste « à traiter » */ }
+  rows.sort(sortRows);
+  const total = rows.reduce((s, r) => s + r.count, 0);
   const out = {
     enabled: enabled(),
     // ZOE 655 : dernière fois que le plafond global a bloqué des envois (sur cette instance du serveur), ou null.
@@ -495,6 +654,8 @@ async function adminList({ days, build, platform, screen, summary } = {}, deps =
     newToday: rows.filter((r) => r.newToday).length,
     toTreat: rows.filter((r) => r.toTreat).length,
     networkAccounts24h: netWho.size,
+    // ZOE 0712b — plus grand nombre de comptes sans réponse du serveur dans le même quart d'heure (24 h), ou null.
+    networkBurst24h: networkBurst,
   };
   const brief = (r) => ({ fingerprint: r.fingerprint, code: r.code, screen: r.screen, route: r.route, status: r.status, platforms: r.platforms, builds: r.builds, count: r.count, accounts: r.accounts, newToday: r.newToday, lastAt: r.lastAt, message: r.message });
   // ZOE 0612b — la carte « À traiter » cite « la plus fréquente » : une erreur À TRAITER d'abord (sinon elle nommait
@@ -551,5 +712,5 @@ async function adminAck(fp, { note, by } = {}) {
 module.exports = {
   MAX_BODY, MAX_BODY_BYTES, MAX_EVENTS, HOURLY_EVENTS, LEVELS, PLATFORMS,
   enabled, scrub, globalHourly, globalDaily, cleanRoute, cleanEvent, fingerprintOf, budgetFor, ingest, resetLimits, parisDayStart,
-  adminList, adminOccurrences, adminAck, kindOf0612, knownRefusal0712, networkThreshold0712,
+  adminList, adminOccurrences, adminAck, kindOf0612, knownRefusal0712, networkThreshold0712, maxBurst0712, burstWindow0712, occTime0712, networkVerdict0712,
 };

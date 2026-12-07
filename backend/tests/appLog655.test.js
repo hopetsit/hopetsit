@@ -300,7 +300,184 @@ describe('lecture admin', () => {
   });
 });
 
+// ZOE 0712b — bout en bout : « connexion » à traiter seulement si les comptes l'ont eue ENSEMBLE, si la route est
+// lente pour 3 comptes (elle seule), ou à 10 comptes. Heure du téléphone, pas heure de réception.
+describe('0712b — connexion : ensemble, route lente ou 10 comptes', () => {
+  const admin = (path) => request(app).get(`/api/v1/admin/app-log-655${path}`).set('Authorization', ADMIN);
+  const MIN = 60000;
+  const BOOK = { code: 'LOAD_FAILED', screen: 'reservations', route: '/bookings/my', status: null, message: 'ApiTimeoutException', detail: 'TIMEOUT | ApiTimeoutException', role: 'sitter' };
+  const CONV = { code: 'TIMEOUT', screen: 'accueil_gardien', route: '/conversations/list', status: null, message: 'GET /conversations/list → TIMEOUT', detail: '', role: 'sitter' };
+  // Une occurrence écrite telle que le serveur l'aurait écrite : heure du téléphone il y a `ago` minutes, reçue `late` minutes après.
+  const put = async (extra, id, ago, late = 0, role = 'sitter') => {
+    const now = Date.now();
+    const e = svc.cleanEvent(ev({ ...extra, at: new Date(now - ago * MIN).toISOString() }), new Date(now));
+    const fp = svc.fingerprintOf(e);
+    await AppLog655.create({ ...e, fp, who: `u:${id}`, userId: String(id), userRole: role, createdAt: new Date(now - (ago - late) * MIN) });
+    await AppLogFp655.updateOne({ fp }, { $setOnInsert: { fp, code: e.code, screen: e.screen, route: e.route, firstSeenAt: new Date(now - 3 * 86400000) }, $set: { lastSeenAt: new Date() } }, { upsert: true });
+    return fp;
+  };
+  const line = async (fp, q = '?days=7') => (await admin(q)).body.items.find((r) => r.fingerprint === fp);
+  const summary = async () => (await admin('?days=7&summary=1')).body;
+
+  test('le cas de Daniel : 3 comptes étalés sur la journée, tout le téléphone coupé à chaque fois → pas à traiter', async () => {
+    let fp;
+    for (const [i, ago] of [[0, 600], [1, 150], [2, 100]]) {
+      const id = oid();
+      fp = await put(BOOK, id, ago, i * 3); // eslint-disable-line no-await-in-loop
+      await put(CONV, id, ago, i * 3); // eslint-disable-line no-await-in-loop
+    }
+    const r = await line(fp);
+    expect(r).toMatchObject({ kind: 'network', accounts24h: 3, burst24h: 1, alone24h: 0, toTreat: false, spread0712: true });
+    const s = await summary();
+    expect(s.toTreat).toBe(0);
+    expect(s.networkBurst24h).toMatchObject({ accounts: 1, need: 3 });
+    // même verdict sur 1 jour (rows24 === rows) et avec un filtre d'écran (le reste du téléphone est lu sans le filtre)
+    expect(await line(fp, '?days=1')).toMatchObject({ toTreat: false, spread0712: true });
+    expect(await line(fp, '?days=7&screen=reservations')).toMatchObject({ toTreat: false, spread0712: true, alone24h: 0 });
+  });
+  test('3 comptes en 20 minutes sur la même ligne → à traiter', async () => {
+    let fp;
+    for (const ago of [60, 50, 41]) fp = await put(BOOK, oid(), ago); // eslint-disable-line no-await-in-loop
+    expect(await line(fp)).toMatchObject({ accounts24h: 3, burst24h: 3, toTreat: true });
+    expect((await line(fp)).spread0712).toBeUndefined();
+    expect((await summary()).toTreat).toBe(1);
+  });
+  test('2 comptes ensemble + 1 autre des heures plus tard → pas à traiter ; 9 comptes étalés non plus ; le 10e → à traiter', async () => {
+    let fp;
+    const phone = async (ago) => { const id = oid(); fp = await put(BOOK, id, ago); await put(CONV, id, ago); };
+    await phone(600); await phone(595); await phone(100);
+    expect(await line(fp)).toMatchObject({ accounts24h: 3, burst24h: 2, toTreat: false, spread0712: true });
+    for (let i = 0; i < 6; i += 1) await phone(1300 - i * 120); // eslint-disable-line no-await-in-loop
+    expect(await line(fp)).toMatchObject({ accounts24h: 9, toTreat: false, spread0712: true });
+    await phone(20);
+    const r = await line(fp);
+    expect(r).toMatchObject({ accounts24h: 10, toTreat: true });
+    expect(r.spread0712).toBeUndefined();
+  });
+  test('heure du TÉLÉPHONE : 3 comptes coupés dans les mêmes 10 min mais reçus à des heures différentes → à traiter', async () => {
+    let fp;
+    for (const [ago, late] of [[600, 5], [596, 240], [592, 560]]) fp = await put(BOOK, oid(), ago, late); // eslint-disable-line no-await-in-loop
+    expect(await line(fp)).toMatchObject({ accounts24h: 3, burst24h: 3, toTreat: true });
+    expect(svc.maxBurst0712((await AppLog655.find({ fp }).lean()).map((o) => ({ who: o.who, createdAt: o.createdAt })))).toBe(1); // à l'heure de réception : « étalé »
+  });
+  test('… et l’inverse : coupés à des heures différentes, journaux reçus ensemble → pas à traiter', async () => {
+    let fp;
+    for (const ago of [600, 400, 200]) { const id = oid(); fp = await put(BOOK, id, ago, ago - 2); await put(CONV, id, ago, ago - 2); } // eslint-disable-line no-await-in-loop
+    expect(await line(fp)).toMatchObject({ accounts24h: 3, burst24h: 1, toTreat: false, spread0712: true });
+  });
+  test('route lente : 3 comptes étalés qui attendent CETTE route seule (le reste répond) → à traiter ; « pas d’internet » seul → non', async () => {
+    let fp;
+    for (const ago of [600, 400, 200]) fp = await put(BOOK, oid(), ago); // eslint-disable-line no-await-in-loop
+    expect(await line(fp)).toMatchObject({ accounts24h: 3, burst24h: 1, alone24h: 3, toTreat: true });
+    const OFF = { ...BOOK, platform: 'android', message: 'NetworkUnreachableException(No internet connection)', detail: 'NO_NETWORK | NetworkUnreachableException' };
+    let fp2;
+    for (const ago of [610, 410, 210]) fp2 = await put(OFF, oid(), ago); // eslint-disable-line no-await-in-loop
+    expect(fp2).not.toBe(fp);
+    expect(await line(fp2)).toMatchObject({ accounts24h: 3, burst24h: 1, alone24h: 0, toTreat: false, spread0712: true });
+  });
+  test('panne courte du serveur : 3 comptes sans réponse dans le même quart d’heure sur 3 lignes différentes → UNE ligne à traiter ; « traité » ne désigne pas la suivante', async () => {
+    const a = await put({ ...BOOK, build: 655 }, oid(), 300);
+    await put({ ...CONV, platform: 'android', build: 656 }, oid(), 296);
+    await put({ code: 'NO_NETWORK', screen: 'accueil_proprietaire', route: '/pets', status: null, message: 'GET /pets → NO_NETWORK', role: 'owner' }, oid(), 291, 0, 'owner');
+    // un fichier de la PawMap (photo, fond de carte tiers) ne compte pas comme « serveur »
+    await put({ code: 'LOAD_FAILED', screen: 'pawmap', route: undefined, status: null, message: 'TimeoutException after 0:00:08' }, oid(), 293);
+    let l = (await admin('?days=7')).body;
+    expect(l.networkBurst24h).toMatchObject({ accounts: 3, need: 3, minutes: 15 });
+    const tt = l.items.filter((r) => r.toTreat);
+    expect(tt).toHaveLength(1);
+    expect(tt[0].kind).toBe('network');
+    expect(tt[0].together0712).toMatchObject({ accounts: 3 });
+    expect(l.toTreat).toBe(1);
+    let s = await summary();
+    expect(s.toTreat).toBe(1);
+    expect(s.top[0].fingerprint).toBe(tt[0].fingerprint);
+    expect((await request(app).post(`/api/v1/admin/app-log-655/${tt[0].fingerprint}/ack`).set('Authorization', ADMIN).send({ note: 'vu' })).status).toBe(200);
+    l = (await admin('?days=7')).body;
+    expect(l.items.filter((r) => r.toTreat)).toHaveLength(0);
+    expect(l.toTreat).toBe(0);
+    expect(a).toBeTruthy();
+    // 2 comptes seulement, ou 3 comptes sur 40 minutes : rien
+    await AppLog655.deleteMany({}); await AppLogFp655.deleteMany({});
+    await put(BOOK, oid(), 300); await put({ ...CONV, platform: 'android' }, oid(), 290); await put({ ...CONV, build: 656 }, oid(), 260);
+    s = await summary();
+    expect(s).toMatchObject({ toTreat: 0, networkBurst24h: { accounts: 2 } });
+  });
+  test('une même personne sur ses 3 profils ne fait pas 3 comptes « ensemble »', async () => {
+    const [o, si, w] = [oid(), oid(), oid()];
+    const mail = 'meme.personne@exemple.test';
+    await require('../src/models/Owner').collection.insertOne({ _id: o, email: mail });
+    await require('../src/models/Sitter').collection.insertOne({ _id: si, email: mail });
+    await require('../src/models/Walker').collection.insertOne({ _id: w, email: mail });
+    try {
+      let fp;
+      fp = await put(BOOK, o, 60, 0, 'owner'); await put(BOOK, si, 55, 0, 'sitter'); fp = await put(BOOK, w, 50, 0, 'walker');
+      const r = await line(fp);
+      expect(r).toMatchObject({ accounts24h: 3, burst24h: 1, toTreat: false, spread0712: true });
+      expect((await summary()).networkBurst24h.accounts).toBe(1);
+    } finally {
+      await require('../src/models/Owner').collection.deleteOne({ _id: o });
+      await require('../src/models/Sitter').collection.deleteOne({ _id: si });
+      await require('../src/models/Walker').collection.deleteOne({ _id: w });
+    }
+  });
+  test('téléphone sans compte (d:…) compté ; route d’argent sans réponse = défaut dès 1 compte, jamais déclassé ; lecture en échec → reste à traiter', async () => {
+    const now = Date.now();
+    let fp;
+    for (const [i, ago] of [[0, 30], [1, 25], [2, 21]]) {
+      const e = svc.cleanEvent(ev({ ...BOOK, at: new Date(now - ago * MIN).toISOString() }), new Date(now));
+      fp = svc.fingerprintOf(e);
+      await AppLog655.create({ ...e, fp, who: `d:${'abcdef012345678'}${i}`, userId: '', userRole: '', createdAt: new Date(now - ago * MIN) }); // eslint-disable-line no-await-in-loop
+    }
+    await AppLogFp655.create({ fp, firstSeenAt: new Date(now - 3 * 86400000) });
+    expect(await line(fp)).toMatchObject({ accounts24h: 3, burst24h: 3, toTreat: true });
+    const pay = await put({ code: 'TIMEOUT', screen: 'paiement', route: '/bookings/:id/create-payment-intent', status: null, message: 'POST → TIMEOUT' }, oid(), 500);
+    await AppLogFp655.updateOne({ fp: pay }, { $set: { firstSeenAt: new Date() } });
+    const p = await line(pay);
+    expect(p).toMatchObject({ kind: 'bug', toTreat: true });
+    expect(p.spread0712).toBeUndefined();
+    // lecture des occurrences en échec : la ligne étalée RESTE à traiter
+    await AppLog655.deleteMany({}); await AppLogFp655.deleteMany({});
+    for (const ago of [600, 400, 200]) { const id = oid(); fp = await put(BOOK, id, ago); await put(CONV, id, ago); } // eslint-disable-line no-await-in-loop
+    expect(await line(fp)).toMatchObject({ toTreat: false, spread0712: true });
+    const spy = jest.spyOn(AppLog655, 'find').mockImplementationOnce(() => { throw new Error('lecture impossible'); });
+    try { expect(await line(fp)).toMatchObject({ accounts24h: 3, toTreat: true }); } finally { spy.mockRestore(); }
+  });
+  test('fonctions pures : heure retenue, seuil relevé avec le trafic, lecture par index', async () => {
+    const { occTime0712, networkVerdict0712 } = svc;
+    const c = Date.UTC(2026, 11, 7, 12, 0);
+    expect(occTime0712({ at: new Date(c - 3600000), createdAt: new Date(c) })).toBe(c - 3600000);
+    expect(occTime0712({ at: new Date(c + 3600000), createdAt: new Date(c) })).toBe(c); // horloge du téléphone en avance : réception
+    expect(occTime0712({ at: new Date(c - 9 * 86400000), createdAt: new Date(c) })).toBe(c);
+    expect(occTime0712({ at: null, createdAt: new Date(c) })).toBe(c);
+    expect(Number.isNaN(occTime0712({}))).toBe(true);
+    // 16 comptes coupés dans la journée : il en faut 4 dans le même quart d'heure, 3 ne suffisent plus
+    const doc = (who, min, route = '/posts') => ({ fp: `f${route}`, who, at: new Date(c - min * MIN), createdAt: new Date(c - min * MIN), code: 'TIMEOUT', screen: 'accueil', route, message: 'x' });
+    const spread = Array.from({ length: 13 }, (_, i) => doc(`s${i}`, 1400 - i * 100, `/r${i}`));
+    let v = networkVerdict0712(spread.concat([doc('a', 10), doc('b', 8), doc('c', 5)]));
+    expect(v.together).toMatchObject({ accounts: 3, need: 4, hit: false });
+    v = networkVerdict0712(spread.concat([doc('a', 10), doc('b', 8), doc('c', 5), doc('d', 2)]));
+    expect(v.together).toMatchObject({ accounts: 4, need: 5, hit: false });
+    v = networkVerdict0712([doc('a', 10), doc('b', 8), doc('c', 5)]);
+    expect(v.together).toMatchObject({ accounts: 3, need: 3, hit: true });
+    expect(networkVerdict0712(null).together.accounts).toBe(0);
+    await send({ events: [ev()] }, tok(O1, 'owner'));
+    const ex = JSON.stringify(await AppLog655.find({ createdAt: { $gte: new Date(Date.now() - 86400000) }, code: { $in: ['NO_NETWORK', 'TIMEOUT', 'LOAD_FAILED'] } }).select('fp who at createdAt').explain());
+    expect(ex).toContain('IXSCAN');
+    expect(ex).not.toContain('COLLSCAN');
+  });
+});
+
 describe('appLog655 — nature des erreurs (06/12)', () => {
+  test('0712b — maxBurst0712 : comptes distincts dans la même demi-heure', () => {
+    const { maxBurst0712 } = require('../src/services/appLog655');
+    const at = (h, m) => new Date(Date.UTC(2026, 11, 7, h, m));
+    expect(maxBurst0712([])).toBe(0);
+    expect(maxBurst0712([{ who: 'a', createdAt: at(1, 0) }, { who: 'b', createdAt: at(7, 17) }, { who: 'c', createdAt: at(7, 51) }])).toBe(1);
+    expect(maxBurst0712([{ who: 'a', createdAt: at(7, 0) }, { who: 'b', createdAt: at(7, 10) }, { who: 'c', createdAt: at(7, 29) }])).toBe(3);
+    expect(maxBurst0712([{ who: 'a', createdAt: at(7, 0) }, { who: 'a', createdAt: at(7, 5) }, { who: 'a', createdAt: at(7, 9) }])).toBe(1);
+    expect(maxBurst0712([{ who: 'a', createdAt: at(7, 0) }, { who: 'b', createdAt: at(7, 20) }, { who: 'c', createdAt: at(7, 45) }])).toBe(2);
+    expect(maxBurst0712([{ who: '', createdAt: at(7, 0) }, { who: 'b', createdAt: 'x' }])).toBe(0);
+  });
   const { kindOf0612 } = require('../src/services/appLog655');
   test('connexion du téléphone', () => {
     expect(kindOf0612({ code: 'NO_NETWORK', route: '/bookings/my' })).toBe('network');
