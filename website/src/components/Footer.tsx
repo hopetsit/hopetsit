@@ -163,6 +163,11 @@ export function Footer() {
         // San Francisco reliés depuis toutes les pages déjà indexées.
         { href: "/pet-sitting/new-york", label: "Pet sitters in New York" },
         { href: "/pet-sitting/san-francisco", label: "Pet sitters in San Francisco" },
+        // 07/12/2026 (Bob, semaine 50) : même logique que /become-a-pet-sitter
+        // le 02/11 — hub national anglais côté propriétaire, relié depuis les
+        // pages déjà indexées. « pet sitting » (sans ville) est la requête la
+        // plus vue du rapport (1 806 affichages/28 j) et n'avait aucune page.
+        { href: "/pet-sitting", label: "Find a pet sitter" },
       ],
     },
   ];

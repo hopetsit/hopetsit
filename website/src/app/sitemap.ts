@@ -152,6 +152,11 @@ const PUBLIC_PATHS = [
   // Elle n'est pas produite par ownerPaths() : son slug n'est pas dans
   // recruit-cities (qui ne contient que paris-1…paris-20).
   "/garde-animaux/paris",
+  // 07/12/2026 (Bob, semaine 50) — même hub national que /become-a-pet-sitter
+  // (semaine 45) mais côté propriétaire : « pet sitting » (sans ville) est la
+  // requête la plus vue du rapport (1 806 affichages/28 j) et n'avait aucune
+  // page dédiée. Relie New York, Seattle, Dallas et les 60+ pages EN déjà en ligne.
+  "/pet-sitting",
   "/petsitter/madrid",
   "/villes",
 ];
@@ -184,7 +189,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       path === "/tiersitter-werden" ||
       path === "/ser-cuidador-de-mascotas" ||
       path === "/diventare-pet-sitter" ||
-      path === "/custodia-animali"
+      path === "/custodia-animali" ||
+      // 07/12/2026 (Bob, semaine 50) — même traitement, hub propriétaire EN.
+      path === "/pet-sitting"
     ) return 0.9;
     if (path.startsWith("/devenir-petsitter/") || path.startsWith("/garde-animaux/")) return 0.8;
     const m = path.match(/^\/(become-a-pet-sitter|pet-sitting)\/([^/]+)$/);
