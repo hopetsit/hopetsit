@@ -323,6 +323,28 @@ describe('appLog655 — nature des erreurs (06/12)', () => {
     expect(kindOf0612({ code: 'API_400', route: '/applications', message: 'POST /applications → 400 (OWN_POST)' })).toBe('bug');
     expect(kindOf0612({ code: 'ERROR_SHOWN', screen: 'connexion', message: 'login_failed_title / signup_failed_generic_message' })).toBe('user');
     expect(kindOf0612({ code: 'ERROR_SHOWN', screen: 'edit_pet', message: 'login_failed_title / x' })).toBe('bug');
+    // 0712 — refus connus (liste fermée) ; un refus inconnu reste un défaut
+    expect(kindOf0612({ code: 'API_429', route: '/auth/email-first/send', message: 'POST /auth/email-first/send → 429 (RESEND_TOO_SOON)' })).toBe('expected');
+    expect(kindOf0612({ code: 'API_429', route: '/auth/email-first/send', message: 'POST … → 429 (TOO_MANY)' })).toBe('expected');
+    expect(kindOf0612({ code: 'API_400', route: '/applications', message: 'POST /applications → 400 (NO_RATE)' })).toBe('expected');
+    expect(kindOf0612({ code: 'API_400', route: '/applications', message: 'POST /applications → 400' })).toBe('bug');
+    expect(kindOf0612({ code: 'API_500', route: '/x', message: 'POST /x → 500 (NO_RATE)' })).toBe('bug');
+    // ZOE 0712 — même code, autre route = autre chose : un propriétaire refusé à la PUBLICATION reste un défaut
+    expect(kindOf0612({ code: 'API_429', route: '/ad-leads/site', message: 'POST /ad-leads/site → 429 (TOO_MANY)' })).toBe('bug');
+    expect(kindOf0612({ code: 'API_429', route: '/auth/email-first/social', message: 'POST /auth/email-first/social → 429 (TOO_MANY)' })).toBe('expected');
+    expect(kindOf0612({ code: 'API_429', route: '/auth/email-first/check', message: 'POST /auth/email-first/check → 429 (TOO_MANY_TRIES)' })).toBe('bug');
+    expect(kindOf0612({ code: 'API_400', route: '/uploads', message: 'POST /uploads → 400 (TOO_MANY_FILES)' })).toBe('bug');
+    expect(kindOf0612({ code: 'API_400', route: '/pricing/quote', message: 'POST /pricing/quote → 400 (NO_RATE)' })).toBe('bug');
+    expect(kindOf0612({ code: 'API_400', route: '/x', message: 'POST /x → 400 (RESEND_TOO_SOON)' })).toBe('bug');
+    expect(kindOf0612({ code: 'API_429', route: '/users/me/email/resend', message: 'POST … → 429 (RESEND_TOO_SOON)' })).toBe('expected');
+    // ZOE 0712 — seuil « connexion » : 10 seulement pour un fichier de la PawMap (sans route) ; ailleurs 3
+    const { networkThreshold0712 } = require('../src/services/appLog655');
+    expect(networkThreshold0712({ code: 'LOAD_FAILED', screen: 'pawmap', route: '', message: 'TimeoutException after 0:00:08' })).toBe(10);
+    expect(networkThreshold0712({ code: 'LOAD_FAILED', screen: 'pawmap', route: '/posts/requests/nearby' })).toBe(3);
+    expect(networkThreshold0712({ code: 'LOAD_FAILED', screen: 'dates620', route: '' })).toBe(3); // api.get().timeout(8 s) : c'est le serveur
+    expect(networkThreshold0712({ code: 'LOAD_FAILED', screen: 'paiement', route: '' })).toBe(3);
+    expect(networkThreshold0712({ code: 'TIMEOUT', screen: 'pawmap', route: '' })).toBe(3);
+    expect(networkThreshold0712({ code: 'NO_NETWORK', screen: 'accueil', route: '/posts' })).toBe(3);
     expect(kindOf0612({ code: 'API_403', route: '/users/fcm-token', message: 'DELETE /users/fcm-token → 403 (FORBIDDEN_NOT_SELF)' })).toBe('bug');
   });
   test('ZOE — pas de réponse sur une route d\'argent : reste un défaut', () => {

@@ -170,6 +170,8 @@ describe('2511b — refus du serveur dans la langue du prestataire (mêmes codes
     const r = await apply(S.noneJa, S.visite, 'sitter', { serviceType: 'home_visit', houseSittingVenue: undefined });
     expect(r.status).toBe(400);
     expect(r.body.error).toBe(txt.TEXTS.ja.noRate);
+    expect(r.body.code).toBe('NO_RATE'); // 0712 — journal de l'app ; les apps 654-656 lisent `details`, inchangé
+    expect(r.body.details).toContain('non-zero rate');
   }, 60000);
 
   test('gardienne espagnole sans tarif par visite : 400 VISIT_RATE_REQUIRED, phrase espagnole', async () => {
@@ -183,6 +185,8 @@ describe('2511b — refus du serveur dans la langue du prestataire (mêmes codes
     const r = await apply(S.walkerNoRate, S.mixte, 'walker', { serviceType: 'dog_walking', duration: 60, houseSittingVenue: undefined });
     expect(r.status).toBe(400);
     expect(r.body.error).toBe(txt.TEXTS.de.walkRate);
+    expect(r.body.code).toBe('NO_RATE'); // ZOE 0712 — promeneur sans tarif : même code
+    expect(r.body.details).toContain('30 min or 60 min walks');
     expect(r.body.error).toContain('Meine Tarife');
   }, 60000);
 

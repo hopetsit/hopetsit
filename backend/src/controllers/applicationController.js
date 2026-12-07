@@ -231,6 +231,7 @@ const createApplication = async (req, res) => {
         return res.status(400).json({
           error: refusal2511.refusalText(provider, 'walkRate'), // 2511b — langue du promeneur (avant : anglais)
           details: 'Open your profile and set a price for 30 min or 60 min walks.',
+          code: 'NO_RATE', // ZOE 0712 — le PROMENEUR sans tarif passe ici (pas par `noRate` plus bas) : même code, sinon le journal garde un « 400 sans code »
         });
       }
       // Sitter-shim so the downstream pricing code keeps working.
@@ -296,6 +297,7 @@ const createApplication = async (req, res) => {
       return res.status(400).json({
         error: refusal2511.refusalText(provider, 'noRate'), // 2511b — langue du gardien (avant : anglais)
         details: 'Update your profile with a non-zero rate and try again.',
+        code: 'NO_RATE', // 0712 — le journal de l'app reconnaît ce refus voulu (avant : 400 sans code = « défaut »)
       });
     }
     if (visit620 && !(Number(provider.visitRate) > 0)) {

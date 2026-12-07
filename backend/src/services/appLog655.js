@@ -382,6 +382,37 @@ async function aggregate(since, filters = {}) {
  */
 /** 0612b — erreur de saisie (mauvais mot de passe) : à traiter à partir de ce nombre de comptes / téléphones en 24 h. */
 const USER_ERROR_ACCOUNTS_0612 = 10;
+/** 0712 — refus connus : code d'inscription redemandé trop vite / trop souvent, prestataire sans aucun tarif. */
+const KNOWN_REFUSALS_0712 = /\((RESEND_TOO_SOON|TOO_MANY|NO_RATE)\)/;
+/**
+ * ZOE 0712 — la liste fermée ne suffit pas : le MÊME code sort ailleurs pour autre chose. `TOO_MANY` est aussi le refus
+ * de `POST /ad-leads/site` (un propriétaire qui ne peut plus PUBLIER sa demande depuis l'app) : celui-là reste un défaut.
+ * Donc code + statut + route : RESEND_TOO_SOON en 429 (toujours un renvoi de code), TOO_MANY seulement sur
+ * /auth/email-first/send|social, NO_RATE seulement en 400 sur /applications.
+ */
+function knownRefusal0712(r) {
+  if (!r) return false;
+  const code = String(r.code || '').toUpperCase();
+  const route = String(r.route || '');
+  const msg = String(r.message || '');
+  if (code === 'API_429' && /\(RESEND_TOO_SOON\)/.test(msg)) return true;
+  if (code === 'API_429' && /^\/auth\/email-first\/(send|social)$/.test(route) && /\(TOO_MANY\)/.test(msg)) return true;
+  if (code === 'API_400' && route === '/applications' && /\(NO_RATE\)/.test(msg)) return true;
+  return false;
+}
+/** 0712 — téléchargement d'un fichier (photo de la carte…) : aucune route du serveur en cause, seuil plus haut. */
+const NETWORK_NO_ROUTE_ACCOUNTS_0712 = 10;
+/**
+ * ZOE 0712 — « sans route » ne veut PAS dire « fichier » : `api.get(...).timeout(8 s)` (dates620, services620,
+ * from_rate620, supply_city600, my_link607…) lève un TimeoutException SANS route alors que c'est bien le serveur
+ * qui ne répond pas. Le seuil haut ne vaut donc que pour l'écran PawMap (photos de profil et fond de carte, tiers) ;
+ * les appels au serveur de la carte passent par ApiClient et portent leur route. Partout ailleurs : 3, comme avant.
+ */
+function networkThreshold0712(r) {
+  const noRoute = !String((r && r.route) || '').trim();
+  const pawmapFile = noRoute && String((r && r.code) || '').toUpperCase() === 'LOAD_FAILED' && String((r && r.screen) || '').toLowerCase() === 'pawmap';
+  return pawmapFile ? NETWORK_NO_ROUTE_ACCOUNTS_0712 : 3;
+}
 
 function kindOf0612(r) {
   if (String(process.env.APP_LOG_KIND_0612 || '').toLowerCase() === 'off' || !r) return 'bug';
@@ -401,6 +432,10 @@ function kindOf0612(r) {
   if (code === 'LOAD_FAILED' && screen === 'notifications' && /jeton manquant/i.test(msg)) return 'expected';
   if (code === 'API_400' && /^\/applications$/.test(String(r.route || '')) && /\((VISIT_RATE_REQUIRED|RATE_REQUIRED)\)/.test(msg)) return 'expected';
   if (code === 'ERROR_SHOWN' && screen === 'connexion' && /login_failed_title/.test(msg)) return 'user';
+  // 0712 (BOB, Daniel : « pourquoi il y a toujours des erreurs à traiter ? ») — refus VOULUS par une règle, que l'app
+  // explique à l'écran. Liste FERMÉE de codes connus : un refus inconnu reste « à traiter » (c'est ainsi que le 403 de la
+  // déconnexion a été trouvé le 06/12). Comme RATE_REQUIRED : à traiter seulement si beaucoup de comptes le même jour.
+  if (knownRefusal0712(r)) return 'expected';
   return 'bug';
 }
 
@@ -437,10 +472,11 @@ async function adminList({ days, build, platform, screen, summary } = {}, deps =
     r.acked = !!(m.ackAt && new Date(m.ackAt) >= new Date(r.lastAt));
     // 06/12 (BOB) — Daniel voyait 23 « à traiter » dont 13 étaient la connexion du téléphone ou une étape normale.
     r.kind = kindOf0612(r);
-    if (r.kind === 'network') r.toTreat = !r.acked && r.accounts24h >= 3;
+    // 0712 — PawMap sans route (photo de profil ou fond de carte tiers trop lent) : le serveur n'est pas en cause, 10 comptes.
+    if (r.kind === 'network') r.toTreat = !r.acked && r.accounts24h >= networkThreshold0712(r);
     // ZOE 0612b — filet : le refus « sans tarif » sort AUSSI quand le calcul du prix échoue (applicationController :
     // `!priced` → RATE_REQUIRED). Beaucoup de prestataires refusés le même jour = le calcul est peut-être cassé.
-    else if (r.kind === 'expected') r.toTreat = !r.acked && /RATE_REQUIRED\)/.test(String(r.message || '')) && r.accounts24h >= USER_ERROR_ACCOUNTS_0612;
+    else if (r.kind === 'expected') r.toTreat = !r.acked && (/RATE_REQUIRED\)/.test(String(r.message || '')) || KNOWN_REFUSALS_0712.test(String(r.message || ''))) && r.accounts24h >= USER_ERROR_ACCOUNTS_0612;
     else if (r.kind === 'user') r.toTreat = !r.acked && r.accounts24h >= USER_ERROR_ACCOUNTS_0612;
     else r.toTreat = !r.acked && (r.newToday || r.accounts24h >= 3);
   }
@@ -515,5 +551,5 @@ async function adminAck(fp, { note, by } = {}) {
 module.exports = {
   MAX_BODY, MAX_BODY_BYTES, MAX_EVENTS, HOURLY_EVENTS, LEVELS, PLATFORMS,
   enabled, scrub, globalHourly, globalDaily, cleanRoute, cleanEvent, fingerprintOf, budgetFor, ingest, resetLimits, parisDayStart,
-  adminList, adminOccurrences, adminAck, kindOf0612,
+  adminList, adminOccurrences, adminAck, kindOf0612, knownRefusal0712, networkThreshold0712,
 };
