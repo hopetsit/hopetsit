@@ -2061,7 +2061,7 @@ router.get('/payments', requireAdmin, async (req, res) => {
       Booking.find(filter)
         .sort({ paidAt: -1, createdAt: -1 })
         .limit(pageN * limitN)
-        .populate('ownerId', 'name email')
+        .populate('ownerId', 'name email isStaff')
         .populate('sitterId', 'name email payoutMethod')
         // 08/12 — essai réel : une PROMENADE affichait « Unknown » (seul le
         // gardien était résolu).
@@ -2155,7 +2155,7 @@ router.get('/payments', requireAdmin, async (req, res) => {
       sitterEmail: (b.sitterId || b.walkerId)?.email || '',
       sitterPayoutMethod: b.payoutMethod || (b.sitterId || b.walkerId)?.payoutMethod || 'stripe',
       providerRole: b.walkerId ? 'walker' : 'sitter',
-      ownerInternal: isInternalEmail(b.ownerId?.email),
+      ownerInternal: require('../utils/userCounts').isInternalDoc(b.ownerId),
       serviceType: b.serviceType || '-',
       date: b.date,
       totalPrice: b.pricing?.totalPrice || 0,
@@ -3656,7 +3656,7 @@ router.get('/wallet/withdrawals', requireAdmin, async (req, res) => {
       const key = `${tx.userRole}:${tx.userId}`;
       if (!cache.has(key)) {
         const Model = tx.userRole === 'walker' ? WalkerModel : SitterModel;
-        cache.set(key, await Model.findById(tx.userId).select('name email walletBalance walletCurrency').lean());
+        cache.set(key, await Model.findById(tx.userId).select('name email isStaff walletBalance walletCurrency').lean());
       }
       return cache.get(key);
     };
@@ -3670,7 +3670,7 @@ router.get('/wallet/withdrawals', requireAdmin, async (req, res) => {
         userRole: tx.userRole,
         userName: u?.name || '-',
         userEmail: u?.email || '-',
-        internal: isInternalEmail(u?.email),
+        internal: require('../utils/userCounts').isInternalDoc(u),
         amount,
         currency: tx.currency || 'EUR',
         method: tx.withdrawalMethod || '',
@@ -3855,11 +3855,11 @@ router.get('/wallets', requireAdmin, async (req, res) => {
       // la page devenait vide. On liste aussi les providers qui ont un IBAN
       // (donc une vie financière), même à solde nul.
       Sitter.find({ $or: [{ walletBalance: { $gt: 0 } }, { ibanNumber: { $nin: ['', null] } }, { _id: { $in: idsOf('sitter') } }] })
-        .select('name email walletBalance walletCurrency airwallexBeneficiaryId')
+        .select('name email isStaff walletBalance walletCurrency airwallexBeneficiaryId')
         .limit(200)
         .lean(),
       Walker.find({ $or: [{ walletBalance: { $gt: 0 } }, { ibanNumber: { $nin: ['', null] } }, { _id: { $in: idsOf('walker') } }] })
-        .select('name email walletBalance walletCurrency airwallexBeneficiaryId')
+        .select('name email isStaff walletBalance walletCurrency airwallexBeneficiaryId')
         .limit(200)
         .lean(),
     ]);
@@ -3886,7 +3886,7 @@ router.get('/wallets', requireAdmin, async (req, res) => {
         credited: Math.round(Number(m?.credited || 0) * 100) / 100,
         withdrawn: Math.round(Number(m?.withdrawn || 0) * 100) / 100,
         lastWithdrawalAt: m?.lastWithdrawalAt || null,
-        internal: isInternalEmail(r.email), // 08/12 nuit — comptes de test masqués par défaut dans l'admin
+        internal: require('../utils/userCounts').isInternalDoc(r), // 09/12 : staff aussi ; 08/12 nuit — comptes de test masqués par défaut dans l'admin
       };
     }).sort((a, b) => (b.walletBalance || 0) - (a.walletBalance || 0)
       || (new Date(b.lastWithdrawalAt || 0) - new Date(a.lastWithdrawalAt || 0)));
@@ -6001,7 +6001,7 @@ router.get('/provider-payouts', requireAdmin, async (req, res) => {
       .limit(500)
       .populate('sitterId', 'name')
       .populate('walkerId', 'name')
-      .populate('ownerId', 'name email')
+      .populate('ownerId', 'name email isStaff')
       .lean();
     // 08/12 (Daniel : « je vois pas les payouts, que tout soit plus clair ») — + date du service,
     // payé le, versé le, service, total / commission, compte de test.
@@ -6011,7 +6011,7 @@ router.get('/provider-payouts', requireAdmin, async (req, res) => {
       role: b.walkerId ? 'walker' : 'sitter',
       providerName: (b.walkerId && b.walkerId.name) || (b.sitterId && b.sitterId.name) || '—',
       ownerName: (b.ownerId && b.ownerId.name) || '—',
-      ownerInternal: isInternal0812(b.ownerId && b.ownerId.email),
+      ownerInternal: require('../utils/userCounts').isInternalDoc(b.ownerId),
       serviceType: b.serviceType || '',
       serviceDate: b.serviceDay || b.startDate || b.date || null,
       timeSlot: b.timeSlot || '',

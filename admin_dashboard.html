@@ -2713,7 +2713,7 @@ input[type="file"] { font-size: 13px; color: var(--ink-2); }
           <div class="wl0812-bar">
             <div class="wl0812-chips" id="wl0812-st"></div>
             <input id="wl0812-q" class="wl0812-search" type="search" placeholder="Chercher un nom ou un e-mail…" oninput="wl0812RenderWd()">
-            <label class="wl0812-tests"><input type="checkbox" id="wl0812-tests" onchange="wl0812RenderWd();wl0812RenderWallets();wl0812RenderKpis()"> Afficher les comptes de test</label>
+            <label class="wl0812-tests"><input type="checkbox" id="wl0812-tests" onchange="wl0812RenderWd();wl0812RenderWallets();wl0812RenderKpis()"> Compter les tests dans les totaux</label>
           </div>
           <div id="wl0812-who"></div>
           <div class="table-wrap" id="wd0812-table"><div class="loading"><div class="spinner"></div></div></div>
@@ -6654,10 +6654,16 @@ async function loadDashboard607() {
     // Revenus : part HoPetSit du registre (commission + boutique + vérifications + dons), 14 j.
     const days = d.days || [];
     const revSeries = days.map(function () { return 0; });
-    let rev7 = 0; let revPrev = 0; let kyc30 = 0; let rev30 = 0;
+    let rev7 = 0; let revPrev = 0; let kyc30 = 0; let rev30 = 0; let revTest7 = 0;
     const now = Date.now();
     (rows || []).forEach(function (x) {
       if (!x.share || !x.at) return;
+      // 09/12 — commission d'une réservation payée par un compte de test ou de l'équipe : à part
+      // (même règle que « Réservations payées »), sinon la tuile annonçait 5 € de vraies ventes.
+      if (x.type === 'booking' && x.raw && x.raw.ownerInternal) {
+        if (new Date(x.at).getTime() >= now - 7 * 86400000) revTest7 += x.share;
+        return;
+      }
       const ts = new Date(x.at).getTime();
       const k = new Date(ts).toISOString().slice(0, 10);
       const i = days.indexOf(k); if (i >= 0) revSeries[i] += x.share;
@@ -6679,7 +6685,8 @@ async function loadDashboard607() {
         sub: 'Depuis le début : ' + (pd.allTime || 0) + ' payée(s) · ' + (cp.allTime || 0) + ' terminée(s)'
           + ((pd.test7d || pd.testAllTime) ? ' · <span class="ada-test">+ ' + (pd.test7d || 0) + ' test interne sur 7 j (' + (pd.testAllTime || 0) + ' au total)</span>' : '') }),
       adaTile({ icon: '💰', label: 'Revenus HoPetSit (7 j)', value: adaMoney(rev7), color: '#B45309', series: revSeries, delta: adaDelta(Math.round(rev7 * 100) / 100, Math.round(revPrev * 100) / 100), go: "showPage('payouts')",
-        sub: '30 jours : <strong>' + adaMoney(rev30) + '</strong> · dont vérifications 3 € : ' + adaMoney(kyc30) }),
+        sub: '30 jours : <strong>' + adaMoney(rev30) + '</strong> · dont vérifications 3 € : ' + adaMoney(kyc30)
+          + (revTest7 ? ' · <span class="ada-test">+ ' + adaMoney(revTest7) + ' de tests internes sur 7 j</span>' : '') }),
       adaTile({ icon: '🦮', label: 'Balades et peluches du jour', value: (wk.today || 0) + ' · ' + (pl.today || 0), color: '#7C3AED', series: wk.series, delta: adaDelta(wk.value7, wk.prev7), go: "showPage('pawpoints')",
         sub: 'Balades terminées (≥ 10 min) · peluches attrapées' + (pl.test7d ? ' · <span class="ada-test">+ ' + pl.test7d + ' test sur 7 j</span>' : '') }),
       adaTile({ icon: '🪙', label: 'PawPoints distribués (7 j)', value: Number(pp.value7 || 0).toLocaleString(adminLocale()), color: '#C2410C', series: pp.series, delta: adaDelta(pp.value7, pp.prev7), go: "showPage('pawpoints')",
@@ -10039,6 +10046,18 @@ async function loadDashboard() {
 }
 
 // ── BOOKINGS ──────────────────────────────────────────────────────────────────
+// 09/12 — dates de réservation lisibles (heure de Paris) au lieu de l'ISO brut « 2026-12-08T23:11:00.000Z ».
+function bk0912When(b) {
+  const a = b.startDate || b.date, z = b.endDate;
+  const d = (v) => { const x = new Date(v); return isNaN(x) ? null : x; };
+  const A = a ? d(a) : null, Z = z ? d(z) : null;
+  if (!A) return b.timeSlot || '-';
+  const tz = { timeZone: 'Europe/Paris' };
+  const day = (x) => x.toLocaleDateString('fr-FR', Object.assign({ day: '2-digit', month: 'short', year: 'numeric' }, tz));
+  const hm = (x) => x.toLocaleTimeString('fr-FR', Object.assign({ hour: '2-digit', minute: '2-digit' }, tz));
+  if (!Z) return day(A) + ' · ' + hm(A);
+  return day(A) === day(Z) ? day(A) + ' · ' + hm(A) + ' → ' + hm(Z) : day(A) + ' ' + hm(A) + ' → ' + day(Z) + ' ' + hm(Z);
+}
 async function loadBookings() {
   try {
     const d = await api('/admin/bookings?limit=100');
@@ -10070,15 +10089,15 @@ function renderBookings() {
     <tbody>${filtered.map(b => {
       const p = prov(b);
       const roleIcon = b.providerRole === 'walker' ? '🚶' : (b.providerRole === 'sitter' ? '🐕' : '');
-      const when = [b.startDate || b.date, b.endDate].filter(Boolean).join(' → ');
+      const when = bk0912When(b);
       return `
       <tr>
         <td>${fmtDate(b.createdAt)}</td>
         <td><strong>${escapeHtml(b.owner?.name || '-')}</strong><div style="font-size:11px;color:var(--text-muted)">${escapeHtml(b.owner?.email || '')}</div></td>
         <td>${roleIcon} ${escapeHtml(p?.name || '-')}<div style="font-size:11px;color:var(--text-muted)">${escapeHtml(p?.email || '')}</div></td>
         <td style="font-size:12px">${(b.pets || []).map(x => escapeHtml(x.petName)).join(', ') || '—'}</td>
-        <td>${escapeHtml((b.serviceType||'').replace(/_/g,' ') || '-')}</td>
-        <td style="font-size:12px;white-space:nowrap">${escapeHtml(when || b.timeSlot || '-')}</td>
+        <td>${escapeHtml(ADA_SERVICE[b.serviceType] || (b.serviceType||'').replace(/_/g,' ') || '-')}</td>
+        <td style="font-size:12px;white-space:nowrap">${escapeHtml(when || '-')}</td>
         <td>€${(b.pricing?.totalPrice||b.totalAmount||b.basePrice||0).toFixed(2)}</td>
         <td>${statusBadge(b.status)}</td>
         <td>${payBadge(b.paymentStatus)}</td>
@@ -10127,7 +10146,7 @@ function renderBookingModalContent(b, loadingTimeline) {
   const p = b.provider || b.walker || b.sitter || null;
   const roleLbl = b.providerRole === 'walker' ? t('role_walker', 'Promeneur') : t('role_sitter', 'Pet-sitter');
   const money = (v) => `€${Number(v || 0).toFixed(2)}`;
-  const when = [b.startDate || b.date, b.endDate].filter(Boolean).join(' → ');
+  const when = bk0912When(b);
   const pets = (b.pets || []).map(x => `${x.avatar ? `<img class="avatar-sm" src="${escapeHtml(x.avatar)}" alt="" style="width:26px;height:26px;border-radius:8px;margin-right:4px">` : '🐾 '}${escapeHtml(x.petName)}${x.category ? ` <span style="color:var(--text-muted)">(${escapeHtml(x.category)})</span>` : ''}`).join(' · ') || '—';
   const statuses = ['pending', 'accepted', 'agreed', 'paid', 'completed', 'cancelled', 'rejected', 'refunded', 'payment_failed'];
   const payStatuses = ['pending', 'paid', 'failed', 'refunded', 'cancelled'];
@@ -12420,7 +12439,7 @@ function wl0812RenderWd() {
   var showTests = !!(document.getElementById('wl0812-tests') || {}).checked;
   var q = ((document.getElementById('wl0812-q') || {}).value || '').trim().toLowerCase();
   var base = (WL0812.wd.items || []).filter(function (w) {
-    if (!showTests && w.internal) return false;
+    // 09/12 — les tests restent VISIBLES (badge « test ») : seuls les totaux les écartent.
     if (WL0812.who && String(w.userId) !== WL0812.who.id) return false;
     if (q && ((w.userName || '') + ' ' + (w.userEmail || '')).toLowerCase().indexOf(q) < 0) return false;
     return true;
@@ -12441,7 +12460,7 @@ function wl0812RenderWd() {
     var why = w.failureReason ? '<div class="wl0812-sub" style="color:#991B1B;max-width:320px">' + escapeHtml(w.failureReason) + '</div>' : '<div class="wl0812-sub">' + st[2] + '</div>';
     var steps = '<div class="wl0812-steps">Demandé : ' + wl0812Date(w.requestedAt) + '<br>' + (w.completedAt ? 'Viré : <b style="color:#15803D">' + wl0812Date(w.completedAt) + '</b>' : 'Viré : —') + '</div>';
     return '<tr>'
-      + '<td><strong>' + escapeHtml(w.userName || '—') + '</strong>' + (w.internal ? ' <span class="badge badge-neutral">test</span>' : '')
+      + '<td><strong>' + escapeHtml(w.userName || '—') + '</strong>' + (w.internal ? ' <span class="badge badge-orange">test</span>' : '')
         + '<div class="wl0812-sub">' + wl0812Role(w.userRole) + ' · ' + escapeHtml(w.userEmail || '—') + '</div></td>'
       + '<td><span class="wl0812-amt">' + wl0812Money(w.amount, cur) + '</span><div class="wl0812-sub">vers ' + (w.method === 'paypal' ? 'PayPal' : 'IBAN') + '</div></td>'
       + '<td><span class="badge ' + st[1] + '">' + st[0] + '</span>' + why + '</td>'
@@ -12451,7 +12470,7 @@ function wl0812RenderWd() {
       + '</tr>';
   }).join('');
   tbl.innerHTML = '<table class="table"><thead><tr><th>Prestataire</th><th>Montant</th><th>État</th><th>Dates</th><th>Solde restant</th><th>Référence</th></tr></thead><tbody>'
-    + (rows || '<tr><td colspan="6" style="color:var(--text-muted);padding:18px">Aucun retrait' + (showTests ? '' : ' (comptes de test masqués)') + ' sur la période.</td></tr>') + '</tbody></table>';
+    + (rows || '<tr><td colspan="6" style="color:var(--text-muted);padding:18px">Aucun retrait sur la période.</td></tr>') + '</tbody></table>';
   wl0812RenderKpis();
 }
 
@@ -12461,20 +12480,24 @@ function wl0812RenderKpis() {
   // Chiffres calculés ici, sur les mêmes lignes que les tableaux : comptes de test exclus sauf si la case est cochée.
   var showTests = !!(document.getElementById('wl0812-tests') || {}).checked;
   var tt = { completed: 0, processing: 0, pending: 0, failed: 0 };
+  var tx = { completed: 0, processing: 0, pending: 0, failed: 0, wallet: 0 };
   ((WL0812.wd && WL0812.wd.items) || []).forEach(function (w) {
-    if (!showTests && w.internal) return;
-    var g = wl0812Group(w.status); if (tt[g] != null) tt[g] += Number(w.amount) || 0;
+    var g = wl0812Group(w.status);
+    if (!showTests && w.internal) { if (tx[g] != null) tx[g] += Number(w.amount) || 0; return; }
+    if (tt[g] != null) tt[g] += Number(w.amount) || 0;
   });
+  (WL0812.wallets || []).forEach(function (w) { if (!showTests && w.internal) tx.wallet += Number(w.balance) || 0; });
+  var plusTest = function (v) { return v > 0 ? '<br><span style="color:#C2410C">+ ' + wl0812Money(v) + ' en test (non compté)</span>' : ''; };
   var wallets = (WL0812.wallets || []).filter(function (w) { return showTests || !w.internal; });
   var s = { totalBalance: wallets.reduce(function (a, w) { return a + (Number(w.balance) || 0); }, 0),
             ibanConnectedCount: wallets.filter(function (w) { return w.hasIban; }).length };
   var real = wallets;
   var kpi = function (c, k, v, sub, go) { return '<div class="wl0812-kpi' + (go ? ' go' : '') + '" style="--c:' + c + '"' + (go ? ' onclick="' + go + '"' : '') + '><div class="k">' + k + '</div><div class="v">' + v + '</div><div class="s">' + sub + '</div></div>'; };
   box.innerHTML =
-      kpi('#15803D', '✅ Virés aux prestataires', wl0812Money(tt.completed), 'argent arrivé sur leur IBAN (période choisie)', "wl0812SetSt('completed')")
-    + kpi('#0EA5E9', '🚚 Virements partis', wl0812Money(tt.processing), 'en route, pas encore confirmés', "wl0812SetSt('processing')")
-    + kpi('#F59E0B', '⏳ Retraits en attente', wl0812Money(tt.pending), 'demandés, pas encore envoyés', "wl0812SetSt('pending')")
-    + kpi('#7C3AED', '👛 Dans les portefeuilles', wl0812Money(s.totalBalance), 'reste à retirer par les prestataires', '')
+      kpi('#15803D', '✅ Virés aux prestataires', wl0812Money(tt.completed), 'argent arrivé sur leur IBAN (période choisie)' + plusTest(tx.completed), "wl0812SetSt('completed')")
+    + kpi('#0EA5E9', '🚚 Virements partis', wl0812Money(tt.processing), 'en route, pas encore confirmés' + plusTest(tx.processing), "wl0812SetSt('processing')")
+    + kpi('#F59E0B', '⏳ Retraits en attente', wl0812Money(tt.pending), 'demandés, pas encore envoyés' + plusTest(tx.pending), "wl0812SetSt('pending')")
+    + kpi('#7C3AED', '👛 Dans les portefeuilles', wl0812Money(s.totalBalance), 'reste à retirer par les prestataires' + plusTest(tx.wallet), '')
     + kpi('#475569', '🏦 IBAN prêts', String((s.ibanConnectedCount != null ? s.ibanConnectedCount : 0)) + ' / ' + (real.length || wallets.length), 'prestataires qui peuvent être virés', '');
   var alert = document.getElementById('wl0812-alert');
   if (alert) {
@@ -12490,13 +12513,13 @@ function wl0812RenderWallets() {
   if (!tbl || !WL0812.wallets) return;
   var showTests = !!(document.getElementById('wl0812-tests') || {}).checked;
   var onlyPos = !!(document.getElementById('wl0812-pos') || {}).checked;
-  var list = WL0812.wallets.filter(function (w) { return (showTests || !w.internal) && (!onlyPos || (Number(w.balance) || 0) > 0); });
+  var list = WL0812.wallets.filter(function (w) { return !onlyPos || (Number(w.balance) || 0) > 0; });
   var rows = list.map(function (w) {
     var cur = w.currency || 'EUR';
     var bal = Number(w.balance) || 0;
     var nameJs = String(w.name || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
     return '<tr>'
-      + '<td><strong>' + escapeHtml(w.name || '—') + '</strong>' + (w.internal ? ' <span class="badge badge-neutral">test</span>' : '')
+      + '<td><strong>' + escapeHtml(w.name || '—') + '</strong>' + (w.internal ? ' <span class="badge badge-orange">test</span>' : '')
         + '<div class="wl0812-sub">' + wl0812Role(w.role) + ' · ' + escapeHtml(w.email || '—') + '</div></td>'
       + '<td><span class="wl0812-amt" style="color:' + (bal > 0 ? '#7C3AED' : 'var(--text-muted)') + '">' + wl0812Money(bal, cur) + '</span></td>'
       + '<td>' + wl0812Money(w.credited, cur) + '<div class="wl0812-sub">reçu des réservations</div></td>'

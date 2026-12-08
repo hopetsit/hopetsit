@@ -28,7 +28,7 @@ const DAYS = 14;
 const plainEmail = (stored) => {
   try { return require('../utils/encryption').decrypt(stored); } catch (_) { return stored; }
 };
-const isInternal = (d) => !!d && isInternalEmail(plainEmail(d.email));
+const isInternal = (d) => !!d && (d.isStaff === true || isInternalEmail(plainEmail(d.email)));
 const dayKey = (d) => new Date(d).toISOString().slice(0, 10);
 const MODELS = {
   owner: () => require('../models/Owner'),
@@ -74,7 +74,7 @@ router.get('/', requireAdmin, async (req, res) => {
     let PawPlush = null;
     try { PawPlush = require('../models/PawPlush'); } catch (_) { PawPlush = null; }
 
-    const sel = 'name firstName email verified createdAt city location.city';
+    const sel = 'name firstName email isStaff verified createdAt city location.city';
     const [owners, sitters, walkers] = await Promise.all([
       Owner.find({}).select(sel).lean(),
       Sitter.find({}).select(sel).lean(),

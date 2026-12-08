@@ -29,6 +29,18 @@ function isInternalEmail(email) {
 }
 
 /**
+ * 09/12 — Daniel : « 2 paiements test faits et ce n'est pas à jour ». Juan Lopez est un compte
+ * ÉQUIPE (isStaff) avec une adresse ordinaire : classé « vrai client » par l'e-mail seul alors que
+ * le tableau Réservations (kindOf) le classait test. UNE règle pour tout l'admin :
+ * staff OU e-mail interne = test. `email` en clair si fourni, sinon doc.email.
+ */
+function isInternalDoc(doc, email) {
+  if (!doc) return false;
+  if (doc.isStaff === true) return true;
+  return isInternalEmail(email !== undefined ? email : doc.email);
+}
+
+/**
  * @param {{owners: string[], sitters: string[], walkers: string[]}} emails
  *        e-mails EN CLAIR de chaque rôle (un élément par compte)
  */
@@ -155,4 +167,4 @@ async function countUsers({ Owner, Sitter, Walker, decrypt, DeletedAccount = nul
   return out;
 }
 
-module.exports = { INTERNAL_EMAIL_RE, isInternalEmail, summarizeUsers, summarizeMembers, countUsers };
+module.exports = { INTERNAL_EMAIL_RE, isInternalEmail, isInternalDoc, summarizeUsers, summarizeMembers, countUsers };
