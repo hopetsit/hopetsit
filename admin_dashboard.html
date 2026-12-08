@@ -368,6 +368,32 @@ label > input, label > select, label > textarea { color: var(--text); }
 .rq-focus-bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0 0 10px;padding:8px 12px;border-radius:10px;background:var(--primary-light,#FFF1EC);font-size:13px}
 .rm-info{font-size:12px;opacity:.75;margin-left:4px} .rq-btn.rm-one[disabled]{opacity:.5;cursor:wait} .rq-btn.rm-all{margin-left:auto}
 .rq-btn.rm-big{margin-left:auto;background:#e8542a;color:#fff;border-color:#e8542a;font-weight:700;padding:10px 18px;font-size:15px}
+/* 08/12 nuit — page Portefeuilles et retraits refaite */
+.wl0812-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:0 0 14px}
+.wl0812-kpi{background:var(--surface,#fff);border-radius:18px;padding:16px 18px;box-shadow:0 2px 10px rgba(0,0,0,.05);border-top:4px solid var(--c,#999);cursor:default}
+.wl0812-kpi.go{cursor:pointer}
+.wl0812-kpi .k{font-size:12.5px;font-weight:700;color:var(--text-muted)}
+.wl0812-kpi .v{font-size:26px;font-weight:800;letter-spacing:-.01em;margin:4px 0 2px;color:var(--c,#111)}
+.wl0812-kpi .s{font-size:12px;color:var(--text-muted);line-height:1.4}
+.wl0812-card{background:var(--surface,#fff);border-radius:20px;padding:18px 20px;margin:0 0 18px;box-shadow:0 2px 10px rgba(0,0,0,.05)}
+.wl0812-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.wl0812-h{font-size:17px;font-weight:800}
+.wl0812-head select{margin-left:auto}
+.wl0812-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.wl0812-chips{display:flex;gap:6px;flex-wrap:wrap}
+.wl0812-chip{border:1px solid var(--border,#e5e5e5);background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+.wl0812-chip.on{background:var(--primary-light,#FDECE8);border-color:#D83C28;color:#B92425}
+.wl0812-chip .n{opacity:.7;font-weight:600;margin-left:4px}
+.wl0812-search{flex:1;min-width:200px;border:1px solid var(--border,#e5e5e5);border-radius:12px;padding:8px 12px;font-size:14px}
+.wl0812-tests{font-size:13px;color:var(--text-muted);display:flex;align-items:center;gap:6px;white-space:nowrap;cursor:pointer}
+.wl0812-who{display:flex;align-items:center;gap:10px;background:#EFF6FF;color:#1E40AF;border-radius:12px;padding:8px 12px;font-size:13.5px;font-weight:600;margin-bottom:10px}
+.wl0812-who button{margin-left:auto;border:0;background:#fff;border-radius:999px;padding:5px 12px;font-weight:700;cursor:pointer}
+.wl0812-amt{font-size:16px;font-weight:800;white-space:nowrap}
+.wl0812-sub{font-size:12px;color:var(--text-muted);line-height:1.45}
+.wl0812-steps{font-size:12px;color:var(--text-muted);line-height:1.6;white-space:nowrap}
+.wl0812-alertbox{background:#FEF3C7;color:#92400E;border-radius:14px;padding:10px 14px;font-size:13.5px;font-weight:600;margin:0 0 14px}
+.wl0812-alertbox.red{background:#FEE2E2;color:#991B1B}
+.wl0812-link{border:1px solid var(--border,#e5e5e5);background:#fff;border-radius:999px;padding:5px 11px;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap}
 /* 08/12 — page Revenus et commission : héros du solde retirable */
 .rv0812-hero{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px;margin:0 0 18px}
 @media (max-width:900px){.rv0812-hero{grid-template-columns:1fr}}
@@ -1865,10 +1891,10 @@ input[type="file"] { font-size: 13px; color: var(--ink-2); }
       <div class="nav-item" data-page="pets" onclick="showPage('pets', this)"><span class="nav-icon">🐾</span> <span data-i18n="nav_pets">Animaux</span></div>
 
       <div class="nav-section">💶 <span>Réservations et argent</span></div>
+      <div class="nav-item" data-page="payouts" onclick="showPage('payouts', this)"><span class="nav-icon">💰</span> <span>Revenus et commission</span></div>
       <div class="nav-item" data-page="bookings" onclick="showPage('bookings', this)"><span class="nav-icon">📅</span> <span data-i18n="nav_bookings">Réservations</span></div>
       <div class="nav-item" data-page="annonces" onclick="showPage('annonces', this)"><span class="nav-icon">📝</span> <span>Annonces et modération</span></div>
       <div class="nav-item" data-page="payments" onclick="showPage('payments', this)"><span class="nav-icon">💳</span> <span data-i18n="nav_payments">Paiements</span></div>
-      <div class="nav-item" data-page="payouts" onclick="showPage('payouts', this)"><span class="nav-icon">💰</span> <span>Revenus et commission</span></div>
       <div class="nav-item" data-page="wallets" onclick="showPage('wallets', this)"><span class="nav-icon">💼</span> <span>Portefeuilles et retraits</span></div>
       <div class="nav-item" data-page="iban" onclick="showPage('iban', this)"><span class="nav-icon">🏦</span> <span data-i18n="nav_iban">Virements IBAN</span></div>
       <div class="nav-item" data-page="boosts" onclick="showPage('boosts', this)"><span class="nav-icon">🛍️</span> <span>Boutique</span></div>
@@ -2666,21 +2692,40 @@ input[type="file"] { font-size: 13px; color: var(--ink-2); }
       </div>
 
       <div id="page-wallets" class="page">
-        <div class="section-title">💰 <span data-i18n="wallets_title">Portefeuilles providers</span></div>
-        <p style="color:var(--text-muted);font-size:14px;margin-bottom:16px;max-width:780px" data-i18n="wallets_desc">
-          Solde du portefeuille des providers (pet-sitters + walkers). Le provider est crédité de 80% du tarif au début de la mission ; il peut ensuite utiliser ce solde pour la boutique ou le retirer vers son IBAN. Les retraits non éligibles (IBAN non vérifié) restent en attente.
-        </p>
-        <div class="stats-grid" id="wallets-summary"></div>
-        <div class="table-wrap" id="wallets-table-wrap" style="margin-top:16px"><div class="loading"><div class="spinner"></div></div></div>
-        <!-- 08/12 (essai réel de Daniel) : historique COMPLET des retraits (tous statuts). Avant, seuls les
-             retraits « en attente » se voyaient : un virement parti disparaissait de l'admin. -->
-        <div class="section-title" style="font-size:16px;margin-top:28px">💸 <span>Historique des retraits</span>
-          <select id="wd0812-days" onchange="loadWithdrawals0812()" style="margin-left:auto">
-            <option value="30">30 jours</option><option value="180" selected>6 mois</option><option value="730">2 ans</option>
-          </select>
+        <!-- 08/12 nuit (Daniel : « Portefeuilles providers refais-la, mes historiques des retraits devant ») :
+             page refaite. 1) en-tête chiffré, 2) HISTORIQUE DES RETRAITS en premier (filtres état / période /
+             recherche / tests), 3) portefeuilles de chaque prestataire (« Voir ses retraits » filtre l'historique).
+             Données : GET /admin/wallet/withdrawals et GET /admin/wallets (inchangées, + internal). -->
+        <div class="section-title">💼 <span>Portefeuilles et retraits</span>
+          <button class="action-btn" style="margin-left:auto" onclick="loadAdminWallets()">↻ <span data-i18n="refresh">Actualiser</span></button>
         </div>
-        <div class="stats-grid" id="wd0812-summary"></div>
-        <div class="table-wrap" id="wd0812-table" style="margin-top:12px"><div class="loading"><div class="spinner"></div></div></div>
+        <p class="page-desc" style="max-width:820px;margin-bottom:14px">L'argent des gardiens et des promeneurs : ce qu'ils ont <b>retiré vers leur IBAN</b> (en premier), puis ce qui <b>reste dans leur portefeuille</b>. Un prestataire reçoit 80 % du prix de la réservation dans son portefeuille, puis le retire quand il veut.</p>
+        <div class="wl0812-kpis" id="wl0812-kpis"><div class="loading"><div class="spinner"></div></div></div>
+        <div id="wl0812-alert"></div>
+
+        <div class="wl0812-card">
+          <div class="wl0812-head">
+            <div class="wl0812-h">💸 Historique des retraits</div>
+            <select id="wd0812-days" class="filter-select" onchange="loadWithdrawals0812()">
+              <option value="30">30 jours</option><option value="180" selected>6 mois</option><option value="730">2 ans</option>
+            </select>
+          </div>
+          <div class="wl0812-bar">
+            <div class="wl0812-chips" id="wl0812-st"></div>
+            <input id="wl0812-q" class="wl0812-search" type="search" placeholder="Chercher un nom ou un e-mail…" oninput="wl0812RenderWd()">
+            <label class="wl0812-tests"><input type="checkbox" id="wl0812-tests" onchange="wl0812RenderWd();wl0812RenderWallets();wl0812RenderKpis()"> Afficher les comptes de test</label>
+          </div>
+          <div id="wl0812-who"></div>
+          <div class="table-wrap" id="wd0812-table"><div class="loading"><div class="spinner"></div></div></div>
+        </div>
+
+        <div class="wl0812-card">
+          <div class="wl0812-head">
+            <div class="wl0812-h">👛 Portefeuilles des prestataires</div>
+            <label class="wl0812-tests" style="margin-left:auto"><input type="checkbox" id="wl0812-pos" onchange="wl0812RenderWallets()"> Seulement ceux qui ont un solde</label>
+          </div>
+          <div class="table-wrap" id="wallets-table-wrap"><div class="loading"><div class="spinner"></div></div></div>
+        </div>
       </div>
 
       <!-- CHAT MODERATION (v19.1.3 ; v240 — surfaces address_share + pawfollow_request) -->
@@ -12334,65 +12379,148 @@ async function resolveDispute(bookingId, decision) {
   }
 }
 
-// 08/12 (essai réel de Daniel) — historique des retraits, tous statuts (GET /admin/wallet/withdrawals).
+// 08/12 nuit — page Portefeuilles et retraits refaite : retraits EN PREMIER, filtres, recherche, comptes de test
+// masqués par défaut, « Voir ses retraits » depuis un portefeuille. Mêmes routes qu'avant.
+var WL0812 = { wd: null, wallets: null, summary: null, st: 'all', who: null };
+function wl0812Money(v, cur) { return (Number(v) || 0).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ' + escapeHtml(cur || '€').replace('EUR', '€'); }
+function wl0812Date(v) { if (!v) return '—'; var d = new Date(v); return isNaN(d) ? '—' : d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) + ' · ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); }
+function wl0812Role(r) { return r === 'walker' ? '🟢 promeneur' : '🔵 gardien'; }
+var WL0812_ST = {
+  pending: ['En attente', 'badge-orange', 'pas encore envoyé'],
+  processing: ['Virement parti', 'badge-blue', 'la banque n\'a pas encore confirmé'],
+  completed: ['Viré', 'badge-green', 'arrivé sur l\'IBAN'],
+  failed: ['Échoué', 'badge-red', 'à regarder'],
+  cancelled: ['Annulé', 'badge-neutral', 'remis dans le portefeuille'],
+};
+function wl0812Group(st) { return st === 'cancelled' ? 'failed' : st; }
+
 async function loadWithdrawals0812() {
-  const sum = document.getElementById('wd0812-summary');
-  const tbl = document.getElementById('wd0812-table');
+  var tbl = document.getElementById('wd0812-table');
   if (!tbl) return;
-  const sel = document.getElementById('wd0812-days');
-  const days = (sel && sel.value) || '180';
+  var sel = document.getElementById('wd0812-days');
+  var days = (sel && sel.value) || '180';
+  tbl.innerHTML = '<div class="loading"><div class="spinner"></div></div>';
   try {
-    const d = await api('/admin/wallet/withdrawals?days=' + encodeURIComponent(days));
-    const tt = d.totals || {};
-    const card = function (label, v, color, sub) { return '<div class="stat-card" style="--accent:' + color + '"><div class="stat-label">' + label + '</div><div class="stat-value">' + (Number(v) || 0).toFixed(2) + ' EUR</div><div class="stat-sub">' + sub + '</div></div>'; };
-    if (sum) sum.innerHTML = card('✅ Virés', tt.completed, '#16A34A', 'virement confirmé')
-      + card('🚚 En cours', tt.processing, '#0EA5E9', 'virement parti, pas encore confirmé par la banque')
-      + card('⏳ En attente', tt.pending, '#F59E0B', 'pas encore envoyé (voir le motif)')
-      + card('❌ Échoués / annulés', tt.failed, '#D83C28', 'à regarder');
-    const label = { pending: ['⏳ En attente', 'badge-orange'], processing: ['🚚 En cours', 'badge-blue'], completed: ['✅ Viré', 'badge-green'], failed: ['❌ Échoué', 'badge-red'], cancelled: ['Annulé', 'badge-neutral'] };
-    const rows = (d.items || []).map(function (w) {
-      const st = label[w.status] || [escapeHtml(w.status || '?'), 'badge-neutral'];
-      const cur = escapeHtml(w.currency || 'EUR');
-      const why = w.failureReason ? '<div style="font-size:12px;color:var(--text-muted);max-width:340px">' + escapeHtml(w.failureReason) + '</div>' : '';
-      return '<tr><td>' + escapeHtml(new Date(w.requestedAt).toLocaleString('fr-FR')) + '</td>'
-        + '<td><strong>' + escapeHtml(w.userName || '-') + '</strong>' + (w.internal ? ' <span class="badge badge-neutral">test interne</span>' : '') + '<div style="font-size:12px;color:var(--text-muted)">' + (w.userRole === 'walker' ? 'promeneur' : 'gardien') + ' · ' + escapeHtml(w.userEmail || '-') + '</div></td>'
-        + '<td><strong>' + (Number(w.amount) || 0).toFixed(2) + ' ' + cur + '</strong></td>'
-        + '<td>' + escapeHtml(w.method === 'paypal' ? 'PayPal' : 'IBAN') + '</td>'
-        + '<td><span class="badge ' + st[1] + '">' + st[0] + '</span>' + why + '</td>'
-        + '<td>' + (w.completedAt ? escapeHtml(new Date(w.completedAt).toLocaleString('fr-FR')) : '—') + '</td>'
-        + '<td>' + (Number(w.currentBalance) || 0).toFixed(2) + ' ' + cur + '</td></tr>';
-    }).join('');
-    tbl.innerHTML = '<table class="table"><thead><tr><th>Demandé le</th><th>Prestataire</th><th>Montant</th><th>Vers</th><th>État</th><th>Viré le</th><th>Solde actuel</th></tr></thead><tbody>'
-      + (rows || '<tr><td colspan="7" style="color:var(--text-muted)">Aucun retrait sur la période.</td></tr>') + '</tbody></table>';
+    WL0812.wd = await api('/admin/wallet/withdrawals?days=' + encodeURIComponent(days));
   } catch (e) {
+    WL0812.wd = null;
     tbl.innerHTML = '<div style="color:var(--error)">' + escapeHtml(e.message) + '</div>';
+    return;
   }
+  wl0812RenderWd();
+  wl0812RenderKpis();
+}
+
+function wl0812SetSt(st) { WL0812.st = st; wl0812RenderWd(); }
+function wl0812Who(id, name) { WL0812.who = id ? { id: String(id), name: name || '' } : null; WL0812.st = 'all'; wl0812RenderWd(); var c = document.getElementById('wd0812-table'); if (id && c) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+
+function wl0812RenderWd() {
+  var tbl = document.getElementById('wd0812-table');
+  if (!tbl || !WL0812.wd) return;
+  var showTests = !!(document.getElementById('wl0812-tests') || {}).checked;
+  var q = ((document.getElementById('wl0812-q') || {}).value || '').trim().toLowerCase();
+  var base = (WL0812.wd.items || []).filter(function (w) {
+    if (!showTests && w.internal) return false;
+    if (WL0812.who && String(w.userId) !== WL0812.who.id) return false;
+    if (q && ((w.userName || '') + ' ' + (w.userEmail || '')).toLowerCase().indexOf(q) < 0) return false;
+    return true;
+  });
+  var count = { all: base.length, completed: 0, processing: 0, pending: 0, failed: 0 };
+  base.forEach(function (w) { var g = wl0812Group(w.status); if (count[g] != null) count[g]++; });
+  var chips = [['all', 'Tous'], ['completed', '✅ Virés'], ['processing', '🚚 Partis'], ['pending', '⏳ En attente'], ['failed', '❌ Échoués / annulés']];
+  var box = document.getElementById('wl0812-st');
+  if (box) box.innerHTML = chips.map(function (c) {
+    return '<button class="wl0812-chip' + (WL0812.st === c[0] ? ' on' : '') + '" onclick="wl0812SetSt(\'' + c[0] + '\')">' + c[1] + '<span class="n">' + count[c[0]] + '</span></button>';
+  }).join('');
+  var whoBox = document.getElementById('wl0812-who');
+  if (whoBox) whoBox.innerHTML = WL0812.who ? '<div class="wl0812-who">👤 Retraits de ' + escapeHtml(WL0812.who.name || 'ce prestataire') + ' seulement<button onclick="wl0812Who(null)">Voir tout le monde</button></div>' : '';
+  var list = WL0812.st === 'all' ? base : base.filter(function (w) { return wl0812Group(w.status) === WL0812.st; });
+  var rows = list.map(function (w) {
+    var st = WL0812_ST[w.status] || [escapeHtml(w.status || '?'), 'badge-neutral', ''];
+    var cur = w.currency || 'EUR';
+    var why = w.failureReason ? '<div class="wl0812-sub" style="color:#991B1B;max-width:320px">' + escapeHtml(w.failureReason) + '</div>' : '<div class="wl0812-sub">' + st[2] + '</div>';
+    var steps = '<div class="wl0812-steps">Demandé : ' + wl0812Date(w.requestedAt) + '<br>' + (w.completedAt ? 'Viré : <b style="color:#15803D">' + wl0812Date(w.completedAt) + '</b>' : 'Viré : —') + '</div>';
+    return '<tr>'
+      + '<td><strong>' + escapeHtml(w.userName || '—') + '</strong>' + (w.internal ? ' <span class="badge badge-neutral">test</span>' : '')
+        + '<div class="wl0812-sub">' + wl0812Role(w.userRole) + ' · ' + escapeHtml(w.userEmail || '—') + '</div></td>'
+      + '<td><span class="wl0812-amt">' + wl0812Money(w.amount, cur) + '</span><div class="wl0812-sub">vers ' + (w.method === 'paypal' ? 'PayPal' : 'IBAN') + '</div></td>'
+      + '<td><span class="badge ' + st[1] + '">' + st[0] + '</span>' + why + '</td>'
+      + '<td>' + steps + '</td>'
+      + '<td>' + wl0812Money(w.currentBalance, cur) + '<div class="wl0812-sub">dans son portefeuille</div></td>'
+      + '<td class="wl0812-sub" style="max-width:150px;word-break:break-all">' + escapeHtml(w.referenceId || '—') + '</td>'
+      + '</tr>';
+  }).join('');
+  tbl.innerHTML = '<table class="table"><thead><tr><th>Prestataire</th><th>Montant</th><th>État</th><th>Dates</th><th>Solde restant</th><th>Référence</th></tr></thead><tbody>'
+    + (rows || '<tr><td colspan="6" style="color:var(--text-muted);padding:18px">Aucun retrait' + (showTests ? '' : ' (comptes de test masqués)') + ' sur la période.</td></tr>') + '</tbody></table>';
+  wl0812RenderKpis();
+}
+
+function wl0812RenderKpis() {
+  var box = document.getElementById('wl0812-kpis');
+  if (!box) return;
+  // Chiffres calculés ici, sur les mêmes lignes que les tableaux : comptes de test exclus sauf si la case est cochée.
+  var showTests = !!(document.getElementById('wl0812-tests') || {}).checked;
+  var tt = { completed: 0, processing: 0, pending: 0, failed: 0 };
+  ((WL0812.wd && WL0812.wd.items) || []).forEach(function (w) {
+    if (!showTests && w.internal) return;
+    var g = wl0812Group(w.status); if (tt[g] != null) tt[g] += Number(w.amount) || 0;
+  });
+  var wallets = (WL0812.wallets || []).filter(function (w) { return showTests || !w.internal; });
+  var s = { totalBalance: wallets.reduce(function (a, w) { return a + (Number(w.balance) || 0); }, 0),
+            ibanConnectedCount: wallets.filter(function (w) { return w.hasIban; }).length };
+  var real = wallets;
+  var kpi = function (c, k, v, sub, go) { return '<div class="wl0812-kpi' + (go ? ' go' : '') + '" style="--c:' + c + '"' + (go ? ' onclick="' + go + '"' : '') + '><div class="k">' + k + '</div><div class="v">' + v + '</div><div class="s">' + sub + '</div></div>'; };
+  box.innerHTML =
+      kpi('#15803D', '✅ Virés aux prestataires', wl0812Money(tt.completed), 'argent arrivé sur leur IBAN (période choisie)', "wl0812SetSt('completed')")
+    + kpi('#0EA5E9', '🚚 Virements partis', wl0812Money(tt.processing), 'en route, pas encore confirmés', "wl0812SetSt('processing')")
+    + kpi('#F59E0B', '⏳ Retraits en attente', wl0812Money(tt.pending), 'demandés, pas encore envoyés', "wl0812SetSt('pending')")
+    + kpi('#7C3AED', '👛 Dans les portefeuilles', wl0812Money(s.totalBalance), 'reste à retirer par les prestataires', '')
+    + kpi('#475569', '🏦 IBAN prêts', String((s.ibanConnectedCount != null ? s.ibanConnectedCount : 0)) + ' / ' + (real.length || wallets.length), 'prestataires qui peuvent être virés', '');
+  var alert = document.getElementById('wl0812-alert');
+  if (alert) {
+    var nFail = ((WL0812.wd && WL0812.wd.items) || []).filter(function (w) { return w.status === 'failed' && !w.internal; }).length;
+    var nPend = ((WL0812.wd && WL0812.wd.items) || []).filter(function (w) { return w.status === 'pending' && !w.internal; }).length;
+    alert.innerHTML = nFail ? '<div class="wl0812-alertbox red">❌ ' + nFail + ' retrait(s) échoué(s) : regarde le motif dans l\'historique ci-dessous.</div>'
+      : (nPend ? '<div class="wl0812-alertbox">⏳ ' + nPend + ' retrait(s) en attente d\'envoi (page « Virements IBAN » pour les envoyer).</div>' : '');
+  }
+}
+
+function wl0812RenderWallets() {
+  var tbl = document.getElementById('wallets-table-wrap');
+  if (!tbl || !WL0812.wallets) return;
+  var showTests = !!(document.getElementById('wl0812-tests') || {}).checked;
+  var onlyPos = !!(document.getElementById('wl0812-pos') || {}).checked;
+  var list = WL0812.wallets.filter(function (w) { return (showTests || !w.internal) && (!onlyPos || (Number(w.balance) || 0) > 0); });
+  var rows = list.map(function (w) {
+    var cur = w.currency || 'EUR';
+    var bal = Number(w.balance) || 0;
+    var nameJs = String(w.name || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+    return '<tr>'
+      + '<td><strong>' + escapeHtml(w.name || '—') + '</strong>' + (w.internal ? ' <span class="badge badge-neutral">test</span>' : '')
+        + '<div class="wl0812-sub">' + wl0812Role(w.role) + ' · ' + escapeHtml(w.email || '—') + '</div></td>'
+      + '<td><span class="wl0812-amt" style="color:' + (bal > 0 ? '#7C3AED' : 'var(--text-muted)') + '">' + wl0812Money(bal, cur) + '</span></td>'
+      + '<td>' + wl0812Money(w.credited, cur) + '<div class="wl0812-sub">reçu des réservations</div></td>'
+      + '<td>' + wl0812Money(w.withdrawn, cur) + '<div class="wl0812-sub">' + (w.lastWithdrawalAt ? 'dernier : ' + wl0812Date(w.lastWithdrawalAt) : 'aucun retrait') + '</div></td>'
+      + '<td>' + (w.hasIban ? '<span class="badge badge-green">IBAN prêt</span>' : '<span class="badge badge-orange">pas d\'IBAN</span>') + '</td>'
+      + '<td>' + ((Number(w.withdrawn) || 0) > 0 || w.lastWithdrawalAt ? '<button class="wl0812-link" onclick="wl0812Who(\'' + escapeHtml(String(w.id)) + '\',\'' + nameJs + '\')">Voir ses retraits ↑</button>' : '') + '</td>'
+      + '</tr>';
+  }).join('');
+  tbl.innerHTML = '<table class="table"><thead><tr><th>Prestataire</th><th>Solde</th><th>Gagné</th><th>Retiré</th><th>IBAN</th><th></th></tr></thead><tbody>'
+    + (rows || '<tr><td colspan="6" style="color:var(--text-muted);padding:18px">Aucun portefeuille à afficher.</td></tr>') + '</tbody></table>';
 }
 
 async function loadAdminWallets() {
   loadWithdrawals0812();
-  const sum = document.getElementById('wallets-summary');
-  const tbl = document.getElementById('wallets-table-wrap');
+  var tbl = document.getElementById('wallets-table-wrap');
   if (tbl) tbl.innerHTML = '<div class="loading"><div class="spinner"></div></div>';
   try {
-    const data = await api('/admin/wallets');
-    const s = data.summary || {};
-    if (sum) {
-      sum.innerHTML =
-        '<div class="stat-card"><div class="stat-label">Total balance</div><div class="stat-value">' + (s.totalBalance||0).toFixed(2) + ' EUR</div></div>' +
-        '<div class="stat-card"><div class="stat-label">Providers with balance</div><div class="stat-value">' + (s.providerCount||0) + '</div></div>' +
-        '<div class="stat-card"><div class="stat-label">IBAN configurés (Airwallex)</div><div class="stat-value">' + (s.ibanConnectedCount ?? s.stripeConnectedCount ?? 0) + '</div></div>' +
-        '<div class="stat-card" style="--accent:#F59E0B"><div class="stat-label">💸 Retraits en attente</div><div class="stat-value" style="color:#F59E0B">' + (s.pendingWithdrawalsTotal ?? 0).toFixed(2) + ' EUR</div><div class="stat-sub">débités des wallets, en route vers les IBAN</div></div>';
-    }
-    // v23.1 part 128 — Phase 4 audit P4-3 : escapeHtml sweep.
-    const rows = (data.wallets||[]).map(w => {
-      const role = w.role === 'walker' ? 'Walker' : 'Sitter';
-      const cur = escapeHtml(w.currency || 'EUR');
-      return '<tr><td>'+role+'</td><td><strong>'+escapeHtml(w.name||'-')+'</strong></td><td>'+escapeHtml(w.email||'-')+'</td><td>'+(w.balance||0).toFixed(2)+' '+cur+'</td><td>'+(Number(w.credited)||0).toFixed(2)+' '+cur+'</td><td>'+(Number(w.withdrawn)||0).toFixed(2)+' '+cur+(w.lastWithdrawalAt ? '<div style="font-size:12px;color:var(--text-muted)">dernier : '+escapeHtml(new Date(w.lastWithdrawalAt).toLocaleString('fr-FR'))+'</div>' : '')+'</td><td>'+((w.hasIban ?? w.stripeAccountId) ? '<span class="badge badge-green">OK</span>' : '<span class="badge badge-orange">-</span>')+'</td></tr>';
-    }).join('');
-    if (tbl) tbl.innerHTML = '<table class="table"><thead><tr><th>' + t('th_role') + '</th><th>' + t('th_name') + '</th><th>' + t('th_email') + '</th><th>' + t('th_balance') + '</th><th>Gagné (réservations)</th><th>Retiré</th><th>' + t('th_iban_airwallex') + '</th></tr></thead><tbody>' + (rows || '<tr><td colspan="7" style="color:var(--text-muted)">' + t('empty_no_wallet') + '</td></tr>') + '</tbody></table>';
+    var data = await api('/admin/wallets');
+    WL0812.wallets = data.wallets || [];
+    WL0812.summary = data.summary || {};
+    wl0812RenderWallets();
+    wl0812RenderKpis();
   } catch (e) {
-    if (tbl) tbl.innerHTML = '<div style="color:var(--error)">' + e.message + '</div>';
+    if (tbl) tbl.innerHTML = '<div style="color:var(--error)">' + escapeHtml(e.message) + '</div>';
   }
 }
 

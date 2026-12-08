@@ -67,6 +67,7 @@ test('GET /admin/wallets : le promeneur à 0 € qui a tout retiré reste listé
   expect(j.lastWithdrawalAt).toBeTruthy();
   const rita = r.body.wallets.find((w) => w.name === 'Rita0812');
   expect(rita.withdrawn).toBe(0); // un retrait échoué ne compte pas comme retiré
+  expect(j.internal).toBe(false); // 08/12 nuit — drapeau « compte de test » toujours présent
 });
 
 test('GET /admin/provider-payouts : détail lisible (total, commission, net, dates, test interne, montant de retrait)', async () => {

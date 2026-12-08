@@ -3886,6 +3886,7 @@ router.get('/wallets', requireAdmin, async (req, res) => {
         credited: Math.round(Number(m?.credited || 0) * 100) / 100,
         withdrawn: Math.round(Number(m?.withdrawn || 0) * 100) / 100,
         lastWithdrawalAt: m?.lastWithdrawalAt || null,
+        internal: isInternalEmail(r.email), // 08/12 nuit — comptes de test masqués par défaut dans l'admin
       };
     }).sort((a, b) => (b.walletBalance || 0) - (a.walletBalance || 0)
       || (new Date(b.lastWithdrawalAt || 0) - new Date(a.lastWithdrawalAt || 0)));
