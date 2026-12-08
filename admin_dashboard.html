@@ -6513,7 +6513,7 @@ async function adaTodayLine() {
     const adTitle = ad ? 'Formulaires de la pub Meta reçus aujourd\'hui (heure de Paris) ; détail 7 jours, Paris et New York dans le bloc en dessous' : 'Contacts de la pub indisponibles';
     el.innerHTML = head
       + item(ad ? ad.today : null, 'contacts pub', adTitle) + sep
-      + item(c.published, 'demandes') + sep + item(c.applications, 'candidatures') + sep + item(c.accepted, 'validées') + sep + item(c.paid, 'payées')
+      + item(c.published, 'demandes') + sep + item(c.applications, 'candidatures') + sep + item(c.accepted, 'validées') + sep + item(c.paid, 'payées') + ((d.countersTest && d.countersTest.today && Number(d.countersTest.today.paid) > 0) ? sep + item(d.countersTest.today.paid, 'payée(s) en test', 'Paiements faits par un compte interne ou de test : non comptés dans les chiffres réels') : '')
       + '<span class="ada-today-note"><span>Hier :</span> ' + (ad ? (Number(ad.yesterday) || 0) : '—') + ' <span>contacts pub</span> · ' + (y.published || 0) + ' <span>demandes</span> · ' + (y.applications || 0) + ' <span>candidatures</span> · ' + (y.accepted || 0) + ' <span>validées</span> · ' + (y.paid || 0) + ' <span>payées</span> · <span>comptes réels, heure de</span> ' + escapeHtml(tz.split('/').pop().replace(/_/g, ' ')) + '</span>';
   } catch (e) {
     el.innerHTML = head + '<span class="ada-today-i na"><b>—</b> <span>synthèse indisponible</span></span> <span class="rj-note">' + escapeHtml(e.message || '') + '</span>';
@@ -6661,7 +6661,7 @@ async function rjLoadDashboard() {
     const d = await api('/admin/requests613/live?limit=500');
     const c = d.counters || {};
     const tile = function (v, label) { return '<div class="rj-counter"><b>' + (v || 0) + '</b><span>' + label + '</span></div>'; };
-    cnt.innerHTML = tile(c.online, 'En ligne') + tile(c.open, 'Ouvertes (pas encore validées)') + tile(c.withApplications, 'Avec candidature') + tile(c.accepted, 'Validées') + tile(c.paid, 'Payées');
+    cnt.innerHTML = tile(c.online, 'En ligne') + tile(c.open, 'Ouvertes (pas encore validées)') + tile(c.withApplications, 'Avec candidature') + tile(c.accepted, 'Validées') + tile(c.paid, 'Payées') + (Number(c.paidTest) > 0 ? tile(c.paidTest, 'Payées par un compte de test (non comptées)') : '');
     RJ_DASH.items = d.items || []; RJ_DASH.excluded = d.excludedTestOrStaff || 0;
     rjDashRender();
   } catch (e) {
@@ -14132,6 +14132,8 @@ function a11Hero() {
   var s2 = (c ? a11D(a11Num(c.online)) + ' <span>en ligne en ce moment</span>' : '<span>Demandes de vrais propriétaires</span>');
   var s3 = (c ? a11D(a11Num(c.accepted)) + ' <span>validées par le propriétaire</span>' : '<span>Au moins un gardien a répondu</span>');
   var s4 = '<span>Paiement reçu, comptes de test exclus</span>';
+  // 08/12 (essai réel de Daniel) : un paiement fait par un compte interne était invisible (« 0 »).
+  if (c && Number(c.paidTest) > 0) s4 = a11D('+' + a11Num(c.paidTest)) + ' <span>payée(s) par un compte de test ou interne (non comptée(s) ici)</span>';
   el.innerHTML = a11Kpi('k1', '👥', 'Inscrits', n(u, 'people'), s1, 'Voir les inscriptions', 'showPage(\'owners\')')
     + a11Kpi('k2', '📨', 'Demandes publiées', n(c, 'total'), s2, 'Voir les demandes', 'a11GoRq(\'all\')')
     + a11Kpi('k3', '🙋', 'Avec un candidat', n(c, 'withApplications'), s3, 'Voir ces demandes', 'a11GoRq(\'cand\')')

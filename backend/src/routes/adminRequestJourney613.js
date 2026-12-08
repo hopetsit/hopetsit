@@ -449,6 +449,9 @@ router.get('/live', requireAdmin, async (req, res) => {
       withApplications: real.filter((x) => x.stages.applications.count > 0).length,
       accepted: real.filter((x) => x.stages.decision.state === 'accepted').length,
       paid: real.filter((x) => x.stages.payment.state === 'paid').length,
+      // 08/12 (essai réel de Daniel) : un paiement fait par un compte interne restait invisible
+      // (« Ont payé 0 »). On le compte à part pour que l'admin le montre sans fausser les vrais chiffres.
+      paidTest: [...map.values()].filter((x) => x.owner.kind !== 'real' && x.stages.payment.state === 'paid').length,
     };
     res.json({ counters, excludedTestOrStaff: excluded, items: real.slice(0, limit) });
   } catch (e) {
@@ -522,6 +525,9 @@ router.get('/board', requireAdmin, async (req, res) => {
     res.json({
       generatedAt: now, timeZone: tz,
       counters: boardCounters(real, now, tz),
+      // 08/12 (essai réel de Daniel) : les mêmes compteurs pour les comptes internes / de test,
+      // affichés à part (« + N test ») pour qu'un essai ne disparaisse plus de l'admin.
+      countersTest: boardCounters([...map.values()].filter((x) => x.owner.kind !== 'real'), now, tz),
       excludedTestOrStaff: map.size - real.length,
       total: real.length,
       items: shown,
