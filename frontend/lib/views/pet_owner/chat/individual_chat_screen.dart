@@ -23,6 +23,8 @@ import 'package:hopetsit/views/pet_owner/chat/tracking_request_sheet.dart';
 // push -> deep link bookingId) mais le chat l'a abandonnee.
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 import 'package:hopetsit/views/chat_shared/chat_composer.dart';
+import 'package:hopetsit/views/chat_shared/chat_context0812.dart'; // 08/12 lot C
+import 'package:hopetsit/views/chat_shared/chat_open0812.dart'; // 08/12 lot C
 import 'package:hopetsit/views/chat_shared/chat_conversation_body.dart';
 import 'package:hopetsit/views/chat_shared/chat_gates.dart';
 import 'package:hopetsit/views/chat_shared/chat_header.dart';
@@ -162,9 +164,19 @@ class _IndividualChatScreenState extends State<IndividualChatScreen> {
     });
   }
 
+  // 08/12 (ZOE, lot C) — ce fil est affiché : un « Écrire à … » ouvert plus
+  // haut dans la pile y revient au lieu d'empiler une 2e copie.
+  Route<dynamic>? _route0812;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (route != null && !identical(route, _route0812)) {
+      ChatOpen0812.markClosed(widget.conversationId, _route0812);
+      _route0812 = route;
+      ChatOpen0812.markOpen(widget.conversationId, route);
+    }
     // Reload messages when screen becomes visible again
     WidgetsBinding.instance.addPostFrameCallback((_) {
       // v500 — didChangeDependencies se déclenche AUSSI quand le CLAVIER
@@ -198,6 +210,7 @@ class _IndividualChatScreenState extends State<IndividualChatScreen> {
     }
     _localMessageController.dispose();
     _inputFocusNode.dispose();
+    ChatOpen0812.markClosed(widget.conversationId, _route0812); // 08/12 lot C
     PawFollowStateStore.unwatch(widget.conversationId);
     super.dispose();
   }
@@ -862,6 +875,15 @@ class _IndividualChatScreenState extends State<IndividualChatScreen> {
         // (parité site /chat). Column + Expanded hors de tout défilement.
         child: Column(
           children: [
+            // 08/12 (ZOE, lot C) — résumé de la demande liée (animal,
+            // créneau, prix, qui doit répondre) + « Voir la réservation » /
+            // « Payer » quand c'est au propriétaire.
+            ChatContextBar0812(
+              conversationId: widget.conversationId,
+              peerName: widget.contactName,
+              accent: t.accent,
+              watch: chatController.currentChatMessages,
+            ),
             ChatChooseBanner628(
               conversationId: widget.conversationId,
               conversations: () => chatController.conversations,

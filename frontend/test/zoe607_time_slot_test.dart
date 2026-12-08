@@ -67,9 +67,12 @@ void main() {
     const files = <String, String>{
       'lib/views/booking/bookings_history_screen.dart': 'localizedTime(booking.timeSlot)',
       'lib/views/booking/booking_agreement_screen.dart': 'localizedTime(_booking.timeSlot)',
-      'lib/views/pet_owner/booking/owner_bookings_screen.dart': 'localizedTime(booking.timeSlot)',
-      'lib/views/pet_sitter/booking/sitter_bookings_screen.dart': 'localizedTime(booking.timeSlot)',
-      'lib/views/pet_walker/booking/walker_bookings_screen.dart': 'localizedTime(booking.timeSlot)',
+      // 08/12 (lot A) — les 3 écrans Réservations passent par la page commune,
+      // dont l'heure du créneau sort de hubSlotLabel0812 (même traduction).
+      'lib/views/pet_owner/booking/owner_bookings_screen.dart': 'BookingHubPage0812(',
+      'lib/views/pet_sitter/booking/sitter_bookings_screen.dart': 'BookingHubPage0812(',
+      'lib/views/pet_walker/booking/walker_bookings_screen.dart': 'BookingHubPage0812(',
+      'lib/views/booking/widgets/booking_hub_view0812.dart': 'BookingDateFormat.localizedTime(raw)',
       'lib/views/pet_owner/booking-application/owner_booking_detail_screen.dart': 'localizedTime(slot)',
       'lib/views/pet_sitter/booking-application/sitter_booking_detail_screen.dart': 'localizedTime(slot)',
       'lib/views/service_provider/widgets/service_provider_card.dart': 'localizedTime(booking.timeSlot)',

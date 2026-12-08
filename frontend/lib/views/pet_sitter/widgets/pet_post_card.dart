@@ -170,6 +170,14 @@ class PetPostCard extends StatelessWidget {
   /// l'animal tapé. Null ⇒ la bande animaux n'est pas cliquable.
   final void Function(String petId)? onPetTap;
 
+  /// 08/12 (ZOE, lot C, §3) — vue prestataire : « Écrire à [prénom] » ouvre
+  /// (ou retrouve) la conversation avec le propriétaire de l'annonce, à côté
+  /// de l'action métier « Proposer mon service ». Null ⇒ pas de bouton.
+  final VoidCallback? onMessageOwner;
+
+  /// Ouverture de la conversation en cours (bouton inerte).
+  final bool isMessageOwnerLoading;
+
   const PetPostCard({
     super.key,
     required this.userName,
@@ -224,6 +232,8 @@ class PetPostCard extends StatelessWidget {
     this.serviceTime,
     this.onOwnerTap,
     this.onPetTap,
+    this.onMessageOwner,
+    this.isMessageOwnerLoading = false,
     // v23.1 part 116 — Daniel : "sitter et walker aussi vois que lannonce
     // et booster et en haut". Quand isOwnerBoosted=true, on affiche un
     // ruban "🚀 Urgent" en haut de la card pour attirer l'œil.
@@ -808,6 +818,25 @@ class PetPostCard extends StatelessWidget {
                                 : 'sitter_post_pet_details'.tr,
                         color: _accent,
                         onTap: onViewPetDetails,
+                      ),
+                    ),
+                  ],
+                  // 08/12 (ZOE, lot C) — écrire au propriétaire depuis
+                  // l'annonce (le fil est le même que depuis son profil).
+                  if (onMessageOwner != null && _isProviderView) ...[
+                    SizedBox(height: 8.h),
+                    SizedBox(
+                      width: double.infinity,
+                      child: PostSecondaryButton(
+                        key: const Key('post0812_message_owner'),
+                        icon: Icons.chat_bubble_rounded,
+                        label: 'c0812_write_to'.tr.replaceAll(
+                            '{name}',
+                            _ownerFirst655.isEmpty
+                                ? 'common_user'.tr
+                                : _ownerFirst655),
+                        color: _accent,
+                        onTap: isMessageOwnerLoading ? null : onMessageOwner,
                       ),
                     ),
                   ],
@@ -1686,7 +1715,11 @@ class PetPostCard extends StatelessWidget {
       decoration: BoxDecoration(
         // v449 — cadre owner « À propos de moi » en ORANGE pâle (couleur du
         // rôle owner) au lieu du jaune.
-        color: AppColors.scaffoldOwnerLight,
+        // 08/12 — essai réel : en mode sombre, fond rose pâle + texte clair
+        // = illisible. Sombre → voile orange sur le fond de l'écran.
+        color: Theme.of(context).brightness == Brightness.dark
+            ? AppColors.ownerAccent.withValues(alpha: 0.16)
+            : AppColors.scaffoldOwnerLight,
         borderRadius: BorderRadius.circular(14.r),
         border: Border.all(
           color: AppColors.ownerAccent.withValues(alpha: 0.35),
@@ -1697,7 +1730,7 @@ class PetPostCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(Icons.person_rounded, size: 15.sp, color: const Color(0xFFB8860B)),
+              Icon(Icons.person_rounded, size: 15.sp, color: AppColors.ownerAccent),
               SizedBox(width: 8.w),
               InterText(
                 // 655 (audit P3-23) — « À propos de Camille », plus « À propos de moi ».

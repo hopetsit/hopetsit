@@ -41,20 +41,16 @@ import 'package:hopetsit/views/service_provider/send_request_screen.dart';
 import 'package:hopetsit/views/service_provider/widgets/provider_action_bar.dart';
 import 'package:hopetsit/views/service_provider/widgets/cand_profile_bar655.dart';
 import 'package:hopetsit/views/service_provider/widgets/book_as_owner.dart';
+import 'package:hopetsit/views/chat_shared/chat_open0812.dart'; // 08/12 lot C
 import 'package:hopetsit/services/self_profiles_service.dart';
-import 'package:hopetsit/data/network/api_exception.dart';
 import 'package:hopetsit/models/booking_model.dart';
 import 'package:hopetsit/models/sitter_model.dart';
-import 'package:hopetsit/repositories/owner_repository.dart';
 import 'package:hopetsit/utils/app_colors.dart';
-import 'package:hopetsit/utils/logger.dart';
 import 'package:hopetsit/utils/service_type_translator.dart';
 import 'package:hopetsit/views/booking/widgets/booking_ui_kit.dart';
-import 'package:hopetsit/views/pet_owner/chat/individual_chat_screen.dart';
 import 'package:hopetsit/views/reviews/widgets/rating_stars.dart';
 import 'package:hopetsit/views/service_provider/widgets/public_profile_kit.dart';
 import 'package:hopetsit/widgets/app_text.dart';
-import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 import 'package:hopetsit/widgets/report_dialog.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:hopetsit/widgets/paw_pattern_background.dart';
@@ -277,12 +273,14 @@ class _ServiceProviderDetailContent extends StatelessWidget {
                 final CandProfileCtx655? cand655 =
                     CandProfileCtx655.forProvider(sitterId) ?? CandProfileCtx655.forProvider(sitter.id);
                 if (cand655 != null) return CandProfileBar655(ctx: cand655);
-                final paymentStatus = booking?.paymentStatus?.toLowerCase().trim();
-                final bool isLocked = booking != null && paymentStatus != 'paid';
+                // 08/12 (ZOE, lot C, §3) — plus de verrou « après paiement »
+                // côté app : le serveur ouvre le chat dès qu'une demande lie
+                // les deux personnes (candidature OU réservation) et, sinon,
+                // dit l'étape qui manque. « Écrire à [prénom] » sous Réserver.
                 return ProviderActionBar(
                   role: 'sitter',
                   rates: _shownRates(sitter),
-                  messageLocked: isLocked,
+                  messageName: sitter.name,
                   messageLoading: controller.isStartingChat.value,
                   onBook: () => _book(context, sitter),
                   onMessage: () => _message(context, controller, sitter),
@@ -675,67 +673,23 @@ class _ServiceProviderDetailContent extends StatelessWidget {
     String sitterName,
     String sitterImage,
   ) async {
+    // 08/12 (ZOE, lot C) — chemin unique : fil existant retrouvé, double
+    // appui sans 2e écran, étape manquante expliquée (402) avec l'action
+    // « Envoyer une demande » au lieu d'un message d'erreur brut.
+    if (controller.isStartingChat.value) return;
+    controller.isStartingChat.value = true;
     try {
-      controller.isStartingChat.value = true;
-
-      final ownerRepository = Get.find<OwnerRepository>();
-      final response = await ownerRepository.startConversation(
-        sitterId: sitterId,
-      );
-
-      // Extract conversation ID and sitter info from response
-      final conversation = response['conversation'] as Map<String, dynamic>?;
-      final conversationId = conversation?['id'] as String? ?? '';
-
-      if (conversationId.isEmpty) {
-        throw Exception('Conversation ID not found in response');
-      }
-
-      // Extract sitter name and image from API response if available
-      String finalSitterName = sitterName;
-      String finalSitterImage = sitterImage.isNotEmpty ? sitterImage : '';
-
-      if (conversation != null) {
-        // Try to get sitter info from conversation object
-        final sitterData = conversation['sitter'] as Map<String, dynamic>?;
-        if (sitterData != null) {
-          finalSitterName = sitterData['name']?.toString() ?? sitterName;
-
-          // Extract sitter avatar
-          if (sitterData['avatar'] != null) {
-            if (sitterData['avatar'] is String) {
-              finalSitterImage = sitterData['avatar'] as String;
-            } else if (sitterData['avatar'] is Map &&
-                sitterData['avatar']['url'] != null) {
-              finalSitterImage = sitterData['avatar']['url'] as String;
-            }
-          }
-        }
-      }
-
-      // Navigate to chat screen
-      Get.to(
-        () => IndividualChatScreen(
-          conversationId: conversationId,
-          contactName: finalSitterName,
-          contactImage: finalSitterImage.isNotEmpty ? finalSitterImage : '',
-        ),
-      );
-    } on ApiException catch (error) {
-      AppLogger.logError('Failed to start conversation', error: error.message);
-      // v18.9.2 — les 404/500 backend affichent désormais une erreur
-      // générique traduite. Les 402 chat-access gardent le path upsell.
-      final m = error.message.toLowerCase();
-      final isNotFound = m.contains('not found');
-      CustomSnackbar.showError(
-        title: 'common_error'.tr,
-        message: isNotFound ? 'common_error_message'.tr : error.message,
-      );
-    } catch (error) {
-      AppLogger.logError('Failed to start conversation', error: error);
-      CustomSnackbar.showError(
-        title: 'common_error'.tr,
-        message: 'sitter_detail_start_chat_failed'.tr,
+      await ChatOpen0812.open(
+        peerId: sitterId,
+        peerRole: 'sitter',
+        peerName: sitterName,
+        peerAvatar: sitterImage,
+        viewerRole: 'owner',
+        onSendRequest: () {
+          final ctx = Get.context;
+          final s = controller.sitter.value;
+          if (ctx != null && s != null) _book(ctx, s);
+        },
       );
     } finally {
       controller.isStartingChat.value = false;

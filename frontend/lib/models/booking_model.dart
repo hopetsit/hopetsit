@@ -447,11 +447,48 @@ class BookingModel {
   DateTime? get plannedStart {
     final d = _localStartDate();
     if (d == null) return null;
-    final m = RegExp(r'(\d{1,2})[:h](\d{2})').firstMatch(timeSlot);
-    if (m == null) return d;
-    final h = int.tryParse(m.group(1)!) ?? 0;
-    final mi = int.tryParse(m.group(2)!) ?? 0;
-    return DateTime(d.year, d.month, d.day, h, mi);
+    // 08/12 (essai réel Daniel, Alhama de Murcia) — le créneau arrive souvent
+    // au format 12 h (« 8:00 PM ») : l'ancien motif ne lisait que « 8:00 »,
+    // d'où « Prévu 8 h » et « Récupération en retard » AVANT une promenade de
+    // 20 h. On lit désormais AM/PM ; sans heure lisible, l'heure exacte
+    // envoyée par le serveur (startDate) fait foi.
+    final t = slotTime0812(timeSlot);
+    if (t == null) {
+      final iso = DateTime.tryParse(date.trim());
+      if (iso != null && iso.isUtc && (iso.hour != 0 || iso.minute != 0)) {
+        return iso.toLocal();
+      }
+      return d;
+    }
+    return DateTime(d.year, d.month, d.day, t.$1, t.$2);
+  }
+
+  /// 08/12 — heure d'un créneau : « 20:00 », « 20h00 », « 20 h », « 8:00 PM »,
+  /// « 8 pm », « 12:30 AM ». Renvoie (heure 0-23, minute) ou null. Pure.
+  static (int, int)? slotTime0812(String slot, {int occurrence = 0}) {
+    final re = RegExp(
+      r'(\d{1,2})(?:\s*[:h.]\s*(\d{2}))?\s*(?:h\b)?\s*([AaPp])\.?\s*[Mm]?\.?(?![A-Za-z])|(\d{1,2})\s*[:h.]\s*(\d{2})|(\d{1,2})\s*h\b',
+    );
+    final all = re.allMatches(slot).toList();
+    if (all.length <= occurrence) return null;
+    final m = all[occurrence];
+    int? h;
+    int mi = 0;
+    if (m.group(1) != null) {
+      h = int.tryParse(m.group(1)!);
+      mi = int.tryParse(m.group(2) ?? '0') ?? 0;
+      final pm = m.group(3)!.toLowerCase() == 'p';
+      if (h == null || h < 1 || h > 12) return null;
+      if (pm && h != 12) h += 12;
+      if (!pm && h == 12) h = 0;
+    } else if (m.group(4) != null) {
+      h = int.tryParse(m.group(4)!);
+      mi = int.tryParse(m.group(5)!) ?? 0;
+    } else {
+      h = int.tryParse(m.group(6)!);
+    }
+    if (h == null || h > 23 || mi > 59) return null;
+    return (h, mi);
   }
 
   /// Fin prévue : `endDate` serveur, sinon début + durée (promenade), sinon
@@ -467,12 +504,10 @@ class BookingModel {
     if (duration != null && duration! > 0) {
       return s.add(Duration(minutes: duration!));
     }
-    final m = RegExp(r'(\d{1,2})[:h](\d{2})\s*[-–]\s*(\d{1,2})[:h](\d{2})')
-        .firstMatch(timeSlot);
-    if (m != null) {
-      final h = int.tryParse(m.group(3)!) ?? s.hour;
-      final mi = int.tryParse(m.group(4)!) ?? s.minute;
-      return DateTime(s.year, s.month, s.day, h, mi);
+    // Plage « 9:00 - 11:00 » / « 9:00 AM – 11:00 AM » : la 2e heure = la fin.
+    if (RegExp(r'[-–]').hasMatch(timeSlot)) {
+      final e = slotTime0812(timeSlot, occurrence: 1);
+      if (e != null) return DateTime(s.year, s.month, s.day, e.$1, e.$2);
     }
     return null;
   }

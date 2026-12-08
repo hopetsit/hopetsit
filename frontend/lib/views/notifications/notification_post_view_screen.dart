@@ -34,6 +34,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:hopetsit/widgets/paw_pattern_background.dart';
 import 'package:hopetsit/utils/dates620.dart';
 import 'package:hopetsit/utils/from_rate620.dart';
+import 'package:hopetsit/views/chat_shared/chat_open0812.dart'; // 08/12 lot C
 
 /// Shows a single post as the same [PetPostCard] used on the home feed (e.g. from a like notification).
 class NotificationPostViewScreen extends StatefulWidget {
@@ -648,6 +649,19 @@ class _NotificationPostViewScreenState
                   : null,
               // DEEP WORK — bande animaux cliquable → fiche de l'animal tapé.
               onPetTap: (id) => _openPetDetails(id),
+              // 08/12 (ZOE, lot C) — « Écrire à [prénom] » : le même fil que
+              // depuis son profil ; refus serveur = l'étape qui manque
+              // (proposer ses services, bouton juste au-dessus).
+              onMessageOwner: (isProvider && post.owner.id.isNotEmpty)
+                  ? () => ChatOpen0812.open(
+                        context: context,
+                        peerId: post.owner.id,
+                        peerRole: 'owner',
+                        peerName: post.owner.name,
+                        peerAvatar: post.owner.avatar,
+                        viewerRole: viewerRole,
+                      )
+                  : null,
               priceEstimate: estimate646,
               priceHint: missing646 == null
                   ? null

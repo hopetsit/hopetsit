@@ -48,6 +48,7 @@ import 'package:hopetsit/views/notifications/notification_post_view_screen.dart'
 import 'package:hopetsit/views/pet_owner/booking-application/owner_booking_detail_screen.dart';
 import 'package:hopetsit/views/pet_owner/chat/individual_chat_screen.dart';
 import 'package:hopetsit/views/pet_sitter/chat/sitter_individual_chat_screen.dart';
+import 'package:hopetsit/views/chat_shared/chat_open0812.dart'; // 08/12 lot C
 import 'package:hopetsit/views/pet_owner/payments/owner_payments_screen.dart';
 import 'package:hopetsit/views/wallet/wallet_screen.dart';
 import 'package:hopetsit/views/boost/pawspot_leaderboard_screen.dart';
@@ -1473,6 +1474,9 @@ class DeepLinkService {
       AppLogger.logError('DeepLink _openConversation: contact lookup failed', error: e);
     }
     if (name.isEmpty || name == 'Unknown') name = 'common_user'.tr;
+    // 08/12 (ZOE, lot C) — notification d'un fil déjà affiché : on y revient
+    // au lieu d'empiler une deuxième copie de la même conversation.
+    if (ChatOpen0812.bringToFront(conversationId)) return;
     if (isSitter) {
       Get.to(() => SitterIndividualChatScreen(
             conversationId: conversationId,

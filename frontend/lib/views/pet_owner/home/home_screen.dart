@@ -31,6 +31,7 @@ import 'package:hopetsit/views/pet_owner/home/widgets/owner_home_kit.dart';
 import 'package:hopetsit/views/pet_owner/home/widgets/owner_home3110.dart';
 import 'package:hopetsit/views/shared/widgets/home_hero3110.dart';
 import 'package:hopetsit/views/shared/widgets/home640_kit.dart';
+import 'package:hopetsit/views/shared/widgets/home0812_kit.dart';
 import 'package:hopetsit/views/boost/coin_shop_screen.dart';
 import 'package:hopetsit/utils/publish_draft600.dart' show profileCity600;
 import 'package:hopetsit/services/supply_city600.dart' show fetchSupplyTotal600;
@@ -1813,6 +1814,19 @@ class _HomeScreenState extends State<HomeScreen> {
               // L'état neutre vit dans le hero : la bande ne rend alors rien.
               const SliverToBoxAdapter(
                 child: HomeQuickActionBar(role: 'owner', hideNeutral: true),
+              ),
+
+              // ── 08/12 (lot D, cahier §2) : profil actif écrit + « Changer »,
+              // puis mon animal · prochain rendez-vous · réponses reçues. Les
+              // urgences restent au bandeau du dessus (aucun doublon).
+              // Absent pour un propriétaire sans rien en cours (règle 641 :
+              // « Publie ta demande » reste au-dessus du menu au repos).
+              SliverToBoxAdapter(
+                child: OwnerGlanceCard0812(
+                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+                  hasOpenRequest: _myPostsCount() > 0,
+                  onPublish: () => _openPublishRequest(),
+                ),
               ),
 
               // ── 654 : rappel doux « Active les notifications » ──

@@ -105,7 +105,12 @@ class MyProfilesCard extends StatelessWidget {
   /// couleur du rôle, bouton principal plein + secondaire contour. La logique
   /// est inchangée — `switchRole` est appelé sans fermer le dialogue (le
   /// bouton passe en attente), puis le dialogue se referme au retour.
-  void _confirm(BuildContext context, {required String targetRole}) {
+  void _confirm(BuildContext context, {required String targetRole}) =>
+      confirmSwitch(context, targetRole: targetRole);
+
+  /// 08/12 (lot D) — même confirmation, ouverte aussi depuis l'accueil
+  /// (pastille « Profil actif · Changer »). Logique inchangée : switchRole.
+  static void confirmSwitch(BuildContext context, {required String targetRole}) {
     final auth = Get.find<AuthController>();
     final label = _roleLabel(targetRole);
     showAppConfirmDialog(

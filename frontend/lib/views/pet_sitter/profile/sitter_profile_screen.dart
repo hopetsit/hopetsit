@@ -16,6 +16,7 @@ import 'package:hopetsit/controllers/sitter_profile_controller.dart';
 import 'package:hopetsit/views/profile/widgets/profile_categories.dart';
 import 'package:hopetsit/views/profile/widgets/profile_completion_card.dart';
 import 'package:hopetsit/views/profile/widgets/profile_hero.dart';
+import 'package:hopetsit/views/profile/widgets/profile0812.dart';
 import 'package:hopetsit/views/profile/widgets/profile_ui_kit.dart';
 // v23.1 — Mes cartes (Airwallex saved payment_consents) — sitter peut payer un PawSpot/PawFollow.
 // v565 — le calendrier et le portefeuille sont ouverts par ProviderQuickActions.
@@ -82,6 +83,13 @@ class SitterProfileScreen extends StatelessWidget {
                 children: [
                   SizedBox(height: 16.h),
 
+                  // 08/12 (lot D) — « Modifier mon profil » en accès direct.
+                  ProfileTopActions0812(
+                    role: 'sitter',
+                    onEdit: () => controller.navigateToEditProfile(),
+                  ),
+                  SizedBox(height: 14.h),
+
                   // v480 — maquette « Header v2 » : la carte blanche
                   // « Note / Avis / Services » est MASQUÉE (l'en-tête affiche
                   // déjà « jours actifs + Note » → évite le doublon). Méthode
@@ -105,6 +113,14 @@ class SitterProfileScreen extends StatelessWidget {
                   // 📅 Mes disponibilités (N jours dispo ce mois) et 💼 Portefeuille
                   // (solde réel / « Configurer l'IBAN »), bleu gardien #2563EB.
                   _buildSitterQuickActions(controller, sitterAccent, sitterAccentLight),
+                  SizedBox(height: 14.h),
+
+                  // 08/12 (lot D) — fiche publique ≠ coordonnées privées.
+                  ProfileVisibilityCard0812(
+                    role: 'sitter',
+                    profile: controller.profile,
+                    onChanged: controller.loadMyProfile,
+                  ),
                   SizedBox(height: 20.h),
 
                   // v23.1 part 115 — Banner KYC + PawBoost + switch de rôle.

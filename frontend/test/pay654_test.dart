@@ -568,6 +568,11 @@ void main() {
       await lotdSettle(tester);
       await tester.tap(find.byKey(const Key('go_pay')));
       await settleReal(10);
+      // 08/12 (lot B) : plus de lancement automatique, le paiement part au tap
+      // sur « Payer [total] » du récapitulatif.
+      expect(lotdRequests.where((r) => r.path.endsWith('/create-payment-intent')), isEmpty);
+      await tester.tap(find.byKey(const Key('m0812_pay_button')));
+      await settleReal(10);
       // L'écran du code est ouvert PAR-DESSUS le paiement, et il y reste
       // (avant le correctif : il était refermé aussitôt par l'écran de paiement).
       expect(lotdRequests.where((r) => r.path.endsWith('/create-payment-intent')), hasLength(1));

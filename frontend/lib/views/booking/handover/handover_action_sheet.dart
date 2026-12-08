@@ -10,19 +10,21 @@
 //     proposé : il faut au moins le code OU la photo OU la position pour valider.
 //
 // Renvoie `null` si l'utilisateur annule, sinon [HandoverActionResult].
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
 
+import 'package:hopetsit/data/network/api_exception.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/widgets/app_text.dart';
+import 'package:hopetsit/widgets/paw_button_kit.dart';
 
 class HandoverActionResult {
   final File? photo;
@@ -30,6 +32,42 @@ class HandoverActionResult {
   final double? lat;
   final double? lng;
   const HandoverActionResult({this.photo, this.code, this.lat, this.lng});
+}
+
+/// 08/12 — essai réel : l'erreur s'affichait brute (« ApiException(statusCode:
+/// 422… ») ou en anglais. Message clair et traduit selon le code serveur.
+String handoverErrorText0812(Object e) {
+  if (e is NetworkUnreachableException ||
+      e is TimeoutException ||
+      e is SocketException) {
+    return 'e0812_network'.tr;
+  }
+  if (e is ApiException) {
+    final d = e.details;
+    final code = d is Map ? '${d['code'] ?? ''}' : '';
+    switch (code) {
+      case 'HANDOVER_CODE_INVALID':
+        final left = d is Map ? d['attemptsLeft'] : null;
+        return left is num && left > 0
+            ? 'e0812_code_wrong_n'.trParams({'n': '${left.toInt()}'})
+            : 'e0812_code_wrong'.tr;
+      case 'HANDOVER_CODE_LOCKED':
+        return 'e0812_code_locked'.tr;
+      case 'HANDOVER_CODE_REQUIRED':
+        return 'e0812_code_required'.tr;
+      case 'HANDOVER_PHOTO_REQUIRED':
+        return 'e0812_photo_required'.tr;
+      case 'SERVICE_NOT_STARTED_YET':
+        return 'e0812_too_early'.tr;
+      case 'BOOKING_NOT_PAID':
+        return 'e0812_not_paid'.tr;
+    }
+    if (e.statusCode == 429) return 'e0812_code_locked'.tr;
+    if (e.statusCode != null && e.statusCode! >= 500) {
+      return 'e0812_server'.tr;
+    }
+  }
+  return 'e0812_generic'.tr;
 }
 
 /// Capture GPS « meilleur effort » : jamais d'exception, null si refusé,
@@ -67,21 +105,38 @@ class HandoverActionSheet extends StatefulWidget {
   /// true = récupération (début), false = rendu (fin).
   final bool isPickup;
   final Color accent;
+
+  /// 08/12 — envoi FAIT PAR LA FEUILLE : un seul envoi à la fois (roue dans
+  /// le bouton), erreur affichée sous le champ, la feuille ne se ferme
+  /// qu'après l'accord du serveur. Une erreur lève une exception.
+  final Future<void> Function(HandoverActionResult proof)? onSubmit;
   const HandoverActionSheet({
     super.key,
     required this.isPickup,
     required this.accent,
+    this.onSubmit,
   });
 
   static Future<HandoverActionResult?> show({
     required bool isPickup,
     Color accent = AppColors.primaryColor,
-  }) {
-    return Get.bottomSheet<HandoverActionResult>(
-      HandoverActionSheet(isPickup: isPickup, accent: accent),
+    Future<void> Function(HandoverActionResult proof)? onSubmit,
+  }) async {
+    final r = await Get.bottomSheet<HandoverActionResult>(
+      HandoverActionSheet(
+        isPickup: isPickup,
+        accent: accent,
+        onSubmit: onSubmit,
+      ),
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
+      // Pendant l'envoi, on ne ferme pas la feuille en glissant.
+      enableDrag: true,
     );
+    // Fermée par OK, Annuler, Retour ou glissement : le clavier ne doit
+    // jamais rester ouvert sur l'écran d'en dessous.
+    FocusManager.instance.primaryFocus?.unfocus();
+    return r;
   }
 
   @override
@@ -91,6 +146,9 @@ class HandoverActionSheet extends StatefulWidget {
 class _HandoverActionSheetState extends State<HandoverActionSheet> {
   final ImagePicker _picker = ImagePicker();
   final TextEditingController _codeCtrl = TextEditingController();
+  final FocusNode _codeFocus = FocusNode();
+  bool _sending = false;
+  String? _error;
   File? _photo;
   bool _picking = false;
   // GPS : null tant que la recherche tourne ; `_gpsDone` = recherche finie.
@@ -112,6 +170,7 @@ class _HandoverActionSheetState extends State<HandoverActionSheet> {
   @override
   void dispose() {
     _codeCtrl.dispose();
+    _codeFocus.dispose();
     super.dispose();
   }
 
@@ -141,240 +200,375 @@ class _HandoverActionSheetState extends State<HandoverActionSheet> {
     return true;
   }
 
+  HandoverActionResult _proof() => HandoverActionResult(
+    photo: _photo,
+    code: widget.isPickup && _codeCtrl.text.trim().length == 4
+        ? _codeCtrl.text.trim()
+        : null,
+    lat: _pos?.latitude,
+    lng: _pos?.longitude,
+  );
+
+  Future<void> _submit() async {
+    if (_sending || !_canSubmit) return; // double appui : ignoré
+    _codeFocus.unfocus();
+    final proof = _proof();
+    if (widget.onSubmit == null) {
+      Navigator.of(context).pop(proof);
+      return;
+    }
+    setState(() {
+      _sending = true;
+      _error = null;
+    });
+    try {
+      await widget.onSubmit!(proof);
+      if (!mounted) return;
+      // Accord du serveur : on ferme UNE fois, clavier déjà rangé.
+      Navigator.of(context).pop(proof);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _sending = false;
+        _error = handoverErrorText0812(e);
+      });
+      // Code refusé : les 4 chiffres sont sélectionnés, on retape par-dessus.
+      if (widget.isPickup &&
+          e is ApiException &&
+          '${(e.details is Map ? e.details['code'] : '')}' ==
+              'HANDOVER_CODE_INVALID') {
+        _codeCtrl.selection = TextSelection(
+          baseOffset: 0,
+          extentOffset: _codeCtrl.text.length,
+        );
+        _codeFocus.requestFocus();
+      }
+    }
+  }
+
+  /// Hauteur maximale : l'écran moins le clavier et la barre d'état (lue sur
+  /// la vue : la route de `Get.bottomSheet` retire la marge du haut).
+  double _maxSheetHeight(BuildContext context, double keyboard) {
+    final screen = MediaQuery.of(context).size.height;
+    final top = MediaQueryData.fromView(View.of(context)).padding.top;
+    final h = screen - keyboard - top - 8;
+    return h > 240 ? h : double.infinity;
+  }
+
   @override
   Widget build(BuildContext context) {
     final bottom = MediaQuery.of(context).viewInsets.bottom;
     final accent = widget.accent;
     final sub = AppColors.textSecondary(context);
-    return Padding(
-      padding: EdgeInsets.only(bottom: bottom),
-      child: Container(
-        decoration: BoxDecoration(
-          color: Theme.of(context).scaffoldBackgroundColor,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
+    // Retour système pendant l'envoi : ignoré (une seule transition).
+    // ZOE 658 (vu au simulateur) : `Get.bottomSheet` décale DÉJÀ la feuille
+    // de la hauteur du clavier. La marge ajoutée ici la doublait : feuille
+    // projetée sous l'heure, champ du code coupé en haut, grand vide au-dessus
+    // du clavier, et deux marges animées en même temps (clignotement).
+    // `bottom` ne sert plus qu'à savoir si le clavier est ouvert.
+    return PopScope(
+      canPop: !_sending,
+      // ZOE 658 — la feuille s'arrête sous l'heure et l'encoche : clavier
+      // ouvert, le contenu défile au lieu de passer sous la barre d'état.
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: _maxSheetHeight(context, bottom),
         ),
-        // v569 — le bas d'une feuille modale n'est jamais protégé par Flutter :
-        // on complète ce que le SafeArea applique (0 sur le Samsung de Daniel).
-        padding: EdgeInsets.fromLTRB(20.w, 10.h, 20.w,
-            16.h + (bottom > 0 ? 0 : appBottomInsetInsideSafeArea(context))),
-        child: SafeArea(
-          top: false,
-          child: SingleChildScrollView(
+        child: Container(
+          decoration: BoxDecoration(
+            color: Theme.of(context).scaffoldBackgroundColor,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
+          ),
+          // v569 — le bas d'une feuille modale n'est jamais protégé par Flutter :
+          // on complète ce que le SafeArea applique (0 sur le Samsung de Daniel).
+          padding: EdgeInsets.fromLTRB(
+            20.w,
+            10.h,
+            20.w,
+            16.h + (bottom > 0 ? 0 : appBottomInsetInsideSafeArea(context)),
+          ),
+          child: SafeArea(
+            top: false,
+            // 08/12 (essai réel de Daniel) : le clavier cachait « Confirmer ».
+            // Le contenu défile, le bouton reste épinglé au-dessus du clavier.
             child: Column(
               mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Center(
-                  child: Container(
-                    width: 40.w,
-                    height: 4.h,
-                    decoration: BoxDecoration(
-                      color: AppColors.greyColor.withValues(alpha: 0.35),
-                      borderRadius: BorderRadius.circular(2.r),
-                    ),
-                  ),
-                ),
-                SizedBox(height: 16.h),
-                Row(
-                  children: [
-                    Container(
-                      width: 40.w,
-                      height: 40.w,
-                      decoration: BoxDecoration(
-                        color: accent.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(12.r),
-                      ),
-                      child: Icon(
-                        widget.isPickup
-                            ? Icons.pets_rounded
-                            : Icons.home_rounded,
-                        color: accent,
-                        size: 22.sp,
-                      ),
-                    ),
-                    SizedBox(width: 12.w),
-                    Expanded(
-                      child: PoppinsText(
-                        text: widget.isPickup
-                            ? 'v565_ho_btn_picked_up'.tr
-                            : 'v565_ho_btn_returned'.tr,
-                        fontSize: 18.sp,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary(context),
-                      ),
-                    ),
-                  ],
-                ),
-                SizedBox(height: 8.h),
-                InterText(
-                  text: widget.isPickup
-                      ? 'v565_ho_sheet_pickup_desc'.tr
-                      : 'v565_ho_sheet_return_desc'.tr,
-                  fontSize: 13.sp,
-                  color: sub,
-                ),
-                SizedBox(height: 14.h),
-
-                // ── Position GPS ──────────────────────────────────────────
-                _GpsChip(done: _gpsDone, pos: _pos, accent: accent),
-                SizedBox(height: 14.h),
-
-                // ── Photo (facultative) ───────────────────────────────────
-                InterText(
-                  text: 'v565_ho_photo_optional'.tr,
-                  fontSize: 13.sp,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textPrimary(context),
-                ),
-                SizedBox(height: 8.h),
-                GestureDetector(
-                  onTap: _picking ? null : () => _pick(ImageSource.camera),
-                  child: Container(
-                    height: 130.h,
-                    width: double.infinity,
-                    decoration: BoxDecoration(
-                      color: AppColors.greyColor.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(16.r),
-                      border: Border.all(
-                        color: _photo != null
-                            ? accent
-                            : AppColors.greyColor.withValues(alpha: 0.30),
-                        width: 1.2,
-                      ),
-                      image: _photo != null
-                          ? DecorationImage(
-                              image: FileImage(_photo!),
-                              fit: BoxFit.cover,
-                            )
-                          : null,
-                    ),
-                    child: _photo != null
-                        ? null
-                        : Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
+                Flexible(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.translucent,
+                    onTap: () => FocusScope.of(context).unfocus(),
+                    child: SingleChildScrollView(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Center(
+                            child: Container(
+                              width: 40.w,
+                              height: 4.h,
+                              decoration: BoxDecoration(
+                                color: AppColors.greyColor.withValues(
+                                  alpha: 0.35,
+                                ),
+                                borderRadius: BorderRadius.circular(2.r),
+                              ),
+                            ),
+                          ),
+                          SizedBox(height: 16.h),
+                          Row(
                             children: [
-                              Icon(Icons.photo_camera_rounded,
-                                  size: 30.sp, color: accent),
-                              SizedBox(height: 6.h),
-                              InterText(
-                                text: 'handover_take_photo'.tr,
-                                fontSize: 13.sp,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.textPrimary(context),
+                              Container(
+                                width: 40.w,
+                                height: 40.w,
+                                decoration: BoxDecoration(
+                                  color: accent.withValues(alpha: 0.12),
+                                  borderRadius: BorderRadius.circular(12.r),
+                                ),
+                                child: Icon(
+                                  widget.isPickup
+                                      ? Icons.pets_rounded
+                                      : Icons.home_rounded,
+                                  color: accent,
+                                  size: 22.sp,
+                                ),
+                              ),
+                              SizedBox(width: 12.w),
+                              Expanded(
+                                child: PoppinsText(
+                                  text: widget.isPickup
+                                      ? 'v565_ho_btn_picked_up'.tr
+                                      : 'v565_ho_btn_returned'.tr,
+                                  fontSize: 18.sp,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.textPrimary(context),
+                                ),
                               ),
                             ],
                           ),
-                  ),
-                ),
-                Row(
-                  children: [
-                    TextButton.icon(
-                      onPressed:
-                          _picking ? null : () => _pick(ImageSource.gallery),
-                      icon: Icon(Icons.image_outlined, size: 18.sp),
-                      label: InterText(
-                        text: 'handover_from_gallery'.tr,
-                        fontSize: 12.sp,
+                          SizedBox(height: 8.h),
+                          InterText(
+                            text: widget.isPickup
+                                ? 'v565_ho_sheet_pickup_desc'.tr
+                                : 'v565_ho_sheet_return_desc'.tr,
+                            fontSize: 13.sp,
+                            color: sub,
+                          ),
+                          SizedBox(height: 14.h),
+
+                          // ── Code de remise (récupération) — EN PREMIER (08/12) ────
+                          if (widget.isPickup) ...[
+                            InterText(
+                              text: 'handover_code_label'.tr,
+                              fontSize: 14.sp,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.textPrimary(context),
+                            ),
+                            SizedBox(height: 8.h),
+                            TextField(
+                              controller: _codeCtrl,
+                              focusNode: _codeFocus,
+                              keyboardType: TextInputType.number,
+                              textInputAction: TextInputAction.done,
+                              maxLength: 4,
+                              textAlign: TextAlign.center,
+                              scrollPadding: EdgeInsets.only(bottom: 160.h),
+                              style: TextStyle(
+                                fontSize: 26.sp,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 12,
+                                color: AppColors.textPrimary(context),
+                              ),
+                              inputFormatters: [
+                                FilteringTextInputFormatter.digitsOnly,
+                              ],
+                              onChanged: (v) {
+                                setState(() => _error = null);
+                                // 4 chiffres saisis : on range le clavier, le bouton
+                                // « Confirmer » est alors entièrement visible.
+                                if (v.trim().length == 4) _codeFocus.unfocus();
+                              },
+                              onSubmitted: (_) => _codeFocus.unfocus(),
+                              decoration: InputDecoration(
+                                counterText: '',
+                                hintText: '––––',
+                                errorText: _error,
+                                errorMaxLines: 3,
+                                contentPadding: EdgeInsets.symmetric(
+                                  vertical: 14.h,
+                                ),
+                                // Cadre neutre au repos, couleur du rôle au focus
+                                // (le rouge du thème faisait croire à une erreur).
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(14.r),
+                                  borderSide: BorderSide(
+                                    color: AppColors.greyColor.withValues(
+                                      alpha: 0.45,
+                                    ),
+                                  ),
+                                ),
+                                focusedBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(14.r),
+                                  borderSide: BorderSide(
+                                    color: accent,
+                                    width: 2,
+                                  ),
+                                ),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(14.r),
+                                ),
+                              ),
+                            ),
+                            SizedBox(height: 4.h),
+                            InterText(
+                              text: 'handover_code_hint'.tr,
+                              fontSize: 11.sp,
+                              color: sub,
+                            ),
+                            SizedBox(height: 14.h),
+                          ],
+
+                          // ── Position GPS ──────────────────────────────────────────
+                          _GpsChip(done: _gpsDone, pos: _pos, accent: accent),
+                          SizedBox(height: 14.h),
+
+                          // ── Photo (facultative) ───────────────────────────────────
+                          InterText(
+                            text: 'v565_ho_photo_optional'.tr,
+                            fontSize: 13.sp,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.textPrimary(context),
+                          ),
+                          SizedBox(height: 8.h),
+                          GestureDetector(
+                            onTap: _picking
+                                ? null
+                                : () => _pick(ImageSource.camera),
+                            child: Container(
+                              height: 130.h,
+                              width: double.infinity,
+                              decoration: BoxDecoration(
+                                color: AppColors.greyColor.withValues(
+                                  alpha: 0.08,
+                                ),
+                                borderRadius: BorderRadius.circular(16.r),
+                                border: Border.all(
+                                  color: _photo != null
+                                      ? accent
+                                      : AppColors.greyColor.withValues(
+                                          alpha: 0.30,
+                                        ),
+                                  width: 1.2,
+                                ),
+                                image: _photo != null
+                                    ? DecorationImage(
+                                        image: FileImage(_photo!),
+                                        fit: BoxFit.cover,
+                                      )
+                                    : null,
+                              ),
+                              child: _photo != null
+                                  ? null
+                                  : Column(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        Icon(
+                                          Icons.photo_camera_rounded,
+                                          size: 30.sp,
+                                          color: accent,
+                                        ),
+                                        SizedBox(height: 6.h),
+                                        InterText(
+                                          text: 'handover_take_photo'.tr,
+                                          fontSize: 13.sp,
+                                          fontWeight: FontWeight.w600,
+                                          color: AppColors.textPrimary(context),
+                                        ),
+                                      ],
+                                    ),
+                            ),
+                          ),
+                          Row(
+                            children: [
+                              TextButton.icon(
+                                onPressed: _picking
+                                    ? null
+                                    : () => _pick(ImageSource.gallery),
+                                icon: Icon(Icons.image_outlined, size: 18.sp),
+                                label: InterText(
+                                  text: 'handover_from_gallery'.tr,
+                                  fontSize: 12.sp,
+                                ),
+                              ),
+                              if (_photo != null)
+                                TextButton.icon(
+                                  onPressed: () =>
+                                      setState(() => _photo = null),
+                                  icon: Icon(Icons.close_rounded, size: 18.sp),
+                                  label: InterText(
+                                    text: 'handover_remove_photo'.tr,
+                                    fontSize: 12.sp,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ],
                       ),
                     ),
-                    if (_photo != null)
-                      TextButton.icon(
-                        onPressed: () => setState(() => _photo = null),
-                        icon: Icon(Icons.close_rounded, size: 18.sp),
-                        label: InterText(
-                          text: 'handover_remove_photo'.tr,
-                          fontSize: 12.sp,
-                        ),
-                      ),
-                  ],
+                  ),
                 ),
-
-                // ── Code de remise (récupération) ─────────────────────────
-                if (widget.isPickup) ...[
-                  SizedBox(height: 6.h),
+                if (_error != null && !widget.isPickup) ...[
+                  SizedBox(height: 10.h),
                   InterText(
-                    text: 'handover_code_label'.tr,
+                    text: _error!,
                     fontSize: 13.sp,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary(context),
-                  ),
-                  SizedBox(height: 8.h),
-                  TextField(
-                    controller: _codeCtrl,
-                    keyboardType: TextInputType.number,
-                    maxLength: 4,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 24.sp,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 10,
-                      color: AppColors.textPrimary(context),
-                    ),
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    onChanged: (_) => setState(() {}),
-                    decoration: InputDecoration(
-                      counterText: '',
-                      hintText: '––––',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14.r),
-                      ),
-                    ),
-                  ),
-                  SizedBox(height: 4.h),
-                  InterText(
-                    text: 'handover_code_hint'.tr,
-                    fontSize: 11.sp,
-                    color: sub,
+                    color: AppColors.errorColor,
                   ),
                 ],
-
-                SizedBox(height: 18.h),
-                SizedBox(
-                  width: double.infinity,
+                SizedBox(height: 12.h),
+                PawButton(
+                  label: widget.isPickup
+                      ? 'handover_confirm_pickup'.tr
+                      : 'handover_confirm_return'.tr,
+                  color: accent,
                   height: 52.h,
-                  child: ElevatedButton(
-                    onPressed: _canSubmit
-                        ? () => Get.back(
-                              result: HandoverActionResult(
-                                photo: _photo,
-                                code: widget.isPickup &&
-                                        _codeCtrl.text.trim().length == 4
-                                    ? _codeCtrl.text.trim()
-                                    : null,
-                                lat: _pos?.latitude,
-                                lng: _pos?.longitude,
-                              ),
-                            )
-                        : null,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: accent,
-                      disabledBackgroundColor: accent.withValues(alpha: 0.35),
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16.r),
-                      ),
-                    ),
-                    child: OneLine657(child: PoppinsText(
-                      text: widget.isPickup
-                          ? 'handover_confirm_pickup'.tr
-                          : 'handover_confirm_return'.tr,
-                      fontSize: 15.sp,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
-                      maxLines: 1,
-                    )),
-                  ),
+                  singleLine: true,
+                  loading: _sending,
+                  enabled: _canSubmit && !_sending,
+                  action: PawButtonAction.success,
+                  onTap: _submit,
                 ),
                 SizedBox(height: 4.h),
                 Center(
-                  child: TextButton(
-                    onPressed: () => Get.back(),
-                    child: InterText(
-                      text: 'common_cancel'.tr,
-                      fontSize: 13.sp,
-                      color: sub,
-                    ),
-                  ),
+                  // Clavier ouvert : « Fermer le clavier » (la saisie reste) ;
+                  // fermé : « Annuler ».
+                  child: bottom > 0
+                      ? TextButton.icon(
+                          onPressed: () => FocusScope.of(context).unfocus(),
+                          icon: Icon(
+                            Icons.keyboard_hide_rounded,
+                            size: 18.sp,
+                            color: sub,
+                          ),
+                          label: InterText(
+                            text: 'e0812_close_keyboard'.tr,
+                            fontSize: 13.sp,
+                            color: sub,
+                          ),
+                        )
+                      : TextButton(
+                          onPressed: _sending
+                              ? null
+                              : () => Navigator.of(context).pop(),
+                          child: InterText(
+                            text: 'common_cancel'.tr,
+                            fontSize: 13.sp,
+                            color: sub,
+                          ),
+                        ),
                 ),
               ],
             ),
@@ -397,13 +591,13 @@ class _GpsChip extends StatelessWidget {
     final label = !done
         ? 'v565_ho_gps_pending'.tr
         : ok
-            ? 'v565_ho_gps_captured'.tr
-            : 'v565_ho_gps_none'.tr;
+        ? 'v565_ho_gps_captured'.tr
+        : 'v565_ho_gps_none'.tr;
     final color = !done
         ? AppColors.textSecondary(context)
         : ok
-            ? const Color(0xFF16A34A)
-            : const Color(0xFFE8920A);
+        ? const Color(0xFF16A34A)
+        : const Color(0xFFE8920A);
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
       decoration: BoxDecoration(

@@ -93,7 +93,11 @@ class HomeQuickActionBar extends StatefulWidget {
   // bande ne rend alors rien. Les bandeaux d'action (payer, candidats, amis…)
   // restent exactement les mêmes.
   final bool hideNeutral;
-  const HomeQuickActionBar({super.key, required this.role, this.hideNeutral = false});
+  const HomeQuickActionBar({
+    super.key,
+    required this.role,
+    this.hideNeutral = false,
+  });
 
   @override
   State<HomeQuickActionBar> createState() => _HomeQuickActionBarState();
@@ -161,10 +165,16 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
       final p = GetStorage().read(StorageKeys.userProfile);
       if (p is Map) uid = (p['id'] ?? p['_id'])?.toString();
     } catch (e, st) {
-      AppLog655.warn('LOAD_FAILED', screen: 'home_quick_action_bar', error: e, stack: st);
+      AppLog655.warn(
+        'LOAD_FAILED',
+        screen: 'home_quick_action_bar',
+        error: e,
+        stack: st,
+      );
     }
     if (uid == null || uid.isEmpty) return false;
-    final mine = pc.posts.where((p) => p.owner.id == uid).length +
+    final mine =
+        pc.posts.where((p) => p.owner.id == uid).length +
         pc.postsWithoutMedia.where((p) => p.owner.id == uid).length;
     return mine == 0;
   }
@@ -195,7 +205,9 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
           if (id is String && id.isNotEmpty) _dismissedIds.add(id);
         }
       }
-    } catch (_) {/* 655 : mémoire illisible : aucune carte masquée (voulu) */}
+    } catch (_) {
+      /* 655 : mémoire illisible : aucune carte masquée (voulu) */
+    }
 
     // v569 — UN SEUL AnimationController pour toute la bande (le point
     // d'urgence). Il ne tourne QUE si un état attend une action et il est
@@ -226,7 +238,9 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
         try {
           Get.put(ApplicationsController());
           late657 = true;
-        } catch (_) { /* noop */ }
+        } catch (_) {
+          /* noop */
+        }
       }
       // 655 — chaque nouvelle liste de candidatures relit la portée des
       // demandes (`reach0512` : prévenus, candidats) pour le bandeau et le haut.
@@ -255,7 +269,9 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
         } else {
           Get.find<FriendController>().loadRequests();
         }
-      } catch (_) { /* noop */ }
+      } catch (_) {
+        /* noop */
+      }
       // v23.1.348 — Daniel : "la langue doit suivre le système dès
       // l'installation". La bande est montée sur les 3 home screens juste
       // après le login → on synchronise la langue UI (choisie ou héritée du
@@ -286,8 +302,7 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
       // lieu d'attendre une reconstruction (bandeaux payé / à payer muets).
       final bool hadRx657 = _bookingsRxForRole() != null;
       _refreshBookings(comfort: Perf657.on);
-      if (mounted &&
-          (late657 || (!hadRx657 && _bookingsRxForRole() != null))) {
+      if (mounted && (late657 || (!hadRx657 && _bookingsRxForRole() != null))) {
         setState(() {});
       }
       if (mounted && _bookingsHold657 == null) {
@@ -358,7 +373,8 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
     }
     final sig = _appsSig657();
     final at = _reachAt657;
-    final stale = !ownerReachLoaded655.value ||
+    final stale =
+        !ownerReachLoaded655.value ||
         at == null ||
         Perf657.now.difference(at) >= _reachGap657;
     if (sig == _reachSig657 && !stale) return;
@@ -405,8 +421,8 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
     _pulse
         .repeat(reverse: true, count: _kPulseHalfCycles657)
         .whenCompleteOrCancel(() {
-      if (mounted && !_pulse.isAnimating) _pulse.value = 0;
-    });
+          if (mounted && !_pulse.isAnimating) _pulse.value = 0;
+        });
   }
 
   /// v569 — démarre / arrête l'unique animation du point d'urgence. Appelé
@@ -478,12 +494,18 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
           // until the owner accepts. Without refreshing here the banner
           // stayed on "Tout est à jour" forever — bug Daniel reported.
           if (Get.isRegistered<ApplicationsController>()) {
-            Get.find<ApplicationsController>()
-                .loadApplications(comfort: comfort);
+            Get.find<ApplicationsController>().loadApplications(
+              comfort: comfort,
+            );
           }
       }
     } catch (e, st) {
-      AppLog655.warn('LOAD_FAILED', screen: 'home_quick_action_bar', error: e, stack: st);
+      AppLog655.warn(
+        'LOAD_FAILED',
+        screen: 'home_quick_action_bar',
+        error: e,
+        stack: st,
+      );
       /* noop */
     }
   }
@@ -560,12 +582,14 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
       const grace3DaysMs = 3 * 24 * 60 * 60 * 1000;
       final acceptedToPay = bookings.where((b) {
         final status = b.status.toLowerCase();
-        final pay    = (b.paymentStatus ?? '').toLowerCase();
+        final pay = (b.paymentStatus ?? '').toLowerCase();
         if (pay == 'paid') return false;
         if (_dismissedIds.contains(b.id)) return false;
         // Exclude cancelled / refunded / completed bookings.
-        if (status == 'cancelled' || status == 'refunded' ||
-            status == 'completed' || status == 'rejected' ||
+        if (status == 'cancelled' ||
+            status == 'refunded' ||
+            status == 'completed' ||
+            status == 'rejected' ||
             status == 'expired') {
           return false;
         }
@@ -574,7 +598,9 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
         if (serviceMs != null && (nowDateMs - serviceMs) > grace3DaysMs) {
           return false;
         }
-        return status == 'accepted' || status == 'agreed' || status == 'mutually_accepted';
+        return status == 'accepted' ||
+            status == 'agreed' ||
+            status == 'mutually_accepted';
       }).toList();
 
       if (acceptedToPay.isNotEmpty) {
@@ -586,7 +612,9 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
         final providerName = b.sitter.name.trim().isNotEmpty
             ? b.sitter.name
             : 'band_provider_fallback'.tr;
-        final isWalker = (b.serviceType ?? '').toLowerCase().contains('walking');
+        final isWalker = (b.serviceType ?? '').toLowerCase().contains(
+          'walking',
+        );
         final extraCount = acceptedToPay.length - 1;
         // 644 (ZOE) — réservation « payer plus tard » en cours : « Réservé
         // jusqu'au … » (le prénom passe dans le sous-titre), pas « a accepté ! ».
@@ -596,7 +624,8 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
                 b.id,
                 Get.isRegistered<ApplicationsController>()
                     ? Get.find<ApplicationsController>().applications
-                    : const <ApplicationModel>[]);
+                    : const <ApplicationModel>[],
+              );
         // 651 (PAM) — défaut 4 de ZOE : « Test Sitter a accepté ! » alors que
         // c'est le PROPRIÉTAIRE qui a choisi la candidature. Si la réservation
         // vient d'une candidature choisie : « Tu as choisi Test Sitter ! ».
@@ -614,7 +643,8 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
               ? Get.find<ApplicationsController>().applications
               : const <ApplicationModel>[],
         );
-        final title = held644 ??
+        final title =
+            held644 ??
             chose651 ??
             (extraCount > 0
                 ? 'band_owner_pay_title_extra'.trParams({
@@ -626,13 +656,17 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
         double totalToPay = 0;
         String? aggCurrency;
         for (final bk in acceptedToPay) {
-          final amt = (bk.pricing?.totalPrice ?? bk.totalAmount ?? 0).toDouble();
+          final amt = (bk.pricing?.totalPrice ?? bk.totalAmount ?? 0)
+              .toDouble();
           totalToPay += amt;
           aggCurrency ??= bk.pricing?.currency ?? bk.sitter.currency;
         }
         final ctaLabel = extraCount > 0
             ? 'band_cta_pay_all'.trParams({
-                'amount': CurrencyHelper.format(aggCurrency ?? 'EUR', totalToPay),
+                'amount': CurrencyHelper.format(
+                  aggCurrency ?? 'EUR',
+                  totalToPay,
+                ),
               })
             : 'band_cta_pay'.trParams({
                 'amount': CurrencyHelper.format(
@@ -652,7 +686,7 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
           subtitle: Flags644.homeBanner
               ? ownerPaySubtitle655(b, held: held644 != null ? name655 : '')
               : '${held644 != null ? '$providerName · ' : ''}${_serviceLabel(b.serviceType)} ${b.petName} — '
-                  '${_dateLabel(b)}',
+                    '${_dateLabel(b)}',
           ctaLabel: ctaLabel,
           booking: b,
           pulse: false,
@@ -693,8 +727,9 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
           tone: ActionTone.live, // remise / rendu de l'animal
           icon: Icons.task_alt_rounded,
           title: 'band_owner_confirm_title'.tr,
-          subtitle:
-              'band_owner_confirm_subtitle'.trParams({'name': providerName}),
+          subtitle: 'band_owner_confirm_subtitle'.trParams({
+            'name': providerName,
+          }),
           ctaLabel: 'band_cta_confirm'.tr,
           booking: b,
           pulse: true,
@@ -710,7 +745,7 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
       const ownerMaxAgeMs = 24 * 60 * 60 * 1000; // 24h
       final ownerPaidRecent = bookings.where((b) {
         final pay = (b.paymentStatus ?? '').toLowerCase();
-        final st  = b.status.toLowerCase();
+        final st = b.status.toLowerCase();
         if (_dismissedIds.contains(b.id)) return false;
         if (pay != 'paid' || st == 'completed') return false;
         final paidAtMs =
@@ -729,7 +764,9 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
             : 'band_provider_fallback'.tr;
         final extra = ownerPaidRecent.length - 1;
         final title = extra > 0
-            ? 'band_payment_made_title_extra'.trParams({'count': extra.toString()})
+            ? 'band_payment_made_title_extra'.trParams({
+                'count': extra.toString(),
+              })
             : 'payment_made_banner_title'.tr;
         return _QuickAction(
           kind: _Kind.providerPaid,
@@ -737,10 +774,8 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
           tone: ActionTone.success,
           icon: Icons.verified_rounded,
           title: title,
-          subtitle: '${CurrencyHelper.format(
-                b.pricing?.currency ?? 'EUR',
-                (b.pricing?.totalPrice ?? b.totalAmount ?? 0).toDouble(),
-              )} → $providerName • ${_dateLabel(b)}',
+          subtitle:
+              '${CurrencyHelper.format(b.pricing?.currency ?? 'EUR', (b.pricing?.totalPrice ?? b.totalAmount ?? 0).toDouble())} → $providerName • ${_dateLabel(b)}',
           ctaLabel: 'view_details_cta'.tr,
           booking: b,
           pulse: false,
@@ -775,7 +810,8 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
       final status = b.status.toLowerCase();
       if (status == 'pending' || status == 'requested') {
         final isWalker = widget.role == 'walker';
-        final estimated = (b.pricing?.netAmount ?? b.pricing?.basePrice ?? 0).toDouble();
+        final estimated = (b.pricing?.netAmount ?? b.pricing?.basePrice ?? 0)
+            .toDouble();
         final ownerName = b.owner.name.isNotEmpty ? b.owner.name : '—';
         return _QuickAction(
           kind: _Kind.providerAccept,
@@ -812,8 +848,9 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
       final svcNow = DateTime.now();
       const svcMaxAgeMs = 7 * 24 * 60 * 60 * 1000; // anti-stale 7 jours
       final isWalkerRole = widget.role == 'walker';
-      final svcAccent =
-          isWalkerRole ? const Color(0xFF16A34A) : const Color(0xFF2563EB);
+      final svcAccent = isWalkerRole
+          ? const Color(0xFF16A34A)
+          : const Color(0xFF2563EB);
       // a) début dû.
       for (final b in bookings) {
         if ((b.paymentStatus ?? '').toLowerCase() != 'paid') continue;
@@ -827,8 +864,9 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
           tone: ActionTone.live, // remise de l'animal
           icon: Icons.pets_rounded,
           title: 'band_service_start_title'.tr,
-          subtitle: 'band_service_start_subtitle'
-              .trParams({'pet': b.petName.isNotEmpty ? b.petName : '—'}),
+          subtitle: 'band_service_start_subtitle'.trParams({
+            'pet': b.petName.isNotEmpty ? b.petName : '—',
+          }),
           ctaLabel: 'band_cta_start'.tr,
           booking: b,
           pulse: true,
@@ -861,8 +899,9 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
           tone: ActionTone.live, // rendu de l'animal
           icon: Icons.flag_circle_rounded,
           title: 'band_service_end_title'.tr,
-          subtitle: 'band_service_end_subtitle'
-              .trParams({'pet': b.petName.isNotEmpty ? b.petName : '—'}),
+          subtitle: 'band_service_end_subtitle'.trParams({
+            'pet': b.petName.isNotEmpty ? b.petName : '—',
+          }),
           ctaLabel: 'band_cta_end'.tr,
           booking: b,
           pulse: false,
@@ -897,8 +936,9 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
           extraCount: toReview.length - 1,
           icon: Icons.star_rounded,
           title: 'v565_review_banner_title'.tr,
-          subtitle:
-              'v565_review_banner_subtitle'.trParams({'name': providerName}),
+          subtitle: 'v565_review_banner_subtitle'.trParams({
+            'name': providerName,
+          }),
           ctaLabel: 'booking_leave_review'.tr,
           booking: b,
           pulse: false,
@@ -928,16 +968,19 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
         double total = 0;
         String? cur;
         for (final bk in released) {
-          total += (bk.pricing?.netAmount ??
-                  bk.pricing?.totalPrice ??
-                  bk.totalAmount ??
-                  0)
-              .toDouble();
+          total +=
+              (bk.pricing?.netAmount ??
+                      bk.pricing?.totalPrice ??
+                      bk.totalAmount ??
+                      0)
+                  .toDouble();
           cur ??= bk.pricing?.currency ?? 'EUR';
         }
         return _QuickAction(
           kind: _Kind.providerReleased,
-          color: isWalkerRole ? const Color(0xFF16A34A) : const Color(0xFF2563EB),
+          color: isWalkerRole
+              ? const Color(0xFF16A34A)
+              : const Color(0xFF2563EB),
           tone: ActionTone.success,
           extraCount: released.length - 1,
           icon: Icons.account_balance_wallet_rounded,
@@ -967,7 +1010,7 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
     const maxBannerAgeMs = 24 * 60 * 60 * 1000; // 24h
     final providerPaidRecent = bookings.where((b) {
       final pay = (b.paymentStatus ?? '').toLowerCase();
-      final st  = b.status.toLowerCase();
+      final st = b.status.toLowerCase();
       if (_dismissedIds.contains(b.id)) return false;
       if (pay != 'paid' || st == 'completed') return false;
       final paidAtMs =
@@ -984,8 +1027,9 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
       final extra = providerPaidRecent.length - 1;
       // v23.1.162 — Daniel : banner toast en FR sur UI espagnole.
       final title = extra > 0
-          ? 'payment_received_banner_title_extra'
-              .trParams({'count': extra.toString()})
+          ? 'payment_received_banner_title_extra'.trParams({
+              'count': extra.toString(),
+            })
           : 'payment_received_banner_title'.tr;
       return _QuickAction(
         kind: _Kind.providerPaid,
@@ -996,14 +1040,14 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
         title: title,
         // v23.1.162 — subtitle hardcoded FR avant ('$ownerName a payé X').
         // Templated avec @name + @amount maintenant.
-        subtitle: 'payment_received_subtitle'.trParams({
+        // ZOE 658 : la date passe APRÈS la phrase — glissée dans @amount,
+        // elle tombait au milieu en allemand, coréen et japonais (verbe à la
+        // fin : « hat 76,80 € • 12. Dez. 2026 bezahlt »).
+        subtitle: '${'payment_received_subtitle'.trParams({
           'name': ownerName,
-          'amount':
-            '${CurrencyHelper.format(
-              b.pricing?.currency ?? 'EUR',
-              (b.pricing?.totalPrice ?? b.totalAmount ?? 0).toDouble(),
-            )} • ${_dateLabel(b)}',
-        }),
+          'amount': CurrencyHelper.format(b.pricing?.currency ?? 'EUR',
+              (b.pricing?.totalPrice ?? b.totalAmount ?? 0).toDouble()),
+        })} • ${_dateLabel(b)}',
         ctaLabel: 'view_details_cta'.tr,
         booking: b,
         pulse: false,
@@ -1037,7 +1081,12 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
     final d = b.date;
     if (d.isEmpty) return '';
     // 613 §9 (ZOE) — jour localisé (« 17 oct. 2026 »), plus le texte ISO brut.
-    final day = BookingDateFormat.serviceDay(null, d, b.serviceDay, b.dayOnly); // 650f
+    final day = BookingDateFormat.serviceDay(
+      null,
+      d,
+      b.serviceDay,
+      b.dayOnly,
+    ); // 650f
     return day.isNotEmpty ? day : d.split('T').first;
   }
 
@@ -1083,7 +1132,9 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
       final Widget child;
       if (action == null && widget.hideNeutral) {
         _syncPulse(false);
-        child = const SizedBox.shrink(key: ValueKey<String>('band-hidden-3110'));
+        child = const SizedBox.shrink(
+          key: ValueKey<String>('band-hidden-3110'),
+        );
       } else if (action == null) {
         // Neutral fallback : rien d'urgent → barre soft "tout est à jour".
         _syncPulse(false);
@@ -1104,8 +1155,8 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
         // s'ajoute sous le bandeau (demandes où personne n'est encore choisi).
         final CandTarget657? cand657 =
             (widget.role == 'owner' && a.kind != _Kind.ownerCandidate)
-                ? _ownerCandAccess657()
-                : null;
+            ? _ownerCandAccess657()
+            : null;
         final Widget banner = _ActionBanner(
           key: ValueKey<String>('band-${a.kind.name}-${a.booking.id}'),
           action: a,
@@ -1115,13 +1166,15 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
           onRefuse: () => _onRefuse(a),
           // v23.1 — PART 2 : X dismiss callback. Owner-pay AND provider-paid
           // banners (sitter/walker side after payment received).
-          onDismiss: (a.kind == _Kind.ownerPay ||
+          onDismiss:
+              (a.kind == _Kind.ownerPay ||
                   a.kind == _Kind.providerPaid ||
                   a.kind == _Kind.providerReleased)
               // 631 (PAM-B, point BOB) — confirmation avant de fermer : le
               // bandeau ne disparaît plus sur un toucher malheureux.
               ? () async {
-                  if (!await confirmBannerClose3110(context) || !mounted) return;
+                  if (!await confirmBannerClose3110(context) || !mounted)
+                    return;
                   _dismissBannerMulti(
                     a.allBookingIds.isNotEmpty
                         ? a.allBookingIds
@@ -1134,14 +1187,16 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
             ? banner
             : Column(
                 key: ValueKey<String>(
-                    'band-${a.kind.name}-${a.booking.id}-cand657'),
+                  'band-${a.kind.name}-${a.booking.id}-cand657',
+                ),
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
                   banner,
                   SizedBox(height: 8.h),
                   _CandAccess657(
                     target: cand657,
-                    onTap: () => openOwnerCandidates657(context, target: cand657),
+                    onTap: () =>
+                        openOwnerCandidates657(context, target: cand657),
                   ),
                 ],
               );
@@ -1152,10 +1207,7 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
         switchOutCurve: Curves.easeInCubic,
         layoutBuilder: (current, previous) => Stack(
           alignment: Alignment.topCenter,
-          children: <Widget>[
-            ...previous,
-            if (current != null) current,
-          ],
+          children: <Widget>[...previous, if (current != null) current],
         ),
         transitionBuilder: (widgetChild, animation) => FadeTransition(
           opacity: animation,
@@ -1190,9 +1242,11 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
     final list = Get.find<ApplicationsController>().applications.toList();
     if (list.isEmpty) return null;
     final pending = list
-        .where((a) =>
-            (a.status).toLowerCase() == 'pending' &&
-            !_dismissedIds.contains(a.id))
+        .where(
+          (a) =>
+              (a.status).toLowerCase() == 'pending' &&
+              !_dismissedIds.contains(a.id),
+        )
         .toList();
     if (pending.isEmpty) return null;
     final first = pending.first;
@@ -1200,12 +1254,10 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
     final providerName = first.sitter.name.trim().isNotEmpty
         ? first.sitter.name
         : (first.providerRole == 'walker'
-            ? 'role_walker'.tr
-            : 'role_sitter'.tr);
+              ? 'role_walker'.tr
+              : 'role_sitter'.tr);
     final isWalker = first.providerRole == 'walker';
-    final color = isWalker
-        ? const Color(0xFF16A34A)
-        : const Color(0xFF2563EB);
+    final color = isWalker ? const Color(0xFF16A34A) : const Color(0xFF2563EB);
     // v569 — le « (+N) » collé au titre partait à la ligne / rognait le nom :
     // il devient une pastille compteur à droite du titre, et le nom du
     // candidat reste toujours visible.
@@ -1222,9 +1274,11 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
       endDay: first.endDay,
       dayOnly: first.dayOnly,
     ); // 650f
-    final subtitle = [petLbl, dateLbl, providerName]
-        .where((s) => s.isNotEmpty)
-        .join(' • ');
+    final subtitle = [
+      petLbl,
+      dateLbl,
+      providerName,
+    ].where((s) => s.isNotEmpty).join(' • ');
     // 655 (Daniel, capture du 05/12) — le fait utile en titre, une sous-ligne,
     // les visages, un bouton pleine largeur sur une ligne, la portée.
     if (Flags644.homeBanner) {
@@ -1248,7 +1302,9 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
         booking: _ownerCandidateStubBooking(top),
         pulse: true,
         candidateApplicationId: top.id,
-        allCandidateApplicationIds: recent.map((a) => a.id).toList(growable: false),
+        allCandidateApplicationIds: recent
+            .map((a) => a.id)
+            .toList(growable: false),
       );
     }
     return _QuickAction(
@@ -1267,8 +1323,9 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
       booking: _ownerCandidateStubBooking(first),
       pulse: true,
       candidateApplicationId: first.id,
-      allCandidateApplicationIds:
-          pending.map((a) => a.id).toList(growable: false),
+      allCandidateApplicationIds: pending
+          .map((a) => a.id)
+          .toList(growable: false),
     );
   }
 
@@ -1408,8 +1465,9 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
       extraCount: pendingCount - 1,
       icon: Icons.diversity_3_rounded,
       title: 'family_invitation_received_title'.tr,
-      subtitle:
-          'family_invitation_banner_subtitle'.trParams({'name': displayName}),
+      subtitle: 'family_invitation_banner_subtitle'.trParams({
+        'name': displayName,
+      }),
       ctaLabel: 'friend_request_view_profile'.tr,
       booking: _familyStubBooking(pick),
       pulse: true,
@@ -1442,7 +1500,12 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
         fc.loadFamilyInvitations();
       }
     } catch (e, st) {
-      AppLog655.warn('LOAD_FAILED', screen: 'home_quick_action_bar', error: e, stack: st);
+      AppLog655.warn(
+        'LOAD_FAILED',
+        screen: 'home_quick_action_bar',
+        error: e,
+        stack: st,
+      );
       /* noop */
     }
   }
@@ -1455,7 +1518,9 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
     if (navWrapperMounted.value) {
       try {
         Get.until((route) => route.isFirst);
-      } catch (_) {/* pile déjà à la racine */}
+      } catch (_) {
+        /* pile déjà à la racine */
+      }
       requestedTab.value = kPawMapTabIndex;
       return;
     }
@@ -1538,8 +1603,13 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
     if (hasTimePart) return parsed;
     final m = RegExp(r'(\d{1,2})[:hH](\d{2})').firstMatch(b.timeSlot);
     if (m != null) {
-      return DateTime(parsed.year, parsed.month, parsed.day,
-          int.parse(m.group(1)!), int.parse(m.group(2)!));
+      return DateTime(
+        parsed.year,
+        parsed.month,
+        parsed.day,
+        int.parse(m.group(1)!),
+        int.parse(m.group(2)!),
+      );
     }
     return DateTime(parsed.year, parsed.month, parsed.day);
   }
@@ -1551,8 +1621,9 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
   DateTime? _serviceEndAt(BookingModel b) {
     final startAt = _serviceStartAt(b);
     if (startAt == null) return null;
-    final matches =
-        RegExp(r'(\d{1,2})[:hH](\d{2})').allMatches(b.timeSlot).toList();
+    final matches = RegExp(
+      r'(\d{1,2})[:hH](\d{2})',
+    ).allMatches(b.timeSlot).toList();
     if (matches.length >= 2) {
       final last = matches.last;
       final h = int.parse(last.group(1)!);
@@ -1579,12 +1650,11 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
     final cpName = isOwner
         ? (b.sitter.name.trim().isNotEmpty ? b.sitter.name : '—')
         : (b.owner.name.trim().isNotEmpty ? b.owner.name : '—');
-    final cpAvatar =
-        isOwner ? b.sitter.avatar.url : b.owner.avatar.url;
+    final cpAvatar = isOwner ? b.sitter.avatar.url : b.owner.avatar.url;
     final cpRole = isOwner
         ? ((b.serviceType ?? '').toLowerCase().contains('walking')
-            ? 'role_walker'.tr
-            : 'role_sitter'.tr)
+              ? 'role_walker'.tr
+              : 'role_sitter'.tr)
         : 'role_pet_owner'.tr;
     final tone = a.bannerTone;
     showModalBottomSheet(
@@ -1595,7 +1665,10 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
       builder: (ctx) => Container(
         decoration: actionSheetDecoration(ctx),
         padding: EdgeInsets.fromLTRB(
-          20.w, 12.h, 20.w, 24.h + appBottomInset(ctx),
+          20.w,
+          12.h,
+          20.w,
+          24.h + appBottomInset(ctx),
         ),
         child: SingleChildScrollView(
           child: Column(
@@ -1637,10 +1710,16 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
                     : null,
                 onStart: () async {
                   Navigator.pop(ctx);
+                  // 08/12 — laisser la feuille se refermer avant d'ouvrir la
+                  // suivante (deux animations superposées = écran qui saute).
+                  await Future<void>.delayed(const Duration(milliseconds: 260));
                   await _svcStart(b);
                 },
                 onComplete: () async {
                   Navigator.pop(ctx);
+                  // 08/12 — laisser la feuille se refermer avant d'ouvrir la
+                  // suivante (deux animations superposées = écran qui saute).
+                  await Future<void>.delayed(const Duration(milliseconds: 260));
                   await _svcComplete(b);
                 },
                 onConfirm: () async {
@@ -1666,30 +1745,37 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
     // v565 (point 24) — même feuille de preuve que les écrans Réservations :
     // photo facultative, code de remise, position GPS (lat/lng).
     final proof = await HandoverActionSheet.show(
-        isPickup: true, accent: _roleAccent());
+      isPickup: true,
+      accent: _roleAccent(),
+      // 08/12 — envoi fait par la feuille (un seul envoi, erreur sous le champ).
+      onSubmit: (proof) async {
+        if (widget.role == 'walker') {
+          final repo = Get.isRegistered<WalkerRepository>()
+              ? Get.find<WalkerRepository>()
+              : WalkerRepository(Get.find<ApiClient>());
+          await repo.startService(
+            bookingId: b.id,
+            photo: proof.photo,
+            code: proof.code,
+            lat: proof.lat,
+            lng: proof.lng,
+          );
+        } else {
+          final repo = Get.isRegistered<SitterRepository>()
+              ? Get.find<SitterRepository>()
+              : SitterRepository(Get.find<ApiClient>());
+          await repo.startService(
+            bookingId: b.id,
+            photo: proof.photo,
+            code: proof.code,
+            lat: proof.lat,
+            lng: proof.lng,
+          );
+        }
+      },
+    );
     if (proof == null) return;
     try {
-      if (widget.role == 'walker') {
-        final repo = Get.isRegistered<WalkerRepository>()
-            ? Get.find<WalkerRepository>()
-            : WalkerRepository(Get.find<ApiClient>());
-        await repo.startService(
-            bookingId: b.id,
-            photo: proof.photo,
-            code: proof.code,
-            lat: proof.lat,
-            lng: proof.lng);
-      } else {
-        final repo = Get.isRegistered<SitterRepository>()
-            ? Get.find<SitterRepository>()
-            : SitterRepository(Get.find<ApiClient>());
-        await repo.startService(
-            bookingId: b.id,
-            photo: proof.photo,
-            code: proof.code,
-            lat: proof.lat,
-            lng: proof.lng);
-      }
       snack.CustomSnackbar.showSuccess(
         title: 'service_started_snack_title'.tr,
         message: 'service_started_snack_msg'.tr,
@@ -1697,7 +1783,7 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
     } catch (e) {
       snack.CustomSnackbar.showError(
         title: 'common_error'.tr,
-        message: e.toString().replaceAll('ApiException:', '').trim(),
+        message: handoverErrorText0812(e),
       );
     }
     _refreshBookings();
@@ -1705,22 +1791,35 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
 
   Future<void> _svcComplete(BookingModel b) async {
     final proof = await HandoverActionSheet.show(
-        isPickup: false, accent: _roleAccent());
+      isPickup: false,
+      accent: _roleAccent(),
+      // 08/12 — envoi fait par la feuille (un seul envoi, erreur sous le champ).
+      onSubmit: (proof) async {
+        if (widget.role == 'walker') {
+          final repo = Get.isRegistered<WalkerRepository>()
+              ? Get.find<WalkerRepository>()
+              : WalkerRepository(Get.find<ApiClient>());
+          await repo.completeService(
+            bookingId: b.id,
+            photo: proof.photo,
+            lat: proof.lat,
+            lng: proof.lng,
+          );
+        } else {
+          final repo = Get.isRegistered<SitterRepository>()
+              ? Get.find<SitterRepository>()
+              : SitterRepository(Get.find<ApiClient>());
+          await repo.completeService(
+            bookingId: b.id,
+            photo: proof.photo,
+            lat: proof.lat,
+            lng: proof.lng,
+          );
+        }
+      },
+    );
     if (proof == null) return;
     try {
-      if (widget.role == 'walker') {
-        final repo = Get.isRegistered<WalkerRepository>()
-            ? Get.find<WalkerRepository>()
-            : WalkerRepository(Get.find<ApiClient>());
-        await repo.completeService(
-            bookingId: b.id, photo: proof.photo, lat: proof.lat, lng: proof.lng);
-      } else {
-        final repo = Get.isRegistered<SitterRepository>()
-            ? Get.find<SitterRepository>()
-            : SitterRepository(Get.find<ApiClient>());
-        await repo.completeService(
-            bookingId: b.id, photo: proof.photo, lat: proof.lat, lng: proof.lng);
-      }
       snack.CustomSnackbar.showSuccess(
         title: 'service_completed_snack_title'.tr,
         message: 'service_completed_snack_msg'.tr,
@@ -1728,7 +1827,7 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
     } catch (e) {
       snack.CustomSnackbar.showError(
         title: 'common_error'.tr,
-        message: e.toString().replaceAll('ApiException:', '').trim(),
+        message: handoverErrorText0812(e),
       );
     }
     _refreshBookings();
@@ -1820,10 +1919,12 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
           _openChatListFallback(true);
           return;
         }
-        final isWalkerSvc =
-            (b.serviceType ?? '').toLowerCase().contains('walking');
-        final qp =
-            isWalkerSvc ? 'walkerId=$providerId' : 'sitterId=$providerId';
+        final isWalkerSvc = (b.serviceType ?? '').toLowerCase().contains(
+          'walking',
+        );
+        final qp = isWalkerSvc
+            ? 'walkerId=$providerId'
+            : 'sitterId=$providerId';
         final res = await api.post(
           '/conversations/start?$qp',
           body: {'message': 'payment_chat_opener_message'.tr},
@@ -1834,11 +1935,13 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
           _openChatListFallback(true);
           return;
         }
-        Get.to(() => IndividualChatScreen(
-              conversationId: convId,
-              contactName: b.sitter.name,
-              contactImage: b.sitter.avatar.url,
-            ));
+        Get.to(
+          () => IndividualChatScreen(
+            conversationId: convId,
+            contactName: b.sitter.name,
+            contactImage: b.sitter.avatar.url,
+          ),
+        );
       } else {
         final ownerId = b.owner.id;
         if (ownerId.isEmpty) {
@@ -1858,11 +1961,13 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
           _openChatListFallback(false);
           return;
         }
-        Get.to(() => SitterIndividualChatScreen(
-              conversationId: convId,
-              contactName: b.owner.name,
-              contactImage: b.owner.avatar.url,
-            ));
+        Get.to(
+          () => SitterIndividualChatScreen(
+            conversationId: convId,
+            contactName: b.owner.name,
+            contactImage: b.owner.avatar.url,
+          ),
+        );
       }
     } catch (e) {
       AppLogger.logError('open booking chat failed', error: e);
@@ -1904,8 +2009,9 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
     // l'owner voit le PRESTATAIRE ("Paiement effectué"). Le bouton "Discuter"
     // pointe vers la bonne contrepartie + le bon écran de chat.
     final bool isOwnerView = widget.role == 'owner';
-    final bool isWalkerSvc =
-        (b.serviceType ?? '').toLowerCase().contains('walking');
+    final bool isWalkerSvc = (b.serviceType ?? '').toLowerCase().contains(
+      'walking',
+    );
     final String cpName = isOwnerView
         ? (b.sitter.name.trim().isNotEmpty ? b.sitter.name : '—')
         : ownerName;
@@ -1928,7 +2034,10 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
       builder: (ctx) => Container(
         decoration: actionSheetDecoration(ctx),
         padding: EdgeInsets.fromLTRB(
-          20.w, 12.h, 20.w, 24.h + appBottomInset(ctx),
+          20.w,
+          12.h,
+          20.w,
+          24.h + appBottomInset(ctx),
         ),
         child: SingleChildScrollView(
           child: Column(
@@ -2048,12 +2157,15 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
               _sheetRow(Icons.pets, petLabel),
               if (svcLbl.isNotEmpty) _sheetRow(Icons.work_outline, svcLbl),
               if (dateLbl.isNotEmpty) _sheetRow(Icons.event_outlined, dateLbl),
-              if (timeLbl.isNotEmpty)
-                _sheetRow(Icons.access_time, timeLbl),
+              if (timeLbl.isNotEmpty) _sheetRow(Icons.access_time, timeLbl),
               if (addressLbl.isNotEmpty)
                 _sheetRow(Icons.location_on_outlined, addressLbl),
-              _sheetRow(Icons.payments_outlined, amountLbl,
-                  tone: tone, strong: true),
+              _sheetRow(
+                Icons.payments_outlined,
+                amountLbl,
+                tone: tone,
+                strong: true,
+              ),
               SizedBox(height: 20.h),
               // v569 — boutons pleine largeur : principale pleine, destructive
               // en rouge texte. Mêmes appels qu'avant.
@@ -2089,7 +2201,12 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
   }
 
   // v569 — une seule ligne de récapitulatif pour les 6 feuilles (kit commun).
-  Widget _sheetRow(IconData icon, String text, {Color? tone, bool strong = false}) {
+  Widget _sheetRow(
+    IconData icon,
+    String text, {
+    Color? tone,
+    bool strong = false,
+  }) {
     return ActionSheetRow(icon: icon, text: text, tone: tone, strong: strong);
   }
 
@@ -2119,16 +2236,16 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
     // Si plusieurs candidats sur le même post → ouvre la sheet multi-candidats
     // qui présente la liste et permet le choix optimal.
     final samePostCount = ctrl.applications.where((x) {
-      return x.postId == app!.postId &&
-          x.status.toLowerCase() == 'pending';
+      return x.postId == app!.postId && x.status.toLowerCase() == 'pending';
     }).length;
     // 624 — même page des candidats (Écrire d'abord, Choisir ensuite) dès
     // le 1er candidat, celui du bandeau en premier.
     if (samePostCount >= 1 && (app.postId ?? '').isNotEmpty) {
       PostCandidatesSheet.show(
-          context: context,
-          postId: app.postId!,
-          highlightApplicationId: app.id);
+        context: context,
+        postId: app.postId!,
+        highlightApplicationId: app.id,
+      );
       return;
     }
 
@@ -2199,16 +2316,20 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
                 rating > 0
                     ? rating.toStringAsFixed(1)
                     : (localApp.sitter.verified
-                        ? 'bob617_new_verified'
-                        : 'bob617_new').tr,
+                              ? 'bob617_new_verified'
+                              : 'bob617_new')
+                          .tr,
                 tone: const Color(0xFFFFB400),
               ),
               if (priceLbl.isNotEmpty)
-                _sheetRow(Icons.payments_outlined, priceLbl,
-                    tone: tone, strong: true),
+                _sheetRow(
+                  Icons.payments_outlined,
+                  priceLbl,
+                  tone: tone,
+                  strong: true,
+                ),
               if (petLabel.isNotEmpty) _sheetRow(Icons.pets, petLabel),
-              if (dateLbl.isNotEmpty)
-                _sheetRow(Icons.event_outlined, dateLbl),
+              if (dateLbl.isNotEmpty) _sheetRow(Icons.event_outlined, dateLbl),
               if (timeLbl.isNotEmpty) _sheetRow(Icons.access_time, timeLbl),
               if (addrLbl.isNotEmpty)
                 _sheetRow(Icons.location_on_outlined, addrLbl),
@@ -2241,14 +2362,16 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
                   // v23.1 part 37 — fix Daniel : navigue vers la screen
                   // complète (sitter ou walker) au lieu d'un dialog minimal.
                   if (isWalker) {
-                    Get.to(() => WalkerDetailScreen(
-                          walkerId: localApp.sitter.id,
-                        ));
+                    Get.to(
+                      () => WalkerDetailScreen(walkerId: localApp.sitter.id),
+                    );
                   } else {
-                    Get.to(() => ServiceProviderDetailScreen(
-                          sitterId: localApp.sitter.id,
-                          status: 'pending',
-                        ));
+                    Get.to(
+                      () => ServiceProviderDetailScreen(
+                        sitterId: localApp.sitter.id,
+                        status: 'pending',
+                      ),
+                    );
                   }
                 },
               ),
@@ -2358,10 +2481,12 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
                     if (isWalker) {
                       Get.to(() => WalkerDetailScreen(walkerId: otherId));
                     } else {
-                      Get.to(() => ServiceProviderDetailScreen(
-                            sitterId: otherId,
-                            status: 'pending',
-                          ));
+                      Get.to(
+                        () => ServiceProviderDetailScreen(
+                          sitterId: otherId,
+                          status: 'pending',
+                        ),
+                      );
                     }
                   },
                 ),
@@ -2426,8 +2551,9 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
               ActionSheetTitle(
                 icon: Icons.diversity_3_rounded,
                 title: 'family_invitation_received_title'.tr,
-                subtitle:
-                    'family_invitation_banner_subtitle'.trParams({'name': name}),
+                subtitle: 'family_invitation_banner_subtitle'.trParams({
+                  'name': name,
+                }),
                 tone: accent,
               ),
               SizedBox(height: 18.h),
@@ -2466,10 +2592,12 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
                     if (isWalker) {
                       Get.to(() => WalkerDetailScreen(walkerId: ownerId));
                     } else {
-                      Get.to(() => ServiceProviderDetailScreen(
-                            sitterId: ownerId,
-                            status: 'pending',
-                          ));
+                      Get.to(
+                        () => ServiceProviderDetailScreen(
+                          sitterId: ownerId,
+                          status: 'pending',
+                        ),
+                      );
                     }
                   },
                 ),
@@ -2504,11 +2632,12 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
       final postId = app.postId ?? '';
       if (postId.isNotEmpty && mounted) {
         await PostCandidatesSheet.show(
-            context: context,
-            postId: postId,
-            highlightApplicationId: app.id,
-            source: 'direct',
-            chooseNow: true);
+          context: context,
+          postId: postId,
+          highlightApplicationId: app.id,
+          source: 'direct',
+          chooseNow: true,
+        );
         return;
       }
       warnDatesRequired620();
@@ -2516,7 +2645,10 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
       return;
     }
     final ctrl = Get.find<ApplicationsController>();
-    final ok = await ctrl.respondToApplication(applicationId: app.id, action: 'accept');
+    final ok = await ctrl.respondToApplication(
+      applicationId: app.id,
+      action: 'accept',
+    );
     // 613 §9 (ZOE, émulateur Android) — juste après « Accepter », le bandeau
     // disait « Tout est à jour · Aucune action en attente » jusqu'au prochain
     // rafraîchissement (≈ 10-30 s) alors qu'il reste à PAYER : la réservation
@@ -2545,19 +2677,23 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
     try {
       try {
         if (Get.isRegistered<OwnerRepository>()) {
-          await Get.find<OwnerRepository>().createPaymentIntent(bookingId: booking.id);
+          await Get.find<OwnerRepository>().createPaymentIntent(
+            bookingId: booking.id,
+          );
         }
       } catch (e) {
         AppLogger.logDebug('owner banner pre-warm failed: $e');
       }
       final pricing = booking.pricing;
-      final base = (pricing?.totalPrice
-              ?? pricing?.resolvedBaseAmount
-              ?? booking.totalAmount
-              ?? booking.basePrice) ??
+      final base =
+          (pricing?.totalPrice ??
+              pricing?.resolvedBaseAmount ??
+              booking.totalAmount ??
+              booking.basePrice) ??
           0.0;
       final serviceLower = (booking.serviceType ?? '').toLowerCase();
-      final providerType = (serviceLower.contains('walking') ||
+      final providerType =
+          (serviceLower.contains('walking') ||
               serviceLower.contains('dog_walking'))
           ? 'walker'
           : 'sitter';
@@ -2722,7 +2858,9 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
       }
 
       snack.CustomSnackbar.showSuccess(
-        title: isAccept ? 'snackbar_text_request_accepted'.tr : 'snackbar_text_request_refused'.tr,
+        title: isAccept
+            ? 'snackbar_text_request_accepted'.tr
+            : 'snackbar_text_request_refused'.tr,
         message: isAccept
             ? 'snackbar_text_request_accepted_message'.tr
             : 'snackbar_text_request_refused_message'.tr,
@@ -2743,8 +2881,10 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
 
   /// v565 (point 38) — dialogue d'avis (étoiles + commentaire) ; une fois
   /// envoyé, le bandeau correspondant est masqué.
-  Future<void> _openReviewDialog(BookingModel b,
-      {List<String> dismissIds = const <String>[]}) async {
+  Future<void> _openReviewDialog(
+    BookingModel b, {
+    List<String> dismissIds = const <String>[],
+  }) async {
     if (!mounted || b.sitter.id.isEmpty) return;
     final ok = await SubmitReviewDialog.show(
       context: context,
@@ -2752,8 +2892,7 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
       bookingId: b.id,
     );
     if (ok && mounted) {
-      _dismissBannerMulti(
-          dismissIds.isEmpty ? ['rev_${b.id}'] : dismissIds);
+      _dismissBannerMulti(dismissIds.isEmpty ? ['rev_${b.id}'] : dismissIds);
     }
   }
 
@@ -2906,7 +3045,10 @@ class _ActionBanner extends StatelessWidget {
       );
     }
     final bool c655 = action.candidates655.isNotEmpty;
-    final bool wide655 = Flags644.homeBanner && action.kind != _Kind.providerAccept && trailing != null;
+    final bool wide655 =
+        Flags644.homeBanner &&
+        action.kind != _Kind.providerAccept &&
+        trailing != null;
 
     return ActionBanner(
       tone: tone,
@@ -3028,12 +3170,15 @@ enum _Kind {
 
 class _QuickAction {
   final _Kind kind;
+
   /// Couleur « métier » historique (rôle du prestataire / du demandeur). Elle
   /// sert encore d'accent dans les feuilles d'action (avatar, pastille rôle).
   final Color color;
+
   /// v569 — couleur de l'ÉTAT pour le bandeau (cf. ActionTone) : identique
   /// pour les 3 rôles. `null` → on retombe sur [color].
   final Color? tone;
+
   /// v569 — nombre d'autres actions du même type en attente (« +2 »). On ne
   /// le renseigne QUE quand ce fichier connaît déjà ce nombre.
   final int extraCount;

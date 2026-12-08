@@ -72,6 +72,16 @@ import 'package:hopetsit/widgets/promo_code_sheet.dart';
 import 'package:hopetsit/utils/ios_store_rules606.dart';
 import 'package:hopetsit/widgets/rounded_text_button.dart';
 import 'package:hopetsit/widgets/paw_pattern_background.dart';
+// 08/12 (lot A, §2/§3/§6) — progression, prochaine étape, Message, suivi et
+// actions secondaires dans la fiche (sortis de la carte de la liste).
+import 'package:hopetsit/views/booking/widgets/booking_hub0812.dart';
+import 'package:hopetsit/views/booking/widgets/booking_hub_view0812.dart';
+import 'package:hopetsit/views/booking/widgets/booking_actions0812.dart';
+import 'package:hopetsit/views/booking/widgets/booking_tiles0812.dart';
+import 'package:hopetsit/widgets/service_confirmation_card.dart';
+import 'package:hopetsit/widgets/action_banner_kit.dart';
+import 'package:hopetsit/views/invoices/invoices_screen.dart';
+import 'package:hopetsit/views/payment/money_open0812.dart';
 
 class BookingAgreementScreen extends StatefulWidget {
   final BookingModel booking;
@@ -97,6 +107,7 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
 
   bool _isLoading = false;
   bool _isBusy = false; // action en cours (agree avant paiement)
+  bool _svcBusy0812 = false; // 08/12 — action de suivi en cours
   String _errorMessage = '';
   bool _descExpanded = false;
 
@@ -772,6 +783,10 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
                                 ? const Color(0xFF2563EB)
                                 : kPetOwnerRed655,
                       ),
+                      // 08/12 — « Demande → Réservation → Promenade → Terminée »
+                      // + ce qui se passe maintenant, pour la personne connectée.
+                      _buildProgress0812(accent),
+                      SizedBox(height: 12.h),
                       if (_statusBanner != null) ...[
                         _buildStatusBanner(_statusBanner!),
                         SizedBox(height: 12.h),
@@ -783,11 +798,309 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
                       _buildServiceCard(accent),
                       SizedBox(height: 12.h),
                       _buildPriceCard(accent),
+                      ..._buildFollowUp0812(accent),
+                      ..._buildMoreActions0812(accent),
                     ],
                   ),
                 ),
         ),
       bottomNavigationBar: showSkeleton ? null : _buildActionBar(accent),
+    );
+  }
+
+  // ── 08/12 (lot A) — progression, suivi, actions secondaires ─────────
+  Hub0812State get _hub0812 => classifyHub0812(_booking, isOwner: _isOwnerView);
+
+  String get _role0812 => _isOwnerView ? 'owner' : _viewerRole;
+
+  bool get _isWalk0812 {
+    final st = (_booking.serviceType ?? '').toLowerCase();
+    return st.contains('walk') || _viewerRole == 'walker';
+  }
+
+  bool get _hasOtherParty0812 => _isOwnerView
+      ? _booking.sitter.id.trim().isNotEmpty
+      : _booking.owner.id.trim().isNotEmpty;
+
+  Widget _buildProgress0812(Color accent) {
+    final hub = _hub0812;
+    final closed = hub.section == Hub0812Section.history &&
+        hub.situation != Hub0812Situation.done;
+    final Color tone = hubStatusColor0812(hub, accent);
+    return BookingCard(
+      key: const ValueKey<String>('bh0812_fiche_progress'),
+      accent: accent,
+      padding: EdgeInsets.fromLTRB(14.w, 14.h, 14.w, 14.h),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          BookingProgress0812(
+            stage: hub.stage,
+            walk: _isWalk0812,
+            closed: closed,
+            accent: accent,
+          ),
+          SizedBox(height: 14.h),
+          Container(
+            padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+            decoration: BoxDecoration(
+              color: bookingToneSurface(context, tone),
+              borderRadius: BorderRadius.circular(12.r),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(hubStatusIcon0812(hub),
+                    size: 18.sp, color: bookingToneForeground(context, tone)),
+                SizedBox(width: 10.w),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      InterText(
+                        text: hubStatusText0812(_booking, hub,
+                            isOwner: _isOwnerView),
+                        fontSize: 13.sp,
+                        fontWeight: FontWeight.w800,
+                        color: bookingToneForeground(context, tone),
+                      ),
+                      SizedBox(height: 3.h),
+                      InterText(
+                        key: const ValueKey<String>('bh0812_fiche_next'),
+                        text: hubNextText0812(_booking, hub,
+                            isOwner: _isOwnerView),
+                        fontSize: 12.sp,
+                        color: AppColors.textSecondary(context),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          SizedBox(height: 10.h),
+          Row(
+            children: [
+              Icon(Icons.calendar_today_rounded,
+                  size: 14.sp, color: AppColors.textSecondary(context)),
+              SizedBox(width: 6.w),
+              Expanded(
+                child: InterText(
+                  key: const ValueKey<String>('bh0812_fiche_when'),
+                  text: hubWhenLabel0812(_booking),
+                  fontSize: 12.5.sp,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textPrimary(context),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _svc0812(Future<dynamic> Function() run) async {
+    if (_svcBusy0812) return;
+    setState(() => _svcBusy0812 = true);
+    try {
+      await run();
+    } finally {
+      if (mounted) {
+        setState(() => _svcBusy0812 = false);
+        await _refreshAll(silent: true);
+      }
+    }
+  }
+
+  /// Suivi d'une réservation payée : chronologie + remise/rendu (carte
+  /// existante), code du propriétaire, puis l'avis une fois terminé.
+  List<Widget> _buildFollowUp0812(Color accent) {
+    final hub = _hub0812;
+    final b = _booking;
+    final paid = _isPaid;
+    final dead = _isCancelled || _statusLower == 'refunded';
+    final out = <Widget>[];
+    if (_isOwnerView &&
+        (b.handoverCode ?? '').isNotEmpty &&
+        paid &&
+        !dead &&
+        (b.confirmationStatus == 'none' ||
+            b.confirmationStatus == 'awaiting_start')) {
+      out.add(SizedBox(height: 12.h));
+      out.add(HandoverCodeTile0812(code: b.handoverCode!));
+    }
+    if (paid && !dead) {
+      final role = _role0812;
+      out.add(SizedBox(height: 12.h));
+      out.add(ServiceConfirmationCard(
+        key: const ValueKey<String>('bh0812_fiche_service'),
+        confirmationStatus: b.confirmationStatus,
+        role: role,
+        isPaid: true,
+        busy: _svcBusy0812,
+        booking: b,
+        accent: accent,
+        // ZOE 658 : avant la fenêtre de remise (2 h avant le début), le
+        // serveur refuse le démarrage (409 SERVICE_NOT_STARTED_YET) : bouton
+        // grisé, la « prochaine étape » au-dessus dit déjà quand il s'ouvre.
+        onStart: role == 'owner' || hub.situation == Hub0812Situation.confirmed
+            ? null
+            : () => _svc0812(() =>
+                BookingActions0812.providerStart(b, role: role, accent: accent)),
+        onComplete: role == 'owner'
+            ? null
+            : () => _svc0812(() => BookingActions0812.providerComplete(b,
+                role: role, accent: accent)),
+        onConfirmPickup: role == 'owner'
+            ? () => _svc0812(() => BookingActions0812.ownerConfirmPickup(b))
+            : null,
+        onConfirm: role == 'owner'
+            ? () => _svc0812(() => BookingActions0812.ownerConfirmReturn(b))
+            : null,
+        onDispute: role == 'owner'
+            ? () => _svc0812(() => BookingActions0812.ownerDispute(b))
+            : null,
+      ));
+    }
+    if (_isOwnerView &&
+        (b.confirmationStatus == 'confirmed' || _isCompleted ||
+            hub.situation == Hub0812Situation.done)) {
+      out.add(SizedBox(height: 12.h));
+      out.add(ReviewPromptTile0812(booking: b));
+    }
+    return out;
+  }
+
+  /// Actions secondaires : annulation (règle des 72 h dite AVANT), reçus /
+  /// gains. Jamais au premier plan.
+  List<Widget> _buildMoreActions0812(Color accent) {
+    final b = _booking;
+    final role = _role0812;
+    final st = _statusLower;
+    final pay = _paymentStatusLower;
+    // ZOE 658 : une fois l'animal remis (service commencé, retour, litige),
+    // « Annuler (72h) » n'est plus qu'une impasse (« moins de 72 h avant le
+    // début » alors que le service a déjà commencé) : on ne le montre plus.
+    const started = <Hub0812Situation>{
+      Hub0812Situation.pickupToConfirm,
+      Hub0812Situation.inProgress,
+      Hub0812Situation.returnToConfirm,
+      Hub0812Situation.disputed,
+      Hub0812Situation.done,
+    };
+    final selfCancel = pay == 'paid' &&
+        st != 'cancelled' &&
+        st != 'completed' &&
+        st != 'refunded' &&
+        _hub0812.section != Hub0812Section.history &&
+        !started.contains(_hub0812.situation);
+    final requestCancel = !_isPaid &&
+        (st == 'pending' || st == 'agreed') &&
+        _hub0812.situation != Hub0812Situation.expired;
+    final rows = <Widget>[];
+    if (selfCancel) {
+      final free = b.isSelfCancelEligible;
+      rows.add(Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(free ? Icons.event_available_rounded : Icons.lock_clock_rounded,
+              size: 16.sp, color: AppColors.textSecondary(context)),
+          SizedBox(width: 8.w),
+          Expanded(
+            child: InterText(
+              key: const ValueKey<String>('bh0812_cancel_rule'),
+              text: free ? 'bh0812_cancel_free'.tr : 'bh0812_cancel_closed'.tr,
+              fontSize: 12.sp,
+              color: AppColors.textSecondary(context),
+            ),
+          ),
+        ],
+      ));
+      rows.add(SizedBox(height: 10.h));
+      rows.add(ActionPillButton(
+        key: const ValueKey<String>('bh0812_cancel'),
+        label: 'cancel_72h_button'.tr,
+        icon: Icons.event_busy_rounded,
+        tone: ActionTone.danger,
+        kind: ActionPillKind.outlined,
+        expand: true,
+        onPressed: () async {
+          final done = await BookingActions0812.selfCancel(b, role: role);
+          if (done && mounted) await _refreshAll(silent: true);
+        },
+      ));
+    } else if (requestCancel) {
+      rows.add(ActionPillButton(
+        key: const ValueKey<String>('bh0812_cancel_request'),
+        label: 'sitter_bookings_cancel_button'.tr,
+        icon: Icons.close_rounded,
+        tone: ActionTone.danger,
+        kind: ActionPillKind.outlined,
+        expand: true,
+        onPressed: () =>
+            BookingActions0812.providerRequestCancellation(context, b, role: role),
+      ));
+    }
+    if (rows.isNotEmpty) rows.add(SizedBox(height: 10.h));
+    rows.add(Wrap(
+      spacing: 8.w,
+      runSpacing: 8.h,
+      children: [
+        // 08/12 — accès financier du lot B : « Paiements et reçus » /
+        // « Mes gains » selon le rôle de la personne connectée.
+        _quietLink0812(
+            accent,
+            moneyEntryLabel0812(role),
+            _isOwnerView
+                ? Icons.receipt_long_rounded
+                : Icons.account_balance_wallet_rounded,
+            () => openMoneyForRole(role),
+            key: const ValueKey<String>('bh0812_fiche_money')),
+        if (!_isOwnerView)
+          _quietLink0812(accent, 'bh0812_link_invoices'.tr,
+              Icons.receipt_long_rounded, () => Get.to(() => const InvoicesScreen())),
+      ],
+    ));
+    return [
+      SizedBox(height: 12.h),
+      _section(accent, 'bh0812_more_title'.tr, rows),
+    ];
+  }
+
+  Widget _quietLink0812(
+      Color accent, String label, IconData icon, VoidCallback onTap,
+      {Key? key}) {
+    final fg = AppColors.accentOn(context, accent);
+    return Material(
+      key: key,
+      color: accent.withValues(alpha: 0.08),
+      borderRadius: BorderRadius.circular(999),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(999),
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44),
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 16.sp, color: fg),
+                SizedBox(width: 6.w),
+                Flexible(
+                  child: InterText(
+                    text: label,
+                    fontSize: 12.5.sp,
+                    fontWeight: FontWeight.w700,
+                    color: fg,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -899,6 +1212,20 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
                 )),
             ],
           ),
+          // 08/12 (§3) — « Message » : le fil existant avec l'autre personne.
+          if (_hasOtherParty0812) ...[
+            SizedBox(height: 12.h),
+            ActionPillButton(
+              key: const ValueKey<String>('bh0812_message'),
+              label: 'bh0812_a_message'.tr,
+              icon: Icons.chat_bubble_outline_rounded,
+              tone: accent,
+              kind: ActionPillKind.outlined,
+              expand: true,
+              onPressed: () => BookingActions0812.openChat(context, _booking,
+                  role: _isOwnerView ? 'owner' : _viewerRole),
+            ),
+          ],
         ],
       ),
     );
@@ -1383,6 +1710,34 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
         );
       }
     } else {
+      // 08/12 (§3) — l'action principale de la personne connectée, si elle a
+      // quelque chose à faire (montrer le code, saisir le code, répondre…).
+      final hub = _hub0812;
+      // Le paiement garde son propre chemin (`_canPay`, accord serveur).
+      final payStep = hub.situation == Hub0812Situation.toPay ||
+          hub.situation == Hub0812Situation.paymentFailed;
+      if (hub.needsAction && !payStep) {
+        final act = hubPrimaryAction0812(context, _booking, hub,
+            role: _isOwnerView ? 'owner' : _viewerRole,
+            accent: accent,
+            openDetail: (_) {});
+        if (act.primary) {
+          children.add(Padding(
+            padding: EdgeInsets.only(bottom: 10.h),
+            child: ActionPillButton(
+              key: const ValueKey<String>('bh0812_fiche_primary'),
+              label: act.label,
+              icon: act.icon,
+              tone: hubStatusColor0812(hub, accent),
+              expand: true,
+              onPressed: () async {
+                await act.run();
+                if (mounted) await _refreshAll(silent: true);
+              },
+            ),
+          ));
+        }
+      }
       // Annulée / refusée / payée / en attente : bandeau d'état en haut de
       // page + ligne neutre ici (plus de gros bouton grisé isolé).
       final s = _statusStyle;

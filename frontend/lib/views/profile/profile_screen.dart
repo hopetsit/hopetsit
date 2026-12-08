@@ -9,6 +9,7 @@ import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/views/profile/widgets/profile_categories.dart';
 import 'package:hopetsit/views/profile/widgets/profile_completion_card.dart';
 import 'package:hopetsit/views/profile/widgets/profile_hero.dart';
+import 'package:hopetsit/views/profile/widgets/profile0812.dart';
 import 'package:hopetsit/views/profile/widgets/profile_ui_kit.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/views/profile/widgets/my_profiles_card.dart';
@@ -85,6 +86,13 @@ class ProfileScreen extends StatelessWidget {
                 children: [
                   SizedBox(height: 16.h),
 
+                  // 08/12 (lot D) — « Modifier mon profil » en accès direct.
+                  ProfileTopActions0812(
+                    role: 'owner',
+                    onEdit: () => controller.navigateToEditProfile(),
+                  ),
+                  SizedBox(height: 14.h),
+
                   // v565 — point 25 : barre « profil complété à X % ».
                   // v575 — chaque pastille ouvre SON écran, positionné sur le
                   // bon champ ; `onChanged` recharge le profil au retour pour
@@ -102,6 +110,14 @@ class ProfileScreen extends StatelessWidget {
 
                   // Quick Actions Row
                   _buildQuickActions(controller),
+                  SizedBox(height: 14.h),
+
+                  // 08/12 (lot D) — fiche publique ≠ coordonnées privées.
+                  ProfileVisibilityCard0812(
+                    role: 'owner',
+                    profile: controller.profile,
+                    onChanged: controller.loadMyProfile,
+                  ),
                   SizedBox(height: 20.h),
 
                   // v18.6 — Bouton "Booster mon profil" (orange owner).

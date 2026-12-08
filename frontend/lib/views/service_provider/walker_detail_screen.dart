@@ -25,16 +25,14 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/data/network/secure_token_store.dart';
 import 'package:hopetsit/models/walker_model.dart';
-import 'package:hopetsit/repositories/owner_repository.dart';
 import 'package:hopetsit/views/guest/signup_wall_sheet.dart';
 import 'package:hopetsit/views/map/pawmap_rates.dart';
-import 'package:hopetsit/views/pet_owner/chat/individual_chat_screen.dart';
 import 'package:hopetsit/views/service_provider/send_request_screen.dart';
 import 'package:hopetsit/views/service_provider/widgets/provider_action_bar.dart';
 import 'package:hopetsit/views/service_provider/widgets/cand_profile_bar655.dart';
 import 'package:hopetsit/views/service_provider/widgets/book_as_owner.dart';
+import 'package:hopetsit/views/chat_shared/chat_open0812.dart'; // 08/12 lot C
 import 'package:hopetsit/services/self_profiles_service.dart';
-import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 import 'package:hopetsit/repositories/walker_repository.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/logger.dart';
@@ -291,6 +289,7 @@ class _WalkerDetailScreenState extends State<WalkerDetailScreen> {
                 role: 'walker',
                 rates: providerRates,
                 messageLoading: _startingChat,
+                messageName: w.name, // 08/12 lot C — « Écrire à [prénom] »
                 onBook: () => _book(w),
                 onMessage: () => _message(w),
               )),
@@ -363,21 +362,16 @@ class _WalkerDetailScreenState extends State<WalkerDetailScreen> {
     }
     setState(() => _startingChat = true);
     try {
-      final res = await Get.find<OwnerRepository>().startConversation(walkerId: widget.walkerId);
-      final conv = res['conversation'] as Map<String, dynamic>?;
-      final convId = (conv?['id'] ?? conv?['_id'] ?? '').toString();
-      if (convId.isEmpty) throw Exception('conversation id missing');
-      if (!mounted) return;
-      Get.to(() => IndividualChatScreen(
-            conversationId: convId,
-            contactName: w.name,
-            contactImage: w.avatar.url,
-          ));
-    } catch (e) {
-      AppLogger.logError('walker chat failed', error: e);
-      CustomSnackbar.showError(
-        title: 'common_error'.tr,
-        message: 'sitter_detail_start_chat_failed'.tr,
+      // 08/12 (ZOE, lot C) — chemin unique (fil existant, double appui, étape
+      // manquante expliquée avec « Envoyer une demande »).
+      await ChatOpen0812.open(
+        context: context,
+        peerId: widget.walkerId,
+        peerRole: 'walker',
+        peerName: w.name,
+        peerAvatar: w.avatar.url,
+        viewerRole: 'owner',
+        onSendRequest: () => _book(w),
       );
     } finally {
       if (mounted) setState(() => _startingChat = false);

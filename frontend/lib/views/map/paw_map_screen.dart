@@ -2870,6 +2870,15 @@ class _PawMapScreenState extends State<PawMapScreen>
               providerAvatar: avatar)));
       return;
     }
+    // 658 — propriétaire → propriétaire NON ami : aucune route serveur ne
+    // l'ouvre (/conversations/start attend un gardien ou un promeneur → 400,
+    // journal 874c38a7 du 07/12 : un vrai propriétaire a essayé 4 fois et n'a
+    // vu qu'« erreur »). On le dit et on propose la demande d'ami.
+    if (!_isSitterOrWalker && role != 'sitter' && role != 'walker') {
+      await _askFriendToChat658(
+          id: id, role: role, name: name, avatar: avatar);
+      return;
+    }
     try {
       Map<String, dynamic> res;
       final viewer = _role;
@@ -2911,6 +2920,60 @@ class _PawMapScreenState extends State<PawMapScreen>
         title: 'common_error'.tr,
         message: 'sitter_detail_start_chat_failed'.tr,
       );
+    }
+  }
+
+  /// 658 — « Message » vers un autre propriétaire pas encore ami : pas de
+  /// cul-de-sac, la feuille explique et envoie la demande d'ami d'un tap.
+  Future<void> _askFriendToChat658({
+    required String id,
+    required String role,
+    required String name,
+    required String avatar,
+  }) async {
+    if (!mounted) return;
+    final who = name.trim().isEmpty ? 'common_user'.tr : name.trim();
+    String err = '';
+    final ok = await showAppConfirmDialog(
+      context,
+      title: 'chat658_owner_friend_title'.tr.replaceAll('{name}', who),
+      message: 'chat658_owner_friend_body'.tr,
+      confirmLabel: 'chat658_owner_friend_send'.tr,
+      cancelLabel: 'common_cancel'.tr,
+      icon: Icons.person_add_alt_1_rounded,
+      accent: PawMapLegend.friend,
+      onConfirm: () async {
+        err = await _friendController.sendRequest(id, role);
+      },
+    );
+    if (ok != true || !mounted) return;
+    if (err.isEmpty) {
+      CustomSnackbar.showSuccess(
+        title: 'chat658_owner_friend_send'.tr,
+        message: 'chat658_owner_friend_sent'.tr.replaceAll('{name}', who),
+      );
+    } else if (err == 'ALREADY_ACCEPTED') {
+      // Déjà amis (la liste locale n'était pas à jour) : on ouvre la
+      // discussion entre amis.
+      final convId = await _friendController.startFriendChat(
+          targetUserId: id, targetUserRole: role);
+      if (!mounted) return;
+      if (convId != null) {
+        Get.to(() => IndividualChatScreen(
+            conversationId: convId, contactName: who, contactImage: avatar));
+      } else {
+        CustomSnackbar.showError(
+          title: 'common_error'.tr,
+          message: 'sitter_detail_start_chat_failed'.tr,
+        );
+      }
+    } else if (err.startsWith('ALREADY')) {
+      CustomSnackbar.showInfo(
+        title: 'chat658_owner_friend_send'.tr,
+        message: 'chat658_owner_friend_pending'.tr.replaceAll('{name}', who),
+      );
+    } else {
+      CustomSnackbar.showError(title: 'common_error'.tr, message: err);
     }
   }
 

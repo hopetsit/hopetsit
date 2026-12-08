@@ -30,13 +30,12 @@ import 'package:geolocator/geolocator.dart';
 import 'package:hopetsit/data/network/secure_token_store.dart';
 import 'package:hopetsit/models/owner_active_request.dart';
 import 'package:hopetsit/repositories/sitter_repository.dart';
-import 'package:hopetsit/repositories/walker_repository.dart';
 import 'package:hopetsit/services/propose_services_service.dart';
 import 'package:hopetsit/services/self_profiles_service.dart';
 import 'package:hopetsit/views/map/widgets/pawmap_buttons.dart';
 import 'package:hopetsit/views/map/widgets/pawmap_pins.dart';
-import 'package:hopetsit/views/pet_sitter/chat/sitter_individual_chat_screen.dart';
 import 'package:hopetsit/views/service_provider/widgets/book_as_owner.dart';
+import 'package:hopetsit/views/chat_shared/chat_open0812.dart'; // 08/12 lot C
 import 'package:hopetsit/views/service_provider/widgets/owner_requests_card.dart';
 
 /// #107 — Vue PROFIL PROPRIÉTAIRE en lecture seule, ouverte par un prestataire
@@ -218,37 +217,33 @@ class _OwnerProfileViewScreenState extends State<OwnerProfileViewScreen> {
 
   /// Message au propriétaire : route du prestataire (`start-by-sitter` /
   /// `start-by-walker`), la même que depuis une candidature.
+  // 08/12 (ZOE, lot C) — carte « Ses demandes » : cible de « Voir les
+  // demandes de [prénom] » quand le serveur dit qu'il faut d'abord candidater.
+  final GlobalKey _requestsKey0812 = GlobalKey();
+
   Future<void> _message() async {
     if (_startingChat) return;
     setState(() => _startingChat = true);
     try {
-      final Map<String, dynamic> res;
-      if (_viewerRole == 'walker') {
-        res = await Get.find<WalkerRepository>().startConversationByWalker(
-          ownerId: widget.ownerId,
-        );
-      } else {
-        res = await Get.find<SitterRepository>().startConversationBySitter(
-          ownerId: widget.ownerId,
-        );
-      }
-      final conv = res['conversation'];
-      final String convId = conv is Map
-          ? (conv['id'] ?? conv['_id'] ?? '').toString()
-          : '';
-      if (convId.isEmpty) throw StateError('conversation id missing');
-      Get.to(
-        () => SitterIndividualChatScreen(
-          conversationId: convId,
-          contactName: widget.ownerName,
-          contactImage: widget.ownerAvatar ?? '',
-        ),
-      );
-    } catch (e) {
-      AppLogger.logError('[owner profile] message', error: e);
-      CustomSnackbar.showError(
-        title: 'common_error'.tr,
-        message: 'sitter_chat_start_failed'.tr,
+      // 08/12 (ZOE, lot C) — chemin unique : fil existant retrouvé, double
+      // appui sans 2e écran, étape manquante expliquée (402).
+      await ChatOpen0812.open(
+        context: context,
+        peerId: widget.ownerId,
+        peerRole: 'owner',
+        peerName: widget.ownerName,
+        peerAvatar: widget.ownerAvatar ?? '',
+        viewerRole: _viewerRole == 'walker' ? 'walker' : 'sitter',
+        onApply: _requests.isEmpty
+            ? null
+            : () {
+                final ctx = _requestsKey0812.currentContext;
+                if (ctx != null) {
+                  Scrollable.ensureVisible(ctx,
+                      duration: const Duration(milliseconds: 350),
+                      alignment: 0.1);
+                }
+              },
       );
     } finally {
       if (mounted) setState(() => _startingChat = false);
@@ -266,7 +261,8 @@ class _OwnerProfileViewScreenState extends State<OwnerProfileViewScreen> {
         kind: _requests.isEmpty
             ? PawButtonKind.primary
             : PawButtonKind.secondary,
-        label: 'pawmap_profile_message'.tr,
+        // 08/12 (ZOE, lot C, §3) — « Écrire à [prénom] ».
+        label: ChatOpen0812.writeLabel(widget.ownerName),
         icon: Icons.chat_bubble_rounded,
         color: color,
         loading: _startingChat,
@@ -344,6 +340,7 @@ class _OwnerProfileViewScreenState extends State<OwnerProfileViewScreen> {
                               if (_providerViewer &&
                                   _requests.isNotEmpty) ...<Widget>[
                                 OwnerRequestsCard(
+                                  key: _requestsKey0812, // 08/12 lot C
                                   requests: _requests,
                                   viewerRole: _viewerRole,
                                   states: _states,

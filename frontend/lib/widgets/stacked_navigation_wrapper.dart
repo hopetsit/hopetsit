@@ -14,6 +14,7 @@ import 'package:hopetsit/controllers/auth_controller.dart';
 import 'package:hopetsit/controllers/bookings_controller.dart';
 import 'package:hopetsit/controllers/sitter_bookings_controller.dart';
 import 'package:hopetsit/controllers/walker_bookings_controller.dart';
+import 'package:hopetsit/views/booking/widgets/booking_hub0812.dart';
 import 'package:hopetsit/controllers/chat_controller.dart';
 import 'package:hopetsit/controllers/notifications_controller.dart';
 import 'package:hopetsit/controllers/sitter_chat_controller.dart';
@@ -76,14 +77,19 @@ class _StackedNavigationWrapperState extends State<StackedNavigationWrapper>
     OpenOnPrefs3110.load();
     bool deepLinkPending = DeepLinkService.instance.hasPendingLink3110;
     try {
-      deepLinkPending = deepLinkPending ||
+      deepLinkPending =
+          deepLinkPending ||
           (GetStorage().read('pending_deep_route') ?? '').toString().isNotEmpty;
-    } catch (_) {/* stockage indisponible : on ne bloque pas */}
+    } catch (_) {
+      /* stockage indisponible : on ne bloque pas */
+    }
     final explicitAt = pawMapExplicitOpenAt;
-    final bool mapRequested = pawMapOpenOnMount ||
+    final bool mapRequested =
+        pawMapOpenOnMount ||
         requestedTab.value >= 0 ||
         (explicitAt != null &&
-            DateTime.now().difference(explicitAt) < const Duration(seconds: 10));
+            DateTime.now().difference(explicitAt) <
+                const Duration(seconds: 10));
     final bool routeOnTop = !(ModalRoute.of(context)?.isCurrent ?? true);
     final int? target = openOnDecide3110(
       choice: OpenOnPrefs3110.openOn.value,
@@ -237,6 +243,7 @@ class _StackedNavigationWrapperState extends State<StackedNavigationWrapper>
       navWrapperMounted.value = _mountedWrappers > 0;
       if (mounted) currentMainTab.value = _currentIndex;
     }
+
     if (SchedulerBinding.instance.schedulerPhase ==
         SchedulerPhase.persistentCallbacks) {
       WidgetsBinding.instance.addPostFrameCallback((_) => publish());
@@ -281,16 +288,22 @@ class _StackedNavigationWrapperState extends State<StackedNavigationWrapper>
         : 'owner';
     try {
       if (role == 'sitter' && Get.isRegistered<SitterBookingsController>()) {
-        return Get.find<SitterBookingsController>().pendingActionCount;
+        // 08/12 (lot A) — badge = dossiers « À faire » du rôle actif.
+        return hubTodoCount0812(Get.find<SitterBookingsController>().bookings, isOwner: false);
       }
       if (role == 'walker' && Get.isRegistered<WalkerBookingsController>()) {
-        return Get.find<WalkerBookingsController>().pendingActionCount;
+        return hubTodoCount0812(Get.find<WalkerBookingsController>().bookings, isOwner: false);
       }
       if (Get.isRegistered<BookingsController>()) {
-        return Get.find<BookingsController>().pendingActionCount;
+        return hubTodoCount0812(Get.find<BookingsController>().bookings, isOwner: true);
       }
     } catch (e, st) {
-      AppLog655.warn('LOAD_FAILED', screen: 'stacked_navigation_wrapper', error: e, stack: st);
+      AppLog655.warn(
+        'LOAD_FAILED',
+        screen: 'stacked_navigation_wrapper',
+        error: e,
+        stack: st,
+      );
       /* defensive */
     }
     return 0;
@@ -307,14 +320,20 @@ class _StackedNavigationWrapperState extends State<StackedNavigationWrapper>
         Get.find<BookingsController>().loadBookings(silent: true, minGap: gap);
       }
       if (Get.isRegistered<SitterBookingsController>()) {
-        Get.find<SitterBookingsController>()
-            .loadBookings(silent: true, minGap: gap);
+        Get.find<SitterBookingsController>().loadBookings(
+          silent: true,
+          minGap: gap,
+        );
       }
       if (Get.isRegistered<WalkerBookingsController>()) {
-        Get.find<WalkerBookingsController>()
-            .loadBookings(silent: true, minGap: gap);
+        Get.find<WalkerBookingsController>().loadBookings(
+          silent: true,
+          minGap: gap,
+        );
       }
-    } catch (_) {/* rafraîchissement de confort : jamais bloquant */}
+    } catch (_) {
+      /* rafraîchissement de confort : jamais bloquant */
+    }
   }
 
   void _onTap(int index) {
@@ -427,6 +446,13 @@ class _StackedNavigationWrapperState extends State<StackedNavigationWrapper>
     // que la hauteur UTILE (haut de la pilule) : sinon chaque liste gagnerait
     // ~58 px de vide et les FAB remonteraient d'autant.
     final usefulInset = pawTabBarUsefulHeight(bottomInset);
+    // 08/12 — essai réel (iPhone) : l'écran CLIGNOTAIT à l'ouverture du
+    // clavier (feuille « Animal récupéré »). La PawMap (vue native) est
+    // toujours dessinée sous les onglets (v596) et le Scaffold rétrécissait
+    // son corps à CHAQUE image de l'animation du clavier : une vue native
+    // redimensionnée image par image clignote sur iOS. La carte garde
+    // désormais sa taille ; le clavier la recouvre simplement.
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
     // v469 — Daniel : barre système Samsung teintée par RÔLE. Le wrapper se
     // rebuild au changement d'onglet → la couleur suit le rôle courant.
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -447,6 +473,14 @@ class _StackedNavigationWrapperState extends State<StackedNavigationWrapper>
             Builder(
               builder: (ctx) {
                 final mq = MediaQuery.of(ctx);
+                // Données vues par les écrans (inset utile du menu).
+                final tabsMq = mq.copyWith(
+                  padding: mq.padding.copyWith(
+                    bottom: mq.padding.bottom > usefulInset
+                        ? usefulInset
+                        : mq.padding.bottom,
+                  ),
+                );
                 return MediaQuery(
                   data: mq.copyWith(
                     padding: mq.padding.copyWith(
@@ -465,18 +499,37 @@ class _StackedNavigationWrapperState extends State<StackedNavigationWrapper>
                   child: widget.screens.length > kPawMapTabIndex
                       ? Stack(
                           children: [
-                            Positioned.fill(
-                              child: IgnorePointer(
-                                ignoring: _currentIndex != kPawMapTabIndex,
-                                child: ExcludeSemantics(
-                                  excluding: _currentIndex != kPawMapTabIndex,
-                                  child: TickerMode(
-                                    enabled: _currentIndex == kPawMapTabIndex,
-                                    child:
-                                        _pawMapMounted ||
-                                            _currentIndex == kPawMapTabIndex
-                                        ? widget.screens[kPawMapTabIndex]
-                                        : const SizedBox.shrink(),
+                            Positioned(
+                              left: 0,
+                              top: 0,
+                              right: 0,
+                              // Onglet carte affiché : comportement inchangé
+                              // (sa recherche doit rester au-dessus du clavier).
+                              bottom: _currentIndex == kPawMapTabIndex
+                                  ? 0
+                                  : -keyboard,
+                              // Même structure d'arbre dans les deux cas (la
+                              // carte n'est jamais recréée) ; cachée, elle ne
+                              // voit pas le clavier, donc son propre Scaffold
+                              // ne la rétrécit pas non plus.
+                              child: MediaQuery(
+                                data: _currentIndex == kPawMapTabIndex
+                                    ? tabsMq
+                                    : MediaQuery.of(
+                                        ctx,
+                                      ).removeViewInsets(removeBottom: true),
+                                child: IgnorePointer(
+                                  ignoring: _currentIndex != kPawMapTabIndex,
+                                  child: ExcludeSemantics(
+                                    excluding: _currentIndex != kPawMapTabIndex,
+                                    child: TickerMode(
+                                      enabled: _currentIndex == kPawMapTabIndex,
+                                      child:
+                                          _pawMapMounted ||
+                                              _currentIndex == kPawMapTabIndex
+                                          ? widget.screens[kPawMapTabIndex]
+                                          : const SizedBox.shrink(),
+                                    ),
                                   ),
                                 ),
                               ),

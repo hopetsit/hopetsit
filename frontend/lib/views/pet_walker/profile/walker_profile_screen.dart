@@ -14,6 +14,7 @@ import 'package:hopetsit/controllers/profile_controller.dart';
 import 'package:hopetsit/views/profile/widgets/profile_categories.dart';
 import 'package:hopetsit/views/profile/widgets/profile_completion_card.dart';
 import 'package:hopetsit/views/profile/widgets/profile_hero.dart';
+import 'package:hopetsit/views/profile/widgets/profile0812.dart';
 import 'package:hopetsit/views/profile/widgets/profile_ui_kit.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 // v23.1 — Mes cartes (Airwallex saved payment_consents) — walker peut payer un PawSpot/PawFollow.
@@ -100,6 +101,13 @@ class WalkerProfileScreen extends StatelessWidget {
                 children: [
                   SizedBox(height: 16.h),
 
+                  // 08/12 (lot D) — « Modifier mon profil » en accès direct.
+                  ProfileTopActions0812(
+                    role: 'walker',
+                    onEdit: () => Get.to(() => const EditWalkerProfileScreen()),
+                  ),
+                  SizedBox(height: 14.h),
+
                   // v565 — point 25 : barre « profil complété à X % ».
                   // v575 — pastilles ciblées ; `await` + rechargement au
                   // retour : le pourcentage du promeneur ne bougeait jamais.
@@ -118,6 +126,14 @@ class WalkerProfileScreen extends StatelessWidget {
 
                   // Quick Actions: revenues, calendar, boost, iban.
                   _buildQuickActions(context),
+                  SizedBox(height: 14.h),
+
+                  // 08/12 (lot D) — fiche publique ≠ coordonnées privées.
+                  ProfileVisibilityCard0812(
+                    role: 'walker',
+                    profile: controller.profile,
+                    onChanged: controller.loadMyProfile,
+                  ),
                   SizedBox(height: 20.h),
 
                   // v23.1 part 115 — banner KYC (CTA "Vérifier mon identité").

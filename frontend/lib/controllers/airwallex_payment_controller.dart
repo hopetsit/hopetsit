@@ -24,6 +24,7 @@ import 'package:hopetsit/controllers/applications_controller.dart';
 import 'package:hopetsit/controllers/notifications_controller.dart';
 import 'package:hopetsit/controllers/profile_controller.dart';
 import 'package:hopetsit/services/app_log655.dart';
+import 'package:hopetsit/views/payment/money0812.dart';
 
 /// v23.1 part 64 — Pure Airwallex payment controller.
 ///
@@ -64,6 +65,24 @@ class AirwallexPaymentController extends GetxController {
   /// remplacé l'écran de paiement : celui-ci ne doit plus ni annuler
   /// l'intention ni faire `Get.back()` (il refermerait le résultat).
   bool resultShown654 = false;
+
+  /// 08/12 (lot B) — total que le propriétaire a explicitement validé sur le
+  /// récapitulatif (« Payer 18,00 € »). Null = `totalAmount` (comportement d'avant).
+  double? agreedTotal0812;
+
+  /// 08/12 (lot B) — montant réellement demandé : le total validé.
+  double get chargeTotal0812 => agreedTotal0812 ?? totalAmount;
+
+  /// 08/12 (lot B) — appelé quand le serveur crée une intention dont le montant
+  /// n'est PAS le total validé (crédit fidélité, ancienne intention, prix
+  /// modifié). Renvoie `true` seulement si le propriétaire accepte le nouveau
+  /// total ; sans réponse, le paiement s'arrête (jamais de débit différent du
+  /// montant affiché et validé).
+  Future<bool> Function(IntentTotalChange0812 change)? onTotalChanged0812;
+
+  /// 08/12 (lot B) — identifiant de la dernière intention créée par cet écran
+  /// (relecture de l'état réel au retour de la page de paiement).
+  String? get lastIntentId0812 => _paymentIntentId;
 
   /// 654 — pays envoyé à la page de paiement, déduit de la devise.
   String get countryCode654 => countryForCurrency654(currency);
@@ -118,7 +137,7 @@ class AirwallexPaymentController extends GetxController {
       return g(
         intentId: intentId,
         clientSecret: clientSecret,
-        amount: totalAmount,
+        amount: chargeTotal0812,
         currency: currency,
         countryCode: countryCode654,
         customerId: customerId,
@@ -130,7 +149,7 @@ class AirwallexPaymentController extends GetxController {
       recap: kPayRecap655 ? payRecap655(booking, walker: _isWalker655) : '',
       intentId: intentId,
       clientSecret: clientSecret,
-      amount: totalAmount,
+      amount: chargeTotal0812,
       currency: currency,
       // 654 (A6) — avant : jamais transmis, donc « FR » même pour une
       // demande en dollars.
@@ -166,7 +185,7 @@ class AirwallexPaymentController extends GetxController {
                 ? 'pay654_pending_body'.tr
                 : 'payment_confirmation_failed_retry'.tr),
         transactionId: transactionId,
-        amount: totalAmount,
+        amount: chargeTotal0812,
         currency: currency,
         booking: booking,
         onContinue: outcome == PayOutcome654.failed
@@ -200,7 +219,7 @@ class AirwallexPaymentController extends GetxController {
     // Airwallex minimum amount = 0.50 EUR cents — same as Stripe ;
     // backend already enforces this server-side.
     const minAmount = 0.50;
-    if (totalAmount < minAmount) {
+    if (chargeTotal0812 < minAmount) {
       CustomSnackbar.showError(
         title: 'payment_invalid_amount_title'.tr,
         message: 'payment_min_amount_message'.tr,
@@ -248,11 +267,31 @@ class AirwallexPaymentController extends GetxController {
         throw ApiException('payment_error_client_secret_missing'.tr);
       }
 
+      // 08/12 (lot B) — essai réel « 5 € tapés, 18 € payés » : le montant de
+      // l'intention doit être EXACTEMENT le total validé. Sinon on montre le
+      // nouveau détail et on redemande l'accord AVANT d'ouvrir la page de
+      // paiement (refus ou pas de réponse = rien n'est débité).
+      final change0812 = IntentTotalChange0812.detect(
+        paymentIntentResponse,
+        shownTotal: chargeTotal0812,
+        shownCurrency: currency,
+      );
+      if (change0812 != null) {
+        AppLog655.warn('PAY_TOTAL_CHANGED', screen: 'paiement');
+        final ask = onTotalChanged0812;
+        final bool accepted = ask == null ? false : await ask(change0812);
+        if (!accepted) {
+          isProcessing.value = false;
+          return;
+        }
+        agreedTotal0812 = change0812.next;
+      }
+
       AppLogger.logUserAction(
         'Payment Intent Created (Airwallex)',
         data: {'bookingId': booking.id, 'paymentIntentId': _paymentIntentId},
       );
-      log('[booking] AIRWALLEX flow (€$totalAmount) — pi=$_paymentIntentId');
+      log('[booking] AIRWALLEX flow (€$chargeTotal0812) — pi=$_paymentIntentId');
 
       // v23.1 part 47/49 — saved-card branching :
       //   serverConfirmed=true   → skip HPP entirely, mark paid directly
@@ -338,7 +377,10 @@ class AirwallexPaymentController extends GetxController {
         if (_paymentIntentId != null && _paymentIntentId!.isNotEmpty) {
           await confirmPayment(paymentIntentId: _paymentIntentId!);
         } else {
-          _showResult654(PayOutcome654.paid);
+          // 08/12 (lot B) — retour « réussi » SANS identifiant d'intention : on
+          // ne conclut jamais « payé » sur un simple retour d'écran → « on
+          // finalise » (l'état réel se relit depuis la réservation).
+          _showResult654(PayOutcome654.pending);
           isProcessing.value = false;
         }
       } else if (result.outcome == AirwallexPaymentOutcome.failed) {
@@ -533,7 +575,7 @@ class AirwallexPaymentController extends GetxController {
     // (montant + devise, pour l'optimisation ROAS). Non bloquant.
     unawaited(
       MetaEvents636.instance.logBookingPaid(
-        amount: totalAmount,
+        amount: chargeTotal0812,
         currency: currency,
         bookingId: booking.id,
         paymentIntentId: paymentIntentId,

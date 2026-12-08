@@ -787,6 +787,39 @@ class _GoogleCandMap655State extends State<_GoogleCandMap655> {
 
 /// Ligne repliée d'un candidat : photo, prénom, badges, distance, prix,
 /// chevron. Un appui la déplie en place (la carte complète d'avant).
+/// 08/12 (ZOE, lot C, §3) — ligne courte de la proposition de prix sur la
+/// rangée d'un candidat : le dernier prix proposé et QUI doit répondre
+/// (« Ta proposition 40,00 € · réponse de Léo attendue »). '' = rien. Pure.
+String candOfferLine0812(ApplicationModel a, String first, {DateTime? now}) {
+  final o = a.priceOffer;
+  if (o == null || o.status.isEmpty) return '';
+  if (a.status.toLowerCase().trim() != 'pending') return '';
+  final cur = o.currency.isNotEmpty ? o.currency : candidateCurrency644(a);
+  final price = (o.amount != null && o.amount! > 0)
+      ? CurrencyHelper.format(cur, o.amount!)
+      : '';
+  String t(String key) =>
+      key.tr.replaceAll('{name}', first).replaceAll('{price}', price);
+  var status = o.status;
+  final until = o.expiresAt;
+  if (status == 'pending' &&
+      until != null &&
+      !until.isAfter((now ?? DateTime.now()).toUtc())) {
+    status = 'expired';
+  }
+  switch (status) {
+    case 'pending':
+      return price.isEmpty ? '' : t('c0812_cand_offer_pending');
+    case 'accepted':
+      return price.isEmpty ? '' : t('c0812_cand_offer_accepted');
+    case 'declined':
+      return t('c0812_cand_offer_declined');
+    case 'expired':
+      return price.isEmpty ? '' : t('c0812_cand_offer_expired');
+  }
+  return '';
+}
+
 class CandRow655 extends StatelessWidget {
   const CandRow655({
     super.key,
@@ -837,6 +870,7 @@ class CandRow655 extends StatelessWidget {
         ? '★ ${app.sitter.rating.toStringAsFixed(1)}'
         : 'ret655_row_new'.tr;
     final Color sec = AppColors.textSecondary(context);
+    final String offer0812 = candOfferLine0812(app, first);
     final Widget? badge = closest
         ? CandBadge645.closest(key: Key('cand645_closest_${app.id}'))
         : (cheapest
@@ -955,6 +989,21 @@ class CandRow655 extends StatelessWidget {
                           ],
                         ],
                       ),
+                      // 08/12 (ZOE, lot C) — proposition de prix : dernier
+                      // prix et qui doit répondre, sans déplier la carte.
+                      if (offer0812.isNotEmpty) ...[
+                        SizedBox(height: 3.h),
+                        InterText(
+                          key: Key('cand0812_offer_${app.id}'),
+                          text: offer0812,
+                          fontSize: 11.5.sp,
+                          fontWeight: FontWeight.w700,
+                          color: app.priceOffer?.status == 'pending'
+                              ? AppColors.accentOn(context, owner)
+                              : sec,
+                          maxLines: 2,
+                        ),
+                      ],
                       if (badge != null) ...[SizedBox(height: 4.h), badge],
                     ],
                   ),

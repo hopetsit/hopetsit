@@ -22,22 +22,19 @@ import 'package:hopetsit/utils/service_location587.dart';
 import 'package:hopetsit/views/pet_owner/posts/widgets/cand644.dart';
 import 'package:hopetsit/views/pet_owner/posts/widgets/cand645.dart';
 import 'package:hopetsit/views/pet_owner/posts/widgets/cand655.dart';
+import 'package:hopetsit/views/chat_shared/chat_open0812.dart'; // 08/12 lot C
 import 'package:hopetsit/views/pet_owner/posts/widgets/dates620_candidates.dart';
 import 'package:hopetsit/views/pet_owner/posts/widgets/post_dates_sheet2610.dart';
-import 'package:hopetsit/views/pet_owner/chat/individual_chat_screen.dart';
 import 'package:hopetsit/services/deep_link_service.dart';
 import 'package:hopetsit/services/funnel654.dart';
 import 'package:hopetsit/widgets/notif_nudge654.dart';
 import 'package:hopetsit/views/service_provider/service_provider_detail_screen.dart';
 import 'package:hopetsit/views/service_provider/walker_detail_screen.dart';
 import 'package:hopetsit/data/network/api_client.dart';
-import 'package:hopetsit/data/network/api_exception.dart';
 import 'package:hopetsit/models/post_model.dart';
-import 'package:hopetsit/repositories/owner_repository.dart';
 import 'package:hopetsit/repositories/post_repository.dart';
 import 'package:hopetsit/utils/currency_helper.dart';
 import 'package:hopetsit/utils/services620.dart';
-import 'package:hopetsit/widgets/chat_access_upsell_helper.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 import 'dart:async';
 import 'dart:math' as math;
@@ -651,27 +648,18 @@ class _CandidatesSheetBodyState extends State<_CandidatesSheetBody> {
     _writing.value = app.id;
     final isWalker = app.providerRole == 'walker';
     try {
-      final res = await Get.find<OwnerRepository>().startConversation(
-        sitterId: isWalker ? null : app.sitter.id,
-        walkerId: isWalker ? app.sitter.id : null,
+      // 08/12 (ZOE, lot C) — chemin unique : le MÊME fil que depuis son
+      // profil ou une notification (fil existant retrouvé, double appui sans
+      // 2e écran) ; le message prêt reste posé dans le champ.
+      await ChatOpen0812.open(
+        context: context,
+        peerId: app.sitter.id,
+        peerRole: isWalker ? 'walker' : 'sitter',
+        peerName: app.sitter.name,
+        peerAvatar: app.sitter.avatar.url,
+        initialDraft: draft,
+        viewerRole: 'owner',
       );
-      final conv = res['conversation'];
-      final id = conv is Map ? (conv['id'] ?? conv['_id'] ?? '').toString() : '';
-      if (id.isEmpty) {
-        CustomSnackbar.showError(title: 'common_error'.tr, message: 'cand2610_write_fail'.tr);
-        return;
-      }
-      await Get.to(() => IndividualChatScreen(
-            conversationId: id,
-            contactName: app.sitter.name,
-            contactImage: app.sitter.avatar.url,
-            initialDraft: draft,
-          ));
-    } on ApiException catch (e) {
-      if (mounted && ChatAccessUpsellHelper.maybeShowChatUpsell(context, e)) return;
-      CustomSnackbar.showError(title: 'common_error'.tr, message: 'cand2610_write_fail'.tr);
-    } catch (_) {
-      CustomSnackbar.showError(title: 'common_error'.tr, message: 'cand2610_write_fail'.tr);
     } finally {
       _writing.value = '';
     }

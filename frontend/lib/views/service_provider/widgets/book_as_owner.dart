@@ -17,12 +17,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/controllers/auth_controller.dart';
-import 'package:hopetsit/repositories/owner_repository.dart';
 import 'package:hopetsit/utils/app_colors.dart';
-import 'package:hopetsit/utils/logger.dart';
-import 'package:hopetsit/views/pet_owner/chat/individual_chat_screen.dart';
+import 'package:hopetsit/views/chat_shared/chat_open0812.dart'; // 08/12 lot C
 import 'package:hopetsit/widgets/app_dialog_kit.dart';
-import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 
 /// Rôle actif du spectateur ('' si invité / inconnu).
 String viewerRoleNow() {
@@ -83,26 +80,16 @@ Future<void> openOwnerChatWithProvider({
   required String providerRole,
   required String providerName,
   String providerAvatar = '',
+  VoidCallback? onSendRequest,
 }) async {
-  try {
-    if (!Get.isRegistered<OwnerRepository>()) throw StateError('OwnerRepository');
-    final repo = Get.find<OwnerRepository>();
-    final res = providerRole == 'walker'
-        ? await repo.startConversation(walkerId: providerId)
-        : await repo.startConversation(sitterId: providerId);
-    final conv = res['conversation'] as Map<String, dynamic>?;
-    final convId = (conv?['id'] ?? conv?['_id'] ?? '').toString();
-    if (convId.isEmpty) throw StateError('conversation id missing');
-    Get.to(() => IndividualChatScreen(
-          conversationId: convId,
-          contactName: providerName,
-          contactImage: providerAvatar,
-        ));
-  } catch (e) {
-    AppLogger.logError('owner chat after role switch failed', error: e);
-    CustomSnackbar.showError(
-      title: 'common_error'.tr,
-      message: 'sitter_detail_start_chat_failed'.tr,
-    );
-  }
+  // 08/12 (ZOE, lot C) — chemin unique : fil existant retrouvé, double appui
+  // sans 2e écran, étape manquante expliquée (402) au lieu d'un échec muet.
+  await ChatOpen0812.open(
+    peerId: providerId,
+    peerRole: providerRole == 'walker' ? 'walker' : 'sitter',
+    peerName: providerName,
+    peerAvatar: providerAvatar,
+    viewerRole: 'owner',
+    onSendRequest: onSendRequest,
+  );
 }

@@ -13,6 +13,8 @@ import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/storage_keys.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 import 'package:hopetsit/views/chat_shared/chat_composer.dart';
+import 'package:hopetsit/views/chat_shared/chat_context0812.dart'; // 08/12 lot C
+import 'package:hopetsit/views/chat_shared/chat_open0812.dart'; // 08/12 lot C
 import 'package:hopetsit/views/chat_shared/chat_conversation_body.dart';
 import 'package:hopetsit/views/chat_shared/chat_gates.dart';
 import 'package:hopetsit/views/chat_shared/chat_header.dart';
@@ -118,9 +120,18 @@ class _SitterIndividualChatScreenState
     });
   }
 
+  // 08/12 (ZOE, lot C) — ce fil est affiché (voir ChatOpen0812.bringToFront).
+  Route<dynamic>? _route0812;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (route != null && !identical(route, _route0812)) {
+      ChatOpen0812.markClosed(widget.conversationId, _route0812);
+      _route0812 = route;
+      ChatOpen0812.markOpen(widget.conversationId, route);
+    }
     // Reload messages when screen becomes visible again
     WidgetsBinding.instance.addPostFrameCallback((_) {
       // v500 — didChangeDependencies se déclenche AUSSI quand le CLAVIER
@@ -150,6 +161,7 @@ class _SitterIndividualChatScreenState
     }
     _localMessageController.dispose();
     _inputFocusNode.dispose();
+    ChatOpen0812.markClosed(widget.conversationId, _route0812); // 08/12 lot C
     PawFollowStateStore.unwatch(widget.conversationId);
     super.dispose();
   }
@@ -653,16 +665,32 @@ class _SitterIndividualChatScreenState
         ],
       ),
       body: PawPatternBackground(
- color: t.accent,
- child: ChatConversationBody(
-        session: chatController,
-        theme: t,
-        conversationId: widget.conversationId,
-        contactName: widget.contactName,
-        specialCardBuilder: _specialCard,
-        bottomBuilder: _bottom,
+        color: t.accent,
+        // 08/12 (ZOE, lot C) — résumé de la demande liée en tête du fil
+        // (animal, créneau, prix NET, qui doit répondre) + « Accepter » /
+        // « Garder mon prix » quand le propriétaire a proposé un prix.
+        // Column + Expanded hors de tout défilement.
+        child: Column(
+          children: [
+            ChatContextBar0812(
+              conversationId: widget.conversationId,
+              peerName: widget.contactName,
+              accent: t.accent,
+              watch: chatController.currentChatMessages,
+            ),
+            Expanded(
+              child: ChatConversationBody(
+                session: chatController,
+                theme: t,
+                conversationId: widget.conversationId,
+                contactName: widget.contactName,
+                specialCardBuilder: _specialCard,
+                bottomBuilder: _bottom,
+              ),
+            ),
+          ],
+        ),
       ),
-),
     );
   }
 }

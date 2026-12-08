@@ -55,6 +55,7 @@ import 'package:hopetsit/views/shared/widgets/city_picker_sheet.dart';
 import 'package:hopetsit/views/shared/widgets/home_empty_kit.dart';
 import 'package:hopetsit/views/shared/widgets/home_hero3110.dart';
 import 'package:hopetsit/views/shared/widgets/home640_kit.dart';
+import 'package:hopetsit/views/shared/widgets/home0812_kit.dart';
 import 'package:hopetsit/views/shared/widgets/provider_home3110.dart';
 // v571 — actions de l'état vide : profil du rôle, invitation, boutique.
 import 'package:hopetsit/views/boost/coin_shop_screen.dart';
@@ -77,6 +78,7 @@ import 'package:hopetsit/utils/ux651.dart';
 import 'package:hopetsit/views/pet_sitter/applications/my_applications651_screen.dart';
 import 'package:hopetsit/utils/video655.dart';
 import 'package:hopetsit/widgets/my_video655_block.dart';
+import 'package:hopetsit/views/chat_shared/chat_open0812.dart'; // 08/12 lot C
 
 /// Sort order for the sitter reservation feed (same as owner My Posts).
 enum SitterFeedSortOrder { newestFirst, oldestFirst }
@@ -566,6 +568,32 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
 
   /// 655 — rayon replié (pastille « 50 km ») : ouvert / fermé.
   bool _radiusOpen655 = false;
+
+  /// 08/12 (lot D) — ancre du fil des demandes : « Voir les demandes proches »
+  /// et la tuile « Rayon » du tableau de bord y font défiler la page.
+  final GlobalKey _feedKey0812 = GlobalKey();
+
+  void _scrollToFeed0812() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final ctx = _feedKey0812.currentContext;
+      if (ctx == null) return;
+      Scrollable.ensureVisible(
+        ctx,
+        duration: const Duration(milliseconds: 380),
+        curve: Curves.easeOutCubic,
+        alignment: 0.02,
+      );
+    });
+  }
+
+  /// Tuile « Rayon » / « Élargir mon rayon » : ouvre le curseur du rayon
+  /// (même curseur qu'avant) et l'amène à l'écran.
+  void _openRadius0812() {
+    if (ShortPosts655.on && !_radiusOpen655) {
+      setState(() => _radiusOpen655 = true);
+    }
+    _scrollToFeed0812();
+  }
 
   /// 655 — « Mes candidatures », rappel des notifications et « Ramène tes
   /// clients » : sous les annonces quand les cartes courtes sont actives.
@@ -1233,13 +1261,29 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
                       return 'sitter';
                     }(),
                   ),
+                  // 08/12 (lot D, cahier §2) — profil actif écrit + « Changer »,
+                  // rendez-vous en priorité s'il est imminent, disponibilités ·
+                  // rayon · Mes gains, et « Voir les demandes proches ».
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: ProviderGlanceCard0812(
+                      role: _isWalkerViewer ? 'walker' : 'sitter',
+                      nearbyCount: stats651.total,
+                      radiusKm: _radiusKm.round(),
+                      onSeeRequests: _scrollToFeed0812,
+                      onRadius: _openRadius0812,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
                   // 622 (PAM) — notifications non autorisées : rappel pour
                   // être prévenu des demandes autour, app fermée.
                   // 655 (Daniel : « aucun souci pour trouver les annonces ») —
                   // avec les cartes courtes, les annonces viennent JUSTE sous
                   // l'en-tête ; candidatures, rappel et partage passent après.
                   if (!ShortPosts655.on) ..._secondaryBlocks655(),
-                  Obx(() {
+                  KeyedSubtree(
+                    key: _feedKey0812,
+                    child: Obx(() {
                     // Session v15-6 — the Sitter/Walker feed is now driven by
                     // `reservationRequests` which comes from /posts/requests
                     // (already filtered by role on the backend). The legacy
@@ -1352,6 +1396,7 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
                       ],
                     );
                   }),
+                  ),
                   if (ShortPosts655.on) ...<Widget>[
                     ..._secondaryBlocks655(),
                     SizedBox(height: 50.h),
@@ -1601,6 +1646,18 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
         // est inconnu.
         onOwnerTap: ownerId.isNotEmpty
             ? () => _openOwnerProfile(post, ownerId)
+            : null,
+        // 08/12 (lot C → D) — « Écrire à [prénom] » : le même fil que depuis
+        // son profil (refus serveur = l'étape qui manque, expliquée).
+        onMessageOwner: ownerId.isNotEmpty
+            ? () => ChatOpen0812.open(
+                  context: context,
+                  peerId: ownerId,
+                  peerRole: 'owner',
+                  peerName: post.owner.name,
+                  peerAvatar: post.owner.avatar,
+                  viewerRole: _isWalkerViewer ? 'walker' : 'sitter',
+                )
             : null,
         // DEEP WORK — chaque animal de la bande annonce
         // est cliquable → fiche complète (même chemin que

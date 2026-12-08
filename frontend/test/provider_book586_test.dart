@@ -97,8 +97,10 @@ void main() {
               find.textContaining(provider == 'walker' ? (pays ? '18' : '15') : (pays ? '42' : '35')),
               findsWidgets);
           if (pays) expect(find.byKey(const ValueKey<String>('fees655_included')), findsWidgets);
-          // Réserver à gauche de Message (en premier dans la barre).
-          expect(tester.getTopLeft(_book).dx, lessThan(tester.getTopLeft(_msg).dx));
+          // Réserver en premier dans la barre : à gauche du rond Message, ou
+          // (08/12, lot C) AU-DESSUS du lien « Écrire à [prénom] ».
+          final b = tester.getTopLeft(_book), m = tester.getTopLeft(_msg);
+          expect(b.dx < m.dx || b.dy < m.dy, isTrue);
         });
       }
     });

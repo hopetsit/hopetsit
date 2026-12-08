@@ -15,6 +15,7 @@ import '../../map/pawmap_rates.dart';
 import '../../map/widgets/pawmap_buttons.dart';
 import '../../map/widgets/pawmap_pins.dart';
 import 'public_profile_kit.dart';
+import '../../chat_shared/chat_open0812.dart'; // 08/12 lot C
 
 class ProviderActionBar extends StatelessWidget {
   const ProviderActionBar({
@@ -27,6 +28,7 @@ class ProviderActionBar extends StatelessWidget {
     this.askFirst = false,
     this.messageLocked = false,
     this.messageLoading = false,
+    this.messageName,
   });
 
   /// 'sitter' | 'walker' — couleur du bouton.
@@ -45,6 +47,11 @@ class ProviderActionBar extends StatelessWidget {
   final bool messageLocked;
   final bool messageLoading;
 
+  /// 08/12 (ZOE, lot C, §3) — prénom de la personne : le chat devient un lien
+  /// lisible « Écrire à [prénom] » SOUS « Réserver » (Réserver reste premier,
+  /// le chat second et plus petit — règle 584 de Daniel). Null = ancien rond.
+  final String? messageName;
+
   @override
   Widget build(BuildContext context) {
     final Color color = PawMapLegend.roleColor(role);
@@ -59,9 +66,8 @@ class ProviderActionBar extends StatelessWidget {
     if (!canBook) {
       return PublicProfileActionBar(child: message);
     }
-    return PublicProfileActionBar(
-      secondary: [message],
-      child: PawSignatureButton(
+    final String? writeName = (messageName ?? '').trim().isEmpty ? null : messageName!.trim();
+    final Widget book = PawSignatureButton(
         key: const ValueKey<String>('provider_book'),
         label: askFirst
             ? 'pawmap_profile_ask_booking'.tr
@@ -72,6 +78,84 @@ class ProviderActionBar extends StatelessWidget {
         color: color,
         action: PawButtonAction.book,
         onTap: onBook,
+      );
+    if (writeName != null && !messageLocked) {
+      return PublicProfileActionBar(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            book,
+            SizedBox(height: 4.h),
+            _WriteLink0812(
+              label: ChatOpen0812.writeLabel(writeName),
+              color: color,
+              loading: messageLoading,
+              onTap: onMessage,
+            ),
+          ],
+        ),
+      );
+    }
+    return PublicProfileActionBar(
+      secondary: [message],
+      child: book,
+    );
+  }
+}
+
+/// 08/12 (ZOE, lot C) — lien « Écrire à [prénom] » sous « Réserver ».
+class _WriteLink0812 extends StatelessWidget {
+  const _WriteLink0812({
+    required this.label,
+    required this.color,
+    required this.loading,
+    required this.onTap,
+  });
+  final String label;
+  final Color color;
+  final bool loading;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color ink = AppColors.accentOn(context, color);
+    return Semantics(
+      button: true,
+      label: label,
+      child: InkWell(
+        key: const ValueKey<String>('provider_message'),
+        borderRadius: BorderRadius.circular(14.r),
+        onTap: loading ? null : onTap,
+        child: SizedBox(
+          height: 40.h,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
+              if (loading)
+                SizedBox(
+                  width: 16.w,
+                  height: 16.w,
+                  child: CircularProgressIndicator(strokeWidth: 2, color: ink),
+                )
+              else
+                Icon(Icons.chat_bubble_rounded, size: 17.sp, color: ink),
+              SizedBox(width: 8.w),
+              Flexible(
+                child: Text(
+                  label,
+                  key: const ValueKey<String>('provider_message_label'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 14.sp,
+                    fontWeight: FontWeight.w800,
+                    color: ink,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

@@ -59,6 +59,12 @@ void main() {
       // sans code » pour photographier l'écran de paiement qui reste.
       final c = Get.find<AirwallexPaymentController>(tag: 'airwallex_payment_6a1f0c2b9d8e7f6a5b4c3d2e');
       c.emailVerifier654 = (_) async => null;
+      for (int i = 0; i < 4; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 60)));
+        await lotdSettle(tester, frames: 2);
+      }
+      // 08/12 (lot B) : le paiement part au tap sur « Payer [total] ».
+      await tester.tap(find.byKey(const Key('m0812_pay_button')));
       for (int i = 0; i < 10; i++) {
         await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 60)));
         await lotdSettle(tester, frames: 2);

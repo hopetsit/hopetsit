@@ -57,8 +57,8 @@ class _SitterBookingDetailScreenState extends State<SitterBookingDetailScreen> {
   BookingModel? _liveBooking;
   late final Color _providerAccent =
       (GetStorage().read<String>(StorageKeys.userRole) ?? 'sitter') == 'walker'
-          ? const Color(0xFF16A34A)
-          : const Color(0xFF2563EB);
+      ? const Color(0xFF16A34A)
+      : const Color(0xFF2563EB);
 
   @override
   void initState() {
@@ -68,8 +68,9 @@ class _SitterBookingDetailScreenState extends State<SitterBookingDetailScreen> {
 
   Future<void> _reloadDetail() async {
     try {
-      final b = await Get.find<SitterRepository>()
-          .getBookingDetail(widget.booking.id);
+      final b = await Get.find<SitterRepository>().getBookingDetail(
+        widget.booking.id,
+      );
       if (!mounted || b == null) return;
       setState(() {
         _liveBooking = b;
@@ -78,7 +79,12 @@ class _SitterBookingDetailScreenState extends State<SitterBookingDetailScreen> {
         }
       });
     } catch (e, st) {
-      AppLog655.warn('LOAD_FAILED', screen: 'sitter_booking_detail_screen', error: e, stack: st);
+      AppLog655.warn(
+        'LOAD_FAILED',
+        screen: 'sitter_booking_detail_screen',
+        error: e,
+        stack: st,
+      );
       // Silencieux : la fiche reçue reste affichée.
     }
   }
@@ -88,17 +94,20 @@ class _SitterBookingDetailScreenState extends State<SitterBookingDetailScreen> {
     // dicte par le proprietaire. Annuler la feuille annule l'action.
     // v565 — photo facultative + position GPS (lat/lng) envoyée avec la preuve.
     final proof = await HandoverActionSheet.show(
-        isPickup: true, accent: _providerAccent);
-    if (proof == null) return;
-    setState(() => _serviceBusy = true);
-    try {
-      await Get.find<SitterRepository>().startService(
+      isPickup: true,
+      accent: _providerAccent,
+      // 08/12 — envoi fait par la feuille (un seul envoi, erreur sous le champ).
+      onSubmit: (proof) => Get.find<SitterRepository>().startService(
         bookingId: widget.booking.id,
         photo: proof.photo,
         code: proof.code,
         lat: proof.lat,
         lng: proof.lng,
-      );
+      ),
+    );
+    if (proof == null) return;
+    setState(() => _serviceBusy = true);
+    try {
       // v534 — le suivi en direct demarre AVEC la prestation. Sans ca, le
       // proprietaire ne voyait qu un point fige : il fallait que le
       // prestataire pense a activer l interrupteur de la PawMap.
@@ -114,7 +123,7 @@ class _SitterBookingDetailScreenState extends State<SitterBookingDetailScreen> {
       if (!mounted) return;
       CustomSnackbar.showError(
         title: 'common_error'.tr,
-        message: e.toString().replaceAll('ApiException:', '').trim(),
+        message: handoverErrorText0812(e),
       );
     } finally {
       if (mounted) setState(() => _serviceBusy = false);
@@ -124,16 +133,19 @@ class _SitterBookingDetailScreenState extends State<SitterBookingDetailScreen> {
   Future<void> _onProviderComplete() async {
     // v532 — preuve de restitution : photo de l'animal rendu.
     final proof = await HandoverActionSheet.show(
-        isPickup: false, accent: _providerAccent);
-    if (proof == null) return;
-    setState(() => _serviceBusy = true);
-    try {
-      await Get.find<SitterRepository>().completeService(
+      isPickup: false,
+      accent: _providerAccent,
+      // 08/12 — envoi fait par la feuille (un seul envoi, erreur sous le champ).
+      onSubmit: (proof) => Get.find<SitterRepository>().completeService(
         bookingId: widget.booking.id,
         photo: proof.photo,
         lat: proof.lat,
         lng: proof.lng,
-      );
+      ),
+    );
+    if (proof == null) return;
+    setState(() => _serviceBusy = true);
+    try {
       // v534 — fin de prestation : on coupe la diffusion de position.
       await ServiceTrackingHelper.stopForService();
       if (!mounted) return;
@@ -147,7 +159,7 @@ class _SitterBookingDetailScreenState extends State<SitterBookingDetailScreen> {
       if (!mounted) return;
       CustomSnackbar.showError(
         title: 'common_error'.tr,
-        message: e.toString().replaceAll('ApiException:', '').trim(),
+        message: handoverErrorText0812(e),
       );
     } finally {
       if (mounted) setState(() => _serviceBusy = false);
@@ -192,11 +204,17 @@ class _SitterBookingDetailScreenState extends State<SitterBookingDetailScreen> {
   /// 656 — date dans le format de la langue (« lun. 28 déc. 2026 », comme la
   /// liste des réservations) : avant, l'ordre anglais écrit en dur donnait
   /// « Lun, Déc 28, 2026 ». L'heure suit en phrase (« à 8 h »).
-  String _formatBookingDate(String? dateIso, String? rawTimeSlot,
-      {String? day, bool? dayOnly}) {
+  String _formatBookingDate(
+    String? dateIso,
+    String? rawTimeSlot, {
+    String? day,
+    bool? dayOnly,
+  }) {
     final String slot = (rawTimeSlot ?? '').trim();
     // 607 (ZOE) — créneau traduit (« morning » → « Matin »…, heure locale).
-    final String named = slot.isEmpty ? '' : BookingDateFormat.localizedTime(slot);
+    final String named = slot.isEmpty
+        ? ''
+        : BookingDateFormat.localizedTime(slot);
     final bool isClock = slot.isNotEmpty && TimePhrase656.parse(slot) != null;
     final String dateStr = BookingDateFormat.localizedDate(
       (dateIso ?? '').trim(),
@@ -261,337 +279,357 @@ class _SitterBookingDetailScreenState extends State<SitterBookingDetailScreen> {
         ),
       ),
       body: PawPatternBackground(
-          color: AppColors.activeRoleAccent(),
-          child: SafeArea(
-        child: SingleChildScrollView(
-          // v585 (lot D) — Samsung : SafeArea ne protège pas le bas → complément.
-          padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, appBottomInsetInsideSafeArea(context)),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(height: 16.h),
+        color: AppColors.activeRoleAccent(),
+        child: SafeArea(
+          child: SingleChildScrollView(
+            // v585 (lot D) — Samsung : SafeArea ne protège pas le bas → complément.
+            padding: EdgeInsets.fromLTRB(
+              20.w,
+              0,
+              20.w,
+              appBottomInsetInsideSafeArea(context),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(height: 16.h),
 
-              // Status chip
-              _buildStatusChip(booking),
-              SizedBox(height: 16.h),
+                // Status chip
+                _buildStatusChip(booking),
+                SizedBox(height: 16.h),
 
-              // Requests section – client card
-              InterText(
-                text: 'sitter_requests_section'.tr,
-                fontSize: 16.sp,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary(context),
-              ),
-              SizedBox(height: 12.h),
-              Container(
-                width: double.infinity,
-                padding: EdgeInsets.all(16.w),
-                decoration: BoxDecoration(
-                  color: AppColors.card(context),
-                  borderRadius: BorderRadius.circular(16.r),
-                  boxShadow: AppColors.cardShadow(context),
+                // Requests section – client card
+                InterText(
+                  text: 'sitter_requests_section'.tr,
+                  fontSize: 16.sp,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary(context),
                 ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    CircleAvatar(onBackgroundImageError: (owner.avatar.url.isNotEmpty) ? netImageOnError620 : null, 
-                      radius: 28.r,
-                      backgroundColor: AppColors.grey300Color,
-                      backgroundImage: owner.avatar.url.isNotEmpty
-                          ? CachedNetworkImageProvider(owner.avatar.url)
-                          : null,
-                      child: owner.avatar.url.isEmpty
-                          ? Icon(
-                              Icons.person,
-                              size: 28.sp,
-                              color: AppColors.greyColor,
-                            )
-                          : null,
-                    ),
-                    SizedBox(width: 14.w),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          InterText(
-                            text: owner.name,
-                            fontSize: 16.sp,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textPrimary(context),
-                          ),
-                          if (location.isNotEmpty) ...[
-                            SizedBox(height: 4.h),
-                            InterText(
-                              text: location,
-                              fontSize: 13.sp,
-                              fontWeight: FontWeight.w400,
-                              color: AppColors.textSecondary(context),
-                            ),
-                          ],
-                          if (phone.isNotEmpty) ...[
-                            SizedBox(height: 8.h),
-                            Row(
-                              children: [
-                                Icon(
-                                  Icons.phone,
-                                  size: 16.sp,
-                                  color: AppColors.primaryColor,
-                                ),
-                                SizedBox(width: 6.w),
-                                InterText(
-                                  text: maskPhoneNumber(phone),
-                                  fontSize: 13.sp,
-                                  fontWeight: FontWeight.w500,
-                                  color: AppColors.textPrimary(context),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                    InterText(
-                      text: _timeAgo(booking.createdAt),
-                      fontSize: 12.sp,
-                      fontWeight: FontWeight.w400,
-                      color: AppColors.textSecondary(context),
-                    ),
-                  ],
-                ),
-              ),
-
-              SizedBox(height: 20.h),
-
-              // Pet count, Service type, Date (below Requests card)
-              Container(
-                width: double.infinity,
-                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
-                decoration: BoxDecoration(
-                  color: AppColors.card(context),
-                  borderRadius: BorderRadius.circular(14.r),
-                  boxShadow: AppColors.cardShadow(context),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildInfoRow(
-                      Icons.pets,
-                      'sitter_info_pets'.tr,
-                      booking.pets.isNotEmpty
-                          ? '${booking.pets.length}'
-                          : (booking.petName.isNotEmpty
-                                ? '1'
-                                : 'sitter_no_pets'.tr),
-                    ),
-                    SizedBox(height: 12.h),
-                    _buildInfoRow(
-                      Icons.calendar_today_outlined,
-                      'sitter_info_service'.tr,
-                      _serviceTypeLabel(booking.serviceType).isNotEmpty
-                          ? _serviceTypeLabel(booking.serviceType)
-                          : 'sitter_no_service_type'.tr,
-                    ),
-                    // v587 (point 8) — lieu du service recopié de l'annonce.
-                    if (serviceLocationDisplay(booking.serviceLocation,
-                            meetingPoint: booking.meetingPoint,
-                            meetingHidden: booking.meetingPointHidden655)
-                        .isNotEmpty) ...[
-                      SizedBox(height: 12.h),
-                      _buildInfoRow(
-                        Icons.home_rounded,
-                        'svc587_field'.tr,
-                        serviceLocationDisplay(booking.serviceLocation,
-                            meetingPoint: booking.meetingPoint,
-                            meetingHidden: booking.meetingPointHidden655),
-                      ),
-                    ],
-                    SizedBox(height: 12.h),
-                    _buildInfoRow(
-                      Icons.access_time,
-                      'sitter_info_date'.tr,
-                      _formatBookingDate(
-                            booking.date,
-                            booking.timeSlot,
-                            day: booking.serviceDay,
-                            dayOnly: booking.dayOnly,
-                          ).trim().isNotEmpty
-                          ? _formatBookingDate(booking.date, booking.timeSlot,
-                              day: booking.serviceDay, dayOnly: booking.dayOnly)
-                          : 'sitter_no_date_available'.tr,
-                    ),
-                  ],
-                ),
-              ),
-
-              SizedBox(height: 24.h),
-
-              // Pets section
-              InterText(
-                text: 'sitter_pets_section'.tr,
-                fontSize: 16.sp,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary(context),
-              ),
-              SizedBox(height: 12.h),
-              if (booking.pets.isEmpty)
-                _buildPetCard(
-                  petName: booking.petName,
-                  category: '',
-                  breed: '',
-                  details:
-                      '${booking.petWeight.isNotEmpty ? "${booking.petWeight} kg" : ""}'
-                              '${booking.petHeight.isNotEmpty ? ", ${booking.petHeight} cm" : ""}'
-                          .replaceFirst(RegExp(r'^,\s*'), ''),
-                  traits: '',
-                  medication: '',
-                  imageUrl: '',
-                )
-              else
-                ...booking.pets.map(
-                  (pet) => Padding(
-                    padding: EdgeInsets.only(bottom: 12.h),
-                    child: _buildPetCard(
-                      petName: pet.petName,
-                      category: pet.category,
-                      breed: pet.breed,
-                      details: [
-                        if (pet.weight.isNotEmpty) '${pet.weight} kg',
-                        if (pet.height.isNotEmpty) pet.height,
-                      ].join(', '),
-                      traits: pet.vaccination.isNotEmpty ? pet.vaccination : '',
-                      medication: pet.medicationAllergies.isNotEmpty
-                          ? 'Needs medication / ${pet.medicationAllergies}'
-                          : '',
-                      imageUrl: pet.avatar.url,
-                    ),
+                SizedBox(height: 12.h),
+                Container(
+                  width: double.infinity,
+                  padding: EdgeInsets.all(16.w),
+                  decoration: BoxDecoration(
+                    color: AppColors.card(context),
+                    borderRadius: BorderRadius.circular(16.r),
+                    boxShadow: AppColors.cardShadow(context),
                   ),
-                ),
-
-              SizedBox(height: 24.h),
-
-              // Note section
-              InterText(
-                text: 'sitter_note_section'.tr,
-                fontSize: 16.sp,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary(context),
-              ),
-              SizedBox(height: 12.h),
-              Container(
-                width: double.infinity,
-                padding: EdgeInsets.all(14.w),
-                decoration: BoxDecoration(
-                  color: AppColors.card(context),
-                  borderRadius: BorderRadius.circular(14.r),
-                  boxShadow: AppColors.cardShadow(context),
-                ),
-                child: InterText(
-                  text: booking.description.isNotEmpty
-                      ? booking.description
-                      : 'sitter_no_note_provided'.tr,
-                  fontSize: 14.sp,
-                  fontWeight: FontWeight.w400,
-                  color: booking.description.isNotEmpty
-                      ? AppColors.textPrimary(context)
-                      : AppColors.textSecondary(context),
-                ),
-              ),
-
-              SizedBox(height: 24.h),
-
-              // Chat with Owner – same as card: show when paid
-              // v569 — habillage du kit commun (ActionPillButton) : même
-              // callback, même condition, coins 14 et hauteur tactile 48.
-              if (widget.onStartChat != null)
-                Padding(
-                  padding: EdgeInsets.only(bottom: 20.h),
-                  child: ActionPillButton(
-                    label: 'sitter_chat_with_owner'.tr,
-                    icon: Icons.chat_outlined,
-                    tone: _providerAccent,
-                    expand: true,
-                    onPressed: widget.onStartChat,
-                  ),
-                ),
-
-              SizedBox(height: 12.h),
-
-              // Accept / Decline – same as card: show row only when pending; when pending show Accept only (Decline only for paid)
-              if (booking.status == 'pending')
-                Row(
-                  children: [
-                    Expanded(
-                      child: ActionPillButton(
-                        label: 'sitter_accept'.tr,
-                        icon: Icons.check_rounded,
-                        tone: _providerAccent,
-                        expand: true,
-                        haptic: true,
-                        busy: _isAccepting,
-                        onPressed: () async {
-                          if (widget.onAccept == null) return;
-                          setState(() => _isAccepting = true);
-                          try {
-                            await widget.onAccept!();
-                          } finally {
-                            if (mounted) {
-                              setState(() => _isAccepting = false);
-                            }
-                          }
-                        },
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      CircleAvatar(
+                        onBackgroundImageError: (owner.avatar.url.isNotEmpty)
+                            ? netImageOnError620
+                            : null,
+                        radius: 28.r,
+                        backgroundColor: AppColors.grey300Color,
+                        backgroundImage: owner.avatar.url.isNotEmpty
+                            ? CachedNetworkImageProvider(owner.avatar.url)
+                            : null,
+                        child: owner.avatar.url.isEmpty
+                            ? Icon(
+                                Icons.person,
+                                size: 28.sp,
+                                color: AppColors.greyColor,
+                              )
+                            : null,
                       ),
-                    ),
-                    // Decline: same as card – show only when not pending (API allows cancellation only for paid)
-                    if (booking.status != 'pending') ...[
-                      SizedBox(width: 12.w),
+                      SizedBox(width: 14.w),
                       Expanded(
-                        child: ActionPillButton(
-                          label: 'sitter_decline'.tr,
-                          icon: Icons.close_rounded,
-                          tone: ActionTone.danger,
-                          kind: ActionPillKind.danger,
-                          expand: true,
-                          haptic: true,
-                          onPressed: widget.onReject,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            InterText(
+                              text: owner.name,
+                              fontSize: 16.sp,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.textPrimary(context),
+                            ),
+                            if (location.isNotEmpty) ...[
+                              SizedBox(height: 4.h),
+                              InterText(
+                                text: location,
+                                fontSize: 13.sp,
+                                fontWeight: FontWeight.w400,
+                                color: AppColors.textSecondary(context),
+                              ),
+                            ],
+                            if (phone.isNotEmpty) ...[
+                              SizedBox(height: 8.h),
+                              Row(
+                                children: [
+                                  Icon(
+                                    Icons.phone,
+                                    size: 16.sp,
+                                    color: AppColors.primaryColor,
+                                  ),
+                                  SizedBox(width: 6.w),
+                                  InterText(
+                                    text: maskPhoneNumber(phone),
+                                    fontSize: 13.sp,
+                                    fontWeight: FontWeight.w500,
+                                    color: AppColors.textPrimary(context),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ],
                         ),
                       ),
+                      InterText(
+                        text: _timeAgo(booking.createdAt),
+                        fontSize: 12.sp,
+                        fontWeight: FontWeight.w400,
+                        color: AppColors.textSecondary(context),
+                      ),
                     ],
-                  ],
+                  ),
                 ),
 
-              // ── 72h free cancellation for paid bookings (sitter) ──
-              if (booking.paymentStatus?.toLowerCase() == 'paid' &&
-                  booking.status.toLowerCase() != 'cancelled' &&
-                  booking.status.toLowerCase() != 'completed' &&
-                  booking.status.toLowerCase() != 'refunded')
-                Padding(
-                  padding: EdgeInsets.only(top: 12.h),
-                  child: _buildSelfCancelButton(context, booking),
+                SizedBox(height: 20.h),
+
+                // Pet count, Service type, Date (below Requests card)
+                Container(
+                  width: double.infinity,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 16.w,
+                    vertical: 14.h,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.card(context),
+                    borderRadius: BorderRadius.circular(14.r),
+                    boxShadow: AppColors.cardShadow(context),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _buildInfoRow(
+                        Icons.pets,
+                        'sitter_info_pets'.tr,
+                        booking.pets.isNotEmpty
+                            ? '${booking.pets.length}'
+                            : (booking.petName.isNotEmpty
+                                  ? '1'
+                                  : 'sitter_no_pets'.tr),
+                      ),
+                      SizedBox(height: 12.h),
+                      _buildInfoRow(
+                        Icons.calendar_today_outlined,
+                        'sitter_info_service'.tr,
+                        _serviceTypeLabel(booking.serviceType).isNotEmpty
+                            ? _serviceTypeLabel(booking.serviceType)
+                            : 'sitter_no_service_type'.tr,
+                      ),
+                      // v587 (point 8) — lieu du service recopié de l'annonce.
+                      if (serviceLocationDisplay(
+                        booking.serviceLocation,
+                        meetingPoint: booking.meetingPoint,
+                        meetingHidden: booking.meetingPointHidden655,
+                      ).isNotEmpty) ...[
+                        SizedBox(height: 12.h),
+                        _buildInfoRow(
+                          Icons.home_rounded,
+                          'svc587_field'.tr,
+                          serviceLocationDisplay(
+                            booking.serviceLocation,
+                            meetingPoint: booking.meetingPoint,
+                            meetingHidden: booking.meetingPointHidden655,
+                          ),
+                        ),
+                      ],
+                      SizedBox(height: 12.h),
+                      _buildInfoRow(
+                        Icons.access_time,
+                        'sitter_info_date'.tr,
+                        _formatBookingDate(
+                              booking.date,
+                              booking.timeSlot,
+                              day: booking.serviceDay,
+                              dayOnly: booking.dayOnly,
+                            ).trim().isNotEmpty
+                            ? _formatBookingDate(
+                                booking.date,
+                                booking.timeSlot,
+                                day: booking.serviceDay,
+                                dayOnly: booking.dayOnly,
+                              )
+                            : 'sitter_no_date_available'.tr,
+                      ),
+                    ],
+                  ),
                 ),
 
-              // v23.1.259 — Carte de confirmation de service (provider).
-              if (booking.paymentStatus?.toLowerCase() == 'paid' &&
-                  booking.status.toLowerCase() != 'cancelled' &&
-                  booking.status.toLowerCase() != 'refunded')
-                ServiceConfirmationCard(
-                  // Écran provider (sitter OU walker) ; la carte ne distingue
-                  // que provider vs owner → 'sitter' suffit pour _isProvider.
-                  confirmationStatus: _confirmationStatus,
-                  role: 'sitter',
-                  isPaid: true,
-                  busy: _serviceBusy,
-                  booking: _liveBooking ?? booking,
-                  accent: _providerAccent,
-                  onStart: _onProviderStart,
-                  onComplete: _onProviderComplete,
+                SizedBox(height: 24.h),
+
+                // Pets section
+                InterText(
+                  text: 'sitter_pets_section'.tr,
+                  fontSize: 16.sp,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary(context),
+                ),
+                SizedBox(height: 12.h),
+                if (booking.pets.isEmpty)
+                  _buildPetCard(
+                    petName: booking.petName,
+                    category: '',
+                    breed: '',
+                    details:
+                        '${booking.petWeight.isNotEmpty ? "${booking.petWeight} kg" : ""}'
+                                '${booking.petHeight.isNotEmpty ? ", ${booking.petHeight} cm" : ""}'
+                            .replaceFirst(RegExp(r'^,\s*'), ''),
+                    traits: '',
+                    medication: '',
+                    imageUrl: '',
+                  )
+                else
+                  ...booking.pets.map(
+                    (pet) => Padding(
+                      padding: EdgeInsets.only(bottom: 12.h),
+                      child: _buildPetCard(
+                        petName: pet.petName,
+                        category: pet.category,
+                        breed: pet.breed,
+                        details: [
+                          if (pet.weight.isNotEmpty) '${pet.weight} kg',
+                          if (pet.height.isNotEmpty) pet.height,
+                        ].join(', '),
+                        traits: pet.vaccination.isNotEmpty
+                            ? pet.vaccination
+                            : '',
+                        medication: pet.medicationAllergies.isNotEmpty
+                            ? 'Needs medication / ${pet.medicationAllergies}'
+                            : '',
+                        imageUrl: pet.avatar.url,
+                      ),
+                    ),
+                  ),
+
+                SizedBox(height: 24.h),
+
+                // Note section
+                InterText(
+                  text: 'sitter_note_section'.tr,
+                  fontSize: 16.sp,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary(context),
+                ),
+                SizedBox(height: 12.h),
+                Container(
+                  width: double.infinity,
+                  padding: EdgeInsets.all(14.w),
+                  decoration: BoxDecoration(
+                    color: AppColors.card(context),
+                    borderRadius: BorderRadius.circular(14.r),
+                    boxShadow: AppColors.cardShadow(context),
+                  ),
+                  child: InterText(
+                    text: booking.description.isNotEmpty
+                        ? booking.description
+                        : 'sitter_no_note_provided'.tr,
+                    fontSize: 14.sp,
+                    fontWeight: FontWeight.w400,
+                    color: booking.description.isNotEmpty
+                        ? AppColors.textPrimary(context)
+                        : AppColors.textSecondary(context),
+                  ),
                 ),
 
-              SizedBox(height: 40.h),
-            ],
+                SizedBox(height: 24.h),
+
+                // Chat with Owner – same as card: show when paid
+                // v569 — habillage du kit commun (ActionPillButton) : même
+                // callback, même condition, coins 14 et hauteur tactile 48.
+                if (widget.onStartChat != null)
+                  Padding(
+                    padding: EdgeInsets.only(bottom: 20.h),
+                    child: ActionPillButton(
+                      label: 'sitter_chat_with_owner'.tr,
+                      icon: Icons.chat_outlined,
+                      tone: _providerAccent,
+                      expand: true,
+                      onPressed: widget.onStartChat,
+                    ),
+                  ),
+
+                SizedBox(height: 12.h),
+
+                // Accept / Decline – same as card: show row only when pending; when pending show Accept only (Decline only for paid)
+                if (booking.status == 'pending')
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ActionPillButton(
+                          label: 'sitter_accept'.tr,
+                          icon: Icons.check_rounded,
+                          tone: _providerAccent,
+                          expand: true,
+                          haptic: true,
+                          busy: _isAccepting,
+                          onPressed: () async {
+                            if (widget.onAccept == null) return;
+                            setState(() => _isAccepting = true);
+                            try {
+                              await widget.onAccept!();
+                            } finally {
+                              if (mounted) {
+                                setState(() => _isAccepting = false);
+                              }
+                            }
+                          },
+                        ),
+                      ),
+                      // Decline: same as card – show only when not pending (API allows cancellation only for paid)
+                      if (booking.status != 'pending') ...[
+                        SizedBox(width: 12.w),
+                        Expanded(
+                          child: ActionPillButton(
+                            label: 'sitter_decline'.tr,
+                            icon: Icons.close_rounded,
+                            tone: ActionTone.danger,
+                            kind: ActionPillKind.danger,
+                            expand: true,
+                            haptic: true,
+                            onPressed: widget.onReject,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+
+                // ── 72h free cancellation for paid bookings (sitter) ──
+                if (booking.paymentStatus?.toLowerCase() == 'paid' &&
+                    booking.status.toLowerCase() != 'cancelled' &&
+                    booking.status.toLowerCase() != 'completed' &&
+                    booking.status.toLowerCase() != 'refunded')
+                  Padding(
+                    padding: EdgeInsets.only(top: 12.h),
+                    child: _buildSelfCancelButton(context, booking),
+                  ),
+
+                // v23.1.259 — Carte de confirmation de service (provider).
+                if (booking.paymentStatus?.toLowerCase() == 'paid' &&
+                    booking.status.toLowerCase() != 'cancelled' &&
+                    booking.status.toLowerCase() != 'refunded')
+                  ServiceConfirmationCard(
+                    // Écran provider (sitter OU walker) ; la carte ne distingue
+                    // que provider vs owner → 'sitter' suffit pour _isProvider.
+                    confirmationStatus: _confirmationStatus,
+                    role: 'sitter',
+                    isPaid: true,
+                    busy: _serviceBusy,
+                    booking: _liveBooking ?? booking,
+                    accent: _providerAccent,
+                    onStart: _onProviderStart,
+                    onComplete: _onProviderComplete,
+                  ),
+
+                SizedBox(height: 40.h),
+              ],
+            ),
           ),
         ),
       ),
-        ),
     );
   }
 
@@ -615,8 +653,9 @@ class _SitterBookingDetailScreenState extends State<SitterBookingDetailScreen> {
             // v569 — feuille moderne commune (widgets/cancel_72h_sheet.dart).
             showCancel72hSheet(canFree: canFreeCancel).then((ok) {
               if (ok && canFreeCancel) {
-                Get.find<SitterBookingsController>()
-                    .selfCancelBooking(bookingId: booking.id);
+                Get.find<SitterBookingsController>().selfCancelBooking(
+                  bookingId: booking.id,
+                );
               }
             });
           },
@@ -706,7 +745,10 @@ class _SitterBookingDetailScreenState extends State<SitterBookingDetailScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          CircleAvatar(onBackgroundImageError: (imageUrl.isNotEmpty) ? netImageOnError620 : null, 
+          CircleAvatar(
+            onBackgroundImageError: (imageUrl.isNotEmpty)
+                ? netImageOnError620
+                : null,
             radius: 32.r,
             backgroundColor: AppColors.grey300Color,
             backgroundImage: imageUrl.isNotEmpty

@@ -22,6 +22,10 @@ import 'package:intl/intl.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/utils/booking_date_format.dart';
 import 'package:hopetsit/services/app_log655.dart';
+import 'package:hopetsit/data/network/api_client.dart';
+import 'package:hopetsit/views/payment/money0812.dart';
+import 'package:hopetsit/views/payment/widgets/price_recap0812.dart';
+import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 
 /// v23.1 part 64 — Écran de paiement de réservation, pure Airwallex.
 ///
@@ -73,7 +77,6 @@ class _AirwallexPaymentScreenState extends State<AirwallexPaymentScreen> {
   // Daniel asked for this : "je peux avoir que la page 11 et 13 c plus
   // propre tu peux le faire ?". Old recap screen kept as fallback if
   // auto-launch fails.
-  bool _autoLaunchTried = false;
 
   @override
   void initState() {
@@ -93,23 +96,73 @@ class _AirwallexPaymentScreenState extends State<AirwallexPaymentScreen> {
       tag: tag,
     );
     track654(kEvPayOpen654, path: kFunnelPathPayment654); // 654 — mesure
+    // 08/12 (lot B) — le total changé côté serveur au moment de payer est
+    // montré AVANT la page sécurisée, avec un nouvel accord explicite.
+    _controller.onTotalChanged0812 = (change) async {
+      if (!mounted) return false;
+      final ok = await showTotalChangedSheet0812(context, change: change, accent: _accent());
+      if (ok && mounted) setState(() => _shownTotalOverride0812 = change.next);
+      return ok;
+    };
     // v23.1 part 39 — charge les saved cards au mount.
-    _loadSavedCards().then((_) {
-      // v23.1 part 62 — auto-launch HPP. We wait for cards to load so
-      // selectedConsentId can be auto-set to the first saved card if any
-      // exists ; the backend now always attaches customer_id anyway, so
-      // even an empty cards list goes straight to the HPP that auto-shows
-      // the user's Airwallex-side saved cards.
-      if (mounted && !_autoLaunchTried) {
-        _autoLaunchTried = true;
-        // Tiny delay so the loader paints before the WebView opens.
-        Future.delayed(const Duration(milliseconds: 250), () {
-          if (mounted && !_controller.isProcessing.value) {
-            _onPayTap();
-          }
-        });
-      }
-    });
+    // 08/12 (lot B) — essai réel « 5 € tapés, 18 € payés » : PLUS de lancement
+    // automatique de la page de paiement (v23.1 part 62). Le propriétaire voit
+    // d'abord le récapitulatif (animal, personne, service, créneau, budget
+    // indiqué, prix convenu, frais, total) relu sur le serveur, puis appuie
+    // lui-même sur « Payer [total] ».
+    _loadSavedCards();
+    _loadSummary0812();
+  }
+
+  // ── 08/12 (lot B) — prix relu sur le serveur ─────────────────────────────
+  Map<String, dynamic>? _summary0812;
+  bool _summaryLoading0812 = true;
+
+  /// Total accepté dans la feuille « Le total a changé » (sinon null).
+  double? _shownTotalOverride0812;
+
+  String get _currency0812 => (widget.currency ??
+          widget.booking.pricing?.currency ??
+          widget.booking.sitter.currency)
+      .toUpperCase();
+
+  PriceRecap0812? get _recap0812 =>
+      PriceRecap0812.fromSummary(_summary0812) ??
+      PriceRecap0812.fromPricing(widget.booking.pricing, widget.totalAmount, _currency0812);
+
+  /// Total affiché sur le bouton « Payer » : celui du serveur quand il est
+  /// connu, sinon celui reçu par l'écran (ancien serveur, réseau coupé).
+  double get _shownTotal0812 {
+    final o = _shownTotalOverride0812;
+    if (o != null) return o;
+    final r = PriceRecap0812.fromSummary(_summary0812);
+    return r?.total ?? widget.totalAmount;
+  }
+
+  /// Le serveur annonce un total différent de celui de l'écran précédent.
+  double? get _changedFrom0812 {
+    final r = PriceRecap0812.fromSummary(_summary0812);
+    if (r == null || !totalsDiffer0812(r.total, widget.totalAmount)) return null;
+    return widget.totalAmount;
+  }
+
+  bool get _alreadyPaid0812 =>
+      (_summary0812?['paymentStatus'] ?? '').toString().toLowerCase() == 'paid';
+
+  Future<void> _loadSummary0812() async {
+    setState(() => _summaryLoading0812 = true);
+    try {
+      final api = Get.isRegistered<ApiClient>() ? Get.find<ApiClient>() : ApiClient();
+      final r = await api.get('/bookings/${widget.booking.id}/price-summary', requiresAuth: true);
+      if (r is Map) _summary0812 = Map<String, dynamic>.from(r);
+    } catch (e, st) {
+      // Ancien serveur (404) ou réseau : repli sur le prix porté par la
+      // réservation ; le montant réel est de toute façon recontrôlé à la
+      // création du paiement (feuille « Le total a changé »).
+      AppLog655.warn('LOAD_FAILED', screen: 'paiement_recap0812', error: e, stack: st);
+    } finally {
+      if (mounted) setState(() => _summaryLoading0812 = false);
+    }
   }
 
   Future<void> _loadSavedCards() async {
@@ -256,6 +309,12 @@ class _AirwallexPaymentScreenState extends State<AirwallexPaymentScreen> {
     // faite) : retour arrière, flèche ou « Annuler » ne touchent JAMAIS à
     // l'intention (avant : le serveur la détachait d'une réservation payée).
     if (_controller.gatewaySucceeded654) return;
+    // 08/12 (lot B) — on relit d'abord l'état RÉEL : un paiement payé ou en
+    // cours de finalisation chez Airwallex n'est jamais annulé sur un simple
+    // retour d'écran. Lecture impossible → on n'annule pas (l'intention
+    // expire seule chez Airwallex).
+    final st = await _serverPayState0812();
+    if (st == null || st == _PayState0812.paid || st == _PayState0812.settling) return;
     try {
       final repo = Get.find<OwnerRepository>();
       await repo.cancelPaymentIntent(bookingId: widget.booking.id);
@@ -287,6 +346,8 @@ class _AirwallexPaymentScreenState extends State<AirwallexPaymentScreen> {
       // v23.1 — pass saveCard checkbox state for payment_consent attach.
       // v23.1 part 40 — fix Daniel : pass selectedConsentId si user a choisi
       // une carte saved → backend pre-fill la carte sur HPP.
+      // 08/12 (lot B) — le montant demandé = le total affiché sur le bouton.
+      _controller.agreedTotal0812 = _shownTotal0812;
       await _controller.initiateAndConfirmPayment(
         saveCard: _saveCard.value,
         selectedConsentId: _selectedCardId.value,
@@ -307,9 +368,35 @@ class _AirwallexPaymentScreenState extends State<AirwallexPaymentScreen> {
     // 654 (A2) — e-mail à confirmer : on RESTE ici, avec le message et son
     // bouton (avant : `Get.back()` refermait l'écran du code).
     if (_controller.emailNeeded.value) return;
-    if (mounted && !_controller.isProcessing.value) {
-      await _voidIntentIfNeeded();
-      if (mounted) Get.back();
+    if (!mounted || _controller.isProcessing.value) return;
+    // 08/12 (lot B) — retour de la page sécurisée sans succès annoncé : on ne
+    // conclut rien sur le retour d'écran, on relit l'état du serveur.
+    final st = await _serverPayState0812();
+    final id = _controller.lastIntentId0812;
+    if ((st == _PayState0812.paid || st == _PayState0812.settling) && id != null && id.isNotEmpty) {
+      final shown = await _controller.recheckPaid654(paymentIntentId: id);
+      if (shown || !mounted) return;
+      CustomSnackbar.showInfo(title: 'pay569_title'.tr, message: 'pay654_pending_body'.tr);
+      return;
+    }
+    // Rien n'a été payé : l'intention est libérée et on RESTE sur le
+    // récapitulatif (le bouton « Payer » permet de réessayer).
+    await _voidIntentIfNeeded();
+  }
+
+  /// 08/12 (lot B) — état réel du paiement de la réservation (serveur +
+  /// Airwallex), null si illisible.
+  Future<_PayState0812?> _serverPayState0812() async {
+    try {
+      final repo = Get.find<OwnerRepository>();
+      final st = await repo
+          .getPaymentStatus(bookingId: widget.booking.id)
+          .timeout(const Duration(seconds: 8));
+      if (paidFromStatus654(st)) return _PayState0812.paid;
+      if (st['settling'] == true) return _PayState0812.settling;
+      return _PayState0812.notPaid;
+    } catch (_) {
+      return null;
     }
   }
 
@@ -326,16 +413,15 @@ class _AirwallexPaymentScreenState extends State<AirwallexPaymentScreen> {
   @override
   Widget build(BuildContext context) {
     final accent = _accent();
-    final currency = widget.currency ??
-        widget.booking.pricing?.currency ??
-        widget.booking.sitter.currency;
+    final currency = _currency0812;
+    final recap = _recap0812;
+    final total = _shownTotal0812;
+    final changedFrom = _changedFrom0812;
+    final first = _providerName().trim().split(' ').first;
 
     // v23.1 part 58 — PopScope ensures that a back-gesture / system back /
-    // AppBar back arrow ALSO voids the pending PaymentIntent on the backend.
-    // Without this, the booking stayed in paymentStatus='pending' forever
-    // when the user opened the payment screen and bounced out without
-    // tapping the explicit "Annuler" button — leaving "Vérifier" / pending
-    // pills on candidate profiles.
+    // AppBar back arrow ALSO voids the pending PaymentIntent on the backend
+    // (08/12 : seulement après relecture de l'état réel, cf. _voidIntentIfNeeded).
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) async {
@@ -345,8 +431,6 @@ class _AirwallexPaymentScreenState extends State<AirwallexPaymentScreen> {
       },
       child: Scaffold(
       backgroundColor: AppColors.scaffold(context),
-      // v569 — barre du haut du kit de paiement : retour (même action), titre
-      // « Paiement sécurisé » avec un petit cadenas.
       appBar: PaySecureAppBar(
         accent: accent,
         title: 'pay569_title'.tr,
@@ -355,17 +439,10 @@ class _AirwallexPaymentScreenState extends State<AirwallexPaymentScreen> {
           if (mounted) Get.back();
         },
       ),
-      // v23.1 part 62 — auto-launch UX : show a branded full-screen
-      // loader on this screen instead of the old recap. The HPP opens
-      // on top in a separate route. If the HPP succeeds, we navigate
-      // away via Get.off (controller → PaymentResultScreen). If it
-      // fails/cancels, we pop this screen automatically (in _onPayTap).
-      // The user never sees the recap any more — Daniel asked to keep
-      // only "page 11" (HPP) and "page 13" (success).
-      // v565 (point 28) — en-tête clair pendant la connexion à la page
-      // sécurisée : montant, prestataire / service / date, moyen de paiement,
-      // état, et un bouton « Annuler le paiement » (avant : seule la flèche
-      // retour permettait de sortir du loader).
+      // 08/12 (lot B) — RÉCAPITULATIF AVANT PAIEMENT (cahier « Opetit » §4) :
+      // animal, personne choisie, service, créneau, budget indiqué / prix
+      // convenu, frais, total, puis « Payer [total] » appuyé par le
+      // propriétaire lui-même. Le total vient du serveur.
       body: SafeArea(
         child: Column(
           children: [
@@ -375,35 +452,64 @@ class _AirwallexPaymentScreenState extends State<AirwallexPaymentScreen> {
                 child: Column(
                   children: [
                     SizedBox(height: 8.h),
-                    // Ce qu'on paie, en gros, dans la devise reçue.
                     PayAmountHero(
                       label: 'pay569_amount_label'.tr,
-                      amount: CurrencyHelper.format(currency, widget.totalAmount),
+                      amount: CurrencyHelper.format(currency, total),
                       accent: accent,
                     ),
-                    SizedBox(height: 20.h),
-                    // Récapitulatif compact et repliable (service, prestataire,
-                    // date, animal, moyen de paiement).
-                    Obx(() {
-                      // Règle GetX : le `.value` est lu DIRECTEMENT ici.
-                      final cardLabel = _savedCardLabel.value;
-                      return PayRecapCard(
-                        title: _providerName(),
-                        subtitle:
-                            _serviceLabel().isNotEmpty ? _serviceLabel() : null,
-                        avatarUrl: widget.booking.sitter.avatar.url,
-                        totalLabel: 'payment_total_label'.tr,
-                        totalValue:
-                            CurrencyHelper.format(currency, widget.totalAmount),
+                    if (changedFrom != null && !_alreadyPaid0812) ...[
+                      SizedBox(height: 12.h),
+                      _notice0812(
+                        context,
+                        key: const Key('m0812_total_updated'),
+                        icon: Icons.update_rounded,
+                        color: accent,
+                        text: 'm0812_updated_banner'
+                            .tr
+                            .replaceAll('{old}', CurrencyHelper.format(currency, changedFrom))
+                            .replaceAll('{new}', CurrencyHelper.format(currency, total)),
+                      ),
+                    ],
+                    if (_alreadyPaid0812) ...[
+                      SizedBox(height: 12.h),
+                      _notice0812(
+                        context,
+                        key: const Key('m0812_already_paid'),
+                        icon: Icons.check_circle_rounded,
+                        color: AppColors.walkerAccent,
+                        text: 'm0812_already_paid'.tr,
+                      ),
+                    ],
+                    SizedBox(height: 14.h),
+                    _facts0812(context, accent),
+                    SizedBox(height: 12.h),
+                    if (_summaryLoading0812 && recap == null)
+                      Padding(
+                        padding: EdgeInsets.symmetric(vertical: 10.h),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            SizedBox(
+                              width: 16.w,
+                              height: 16.w,
+                              child: CircularProgressIndicator(strokeWidth: 2, color: accent),
+                            ),
+                            SizedBox(width: 10.w),
+                            InterText(
+                              text: 'm0812_checking_price'.tr,
+                              fontSize: 12.5.sp,
+                              color: AppColors.textSecondary(context),
+                            ),
+                          ],
+                        ),
+                      )
+                    else if (recap != null)
+                      PriceRecapCard0812(
+                        recap: recap,
                         accent: accent,
-                        expandLabel: 'pay569_details_show'.tr,
-                        collapseLabel: 'pay569_details_hide'.tr,
-                        lines: _recapLines(cardLabel),
-                      );
-                    }),
-                    // v568 — quand une carte est enregistrée, on l'annonce :
-                    // la page Airwallex la présentera et ne demandera que le
-                    // cryptogramme. Rien n'est affiché si on ne le sait pas.
+                        providerFirstName: first,
+                      ),
+                    // v568 — quand une carte est enregistrée, on l'annonce.
                     Obx(() => _savedCardLabel.value.isEmpty
                         ? const SizedBox.shrink()
                         : Padding(
@@ -415,7 +521,7 @@ class _AirwallexPaymentScreenState extends State<AirwallexPaymentScreen> {
                                 SizedBox(width: 8.w),
                                 Expanded(
                                   child: InterText(
-                                    text: 'pay569_saved_card_hint'.tr,
+                                    text: '${'pay569_saved_card_hint'.tr} (${_savedCardLabel.value})',
                                     fontSize: 11.5.sp,
                                     fontWeight: FontWeight.w600,
                                     color: AppColors.textSecondary(context),
@@ -427,24 +533,23 @@ class _AirwallexPaymentScreenState extends State<AirwallexPaymentScreen> {
                             ),
                           )),
                     SizedBox(height: 14.h),
-                    // Ouverture de la page sécurisée — ou, 654 (A2), l'e-mail
-                    // à confirmer d'abord : message clair + bouton, jamais
-                    // un rond qui tourne sans fin ni un écran qui se ferme.
-                    // Règle GetX : les `.value` sont lus DIRECTEMENT ici.
+                    // Pendant l'ouverture de la page sécurisée — ou, 654 (A2),
+                    // l'e-mail à confirmer d'abord. Règle GetX : `.value` lus ici.
                     Obx(() {
                       final bool needEmail = _controller.emailNeeded.value;
                       final bool busy = _controller.isProcessing.value;
-                      if (!needEmail) {
-                        return PayLoadingCard(
-                          message: 'pay569_connecting'.tr,
-                          hint: 'pay569_dont_close'.tr,
+                      if (needEmail) {
+                        return _EmailNeededCard654(
                           accent: accent,
+                          busy: busy,
+                          onConfirm: _onPayTap,
                         );
                       }
-                      return _EmailNeededCard654(
+                      if (!busy) return const SizedBox.shrink();
+                      return PayLoadingCard(
+                        message: 'pay569_connecting'.tr,
+                        hint: 'pay569_dont_close'.tr,
                         accent: accent,
-                        busy: busy,
-                        onConfirm: _onPayTap,
                       );
                     }),
                     SizedBox(height: 14.h),
@@ -469,34 +574,161 @@ class _AirwallexPaymentScreenState extends State<AirwallexPaymentScreen> {
               ),
             ),
             Padding(
-              // v569 — « Annuler le paiement » collé en bas : complément du
-              // SafeArea (0 sur le Samsung de Daniel).
-              padding: EdgeInsets.fromLTRB(20.w, 4.h, 20.w,
-                  12.h + appBottomInsetInsideSafeArea(context)),
-              child: Obx(() => TextButton(
-                    onPressed: _controller.isProcessing.value
-                        ? null
-                        : () => _onCancelTap(),
-                    style: TextButton.styleFrom(
-                      foregroundColor: accent,
-                      minimumSize: Size(double.infinity, 46.h),
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16.r)),
+              // Boutons du bas : complément du SafeArea (0 sur le Samsung de Daniel).
+              padding: EdgeInsets.fromLTRB(20.w, 6.h, 20.w,
+                  10.h + appBottomInsetInsideSafeArea(context)),
+              child: Obx(() {
+                // Règle GetX : les `.value` sont lus DIRECTEMENT ici.
+                final bool busy = _controller.isProcessing.value;
+                final bool needEmail = _controller.emailNeeded.value;
+                final bool canPay = !busy && !needEmail && !_summaryLoading0812 && !_alreadyPaid0812;
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (!_alreadyPaid0812)
+                      ProfilePrimaryButton(
+                        key: const Key('m0812_pay_button'),
+                        label: 'm0812_pay_cta'.tr.replaceAll('{amount}', CurrencyHelper.format(currency, total)),
+                        accent: accent,
+                        icon: Icons.lock_rounded,
+                        loading: busy,
+                        onTap: canPay ? _onPayTap : null,
+                      ),
+                    if (!_alreadyPaid0812) ...[
+                      SizedBox(height: 6.h),
+                      InterText(
+                        text: 'm0812_pay_note'.tr,
+                        fontSize: 11.sp,
+                        color: AppColors.textSecondary(context),
+                        textAlign: TextAlign.center,
+                        maxLines: 3,
+                      ),
+                    ],
+                    TextButton(
+                      onPressed: busy ? null : () => _onCancelTap(),
+                      style: TextButton.styleFrom(
+                        foregroundColor: accent,
+                        minimumSize: Size(double.infinity, 44.h),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16.r)),
+                      ),
+                      child: PoppinsText(
+                        text: _alreadyPaid0812 ? 'common_close'.tr : 'v565_pay_cancel_payment'.tr,
+                        fontSize: 14.sp,
+                        fontWeight: FontWeight.w700,
+                        color: busy ? AppColors.textSecondary(context) : accent,
+                      ),
                     ),
-                    child: PoppinsText(
-                      text: 'v565_pay_cancel_payment'.tr,
-                      fontSize: 14.sp,
-                      fontWeight: FontWeight.w700,
-                      color: _controller.isProcessing.value
-                          ? AppColors.textSecondary(context)
-                          : accent,
-                    ),
-                  )),
+                  ],
+                );
+              }),
             ),
           ],
         ),
       ),
     ),
+    );
+  }
+
+  /// 08/12 (lot B) — ce qu'on paie, en clair : animal, personne, service, créneau.
+  Widget _facts0812(BuildContext context, Color accent) {
+    final rows = <(IconData, String, String)>[];
+    final pet = widget.booking.petName.trim();
+    if (pet.isNotEmpty) rows.add((Icons.pets, 'payment_pet_label'.tr, pet));
+    rows.add((Icons.person_rounded, 'm0812_with'.tr, _providerName()));
+    final service = _serviceLabel();
+    if (service.isNotEmpty) rows.add((Icons.work_outline_rounded, 'm0812_service'.tr, service));
+    final slot = _dateLabel();
+    if (slot.isNotEmpty) rows.add((Icons.event_outlined, 'm0812_slot'.tr, slot));
+    final petAvatar = widget.booking.pets.isNotEmpty ? widget.booking.pets.first.avatar.url : '';
+    return Container(
+      key: const Key('m0812_facts'),
+      width: double.infinity,
+      padding: EdgeInsets.all(14.w),
+      decoration: BoxDecoration(
+        color: AppColors.card(context),
+        borderRadius: BorderRadius.circular(16.r),
+        boxShadow: AppColors.cardShadow(context),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CircleAvatar(
+            radius: 24.r,
+            backgroundColor: accent.withValues(alpha: 0.12),
+            backgroundImage: petAvatar.isNotEmpty ? NetworkImage(petAvatar) : null,
+            child: petAvatar.isNotEmpty ? null : Icon(Icons.pets, color: accent, size: 22.sp),
+          ),
+          SizedBox(width: 12.w),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final r in rows)
+                  Padding(
+                    padding: EdgeInsets.symmetric(vertical: 3.h),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(r.$1, size: 15.sp, color: AppColors.textSecondary(context)),
+                        SizedBox(width: 8.w),
+                        SizedBox(
+                          width: 78.w,
+                          child: InterText(
+                            text: r.$2,
+                            fontSize: 12.sp,
+                            color: AppColors.textSecondary(context),
+                            maxLines: 2,
+                          ),
+                        ),
+                        Expanded(
+                          child: InterText(
+                            text: r.$3,
+                            fontSize: 13.sp,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.textPrimary(context),
+                            maxLines: 3,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _notice0812(BuildContext context,
+      {Key? key, required IconData icon, required Color color, required String text}) {
+    return Container(
+      key: key,
+      width: double.infinity,
+      padding: EdgeInsets.all(12.w),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(14.r),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: color, size: 18.sp),
+          SizedBox(width: 10.w),
+          Expanded(
+            child: InterText(
+              text: text,
+              fontSize: 12.5.sp,
+              fontWeight: FontWeight.w600,
+              color: AppColors.textPrimary(context),
+              height: 1.4,
+              maxLines: 5,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -620,34 +852,6 @@ class _AirwallexPaymentScreenState extends State<AirwallexPaymentScreen> {
           ],
         ),
       );
-  }
-
-  /// v569 — lignes du récapitulatif repliable. Uniquement ce que l'écran sait
-  /// déjà : date/heure, animal, et le moyen de paiement (libellé de la carte
-  /// enregistrée quand il y en a une, sinon « Carte bancaire »).
-  List<PayRecapLine> _recapLines(String savedCard) {
-    final lines = <PayRecapLine>[];
-    final date = _dateLabel();
-    if (date.isNotEmpty) {
-      lines.add(PayRecapLine(
-        icon: Icons.event_outlined,
-        label: 'payment_date_label'.tr,
-        value: date,
-      ));
-    }
-    if (widget.booking.petName.isNotEmpty) {
-      lines.add(PayRecapLine(
-        icon: Icons.pets,
-        label: 'payment_pet_label'.tr,
-        value: widget.booking.petName,
-      ));
-    }
-    lines.add(PayRecapLine(
-      icon: Icons.credit_card_rounded,
-      label: 'v565_pay_method_label'.tr,
-      value: savedCard.isNotEmpty ? savedCard : 'v565_pay_method_card'.tr,
-    ));
-    return lines;
   }
 
   Widget _buildSummaryCard(BuildContext context, Color accent, String currency) {
@@ -1018,3 +1222,21 @@ class _EmailNeededCard654 extends StatelessWidget {
     );
   }
 }
+
+
+/// 08/12 — détail du prix (pure, testée) : prix convenu + frais = total.
+/// Null si un montant manque ou si la somme ne retombe pas sur le total
+/// réellement demandé (on n'affiche jamais un détail faux).
+({double base, double fee, double total, int? pct})? priceBreakdown0812(
+    BookingPricing? p, double total) {
+  if (p == null || !(total > 0)) return null;
+  final base = p.basePrice;
+  final fee = p.platformFee;
+  if (base == null || fee == null || !(base > 0) || fee < 0) return null;
+  if ((base + fee - total).abs() > 0.011) return null;
+  final pct = fee > 0 ? (fee / base * 100).round() : null;
+  return (base: base, fee: fee, total: total, pct: pct);
+}
+
+/// 08/12 (lot B) — état réel du paiement relu sur le serveur.
+enum _PayState0812 { paid, settling, notPaid }
