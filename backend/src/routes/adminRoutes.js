@@ -6000,13 +6000,24 @@ router.get('/provider-payouts', requireAdmin, async (req, res) => {
       .limit(500)
       .populate('sitterId', 'name')
       .populate('walkerId', 'name')
-      .populate('ownerId', 'name')
+      .populate('ownerId', 'name email')
       .lean();
+    // 08/12 (Daniel : « je vois pas les payouts, que tout soit plus clair ») — + date du service,
+    // payé le, versé le, service, total / commission, compte de test.
+    const { isInternalEmail: isInternal0812 } = require('../utils/userCounts');
     const bookingPayouts = bookings.map((b) => ({
       bookingId: String(b._id),
       role: b.walkerId ? 'walker' : 'sitter',
       providerName: (b.walkerId && b.walkerId.name) || (b.sitterId && b.sitterId.name) || '—',
       ownerName: (b.ownerId && b.ownerId.name) || '—',
+      ownerInternal: isInternal0812(b.ownerId && b.ownerId.email),
+      serviceType: b.serviceType || '',
+      serviceDate: b.serviceDay || b.startDate || b.date || null,
+      timeSlot: b.timeSlot || '',
+      paidAt: b.paidAt || null,
+      payoutAt: b.payoutAt || null,
+      total: b.pricing && b.pricing.totalPrice != null ? b.pricing.totalPrice : null,
+      commission: b.pricing && b.pricing.commission != null ? b.pricing.commission : null,
       net: b.pricing && b.pricing.netPayout != null ? b.pricing.netPayout : null,
       currency: (b.pricing && b.pricing.currency) || 'EUR',
       payoutStatus: b.payoutStatus || '—',
@@ -6044,6 +6055,7 @@ router.get('/provider-payouts', requireAdmin, async (req, res) => {
         airwallexId: t.referenceId || '',
         failureReason: t.failureReason || '',
         createdAt: t.createdAt,
+        completedAt: t.completedAt || null,
       });
     }
 

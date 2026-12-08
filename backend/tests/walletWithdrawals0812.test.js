@@ -68,3 +68,27 @@ test('GET /admin/wallets : le promeneur à 0 € qui a tout retiré reste listé
   const rita = r.body.wallets.find((w) => w.name === 'Rita0812');
   expect(rita.withdrawn).toBe(0); // un retrait échoué ne compte pas comme retiré
 });
+
+test('GET /admin/provider-payouts : détail lisible (total, commission, net, dates, test interne, montant de retrait)', async () => {
+  const Owner = require('../src/models/Owner');
+  const Booking = require('../src/models/Booking');
+  const owner = await Owner.create({ name: 'Dan0812', email: 'dan0812@example.org', password: 'MotDePasse0812!' });
+  const paidAt = new Date('2026-12-08T18:44:10Z');
+  await Booking.collection.insertOne({
+    ownerId: owner._id, walkerId: john._id, sitterId: null, serviceType: 'dog_walking',
+    date: '2026-12-08T19:00:00.000Z', serviceDay: '2026-12-08', timeSlot: '8:00 PM',
+    paymentStatus: 'paid', payoutStatus: 'completed', paidAt, payoutAt: new Date('2026-12-08T18:50:10Z'),
+    pricing: { totalPrice: 18, commission: 3, netPayout: 15, currency: 'EUR' },
+    createdAt: paidAt, updatedAt: paidAt,
+  });
+  const r = await request(app).get('/admin/provider-payouts?role=all').set(ADMIN);
+  expect(r.status).toBe(200);
+  const p = r.body.bookingPayouts.find((x) => x.providerName === 'John0812');
+  expect(p).toMatchObject({ role: 'walker', ownerName: 'Dan0812', total: 18, commission: 3, net: 15,
+    payoutStatus: 'completed', serviceType: 'dog_walking', serviceDate: '2026-12-08', timeSlot: '8:00 PM' });
+  expect(typeof p.ownerInternal).toBe('boolean');
+  expect(p.paidAt).toBeTruthy(); expect(p.payoutAt).toBeTruthy();
+  const w = r.body.withdrawals.find((x) => x.userName === 'John0812');
+  expect(w).toMatchObject({ status: 'processing', role: 'walker' });
+  expect('completedAt' in w).toBe(true);
+});
