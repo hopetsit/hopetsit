@@ -13,6 +13,12 @@ const jwt = require('jsonwebtoken');
 const mongoose = require('mongoose');
 const { MongoMemoryServer } = require('mongodb-memory-server');
 
+// 0812 — ces tests vérifient les règles d'avant le filtre « seulement le grave » (testé à part dans
+// appLogMajor0812.test.js) : il est coupé ici, puis remis.
+let __major0812;
+beforeAll(() => { __major0812 = process.env.APP_LOG_MAJOR_0812; process.env.APP_LOG_MAJOR_0812 = 'off'; });
+afterAll(() => { if (__major0812 === undefined) delete process.env.APP_LOG_MAJOR_0812; else process.env.APP_LOG_MAJOR_0812 = __major0812; });
+
 let mongo; let app; let server; let port; let AppLog655; let AppLogFp655; let svc;
 const oid = () => new mongoose.Types.ObjectId();
 const tok = (id, role) => `Bearer ${jwt.sign({ id: String(id), role }, process.env.JWT_SECRET, { expiresIn: '1h' })}`;

@@ -6,6 +6,12 @@ const mongoose = require('mongoose');
 const { MongoMemoryServer } = require('mongodb-memory-server');
 const log = require('../src/services/appLog655');
 
+// 0812 — ces tests vérifient les règles d'avant le filtre « seulement le grave » (testé à part dans
+// appLogMajor0812.test.js) : il est coupé ici, puis remis.
+let __major0812;
+beforeAll(() => { __major0812 = process.env.APP_LOG_MAJOR_0812; process.env.APP_LOG_MAJOR_0812 = 'off'; });
+afterAll(() => { if (__major0812 === undefined) delete process.env.APP_LOG_MAJOR_0812; else process.env.APP_LOG_MAJOR_0812 = __major0812; });
+
 let mongo; let AppLog655; let AppLogFp655;
 beforeAll(async () => {
   mongo = await MongoMemoryServer.create();
@@ -98,7 +104,8 @@ describe('4b — une ligne par MESSAGE pour ERROR_SHOWN', () => {
     expect(log.fingerprintOf({ ...base, message: 'a_b / c_d' })).toBe(log.fingerprintOf({ ...base, message: 'e_f / g_h' }));
   });
   test('bout en bout : « Traité » sur un bandeau ne redevient pas « à traiter » quand un AUTRE bandeau du même écran apparaît', async () => {
-    const t0 = new Date('2026-12-07T10:00:00Z');
+    // 0812 — l'heure était écrite en dur (07/12 10:00) : le test cassait dès le lendemain (fenêtre de 24 h).
+    const t0 = new Date(Date.now() - 10 * 60000);
     await send([ev({ screen: 'home', message: 'common_error / posts_load_failed' })], U(1), '203.0.113.1', t0);
     let list = await log.adminList({ days: 1 }, { now: new Date(t0.getTime() + 60000) });
     expect(list.items).toHaveLength(1);

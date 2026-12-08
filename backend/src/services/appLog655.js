@@ -452,6 +452,7 @@ async function aggregate(since, filters = {}) {
       status: r.status,
       count: r.count,
       accounts: who.size,
+      userAccounts: [...who].filter((w) => w.startsWith('u:')).length, // 0812 — vrais comptes (sans les téléphones anonymes)
       anonymousEvents: anonymous,
       firstAt: r.first,
       lastAt: r.last,
@@ -704,6 +705,60 @@ function kindOf0612(r) {
   return 'bug';
 }
 
+// 0812 (BOB, Daniel : « les erreurs à traiter, ça devrait être juste les trucs majeurs, fais au mieux ») — dernier
+// filtre sur les lignes 'bug' encore « à traiter ». Ne reste « à traiter » que ce qui est GRAVE :
+//  - argent (écran ou route de paiement, portefeuille, boutique, abonnement) : dès la 1re fois ;
+//  - erreur 500 du serveur (le serveur a planté) : dès la 1re fois ;
+//  - la même erreur chez 3 vrais comptes ou plus en 24 h ;
+//  - un vrai compte bloqué : la même erreur 3 fois ou plus en 24 h (ex. « Message » refusé 4 fois sur la PawMap) ;
+//  - connexion Apple / Google en échec 3 fois ou plus en 24 h (avant la connexion, personne n'a de compte).
+// Devient « mineur » (listé, plus compté) : une erreur isolée (1 compte, moins de 3 fois), sans compte (robots de test
+// des stores, visiteur avant l'inscription), ou seulement sur une version d'au moins DEUX builds plus ancienne que celle
+// publiée (Admin › Versions de l'app) — la mise à jour la corrige ou elle réapparaîtra sur la version récente.
+// Les lignes marquées par les règles « panne du serveur » (0712b/0712c) ne sont jamais déclassées.
+// Coupe-circuit sans redéploiement : APP_LOG_MAJOR_0812=off (retour à la règle d'avant).
+const MONEY_ROUTE_0812 = /pay|checkout|stripe|airwallex|paypal|iap|purchase|payout|wallet|invoice|subscription|refund|iban/i;
+// écrans de l'app nommés en français (« paiement », « portefeuille »…) : MONEY_SCREEN_0712 ne les voyait pas.
+const MONEY_SCREEN_FR_0812 = /paiement|portefeuille|retrait|factur|abonnement|iban|invoice|airwallex/i; // ZOE 0812 : + écrans IBAN (iban_setup_screen, sitter_iban_screen) et factures (invoice_pdf_generator)
+const ANON_PHONES_0812 = 5;
+const majorOn0812 = () => String(process.env.APP_LOG_MAJOR_0812 || '').trim().toLowerCase() !== 'off';
+/** '' = grave (reste « à traiter ») ; sinon la raison du déclassement. Pure. */
+function minorReason0812(r, { latest = null } = {}) {
+  if (!r || !majorOn0812()) return '';
+  if (r.together0712 || r.afterOffline0712) return '';
+  if (MONEY_SCREEN_0712.test(String(r.screen || '')) || MONEY_SCREEN_FR_0812.test(String(r.screen || '')) || MONEY_ROUTE_0812.test(String(r.route || ''))) return '';
+  if (Number(r.status) === 500) return '';
+  const builds = (Array.isArray(r.builds) ? r.builds : []).map(Number).filter(Number.isFinite);
+  if (Number.isFinite(Number(latest)) && Number(latest) > 0 && builds.length && Math.max(...builds) <= Number(latest) - 2) return 'ancienne_version';
+  const n24 = Number(r.count24h) || 0;
+  const people24 = Number(r.accounts24h) || 0; // comptes + téléphones sans compte
+  if (SIGNIN_CODE_657.test(String(r.code || '').toUpperCase())) return n24 >= 3 ? '' : 'isole';
+  // Sans aucun vrai compte (robots de test des stores, visiteur avant l'inscription) : grave seulement si 5 téléphones
+  // ou plus en 24 h — l'inscription serait alors en panne pour tout le monde.
+  const users = r.userAccounts != null ? Number(r.userAccounts) || 0 : Number(r.accounts) || 0;
+  if (users === 0) return people24 >= ANON_PHONES_0812 ? '' : 'sans_compte';
+  if (people24 >= 3) return '';
+  const users24 = r.userAccounts24h != null ? Number(r.userAccounts24h) || 0 : people24;
+  if (n24 >= 3 && users24 >= 1) return '';
+  return 'isole';
+}
+
+/** ZOE 0812 — { ios, android } : dernier build publié (> 0) de chaque plateforme, lu dans AppVersionConfig. */
+function latestByPlatform0812(v) {
+  const out = {};
+  for (const p of ['ios', 'android']) {
+    const n = Number(v && v[p] && v[p].latest);
+    if (Number.isFinite(n) && n > 0) out[p] = n;
+  }
+  return out;
+}
+/** ZOE 0812 — version publiée à comparer pour une ligne : la PLUS BASSE de ses plateformes réglées (prudent), sinon null. */
+function latestFor0812(r, cfg = {}) {
+  const known = Object.keys(cfg || {});
+  const mine = (Array.isArray(r && r.platforms) ? r.platforms : []).filter((p) => known.includes(p));
+  return mine.length ? Math.min(...mine.map((p) => cfg[p])) : null; // plateforme sans version réglée : règle sautée
+}
+
 const sortRows = (a, b) => (b.accounts - a.accounts) || (b.count - a.count) || (new Date(b.lastAt) - new Date(a.lastAt));
 
 /**
@@ -723,6 +778,8 @@ async function adminList({ days, build, platform, screen, summary } = {}, deps =
   const since24 = new Date(now.getTime() - 86400000);
   const rows24 = d === 1 ? rows : await aggregate(since24, filters);
   const acc24 = new Map(rows24.map((r) => [r.fingerprint, r.accounts]));
+  const cnt24 = new Map(rows24.map((r) => [r.fingerprint, r.count])); // 0812
+  const uacc24 = new Map(rows24.map((r) => [r.fingerprint, r.userAccounts])); // 0812
   const { AppLogFp655 } = require('../models/AppLog655');
   const meta = await AppLogFp655.find({ fp: { $in: rows.map((r) => r.fingerprint) } }).lean();
   const metaBy = new Map(meta.map((m) => [m.fp, m]));
@@ -732,6 +789,8 @@ async function adminList({ days, build, platform, screen, summary } = {}, deps =
     r.newToday = new Date(r.firstSeenAt) >= day0;
     r.today = new Date(r.lastAt) >= day0;
     r.accounts24h = acc24.get(r.fingerprint) || 0;
+    r.count24h = cnt24.get(r.fingerprint) || 0; // 0812
+    r.userAccounts24h = uacc24.get(r.fingerprint) || 0; // 0812
     r.ackAt = m.ackAt || null;
     r.ackNote = m.ackNote || '';
     r.acked = !!(m.ackAt && new Date(m.ackAt) >= new Date(r.lastAt));
@@ -837,6 +896,22 @@ async function adminList({ days, build, platform, screen, summary } = {}, deps =
       }
     }
   } catch (_) { /* rien n'est changé */ }
+  // 0812 — seulement le grave (voir minorReason0812). Version publiée lue dans Admin › Versions de l'app ; si elle ne
+  // se lit pas, la règle « ancienne version » est simplement sautée.
+  if (majorOn0812()) {
+    // ZOE 0812 — version publiée PAR PLATEFORME (iOS a souvent 1-2 builds de retard sur Play : avec le max des deux, un
+    // bug du dernier build iOS passait « ancienne version »). Lecture seule (getSingleton crée le document s'il manque).
+    let cfg = {};
+    try {
+      const AppVersionConfig = require('../models/AppVersionConfig');
+      cfg = latestByPlatform0812(deps.appVersion || await AppVersionConfig.findOne({ key: 'singleton' }).lean());
+    } catch (_) { cfg = {}; }
+    for (const r of rows) {
+      if (!r.toTreat || r.kind !== 'bug') continue;
+      const why = minorReason0812(r, { latest: latestFor0812(r, cfg) });
+      if (why) { r.toTreat = false; r.minor0812 = why; }
+    }
+  }
   rows.sort(sortRows);
   const total = rows.reduce((s, r) => s + r.count, 0);
   const out = {
@@ -909,5 +984,5 @@ async function adminAck(fp, { note, by } = {}) {
 module.exports = {
   MAX_BODY, MAX_BODY_BYTES, MAX_EVENTS, HOURLY_EVENTS, LEVELS, PLATFORMS,
   enabled, scrub, isTextKey657, messageKey657, lineKey657, signinCause657, signinFamily657, globalHourly, globalDaily, cleanRoute, cleanEvent, fingerprintOf, budgetFor, ingest, resetLimits, parisDayStart,
-  adminList, adminOccurrences, adminAck, kindOf0612, knownRefusal0712, networkThreshold0712, maxBurst0712, offlineBanner0712, offlineOcc0712, offlineIndex0712, burstWindow0712, occTime0712, networkVerdict0712,
+  adminList, adminOccurrences, adminAck, kindOf0612, knownRefusal0712, networkThreshold0712, maxBurst0712, offlineBanner0712, offlineOcc0712, offlineIndex0712, burstWindow0712, occTime0712, networkVerdict0712, minorReason0812, latestByPlatform0812, latestFor0812,
 };
