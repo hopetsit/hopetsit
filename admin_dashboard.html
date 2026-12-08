@@ -368,6 +368,23 @@ label > input, label > select, label > textarea { color: var(--text); }
 .rq-focus-bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0 0 10px;padding:8px 12px;border-radius:10px;background:var(--primary-light,#FFF1EC);font-size:13px}
 .rm-info{font-size:12px;opacity:.75;margin-left:4px} .rq-btn.rm-one[disabled]{opacity:.5;cursor:wait} .rq-btn.rm-all{margin-left:auto}
 .rq-btn.rm-big{margin-left:auto;background:#e8542a;color:#fff;border-color:#e8542a;font-weight:700;padding:10px 18px;font-size:15px}
+/* 08/12 — page Revenus et commission : héros du solde retirable */
+.rv0812-hero{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px;margin:0 0 18px}
+@media (max-width:900px){.rv0812-hero{grid-template-columns:1fr}}
+.rv0812-main{background:linear-gradient(135deg,#0F7A3D 0%,#16A34A 60%,#22C55E 100%);color:#fff;border-radius:22px;padding:24px 26px;box-shadow:0 12px 30px rgba(22,163,74,.25)}
+.rv0812-main .k{font-size:13px;font-weight:700;opacity:.9;letter-spacing:.02em;text-transform:uppercase}
+.rv0812-main .v{font-size:46px;font-weight:800;letter-spacing:-.02em;margin:6px 0 4px;line-height:1.05}
+.rv0812-main .f{font-size:13px;opacity:.92;line-height:1.6}
+.rv0812-main .f b{font-weight:800}
+.rv0812-btn{margin-top:16px;display:inline-flex;align-items:center;gap:8px;background:#fff;color:#0F7A3D;border:0;border-radius:999px;padding:13px 24px;font-size:15px;font-weight:800;cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,.15)}
+.rv0812-btn[disabled]{opacity:.55;cursor:not-allowed}
+.rv0812-side{background:var(--surface,#fff);border-radius:22px;padding:20px 22px;display:flex;flex-direction:column;gap:12px;box-shadow:0 2px 10px rgba(0,0,0,.05)}
+.rv0812-side .row{display:flex;justify-content:space-between;gap:10px;font-size:14px;border-bottom:1px solid var(--border,#eee);padding-bottom:9px}
+.rv0812-side .row:last-child{border-bottom:0;padding-bottom:0}
+.rv0812-side .row span{color:var(--text-muted)}
+.rv0812-side .row b{white-space:nowrap}
+.rv0812-last{font-size:13px;color:var(--text-muted);line-height:1.5}
+.cm0812-com{font-weight:800;color:#B45309;white-space:nowrap}
 </style>
 <!-- 10/10/2026 (BOB) — Daniel : « améliore encore le design de la page admin entière ».
      Couche de DESIGN seule, posée après la feuille d'origine : mêmes ids, mêmes classes, même JS.
@@ -3239,6 +3256,23 @@ input[type="file"] { font-size: 13px; color: var(--ink-2); }
           paiements boutique (PawBoost, PawSpot, PawFollow/PawFamily, 👑 PawPremium, 🪪 vérifications d'identité, 🎁 dons).
           La card verte « Solde retirable » ci-dessous est le montant que tu peux envoyer vers ton IBAN société d'un clic.
         </p>
+        <!-- 08/12 (Daniel : « solde retirable en avant, le retrait en avant, toutes les commissions par
+             transaction ») — héros du solde + bouton Retirer, puis le tableau des commissions. -->
+        <div id="rv0812-hero" class="rv0812-hero"><div class="loading"><div class="spinner"></div></div></div>
+        <div class="panel" id="cm0812-panel">
+          <div class="pp-pane-head">
+            <div class="section-title" style="margin:0;font-size:17px">🧾 <span>Commissions par transaction</span></div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+              <label style="font-size:13px;color:var(--text-muted);display:flex;gap:6px;align-items:center"><input type="checkbox" id="cm0812-tests" checked onchange="renderCommissions0812()"> <span>Inclure les tests internes</span></label>
+              <select class="filter-select" id="cm0812-period" onchange="renderCommissions0812()"><option value="7">7 jours</option><option value="30">30 jours</option><option value="90">90 jours</option><option value="all" selected>Depuis le début</option></select>
+            </div>
+          </div>
+          <div class="stats-grid" id="cm0812-summary" style="margin-top:12px"></div>
+          <div class="table-wrap pp-scroll" style="margin:10px 0 0;max-height:560px;overflow:auto">
+            <table class="data-table"><thead><tr><th>Payée le</th><th>Propriétaire</th><th>Prestataire</th><th>Service</th><th>Payé par le client</th><th>Commission HoPetSit</th><th>Net prestataire</th><th>Versement prestataire</th></tr></thead>
+              <tbody id="cm0812-rows"><tr><td colspan="8" class="loading"><div class="spinner"></div></td></tr></tbody></table>
+          </div>
+        </div>
         <!-- 02/10/2026 (ADA) — revenus par TYPE (ligne « Vérifications d'identité ») + historique daté,
              même registre que la page Paiements. -->
         <div class="panel" id="rv-panel">
@@ -6207,8 +6241,88 @@ async function loadRevenueLedger(force) {
     sum.innerHTML = adaSummaryCards(adaLedgerSummary(adaLedgerFilter(rows, { period: period })), true);
     const list = adaLedgerFilter(rows, { period: period, type: adaLedgerVal('rv-type', 'all'), revenueOnly: true });
     body.innerHTML = adaLedgerRowsHtml(list, 'rv');
+    renderCommissions0812();
   } catch (e) {
     body.innerHTML = '<tr><td colspan="8" style="color:var(--error)">' + escapeHtml(e.message) + '</td></tr>';
+    const cm = document.getElementById('cm0812-rows');
+    if (cm) cm.innerHTML = '<tr><td colspan="8" style="color:var(--error)">' + escapeHtml(e.message) + '</td></tr>';
+  }
+}
+// 08/12 (Daniel : « je veux voir toutes les commissions par transaction ») — une ligne par réservation
+// payée (ou remboursée), commission HoPetSit en gras, net prestataire, état du versement, badge test.
+function renderCommissions0812() {
+  const body = document.getElementById('cm0812-rows');
+  const sum = document.getElementById('cm0812-summary');
+  if (!body) return;
+  const all = (ADA_LEDGER.rows || []).filter(function (r) { return r.type === 'booking' && (String(r.status).indexOf('paid') === 0 || r.status === 'refunded'); });
+  const withTests = !!(document.getElementById('cm0812-tests') || {}).checked;
+  const period = adaLedgerVal('cm0812-period', 'all');
+  const from = adaPeriodStart(period);
+  const list = all.filter(function (r) {
+    if (!withTests && r.raw && r.raw.ownerInternal) return false;
+    if (from && (!r.at || new Date(r.at).getTime() < from)) return false;
+    return true;
+  });
+  const kept = list.filter(function (r) { return r.status !== 'refunded'; });
+  const tot = kept.reduce(function (a, r) { return a + (Number(r.share) || 0); }, 0);
+  const gross = kept.reduce(function (a, r) { return a + (Number(r.amount) || 0); }, 0);
+  const net = kept.reduce(function (a, r) { return a + (Number(r.net) || 0); }, 0);
+  const tests = kept.filter(function (r) { return r.raw && r.raw.ownerInternal; });
+  const testsCom = tests.reduce(function (a, r) { return a + (Number(r.share) || 0); }, 0);
+  const waiting = kept.filter(function (r) { return r.status === 'paid_payout_pending'; }).length;
+  const card = function (label, v, sub, color) { return '<div class="stat-card" style="--accent:' + color + '"><div class="stat-label">' + label + '</div><div class="stat-value">' + v + '</div><div class="stat-sub">' + sub + '</div></div>'; };
+  if (sum) sum.innerHTML = card('💼 Commissions', adaMoney(tot), kept.length + ' réservation(s) payée(s)' + (tests.length ? ' · dont ' + tests.length + ' test(s) interne(s) = ' + adaMoney(testsCom) : ''), '#B45309')
+    + card('💳 Payé par les clients', adaMoney(gross), 'prix du prestataire + commission', '#D83C28')
+    + card('🐾 Reversé aux prestataires', adaMoney(net), waiting ? waiting + ' versement(s) encore en attente' : 'tous les versements sont faits', '#16A34A')
+    + card('📊 Commission moyenne', kept.length ? adaMoney(tot / kept.length) : '—', 'par réservation', '#2563EB');
+  if (!list.length) { body.innerHTML = '<tr><td colspan="8" style="color:var(--text-muted)">Aucune réservation payée sur la période.</td></tr>'; return; }
+  const payoutLabel = { completed: ['✅ Versé au portefeuille', 'badge-green'], scheduled: ['⏳ Après le service', 'badge-orange'], pending: ['⏳ En attente', 'badge-orange'], processing: ['🚚 En cours', 'badge-blue'], held: ['⏸️ Retenu', 'badge-orange'], failed: ['❌ Échec', 'badge-red'] };
+  body.innerHTML = list.slice(0, 1000).map(function (r) {
+    const b = r.raw || {};
+    const d = r.at ? new Date(r.at) : null;
+    const base = (Number(r.amount) || 0) - (Number(r.share) || 0);
+    const pct = base > 0 && r.share ? Math.round((r.share / base) * 100) : null;
+    const pl = r.status === 'refunded' ? ['↩️ Remboursée', 'badge-red'] : (payoutLabel[b.payoutStatus] || [escapeHtml(b.payoutStatus || '—'), 'badge-neutral']);
+    return '<tr class="ada-click" onclick="adaLedgerDetail(\'rv\',\'' + escapeHtml(r.id) + '\')">'
+      + '<td style="white-space:nowrap;font-size:12.5px">' + (d ? escapeHtml(d.toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })) : '—') + '</td>'
+      + '<td><strong>' + escapeHtml(b.ownerName || r.payer || '—') + '</strong>' + (b.ownerInternal ? ' <span class="badge badge-neutral">test interne</span>' : '') + '</td>'
+      + '<td>' + escapeHtml(b.sitterName || '—') + '<div style="font-size:12px;color:var(--text-muted)">' + (b.providerRole === 'walker' ? 'promeneur' : 'gardien') + '</div></td>'
+      + '<td>' + escapeHtml(ADA_SERVICE[b.serviceType] || b.serviceType || 'Réservation') + '</td>'
+      + '<td style="white-space:nowrap">' + adaMoney(r.amount, r.currency) + '</td>'
+      + '<td class="cm0812-com">' + (r.status === 'refunded' ? '—' : adaMoney(r.share, r.currency) + (pct != null ? ' <span style="font-weight:600;color:var(--text-muted);font-size:12px">(' + pct + ' %)</span>' : '')) + '</td>'
+      + '<td style="white-space:nowrap">' + (r.status === 'refunded' ? '—' : adaMoney(r.net, r.currency)) + '</td>'
+      + '<td><span class="badge ' + pl[1] + '">' + pl[0] + '</span></td></tr>';
+  }).join('');
+}
+// 08/12 — héros : solde retirable + bouton Retirer + dernier retrait (données de /admin/payouts).
+async function renderRevenueHero0812(s) {
+  const el = document.getElementById('rv0812-hero');
+  if (!el) return;
+  const m = function (v) { return (Number(v) || 0).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €'; };
+  const avail = Number(s.hopetsitNetAvailable || 0);
+  const adj = Number(s.adjustmentsTotal || 0);
+  const apple = Number(s.appleTotal || 0);
+  el.innerHTML = '<div class="rv0812-main"><div class="k">💰 Solde retirable maintenant</div><div class="v">' + m(avail) + '</div>'
+    + '<div class="f">Commissions <b>' + m(s.commissionAllTime) + '</b> + boutique hors Apple <b>' + m(Number(s.boutiqueAllTime || 0) - apple) + '</b>' + (adj ? ' + ajustements <b>' + m(adj) + '</b>' : '') + ' − déjà retiré <b>' + m(s.cumulativeSwept) + '</b></div>'
+    + '<button class="rv0812-btn" onclick="openSweepDialog()"' + (avail <= 0 ? ' disabled title="Rien à retirer pour l\'instant"' : '') + '>🏦 Retirer vers l\'IBAN société</button>'
+    + '<div class="f" style="margin-top:10px;opacity:.85">Virement Airwallex, 1 à 2 jours ouvrés. Le montant est plafonné au solde ci-dessus.</div></div>'
+    + '<div class="rv0812-side">'
+    + '<div class="row"><span>💼 Commissions (réservations)</span><b>' + m(s.commissionAllTime) + '</b></div>'
+    + '<div class="row"><span>🛍️ Boutique et abonnements</span><b>' + m(s.boutiqueAllTime) + '</b></div>'
+    + '<div class="row"><span>🍎 dont Apple (versé par Apple, hors retrait)</span><b>' + m(apple) + '</b></div>'
+    + '<div class="row"><span>↩️ Déjà retiré (' + (Number(s.cumulativeSweepsCount) || 0) + ' fois)</span><b>' + m(s.cumulativeSwept) + '</b></div>'
+    + '<div class="rv0812-last" id="rv0812-last">Dernier retrait : …</div>'
+    + '<a href="#" onclick="var x=document.getElementById(\'company-sweep-block\');if(x)x.scrollIntoView({behavior:\'smooth\'});return false" style="font-size:13px;font-weight:700;color:#0F7A3D">📜 Voir tous mes retraits ↓</a>'
+    + '</div>';
+  try {
+    const h = await api('/admin/sweep-history');
+    const it = (h && h.items && h.items[0]) || null;
+    const last = document.getElementById('rv0812-last');
+    if (last) last.innerHTML = it
+      ? 'Dernier retrait : <strong style="color:var(--text)">' + m(it.amount) + '</strong> le ' + escapeHtml(new Date(it.createdAt).toLocaleString('fr-FR')) + ' — ' + (it.status === 'completed' ? '✅ viré' : it.status === 'failed' ? '❌ échec' + (it.failureReason ? ' (' + escapeHtml(String(it.failureReason).slice(0, 120)) + ')' : '') : '⏳ en cours')
+      : 'Aucun retrait pour l\'instant.';
+  } catch (_) {
+    const last = document.getElementById('rv0812-last'); if (last) last.textContent = '';
   }
 }
 function adaLedgerDetail(prefix, id) {
@@ -12198,6 +12312,7 @@ async function loadAdminPayouts() {
     // Stash le solde HoPetSit retirable pour que la modale de sweep s'en
     // serve comme valeur par défaut + plafond.
     window._hopetsitNetAvailable = Number(s.hopetsitNetAvailable || 0);
+    renderRevenueHero0812(s);
 
     sum.innerHTML =
       '<div class="stat-card" style="--accent:#EF4324">' +
