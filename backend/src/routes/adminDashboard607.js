@@ -169,6 +169,13 @@ router.get('/', requireAdmin, async (req, res) => {
       Booking.find({ status: 'completed' }).select('ownerId').lean(),
     ]);
     paid.allTime = paidAllTime.filter((b) => realOf(b.ownerId, 'owner')).length;
+    // 08/12 — Daniel : « la transaction n'apparaît nulle part ». Elle était
+    // payée par SON compte (interne → exclu des chiffres réels). On la compte
+    // à part, visible, au lieu de la faire disparaître.
+    const weekAgo = now - 7 * DAY;
+    paid.test7d = bks.filter((b) => b.paidAt && b.paymentStatus === 'paid'
+      && new Date(b.paidAt).getTime() >= weekAgo && !realOf(b.ownerId, 'owner')).length;
+    paid.testAllTime = paidAllTime.length - paid.allTime;
     completed.allTime = completedAllTime.filter((b) => realOf(b.ownerId, 'owner')).length;
 
     // ── Balades terminées (gain walkCompleted) + peluches + PawPoints ──

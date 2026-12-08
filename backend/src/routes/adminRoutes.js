@@ -12,6 +12,7 @@ const pricingService = require('../services/pricingService');
 const serviceCatalogService = require('../services/serviceCatalogService');
 const mapPoiSeedService = require('../services/mapPoiSeedService');
 const logger = require('../utils/logger');
+const { isInternalEmail } = require('../utils/userCounts'); // 08/12 — paiements de test interne repérés
 
 const router = express.Router();
 
@@ -2062,6 +2063,9 @@ router.get('/payments', requireAdmin, async (req, res) => {
         .limit(pageN * limitN)
         .populate('ownerId', 'name email')
         .populate('sitterId', 'name email payoutMethod')
+        // 08/12 — essai réel : une PROMENADE affichait « Unknown » (seul le
+        // gardien était résolu).
+        .populate('walkerId', 'name email payoutMethod')
         .lean(),
       Booking.countDocuments(filter),
       Booking.aggregate([
@@ -2147,9 +2151,11 @@ router.get('/payments', requireAdmin, async (req, res) => {
       type: 'booking',
       ownerName: b.ownerId?.name || 'Unknown',
       ownerEmail: b.ownerId?.email || '',
-      sitterName: b.sitterId?.name || 'Unknown',
-      sitterEmail: b.sitterId?.email || '',
-      sitterPayoutMethod: b.sitterId?.payoutMethod || 'stripe',
+      sitterName: (b.sitterId || b.walkerId)?.name || 'Unknown',
+      sitterEmail: (b.sitterId || b.walkerId)?.email || '',
+      sitterPayoutMethod: b.payoutMethod || (b.sitterId || b.walkerId)?.payoutMethod || 'stripe',
+      providerRole: b.walkerId ? 'walker' : 'sitter',
+      ownerInternal: isInternalEmail(b.ownerId?.email),
       serviceType: b.serviceType || '-',
       date: b.date,
       totalPrice: b.pricing?.totalPrice || 0,

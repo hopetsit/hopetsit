@@ -6332,6 +6332,9 @@ const _resolveConfirmProvider = (booking) => {
   return { id: null, role: null };
 };
 
+const HANDOVER_CODE_MAX_FAILS = 5;
+const HANDOVER_CODE_LOCK_MS = 15 * 60 * 1000;
+
 const _isBookingProviderUser = (booking, userId, userRole) =>
   (userRole === 'sitter' && String(booking.sitterId) === String(userId)) ||
   (userRole === 'walker' && String(booking.walkerId) === String(userId));
@@ -6366,13 +6369,46 @@ const startService = async (req, res) => {
     }
     // v532 — CODE DE REMISE : le propriétaire l'affiche dans son app et le
     // dicte au prestataire. Sans lui, impossible de valider à distance.
+    // 08/12 — double appui / réseau qui renvoie : la récupération est déjà
+    // enregistrée → on répond OK sans recompter un essai ni renotifier.
+    if (booking.confirmationStatus === 'in_progress' && booking.handover?.pickupProviderAt) {
+      return res.json({
+        success: true,
+        alreadyStarted: true,
+        confirmationStatus: booking.confirmationStatus,
+        serviceStartedAt: booking.serviceStartedAt,
+        handover: _serializeHandover(booking),
+        timeline: _buildHandoverTimeline(booking),
+      });
+    }
     const providedCode = String(req.body?.code || '').trim();
     if (booking.handoverCode) {
-      if (providedCode && providedCode !== booking.handoverCode) {
-        return res.status(422).json({
-          error: 'Wrong handover code.',
-          code: 'HANDOVER_CODE_INVALID',
+      const lockedUntil = booking.handoverCodeLockedUntil ? new Date(booking.handoverCodeLockedUntil) : null;
+      if (providedCode && lockedUntil && lockedUntil.getTime() > Date.now()) {
+        return res.status(429).json({
+          error: 'Too many wrong codes. Try again later.',
+          code: 'HANDOVER_CODE_LOCKED',
+          retryAt: lockedUntil,
         });
+      }
+      if (providedCode && providedCode !== booking.handoverCode) {
+        const fails = (booking.handoverCodeFails || 0) + 1;
+        const lock = fails >= HANDOVER_CODE_MAX_FAILS;
+        await Booking.updateOne({ _id: booking._id }, {
+          $set: {
+            handoverCodeFails: lock ? 0 : fails,
+            handoverCodeLockedUntil: lock ? new Date(Date.now() + HANDOVER_CODE_LOCK_MS) : null,
+          },
+        });
+        return res.status(lock ? 429 : 422).json({
+          error: lock ? 'Too many wrong codes. Try again later.' : 'Wrong handover code.',
+          code: lock ? 'HANDOVER_CODE_LOCKED' : 'HANDOVER_CODE_INVALID',
+          attemptsLeft: lock ? 0 : HANDOVER_CODE_MAX_FAILS - fails,
+        });
+      }
+      if (providedCode) {
+        booking.handoverCodeFails = 0;
+        booking.handoverCodeLockedUntil = null;
       }
       if (!providedCode && HANDOVER_PROOF_REQUIRED) {
         return res.status(422).json({
@@ -6449,6 +6485,19 @@ const completeService = async (req, res) => {
     // v532 — SÉQUENCE OBLIGATOIRE : on ne peut pas « rendre » un animal qu'on
     // n'a jamais « récupéré ». L'étape de récupération était sautable, ce qui
     // permettait de déclencher le compte à rebours de paiement sans prestation.
+    // 08/12 — double appui / réseau coupé puis renvoi : le rendu est déjà
+    // enregistré → OK, sans recalculer l'échéance de paiement ni renotifier.
+    if (booking.confirmationStatus === 'awaiting_confirmation' && booking.handover?.returnProviderAt) {
+      return res.json({
+        success: true,
+        alreadyCompleted: true,
+        confirmationStatus: booking.confirmationStatus,
+        serviceEndedAt: booking.serviceEndedAt,
+        autoReleaseAt: booking.autoReleaseAt,
+        handover: _serializeHandover(booking),
+        timeline: _buildHandoverTimeline(booking),
+      });
+    }
     if (booking.confirmationStatus !== 'in_progress') {
       return res.status(409).json({
         error: 'Service must be started first.',

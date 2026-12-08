@@ -219,6 +219,10 @@ const bookingSchema = new mongoose.Schema(
     // dans son app et le montre au prestataire, qui le saisit au moment de la
     // remise — il ne peut donc pas valider à distance.
     handoverCode: { type: String, default: null },
+    // 08/12 — essai réel : rien ne limitait les essais (10 000 combinaisons).
+    // 5 codes faux → saisie bloquée 15 min (HANDOVER_CODE_LOCKED).
+    handoverCodeFails: { type: Number, default: 0 },
+    handoverCodeLockedUntil: { type: Date, default: null },
     // Photos horodatées, prises par le prestataire (Cloudinary).
     pickupProof: {
       url: { type: String, default: '' },

@@ -6403,7 +6403,8 @@ async function loadDashboard607() {
       adaTile({ icon: '📝', label: 'Demandes publiées (7 j)', value: rq.value7 || 0, color: '#E8920A', series: rq.series, delta: adaDelta(rq.value7, rq.prev7), go: "showPage('requests1610')",
         sub: rq.test7d ? '<span class="ada-test">+ ' + rq.test7d + ' par des comptes de test</span>' : 'Comptes réels seulement' }),
       adaTile({ icon: '✅', label: 'Réservations payées (7 j)', value: pd.value7 || 0, color: '#15803D', series: pd.series, delta: adaDelta(pd.value7, pd.prev7), go: "openStat('bookings_paid')",
-        sub: 'Depuis le début : ' + (pd.allTime || 0) + ' payée(s) · ' + (cp.allTime || 0) + ' terminée(s)' }),
+        sub: 'Depuis le début : ' + (pd.allTime || 0) + ' payée(s) · ' + (cp.allTime || 0) + ' terminée(s)'
+          + ((pd.test7d || pd.testAllTime) ? ' · <span class="ada-test">+ ' + (pd.test7d || 0) + ' test interne sur 7 j (' + (pd.testAllTime || 0) + ' au total)</span>' : '') }),
       adaTile({ icon: '💰', label: 'Revenus HoPetSit (7 j)', value: adaMoney(rev7), color: '#B45309', series: revSeries, delta: adaDelta(Math.round(rev7 * 100) / 100, Math.round(revPrev * 100) / 100), go: "showPage('payouts')",
         sub: '30 jours : <strong>' + adaMoney(rev30) + '</strong> · dont vérifications 3 € : ' + adaMoney(kyc30) }),
       adaTile({ icon: '🦮', label: 'Balades et peluches du jour', value: (wk.today || 0) + ' · ' + (pl.today || 0), color: '#7C3AED', series: wk.series, delta: adaDelta(wk.value7, wk.prev7), go: "showPage('pawpoints')",
@@ -10984,8 +10985,8 @@ function renderPaymentsTable(payments, total) {
         ${payments.map(p => `
           <tr>
             <td>${fmtDate(p.paidAt || p.date)}</td>
-            <td title="${escapeHtml(p.ownerEmail)}">${escapeHtml(p.ownerName)}</td>
-            <td title="${escapeHtml(p.sitterEmail)}">${escapeHtml(p.sitterName)}</td>
+            <td title="${escapeHtml(p.ownerEmail)}">${escapeHtml(p.ownerName)}${p.ownerInternal ? ' <span class="ada-test" title="Compte interne / de test : exclu des chiffres réels du tableau de bord">test interne</span>' : ''}</td>
+            <td title="${escapeHtml(p.sitterEmail)}">${escapeHtml(p.sitterName)}${p.providerRole === 'walker' ? ' <small style="color:#15803D">· promeneur</small>' : ''}</td>
             <td>${p.serviceType === 'kyc' ? '🪪 Vérification ID' : escapeHtml(typeof p.serviceType === 'object' ? (p.serviceType?.type || '-') : String(p.serviceType || '-'))}</td>
             <td style="font-weight:600">${fmt(p.currency, p.totalPrice)}</td>
             <td style="color:#8b5cf6">${fmt(p.currency, p.commission)}</td>

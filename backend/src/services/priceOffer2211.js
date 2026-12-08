@@ -403,7 +403,7 @@ async function createOffer({ applicationId, ownerId, amount, now = new Date(), d
     const r615 = require('./applicationReminder615');
     const tz = r615.ownerTimeZone(post, owner);
     blocker = require('./sitterFree1011').postBlocker(post, now, tz);
-    startAt = r615.wallToInstant(post.startDate, tz);
+    startAt = r615.wallToInstant(require('./sitterFree1011').effectiveStartWall0812(post), tz); // 08/12 — vraie heure de début
   } catch (_) { blocker = null; }
   if (blocker) return fail(409, blocker === 'no_dates' ? 'DATES_REQUIRED' : 'OFFER_REQUEST_CLOSED', 'The request is no longer open.', { reason: blocker });
   const p = app.pricing || {};

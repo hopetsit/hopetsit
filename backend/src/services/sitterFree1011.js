@@ -134,11 +134,32 @@ const postBlocker = (post, now, tz) => {
   if (!post.startDate || String(post.dateMode || '').toLowerCase() === 'tbd') return 'no_dates';
   // Les dates d'une demande sont une heure « murale » lue en UTC : on la ramène à l'instant réel.
   let start = null;
-  try { start = require('./applicationReminder615').wallToInstant(post.startDate, tz); } catch (_) { start = null; }
+  try { start = require('./applicationReminder615').wallToInstant(effectiveStartWall0812(post), tz); } catch (_) { start = null; }
   const t = start ? start.getTime() : new Date(post.startDate).getTime();
   if (!Number.isFinite(t)) return 'no_dates';
   if (t <= now.getTime()) return 'past';
   return null;
+};
+
+/**
+ * 08/12 — essai réel de Daniel : promenade « aujourd'hui », heure 20 h ; à 19 h 41 la proposition de
+ * prix était refusée (409 OFFER_REQUEST_CLOSED, raison « past »). Une demande « jour seul » porte
+ * minuit (heure murale) : elle passait pour commencée dès 0 h, le jour même. Début réel = l'heure
+ * donnée par le propriétaire (`timeFrom` « HH:MM »), sinon la FIN du jour (23 h 59).
+ * Une date qui porte une vraie heure (dayOnly === false, ou heure ≠ minuit) est gardée telle quelle.
+ */
+const effectiveStartWall0812 = (post) => {
+  const wall = new Date(post.startDate);
+  if (!Number.isFinite(wall.getTime())) return post.startDate;
+  const midnight = wall.getUTCHours() === 0 && wall.getUTCMinutes() === 0 && wall.getUTCSeconds() === 0;
+  if (post.dayOnly === false || (post.dayOnly !== true && !midnight)) return wall;
+  let day = wall;
+  const sd = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(post.startDay || ''));
+  if (sd) day = new Date(Date.UTC(Number(sd[1]), Number(sd[2]) - 1, Number(sd[3])));
+  else if (!midnight) day = new Date(Date.UTC(wall.getUTCFullYear(), wall.getUTCMonth(), wall.getUTCDate()));
+  const m = /^(\d{1,2}):(\d{2})$/.exec(String(post.timeFrom || '').trim());
+  const minutes = m && Number(m[1]) < 24 && Number(m[2]) < 60 ? Number(m[1]) * 60 + Number(m[2]) : 23 * 60 + 59;
+  return new Date(day.getTime() + minutes * 60 * 1000);
 };
 
 /** Règle des comptes de test : jamais hors zone fictive ; jamais une vraie personne en zone fictive. */
@@ -577,6 +598,7 @@ const startSitterFreeScheduler = (opts = {}) => {
 const stopSitterFreeScheduler = () => { if (timer) { clearInterval(timer); timer = null; } };
 
 module.exports = {
+  effectiveStartWall0812,
   enabled, signAnswerLink, verifyAnswerLink, answerUrl, postBlocker, runSitterFree, notifyOwner, answerYes, answerNo,
   startSitterFreeScheduler, stopSitterFreeScheduler,
   ASK_DELAY, MAX_ASKED_PER_POST, MAX_PER_PERSON_PER_DAY, MAX_POSTS_PER_RUN, LINK_TTL, YES_FRESH,

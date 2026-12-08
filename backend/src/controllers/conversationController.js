@@ -1205,8 +1205,18 @@ const startConversation = async (req, res) => {
             ownerUnreadCount: 0,
             sitterUnreadCount: 0,
           };
-      conversation = await Conversation.create(convoCreate);
-      await conversation.populate(['ownerId', 'sitterId', 'walkerId']);
+      try {
+        conversation = await Conversation.create(convoCreate);
+        await conversation.populate(['ownerId', 'sitterId', 'walkerId']);
+      } catch (e) {
+        // 08/12 — double appui / deux entrées en même temps : le 2e create
+        // heurte l'index unique (E11000) → on rouvre le fil créé par le 1er.
+        if (e && e.code === 11000) {
+          conversation = await Conversation.findOne(convoQuery)
+            .populate(['ownerId', 'sitterId', 'walkerId']);
+        }
+        if (!conversation) throw e;
+      }
     }
 
     // v18.9 — ne crée un Message QUE si le body est non-vide. Sinon on
