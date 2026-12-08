@@ -3640,6 +3640,67 @@ router.get('/wallet/withdrawals/pending', requireAdmin, async (req, res) => {
   }
 });
 
+// 08/12 (essai réel de Daniel : « Portefeuille / Retrait n'affiche pas que le promeneur a retiré ses
+// sous ») — la page ne montrait que les retraits « pending » : dès que le virement partait
+// (processing / completed) ou échouait, la ligne disparaissait. Historique COMPLET, tous statuts,
+// LECTURE SEULE. ?days=1..730 (défaut 180).
+router.get('/wallet/withdrawals', requireAdmin, async (req, res) => {
+  try {
+    const days = Math.min(730, Math.max(1, parseInt(req.query.days, 10) || 180));
+    const since = new Date(Date.now() - days * 86400000);
+    const items = await WalletTransaction.find({ type: 'debit_withdrawal', createdAt: { $gte: since } })
+      .sort({ createdAt: -1 }).limit(500).lean();
+    const { isInternalEmail } = require('../utils/userCounts');
+    const cache = new Map();
+    const userOf = async (tx) => {
+      const key = `${tx.userRole}:${tx.userId}`;
+      if (!cache.has(key)) {
+        const Model = tx.userRole === 'walker' ? WalkerModel : SitterModel;
+        cache.set(key, await Model.findById(tx.userId).select('name email walletBalance walletCurrency').lean());
+      }
+      return cache.get(key);
+    };
+    const rows = [];
+    for (const tx of items) {
+      const u = await userOf(tx);
+      const amount = Math.abs(Number(tx.amount) || 0);
+      rows.push({
+        transactionId: tx._id,
+        userId: tx.userId,
+        userRole: tx.userRole,
+        userName: u?.name || '-',
+        userEmail: u?.email || '-',
+        internal: isInternalEmail(u?.email),
+        amount,
+        currency: tx.currency || 'EUR',
+        method: tx.withdrawalMethod || '',
+        status: tx.status,
+        referenceId: tx.referenceId || '',
+        failureReason: tx.failureReason || '',
+        requestedAt: tx.createdAt,
+        completedAt: tx.completedAt || null,
+        balanceAfter: tx.balanceAfter,
+        currentBalance: Number(u?.walletBalance || 0),
+      });
+    }
+    const sum = (st) => Math.round(rows.filter((r) => st.includes(r.status)).reduce((a, r) => a + r.amount, 0) * 100) / 100;
+    res.json({
+      days,
+      count: rows.length,
+      totals: {
+        pending: sum(['pending']),
+        processing: sum(['processing']),
+        completed: sum(['completed']),
+        failed: sum(['failed', 'cancelled']),
+      },
+      items: rows,
+    });
+  } catch (e) {
+    logger.error('[admin/wallet/withdrawals]', e);
+    res.status(500).json({ error: e.message });
+  }
+});
+
 router.post(
   '/wallet/withdrawals/:transactionId/mark-paid',
   requireAdmin,
@@ -3774,16 +3835,30 @@ router.get('/wallets', requireAdmin, async (req, res) => {
   try {
     const Sitter = require('../models/Sitter');
     const Walker = require('../models/Walker');
+    // 08/12 (essai réel) — un prestataire qui a tout retiré (solde 0) et dont l'IBAN n'est pas
+    // en clair (bénéficiaire Airwallex seulement) disparaissait de la page : on garde aussi tous
+    // ceux qui ont au moins un mouvement de portefeuille, avec gagné / retiré / dernier retrait.
+    const WT = require('../models/WalletTransaction');
+    const moves = await WT.aggregate([
+      { $group: {
+        _id: { u: '$userId', r: '$userRole' },
+        credited: { $sum: { $cond: [{ $eq: ['$type', 'credit_booking'] }, { $abs: '$amount' }, 0] } },
+        withdrawn: { $sum: { $cond: [{ $and: [{ $eq: ['$type', 'debit_withdrawal'] }, { $in: ['$status', ['pending', 'processing', 'completed']] }] }, { $abs: '$amount' }, 0] } },
+        lastWithdrawalAt: { $max: { $cond: [{ $eq: ['$type', 'debit_withdrawal'] }, '$createdAt', null] } },
+      } },
+    ]).catch(() => []);
+    const moveOf = new Map(moves.map((m) => [`${m._id.r}:${m._id.u}`, m]));
+    const idsOf = (role) => moves.filter((m) => m._id.r === role).map((m) => m._id.u);
     const [sitters, walkers] = await Promise.all([
       // v23.1.380 — Daniel : "dans Portefeuilles y a plus rien". Un solde à 0
       // est NORMAL après un retrait (le débit part en demande pending) — mais
       // la page devenait vide. On liste aussi les providers qui ont un IBAN
       // (donc une vie financière), même à solde nul.
-      Sitter.find({ $or: [{ walletBalance: { $gt: 0 } }, { ibanNumber: { $nin: ['', null] } }] })
+      Sitter.find({ $or: [{ walletBalance: { $gt: 0 } }, { ibanNumber: { $nin: ['', null] } }, { _id: { $in: idsOf('sitter') } }] })
         .select('name email walletBalance walletCurrency airwallexBeneficiaryId')
         .limit(200)
         .lean(),
-      Walker.find({ $or: [{ walletBalance: { $gt: 0 } }, { ibanNumber: { $nin: ['', null] } }] })
+      Walker.find({ $or: [{ walletBalance: { $gt: 0 } }, { ibanNumber: { $nin: ['', null] } }, { _id: { $in: idsOf('walker') } }] })
         .select('name email walletBalance walletCurrency airwallexBeneficiaryId')
         .limit(200)
         .lean(),
@@ -3804,7 +3879,16 @@ router.get('/wallets', requireAdmin, async (req, res) => {
         balance: w.walletBalance || 0, currency: w.walletCurrency || 'EUR',
         hasIban: !!w.airwallexBeneficiaryId,
       })),
-    ].sort((a, b) => (b.walletBalance || 0) - (a.walletBalance || 0));
+    ].map((r) => {
+      const m = moveOf.get(`${r.role}:${r.id}`);
+      return {
+        ...r,
+        credited: Math.round(Number(m?.credited || 0) * 100) / 100,
+        withdrawn: Math.round(Number(m?.withdrawn || 0) * 100) / 100,
+        lastWithdrawalAt: m?.lastWithdrawalAt || null,
+      };
+    }).sort((a, b) => (b.walletBalance || 0) - (a.walletBalance || 0)
+      || (new Date(b.lastWithdrawalAt || 0) - new Date(a.lastWithdrawalAt || 0)));
 
     const totalBalance = rows.reduce((sum, r) => sum + (r.walletBalance || 0), 0);
     // v23.1.377 — Stripe purgé : l'indicateur devient le bénéficiaire Airwallex (IBAN prêt pour les virements).

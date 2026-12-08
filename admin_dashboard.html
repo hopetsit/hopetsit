@@ -2613,6 +2613,15 @@ input[type="file"] { font-size: 13px; color: var(--ink-2); }
         </p>
         <div class="stats-grid" id="wallets-summary"></div>
         <div class="table-wrap" id="wallets-table-wrap" style="margin-top:16px"><div class="loading"><div class="spinner"></div></div></div>
+        <!-- 08/12 (essai réel de Daniel) : historique COMPLET des retraits (tous statuts). Avant, seuls les
+             retraits « en attente » se voyaient : un virement parti disparaissait de l'admin. -->
+        <div class="section-title" style="font-size:16px;margin-top:28px">💸 <span>Historique des retraits</span>
+          <select id="wd0812-days" onchange="loadWithdrawals0812()" style="margin-left:auto">
+            <option value="30">30 jours</option><option value="180" selected>6 mois</option><option value="730">2 ans</option>
+          </select>
+        </div>
+        <div class="stats-grid" id="wd0812-summary"></div>
+        <div class="table-wrap" id="wd0812-table" style="margin-top:12px"><div class="loading"><div class="spinner"></div></div></div>
       </div>
 
       <!-- CHAT MODERATION (v19.1.3 ; v240 — surfaces address_share + pawfollow_request) -->
@@ -12106,7 +12115,43 @@ async function resolveDispute(bookingId, decision) {
   }
 }
 
+// 08/12 (essai réel de Daniel) — historique des retraits, tous statuts (GET /admin/wallet/withdrawals).
+async function loadWithdrawals0812() {
+  const sum = document.getElementById('wd0812-summary');
+  const tbl = document.getElementById('wd0812-table');
+  if (!tbl) return;
+  const sel = document.getElementById('wd0812-days');
+  const days = (sel && sel.value) || '180';
+  try {
+    const d = await api('/admin/wallet/withdrawals?days=' + encodeURIComponent(days));
+    const tt = d.totals || {};
+    const card = function (label, v, color, sub) { return '<div class="stat-card" style="--accent:' + color + '"><div class="stat-label">' + label + '</div><div class="stat-value">' + (Number(v) || 0).toFixed(2) + ' EUR</div><div class="stat-sub">' + sub + '</div></div>'; };
+    if (sum) sum.innerHTML = card('✅ Virés', tt.completed, '#16A34A', 'virement confirmé')
+      + card('🚚 En cours', tt.processing, '#0EA5E9', 'virement parti, pas encore confirmé par la banque')
+      + card('⏳ En attente', tt.pending, '#F59E0B', 'pas encore envoyé (voir le motif)')
+      + card('❌ Échoués / annulés', tt.failed, '#D83C28', 'à regarder');
+    const label = { pending: ['⏳ En attente', 'badge-orange'], processing: ['🚚 En cours', 'badge-blue'], completed: ['✅ Viré', 'badge-green'], failed: ['❌ Échoué', 'badge-red'], cancelled: ['Annulé', 'badge-neutral'] };
+    const rows = (d.items || []).map(function (w) {
+      const st = label[w.status] || [escapeHtml(w.status || '?'), 'badge-neutral'];
+      const cur = escapeHtml(w.currency || 'EUR');
+      const why = w.failureReason ? '<div style="font-size:12px;color:var(--text-muted);max-width:340px">' + escapeHtml(w.failureReason) + '</div>' : '';
+      return '<tr><td>' + escapeHtml(new Date(w.requestedAt).toLocaleString('fr-FR')) + '</td>'
+        + '<td><strong>' + escapeHtml(w.userName || '-') + '</strong>' + (w.internal ? ' <span class="badge badge-neutral">test interne</span>' : '') + '<div style="font-size:12px;color:var(--text-muted)">' + (w.userRole === 'walker' ? 'promeneur' : 'gardien') + ' · ' + escapeHtml(w.userEmail || '-') + '</div></td>'
+        + '<td><strong>' + (Number(w.amount) || 0).toFixed(2) + ' ' + cur + '</strong></td>'
+        + '<td>' + escapeHtml(w.method === 'paypal' ? 'PayPal' : 'IBAN') + '</td>'
+        + '<td><span class="badge ' + st[1] + '">' + st[0] + '</span>' + why + '</td>'
+        + '<td>' + (w.completedAt ? escapeHtml(new Date(w.completedAt).toLocaleString('fr-FR')) : '—') + '</td>'
+        + '<td>' + (Number(w.currentBalance) || 0).toFixed(2) + ' ' + cur + '</td></tr>';
+    }).join('');
+    tbl.innerHTML = '<table class="table"><thead><tr><th>Demandé le</th><th>Prestataire</th><th>Montant</th><th>Vers</th><th>État</th><th>Viré le</th><th>Solde actuel</th></tr></thead><tbody>'
+      + (rows || '<tr><td colspan="7" style="color:var(--text-muted)">Aucun retrait sur la période.</td></tr>') + '</tbody></table>';
+  } catch (e) {
+    tbl.innerHTML = '<div style="color:var(--error)">' + escapeHtml(e.message) + '</div>';
+  }
+}
+
 async function loadAdminWallets() {
+  loadWithdrawals0812();
   const sum = document.getElementById('wallets-summary');
   const tbl = document.getElementById('wallets-table-wrap');
   if (tbl) tbl.innerHTML = '<div class="loading"><div class="spinner"></div></div>';
@@ -12124,9 +12169,9 @@ async function loadAdminWallets() {
     const rows = (data.wallets||[]).map(w => {
       const role = w.role === 'walker' ? 'Walker' : 'Sitter';
       const cur = escapeHtml(w.currency || 'EUR');
-      return '<tr><td>'+role+'</td><td><strong>'+escapeHtml(w.name||'-')+'</strong></td><td>'+escapeHtml(w.email||'-')+'</td><td>'+(w.balance||0).toFixed(2)+' '+cur+'</td><td>'+((w.hasIban ?? w.stripeAccountId) ? '<span class="badge badge-green">OK</span>' : '<span class="badge badge-orange">-</span>')+'</td></tr>';
+      return '<tr><td>'+role+'</td><td><strong>'+escapeHtml(w.name||'-')+'</strong></td><td>'+escapeHtml(w.email||'-')+'</td><td>'+(w.balance||0).toFixed(2)+' '+cur+'</td><td>'+(Number(w.credited)||0).toFixed(2)+' '+cur+'</td><td>'+(Number(w.withdrawn)||0).toFixed(2)+' '+cur+(w.lastWithdrawalAt ? '<div style="font-size:12px;color:var(--text-muted)">dernier : '+escapeHtml(new Date(w.lastWithdrawalAt).toLocaleString('fr-FR'))+'</div>' : '')+'</td><td>'+((w.hasIban ?? w.stripeAccountId) ? '<span class="badge badge-green">OK</span>' : '<span class="badge badge-orange">-</span>')+'</td></tr>';
     }).join('');
-    if (tbl) tbl.innerHTML = '<table class="table"><thead><tr><th>' + t('th_role') + '</th><th>' + t('th_name') + '</th><th>' + t('th_email') + '</th><th>' + t('th_balance') + '</th><th>' + t('th_iban_airwallex') + '</th></tr></thead><tbody>' + (rows || '<tr><td colspan="5" style="color:var(--text-muted)">' + t('empty_no_wallet') + '</td></tr>') + '</tbody></table>';
+    if (tbl) tbl.innerHTML = '<table class="table"><thead><tr><th>' + t('th_role') + '</th><th>' + t('th_name') + '</th><th>' + t('th_email') + '</th><th>' + t('th_balance') + '</th><th>Gagné (réservations)</th><th>Retiré</th><th>' + t('th_iban_airwallex') + '</th></tr></thead><tbody>' + (rows || '<tr><td colspan="7" style="color:var(--text-muted)">' + t('empty_no_wallet') + '</td></tr>') + '</tbody></table>';
   } catch (e) {
     if (tbl) tbl.innerHTML = '<div style="color:var(--error)">' + e.message + '</div>';
   }
