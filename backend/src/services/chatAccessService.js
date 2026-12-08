@@ -372,7 +372,18 @@ async function hasCandidateLink2511({ ownerId, sitterId, walkerId, providerId } 
       ownerId: owner,
       $or: [{ sitterId: { $in: providers } }, { walkerId: { $in: providers } }],
     });
-    return !!found;
+    if (found) return true;
+    // 08/12 (ZOE, lot C) — une demande de réservation DIRECTE entre eux (sans
+    // candidature) est aussi un lien : le propriétaire qui attend la réponse
+    // ou qui doit payer peut écrire au gardien / promeneur, et inversement.
+    // Coupe-circuit sans rebuild : CHAT_BOOKING_LINK_0812=off.
+    if (String(process.env.CHAT_BOOKING_LINK_0812 || '').toLowerCase() === 'off') return false;
+    const Booking = require('../models/Booking');
+    const booked = await Booking.exists({
+      ownerId: owner,
+      $or: [{ sitterId: { $in: providers } }, { walkerId: { $in: providers } }],
+    });
+    return !!booked;
   } catch (_) {
     return false; // doute → règles habituelles
   }

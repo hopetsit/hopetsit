@@ -543,6 +543,8 @@ router.get('/:id/agreement', requireAuth, attachUserFromToken, getBookingAgreeme
  *         description: Booking not found
  */
 router.get('/:id/payment-status', requireAuth, attachUserFromToken, getPaymentStatus);
+// 08/12 (lot B) — récapitulatif du prix en LECTURE seule (budget indiqué, prix convenu, frais, total).
+router.get('/:id/price-summary', requireAuth, attachUserFromToken, require('../controllers/money0812Controller').priceSummary0812);
 
 /**
  * @docs

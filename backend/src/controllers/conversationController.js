@@ -1163,6 +1163,8 @@ const startConversation = async (req, res) => {
           error:
             'Chat requires an active Premium plan or the Chat add-on. Please subscribe to start messaging.',
           code: 'CHAT_ACCESS_REQUIRED',
+          // 08/12 (lot C) — l'étape qui manque, pour que l'app dise quoi faire (au lieu d'un simple refus).
+          missingStep0812: 'send_request',
           details: {
             needsPremium: !access.hasPremium,
             needsChatAddon: !access.hasChatAddon,
@@ -1365,6 +1367,8 @@ const startConversationBySitter = async (req, res) => {
           error:
             'Chat requires an active Premium plan or the Chat add-on. Please subscribe to start messaging.',
           code: 'CHAT_ACCESS_REQUIRED',
+          // 08/12 (lot C) — l'étape qui manque, pour que l'app dise quoi faire (au lieu d'un simple refus).
+          missingStep0812: 'apply',
           details: {
             needsPremium: !access.hasPremium,
             needsChatAddon: !access.hasChatAddon,
@@ -1391,13 +1395,25 @@ const startConversationBySitter = async (req, res) => {
 
     if (!conversation) {
       // Create new conversation
-      conversation = await Conversation.create({
-        ownerId: ownerId,
-        sitterId: sitterId,
-        ownerUnreadCount: 0,
-        sitterUnreadCount: 0,
-      });
-      await conversation.populate(['ownerId', 'sitterId']);
+      try {
+        conversation = await Conversation.create({
+          ownerId: ownerId,
+          sitterId: sitterId,
+          ownerUnreadCount: 0,
+          sitterUnreadCount: 0,
+        });
+        await conversation.populate(['ownerId', 'sitterId']);
+      } catch (e) {
+        // 08/12 (lot C) — double appui / deux entrées en même temps côté gardien : le 2e create heurte
+        // l'index unique (E11000) → on rouvre le fil créé par le 1er (même règle que startConversation).
+        if (e && e.code === 11000) {
+          conversation = await identity599.resolveConversation(
+            (await Conversation.findOne({ ownerId, sitterId }).select('_id').lean())?._id,
+            { populate: ['ownerId', 'sitterId', 'walkerId'] },
+          );
+        }
+        if (!conversation) throw e;
+      }
     }
 
     // v18.9 — Message créé UNIQUEMENT si le body est non-vide.
@@ -1503,6 +1519,8 @@ const startConversationByWalker = async (req, res) => {
           error:
             'Chat requires an active Premium plan or the Chat add-on. Please subscribe to start messaging.',
           code: 'CHAT_ACCESS_REQUIRED',
+          // 08/12 (lot C) — l'étape qui manque, pour que l'app dise quoi faire (au lieu d'un simple refus).
+          missingStep0812: 'apply',
           details: {
             needsPremium: !access.hasPremium,
             needsChatAddon: !access.hasChatAddon,
@@ -1527,13 +1545,24 @@ const startConversationByWalker = async (req, res) => {
     }
 
     if (!conversation) {
-      conversation = await Conversation.create({
-        ownerId,
-        walkerId,
-        ownerUnreadCount: 0,
-        sitterUnreadCount: 0,
-      });
-      await conversation.populate(['ownerId', 'walkerId']);
+      try {
+        conversation = await Conversation.create({
+          ownerId,
+          walkerId,
+          ownerUnreadCount: 0,
+          sitterUnreadCount: 0,
+        });
+        await conversation.populate(['ownerId', 'walkerId']);
+      } catch (e) {
+        // 08/12 (lot C) — double appui côté promeneur : E11000 → le fil créé par le 1er appel.
+        if (e && e.code === 11000) {
+          conversation = await identity599.resolveConversation(
+            (await Conversation.findOne({ ownerId, walkerId }).select('_id').lean())?._id,
+            { populate: ['ownerId', 'sitterId', 'walkerId'] },
+          );
+        }
+        if (!conversation) throw e;
+      }
     }
 
     let newMessage = null;
@@ -1698,7 +1727,27 @@ const startFriendConversation = async (req, res) => {
   }
 };
 
+/**
+ * 08/12 (ZOE, lot C) — GET /conversations/:id/context0812 : la demande dont parle ce fil (animal, créneau,
+ * candidature, dernière proposition de prix, réservation) et la prochaine action du rôle connecté.
+ * Accès par PERSONNE (comme la lecture des messages). Lecture seule. Voir services/chatContext0812.js.
+ */
+const getConversationContext0812 = async (req, res) => {
+  try {
+    const conversation = await identity599.resolveConversation(req.params.id);
+    if (!conversation) return res.status(404).json({ error: 'Conversation not found.' });
+    const out = await require('../services/chatContext0812').contextFor({ conversation, viewerId: String(req.user?.id || '') });
+    if (out.forbidden) return res.status(403).json({ error: 'You are not part of this conversation.' });
+    return res.json({ conversationId: String(conversation._id), context: out.context || null });
+  } catch (error) {
+    if (error && error.name === 'CastError') return res.status(400).json({ error: 'Invalid ID format.' });
+    logger.error('Conversation context error', error);
+    return res.status(500).json({ error: 'Unable to load the conversation context.' });
+  }
+};
+
 module.exports = {
+  getConversationContext0812,
   // v565 §5 — réutilisés par chatSocket.
   buildReplySnapshot,
   patchMessageExtras,

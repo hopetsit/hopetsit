@@ -17,6 +17,7 @@ const WalletTransaction = require('../models/WalletTransaction');
 const Sitter = require('../models/Sitter');
 const Walker = require('../models/Walker');
 const logger = require('../utils/logger');
+const { walletTransactionView0812 } = require('../utils/money0812');
 const {
   BILLING_MANDATE_VERSION,
   BILLING_MANDATE_MIN_BUILD,
@@ -131,21 +132,8 @@ exports.getTransactions = async (req, res) => {
     ]);
 
     res.json({
-      transactions: items.map((t) => ({
-        id: t._id,
-        type: t.type,
-        amount: t.amount,
-        currency: t.currency,
-        status: t.status,
-        balanceAfter: t.balanceAfter,
-        bookingId: t.bookingId?._id || null,
-        serviceType: t.bookingId?.serviceType || '',
-        productType: t.productType || '',
-        withdrawalMethod: t.withdrawalMethod || '',
-        createdAt: t.createdAt,
-        completedAt: t.completedAt,
-        meta: t.meta || {},
-      })),
+      // 08/12 (lot B) — même vue qu'avant + `reference` et `issue` (utils/money0812).
+      transactions: items.map(walletTransactionView0812),
       pagination: { page, limit, total, pages: Math.ceil(total / limit) },
     });
   } catch (e) {

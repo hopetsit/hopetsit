@@ -522,7 +522,9 @@ describe('6. Expiration et admin', () => {
     expect([third.status, third.body.code, third.body.reason]).toEqual([409, 'OFFER_LIMIT', 'max']);
 
     // service qui commence dans moins de 48 h : la proposition expire au début du service
-    const soon = (await createPost({ body: 'Balade très proche 2211.', serviceTypes: ['dog_walking'], serviceLocation: 'pickup', walkDurationMinutes: 30, dateMode: 'exact', startDate: day(2), endDate: day(6) }).expect(201)).body.post;
+    // 08/12 (lot C) — depuis l'essai réel, une demande « jour seul » commence à l'heure saisie (timeFrom),
+    // sinon à la fin du jour : le test donne donc une heure (00 h 30), sans quoi le début tomberait après 48 h.
+    const soon = (await createPost({ body: 'Balade très proche 2211.', serviceTypes: ['dog_walking'], serviceLocation: 'pickup', walkDurationMinutes: 30, dateMode: 'exact', startDate: day(2), endDate: day(6), timeFrom: '00:30' }).expect(201)).body.post;
     const s = await apply(soon, S.imane, 'walker', { serviceType: 'dog_walking', duration: 30, serviceDate: day(2), startDate: day(2), endDate: day(6) });
     const now = new Date();
     const rs = await svc().createOffer({ applicationId: s, ownerId: String(S.owner._id), amount: 50, now, deps, awaitEffects: true });

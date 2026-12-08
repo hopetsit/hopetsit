@@ -12,6 +12,7 @@ const {
   startConversationBySitter,
   startConversationByWalker,
   startFriendConversation,
+  getConversationContext0812,
 } = require('../controllers/conversationController');
 const { requireAuth, requireRole } = require('../middleware/auth');
 const { requirePaidBooking, checkContactsLock } = require('../middleware/chatAccess');
@@ -440,6 +441,10 @@ router.post('/:id/messages/attachments', requireAuth, requirePaidBooking, upload
  */
 // v23.1 part 127 — Phase 3 audit P3-28/P3-41 : auth obligatoire.
 // Le handler doit vérifier que l'user est partie à la conversation.
+// 08/12 (ZOE, lot C) — résumé de la demande liée au fil + prochaine action (lecture seule, sans verrou
+// de paiement : il ne montre ni message, ni adresse, ni téléphone).
+router.get('/:id/context0812', requireAuth, getConversationContext0812);
+
 router.post('/:id/read', requireAuth, markConversationRead);
 
 // v566 — accusé de réception par HTTP (secours du socket `message:delivered`,
