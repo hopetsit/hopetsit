@@ -17,6 +17,8 @@ type Guide = {
   cat?: { lead: string; points: string[] };
   /** 06/12/2026 (GUS) — un paragraphe par quartier (page propriétaire EN). Optionnel. */
   areas?: { name: string; note: string }[];
+  /** 08/12/2026 (GUS) — garde de nuit, garde pendant les vacances, visites (page propriétaire EN). Optionnel. */
+  stays?: { title: string; lead: string; points: string[] };
 };
 
 const GUIDES: Record<string, Guide> = {
@@ -130,6 +132,7 @@ const GUIDES: Record<string, Guide> = {
       owner: [
         { q: "Will a sitter walk my dog when it rains in Seattle?", a: "Yes, walks go on in the rain. Say in your request if your dog has a raincoat, where the towels are, and whether it should skip a walk in a downpour — some short-coated or older dogs prefer a shorter outing." },
         { q: "Can the sitter take my dog to an off-leash area?", a: "Only if you agree. Seattle has official off-leash areas such as Magnuson Park and Golden Gardens; everywhere else dogs stay on leash. Tell your sitter whether your dog has good recall and gets along with other dogs." },
+        { q: "Can a pet sitter stay overnight at my home in Seattle?", a: "Yes. Ask for an overnight pet sitter in your request: the sitter sleeps at your place and keeps your pet's routine. If your pet is fine alone at night, ask for pet visits once or several times a day instead." },
       ],
       recruit: [
         { q: "Which Seattle neighborhoods are good to start pet sitting in?", a: "Start where you live. Owners prefer a sitter close by, and in Capitol Hill, Ballard, Fremont or Queen Anne many clients are a short walk or bus ride apart." },
@@ -153,6 +156,20 @@ const GUIDES: Record<string, Guide> = {
     // sitters ballard » 17e-19e, Queen Anne et Belltown 16e-18e, 0 clic. La page ne citait ces
     // quartiers que dans une liste. Un paragraphe vrai par quartier (type de logement, lieux de
     // promenade publics), aucun chiffre, aucun avis, aucun tarif.
+    // 08/12/2026 (GUS) — Search Console 28 j USA : « vacation pet sitting seattle » 8e place,
+    // « pet visits seattle » 24e, « overnight pet sitter seattle » 39e, 0 clic : la page ne disait
+    // rien de la garde de nuit ni des visites pendant un voyage. Faits durables seulement (Sea-Tac,
+    // ferries, cols de montagne en hiver), aucun chiffre, aucun avis, aucun tarif.
+    stays: {
+      title: "Overnight pet sitting and vacation pet care in Seattle",
+      lead: "Leaving town for the holidays, a work trip or a weekend away? A Seattle pet sitter can keep your pet at home while you are gone, in one of three ways:",
+      points: [
+        "Overnight pet sitter: the sitter sleeps at your place, so your dog is never alone at night and gets its morning and evening walks. The usual choice for dogs that dislike being alone, puppies and older pets.",
+        "Pet visits: drop-in visits once, twice or three times a day for feeding, the litter box, a walk and some play. Often enough for cats and for calm adult dogs on a short trip.",
+        "Vacation pet sitting for a long trip: one sitter for the whole stay, who also brings in the mail and waters the plants if you ask. Agree on it in the chat before you book.",
+        "Flying out of Sea-Tac or taking a ferry? Plan a first visit on the day you leave and the last one on the day you come back, with some margin in case of a delay. Winter weekends in the mountains can end late when the passes are snowy.",
+      ],
+    },
     areas: [
       { name: "Capitol Hill", note: "Pet sitters in Capitol Hill mostly look after apartment pets: cats in studios and one-bedrooms, and dogs that need a midday walk while their owners are at work. The I-5 Colonnade off-leash area in nearby Eastlake is under cover, so it stays usable on rainy days. In a building with a front door code or a key fob, put the entry details in your request so your cat sitter or dog walker can get in without you." },
       { name: "Ballard", note: "Ballard mixes older houses with yards and newer apartment buildings along Market Street. Dog sitters here often walk the Burke-Gilman Trail or head to the Golden Gardens off-leash area, where dogs stay in the fenced upland part and off the beach. If you have a yard, say whether your dog may stay outside alone or should be walked on leash." },
@@ -1787,6 +1804,20 @@ export default function UsLocalGuide({ slug, lang, name, mode }: { slug: string;
             </Link>
             .
           </p>
+        </div>
+      )}
+      {!fr && mode === "owner" && g.stays && (
+        <div className="mt-8" aria-labelledby="us-stays">
+          <h2 id="us-stays" className="font-display text-2xl font-extrabold text-ink">{g.stays.title}</h2>
+          <p className="mt-3 text-sm leading-relaxed text-ink-muted">{g.stays.lead}</p>
+          <ul className="mt-3 space-y-2">
+            {g.stays.points.map((t) => (
+              <li key={t} className="flex gap-2 text-sm leading-relaxed text-ink-muted">
+                <span aria-hidden="true" className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-owner" />
+                <span>{t}</span>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
       {!fr && mode === "owner" && g.areas && (
