@@ -11594,13 +11594,28 @@ async function loadIbanSitters() {
       document.getElementById('iban-table-body').innerHTML = `<div class="empty-state"><div class="empty-icon">🏦</div><div>${t('empty_no_iban_submitted')}</div></div>`;
       return;
     }
+    // 09/12 (BOB, Daniel : « c'est toujours la même ») — les plus récents EN HAUT :
+    // date d'enregistrement du compte (bankAccount.updatedAt, posée par le serveur
+    // depuis le 09/12), sinon dernière activité du compte ; badge « Nouveau » < 7 j.
+    const ibanDate0912 = s => (s.bankAccount && s.bankAccount.updatedAt) || null;
+    const ibanSortKey0912 = s => new Date(ibanDate0912(s) || s.updatedAt || s.createdAt || 0).getTime();
+    sitters.sort((a, b) => ibanSortKey0912(b) - ibanSortKey0912(a));
+    const nS = sitters.filter(s => s._role === 'sitter').length, nW = sitters.length - nS;
+    const n7 = sitters.filter(s => ibanDate0912(s) && Date.now() - new Date(ibanDate0912(s)).getTime() < 7 * 86400000).length;
+    const nTodo = sitters.filter(s => !s.ibanVerified).length;
+    const fmt0912 = v => new Date(v).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
     // v23.1 part 128 — Phase 4 audit P4-3 : escapeHtml sweep.
     document.getElementById('iban-table-body').innerHTML = `
-      <table><thead><tr><th>Provider</th><th>Rôle</th><th>Email</th><th>Account Holder</th><th>Compte (pays · type)</th><th>BIC</th><th>Statut</th><th>Action</th></tr></thead>
+      <div style="margin:0 0 12px;padding:10px 14px;border-radius:10px;background:#F7EFEA;font-size:14px">
+        <b>${sitters.length} comptes bancaires</b> · ${nS} gardiens · ${nW} promeneurs · <b>${n7} nouveau(x) sur 7 jours</b> · ${nTodo ? '<b style="color:#B45309">' + nTodo + ' à vérifier</b>' : 'aucun à vérifier (un IBAN valide est vérifié automatiquement)'}<br>
+        <span style="color:var(--text-muted)">Rangés du plus récent au plus ancien. La date d'enregistrement exacte existe pour les comptes saisis ou modifiés depuis le 09/12 ; pour les plus anciens, c'est la dernière activité du compte.</span>
+      </div>
+      <table><thead><tr><th>Provider</th><th>Rôle</th><th>Enregistré le</th><th>Email</th><th>Account Holder</th><th>Compte (pays · type)</th><th>BIC</th><th>Statut</th><th>Action</th></tr></thead>
       <tbody>${sitters.map(s => `
         <tr>
-          <td><strong>${escapeHtml(s.name||'-')}</strong></td>
+          <td><strong>${escapeHtml(s.name||'-')}</strong>${ibanDate0912(s) && Date.now() - new Date(ibanDate0912(s)).getTime() < 7 * 86400000 ? ' <span class="badge badge-green">Nouveau</span>' : ''}</td>
           <td>${s._role === 'walker' ? '🐕 walker' : '🏠 sitter'}</td>
+          <td style="white-space:nowrap">${ibanDate0912(s) ? escapeHtml(fmt0912(ibanDate0912(s))) : '<span style="color:var(--text-muted)">avant le 09/12 · activité ' + escapeHtml(fmt0912(s.updatedAt || s.createdAt)) + '</span>'}</td>
           <td style="color:var(--text-muted)">${escapeHtml(s.email||'-')}</td>
           <td>${escapeHtml(s.ibanHolder||'-')}</td>
           <td style="font-family:monospace">${s.bankAccount && s.bankAccount.type
