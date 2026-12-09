@@ -22,6 +22,7 @@
 
 const crypto = require('crypto');
 const logger = require('../utils/logger');
+const { roundMajor } = require('../utils/currency');
 
 const PLATFORM_COMMISSION_RATE = 0.2; // 20%
 
@@ -138,8 +139,10 @@ async function awxFetch(path, { method = 'GET', body, query, headers: extraHeade
  * uses minor units (cents). Helper that converts a Stripe-style cents amount
  * to a Major-units float, rounded to 2 decimals.
  */
-function centsToMajor(cents) {
-  return Math.round(Number(cents)) / 100;
+function centsToMajor(cents, currency) {
+  const major = Math.round(Number(cents)) / 100;
+  // 09/12 — KRW / JPY : jamais de décimale envoyée à Airwallex (refus sinon).
+  return currency ? roundMajor(major, currency) : major;
 }
 
 function majorToCents(major) {
@@ -204,7 +207,7 @@ async function createPlatformPaymentIntent({
 
   const requestBody = {
     request_id: genRequestId('pi'),
-    amount: centsToMajor(amount),
+    amount: centsToMajor(amount, currency),
     currency: currency.toUpperCase(), // Airwallex expects uppercase ISO
     merchant_order_id: merchantOrderId,
     metadata: awxMetadata,
@@ -973,8 +976,8 @@ async function createPayout({
       source_currency: src,
       transfer_currency: cur,
       ...(bySource
-        ? { source_amount: centsToMajor(sourceAmount) }
-        : { transfer_amount: centsToMajor(amount) }),
+        ? { source_amount: centsToMajor(sourceAmount, src) }
+        : { transfer_amount: centsToMajor(amount, cur) }),
       reason: reason || 'professional_business_services',
       reference: (reference || 'HoPetSit payout').slice(0, 35),
       metadata: awxMetadata,

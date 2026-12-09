@@ -7,7 +7,7 @@
  * - Price breakdowns for owners and sitters
  */
 
-const { DEFAULT_CURRENCY, assertSupportedCurrency } = require('./currency');
+const { DEFAULT_CURRENCY, assertSupportedCurrency, isZeroDecimal } = require('./currency');
 
 // Location types
 const LOCATION_TYPES = {
@@ -249,12 +249,16 @@ const calculatePricingBreakdown = (
   //   commission (20%/15%):  2 € / 1,50 €   ← paid by owner
   //   owner total         : 12 € / 11,50 €
   //   provider net payout : 10 €   (= basePrice, unchanged)
-  const commission = basePrice * rate;
-  const netPayout = basePrice; // provider receives full advertised rate
-  const ownerTotal = basePrice + commission;
+  // 09/12 — KRW / JPY sans centimes : base et commission arrondies à l'unité, total =
+  // base + commission (entier), sinon Airwallex refuse le paiement par carte.
+  const zero = isZeroDecimal(normalizedCurrency);
+  const base0 = zero ? Math.round(basePrice) : basePrice;
+  const commission = zero ? Math.round(base0 * rate) : basePrice * rate;
+  const netPayout = base0; // provider receives full advertised rate
+  const ownerTotal = base0 + commission;
 
   return {
-    basePrice: parseFloat(basePrice.toFixed(2)),
+    basePrice: parseFloat(base0.toFixed(2)),
     commission: parseFloat(commission.toFixed(2)),
     netPayout: parseFloat(netPayout.toFixed(2)),
     ownerTotal: parseFloat(ownerTotal.toFixed(2)),

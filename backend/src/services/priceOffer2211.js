@@ -37,6 +37,7 @@ const TEMPLATE_EMAIL = 'application_new_2610';
 const TEMPLATE_PUSH = 'application_reminder_615';
 
 const enabled = () => String(process.env.PRICE_OFFER_2211 || '').trim().toLowerCase() !== 'off';
+const { roundMajor } = require('../utils/currency');
 const round2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
 const cents = (n) => Math.round(Number(n) * 100);
 const near = (a, b) => Math.abs((Number(a) || 0) - (Number(b) || 0)) <= 0.011;
@@ -113,9 +114,11 @@ const commissionRateOf = (pricing) => {
 function negotiatedPricing(pricing, amount) {
   const p = plain(pricing);
   const rate = commissionRateOf(p);
-  const total = round2(amount);
-  const gross = round2(total / (1 + rate));
-  const commission = round2(total - gross);
+  // 09/12 — KRW / JPY sans centimes : prix négocié arrondi à l'unité (carte refusée sinon).
+  const rd = (n) => roundMajor(n, p.currency || 'EUR');
+  const total = rd(amount);
+  const gross = rd(total / (1 + rate));
+  const commission = rd(total - gross);
   const oldTotal = Number(p.totalPrice);
   const ratio = oldTotal > 0 ? total / oldTotal : 1;
   const scaled = (v) => (typeof v === 'number' && v > 0 ? round2(v * ratio) : v);

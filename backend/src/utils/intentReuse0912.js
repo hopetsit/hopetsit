@@ -16,6 +16,8 @@
  * Coupe-circuit sans rebuild : INTENT_REUSE_AMOUNT_CHECK_0912=off (comportement d'avant).
  */
 
+const { roundMajor } = require('./currency');
+
 const enabled0912 = () =>
   String(process.env.INTENT_REUSE_AMOUNT_CHECK_0912 || '').trim().toLowerCase() !== 'off';
 
@@ -25,7 +27,9 @@ const bookingChargeCents0912 = (booking, discount = 0) => {
   if (!Number.isFinite(total) || total <= 0) return null;
   const d = Number(discount);
   const effective = Math.max(0, total - (Number.isFinite(d) && d > 0 ? d : 0));
-  return Math.round(effective * 100);
+  // 09/12 — même arrondi que celui envoyé à Airwallex (KRW/JPY à l'unité), sinon une
+  // intention en yen ne serait jamais reconnue comme « au bon montant ».
+  return Math.round(roundMajor(effective, booking.pricing.currency || 'EUR') * 100);
 };
 
 /**
