@@ -212,7 +212,12 @@ export default function ArticleSeoulPetSitterGuide() {
       <p className="mt-4 leading-relaxed text-ink-muted">
         서울의 여름은 덥고 습합니다. 한낮의 아스팔트는 강아지 발바닥에 화상을 입힐 수 있으니, 여름
         산책은 이른 아침이나 해가 진 뒤로 부탁하세요. 겨울에는 한강 바람이 매섭고, 길에 뿌린
-        제설제가 발바닥을 자극할 수 있습니다. 산책 후 발을 닦아 달라고 미리 말해 두면 좋습니다.
+        제설제가 발바닥을 자극할 수 있습니다. 산책 후 발을 닦아 달라고 미리 말해 두면 좋습니다. 추운 날 산책
+        시간과 발 관리는{" "}
+        <Link href="/blog/seoul-winter-dog-walk" className="font-semibold text-owner underline">
+          겨울철 강아지 산책 가이드
+        </Link>
+        에 자세히 정리했습니다.
       </p>
       <p className="mt-4 leading-relaxed text-ink-muted">
         추석과 설날처럼 며칠씩 집을 비우는 연휴에는 펫시터를 찾는 사람이 한꺼번에 몰립니다. 날짜가

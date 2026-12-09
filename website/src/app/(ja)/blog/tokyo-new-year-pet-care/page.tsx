@@ -170,7 +170,11 @@ export default function ArticleTokyoNewYearPetCare() {
         <Link href="/blog/tokyo-moving-day-pet-care" className="font-semibold text-owner underline">
           ペットと引越し : 当日の預け先と新居で落ち着かせるコツ
         </Link>
-        をご覧ください。
+        をご覧ください。犬をペットホテルではなく個人のシッターに預けたい場合は、
+        <Link href="/blog/tokyo-dog-private-sitter" className="font-semibold text-owner underline">
+          犬を個人に預けるには : 信頼できるシッターを選ぶポイント
+        </Link>
+        にまとめました。
       </p>
 
       <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">

@@ -41,7 +41,7 @@ uniques et locaux, reliés à la page pilier de la ville et à « Publier ma dem
 - [x] 애견호텔 고르는 법 : 서울에서 예약 전 확인할 체크리스트 (25/11/2026, GUS — demande Search Console « 애견호텔 », « 애견 호텔 서울 » — /blog/seoul-dog-hotel-checklist)
 - [x] 강아지 유치원과 낮 돌봄 : 서울 직장인 보호자를 위한 선택 가이드 (02/12/2026, GUS — demande Search Console « 강아지 유치원 한달 비용 », « 강아지 돌봄 » — /blog/seoul-dog-daycare-guide)
 - [ ] 한강공원 반려견 산책 에티켓
-- [ ] 겨울철 서울 반려견 산책: 추위와 제설제
+- [x] 겨울철 강아지 산책 : 서울에서 추위와 제설제로부터 발을 지키는 법 (09/12/2026, GUS — demande Search Console « 반려견 산책 », « 반려동물 산책 » — /blog/seoul-winter-dog-walk)
 - [ ] 반려동물 등록 방법과 펫시터에게 전달할 정보
 
 ## Tokyo (ja) — page pilier `/pet-sitting-japan/tokyo#districts`
@@ -51,6 +51,7 @@ uniques et locaux, reliés à la page pilier de la ville et à « Publier ma dem
 - [x] 東京で犬の散歩代行を頼むには：ドッグシッターの選び方 (11/11/2026, GUS — demande Search Console « ドッグシッター », « ペット 散歩 代行 » — /blog/tokyo-dog-walking-guide)
 - [x] 海外旅行や長期出張でペットを預けるには : 東京での長期預かりの選び方 (25/11/2026, GUS — demande Search Console « 海外旅行中にペットを預けるなら », « 老猫 長期預かり » — /blog/tokyo-long-trip-pet-care)
 - [x] ペットと引越し : 東京で引越し当日の預け先と新居で落ち着かせるコツ (02/12/2026, GUS — demande Search Console « ペット 引越し 安い », « ペットホテル 当日 » — /blog/tokyo-moving-day-pet-care)
+- [x] 犬を個人に預けるには : 東京で信頼できるシッターを選ぶポイント (09/12/2026, GUS — demande Search Console « 犬預ける », « 犬 預ける », « 犬 預かり 個人 » — /blog/tokyo-dog-private-sitter)
 - [ ] 東京のドッグラン：利用マナーと選び方
 - [ ] 夏の東京で犬の散歩：熱中症とアスファルトの温度
 - [ ] 犬の登録と狂犬病予防注射：シッターに伝えること

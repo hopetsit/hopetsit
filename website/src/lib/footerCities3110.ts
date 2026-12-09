@@ -17,8 +17,8 @@ export const FOOTER_POSTS = [
   { href: "/blog/chien-transports-paris", label: "Paris : chien et transports (métro, bus, taxi)" },
   { href: "/blog/finding-a-pet-sitter-in-seattle", label: "Seattle: finding a pet sitter" },
   { href: "/blog/dog-license-nyc", label: "New York: getting a dog license" },
-  { href: "/blog/seoul-dog-daycare-guide", label: "강아지 유치원과 낮 돌봄 가이드" },
-  { href: "/blog/tokyo-moving-day-pet-care", label: "ペットと引越し : 当日の預け先" },
+  { href: "/blog/seoul-winter-dog-walk", label: "겨울철 강아지 산책 가이드" },
+  { href: "/blog/tokyo-dog-private-sitter", label: "犬を個人に預けるには" },
   { href: "/blog/cat-sitting-amsterdam-holidays", label: "Amsterdam: cat sitting over the holidays" },
 ];
 
