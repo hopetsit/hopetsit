@@ -6597,6 +6597,80 @@ router.get('/bookings/:id', requireAdmin, async (req, res) => {
   }
 });
 
+// 09/12 — Daniel : « rajoute-moi dans l'admin l'historique de remise de l'animal, fais un onglet ».
+// GET /admin/handovers?days=180&limit=300 : toutes les réservations payées (ou avec une remise commencée),
+// la plus récente d'abord, avec les jalons remise / rendu (même chronologie que la modale), les preuves
+// (photo, GPS), les essais de code faux, et un état lisible. `test` = compte équipe / test (utils/userCounts).
+const _handoverState0912 = (b) => {
+  const h = b.handover || {};
+  const st = String(b.status || '').toLowerCase();
+  const picked = h.pickupProviderAt || (b.pickupProof && b.pickupProof.at) || b.serviceStartedAt;
+  const returned = h.returnProviderAt || (b.returnProof && b.returnProof.at) || b.serviceEndedAt;
+  const returnOk = h.returnOwnerConfirmedAt || h.returnAutoConfirmedAt || b.ownerConfirmedAt;
+  if (st === 'completed') return 'completed';
+  if (['cancelled', 'refunded', 'rejected', 'expired'].includes(st)) return picked ? 'cancelled_after_pickup' : 'cancelled';
+  if (returned && returnOk) return 'returned_confirmed';
+  if (returned) return 'returned_waiting_owner';
+  if (picked) return 'with_provider';
+  if (h.pickupOverdueAt) return 'pickup_late';
+  return 'to_come';
+};
+router.get('/handovers', requireAdmin, async (req, res) => {
+  try {
+    const days = Math.min(Math.max(Number(req.query.days) || 180, 1), 730);
+    const limit = Math.min(Math.max(Number(req.query.limit) || 300, 1), 1000);
+    const since = new Date(Date.now() - days * 24 * 3600 * 1000);
+    const bks = await Booking.find({
+      $and: [
+        { $or: [{ paidAt: { $gte: since } }, { 'handover.pickupProviderAt': { $gte: since } }, { 'pickupProof.at': { $gte: since } }, { serviceStartedAt: { $gte: since } }] },
+      ],
+    }).sort({ paidAt: -1, createdAt: -1 }).limit(limit)
+      .select('ownerId sitterId walkerId petIds status paymentStatus paidAt createdAt updatedAt completedAt startDate endDate timeSlot serviceType '
+        + 'handover handoverCodeFails handoverCodeLockedUntil pickupProof returnProof serviceStartedAt serviceEndedAt ownerConfirmedAt pricing.totalPrice pricing.currency totalPrice currency')
+      .lean();
+    const ids = (k) => [...new Set(bks.map((b) => b[k]).filter(Boolean).map(String))];
+    const { isInternalDoc } = require('../utils/userCounts');
+    const [owners, sitters, walkers, pets] = await Promise.all([
+      Owner.find({ _id: { $in: ids('ownerId') } }).select('name email isStaff').lean(),
+      Sitter.find({ _id: { $in: ids('sitterId') } }).select('name email isStaff').lean(),
+      Walker.find({ _id: { $in: ids('walkerId') } }).select('name email isStaff').lean(),
+      Pet.find({ _id: { $in: [...new Set(bks.flatMap((b) => (b.petIds || []).map(String)))] } }).select('petName').lean(),
+    ]);
+    const map = (list) => new Map(list.map((u) => [String(u._id), u]));
+    const O = map(owners); const S = map(sitters); const W = map(walkers); const P = map(pets);
+    const person = (u) => (u ? { _id: u._id, name: u.name || '', email: _plainEmail(u.email), test: isInternalDoc(u, _plainEmail(u.email)) } : null);
+    const items = bks.map((b) => {
+      const owner = person(O.get(String(b.ownerId)));
+      const provider = person(b.walkerId ? W.get(String(b.walkerId)) : S.get(String(b.sitterId)));
+      const h = b.handover || {};
+      return {
+        _id: b._id,
+        state: _handoverState0912(b),
+        status: b.status || '', paymentStatus: b.paymentStatus || '',
+        paidAt: b.paidAt || null, startDate: b.startDate || null, endDate: b.endDate || null, timeSlot: b.timeSlot || '',
+        serviceType: typeof b.serviceType === 'string' ? b.serviceType : (b.serviceType && b.serviceType.type) || '',
+        amount: (b.pricing && b.pricing.totalPrice) || b.totalPrice || null,
+        currency: (b.pricing && b.pricing.currency) || b.currency || 'EUR',
+        owner, provider, providerRole: b.walkerId ? 'walker' : (b.sitterId ? 'sitter' : null),
+        pets: (b.petIds || []).map((x) => (P.get(String(x)) || {}).petName).filter(Boolean),
+        test: !!((owner && owner.test) || (provider && provider.test)),
+        timeline: _adminTimeline(b),
+        handover: h,
+        pickupProof: b.pickupProof && b.pickupProof.url ? { url: b.pickupProof.url, at: b.pickupProof.at } : null,
+        returnProof: b.returnProof && b.returnProof.url ? { url: b.returnProof.url, at: b.returnProof.at } : null,
+        codeFails: b.handoverCodeFails || 0,
+        codeLockedUntil: b.handoverCodeLockedUntil || null,
+      };
+    });
+    const counts = {};
+    for (const it of items) if (!it.test) counts[it.state] = (counts[it.state] || 0) + 1;
+    res.json({ days, total: items.length, real: items.filter((i) => !i.test).length, counts, items });
+  } catch (e) {
+    logger.error('[admin/handovers]', e);
+    res.status(500).json({ error: e.message });
+  }
+});
+
 // v567 — Daniel : « si quelqu'un supprime son compte, demander 3 raisons et que
 // ça me le dise dans l'admin ». Motifs de départ collectés par la feuille
 // « Avant de partir… » de l'app (modèle AccountDeletion — e-mail haché, jamais

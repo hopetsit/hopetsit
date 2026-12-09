@@ -1893,6 +1893,7 @@ input[type="file"] { font-size: 13px; color: var(--ink-2); }
       <div class="nav-section">💶 <span>Réservations et argent</span></div>
       <div class="nav-item" data-page="payouts" onclick="showPage('payouts', this)"><span class="nav-icon">💰</span> <span>Revenus et commission</span></div>
       <div class="nav-item" data-page="bookings" onclick="showPage('bookings', this)"><span class="nav-icon">📅</span> <span data-i18n="nav_bookings">Réservations</span></div>
+      <div class="nav-item" data-page="handovers" onclick="showPage('handovers', this)"><span class="nav-icon">🐾</span> <span>Remises de l'animal</span></div>
       <div class="nav-item" data-page="annonces" onclick="showPage('annonces', this)"><span class="nav-icon">📝</span> <span>Annonces et modération</span></div>
       <div class="nav-item" data-page="payments" onclick="showPage('payments', this)"><span class="nav-icon">💳</span> <span data-i18n="nav_payments">Paiements</span></div>
       <div class="nav-item" data-page="wallets" onclick="showPage('wallets', this)"><span class="nav-icon">💼</span> <span>Portefeuilles et retraits</span></div>
@@ -2097,6 +2098,22 @@ input[type="file"] { font-size: 13px; color: var(--ink-2); }
       </div>
 
       <!-- BOOKINGS -->
+      <!-- REMISES DE L'ANIMAL (09/12) — Daniel : « rajoute-moi dans l'admin l'historique de remise de
+           l'animal, fais un onglet ». Source : GET /admin/handovers. Clic sur une ligne = modale de la réservation. -->
+      <div id="page-handovers" class="page">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:8px">
+          <div class="section-title" style="margin:0">🐾 Remises de l'animal</div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <select id="ho-days" onchange="loadHandovers()"><option value="30">30 jours</option><option value="90">90 jours</option><option value="180" selected>180 jours</option><option value="365">1 an</option></select>
+            <label style="font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="ho-test" onchange="loadHandovers()"> Montrer les tests</label>
+            <button class="action-btn btn-primary" onclick="loadHandovers()">↻ Actualiser</button>
+          </div>
+        </div>
+        <div style="font-size:13px;color:var(--text-muted);margin-bottom:12px">Chaque réservation payée : récupération par le gardien ou le promeneur (code, photo, GPS), confirmation du propriétaire, rendu, et confirmation du rendu. Clique une ligne pour ouvrir la réservation.</div>
+        <div id="ho-counts" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"></div>
+        <div id="ho-list"></div>
+      </div>
+
       <div id="page-bookings" class="page">
         <div class="section-title">📅 <span data-i18n="bookings_title">Toutes les réservations</span></div>
         <div class="table-wrap">
@@ -4792,6 +4809,7 @@ function showPage(name, el) {
   if (name === 'promotions') loadPromotions();
   if (name === 'announcements') loadAnnouncements();
   if (name === 'deletions') loadAccountDeletions();
+  if (name === 'handovers') loadHandovers();
   if (name === 'ownerwhy') loadOwnerWhy();
   if (name === 'blocked') loadBlockedUsers();
   if (name === 'activity') loadActivity();
@@ -4944,6 +4962,7 @@ function refreshActivePageI18n() {
     else if (name === 'pawspot') loadPawSpotSubs();
     else if (name === 'promotions') loadPromotions();
     else if (name === 'deletions') loadAccountDeletions();
+    else if (name === 'handovers') loadHandovers();
     else if (name === 'ownerwhy') loadOwnerWhy();
     else if (name === 'blocked') loadBlockedUsers();
     else if (name === 'activity') loadActivity();
@@ -5025,6 +5044,66 @@ async function loadOwnerWhy() {
   }
 }
 
+// 09/12 — onglet « Remises de l'animal » (GET /admin/handovers).
+const HO_STATES = {
+  to_come: ['À venir', '#6E6E73', '#F2F2F7'],
+  pickup_late: ['Récupération en retard', '#B42318', '#FEE4E2'],
+  with_provider: ['Animal chez le prestataire', '#1E4FB0', '#E0EAFF'],
+  returned_waiting_owner: ['Rendu · attend le propriétaire', '#B54708', '#FEF0C7'],
+  returned_confirmed: ['Rendu confirmé', '#067647', '#DCFAE6'],
+  completed: ['Terminée', '#067647', '#DCFAE6'],
+  cancelled: ['Annulée', '#6E6E73', '#F2F2F7'],
+  cancelled_after_pickup: ['Annulée après récupération', '#B42318', '#FEE4E2'],
+};
+const HO_STEP = { planned: 'Payée', picked_up: 'Récupéré', pickup_confirmed: 'Remise confirmée', returned: 'Rendu', return_confirmed: 'Rendu confirmé', completed: 'Terminée' };
+const HO_BY = { provider: 'prestataire', owner: 'propriétaire', auto: 'auto', system: '' };
+function hoPill(state) {
+  const x = HO_STATES[state] || [state, '#6E6E73', '#F2F2F7'];
+  return `<span style="white-space:nowrap;display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;color:${x[1]};background:${x[2]}">${escapeHtml(x[0])}</span>`;
+}
+async function loadHandovers() {
+  const box = document.getElementById('ho-list');
+  const cnt = document.getElementById('ho-counts');
+  if (!box) return;
+  box.innerHTML = '<div class="loading"><div class="spinner"></div></div>';
+  try {
+    const days = (document.getElementById('ho-days') || {}).value || 180;
+    const showTest = !!(document.getElementById('ho-test') || {}).checked;
+    const d = await api('/admin/handovers?days=' + encodeURIComponent(days) + '&limit=500');
+    const items = (d.items || []).filter((x) => showTest || !x.test);
+    const counts = {};
+    items.forEach((x) => { counts[x.state] = (counts[x.state] || 0) + 1; });
+    cnt.innerHTML = `<span style="font-size:13px;font-weight:700;align-self:center">${items.length} réservation(s)</span>` +
+      Object.keys(HO_STATES).filter((k) => counts[k]).map((k) => `${hoPill(k)}<span style="font-size:12px;align-self:center;margin-right:6px">× ${counts[k]}</span>`).join('');
+    if (!items.length) { box.innerHTML = '<div style="padding:24px;text-align:center;color:var(--text-muted)">Aucune remise sur cette période.</div>'; return; }
+    const who = (u) => u ? `${escapeHtml(u.name || '—')}<div style="font-size:11.5px;color:var(--text-muted)">${escapeHtml(u.email || '')}</div>` : '—';
+    const steps = (x) => {
+      const tl = Array.isArray(x.timeline) ? x.timeline : [];
+      const lines = tl.map((s) => `<div style="white-space:nowrap">✓ ${escapeHtml(HO_STEP[s.step] || s.step)} · ${escapeHtml(fmtDate(s.at, true))}${HO_BY[s.by] ? ' · ' + escapeHtml(HO_BY[s.by]) : ''}</div>`);
+      const h = x.handover || {};
+      if (h.pickupOverdueAt) lines.push(`<div style="color:#B42318">⚠️ Relance retard · ${escapeHtml(fmtDate(h.pickupOverdueAt, true))}</div>`);
+      if (x.codeFails) lines.push(`<div style="color:#B54708">🔐 ${x.codeFails} code(s) faux${x.codeLockedUntil && new Date(x.codeLockedUntil) > new Date() ? ' · bloqué' : ''}</div>`);
+      return lines.join('') || '<span style="color:var(--text-muted)">—</span>';
+    };
+    const proofs = (x) => {
+      const h = x.handover || {};
+      const gps = (lat, lng, l) => (lat != null && lng != null) ? `<a href="https://www.google.com/maps?q=${Number(lat)},${Number(lng)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">📍 ${l}</a>` : '';
+      const ph = (p, l) => p && p.url ? `<a href="${escapeHtml(p.url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">📷 ${l}</a>` : '';
+      const out = [ph(x.pickupProof, 'récup.'), gps(h.pickupLat, h.pickupLng, 'récup.'), ph(x.returnProof, 'rendu'), gps(h.returnLat, h.returnLng, 'rendu')].filter(Boolean);
+      return out.length ? out.join('<br>') : '<span style="color:var(--text-muted)">—</span>';
+    };
+    box.innerHTML = `<div style="overflow-x:auto"><table class="data-table"><thead><tr>
+      <th>Réservation</th><th>État</th><th>Propriétaire</th><th>Prestataire</th><th>Historique</th><th>Preuves</th></tr></thead><tbody>` +
+      items.map((x) => `<tr style="cursor:pointer" onclick="openBookingModal('${escapeHtml(String(x._id))}')">
+        <td><div style="font-weight:700">${escapeHtml((x.pets || []).join(', ') || x.serviceType || '—')}${x.test ? ' <span style="font-size:11px;color:var(--text-muted)">(test)</span>' : ''}</div>
+          <div style="font-size:11.5px;color:var(--text-muted)">${escapeHtml(x.startDate ? fmtDate(x.startDate) : '')}${x.endDate && x.endDate !== x.startDate ? ' → ' + escapeHtml(fmtDate(x.endDate)) : ''}${x.timeSlot ? ' · ' + escapeHtml(x.timeSlot) : ''}</div>
+          <div style="font-size:11.5px;color:var(--text-muted)">${x.amount != null ? escapeHtml(String(x.amount) + ' ' + (x.currency || '')) : ''} · payée ${escapeHtml(fmtDate(x.paidAt, true))}</div></td>
+        <td>${hoPill(x.state)}</td><td>${who(x.owner)}</td><td>${who(x.provider)}${x.providerRole ? `<div style="font-size:11px;color:var(--text-muted)">${x.providerRole === 'walker' ? 'promeneur' : 'gardien'}</div>` : ''}</td>
+        <td style="font-size:12px">${steps(x)}</td><td style="font-size:12px">${proofs(x)}</td></tr>`).join('') + '</tbody></table></div>';
+  } catch (e) {
+    box.innerHTML = `<div style="padding:16px;color:#B42318">Erreur : ${escapeHtml(e.message || String(e))}</div>`;
+  }
+}
 async function loadAccountDeletions() {
   const stats = document.getElementById('del-stats');
   const reasonsBox = document.getElementById('del-reasons');
