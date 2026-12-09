@@ -15,19 +15,17 @@ import { g1011 } from "@/lib/i18n/langues1011";
 import { SelectMenu } from "@/components/SelectMenu";
 import BackLink from "@/components/BackLink";
 import { VehicleToggle1011 } from "@/components/VehicleToggle1011";
+// 09/12 — compte bancaire selon le pays de la banque (US, KR, JP, CA, AU, GB, SEPA).
+import { BankAccountSection0912 } from "@/components/BankAccountSection0912";
 import {
   ApiError,
   Availability,
   AvailabilityTimeSlot,
   AuthUser,
-  deleteMyIban,
   getMyAvailability,
-  getMyIban,
   getMyProfile,
   getStoredUser,
-  IbanInfo,
   updateMyAvailability,
-  updateMyIban,
   updateMyProfile,
   UserProfile,
 } from "@/lib/api";
@@ -38,7 +36,6 @@ export default function SitterSetupPage() {
   const router = useRouter();
   const [user, setUser] = useState<AuthUser | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [iban, setIban] = useState<IbanInfo | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -49,14 +46,6 @@ export default function SitterSetupPage() {
   const [skills, setSkills] = useState("");
   const [savingRates, setSavingRates] = useState(false);
   const [ratesSavedAt, setRatesSavedAt] = useState<number | null>(null);
-
-  // IBAN form
-  const [ibanHolder, setIbanHolder] = useState("");
-  const [ibanNumber, setIbanNumber] = useState("");
-  const [ibanBic, setIbanBic] = useState("");
-  const [savingIban, setSavingIban] = useState(false);
-  const [ibanSavedAt, setIbanSavedAt] = useState<number | null>(null);
-  const [ibanError, setIbanError] = useState<string | null>(null);
 
   // Availability form (calendrier de disponibilités, parité app).
   // Dates ISO (YYYY-MM-DD) explicitement bloquées + créneaux hebdo récurrents.
@@ -81,23 +70,16 @@ export default function SitterSetupPage() {
     setUser(u);
     (async () => {
       try {
-        const [p, ib, av] = await Promise.all([
+        // 09/12 — le compte bancaire est chargé par BankAccountSection0912.
+        const [p, av] = await Promise.all([
           getMyProfile(),
-          getMyIban().catch(() => null), // peut renvoyer 404 si pas encore configuré
-          getMyAvailability().catch(() => null), // idem si pas encore configuré
+          getMyAvailability().catch(() => null), // peut renvoyer 404 si pas encore configuré
         ]);
         setProfile(p);
         setHourlyRate(p.hourlyRate ? String(p.hourlyRate) : "");
         setWeeklyRate(p.weeklyRate ? String(p.weeklyRate) : "");
         setMonthlyRate(p.monthlyRate ? String(p.monthlyRate) : "");
         setSkills(p.skills || "");
-        if (ib) {
-          setIban(ib);
-          setIbanHolder(ib.ibanHolder || p.name || "");
-          setIbanBic(ib.ibanBic || "");
-        } else {
-          setIbanHolder(p.name || "");
-        }
         if (av) {
           // On normalise en YYYY-MM-DD pour l'input type=date.
           setUnavailableDates((av.unavailableDates || []).map(isoToDateInput));
@@ -135,41 +117,6 @@ export default function SitterSetupPage() {
       setError(e instanceof Error ? e.message : "Failed to save rates");
     } finally {
       setSavingRates(false);
-    }
-  }
-
-  async function handleSaveIban(e: React.FormEvent) {
-    e.preventDefault();
-    setSavingIban(true);
-    setIbanError(null);
-    try {
-      const updated = await updateMyIban({
-        ibanHolder: ibanHolder.trim(),
-        ibanNumber: ibanNumber.replace(/\s+/g, ""),
-        ibanBic: ibanBic.trim() || undefined,
-      });
-      setIban(updated);
-      setIbanNumber(""); // on ne ré-affiche jamais l'IBAN complet
-      setIbanSavedAt(Date.now());
-      setTimeout(() => setIbanSavedAt(null), 3000);
-    } catch (e) {
-      setIbanError(e instanceof Error ? e.message : "Failed to save IBAN");
-    } finally {
-      setSavingIban(false);
-    }
-  }
-
-  async function handleDeleteIban() {
-    if (!confirm(g("setup_iban_confirm"))) {
-      return;
-    }
-    try {
-      await deleteMyIban();
-      setIban(null);
-      setIbanHolder(profile?.name || "");
-      setIbanBic("");
-    } catch (e) {
-      alert(e instanceof Error ? e.message : "Failed to delete IBAN");
     }
   }
 
@@ -329,102 +276,8 @@ export default function SitterSetupPage() {
       {/* 1011 — « J'ai un véhicule » (badge « Véhiculé » côté propriétaire). */}
       <VehicleToggle1011 role={roleColor} lang={lang} className="mt-6" />
 
-      {/* ── IBAN ─────────────────────────────────────────────── */}
-      <section className="mt-6 rounded-2xl border border-ink/5 bg-white p-6 shadow-card">
-        <h2 className="text-lg font-bold text-ink">{g("setup_iban_title")}</h2>
-        <p className="mt-1 text-xs text-ink-muted">
-          {g("setup_iban_help")}
-        </p>
-
-        {iban && iban.ibanLast4 && (
-          <div className="mt-4 flex items-center justify-between rounded-xl bg-bg-soft px-4 py-3 text-sm">
-            <div>
-              <div className="font-semibold text-ink">
-                {iban.ibanHolder || "—"}
-              </div>
-              <div className="font-mono text-xs text-ink-muted">
-                •••• •••• •••• {iban.ibanLast4}
-              </div>
-              {iban.ibanVerified ? (
-                <div className="mt-1 text-xs font-semibold text-green-600">
-                  {g("setup_iban_verified")}
-                </div>
-              ) : (
-                <div className="mt-1 text-xs font-semibold text-amber-600">
-                  {g("setup_iban_pending")}
-                </div>
-              )}
-            </div>
-            <button
-              type="button"
-              onClick={handleDeleteIban}
-              className="rounded-full border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50"
-            >
-              {g("common_delete")}
-            </button>
-          </div>
-        )}
-
-        <form onSubmit={handleSaveIban} className="mt-5 space-y-4">
-          <label className="block">
-            <span className="mb-1 block text-xs font-semibold uppercase tracking-wider text-ink-muted">
-              {g("setup_iban_holder")}
-            </span>
-            <input
-              type="text"
-              value={ibanHolder}
-              onChange={(e) => setIbanHolder(e.target.value)}
-              required
-              placeholder="Jean Dupont"
-              className={`w-full rounded-xl border border-ink/15 px-3 py-2 text-sm focus:border-${roleColor} focus:outline-none focus:ring-2 focus:ring-${roleColor}/20`}
-            />
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-xs font-semibold uppercase tracking-wider text-ink-muted">
-              IBAN {iban ? g("setup_iban_new") : ""}
-            </span>
-            <input
-              type="text"
-              value={ibanNumber}
-              onChange={(e) => setIbanNumber(e.target.value.toUpperCase())}
-              required={!iban}
-              placeholder="FR76 1234 5678 9012 3456 7890 123"
-              className={`w-full rounded-xl border border-ink/15 px-3 py-2 font-mono text-sm focus:border-${roleColor} focus:outline-none focus:ring-2 focus:ring-${roleColor}/20`}
-            />
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-xs font-semibold uppercase tracking-wider text-ink-muted">
-              {g("setup_bic")}
-            </span>
-            <input
-              type="text"
-              value={ibanBic}
-              onChange={(e) => setIbanBic(e.target.value.toUpperCase())}
-              placeholder="BNPAFRPPXXX"
-              className={`w-full rounded-xl border border-ink/15 px-3 py-2 font-mono text-sm focus:border-${roleColor} focus:outline-none focus:ring-2 focus:ring-${roleColor}/20`}
-            />
-          </label>
-
-          {ibanError && (
-            <div className="rounded-xl bg-red-50 px-3 py-2 text-xs text-red-700">
-              {ibanError}
-            </div>
-          )}
-          {ibanSavedAt && (
-            <div className="rounded-xl bg-green-50 px-4 py-2 text-xs text-green-700">
-              {g("setup_iban_saved")}
-            </div>
-          )}
-
-          <button
-            type="submit"
-            disabled={savingIban}
-            className={`rounded-full bg-${roleColor} px-5 py-2 text-sm font-semibold text-white disabled:opacity-60`}
-          >
-            {savingIban ? g("common_saving") : iban ? g("setup_iban_update") : g("setup_iban_save")}
-          </button>
-        </form>
-      </section>
+      {/* ── COMPTE BANCAIRE (09/12 : selon le pays de la banque) ── */}
+      <BankAccountSection0912 lang={lang} roleColor={roleColor} defaultHolder={profile?.name} />
 
       {/* ── DISPONIBILITÉS ───────────────────────────────────── */}
       <section className="mt-6 rounded-2xl border border-ink/5 bg-white p-6 shadow-card">

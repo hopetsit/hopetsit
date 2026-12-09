@@ -27,6 +27,7 @@ import 'package:hopetsit/views/booking/widgets/booking_ui_kit.dart';
 import 'package:hopetsit/views/booking/widgets/booking_when655.dart';
 import 'package:hopetsit/views/shared/pet_sheet655.dart';
 import 'package:hopetsit/widgets/action_banner_kit.dart';
+import 'package:hopetsit/widgets/status0912.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/pay_due655.dart';
 
@@ -331,8 +332,9 @@ class BookingHubCard0812 extends StatelessWidget {
     final bool isOwner = hubIsOwner0812(role);
     final b = booking;
     final s = classifyHub0812(b, isOwner: isOwner, now: now);
-    final Color sc = hubStatusColor0812(s, accent);
-    final Color scFg = bookingToneForeground(context, sc);
+    final labels = hubStatusLabels0912(s.situation, isOwner: isOwner);
+    // Ton du bouton d'une étape : celui de la grammaire (texte blanc ≥ 4,5:1).
+    final Color actionTone = statusColors0912(context, labels.first.kind).button;
     final pets = bookingPets655(b.pets);
     final petLine = hubPetLine0812(b);
     final otherName = (isOwner ? b.sitter.name : b.owner.name).trim();
@@ -438,24 +440,21 @@ class BookingHubCard0812 extends StatelessWidget {
             ],
           ),
           SizedBox(height: 10.h),
+          // 09/12 (lot E) — grammaire de statut commune aux 3 profils :
+          // pastille(s) courte(s) (couleur + icône + libellé), puis la phrase
+          // de détail en gris.
           Container(
             key: ValueKey<String>('bh0812_status_${b.id}'),
-            padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 7.h),
-            decoration: BoxDecoration(
-              color: bookingToneSurface(context, sc),
-              borderRadius: BorderRadius.circular(12.r),
-            ),
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Icon(hubStatusIcon0812(s), size: 15.sp, color: scFg),
-                SizedBox(width: 8.w),
-                Expanded(
-                  child: InterText(
-                    text: hubStatusText0812(b, s, isOwner: isOwner),
-                    fontSize: 12.5.sp,
-                    fontWeight: FontWeight.w700,
-                    color: scFg,
-                  ),
+                StatusChips0912(labels: labels),
+                SizedBox(height: 6.h),
+                InterText(
+                  text: hubStatusText0812(b, s, isOwner: isOwner),
+                  fontSize: 12.5.sp,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textSecondary(context),
                 ),
               ],
             ),
@@ -478,15 +477,31 @@ class BookingHubCard0812 extends StatelessWidget {
               padding: EdgeInsets.only(top: 8.h),
             ),
           SizedBox(height: 12.h),
-          ActionPillButton(
-            key: ValueKey<String>('${action.keyPrefix}${b.id}'),
-            label: action.label,
-            icon: action.icon,
-            tone: s.needsAction && action.primary ? sc : accent,
-            kind: action.primary ? ActionPillKind.filled : ActionPillKind.outlined,
-            expand: true,
-            onPressed: action.run,
-          ),
+          if (s.needsAction && action.primary)
+            // Étape nouvelle : halo UNE fois, puis contour fixe.
+            HaloOnce0912(
+              haloKey: '${b.id}:${s.situation.name}:${isOwner ? 'o' : 'p'}',
+              color: actionTone,
+              child: ActionPillButton(
+                key: ValueKey<String>('${action.keyPrefix}${b.id}'),
+                label: action.label,
+                icon: action.icon,
+                tone: actionTone,
+                kind: ActionPillKind.filled,
+                expand: true,
+                onPressed: action.run,
+              ),
+            )
+          else
+            ActionPillButton(
+              key: ValueKey<String>('${action.keyPrefix}${b.id}'),
+              label: action.label,
+              icon: action.icon,
+              tone: accent,
+              kind: action.primary ? ActionPillKind.filled : ActionPillKind.outlined,
+              expand: true,
+              onPressed: action.run,
+            ),
         ],
       ),
     );
@@ -514,6 +529,10 @@ class BookingHubView0812 extends StatefulWidget {
   final void Function(BookingModel) openDetail;
   final List<Hub0812Link> links;
 
+  /// 09/12 (lot F) — bloc fixe en bas du contenu (« Mon portefeuille » /
+  /// « Mon wallet » + « Mes factures »), avant les liens discrets.
+  final Widget? footer;
+
   const BookingHubView0812({
     super.key,
     required this.role,
@@ -524,6 +543,7 @@ class BookingHubView0812 extends StatefulWidget {
     required this.onRefresh,
     required this.openDetail,
     this.links = const <Hub0812Link>[],
+    this.footer,
   });
 
   @override
@@ -631,6 +651,7 @@ class _BookingHubView0812State extends State<BookingHubView0812> {
           title: 'bh0812_empty_${sel.name}_t'.tr,
           subtitle: 'bh0812_empty_${sel.name}_s'.tr,
         ),
+      if (widget.footer != null) widget.footer!,
       if (widget.links.isNotEmpty) _links(context),
     ];
     return RefreshIndicator(

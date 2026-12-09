@@ -743,6 +743,16 @@ export type IbanInfo = {
   ibanBic?: string;
   ibanVerified?: boolean;
   payoutMethod?: "iban" | "paypal" | "none";
+  // 09/12 — comptes bancaires internationaux (US, KR, JP, CA, AU, GB, SEPA).
+  ibanNumberMasked?: string;
+  bankCountry?: string;
+  bankAccountType?: string;
+  bankAccountCurrency?: string;
+  bankAccountMasked?: string;
+  usesIban?: boolean;
+  accountCategory?: string;
+  beneficiarySynced?: boolean;
+  beneficiaryError?: string;
 };
 
 // Le backend monte les routes IBAN sous `/sitter` ET `/walker` (même router
@@ -772,6 +782,23 @@ export async function updateMyIban(input: {
 
 export async function deleteMyIban(): Promise<void> {
   await request(ibanPath(), { method: "DELETE" });
+}
+
+// 09/12 — pays par défaut, devise du portefeuille et adresse pré-remplie.
+export type BankFieldsInfo = {
+  defaultCountry?: string;
+  walletCurrency?: string;
+  prefill?: { street?: string; city?: string; state?: string; postcode?: string };
+};
+
+export async function getBankFields(): Promise<BankFieldsInfo> {
+  return request<BankFieldsInfo>(`${ibanPath()}/bank-fields`);
+}
+
+/** PUT /iban au format du 09/12 (body construit par lib/bankAccount0912). Un
+ *  400 BANK_ACCOUNT_INVALID porte `errors` (champ → code) dans ApiError.details. */
+export async function saveMyBankAccount(body: Record<string, unknown>): Promise<IbanInfo> {
+  return request<IbanInfo>(ibanPath(), { method: "PUT", body: JSON.stringify(body) });
 }
 
 // ─── Disponibilités (sitter / walker only) ──────────────────────────────────

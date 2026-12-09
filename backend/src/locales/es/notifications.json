@@ -24,7 +24,7 @@
     "emailBody": "<p>Has recibido una nueva solicitud de reserva en HoPetSit. Abre la app para revisarla.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Ver solicitud</a></p><p style=\"color:#666;font-size:12px;\">Si el botón no funciona, copia este enlace en tu navegador: {{emailLink}}</p>"
   },
   "booking_accepted": {
-    "title": "Falta pagar",
+    "title": "Pago pendiente",
     "body": "Tu reserva está lista. Paga para confirmarla.",
     "emailSubject": "Tu reserva está lista: falta pagar — HoPetSit",
     "emailBody": "<p>Tu reserva está lista. Solo falta pagar para confirmarla.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Pagar ahora</a></p><p style=\"color:#666;font-size:12px;\">Si el botón no funciona, copia este enlace en tu navegador: {{emailLink}}</p>"
@@ -120,7 +120,7 @@
     "emailBody": "<p>Tu reserva ahora está <strong>completada</strong>. Deja una valoración para ayudar a la comunidad.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Abrir en la app</a></p>"
   },
   "booking_paid": {
-    "title": "¡Pago recibido!",
+    "title": "Pago confirmado",
     "body": "El propietario ha pagado la reserva. El chat está abierto para acordar los detalles. El día del servicio, pulsa «Mascota recogida».",
     "emailSubject": "Pago recibido — HoPetSit",
     "emailBody": "<p>¡Buenas noticias! El pago de la reserva acaba de ser confirmado. Ya puedes hablar con el propietario para acordar el lugar y la hora del servicio.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Ver reserva</a></p><p style=\"color:#666;font-size:12px;\">Si el botón no funciona, copia este enlace en tu navegador: {{emailLink}}</p>"
@@ -246,14 +246,14 @@
     "emailBody": "<p>El anuncio al que postulaste ya fue asignado a otro proveedor. Hay más oportunidades disponibles.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Ver anuncios</a></p><p style=\"color:#666;font-size:12px;\">Si el botón no funciona, copia este enlace: {{emailLink}}</p>"
   },
   "wallet_credited": {
-    "title": "Dinero disponible 🎉",
+    "title": "Abonado en tu wallet",
     "body": "Acabas de recibir {{amount}} {{currency}} en tu monedero. Puedes usarlo en la tienda o retirarlo a tu IBAN.",
     "emailSubject": "Misión iniciada — {{amount}} {{currency}} acreditados",
     "emailBody": "<p>Tu misión HoPetSit acaba de empezar. <strong>{{amount}} {{currency}}</strong> se han acreditado en tu monedero. Puedes usarlos en la tienda HoPetSit o retirarlos a tu IBAN en cualquier momento desde la app.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Abrir en la app</a></p>"
   },
   "payout_initiated": {
-    "title": "Pago en camino",
-    "body": "Buenas noticias: {{amount}} {{currency}} se acaban de enviar a tu IBAN. Crédito previsto en 1 a 3 días hábiles.",
+    "title": "Retiro enviado",
+    "body": "Buenas noticias: {{amount}} {{currency}} se acaban de enviar a tu cuenta bancaria. Crédito previsto en 1 a 3 días hábiles.",
     "emailSubject": "Pago HoPetSit en camino — {{amount}} {{currency}}",
     "emailBody": "<p>Tu pago HoPetSit de <strong>{{amount}} {{currency}}</strong> acaba de iniciarse hacia tu cuenta bancaria. Crédito previsto en 1 a 3 días hábiles.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Abrir en la app</a></p>"
   },
@@ -294,7 +294,7 @@
     "emailBody": "<p>Buenas noticias: tu proveedor acaba de recoger a tu mascota y ha comenzado el servicio.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Ver reserva</a></p><p style=\"color:#666;font-size:12px;\">Si el botón no funciona, copia este enlace: {{emailLink}}</p>"
   },
   "service_completion_request": {
-    "title": "Confirma el fin del servicio",
+    "title": "Devolución por confirmar",
     "body": "Tu proveedor indica que ha devuelto a tu mascota. Confirma que todo fue bien para liberar el pago.",
     "emailSubject": "Confirma el fin del servicio — HoPetSit",
     "emailBody": "<p>Tu proveedor indica que ha devuelto a tu mascota. Confirma que todo fue bien — esto libera el pago. Si no respondes en 48h, se liberará automáticamente.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Confirmar</a></p><p style=\"color:#666;font-size:12px;\">Si el botón no funciona, copia este enlace: {{emailLink}}</p>"
@@ -312,10 +312,10 @@
     "emailBody": "<p>El dueño reportó un problema con este servicio. El pago está retenido hasta resolverlo. Contáctalo por el chat para llegar a un acuerdo.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Ver reserva</a></p><p style=\"color:#666;font-size:12px;\">Si el botón no funciona, copia este enlace: {{emailLink}}</p>"
   },
   "service_start_due": {
-    "title": "¡Es la hora! 🐾",
-    "body": "Tu servicio comienza. Pulsa «🐾 Recogí a la mascota» en tus reservas para confirmar el inicio del servicio.",
+    "title": "Código de entrega por introducir",
+    "body": "Tu servicio comienza. Introduce el código de entrega del dueño en tus reservas para confirmar el inicio del servicio.",
     "emailSubject": "Confirma el inicio del servicio — HoPetSit",
-    "emailBody": "<p>¡Tu servicio comienza! Abre la app HoPetSit y pulsa <b>🐾 Recogí a la mascota</b> en tus reservas para confirmar el inicio del servicio.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Ver reserva</a></p><p style=\"color:#666;font-size:12px;\">Si el botón no funciona, copia este enlace: {{emailLink}}</p>"
+    "emailBody": "<p>Tu servicio comienza. Introduce el código de entrega del dueño en tus reservas para confirmar el inicio del servicio.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Ver reserva</a></p><p style=\"color:#666;font-size:12px;\">Si el botón no funciona, copia este enlace: {{emailLink}}</p>"
   },
   "service_end_soon": {
     "title": "El servicio termina pronto 🏁",
@@ -390,7 +390,7 @@
     "emailBody": "<p>El propietario no confirmó la devolución a tiempo: se ha confirmado automáticamente, con la foto o la ubicación registrada como prueba, y el pago en custodia se ha liberado al wallet del cuidador.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Ver la reserva</a></p><p style=\"color:#666;font-size:12px;\">Si el botón no funciona, copia y pega este enlace: {{emailLink}}</p>"
   },
   "handover_picked_up": {
-    "title": "Mascota recogida 🐾",
+    "title": "Entrega por confirmar",
     "body": "Tu cuidador acaba de recoger a tu mascota. Confirma la entrega con un toque (confirmación automática en 2 h).",
     "emailSubject": "Han recogido a tu mascota — confirma la entrega",
     "emailBody": "<p>Tu cuidador acaba de pulsar «Mascota recogida». Abre la reserva y confirma la entrega con un toque. Si no respondes, se confirmará automáticamente en 2 horas.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Ver la reserva</a></p><p style=\"color:#666;font-size:12px;\">Si el botón no funciona, copia y pega este enlace: {{emailLink}}</p>"
@@ -402,7 +402,7 @@
     "emailBody": "<p>El propietario ha confirmado que has recogido a la mascota. ¡Buen servicio! Recuerda pulsar «Mascota devuelta» al final.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Ver la reserva</a></p><p style=\"color:#666;font-size:12px;\">Si el botón no funciona, copia y pega este enlace: {{emailLink}}</p>"
   },
   "handover_returned": {
-    "title": "Mascota devuelta 🏁",
+    "title": "Devolución por confirmar",
     "body": "Tu cuidador indica que ha devuelto a tu mascota. Confirma para liberar el pago (automático en {{autoConfirmHours}} h).",
     "emailSubject": "Han devuelto a tu mascota — confirma la devolución",
     "emailBody": "<p>Tu cuidador acaba de pulsar «Mascota devuelta». Confirma que todo ha ido bien: esto libera el pago a su wallet. Si no respondes, la devolución se confirmará automáticamente en {{autoConfirmHours}} horas.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Ver la reserva</a></p><p style=\"color:#666;font-size:12px;\">Si el botón no funciona, copia y pega este enlace: {{emailLink}}</p>"

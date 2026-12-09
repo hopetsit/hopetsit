@@ -331,10 +331,13 @@ void main() {
       expect(find.byKey(const ValueKey<String>('bh0812_card_req1')), findsOneWidget);
       expect(find.text('Répondre'), findsOneWidget);
       expect(find.textContaining('Camille t’envoie une demande'), findsOneWidget);
-      // Liens discrets en bas : gains, factures, candidatures.
+      // 09/12 (lot F) : « Mon wallet » libellé en haut ; en bas « Mon wallet »
+      // + « Mes factures » (boutons fixes), puis le lien candidatures.
+      expect(find.byKey(const ValueKey<String>('m0912_header_wallet')), findsOneWidget);
       await tester.scrollUntilVisible(
           find.byKey(const ValueKey<String>('bh0812_link_applications')), 200);
-      expect(find.byKey(const ValueKey<String>('bh0812_link_earnings')), findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('m0912_footer_wallet')), findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('m0912_footer_invoices')), findsOneWidget);
     });
   });
 

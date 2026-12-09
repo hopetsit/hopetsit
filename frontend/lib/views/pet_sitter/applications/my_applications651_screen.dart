@@ -9,6 +9,7 @@
 // l'e-mail. Ouvert depuis l'accueil (carte « Mes candidatures ») et depuis la
 // notification `price_offer_2211` (route `/my-applications`).
 import 'dart:async';
+import 'package:hopetsit/widgets/status0912.dart';
 import 'package:hopetsit/utils/km655.dart' show approxKm655;
 
 import 'package:flutter/foundation.dart';
@@ -286,24 +287,15 @@ class _MyApplications651ScreenState extends State<MyApplications651Screen> {
     );
   }
 
+  // 09/12 (lot E) — grammaire de statut commune : retenue = rose, envoyée /
+  // non retenue = neutre (le vert reste la couleur du promeneur).
   ({Color bg, Color fg}) _pill(BuildContext context, String status) {
-    switch (status) {
-      case 'accepted':
-        return (
-          bg: const Color(0xFF16A34A).withValues(alpha: 0.14),
-          fg: AppColors.accentOn(context, const Color(0xFF15803D)),
-        );
-      case 'rejected':
-        return (
-          bg: const Color(0xFFB42318).withValues(alpha: 0.12),
-          fg: AppColors.accentOn(context, const Color(0xFFB42318)),
-        );
-      default:
-        return (
-          bg: const Color(0xFFE8920A).withValues(alpha: 0.16),
-          fg: AppColors.accentOn(context, const Color(0xFFB45309)),
-        );
-    }
+    final c = statusColors0912(
+        context,
+        status == 'accepted'
+            ? StatusKind0912.accepted
+            : (status == 'rejected' ? StatusKind0912.refused : StatusKind0912.sent));
+    return (bg: c.bg, fg: c.fg);
   }
 
   Widget _tile(BuildContext context, MyApplication651 a, Color accent) {

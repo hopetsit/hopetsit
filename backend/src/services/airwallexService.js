@@ -627,13 +627,21 @@ async function createBeneficiary({
   addressCity,
   addressCountryCode,
   postalCode,
+  // 09/12 — comptes internationaux : `bankDetails` = bank_details Airwallex
+  // déjà construits (utils/bankAccount0912.toAirwallexBankDetails : ABA US,
+  // code banque KR, banque + agence JP, sort code GB…). Prioritaire sur `iban`.
+  // `addressState` : État / province (obligatoire aux USA et au Canada).
+  bankDetails,
+  addressState,
 }) {
   if (!providerId) throw new Error('providerId is required');
   if (!holderName) throw new Error('holderName is required');
-  if (!iban)       throw new Error('iban is required');
+  if (!iban && !bankDetails) throw new Error('iban is required');
 
-  const cleanIban = iban.replace(/\s+/g, '').toUpperCase();
-  const country   = (bankCountryCode || cleanIban.slice(0, 2)).toUpperCase();
+  const cleanIban = iban ? iban.replace(/\s+/g, '').toUpperCase() : '';
+  const country   = (
+    (bankDetails && bankDetails.bank_country_code) || bankCountryCode || cleanIban.slice(0, 2)
+  ).toUpperCase();
   // v23.1 part 91 — pour SEPA, Airwallex exige le champ `iban` ; on n'envoie
   // `account_number` que pour les comptes non-IBAN (US ACH, UK FPS sans IBAN…).
   const isIbanValue = /^[A-Z]{2}\d{2}/.test(cleanIban);
@@ -651,6 +659,9 @@ async function createBeneficiary({
       HU: /^\d{4}$/, NL: /^\d{4}\s?[A-Za-z]{2}$/, PL: /^\d{2}-\d{3}$/,
       CZ: /^\d{3}\s?\d{2}$/, SE: /^\d{3}\s?\d{2}$/, GR: /^\d{3}\s?\d{2}$/,
       RO: /^\d{6}$/, GB: /^[A-Za-z]\w{1,3}\s?\d[A-Za-z]{2}$/,
+      // 09/12 — pays hors IBAN (comptes internationaux).
+      US: /^\d{5}(-\d{4})?$/, CA: /^[A-Za-z]\d[A-Za-z][ -]?\d[A-Za-z]\d$/,
+      KR: /^\d{5}$/, JP: /^\d{3}-?\d{4}$/, AU: /^\d{4}$/,
     };
     const DEFAULT_ZIP = {
       ES: '28001', FR: '75001', IT: '00100', DE: '10115',
@@ -659,18 +670,25 @@ async function createBeneficiary({
       GR: '10431', CZ: '11000', SE: '11120', DK: '1050',
       FI: '00100', NO: '0010', HU: '1011', RO: '010011',
     };
+    // 09/12 — pour US / CA / KR / JP / AU, le code postal (et l'État aux USA /
+    // au Canada) est SAISI par le prestataire dans l'écran « Mon compte
+    // bancaire » : aucun défaut inventé (Airwallex refuserait une adresse US
+    // sans État de toute façon).
     const fromProfile = (postalCode || '').toString().trim();
     const fromAddress =
       (String(addressLine || '').match(/\b\d{4,5}(?:-\d{3})?\b/) || [])[0] || '';
     const re = ZIP_RE[cc];
     const candidates = [fromProfile, fromAddress].filter(Boolean);
+    const NO_DEFAULT = new Set(['US', 'CA', 'KR', 'JP', 'AU']);
     const zip = candidates.find((z) => (re ? re.test(z) : true))
-      || DEFAULT_ZIP[cc] || '1000';
+      || DEFAULT_ZIP[cc] || (NO_DEFAULT.has(cc) ? '' : '1000');
+    const st = String(addressState || '').trim().toUpperCase();
     return {
       street_address: String(addressLine || 'Address not provided').trim().slice(0, 100) || 'Address not provided',
       city: String(addressCity || 'N/A').trim().slice(0, 50) || 'N/A',
       country_code: cc,
-      postcode: zip,
+      ...(zip ? { postcode: zip } : {}),
+      ...(st ? { state: st } : {}),
     };
   })();
 
@@ -687,15 +705,24 @@ async function createBeneficiary({
         // createCompanyBeneficiary l.652) mais jamais reporté ici. On garde
         // `entity_type` seul, comme le company qui fonctionne.
         entity_type: 'PERSONAL',
-        bank_details: {
-          account_currency: currency.toUpperCase(),
-          account_name: holderName.trim(),
-          ...(isIbanValue ? { iban: cleanIban } : { account_number: cleanIban }),
-          bank_country_code: country,
-          ...(bic ? { swift_code: bic.replace(/\s+/g, '').toUpperCase() } : {}),
-        },
-        first_name: holderName.split(' ')[0] || holderName,
-        last_name:  holderName.split(' ').slice(1).join(' ') || holderName,
+        bank_details: bankDetails
+          ? {
+            ...bankDetails,
+            account_currency: String(bankDetails.account_currency || currency).toUpperCase(),
+            account_name: String(bankDetails.account_name || holderName).trim(),
+            bank_country_code: country,
+          }
+          : {
+            account_currency: currency.toUpperCase(),
+            account_name: holderName.trim(),
+            ...(isIbanValue ? { iban: cleanIban } : { account_number: cleanIban }),
+            bank_country_code: country,
+            ...(bic ? { swift_code: bic.replace(/\s+/g, '').toUpperCase() } : {}),
+          },
+        // 09/12 — l'espace idéographique (nom japonais en katakana) sépare
+        // aussi le prénom du nom.
+        first_name: holderName.trim().split(/[\s\u3000]+/)[0] || holderName,
+        last_name:  holderName.trim().split(/[\s\u3000]+/).slice(1).join(' ') || holderName,
         // v23.1.380 — adresse obligatoire (cf. createCompanyBeneficiary qui
         // FONCTIONNE et l'envoie depuis le part 93). Best-effort depuis le
         // profil ; fallback neutre pour ne jamais bloquer un virement SEPA.
@@ -898,9 +925,19 @@ async function deleteBeneficiary(id) {
  * @param {Object} [params.metadata]    — bookingId, sitterId, …
  * @returns {Promise<Object>}
  */
-async function createPayout({ beneficiaryId, amount, currency, reference, reason, metadata = {} }) {
+async function createPayout({
+  beneficiaryId, amount, currency, reference, reason, metadata = {},
+  // 09/12 — comptes internationaux (services/payoutPlan0912.js) :
+  //   sourceCurrency : devise PRISE sur le solde Airwallex (défaut = currency) ;
+  //   sourceAmount   : montant EXACT débité en sourceCurrency, en centimes —
+  //                    quand il est fourni, transfer_amount n'est PAS envoyé et
+  //                    Airwallex convertit vers `currency` (devise du bénéficiaire).
+  sourceCurrency,
+  sourceAmount,
+}) {
   if (!beneficiaryId) throw new Error('beneficiaryId is required');
-  if (!Number.isFinite(amount) || amount <= 0) {
+  const bySource = sourceAmount !== undefined && sourceAmount !== null;
+  if (bySource ? (!Number.isFinite(sourceAmount) || sourceAmount <= 0) : (!Number.isFinite(amount) || amount <= 0)) {
     throw new Error('Amount must be a positive integer in cents');
   }
 
@@ -925,6 +962,7 @@ async function createPayout({ beneficiaryId, amount, currency, reference, reason
   // précédente : errors[{source: 'source_currency'}]). Virement même devise
   // (EUR→EUR) : source_currency = transfer_currency, pas de conversion.
   const cur = currency.toUpperCase();
+  const src = String(sourceCurrency || cur).toUpperCase();
   return awxFetch('/api/v1/transfers/create', {
     method: 'POST',
     headers: { 'x-api-version': '2024-09-27' },
@@ -932,9 +970,11 @@ async function createPayout({ beneficiaryId, amount, currency, reference, reason
       request_id: genRequestId('transfer'),
       beneficiary_id: beneficiaryId,
       transfer_method: 'LOCAL',
-      source_currency: cur,
+      source_currency: src,
       transfer_currency: cur,
-      transfer_amount: centsToMajor(amount),
+      ...(bySource
+        ? { source_amount: centsToMajor(sourceAmount) }
+        : { transfer_amount: centsToMajor(amount) }),
       reason: reason || 'professional_business_services',
       reference: (reference || 'HoPetSit payout').slice(0, 35),
       metadata: awxMetadata,
@@ -1207,7 +1247,58 @@ async function cancelPaymentIntent(id, opts = {}) {
   });
 }
 
+/**
+ * 09/12 — solde DISPONIBLE par devise ({ EUR: 120.5, USD: 3 }), ou null si la
+ * lecture échoue. Lecture seule. Sert à choisir la devise source d'un retrait
+ * (services/payoutPlan0912.js).
+ */
+async function getAvailableBalances() {
+  try {
+    const r = await awxFetch('/api/v1/balances/current');
+    const items = Array.isArray(r) ? r : (r && Array.isArray(r.items) ? r.items : null);
+    if (!items) return null;
+    const out = {};
+    for (const it of items) {
+      const cur = String((it && it.currency) || '').toUpperCase();
+      if (!cur) continue;
+      const v = Number(it.available_amount != null ? it.available_amount : it.available);
+      out[cur] = Number.isFinite(v) ? v : 0;
+    }
+    return out;
+  } catch (_) {
+    return null;
+  }
+}
+
+/**
+ * 09/12 — schéma OFFICIEL des champs d'un bénéficiaire pour un pays / une
+ * devise (POST /api/v1/beneficiary_api_schemas/generate). LECTURE SEULE :
+ * rien n'est créé chez Airwallex. Utilisé par la route admin
+ * GET /admin/bank-schema-0912 pour confirmer en production les champs que
+ * l'app demande (utils/bankAccount0912.js).
+ */
+async function getBeneficiaryApiSchema({
+  bankCountryCode, accountCurrency, entityType = 'PERSONAL',
+  transferMethod = 'LOCAL', localClearingSystem, addressCountryCode,
+} = {}) {
+  const body = {
+    ...(bankCountryCode ? { bank_country_code: String(bankCountryCode).toUpperCase() } : {}),
+    ...(accountCurrency ? { account_currency: String(accountCurrency).toUpperCase() } : {}),
+    entity_type: entityType,
+    transfer_method: transferMethod,
+    ...(localClearingSystem ? { local_clearing_system: String(localClearingSystem).toUpperCase() } : {}),
+    ...(addressCountryCode ? { country_code: String(addressCountryCode).toUpperCase() } : {}),
+  };
+  return awxFetch('/api/v1/beneficiary_api_schemas/generate', {
+    method: 'POST',
+    headers: { 'x-api-version': '2024-09-27' },
+    body,
+  });
+}
+
 module.exports = {
+  getAvailableBalances,
+  getBeneficiaryApiSchema,
   // Auth (exposed for debugging)
   getAccessToken,
   // PaymentIntents

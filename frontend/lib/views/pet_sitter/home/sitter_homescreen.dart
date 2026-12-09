@@ -1668,6 +1668,9 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
         // this post.
         isReserved: post.isReserved,
         chosenMe655: _chosenMine655[post.id], // ZOE P3
+        chosenAwaitingPay0912: _chosenMine655.containsKey(post.id)
+            ? _chosen655.containsKey(post.id)
+            : null, // 09/12 (lot E)
         reservedProviderRole:
             post.reservedBy?.providerRole,
         // v23.1 part 116 — annonce boostée (owner a un

@@ -213,18 +213,28 @@ void main() {
     await _real(tester, 8);
     await home640Precache(tester);
     expect(find.byKey(const Key('m0812_action_iban')), findsOneWidget);
+    // 09/12 (lot F) — compte bancaire manquant : marche à suivre EN PREMIER,
+    // libellé neutre (pays sans IBAN), « Retirer » rétrogradé en « Voir mon wallet ».
+    expect(find.text('Ajoute ton compte bancaire avant de retirer'), findsOneWidget);
+    expect(find.textContaining('1. Appuie sur « Ajouter mon compte bancaire »'), findsOneWidget);
+    expect(find.byKey(const Key('m0912_add_bank')), findsOneWidget);
+    expect(tester.getRect(find.byKey(const Key('m0812_action_iban'))).top,
+        lessThan(tester.getRect(find.byKey(const Key('m0812_open_wallet'))).top));
+    expect(find.text('Voir mon wallet'), findsOneWidget);
+    expect(find.textContaining('Un retrait les envoie sur ton compte bancaire'), findsOneWidget);
     expect(find.text('En attente de fin de service'), findsOneWidget);
     expect(find.textContaining('15,00'), findsWidgets);
     await home640Shot(tester, k, 'm0812_earnings_light');
-    await tester.scrollUntilVisible(find.text('Versé sur ton wallet'), 300, scrollable: find.byType(Scrollable).first);
+    await tester.scrollUntilVisible(find.text('Crédité sur le wallet'), 300, scrollable: find.byType(Scrollable).first);
     await lotdSettle(tester);
-    expect(find.text('Versé sur ton wallet'), findsOneWidget);
-    expect(find.textContaining('Versé dans ton wallet le 3 déc.'), findsOneWidget);
+    expect(find.text('Crédité sur le wallet'), findsOneWidget); // 09/12 (lot F)
+    expect(find.textContaining('Crédité sur ton wallet le 3 déc.'), findsOneWidget);
     expect(find.text('Gain estimé'), findsWidgets);
     await tester.scrollUntilVisible(find.byKey(const Key('m0812_withdrawal_t1')), 300, scrollable: find.byType(Scrollable).first);
     await lotdSettle(tester);
     expect(find.textContaining('wd_ABC123'), findsOneWidget);
-    expect(find.textContaining('IBAN manquant'), findsOneWidget);
+    expect(find.textContaining('Retrait échoué'), findsOneWidget); // 09/12 (lot F)
+    expect(find.textContaining('Compte bancaire manquant'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await home640Shot(tester, k, 'm0812_earnings_bottom_light');
     await tester.pumpWidget(const SizedBox.shrink());

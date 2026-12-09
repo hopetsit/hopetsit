@@ -304,6 +304,21 @@ async function processPendingWithdrawals(source = 'scheduler') {
   });
   try {
     const airwallex = require('./airwallexService');
+    // 09/12 — comptes bancaires internationaux (US, KR, JP, CH, PL…).
+    const bank = require('../utils/bankAccount0912');
+    const { planTransfer, isInsufficientFunds, reasonText } = require('./payoutPlan0912');
+    // Solde Airwallex disponible par devise : lu UNE fois par passage (lecture
+    // seule), seulement s'il y a un retrait à envoyer ; décrémenté localement
+    // après chaque virement pour ne pas promettre deux fois les mêmes fonds.
+    let balances;
+    const getBalances = async () => {
+      if (balances === undefined) {
+        balances = typeof airwallex.getAvailableBalances === 'function'
+          ? await airwallex.getAvailableBalances()
+          : null;
+      }
+      return balances;
+    };
     const items = await WalletTransaction.find({
       type: 'debit_withdrawal',
       status: 'pending',
@@ -323,7 +338,8 @@ async function processPendingWithdrawals(source = 'scheduler') {
           continue;
         }
         const user = await Model.findById(tx.userId).select(
-          'airwallexBeneficiaryId ibanVerified ibanHolder ibanNumber ibanBic name email address location',
+          'airwallexBeneficiaryId airwallexBeneficiaryCurrency ibanVerified ibanHolder ibanNumber ibanBic '
+          + 'bankAccount name email address postalCode location',
         );
         if (!user) {
           logger.warn(`[wallet.processPendingWithdrawals] user not found ${tx.userId}`);
@@ -341,7 +357,7 @@ async function processPendingWithdrawals(source = 'scheduler') {
           // indéchiffrable" étaient SILENCIEUX (aucune écriture) : le retrait
           // restait pending en affichant une erreur périmée. Chaque sortie
           // écrit désormais une failureReason horodatée + une ligne de trace.
-          if (!user.ibanNumber) {
+          if (!bank.hasBankAccount(user)) {
             await WalletTransaction.updateOne(
               { _id: tx._id },
               { $set: { failureReason: `[${stamp()}] IBAN non configuré par le prestataire — retrait en attente.` } },
@@ -360,8 +376,12 @@ async function processPendingWithdrawals(source = 'scheduler') {
           let healed = false;
           try {
             const { decrypt } = require('../utils/encryption');
-            const plainIban = decrypt(user.ibanNumber);
-            if (!plainIban) {
+            // 09/12 — compte local (US, KR, JP, CA, AU, sort code GB) : numéro
+            // chiffré dans bankAccount.numberEnc ; sinon IBAN (ibanNumber).
+            const ba = user.bankAccount && user.bankAccount.type ? user.bankAccount : null;
+            const isLocal = !!(ba && ba.type !== 'iban');
+            const plainNumber = isLocal ? decrypt(ba.numberEnc) : decrypt(user.ibanNumber);
+            if (!plainNumber) {
               await WalletTransaction.updateOne(
                 { _id: tx._id },
                 { $set: { failureReason: `[${stamp()}] IBAN illisible (déchiffrement) — le prestataire doit re-sauvegarder son IBAN.` } },
@@ -369,15 +389,34 @@ async function processPendingWithdrawals(source = 'scheduler') {
               trace.push(`${txRef} → IBAN indéchiffrable — pending`);
               continue;
             }
+            const bankCountry = isLocal ? ba.country : plainNumber.slice(0, 2).toUpperCase();
+            // Devise du compte : celle choisie à l'enregistrement ; ancien IBAN
+            // sans choix → devise du retrait si la banque la reçoit en local
+            // (CHF en Suisse, GBP au Royaume-Uni…), sinon EUR (SEPA).
+            const accountCurrency = (ba && ba.currency)
+              || bank.defaultAccountCurrency(bankCountry, tx.currency || 'EUR');
+            const account = isLocal
+              ? {
+                country: ba.country, type: ba.type, currency: accountCurrency, holder: user.ibanHolder,
+                accountNumber: plainNumber, routing1Type: ba.routing1Type, routing1: ba.routing1,
+                routing2Type: ba.routing2Type, routing2: ba.routing2, category: ba.category,
+              }
+              : {
+                country: bankCountry, type: 'iban', currency: accountCurrency, holder: user.ibanHolder,
+                iban: plainNumber, bic: user.ibanBic || '',
+              };
             const ben = await airwallex.createBeneficiary({
               providerId: String(user._id),
               holderName: user.ibanHolder,
-              iban: plainIban,
-              bic: user.ibanBic || undefined,
-              currency: tx.currency || 'EUR',
-              // v23.1.380 — adresse profil (exigée par Airwallex).
-              addressLine: user.address || '',
-              addressCity: (user.location && user.location.city) || '',
+              bankDetails: bank.toAirwallexBankDetails(account),
+              currency: accountCurrency,
+              // v23.1.380 — adresse (exigée par Airwallex) : celle de l'écran
+              // « Mon compte bancaire », sinon celle du profil.
+              addressLine: (ba && ba.street) || user.address || '',
+              addressCity: (ba && ba.city) || (user.location && user.location.city) || '',
+              addressCountryCode: bankCountry,
+              postalCode: (ba && ba.postcode) || user.postalCode || '',
+              addressState: (ba && ba.state) || '',
             });
             if (ben && ben.id) {
               user.airwallexBeneficiaryId = ben.id;
@@ -386,9 +425,10 @@ async function processPendingWithdrawals(source = 'scheduler') {
               // les comptes enregistrés avant l'auto-vérification v18.1,
               // sinon le gate ci-dessous les laissait pending en silence.
               user.ibanVerified = true;
+              user.airwallexBeneficiaryCurrency = accountCurrency;
               await Model.updateOne(
                 { _id: user._id },
-                { $set: { airwallexBeneficiaryId: ben.id, ibanVerified: true } },
+                { $set: { airwallexBeneficiaryId: ben.id, airwallexBeneficiaryCurrency: accountCurrency, ibanVerified: true } },
               );
               healed = true;
               trace.push(`${txRef} → bénéficiaire ${ben.id} auto-créé ✅`);
@@ -444,6 +484,40 @@ async function processPendingWithdrawals(source = 'scheduler') {
           continue;
         }
 
+        // 09/12 — devise du bénéficiaire (B) : mémorisée depuis le 09/12 ;
+        // pour un bénéficiaire plus ancien, relue chez Airwallex (lecture
+        // seule) puis mémorisée. Lecture impossible → B = devise du retrait,
+        // exactement le comportement d'avant le 09/12.
+        const walletCur = String(tx.currency || 'EUR').toUpperCase();
+        let benCur = String(user.airwallexBeneficiaryCurrency || '').toUpperCase();
+        if (!benCur && typeof airwallex.getBeneficiary === 'function') {
+          try {
+            const b = await airwallex.getBeneficiary(user.airwallexBeneficiaryId);
+            const bd = (b && b.beneficiary && b.beneficiary.bank_details) || (b && b.bank_details) || {};
+            benCur = String(bd.account_currency || '').toUpperCase();
+            if (benCur) {
+              await Model.updateOne({ _id: user._id }, { $set: { airwallexBeneficiaryCurrency: benCur } });
+            }
+          } catch (_) { benCur = ''; }
+        }
+        if (!benCur) benCur = walletCur;
+        const amountMajor = Math.abs(Number(tx.amount) || 0);
+        const plan = planTransfer({
+          walletCurrency: walletCur,
+          beneficiaryCurrency: benCur,
+          amount: amountMajor,
+          balances: await getBalances(),
+        });
+        if (!plan.ok) {
+          const why = reasonText(plan.reason);
+          await WalletTransaction.updateOne(
+            { _id: tx._id },
+            { $set: { failureReason: `[${stamp()}] ${why}` } },
+          );
+          trace.push(`${txRef} → ${why} — pending`);
+          continue;
+        }
+
         // Mark as processing BEFORE the API call so concurrent ticks
         // can't double-pay.
         const claimed = await WalletTransaction.findOneAndUpdate(
@@ -457,19 +531,47 @@ async function processPendingWithdrawals(source = 'scheduler') {
         }
 
         try {
-          const amountInCents = Math.round(tx.amount * 100);
-          const payout = await airwallex.createPayout({
+          // 09/12 — le montant demandé (en devise du portefeuille) n'est
+          // JAMAIS modifié : soit il est livré tel quel (transfer_amount, même
+          // devise), soit il est débité tel quel (source_amount) et converti.
+          const amountInCents = Math.round(amountMajor * 100);
+          const payoutArgs = {
             beneficiaryId: user.airwallexBeneficiaryId,
-            amount: amountInCents,
-            currency: tx.currency || 'EUR',
+            currency: plan.transferCurrency,
+            sourceCurrency: plan.sourceCurrency,
+            ...(plan.sourceAmount !== undefined
+              ? { sourceAmount: amountInCents }
+              : { amount: amountInCents }),
             reference: `Wallet WD ${String(tx._id).slice(-8)}`,
             metadata: {
               type: 'wallet_withdrawal',
               transactionId: String(tx._id),
               userId: String(tx.userId),
               userRole: tx.userRole,
+              fxRule: plan.rule,
             },
-          });
+          };
+          let payout;
+          try {
+            payout = await airwallex.createPayout(payoutArgs);
+          } catch (firstErr) {
+            // Solde inconnu au départ et Airwallex répond « solde
+            // insuffisant » dans la devise du retrait → 2e essai depuis EUR
+            // (Airwallex convertit, le prestataire reçoit le même montant).
+            if (plan.retryFromEurOnInsufficient && isInsufficientFunds(firstErr)) {
+              trace.push(`${txRef} → solde ${plan.sourceCurrency} insuffisant, 2e essai depuis EUR`);
+              payout = await airwallex.createPayout({
+                ...payoutArgs,
+                sourceCurrency: 'EUR',
+                metadata: { ...payoutArgs.metadata, fxRule: 'same_currency_converted_from_eur' },
+              });
+            } else {
+              throw firstErr;
+            }
+          }
+          if (balances && plan.sourceCurrency === walletCur && balances[walletCur] !== undefined) {
+            balances[walletCur] = Math.round((balances[walletCur] - amountMajor) * 100) / 100;
+          }
           claimed.referenceId = payout?.id || claimed.referenceId;
           // v23.1.382 — succès : on EFFACE l'ancienne raison d'échec (sinon
           // l'admin continue d'afficher la vieille erreur à côté d'un

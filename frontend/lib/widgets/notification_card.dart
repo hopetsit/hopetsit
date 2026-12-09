@@ -27,6 +27,7 @@ import 'package:hopetsit/utils/ux651.dart';
 import 'package:hopetsit/widgets/action_banner_kit.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
+import 'package:hopetsit/widgets/status0912.dart';
 import 'package:intl/intl.dart';
 
 class NotificationCard extends StatefulWidget {
@@ -438,6 +439,17 @@ class _NotificationCardState extends State<NotificationCard> {
                           )),
                         ],
                       ),
+                      // 09/12 (lot E) — même grammaire de statut que
+                      // l'Accueil et Réservations (couleur + icône + libellé).
+                      if (notificationStatus0912(notification.type) != null) ...[
+                        SizedBox(height: 6.h),
+                        StatusChip0912(
+                          key: ValueKey<String>('st0912_notif_${notification.id}'),
+                          kind: notificationStatus0912(notification.type)!.kind,
+                          label: notificationStatus0912(notification.type)!.label,
+                          dense: true,
+                        ),
+                      ],
                       SizedBox(height: 4.h),
                       InterText(
                         text: _localizedBody(notification.body),

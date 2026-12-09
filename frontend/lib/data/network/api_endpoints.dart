@@ -141,6 +141,9 @@ class ApiEndpoints {
   /// GET/PUT '${ApiEndpoints.sitterMeIban}'
   static const String sitterMeIban = '/sitter/iban';
   static const String walkerMeIban = '/walker/iban';
+  /// 09/12 — champs à demander selon le pays de la banque (US, KR, JP…).
+  /// GET `${sitterIbanBankFields}?country=XX`
+  static const String sitterIbanBankFields = '/sitter/iban/bank-fields';
 
   /// Notifications (Owner + Sitter; role from JWT)
   /// GET `${notificationsMy}?limit=50` — optional `&cursor=`

@@ -7,10 +7,9 @@ import 'package:get/get.dart';
 import 'package:hopetsit/controllers/bookings_controller.dart';
 import 'package:hopetsit/models/booking_model.dart';
 import 'package:hopetsit/views/booking/booking_agreement_screen.dart';
-// 08/12 — « Paiements et reçus » du lot B (paiements, frais, remboursements, reçus).
-import 'package:hopetsit/views/payment/money_open0812.dart';
+// 09/12 (lot F) — « Mon portefeuille » → « Paiements et reçus » (lot B) ; « Mes factures ».
+import 'package:hopetsit/views/booking/widgets/hub_money0912.dart';
 import 'package:hopetsit/views/booking/widgets/booking_hub_page0812.dart';
-import 'package:hopetsit/views/booking/widgets/booking_hub_view0812.dart';
 
 /// « Réservations » côté propriétaire.
 ///
@@ -65,7 +64,8 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final String moneyLabel = moneyEntryLabel0812('owner');
+    // 09/12 (lot F, §3) — « Mon portefeuille » LIBELLÉ en haut à droite (plus
+    // d'icône seule) et, en bas, « Mon portefeuille » + « Mes factures ».
     return BookingHubPage0812(
       role: 'owner',
       accent: _ownerAccent,
@@ -74,14 +74,8 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
       lastError: _bookingsController.lastError,
       onRefresh: () => _bookingsController.loadBookings(),
       openDetail: _openDetail,
-      actions: <Hub0812Link>[
-        Hub0812Link('payments', moneyLabel, Icons.receipt_long_rounded,
-            openPaymentsAndReceipts),
-      ],
-      links: <Hub0812Link>[
-        Hub0812Link('payments', moneyLabel, Icons.receipt_long_rounded,
-            openPaymentsAndReceipts),
-      ],
+      wallet: hubWalletLink0912('owner'),
+      invoices: hubInvoicesLink0912(),
     );
   }
 }

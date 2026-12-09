@@ -1,3 +1,4 @@
+// 09/12 (lot E) — le bandeau payé s'appelle désormais « Paiement confirmé » (st0912_paid_title).
 // 657 (raccord 10, ZOE — mesures 656 au simulateur) : sur l'accueil du
 // PROPRIÉTAIRE, le bandeau « Paiement effectué ! » prenait la place du bandeau
 // des candidats, et la ligne « 5 candidats sur tes 2 demandes » ne réagissait
@@ -207,12 +208,12 @@ void main() {
         timeout: const Timeout(Duration(minutes: 2)), (t) async {
       await open(t, apps: _apps());
       expect(t.takeException(), isNull);
-      expect(find.text('payment_made_banner_title'.tr), findsOneWidget,
+      expect(find.text('st0912_paid_title'.tr), findsOneWidget,
           reason: 'le bandeau de paiement reste affiché');
       expect(_k('home657_cand_access'), findsOneWidget);
       expect(find.text('Voir mes 3 candidats'), findsOneWidget);
       // L'accès est SOUS le bandeau, jamais dessus.
-      final band = t.getRect(find.text('payment_made_banner_title'.tr));
+      final band = t.getRect(find.text('st0912_paid_title'.tr));
       final access = t.getRect(_k('home657_cand_access'));
       expect(access.top, greaterThan(band.bottom));
       expect(access.height, greaterThanOrEqualTo(48), reason: 'cible tactile');
@@ -227,13 +228,13 @@ void main() {
 
     testWidgets('seul un « en attente » de la demande déjà payée : bandeau de paiement seul', (t) async {
       await open(t, apps: _apps(withOtherPost: false));
-      expect(find.text('payment_made_banner_title'.tr), findsOneWidget);
+      expect(find.text('st0912_paid_title'.tr), findsOneWidget);
       expect(_k('home657_cand_access'), findsNothing);
     });
 
     testWidgets('rien de payé : le bandeau des candidats d\'avant, sans accès en double', (t) async {
       await open(t, apps: _apps(), paid: false);
-      expect(find.text('payment_made_banner_title'.tr), findsNothing);
+      expect(find.text('st0912_paid_title'.tr), findsNothing);
       expect(find.text('Voir mes 3 candidats'), findsOneWidget);
       expect(_k('home657_cand_access'), findsNothing);
     });
@@ -247,7 +248,7 @@ void main() {
     await t.pump(const Duration(seconds: 7)); // délai GPS (sans plugin)
     await lotdSettle(t, frames: 10);
     expect(t.takeException(), isNull);
-    expect(find.text('payment_made_banner_title'.tr), findsOneWidget);
+    expect(find.text('st0912_paid_title'.tr), findsOneWidget);
     expect(_k('home657_cand_access'), findsOneWidget);
     final line = _k('home657_reach_line');
     expect(line, findsOneWidget, reason: 'la ligne du haut est un bouton');

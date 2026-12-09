@@ -54,6 +54,8 @@ const {
 const { sendPayoutToSitter } = require('../services/paypalPayoutService');
 const { assertSupportedCurrency, DEFAULT_CURRENCY } = require('../utils/currency');
 const { countryToCurrency } = require('../utils/countryCurrency');
+// 09/12 (lot F) — une intention de paiement n'est réutilisée qu'au montant exact de la réservation.
+const { bookingChargeCents0912, intentMatchesCharge0912 } = require('../utils/intentReuse0912');
 const { createNotificationSafe } = require('../services/notificationService');
 const { sendNotification } = require('../services/notificationSender');
 const { onBookingCompleted, consumeLoyaltyDiscount, restoreLoyaltyDiscount, recomputeSitterStatus, recomputeWalkerStatus } = require('../services/loyaltyService');
@@ -1256,9 +1258,8 @@ const processProviderPayoutForBooking = async (booking) => {
     // fonds), on marque `held` et on laisse `processHeldPayouts` retry
     // périodiquement. L'argent reste sur le compte plateforme, les comptes
     // sont justes.
-    const hasIban = !!(
-      sitter.ibanNumber && String(sitter.ibanNumber).trim().length > 0
-    );
+    // 09/12 — un compte local (US, KR, JP…) compte comme un IBAN.
+    const hasIban = require('../utils/bankAccount0912').hasBankAccount(sitter);
     const hasPaypal = !!(
       sitter.paypalEmail && String(sitter.paypalEmail).trim().length > 0
     );
@@ -1296,7 +1297,12 @@ const processProviderPayoutForBooking = async (booking) => {
     // restent sur le compte plateforme en attendant, les comptes sont
     // cohérents.
     if (payoutMethod === 'iban') {
-      const ibanNumber = decrypt(sitter.ibanNumber || '').trim();
+      // 09/12 — compte local (US, KR, JP…) : numéro dans bankAccount.numberEnc.
+      const ibanNumber = (
+        decrypt(sitter.ibanNumber || '')
+        || decrypt((sitter.bankAccount && sitter.bankAccount.numberEnc) || '')
+        || ''
+      ).trim();
       const holderName = (sitter.ibanHolder || sitter.name || '').trim();
       if (!ibanNumber) {
         logger.warn('⚠️ Skipping IBAN payout: IBAN missing', {
@@ -1312,7 +1318,7 @@ const processProviderPayoutForBooking = async (booking) => {
       const maskedIban =
         ibanNumber.length >= 8
           ? ibanNumber.slice(0, 4) + '****' + ibanNumber.slice(-4)
-          : ibanNumber;
+          : '****' + ibanNumber.slice(-4);
 
       // v23.1 part 83 — NOUVEAU MODÈLE Daniel : "le walker est payé le
       // jour où il commence sa mission, l'argent va dans son wallet et
@@ -2907,10 +2913,7 @@ const _prepareOwnerPaymentForAgreedBooking = async (booking, ownerId, body = {})
   //
   // On garde les checks `hasIban/hasPaypal/hasStripeConnect` comme info
   // locale pour les logs — plus pour bloquer.
-  const hasIban = !!(
-    sitter.ibanNumber &&
-    String(sitter.ibanNumber).trim().length > 0
-  );
+  const hasIban = require('../utils/bankAccount0912').hasBankAccount(sitter); // 09/12
   const hasPaypal = !!(
     sitter.paypalEmail &&
     String(sitter.paypalEmail).trim().length > 0
@@ -2930,13 +2933,39 @@ const _prepareOwnerPaymentForAgreedBooking = async (booking, ownerId, body = {})
     if ((existing.status || '').toUpperCase() === 'SUCCEEDED') {
       throw new Error('Payment already completed for this booking.');
     }
-    return {
-      paymentIntentId: existing.id,
-      clientSecret: existing.client_secret,
-      amount: existing.amount,
-      currency: (existing.currency || 'eur').toUpperCase(),
-      reused: true,
-    };
+    // 09/12 (contrôle ZOE 659) — même règle que create-payment-intent (lot F) : on ne rouvre
+    // l'intention existante que si son montant (au centime) et sa devise sont EXACTEMENT ceux de
+    // la réservation maintenant. Sinon (prix changé entre deux acceptations, réduction d'une
+    // tentative abandonnée…) elle est annulée et une nouvelle est créée plus bas au bon montant.
+    // Coupe-circuit : INTENT_REUSE_AMOUNT_CHECK_0912=off (comportement d'avant).
+    const match0912 = intentMatchesCharge0912(existing, {
+      amountInCents: bookingChargeCents0912(booking),
+      currency: booking.pricing?.currency || countryToCurrency(sitter.country) || DEFAULT_CURRENCY,
+    });
+    // ZOE 660 : une intention annulée / expirée n'est jamais rouverte, même au bon montant.
+    const reusable0912 = ['REQUIRES_PAYMENT_METHOD', 'REQUIRES_CONFIRMATION', 'REQUIRES_CUSTOMER_ACTION']
+      .includes(String(existing.status || '').toUpperCase());
+    if (match0912.ok && reusable0912) {
+      return {
+        paymentIntentId: existing.id,
+        clientSecret: existing.client_secret,
+        amount: existing.amount,
+        currency: (existing.currency || 'eur').toUpperCase(),
+        reused: true,
+      };
+    }
+    logger.warn(
+      `[_prepareOwnerPaymentForAgreedBooking] existing PI ${booking.airwallexPaymentIntentId} ` +
+      `not reused (${match0912.ok ? 'status ' + existing.status : match0912.reason}) → cancel + fresh PI at the booking total`,
+    );
+    try {
+      await airwallex.cancelPaymentIntent(booking.airwallexPaymentIntentId, {
+        reason: 'requested_by_customer',
+      });
+    } catch (cancelErr) {
+      logger.warn(`[_prepareOwnerPaymentForAgreedBooking] cancel stale PI: ${cancelErr?.message || cancelErr}`);
+    }
+    await restoreLoyaltyDiscount(booking._id).catch(() => {});
   }
 
   const totalPrice = Number(booking.pricing.totalPrice);
@@ -3235,7 +3264,7 @@ const createBookingPaymentIntent = async (req, res) => {
     //
     // On garde les variables hasIban/hasPaypal/hasStripeConnect juste pour
     // logs informatifs.
-    const hasIban = !!(sitter.ibanNumber && String(sitter.ibanNumber).trim().length > 0);
+    const hasIban = require('../utils/bankAccount0912').hasBankAccount(sitter); // 09/12
     const hasPaypal = !!(sitter.paypalEmail && String(sitter.paypalEmail).trim().length > 0);
     const hasStripeConnect =
       sitter.stripeConnectAccountId &&
@@ -3271,7 +3300,35 @@ const createBookingPaymentIntent = async (req, res) => {
           'REQUIRES_CONFIRMATION',
           'REQUIRES_CUSTOMER_ACTION',
         ]);
+        // 09/12 (lot F) — le débit = le total affiché et accepté. La page de paiement
+        // débite le montant FIGÉ dans l'intention : on ne la rouvre que si ce montant
+        // (au centime) et sa devise sont exactement ceux de la réservation maintenant.
+        // Sinon (ancien prix, réduction d'une tentative abandonnée, autre devise) :
+        // annulée, crédit fidélité rendu, et une nouvelle intention est créée plus bas.
+        let match0912 = { ok: true };
         if (reusableStatuses.has(existingStatus)) {
+          match0912 = intentMatchesCharge0912(existingPaymentIntent, {
+            amountInCents: bookingChargeCents0912(booking),
+            currency: booking.pricing?.currency ||
+              countryToCurrency(sitter.country) ||
+              DEFAULT_CURRENCY,
+          });
+          if (!match0912.ok) {
+            logger.warn(
+              `[createPaymentIntent] existing PI ${booking.airwallexPaymentIntentId} ` +
+              `not reused (${match0912.reason}) → cancel + fresh PI at the booking total`,
+            );
+            try {
+              await airwallex.cancelPaymentIntent(booking.airwallexPaymentIntentId, {
+                reason: 'requested_by_customer',
+              });
+            } catch (cancelErr) {
+              logger.warn(`[createPaymentIntent] cancel stale PI: ${cancelErr?.message || cancelErr}`);
+            }
+            await restoreLoyaltyDiscount(booking._id).catch(() => {});
+          }
+        }
+        if (reusableStatuses.has(existingStatus) && match0912.ok) {
           // v575 — audit P1-8 : même forme de réponse que le chemin nominal,
           // sinon l'app perd `customerId` et la page Airwallex redemande la
           // carte alors qu'elle est enregistrée.
@@ -5242,9 +5299,7 @@ const processHeldPayouts = async () => {
         continue;
       }
       const doc = provider.doc;
-      const hasIban = !!(
-        doc.ibanNumber && String(doc.ibanNumber).trim().length > 0
-      );
+      const hasIban = require('../utils/bankAccount0912').hasBankAccount(doc); // 09/12
       const hasPaypal = !!(
         doc.paypalEmail && String(doc.paypalEmail).trim().length > 0
       );

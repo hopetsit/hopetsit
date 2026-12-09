@@ -530,8 +530,14 @@ class _HandoverActionSheetState extends State<HandoverActionSheet> {
                 ],
                 SizedBox(height: 12.h),
                 PawButton(
+                  key: const ValueKey<String>('st0912_handover_submit'),
+                  // 09/12 (lot E, §6) — code saisi : « Valider le code ».
+                  // Le bouton reste épinglé hors du défilement, au-dessus du
+                  // clavier (jamais caché par lui).
                   label: widget.isPickup
-                      ? 'handover_confirm_pickup'.tr
+                      ? (_codeCtrl.text.trim().isNotEmpty
+                          ? 'st0912_validate_code'.tr
+                          : 'handover_confirm_pickup'.tr)
                       : 'handover_confirm_return'.tr,
                   color: accent,
                   height: 52.h,

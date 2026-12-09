@@ -9,6 +9,8 @@ import 'package:hopetsit/utils/currency_helper.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/utils/logger.dart';
 import 'package:hopetsit/views/payment/widgets/payment_ui_kit.dart';
+import 'package:hopetsit/views/payment/money0812.dart';
+import 'package:hopetsit/views/payment/widgets/price_recap0812.dart';
 import 'package:hopetsit/views/pet_owner/chat/individual_chat_screen.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
@@ -290,8 +292,11 @@ class PaymentResultScreen extends StatelessWidget {
             SizedBox(height: 12.h),
           ],
           if (amount != null) ...[
+            // 09/12 (lot E) — une fois payé : « Montant payé » (plus jamais
+            // « Montant à payer »), puis le détail prix / frais / total payé
+            // quand le serveur l'a enregistré (aucun chiffre recalculé ici).
             _buildDetailRow(
-              'payment_amount_label'.tr,
+              isSuccess ? 'st0912_amount_paid'.tr : 'payment_amount_label'.tr,
               _formatPrice(
                 amount!,
                 currency ??
@@ -304,9 +309,29 @@ class PaymentResultScreen extends StatelessWidget {
             SizedBox(height: 12.h),
           ],
           _buildDetailRow('payment_date_label'.tr, _formatDate(DateTime.now()), context),
+          if (isSuccess && _paidRecap0912() != null) ...[
+            SizedBox(height: 14.h),
+            PriceRecapCard0812(
+              key: const Key('st0912_paid_recap'),
+              recap: _paidRecap0912()!,
+              accent: _resolveAccentColor(),
+              showNote: false,
+              totalLabel: 'm0812_total_paid'.tr,
+            ),
+          ],
         ],
       ),
     );
+  }
+
+  /// 09/12 (lot E) — prix convenu, frais HoPetSit et total PAYÉ, distincts
+  /// (ex. 5,00 € + 1,00 € = 6,00 €). Null si la réservation ne porte pas un
+  /// détail cohérent avec le montant réellement débité.
+  PriceRecap0812? _paidRecap0912() {
+    final a = amount;
+    if (a == null || booking == null) return null;
+    final cur = currency ?? booking!.pricing?.currency ?? booking!.sitter.currency;
+    return PriceRecap0812.fromPricing(booking!.pricing, a, cur);
   }
 
   Widget _buildDetailRow(String label, String value, BuildContext context) {

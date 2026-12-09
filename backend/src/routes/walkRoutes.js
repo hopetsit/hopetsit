@@ -5,6 +5,8 @@ const {
   pushPosition,
   endWalk,
   getActiveWalk,
+  resumeWalk,
+  pawmapWalks,
 } = require('../controllers/walkController');
 
 const router = express.Router();
@@ -21,5 +23,8 @@ router.post('/start', requireAuth, walkProviderRole, startWalk);
 router.post('/:id/position', requireAuth, walkProviderRole, pushPosition);
 router.post('/:id/end', requireAuth, walkProviderRole, endWalk);
 router.get('/active', requireAuth, getActiveWalk);
+// 0912 (lot H) — reprise explicite + état du direct pour la PawMap (3 profils).
+router.post('/:id/resume', requireAuth, walkProviderRole, resumeWalk);
+router.get('/pawmap', requireAuth, pawmapWalks);
 
 module.exports = router;

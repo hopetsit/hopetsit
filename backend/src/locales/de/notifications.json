@@ -24,7 +24,7 @@
     "emailBody": "<p>Du hast eine neue Buchungsanfrage auf HoPetSit erhalten. Öffne die App, um sie zu sehen.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Anfrage anzeigen</a></p><p style=\"color:#666;font-size:12px;\">Wenn der Button nicht funktioniert, kopiere diesen Link in deinen Browser: {{emailLink}}</p>"
   },
   "booking_accepted": {
-    "title": "Zahlung offen",
+    "title": "Zahlung ausstehend",
     "body": "Deine Buchung ist bereit. Bezahle, um sie zu bestätigen.",
     "emailSubject": "Deine Buchung ist bereit: Zahlung offen — HoPetSit",
     "emailBody": "<p>Deine Buchung ist bereit. Es fehlt nur noch die Zahlung, um sie zu bestätigen.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Jetzt zahlen</a></p><p style=\"color:#666;font-size:12px;\">Wenn der Button nicht funktioniert, kopiere diesen Link in deinen Browser: {{emailLink}}</p>"
@@ -120,7 +120,7 @@
     "emailBody": "<p>Deine Buchung ist jetzt <strong>abgeschlossen</strong>. Bitte hinterlasse eine Bewertung, um der Community zu helfen.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">In der App öffnen</a></p>"
   },
   "booking_paid": {
-    "title": "Zahlung erhalten!",
+    "title": "Zahlung bestätigt",
     "body": "Der Tierhalter hat die Buchung bezahlt. Der Chat ist offen, um die Details zu klären. Am Tag des Services tippe auf „Tier abgeholt“.",
     "emailSubject": "Zahlung erhalten — HoPetSit",
     "emailBody": "<p>Gute Nachricht! Die Zahlung für die Buchung wurde gerade bestätigt. Du kannst jetzt mit dem Eigentümer chatten, um Ort und Zeit des Services zu vereinbaren.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Buchung ansehen</a></p><p style=\"color:#666;font-size:12px;\">Falls der Button nicht funktioniert, kopiere diesen Link: {{emailLink}}</p>"
@@ -246,14 +246,14 @@
     "emailBody": "<p>Die Anzeige, auf die du dich beworben hast, wurde an einen anderen Anbieter vergeben. Es gibt weitere Gelegenheiten.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Anzeigen ansehen</a></p><p style=\"color:#666;font-size:12px;\">Wenn der Button nicht funktioniert, kopiere diesen Link: {{emailLink}}</p>"
   },
   "wallet_credited": {
-    "title": "Geld verfügbar 🎉",
+    "title": "Deinem Wallet gutgeschrieben",
     "body": "Du hast gerade {{amount}} {{currency}} in deiner Wallet erhalten. Du kannst es im Shop nutzen oder auf dein IBAN auszahlen.",
     "emailSubject": "Auftrag gestartet — {{amount}} {{currency}} gutgeschrieben",
     "emailBody": "<p>Dein HoPetSit-Auftrag hat gerade begonnen. <strong>{{amount}} {{currency}}</strong> wurden deiner Wallet gutgeschrieben. Du kannst sie im HoPetSit-Shop nutzen oder jederzeit über die App auf dein IBAN auszahlen.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">In der App öffnen</a></p>"
   },
   "payout_initiated": {
-    "title": "Auszahlung unterwegs",
-    "body": "Gute Nachricht: {{amount}} {{currency}} wurden soeben an dein IBAN gesendet. Gutschrift in 1 bis 3 Werktagen erwartet.",
+    "title": "Auszahlung gesendet",
+    "body": "Gute Nachricht: {{amount}} {{currency}} wurden soeben an dein Bankkonto gesendet. Gutschrift in 1 bis 3 Werktagen erwartet.",
     "emailSubject": "HoPetSit-Auszahlung unterwegs — {{amount}} {{currency}}",
     "emailBody": "<p>Deine HoPetSit-Auszahlung von <strong>{{amount}} {{currency}}</strong> wurde soeben an dein Bankkonto veranlasst. Gutschrift in 1 bis 3 Werktagen erwartet.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">In der App öffnen</a></p>"
   },
@@ -294,7 +294,7 @@
     "emailBody": "<p>Gute Nachricht: dein Anbieter hat soeben dein Tier abgeholt und den Service gestartet.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Buchung ansehen</a></p><p style=\"color:#666;font-size:12px;\">Wenn der Button nicht funktioniert, kopiere diesen Link: {{emailLink}}</p>"
   },
   "service_completion_request": {
-    "title": "Serviceende bestätigen",
+    "title": "Rückgabe bestätigen",
     "body": "Dein Anbieter gibt an, dein Tier zurückgegeben zu haben. Bestätige, dass alles gut lief, um die Zahlung freizugeben.",
     "emailSubject": "Serviceende bestätigen — HoPetSit",
     "emailBody": "<p>Dein Anbieter gibt an, dein Tier zurückgegeben zu haben. Bestätige, dass alles gut lief — das gibt die Zahlung frei. Ohne Antwort innerhalb von 48h wird sie automatisch freigegeben.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Bestätigen</a></p><p style=\"color:#666;font-size:12px;\">Wenn der Button nicht funktioniert, kopiere diesen Link: {{emailLink}}</p>"
@@ -312,10 +312,10 @@
     "emailBody": "<p>Der Besitzer hat ein Problem mit diesem Service gemeldet. Die Zahlung ist bis zur Klärung zurückgehalten. Kontaktiere ihn über den Chat.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Buchung ansehen</a></p><p style=\"color:#666;font-size:12px;\">Wenn der Button nicht funktioniert, kopiere diesen Link: {{emailLink}}</p>"
   },
   "service_start_due": {
-    "title": "Es ist soweit! 🐾",
-    "body": "Dein Service beginnt. Tippe in deinen Buchungen auf „🐾 Tier abgeholt\", um den Start des Services zu bestätigen.",
+    "title": "Übergabecode eingeben",
+    "body": "Dein Service beginnt. Gib in deinen Buchungen den Übergabecode des Halters ein, um den Start des Services zu bestätigen.",
     "emailSubject": "Bestätige den Start deines Services — HoPetSit",
-    "emailBody": "<p>Dein Service beginnt! Öffne die HoPetSit-App und tippe in deinen Buchungen auf <b>🐾 Tier abgeholt</b>, um den Start des Services zu bestätigen.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Buchung ansehen</a></p><p style=\"color:#666;font-size:12px;\">Wenn der Button nicht funktioniert, kopiere diesen Link: {{emailLink}}</p>"
+    "emailBody": "<p>Dein Service beginnt. Gib in deinen Buchungen den Übergabecode des Halters ein, um den Start des Services zu bestätigen.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Buchung ansehen</a></p><p style=\"color:#666;font-size:12px;\">Wenn der Button nicht funktioniert, kopiere diesen Link: {{emailLink}}</p>"
   },
   "service_end_soon": {
     "title": "Service endet bald 🏁",
@@ -390,7 +390,7 @@
     "emailBody": "<p>Der Besitzer hat die Rückgabe nicht rechtzeitig bestätigt: Sie wurde automatisch bestätigt, mit dem Foto oder dem Standort als Nachweis, und die treuhänderisch gehaltene Zahlung wurde an das Wallet des Anbieters freigegeben.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Buchung ansehen</a></p><p style=\"color:#666;font-size:12px;\">Falls der Button nicht funktioniert, kopiere diesen Link: {{emailLink}}</p>"
   },
   "handover_picked_up": {
-    "title": "Tier abgeholt 🐾",
+    "title": "Übergabe bestätigen",
     "body": "Dein Anbieter hat dein Tier gerade abgeholt. Bestätige die Übergabe mit einem Tipp (automatische Bestätigung in 2 Stunden).",
     "emailSubject": "Dein Tier wurde abgeholt — bestätige die Übergabe",
     "emailBody": "<p>Dein Anbieter hat gerade auf „Tier abgeholt“ getippt. Öffne die Buchung und bestätige die Übergabe mit einem Tipp. Ohne deine Antwort wird sie in 2 Stunden automatisch bestätigt.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Buchung ansehen</a></p><p style=\"color:#666;font-size:12px;\">Falls der Button nicht funktioniert, kopiere diesen Link: {{emailLink}}</p>"
@@ -402,7 +402,7 @@
     "emailBody": "<p>Der Besitzer hat bestätigt, dass du das Tier abgeholt hast. Viel Freude beim Service! Denk daran, am Ende auf „Tier zurückgegeben“ zu tippen.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Buchung ansehen</a></p><p style=\"color:#666;font-size:12px;\">Falls der Button nicht funktioniert, kopiere diesen Link: {{emailLink}}</p>"
   },
   "handover_returned": {
-    "title": "Tier zurückgegeben 🏁",
+    "title": "Rückgabe bestätigen",
     "body": "Dein Betreuer meldet die Rückgabe deines Tieres. Bestätige, um die Zahlung freizugeben (automatisch in {{autoConfirmHours}} Std.).",
     "emailSubject": "Dein Tier wurde zurückgegeben — bestätige die Rückgabe",
     "emailBody": "<p>Dein Anbieter hat gerade auf „Tier zurückgegeben“ getippt. Bestätige, dass alles gut lief: Das gibt die Zahlung an sein Wallet frei. Ohne deine Antwort wird die Rückgabe in {{autoConfirmHours}} Stunden automatisch bestätigt.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Buchung ansehen</a></p><p style=\"color:#666;font-size:12px;\">Falls der Button nicht funktioniert, kopiere diesen Link: {{emailLink}}</p>"

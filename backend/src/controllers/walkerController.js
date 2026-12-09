@@ -52,7 +52,7 @@ const listWalkers = async (req, res) => {
 
     const [walkers, total] = await Promise.all([
       Walker.find(filter)
-        .select('-password -ibanNumber -insuranceCertUrl -paypalEmail')
+        .select('-password -ibanNumber -bankAccount -insuranceCertUrl -paypalEmail')
         .sort({ averageRating: -1, createdAt: -1 })
         .skip(skip)
         .limit(limit)
@@ -123,7 +123,7 @@ const listWalkers = async (req, res) => {
 const getWalkerProfile = async (req, res) => {
   try {
     const walker = await Walker.findById(req.params.id)
-      .select('-password -ibanNumber -insuranceCertUrl -paypalEmail +homeLocation') // 06/12 — position de profil
+      .select('-password -ibanNumber -bankAccount -insuranceCertUrl -paypalEmail +homeLocation') // 06/12 — position de profil
       .lean();
     if (!walker) {
       return res.status(404).json({ error: 'Walker not found.' });
@@ -314,7 +314,7 @@ const findNearbyWalkers = async (req, res) => {
     )
       .map((w) => {
       // Strip sensitive fields
-      const { password, ibanNumber, insuranceCertUrl, paypalEmail, ...rest } = w;
+      const { password, ibanNumber, bankAccount, insuranceCertUrl, paypalEmail, ...rest } = w; // 09/12 : bankAccount aussi
       return rest;
     });
 

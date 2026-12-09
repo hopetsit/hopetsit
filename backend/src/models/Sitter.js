@@ -248,6 +248,14 @@ const sitterSchema = new mongoose.Schema(
     // v21 — Airwallex Beneficiary tied to this IBAN. Created on first IBAN
     // save when PAYMENT_PROVIDER=airwallex ; reused for every payout.
     airwallexBeneficiaryId: { type: String, default: '' },
+    // 09/12 — devise du bénéficiaire Airwallex (USD, KRW, JPY, CHF, PLN…).
+    // Vide pour les bénéficiaires créés avant le 09/12 : relue chez Airwallex
+    // au premier retrait (lecture seule) puis mémorisée.
+    airwallexBeneficiaryCurrency: { type: String, default: '' },
+    // 09/12 — compte bancaire international (pays sans IBAN : US, KR, JP, CA,
+    // AU ; sort code GB ; ou IBAN saisi par le nouvel écran). Voir
+    // models/bankAccountSchema0912.js. null / absent = ancien compte IBAN seul.
+    bankAccount: { type: require('./bankAccountSchema0912'), default: undefined },
     payoutMethod: { type: String, enum: ['stripe', 'paypal', 'iban'], default: 'stripe' },
     // 616 (FLO) — mandat de facturation accepté explicitement au premier retrait
     // (date + version des CGU). Sans date : retrait refusé (BILLING_MANDATE_REQUIRED).

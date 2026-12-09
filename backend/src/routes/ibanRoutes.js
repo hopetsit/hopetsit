@@ -20,6 +20,7 @@ const { validateIBAN, cleanIban } = require('../utils/ibanValidator');
 const { encrypt, decrypt } = require('../utils/encryption');
 const airwallex = require('../services/airwallexService');
 const logger = require('../utils/logger');
+const bank = require('../utils/bankAccount0912');
 
 const router = express.Router();
 
@@ -28,36 +29,152 @@ const getProviderModel = (role) => (role === 'walker' ? Walker : Sitter);
 
 const requireProviderRole = requireRole('sitter', 'walker');
 
-// ─── Save / Update IBAN (sitter + walker) ────────────────────────────────────
+// ─── 09/12 — comptes bancaires internationaux ───────────────────────────────
+// Daniel : « vérifie que l'ajout d'IBAN étranger est compatible : USA, Corée,
+// Japon, Pologne, Suisse, etc. ». Avant : IBAN seul (mod 97) → un compte US /
+// KR / JP était refusé, et le bénéficiaire Airwallex était toujours en EUR.
+// Désormais : IBAN (UE, CH, GB, PL, NO…) OU compte local selon le pays de la
+// banque (utils/bankAccount0912.js), bénéficiaire créé dans la devise du
+// compte. Les anciennes apps (ibanHolder / ibanNumber / ibanBic) marchent
+// toujours : leur IBAN suit exactement le même chemin.
+
+const PROVIDER_FIELDS =
+  'email name address postalCode city country countryCode currency walkRates location '
+  + 'walletBalance walletCurrency airwallexBeneficiaryId airwallexBeneficiaryCurrency '
+  + 'ibanHolder ibanNumber ibanBic ibanVerified payoutMethod bankAccount';
+
+/**
+ * Devise « naturelle » des virements d'un prestataire : celle de son
+ * portefeuille dès qu'il a été crédité, sinon celle de son profil (déduite du
+ * pays / de l'indicatif si elle est restée sur EUR par défaut).
+ */
+function providerPayoutCurrency(doc) {
+  if (!doc) return 'EUR';
+  const w = String(doc.walletCurrency || '').toUpperCase();
+  if (w && (Number(doc.walletBalance || 0) > 0 || w !== 'EUR')) return w;
+  try {
+    const { resolveCurrency } = require('../utils/applicationCurrency1610');
+    return resolveCurrency(doc).currency || 'EUR';
+  } catch (_) {
+    return w || 'EUR';
+  }
+}
+
+/** Pays de banque proposé par défaut : compte déjà enregistré, sinon pays du profil. */
+function defaultBankCountry(doc) {
+  const ba = doc && doc.bankAccount;
+  if (ba && ba.country) return ba.country;
+  if (doc && doc.ibanNumber) {
+    try {
+      const plain = decrypt(doc.ibanNumber);
+      if (plain) return plain.slice(0, 2).toUpperCase();
+    } catch (_) { /* illisible */ }
+  }
+  const c = String((doc && doc.country) || '').trim().toUpperCase();
+  if (/^[A-Z]{2}$/.test(c)) return c === 'UK' ? 'GB' : c;
+  const byCurrency = { USD: 'US', GBP: 'GB', CHF: 'CH', KRW: 'KR', JPY: 'JP' };
+  return byCurrency[providerPayoutCurrency(doc)] || 'FR';
+}
+
+// ─── GET /iban/bank-fields?country=XX (sitter + walker) ──────────────────────
+// Champs à demander pour le pays de la banque (table fixe + repli IBAN), liste
+// des pays pris en charge, pays et devise par défaut, adresse pré-remplie.
+router.get('/iban/bank-fields', requireAuth, requireProviderRole, async (req, res) => {
+  try {
+    const Model = getProviderModel(req.user.role);
+    const provider = await Model.findById(req.user.id).select(PROVIDER_FIELDS).lean();
+    if (!provider) return res.status(404).json({ error: 'Provider not found.' });
+    const walletCurrency = providerPayoutCurrency(provider);
+    const defaultCountry = defaultBankCountry(provider);
+    const asked = String(req.query.country || '').trim().toUpperCase();
+    const country = /^[A-Z]{2}$/.test(asked) ? asked : defaultCountry;
+    const ba = provider.bankAccount || {};
+    res.json({
+      ...bank.bankFieldsFor(country, { walletCurrency }),
+      countries: bank.SUPPORTED_COUNTRIES,
+      defaultCountry,
+      walletCurrency,
+      prefill: {
+        street: ba.street || provider.address || '',
+        city: ba.city || (provider.location && provider.location.city) || provider.city || '',
+        state: ba.state || '',
+        postcode: ba.postcode || provider.postalCode || '',
+      },
+    });
+  } catch (e) {
+    logger.error('[iban.bank-fields]', e);
+    res.status(500).json({ error: e.message });
+  }
+});
+
+// ─── Save / Update the bank account (sitter + walker) ───────────────────────
 router.put('/iban', requireAuth, requireProviderRole, async (req, res) => {
   try {
-    const { ibanHolder, ibanNumber, ibanBic } = req.body;
+    const Model = getProviderModel(req.user.role);
+    const current = await Model.findById(req.user.id).select(PROVIDER_FIELDS);
+    if (!current) return res.status(404).json({ error: 'Provider not found.' });
 
-    if (!ibanHolder || !ibanHolder.trim()) {
-      return res.status(400).json({ error: 'Account holder name is required.' });
-    }
-    const result = validateIBAN(ibanNumber);
-    if (!result.valid) {
+    const legacyClient = !req.body || !req.body.bankCountry;
+    const holderRaw = (req.body && (req.body.accountHolder || req.body.ibanHolder)) || '';
+    if (!String(holderRaw).trim()) {
       return res.status(400).json({
-        error: 'Invalid IBAN.',
-        reason: result.reason,
-        country: result.country,
+        error: 'Account holder name is required.',
+        code: 'BANK_ACCOUNT_INVALID',
+        errors: { accountHolder: 'holder_required' },
       });
     }
 
-    const normalizedIban = cleanIban(ibanNumber);
-    const encryptedIban = encrypt(normalizedIban);
-    const Model = getProviderModel(req.user.role);
+    const walletCurrency = providerPayoutCurrency(current);
+    const { ok, errors, account } = bank.validateBankAccount(req.body || {}, { walletCurrency });
+    if (!ok) {
+      // Ancien format de réponse conservé pour les anciennes apps (reason / country).
+      let reason;
+      let country;
+      const rawIban = req.body && (req.body.iban || req.body.ibanNumber);
+      if (rawIban) {
+        const r = validateIBAN(rawIban);
+        reason = r.reason;
+        country = r.country;
+      }
+      return res.status(400).json({
+        error: legacyClient || errors.iban ? 'Invalid IBAN.' : 'Invalid bank account.',
+        code: 'BANK_ACCOUNT_INVALID',
+        errors,
+        ...(reason ? { reason } : {}),
+        ...(country ? { country } : {}),
+      });
+    }
 
+    const isIban = account.type === 'iban';
+    const addr = account.address || {};
     const ibanUpdate = {
-      ibanHolder: ibanHolder.trim(),
-      ibanNumber: encryptedIban,
-      ibanBic: ibanBic?.trim() ?? '',
+      ibanHolder: account.holder,
+      ibanNumber: isIban ? encrypt(account.iban) : '',
+      ibanBic: isIban ? account.bic : '',
       // Session v18.1 — auto-verify on mod97 pass instead of waiting for an
-      // admin. The first real Stripe Transfer still rejects structurally
-      // invalid accounts, so we cannot pay out to a random number.
+      // admin. 09/12 — idem pour un compte local validé (ABA avec clé de
+      // contrôle, longueurs officielles) : Airwallex refuse de toute façon un
+      // compte incohérent à la création du bénéficiaire.
       ibanVerified: true,
       payoutMethod: 'iban',
+      bankAccount: {
+        country: account.country,
+        type: account.type,
+        currency: account.currency,
+        // IBAN : la valeur chiffrée reste dans `ibanNumber` (une seule copie).
+        numberEnc: isIban ? '' : encrypt(account.accountNumber),
+        last4: bank.last4(isIban ? account.iban : account.accountNumber),
+        routing1Type: account.routing1Type,
+        routing1: account.routing1,
+        routing2Type: account.routing2Type,
+        routing2: account.routing2,
+        category: account.category,
+        street: addr.street || '',
+        city: addr.city || '',
+        state: addr.state || '',
+        postcode: addr.postcode || '',
+        updatedAt: new Date(),
+      },
     };
 
     const provider = await Model.findByIdAndUpdate(req.user.id, ibanUpdate, {
@@ -67,48 +184,46 @@ router.put('/iban', requireAuth, requireProviderRole, async (req, res) => {
     if (!provider) return res.status(404).json({ error: 'Provider not found.' });
 
     // v21 — When PAYMENT_PROVIDER=airwallex, lazy-create (or refresh) the
-    // Airwallex Beneficiary tied to this IBAN so we can later trigger
+    // Airwallex Beneficiary tied to this account so we can later trigger
     // automatic payouts.
-    // v21.1.1 — Stripe purgé. Default 'airwallex'.
-    // v23.1 part 42 — fix Daniel "wallet pas connecter" : on AWAIT la création
-    // du beneficiary AVANT de répondre 200. Avant, le pattern fire-and-forget
-    // (IIFE async) faisait que airwallexBeneficiaryId n'était parfois jamais
-    // sauvegardé (race condition : si l'API call Airwallex échouait au moment
-    // où le user payait, le payout fallback ne trouvait pas de beneficiary
-    // → fonds bloqués en escrow indéfiniment). Maintenant : si Airwallex
-    // refuse, on logge mais on retourne quand même 200 avec un flag
-    // beneficiarySynced=false pour que le frontend puisse signaler "votre
-    // IBAN est sauvegardé mais la connexion Airwallex est en attente".
+    // v23.1 part 42 — on AWAIT la création du beneficiary AVANT de répondre
+    // 200 ; si Airwallex refuse, on renvoie beneficiarySynced=false.
+    // 09/12 — bénéficiaire dans la DEVISE DU COMPTE (USD, KRW, JPY, CHF, PLN…)
+    // et non plus toujours en EUR ; bank_details selon le pays (ABA, code
+    // banque, agence, sort code…) ; adresse avec État pour les USA / le Canada.
     const PAYMENT_PROVIDER = (process.env.PAYMENT_PROVIDER || 'airwallex').toLowerCase();
     let beneficiarySynced = false;
     let beneficiaryError = null;
+    let beneficiaryId = '';
     if (PAYMENT_PROVIDER === 'airwallex') {
       try {
-        // If a previous Beneficiary exists, delete it first (IBAN may have
-        // changed) so the dashboard stays clean and the provider only has
-        // ONE active beneficiary at any time.
         if (provider.airwallexBeneficiaryId) {
           try { await airwallex.deleteBeneficiary(provider.airwallexBeneficiaryId); }
           catch (_) { /* tolerate 404 (already gone) */ }
         }
         const ben = await airwallex.createBeneficiary({
           providerId: provider._id.toString(),
-          holderName: ibanUpdate.ibanHolder,
-          iban:       normalizedIban,
-          bic:        ibanUpdate.ibanBic,
-          currency:   'EUR',
-          // v23.1.380 — adresse profil (Airwallex exige beneficiary.address).
-          addressLine: provider.address || '',
-          addressCity: (provider.location && provider.location.city) || '',
+          holderName: account.holder,
+          bankDetails: bank.toAirwallexBankDetails(account),
+          currency: account.currency,
+          // v23.1.380 — adresse (Airwallex exige beneficiary.address) : celle
+          // saisie dans l'écran du compte, sinon celle du profil.
+          addressLine: addr.street || provider.address || '',
+          addressCity: addr.city || (provider.location && provider.location.city) || '',
+          addressCountryCode: addr.countryCode || account.country,
+          postalCode: addr.postcode || provider.postalCode || '',
+          addressState: addr.state || '',
         });
         if (ben && ben.id) {
+          beneficiaryId = ben.id;
           await Model.findByIdAndUpdate(provider._id, {
             airwallexBeneficiaryId: ben.id,
+            airwallexBeneficiaryCurrency: account.currency,
           });
           beneficiarySynced = true;
           logger.info(
-            `[iban] airwallex beneficiary ${ben.id} created/updated for ` +
-            `${req.user.role} ${provider._id}`,
+            `[iban] airwallex beneficiary ${ben.id} created/updated for `
+            + `${req.user.role} ${provider._id} (${account.country} ${account.type} ${account.currency})`,
           );
         } else {
           beneficiaryError = 'Airwallex beneficiary creation returned no id';
@@ -118,61 +233,73 @@ router.put('/iban', requireAuth, requireProviderRole, async (req, res) => {
         beneficiaryError = awxErr?.message || String(awxErr);
         logger.error('[iban] failed to sync Airwallex beneficiary', beneficiaryError);
       }
+      if (!beneficiarySynced) {
+        // L'ancien bénéficiaire vient d'être supprimé (ou pointe vers l'ancien
+        // compte) : on l'oublie, le premier retrait le recréera (auto-réparation
+        // de walletService.processPendingWithdrawals).
+        await Model.findByIdAndUpdate(provider._id, {
+          airwallexBeneficiaryId: '',
+          airwallexBeneficiaryCurrency: '',
+        });
+      }
     }
 
-    // v18.9.8 — l'IBAN enregistré côté sitter est aussi disponible côté
-    // walker (et inversement) pour le MÊME user (matché par email), car
-    // c'est le même compte bancaire. Owner est exclu automatiquement par
-    // syncSharedFields. Encryption key globale → on propage la valeur déjà
-    // chiffrée sans re-chiffrer.
+    // v18.9.8 — le compte enregistré côté sitter est aussi celui du walker (et
+    // inversement) pour la MÊME personne. 09/12 — on propage aussi le
+    // bénéficiaire Airwallex : avant, le profil frère gardait l'ANCIEN
+    // bénéficiaire et un retrait de ce profil partait vers l'ancien compte.
     try {
       const { syncSharedFields } = require('../utils/userSyncService');
       await syncSharedFields({
         email: provider.email,
-        update: ibanUpdate,
+        update: {
+          ...ibanUpdate,
+          airwallexBeneficiaryId: beneficiaryId,
+          airwallexBeneficiaryCurrency: beneficiaryId ? account.currency : '',
+        },
         excludeRole: req.user.role,
       });
     } catch (syncErr) {
       // Non-bloquant.
     }
 
+    const summary = bank.bankSummary(
+      { bankAccount: ibanUpdate.bankAccount },
+    );
     res.json({
-      message: 'IBAN saved and verified. Your future payouts will be sent there.',
+      message: 'Bank account saved and verified. Your future payouts will be sent there.',
       payoutMethod: 'iban',
-      ibanHolder: provider.ibanHolder,
-      // Return masked IBAN only (derived from plaintext before encryption)
-      ibanNumberMasked: normalizedIban.slice(0, 4) + '****' + normalizedIban.slice(-4),
-      ibanVerified: provider.ibanVerified,
-      // v23.1 part 42 — surface the Airwallex sync state so the frontend can
-      // tell the user whether the wallet/payout connection is fully active
-      // or pending an Airwallex retry.
+      ibanHolder: account.holder,
+      // Masque : IBAN = « FR76****1234 » comme avant (anciennes apps) ; compte
+      // local = 4 derniers chiffres seulement.
+      ibanNumberMasked: isIban
+        ? account.iban.slice(0, 4) + '****' + account.iban.slice(-4)
+        : summary.bankAccountMasked,
+      ibanVerified: true,
+      ...summary,
       beneficiarySynced,
       beneficiaryError,
     });
   } catch (e) {
+    logger.error('[iban.put]', e);
     res.status(500).json({ error: e.message });
   }
 });
 
-// ─── Delete own IBAN (sitter + walker) ───────────────────────────────────────
+// ─── Delete own bank account (sitter + walker) ──────────────────────────────
 //
-// v23.1 part 44 — fix Daniel "rajouter la possibilité d'effacer ou modifier
-// son iban". Editing is already handled by PUT /iban (it overwrites). For
-// deletion we clear the encrypted IBAN + holder + BIC, flip ibanVerified
-// off, drop payoutMethod=iban so the scheduler doesn't try to use a
-// non-existent account, and detach the Airwallex Beneficiary so the
-// dashboard stays clean. We DO NOT delete the historical fcmTokens / oldId
-// — those are unrelated to payouts.
+// v23.1 part 44 — suppression : on efface IBAN + titulaire + BIC, on retire
+// ibanVerified, payoutMethod=iban, et on détache le bénéficiaire Airwallex.
+// 09/12 — efface aussi le compte international (`bankAccount`, devise du
+// bénéficiaire) et propage l'effacement au profil frère (même personne, même
+// compte) : sinon le profil frère pouvait encore être payé sur ce compte.
 router.delete('/iban', requireAuth, requireProviderRole, async (req, res) => {
   try {
     const Model = getProviderModel(req.user.role);
     const provider = await Model.findById(req.user.id)
-      .select('airwallexBeneficiaryId payoutMethod');
+      .select('airwallexBeneficiaryId payoutMethod email');
     if (!provider) return res.status(404).json({ error: 'Provider not found.' });
 
-    // Best-effort detach the Airwallex Beneficiary so the dashboard stops
-    // listing it. We swallow the error : if the beneficiary doesn't exist
-    // remotely (e.g. dev wipe), the IBAN should still be cleared locally.
     if (provider.airwallexBeneficiaryId) {
       try {
         await airwallex.deleteBeneficiary(provider.airwallexBeneficiaryId);
@@ -183,21 +310,26 @@ router.delete('/iban', requireAuth, requireProviderRole, async (req, res) => {
       }
     }
 
-    const update = {
-      $set: {
-        ibanHolder: '',
-        ibanNumber: '',
-        ibanBic: '',
-        ibanVerified: false,
-        airwallexBeneficiaryId: '',
-      },
+    const cleared = {
+      ibanHolder: '',
+      ibanNumber: '',
+      ibanBic: '',
+      ibanVerified: false,
+      airwallexBeneficiaryId: '',
+      airwallexBeneficiaryCurrency: '',
+      bankAccount: null,
     };
+    const update = { $set: { ...cleared } };
     // Don't leave payoutMethod=iban dangling — fall back to paypal so the
     // scheduler doesn't try to release funds to a deleted account.
     if (provider.payoutMethod === 'iban') {
       update.$set.payoutMethod = 'paypal';
     }
     await Model.updateOne({ _id: req.user.id }, update);
+    try {
+      const { syncSharedFields } = require('../utils/userSyncService');
+      await syncSharedFields({ email: provider.email, update: cleared, excludeRole: req.user.role });
+    } catch (_) { /* non bloquant */ }
     res.json({ message: 'IBAN deleted.' });
   } catch (e) {
     logger.error('[iban.delete]', e);
@@ -205,18 +337,20 @@ router.delete('/iban', requireAuth, requireProviderRole, async (req, res) => {
   }
 });
 
-// ─── Get own IBAN info (masked) (sitter + walker) ────────────────────────────
+// ─── Get own bank account info (masked) (sitter + walker) ───────────────────
 router.get('/iban', requireAuth, requireProviderRole, async (req, res) => {
   try {
     const Model = getProviderModel(req.user.role);
     const provider = await Model.findById(req.user.id)
-      .select('ibanHolder ibanNumber ibanBic ibanVerified payoutMethod');
+      .select('ibanHolder ibanNumber ibanBic ibanVerified payoutMethod bankAccount airwallexBeneficiaryCurrency');
     if (!provider) return res.status(404).json({ error: 'Provider not found.' });
 
     const iban = decrypt(provider.ibanNumber);
+    const summary = bank.bankSummary(provider, { decryptFn: decrypt });
     const masked = iban
       ? iban.slice(0, 4) + '****' + iban.slice(-4)
-      : '';
+      : (summary && summary.bankAccountMasked) || '';
+    const ba = provider.bankAccount || null;
 
     res.json({
       ibanHolder: provider.ibanHolder,
@@ -224,6 +358,16 @@ router.get('/iban', requireAuth, requireProviderRole, async (req, res) => {
       ibanBic: provider.ibanBic,
       ibanVerified: provider.ibanVerified,
       payoutMethod: provider.payoutMethod || 'stripe',
+      // 09/12 — compte international (jamais le numéro : 4 derniers chiffres).
+      bankCountry: (summary && summary.bankCountry) || '',
+      bankAccountType: (summary && summary.bankAccountType) || '',
+      bankAccountCurrency: (summary && summary.bankAccountCurrency) || '',
+      bankAccountMasked: (summary && summary.bankAccountMasked) || '',
+      usesIban: summary ? summary.usesIban : true,
+      accountCategory: (ba && ba.category) || '',
+      payoutAddress: ba
+        ? { street: ba.street || '', city: ba.city || '', state: ba.state || '', postcode: ba.postcode || '' }
+        : null,
     });
   } catch (e) {
     res.status(500).json({ error: e.message });
@@ -239,12 +383,13 @@ router.patch('/payout-method', requireAuth, requireProviderRole, async (req, res
     }
     const Model = getProviderModel(req.user.role);
     const provider = await Model.findById(req.user.id)
-      .select('ibanNumber ibanVerified paypalEmail');
+      .select('ibanNumber ibanVerified paypalEmail bankAccount');
     if (!provider) return res.status(404).json({ error: 'Provider not found.' });
 
     // Guard: can't switch to iban if not set. ibanVerified is now auto-set on
     // save (see PUT /iban) so we only need the presence check.
-    if (payoutMethod === 'iban' && !provider.ibanNumber) {
+    // 09/12 — un compte local (US, KR, JP…) compte aussi.
+    if (payoutMethod === 'iban' && !bank.hasBankAccount(provider)) {
       return res.status(400).json({
         error: 'Please save your IBAN first.',
       });

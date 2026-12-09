@@ -157,10 +157,11 @@ exports.requestWithdrawal = async (req, res) => {
     if (!Number.isFinite(amount) || amount < MIN_WITHDRAWAL) {
       return res.status(400).json({
         error: `Minimum withdrawal is ${MIN_WITHDRAWAL} EUR.`,
+        code: 'MIN_WITHDRAWAL', // 09/12 — l'app affiche un texte traduit au lieu de cette phrase anglaise
       });
     }
     if (!['iban', 'paypal'].includes(method)) {
-      return res.status(400).json({ error: 'method must be iban or paypal.' });
+      return res.status(400).json({ error: 'method must be iban or paypal.', code: 'INVALID_METHOD' });
     }
 
     // Vérif que le user a bien configuré sa méthode de retrait.
@@ -202,6 +203,17 @@ exports.requestWithdrawal = async (req, res) => {
         code: 'PAYPAL_NOT_CONFIGURED',
       });
     }
+    // 09/12 — won (KRW) et yen (JPY) n'ont pas de centimes : un retrait à
+    // virgule ne serait pas payable tel quel, et on n'arrondit jamais un
+    // montant en silence → refus clair AVANT de débiter le portefeuille.
+    const wCur = String(user.walletCurrency || 'EUR').toUpperCase();
+    if ((wCur === 'KRW' || wCur === 'JPY') && !Number.isInteger(amount)) {
+      return res.status(400).json({
+        error: `Withdrawals in ${wCur} must be a whole number (no decimals).`,
+        code: 'AMOUNT_MUST_BE_WHOLE',
+        currency: wCur,
+      });
+    }
 
     const result = await debitWallet({
       userId: req.user.id,
@@ -226,7 +238,7 @@ exports.requestWithdrawal = async (req, res) => {
       method,
       message:
         method === 'iban'
-          ? 'Retrait enregistré. Versement automatique sur ton IBAN sous 1 à 3 jours ouvrés.'
+          ? 'Retrait enregistré. Versement automatique sur ton compte bancaire sous 1 à 3 jours ouvrés.'
           : 'Retrait enregistré. Le versement PayPal est traité manuellement par notre équipe sous 1 à 2 jours ouvrés.',
     });
   } catch (e) {

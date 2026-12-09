@@ -159,7 +159,11 @@ void main() {
     // Le haut de l'accueil ne dit plus « 1 demande près de chez toi » (le
     // compteur « 1 demande » de la liste, lot 8, reste à sa place).
     expect(find.textContaining('1 demande près'), findsNothing);
-    expect(find.text("Camille a retenu ta candidature · paiement attendu"), findsOneWidget);
+    // 09/12 (lot E) — grammaire commune : « Candidature acceptée » + « En
+    // attente du paiement du propriétaire » (jamais « Candidature envoyée »).
+    expect(find.text('st0912_accepted'.tr), findsWidgets);
+    expect(find.text('st0912_await_pay'.tr), findsWidgets);
+    expect(find.text('post655_applied'.tr), findsNothing);
     expect(find.text('post569_already_taken'.tr), findsNothing);
   });
 

@@ -262,6 +262,12 @@ async function tick() {
   } catch (e) {
     logger.error('❌ Live share tick failed', e);
   }
+  try {
+    // 0912 (lot H) — direct d'une promenade : arrêt après 3 h sans activité (services/walkLive0912.js).
+    await require('./walkLive0912').expireInactiveWalks();
+  } catch (e) {
+    logger.error('❌ Walk live expiry tick failed', e);
+  }
   running = false;
 }
 

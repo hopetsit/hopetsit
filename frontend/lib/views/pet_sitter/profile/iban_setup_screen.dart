@@ -7,17 +7,42 @@ import 'package:hopetsit/data/network/api_client.dart';
 import 'package:hopetsit/data/network/api_endpoints.dart';
 import 'package:hopetsit/data/network/api_exception.dart';
 import 'package:hopetsit/utils/app_colors.dart';
+import 'package:hopetsit/utils/bank_account0912.dart';
 import 'package:hopetsit/utils/storage_keys.dart';
 import 'package:hopetsit/views/profile/widgets/edit_profile_widgets.dart';
 import 'package:hopetsit/views/profile/widgets/profile_ui_kit.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
+import 'package:hopetsit/widgets/paw_button_kit.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/services/app_log655.dart';
 
-/// IbanSetupScreen — lets a pet sitter enter their IBAN for bank-transfer
-/// payouts (like Vinted). The IBAN is stored encrypted server-side and must
-/// be verified by an admin before payouts are processed.
+/// Pays dont le nom est déjà traduit dans le paquet need650 (14 pays) ; les
+/// autres pays de banque ont leur clé `bank0912_country_XX`.
+const Set<String> _kNeed650Countries = <String>{
+  'BE', 'CA', 'CH', 'DE', 'ES', 'FR', 'GB', 'IT', 'JP', 'KR', 'NL', 'PL', 'PT', 'US',
+};
+
+/// Nom du pays de la banque, dans la langue de l'app.
+String bankCountryName0912(String iso) {
+  final c = iso.trim().toUpperCase();
+  if (_kNeed650Countries.contains(c)) return 'need650_country_$c'.tr;
+  final key = 'bank0912_country_$c';
+  final t = key.tr;
+  return t == key ? c : t;
+}
+
+/// « Mon compte bancaire » — le prestataire (gardien / promeneur) enregistre
+/// le compte où ses gains sont virés.
+///
+/// 09/12/2026 (Daniel : « vérifie que l'ajout d'IBAN étranger est compatible :
+/// USA, Corée, Japon, Pologne, Suisse, etc. ») : on choisit d'abord le PAYS
+/// DE LA BANQUE (par défaut celui du compte), puis l'écran ne montre que les
+/// champs de ce pays — IBAN dans l'espace SEPA (UE, Suisse, Royaume-Uni,
+/// Pologne…), numéro ABA + compte aux États-Unis, code banque + compte en
+/// Corée, banque + agence + compte au Japon, sort code au Royaume-Uni, etc.
+/// Validation immédiate (utils/bank_account0912.dart), le serveur revalide.
+/// Même point d'entrée et même nom de classe qu'avant.
 class IbanSetupScreen extends StatefulWidget {
   const IbanSetupScreen({super.key});
 
@@ -28,29 +53,34 @@ class IbanSetupScreen extends StatefulWidget {
 class _IbanSetupScreenState extends State<IbanSetupScreen> {
   final _formKey = GlobalKey<FormState>();
   final _holderCtrl = TextEditingController();
-  final _ibanCtrl = TextEditingController();
-  final _bicCtrl = TextEditingController();
+  final Map<String, TextEditingController> _ctrls = <String, TextEditingController>{};
+  final _streetCtrl = TextEditingController();
+  final _cityCtrl = TextEditingController();
+  final _postcodeCtrl = TextEditingController();
+  final _stateCtrl = TextEditingController();
 
   bool _isLoading = false;
-  bool _isSaved = false;
-  String _maskedIban = '';
-  bool _ibanVerified = false;
-  // v565 — point 39 : chargement initial + erreur (état « Réessayer »).
   bool _loading = true;
   String _loadError = '';
+
+  // Compte déjà enregistré (jamais le numéro complet : 4 derniers chiffres).
+  bool _isSaved = false;
+  bool _ibanVerified = false;
+  String _savedMasked = '';
+  String _savedCountry = '';
+  String _savedCurrency = '';
+
+  // Saisie en cours.
+  String _country = 'FR';
+  bool _preferIban = false; // Royaume-Uni : IBAN au lieu du sort code
+  String _currency = 'EUR';
+  String _walletCurrency = '';
+  String _category = '';
+  Map<String, String> _serverErrors = <String, String>{};
+
   static const Color _green = Color(0xFF16A34A);
   static const Color _amber = Color(0xFFE8920A);
 
-  /// v21 — Role-aware accent color. Reads the user role from GetStorage so
-  /// the IBAN screen feels native to walker (green) AND sitter (blue) AND
-  /// owner (orange — even though IBAN isn't normally for owners, we keep
-  /// it defensive). Falls back to primaryColor (orange) if role is unknown.
-  ///
-  /// v23.1 part 44 — fix infinite recursion : the previous `return _accent`
-  /// on the unknown-role branch caused a stack overflow as soon as the
-  /// IBAN screen rendered for any role other than walker/sitter (and we
-  /// have plans to expose IBAN to walkers using a non-tagged owner JWT
-  /// during multi-role tests).
   Color get _accent {
     final role =
         (GetStorage().read(StorageKeys.userRole) ?? '').toString().toLowerCase();
@@ -59,89 +89,346 @@ class _IbanSetupScreenState extends State<IbanSetupScreen> {
     return AppColors.primaryColor;
   }
 
+  BankScheme0912 get _scheme => BankAccount0912.schemeFor(_country, preferIban: _preferIban);
+
+  TextEditingController _ctrl(String key) =>
+      _ctrls.putIfAbsent(key, () => TextEditingController());
+
   @override
   void initState() {
     super.initState();
-    _loadCurrentIban();
+    _loadCurrent();
   }
 
   @override
   void dispose() {
     _holderCtrl.dispose();
-    _ibanCtrl.dispose();
-    _bicCtrl.dispose();
+    for (final c in _ctrls.values) {
+      c.dispose();
+    }
+    _streetCtrl.dispose();
+    _cityCtrl.dispose();
+    _postcodeCtrl.dispose();
+    _stateCtrl.dispose();
     super.dispose();
   }
 
-  Future<void> _loadCurrentIban() async {
+  Future<void> _loadCurrent() async {
     setState(() {
       _loading = true;
       _loadError = '';
     });
+    String country = '';
+    Map<String, dynamic> prefill = const <String, dynamic>{};
     try {
       final client = Get.find<ApiClient>();
-      final response = await client.get(
-        ApiEndpoints.sitterMeIban,
-        requiresAuth: true,
-      );
+      final response = await client.get(ApiEndpoints.sitterMeIban, requiresAuth: true);
       if (response is Map<String, dynamic>) {
         _holderCtrl.text = (response['ibanHolder'] ?? '').toString();
-        _bicCtrl.text = (response['ibanBic'] ?? '').toString();
-        _maskedIban = (response['ibanNumberMasked'] ?? '').toString();
+        _ctrl('bic').text = (response['ibanBic'] ?? '').toString();
+        final masked = (response['bankAccountMasked'] ?? '').toString();
+        _savedMasked = masked.isNotEmpty ? masked : (response['ibanNumberMasked'] ?? '').toString();
         _ibanVerified = response['ibanVerified'] == true;
-        _isSaved = _maskedIban.isNotEmpty;
+        _isSaved = _savedMasked.isNotEmpty;
+        _savedCountry = (response['bankCountry'] ?? '').toString().toUpperCase();
+        _savedCurrency = (response['bankAccountCurrency'] ?? '').toString().toUpperCase();
+        country = _savedCountry;
+        _category = (response['accountCategory'] ?? '').toString();
+        if (response['bankAccountType'] == 'iban' && _savedCountry == 'GB') _preferIban = true;
+        final addr = response['payoutAddress'];
+        if (addr is Map) prefill = Map<String, dynamic>.from(addr);
       }
     } on ApiException catch (e) {
-      // 404 = pas encore d'IBAN : formulaire vide, pas une erreur.
+      // 404 = pas encore de compte : formulaire vide, pas une erreur.
       if (e.statusCode != 404) {
         _loadError = e.message.isNotEmpty ? e.message : 'iban_load_error'.tr;
       }
     } catch (e, st) {
       AppLog655.warn('LOAD_FAILED', screen: 'iban_setup_screen', error: e, stack: st);
       _loadError = 'iban_load_error'.tr;
-    } finally {
-      if (mounted) setState(() => _loading = false);
+    }
+    // Pays par défaut, devise du portefeuille et adresse pré-remplie (serveur
+    // du 09/12). Un serveur plus ancien répond 404 : on garde la France.
+    if (_loadError.isEmpty) {
+      try {
+        final client = Get.find<ApiClient>();
+        final r = await client.get(ApiEndpoints.sitterIbanBankFields, requiresAuth: true);
+        if (r is Map<String, dynamic>) {
+          if (country.isEmpty) country = (r['defaultCountry'] ?? '').toString().toUpperCase();
+          _walletCurrency = (r['walletCurrency'] ?? '').toString().toUpperCase();
+          if (prefill.isEmpty && r['prefill'] is Map) {
+            prefill = Map<String, dynamic>.from(r['prefill'] as Map);
+          }
+        }
+      } catch (_) {
+        // Non bloquant.
+      }
+    }
+    if (!BankAccount0912.supportedCountries.contains(country)) country = 'FR';
+    _country = country;
+    _streetCtrl.text = (prefill['street'] ?? '').toString();
+    _cityCtrl.text = (prefill['city'] ?? '').toString();
+    _stateCtrl.text = (prefill['state'] ?? '').toString().toUpperCase();
+    _postcodeCtrl.text = (prefill['postcode'] ?? '').toString();
+    _currency = _savedCurrency.isNotEmpty && _scheme.currencies.contains(_savedCurrency)
+        ? _savedCurrency
+        : BankAccount0912.defaultCurrency(_scheme, _walletCurrency);
+    if (mounted) setState(() => _loading = false);
+  }
+
+  void _setCountry(String c) {
+    if (c == _country) return;
+    setState(() {
+      _country = c;
+      _preferIban = false;
+      _category = '';
+      _serverErrors = <String, String>{};
+      for (final k in <String>['iban', 'accountNumber', 'routingNumber', 'bankCode', 'branchCode',
+          'sortCode', 'institutionNumber', 'transitNumber', 'bsb']) {
+        _ctrls[k]?.clear();
+      }
+      if (!(_scheme.stateRequired && _scheme.states.contains(_stateCtrl.text))) _stateCtrl.clear();
+      _currency = BankAccount0912.defaultCurrency(_scheme, _walletCurrency);
+    });
+  }
+
+  void _setGbMode(bool iban) {
+    setState(() {
+      _preferIban = iban;
+      _serverErrors = <String, String>{};
+      if (!_scheme.currencies.contains(_currency)) {
+        _currency = BankAccount0912.defaultCurrency(_scheme, _walletCurrency);
+      }
+    });
+  }
+
+  // ── Messages d'erreur (mêmes codes que le serveur) ─────────────────────────
+  String _errText(String code, {BankField0912? field}) {
+    switch (code) {
+      case 'length':
+        if (field != null && field.min > 0 && field.min == field.max) {
+          return 'bank0912_err_length_exact'.tr.replaceAll('{n}', '${field.max}');
+        }
+        if (field != null) {
+          return 'bank0912_err_length_range'.tr
+              .replaceAll('{min}', '${field.min == 0 ? 1 : field.min}')
+              .replaceAll('{max}', '${field.max}');
+        }
+        return 'bank0912_err_required'.tr;
+      case 'iban_country_mismatch':
+        return 'bank0912_err_iban_country_mismatch'.tr.replaceAll('{cc}', _country);
+      default:
+        final key = 'bank0912_err_$code';
+        final t = key.tr;
+        return t == key ? 'bank0912_fix_errors'.tr : t;
     }
   }
 
+  String? _server(String key) {
+    final c = _serverErrors[key];
+    return c == null ? null : _errText(c, field: _scheme.fields.where((f) => f.key == key).firstOrNull);
+  }
+
+  void _clearServer(String key) {
+    if (_serverErrors.containsKey(key)) setState(() => _serverErrors.remove(key));
+  }
+
+  String _labelFor(BankField0912 f) {
+    if (f.key == 'iban') return 'bank0912_iban_label'.tr;
+    return 'bank0912_${f.key}_label'.tr;
+  }
+
+  String _helpFor(BankField0912 f) {
+    switch (f.key) {
+      case 'iban':
+        return 'bank0912_iban_help'.tr.replaceAll('{cc}', _country);
+      case 'accountNumber':
+        return 'bank0912_accountNumber_help_$_country'.tr;
+      case 'bankCode':
+        return 'bank0912_bankCode_help_$_country'.tr;
+      default:
+        return 'bank0912_${f.key}_help'.tr;
+    }
+  }
+
+  // ── Listes à choisir (pays, État) ──────────────────────────────────────────
+  Future<String?> _pickFromList({
+    required String title,
+    required List<String> values,
+    required String Function(String) labelOf,
+    String Function(String)? leadingOf,
+    required String selected,
+    bool searchable = false,
+    String? searchHint,
+  }) {
+    final accent = _accent;
+    return showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: AppColors.card(context),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22.r))),
+      builder: (sheetCtx) {
+        String q = '';
+        return StatefulBuilder(builder: (ctx, setSheet) {
+          final shown = values.where((v) {
+            if (q.isEmpty) return true;
+            final l = q.toLowerCase();
+            return labelOf(v).toLowerCase().contains(l) || v.toLowerCase().contains(l);
+          }).toList();
+          return SizedBox(
+            height: MediaQuery.of(ctx).size.height * 0.75,
+            child: Column(
+              children: [
+                const ProfileSheetHandle(),
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 18.w),
+                  child: PoppinsText(
+                    text: title,
+                    fontSize: 16.sp,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textPrimary(ctx),
+                  ),
+                ),
+                if (searchable)
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 4.h),
+                    child: TextField(
+                      key: const Key('bank0912_sheet_search'),
+                      onChanged: (v) => setSheet(() => q = v.trim()),
+                      decoration: InputDecoration(
+                        hintText: searchHint ?? 'bank0912_country_search'.tr,
+                        prefixIcon: Icon(Icons.search_rounded, color: accent),
+                        filled: true,
+                        fillColor: AppColors.card(ctx),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14.r)),
+                      ),
+                    ),
+                  ),
+                Expanded(
+                  child: ListView.builder(
+                    padding: EdgeInsets.only(bottom: 12.h + appBottomInset(ctx)),
+                    itemCount: shown.length,
+                    itemBuilder: (_, i) {
+                      final v = shown[i];
+                      final isSel = v == selected;
+                      return InkWell(
+                        key: Key('bank0912_pick_$v'),
+                        onTap: () => Navigator.of(ctx).pop(v),
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 18.w, vertical: 12.h),
+                          child: Row(
+                            children: [
+                              if (leadingOf != null) ...[
+                                Text(leadingOf(v), style: TextStyle(fontSize: 20.sp)),
+                                SizedBox(width: 12.w),
+                              ],
+                              Expanded(
+                                child: InterText(
+                                  text: labelOf(v),
+                                  fontSize: 14.5.sp,
+                                  fontWeight: isSel ? FontWeight.w700 : FontWeight.w500,
+                                  color: AppColors.textPrimary(ctx),
+                                  maxLines: 2,
+                                ),
+                              ),
+                              if (isSel) Icon(Icons.check_rounded, color: accent, size: 20.sp),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          );
+        });
+      },
+    );
+  }
+
+  Future<void> _chooseCountry() async {
+    final c = await _pickFromList(
+      title: 'bank0912_country_label'.tr,
+      values: BankAccount0912.supportedCountries,
+      labelOf: bankCountryName0912,
+      leadingOf: BankAccount0912.flag,
+      selected: _country,
+      searchable: true,
+    );
+    if (c != null) _setCountry(c);
+  }
+
+  Future<void> _chooseState() async {
+    final s = await _pickFromList(
+      title: 'bank0912_state_$_country'.tr,
+      values: _scheme.states,
+      labelOf: (v) => v,
+      selected: _stateCtrl.text,
+      searchable: true,
+      searchHint: 'bank0912_state_$_country'.tr,
+    );
+    if (s != null) {
+      setState(() {
+        _stateCtrl.text = s;
+        _serverErrors.remove('address.state');
+      });
+    }
+  }
+
+  // ── Enregistrement ─────────────────────────────────────────────────────────
   Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) return;
+    setState(() => _serverErrors = <String, String>{});
+    final formOk = _formKey.currentState?.validate() ?? false;
+    final scheme = _scheme;
+    final categoryMissing = scheme.fields.any((f) => f.kind == BankFieldKind0912.select) &&
+        !(scheme.fields.firstWhere((f) => f.kind == BankFieldKind0912.select).options.contains(_category));
+    if (!formOk || categoryMissing) {
+      if (categoryMissing) setState(() => _serverErrors = <String, String>{'accountCategory': 'required'});
+      CustomSnackbar.showError(title: 'common_error'.tr, message: 'bank0912_fix_errors'.tr);
+      return;
+    }
+    final values = <String, String>{
+      for (final f in scheme.fields)
+        f.key: f.kind == BankFieldKind0912.select ? _category : _ctrl(f.key).text,
+    };
+    final body = BankAccount0912.buildBody(
+      scheme: scheme,
+      holder: _holderCtrl.text,
+      currency: _currency,
+      values: values,
+      address: scheme.usesIban || !scheme.addressRequired
+          ? null
+          : <String, String>{
+              'street': _streetCtrl.text,
+              'city': _cityCtrl.text,
+              'state': _stateCtrl.text,
+              'postcode': _postcodeCtrl.text,
+            },
+    );
     setState(() => _isLoading = true);
     try {
       final client = Get.find<ApiClient>();
-      final response = await client.put(
-        ApiEndpoints.sitterMeIban,
-        body: {
-          'ibanHolder': _holderCtrl.text.trim(),
-          'ibanNumber': _ibanCtrl.text.replaceAll(' ', '').toUpperCase(),
-          'ibanBic': _bicCtrl.text.trim().toUpperCase(),
-        },
-        requiresAuth: true,
-      );
+      final response = await client.put(ApiEndpoints.sitterMeIban, body: body, requiresAuth: true);
       if (response is Map<String, dynamic>) {
+        final masked = (response['bankAccountMasked'] ?? response['ibanNumberMasked'] ?? '').toString();
         setState(() {
-          _maskedIban = (response['ibanNumberMasked'] ?? '') as String;
-          _ibanVerified = false;
+          _savedMasked = masked;
+          _savedCountry = (response['bankCountry'] ?? _country).toString();
+          _savedCurrency = (response['bankAccountCurrency'] ?? _currency).toString();
+          _ibanVerified = response['ibanVerified'] == true;
           _isSaved = true;
-          _ibanCtrl.clear();
+          for (final f in scheme.fields) {
+            if (f.key != 'bic' && f.kind != BankFieldKind0912.select) _ctrl(f.key).clear();
+          }
         });
-        // v23.1 part 44 — fix Daniel "wallet pas connecté, walker/sitter
-        // ne reçoivent pas les paiements". The backend's PUT /iban endpoint
-        // now returns `beneficiarySynced: true|false` and `beneficiaryError`
-        // — when the Airwallex Beneficiary creation race-conditions or
-        // fails, the IBAN is saved encrypted in our DB but the provider
-        // has no airwallexBeneficiaryId, so payouts get HELD on the
-        // platform wallet forever. The user used to see a "saved" toast
-        // and never knew anything was wrong. Now we surface the failure
-        // explicitly with the underlying error so they can retry.
+        // v23.1 part 44 — le serveur dit si le bénéficiaire Airwallex a été
+        // créé ; sinon le compte est enregistré mais le virement attendra.
         final beneficiarySynced = response['beneficiarySynced'] == true;
-        final beneficiaryError =
-            (response['beneficiaryError'] ?? '').toString();
+        final beneficiaryError = (response['beneficiaryError'] ?? '').toString();
         if (beneficiarySynced) {
-          CustomSnackbar.showSuccess(
-            title: 'common_success'.tr,
-            message: 'iban_saved_success'.tr,
-          );
+          CustomSnackbar.showSuccess(title: 'common_success'.tr, message: 'iban_saved_success'.tr);
         } else {
           CustomSnackbar.showWarning(
             title: 'iban_partial_save_title'.tr,
@@ -151,19 +438,27 @@ class _IbanSetupScreenState extends State<IbanSetupScreen> {
           );
         }
       }
-    } catch (e) {
-      CustomSnackbar.showError(
-        title: 'common_error'.tr,
-        message: 'iban_save_failed'.tr,
-      );
+    } on ApiException catch (e) {
+      final details = e.details;
+      final errs = details is Map ? details['errors'] : null;
+      if (e.statusCode == 400 && errs is Map && errs.isNotEmpty) {
+        setState(() {
+          _serverErrors = errs.map((k, v) => MapEntry(k.toString(), v.toString()));
+        });
+        _formKey.currentState?.validate();
+        CustomSnackbar.showError(title: 'common_error'.tr, message: 'bank0912_fix_errors'.tr);
+      } else {
+        CustomSnackbar.showError(title: 'common_error'.tr, message: 'iban_save_failed'.tr);
+      }
+    } catch (_) {
+      CustomSnackbar.showError(title: 'common_error'.tr, message: 'iban_save_failed'.tr);
     } finally {
-      setState(() => _isLoading = false);
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
-  /// v23.1 part 44 — show a Material confirm dialog before issuing
-  /// DELETE /iban. We never delete silently because losing the IBAN
-  /// pauses payouts until a new one is registered.
+  /// v23.1 part 44 — confirmation avant DELETE /iban (on ne supprime jamais
+  /// en silence : sans compte, les virements sont en pause).
   Future<void> _confirmDelete() async {
     final confirmed = await Get.dialog<bool>(
       AlertDialog(
@@ -208,49 +503,387 @@ class _IbanSetupScreenState extends State<IbanSetupScreen> {
     setState(() => _isLoading = true);
     try {
       final client = Get.find<ApiClient>();
-      await client.delete(
-        ApiEndpoints.sitterMeIban,
-        requiresAuth: true,
-      );
+      await client.delete(ApiEndpoints.sitterMeIban, requiresAuth: true);
       setState(() {
         _holderCtrl.clear();
-        _bicCtrl.clear();
-        _ibanCtrl.clear();
-        _maskedIban = '';
+        for (final c in _ctrls.values) {
+          c.clear();
+        }
+        _savedMasked = '';
+        _savedCountry = '';
+        _savedCurrency = '';
         _ibanVerified = false;
         _isSaved = false;
       });
-      CustomSnackbar.showSuccess(
-        title: 'common_success'.tr,
-        message: 'iban_delete_success'.tr,
-      );
+      CustomSnackbar.showSuccess(title: 'common_success'.tr, message: 'iban_delete_success'.tr);
     } catch (_) {
-      CustomSnackbar.showError(
-        title: 'common_error'.tr,
-        message: 'iban_delete_failed'.tr,
-      );
+      CustomSnackbar.showError(title: 'common_error'.tr, message: 'iban_delete_failed'.tr);
     } finally {
-      setState(() => _isLoading = false);
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
-  String? _validateIban(String? value) {
-    if (value == null || value.trim().isEmpty) return 'iban_required'.tr;
-    final clean = value.replaceAll(' ', '').toUpperCase();
-    if (!RegExp(r'^[A-Z]{2}[0-9A-Z]{13,32}$').hasMatch(clean)) {
-      return 'iban_invalid_format'.tr;
-    }
-    return null;
+  // ── Rendu ──────────────────────────────────────────────────────────────────
+  Widget _help(String text) => Padding(
+        padding: EdgeInsets.only(top: 6.h),
+        child: InterText(
+          text: text,
+          fontSize: 11.5.sp,
+          color: AppColors.textSecondary(context),
+          maxLines: 4,
+        ),
+      );
+
+  Widget _pills<T>({
+    required String label,
+    required List<T> values,
+    required T selected,
+    required String Function(T) labelOf,
+    required ValueChanged<T> onPick,
+    String? help,
+    String? error,
+    Key? keyPrefix,
+  }) {
+    final accent = _accent;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (label.isNotEmpty) ...[
+          InterText(
+            text: label,
+            fontSize: 12.5.sp,
+            fontWeight: FontWeight.w600,
+            color: AppColors.textSecondary(context),
+          ),
+          SizedBox(height: 8.h),
+        ],
+        Wrap(
+          spacing: 8.w,
+          runSpacing: 8.h,
+          children: [
+            for (final v in values)
+              PawChoicePill(
+                key: Key('bank0912_pill_$v'),
+                label: labelOf(v),
+                selected: v == selected,
+                color: accent,
+                onTap: () => onPick(v),
+              ),
+          ],
+        ),
+        if (error != null)
+          Padding(
+            padding: EdgeInsets.only(top: 6.h),
+            child: InterText(text: error, fontSize: 12.sp, color: AppColors.errorColor, maxLines: 3),
+          ),
+        if (help != null) _help(help),
+      ],
+    );
+  }
+
+  Widget _fieldInput(BankField0912 f) {
+    final accent = _accent;
+    final digits = f.kind == BankFieldKind0912.digits;
+    final isIban = f.kind == BankFieldKind0912.iban;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ProfileInput(
+          key: Key('bank0912_field_${f.key}'),
+          label: _labelFor(f),
+          hint: isIban
+              ? (_isSaved && _savedCountry == _country ? _savedMasked : '$_country…')
+              : (f.key == 'accountNumber' && _isSaved && _savedCountry == _country ? _savedMasked : null),
+          controller: _ctrl(f.key),
+          accent: accent,
+          keyboardType: digits ? TextInputType.number : TextInputType.text,
+          textCapitalization: digits ? TextCapitalization.none : TextCapitalization.characters,
+          textInputAction: TextInputAction.next,
+          prefix: Icon(
+            isIban || f.key == 'accountNumber'
+                ? Icons.account_balance_outlined
+                : (f.key == 'bic' ? Icons.qr_code_2_rounded : Icons.tag_rounded),
+            size: 20.sp,
+            color: accent,
+          ),
+          inputFormatters: digits
+              ? <TextInputFormatter>[
+                  FilteringTextInputFormatter.allow(RegExp(r'[0-9 -]')),
+                  LengthLimitingTextInputFormatter(f.max + 6),
+                ]
+              : isIban
+                  ? <TextInputFormatter>[
+                      FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9 ]')),
+                      _IbanInputFormatter(),
+                    ]
+                  : <TextInputFormatter>[
+                      FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9 -]')),
+                    ],
+          onChanged: (_) => _clearServer(f.key),
+          validator: (v) {
+            final server = _server(f.key);
+            if (server != null) return server;
+            final code = BankAccount0912.validateField(f, v ?? '', country: _country);
+            return code == null ? null : _errText(code, field: f);
+          },
+        ),
+        _help(_helpFor(f)),
+      ],
+    );
+  }
+
+  Widget _countryCard(Color accent) {
+    return ProfileFormCard(
+      title: 'bank0912_country_label'.tr,
+      icon: Icons.public_rounded,
+      accent: accent,
+      children: [
+        Material(
+          color: Colors.transparent,
+          child: InkWell(
+            key: const Key('bank0912_country_row'),
+            borderRadius: BorderRadius.circular(14.r),
+            onTap: _isLoading ? null : _chooseCountry,
+            child: Container(
+              padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
+              decoration: BoxDecoration(
+                color: AppColors.card(context),
+                borderRadius: BorderRadius.circular(14.r),
+                border: Border.all(color: AppColors.divider(context)),
+              ),
+              child: Row(
+                children: [
+                  Text(BankAccount0912.flag(_country), style: TextStyle(fontSize: 22.sp)),
+                  SizedBox(width: 12.w),
+                  Expanded(
+                    child: PoppinsText(
+                      text: bankCountryName0912(_country),
+                      fontSize: 15.sp,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textPrimary(context),
+                      maxLines: 2,
+                    ),
+                  ),
+                  InterText(
+                    text: 'bank0912_country_change'.tr,
+                    fontSize: 13.sp,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.accentOn(context, accent),
+                  ),
+                  Icon(Icons.chevron_right_rounded, color: accent, size: 20.sp),
+                ],
+              ),
+            ),
+          ),
+        ),
+        _help('bank0912_country_help'.tr),
+      ],
+    );
+  }
+
+  Widget _statusCard(Color accent) {
+    final sub = <String>[
+      if (_savedCountry.isNotEmpty) '${BankAccount0912.flag(_savedCountry)} ${bankCountryName0912(_savedCountry)}',
+      if (_savedCurrency.isNotEmpty) _savedCurrency,
+    ].join(' · ');
+    return ProfileFormCard(
+      title: 'bank0912_saved_title'.tr,
+      icon: Icons.account_balance_rounded,
+      accent: accent,
+      children: [
+        Row(
+          children: [
+            Container(
+              width: 40.w,
+              height: 40.w,
+              decoration: BoxDecoration(
+                color: (_ibanVerified ? _green : _amber).withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(12.r),
+              ),
+              child: Icon(
+                _ibanVerified ? Icons.verified_rounded : Icons.hourglass_top_rounded,
+                color: _ibanVerified ? _green : _amber,
+                size: 20.sp,
+              ),
+            ),
+            SizedBox(width: 12.w),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  PoppinsText(
+                    key: const Key('bank0912_saved_masked'),
+                    text: _savedMasked,
+                    fontSize: 15.sp,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textPrimary(context),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  if (sub.isNotEmpty) ...[
+                    SizedBox(height: 2.h),
+                    InterText(text: sub, fontSize: 12.sp, color: AppColors.textSecondary(context), maxLines: 2),
+                  ],
+                  SizedBox(height: 4.h),
+                  ProfileStatusPill(
+                    icon: _ibanVerified ? Icons.check_circle_rounded : Icons.schedule_rounded,
+                    text: _ibanVerified ? 'iban_status_verified'.tr : 'iban_status_pending'.tr,
+                    color: _ibanVerified ? _green : _amber,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        _help('bank0912_replace_hint'.tr),
+      ],
+    );
+  }
+
+  Widget _accountCard(Color accent) {
+    final scheme = _scheme;
+    final local = BankAccount0912.schemeFor(_country);
+    final selectField = scheme.fields.where((f) => f.kind == BankFieldKind0912.select).firstOrNull;
+    return ProfileFormCard(
+      title: scheme.usesIban ? 'bank0912_section_account'.tr : 'bank0912_account_word'.tr,
+      icon: Icons.edit_outlined,
+      accent: accent,
+      children: [
+        if (local.ibanAlternative)
+          _pills<bool>(
+            label: '',
+            values: const <bool>[false, true],
+            selected: _preferIban,
+            labelOf: (v) => v ? 'bank0912_gb_iban'.tr : 'bank0912_gb_local'.tr,
+            onPick: _setGbMode,
+          ),
+        ProfileInput(
+          key: const Key('bank0912_field_holder'),
+          label: 'bank0912_holder_label'.tr,
+          hint: 'bank0912_holder_hint'.tr,
+          controller: _holderCtrl,
+          accent: accent,
+          textCapitalization: TextCapitalization.words,
+          textInputAction: TextInputAction.next,
+          prefix: Icon(Icons.person_outline_rounded, size: 20.sp, color: accent),
+          onChanged: (_) => _clearServer('accountHolder'),
+          validator: (v) {
+            final server = _server('accountHolder');
+            if (server != null) return server;
+            final code = BankAccount0912.validateHolder(v ?? '', scheme);
+            return code == null ? null : _errText(code);
+          },
+        ),
+        if (!scheme.usesIban && scheme.holderScript == 'latin_or_katakana') _help('bank0912_holder_help_jp'.tr),
+        for (final f in scheme.fields)
+          if (f.kind != BankFieldKind0912.select) _fieldInput(f),
+        if (selectField != null)
+          _pills<String>(
+            label: 'bank0912_accountCategory_label'.tr,
+            values: selectField.options,
+            selected: _category,
+            labelOf: (v) => 'bank0912_cat_$v'.tr,
+            onPick: (v) => setState(() {
+              _category = v;
+              _serverErrors.remove('accountCategory');
+            }),
+            error: _serverErrors.containsKey('accountCategory')
+                ? _errText(_serverErrors['accountCategory']!)
+                : null,
+          ),
+        if (scheme.currencies.length > 1)
+          _pills<String>(
+            label: 'bank0912_currency_label'.tr,
+            values: scheme.currencies,
+            selected: _currency,
+            labelOf: (v) => v,
+            onPick: (v) => setState(() => _currency = v),
+            help: 'bank0912_currency_help'.tr,
+            error: _serverErrors.containsKey('accountCurrency')
+                ? _errText(_serverErrors['accountCurrency']!)
+                : null,
+          )
+        else
+          _help('${'bank0912_currency_label'.tr} : ${scheme.currencies.first}'),
+        if (_country == 'JP' && !scheme.usesIban) _help('bank0912_jp_note'.tr),
+      ],
+    );
+  }
+
+  Widget _addressCard(Color accent) {
+    final scheme = _scheme;
+    return ProfileFormCard(
+      title: 'bank0912_section_address'.tr,
+      icon: Icons.home_outlined,
+      accent: accent,
+      children: [
+        _help('bank0912_address_help'.tr),
+        ProfileInput(
+          key: const Key('bank0912_field_street'),
+          label: 'bank0912_street_label'.tr,
+          controller: _streetCtrl,
+          accent: accent,
+          textInputAction: TextInputAction.next,
+          onChanged: (_) => _clearServer('address.street'),
+          validator: (v) => _server('address.street') ??
+              ((v ?? '').trim().isEmpty ? _errText('required') : null),
+        ),
+        ProfileInput(
+          key: const Key('bank0912_field_city'),
+          label: 'bank0912_city_label'.tr,
+          controller: _cityCtrl,
+          accent: accent,
+          textInputAction: TextInputAction.next,
+          onChanged: (_) => _clearServer('address.city'),
+          validator: (v) => _server('address.city') ??
+              ((v ?? '').trim().isEmpty ? _errText('required') : null),
+        ),
+        if (scheme.stateRequired)
+          ProfileInput(
+            key: const Key('bank0912_field_state'),
+            label: 'bank0912_state_$_country'.tr,
+            hint: 'bank0912_state_pick'.tr,
+            controller: _stateCtrl,
+            accent: accent,
+            readOnly: true,
+            onTap: _chooseState,
+            suffix: Icon(Icons.expand_more_rounded, color: accent),
+            validator: (v) {
+              final server = _server('address.state');
+              if (server != null) return server;
+              final s = (v ?? '').trim();
+              if (s.isEmpty) return _errText('required');
+              return scheme.states.contains(s) ? null : _errText('state_invalid');
+            },
+          ),
+        ProfileInput(
+          key: const Key('bank0912_field_postcode'),
+          label: 'bank0912_postcode_label'.tr,
+          controller: _postcodeCtrl,
+          accent: accent,
+          keyboardType: _country == 'US' || _country == 'KR' || _country == 'AU' || _country == 'JP'
+              ? TextInputType.number
+              : TextInputType.text,
+          textCapitalization: TextCapitalization.characters,
+          textInputAction: TextInputAction.done,
+          onChanged: (_) => _clearServer('address.postcode'),
+          validator: (v) {
+            final server = _server('address.postcode');
+            if (server != null) return server;
+            final code = BankAccount0912.validatePostcode(_country, v ?? '', required: true);
+            return code == null ? null : _errText(code);
+          },
+        ),
+      ],
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final accent = _accent;
-    // v565 — point 39 : kit Profil (bandeau info, carte d'état du compte,
-    // carte « Coordonnées bancaires » en champs ProfileInput, boutons
-    // Enregistrer / Supprimer collants), états chargement / erreur.
+    final scheme = _scheme;
     return ProfileSubPageScaffold(
-      title: 'iban_title'.tr,
+      title: 'bank0912_title'.tr,
       accent: accent,
       scroll: false,
       padding: EdgeInsets.zero,
@@ -268,7 +901,7 @@ class _IbanSetupScreenState extends State<IbanSetupScreen> {
                   accent: accent,
                   error: true,
                   actionLabel: 'common_retry'.tr,
-                  onAction: _loadCurrentIban,
+                  onAction: _loadCurrent,
                 )
               : Column(
                   children: [
@@ -278,167 +911,45 @@ class _IbanSetupScreenState extends State<IbanSetupScreen> {
                         padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 24.h),
                         child: Form(
                           key: _formKey,
+                          autovalidateMode: AutovalidateMode.onUserInteraction,
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              // Info banner (like Vinted)
                               ProfileInfoBanner(
                                 icon: Icons.info_outline_rounded,
-                                text: 'iban_info_message'.tr,
+                                text: 'bank0912_info'.tr,
                                 accent: accent,
                               ),
-
-                              // Status card if already saved
-                              if (_isSaved)
-                                ProfileFormCard(
-                                  title: 'iban_section_status'.tr,
-                                  icon: Icons.account_balance_rounded,
-                                  accent: accent,
-                                  children: [
-                                    Row(
-                                      children: [
-                                        Container(
-                                          width: 40.w,
-                                          height: 40.w,
-                                          decoration: BoxDecoration(
-                                            color: (_ibanVerified ? _green : _amber)
-                                                .withValues(alpha: 0.12),
-                                            borderRadius: BorderRadius.circular(12.r),
-                                          ),
-                                          child: Icon(
-                                            _ibanVerified
-                                                ? Icons.verified_rounded
-                                                : Icons.hourglass_top_rounded,
-                                            color: _ibanVerified ? _green : _amber,
-                                            size: 20.sp,
-                                          ),
-                                        ),
-                                        SizedBox(width: 12.w),
-                                        Expanded(
-                                          child: Column(
-                                            crossAxisAlignment: CrossAxisAlignment.start,
-                                            children: [
-                                              PoppinsText(
-                                                text: _maskedIban,
-                                                fontSize: 15.sp,
-                                                fontWeight: FontWeight.w700,
-                                                color: AppColors.textPrimary(context),
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                              ),
-                                              SizedBox(height: 4.h),
-                                              ProfileStatusPill(
-                                                icon: _ibanVerified
-                                                    ? Icons.check_circle_rounded
-                                                    : Icons.schedule_rounded,
-                                                text: _ibanVerified
-                                                    ? 'iban_status_verified'.tr
-                                                    : 'iban_status_pending'.tr,
-                                                color: _ibanVerified ? _green : _amber,
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ],
-                                ),
-
-                              ProfileFormCard(
-                                title: 'iban_section_form'.tr,
-                                icon: Icons.edit_outlined,
-                                accent: accent,
-                                children: [
-                                  // Account holder
-                                  ProfileInput(
-                                    label: 'iban_holder_label'.tr,
-                                    hint: 'iban_holder_hint'.tr,
-                                    controller: _holderCtrl,
-                                    accent: accent,
-                                    textCapitalization: TextCapitalization.words,
-                                    textInputAction: TextInputAction.next,
-                                    prefix: Icon(Icons.person_outline_rounded,
-                                        size: 20.sp, color: accent),
-                                    validator: (v) => (v == null || v.trim().isEmpty)
-                                        ? 'iban_holder_required'.tr
-                                        : null,
-                                  ),
-                                  // IBAN number
-                                  Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      ProfileInput(
-                                        label: 'iban_number_label'.tr,
-                                        hint: _isSaved ? _maskedIban : 'iban_number_hint'.tr,
-                                        controller: _ibanCtrl,
-                                        accent: accent,
-                                        keyboardType: TextInputType.text,
-                                        textCapitalization: TextCapitalization.characters,
-                                        textInputAction: TextInputAction.next,
-                                        prefix: Icon(Icons.account_balance_outlined,
-                                            size: 20.sp, color: accent),
-                                        inputFormatters: [
-                                          FilteringTextInputFormatter.allow(
-                                              RegExp(r'[A-Za-z0-9 ]')),
-                                          // Auto-format with spaces every 4 chars
-                                          _IbanInputFormatter(),
-                                        ],
-                                        validator: _validateIban,
-                                      ),
-                                      SizedBox(height: 6.h),
-                                      InterText(
-                                        text: 'iban_number_example'.tr,
-                                        fontSize: 11.sp,
-                                        color: AppColors.textSecondary(context),
-                                        maxLines: 2,
-                                      ),
-                                    ],
-                                  ),
-                                  // BIC/SWIFT
-                                  ProfileInput(
-                                    label: 'iban_bic_label'.tr,
-                                    hint: 'iban_bic_hint'.tr,
-                                    controller: _bicCtrl,
-                                    accent: accent,
-                                    textCapitalization: TextCapitalization.characters,
-                                    textInputAction: TextInputAction.done,
-                                    prefix: Icon(Icons.qr_code_2_rounded,
-                                        size: 20.sp, color: accent),
-                                    validator: (v) => (v == null || v.trim().length < 8)
-                                        ? 'iban_bic_required'.tr
-                                        : null,
-                                  ),
-                                ],
-                              ),
+                              if (_isSaved) _statusCard(accent),
+                              _countryCard(accent),
+                              _accountCard(accent),
+                              if (!scheme.usesIban && scheme.addressRequired) _addressCard(accent),
                             ],
                           ),
                         ),
                       ),
                     ),
                     Padding(
-                      // v569 — barre d'action collée en bas : le SafeArea de
-              // ProfileSubPageScaffold n'applique rien sur le Samsung de
-              // Daniel → le bouton passait sous la barre système.
-              padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w,
-                  12.h + appBottomInsetInsideSafeArea(context)),
+                      // v569 — barre d'action collée en bas, au-dessus de la
+                      // barre système (Samsung : SafeArea sans effet).
+                      padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w,
+                          12.h + appBottomInsetInsideSafeArea(context)),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          // Save button — labelled "Modifier" once an IBAN is
-                          // already saved (v23.1 part 44).
                           ProfileSaveBar(
-                            label: _isSaved ? 'iban_edit_button'.tr : 'iban_save_button'.tr,
+                            key: const Key('bank0912_save'),
+                            label: _isSaved ? 'bank0912_update'.tr : 'bank0912_save'.tr,
                             accent: accent,
                             loading: _isLoading,
                             icon: Icons.check_rounded,
-                            note: 'iban_security_note'.tr,
+                            note: 'bank0912_security'.tr,
                             onTap: _isLoading ? null : _save,
                           ),
-                          // v23.1 part 44 — IBAN delete button (confirm first).
                           if (_isSaved) ...[
                             SizedBox(height: 8.h),
                             ProfileSecondaryButton(
-                              label: 'iban_delete_button'.tr,
+                              label: 'bank0912_delete'.tr,
                               accent: const Color(0xFFE53935),
                               icon: Icons.delete_outline_rounded,
                               onTap: _isLoading ? null : _confirmDelete,
@@ -453,7 +964,7 @@ class _IbanSetupScreenState extends State<IbanSetupScreen> {
   }
 }
 
-/// Auto-formats IBAN input with spaces every 4 chars
+/// Espace tous les 4 caractères (IBAN).
 class _IbanInputFormatter extends TextInputFormatter {
   @override
   TextEditingValue formatEditUpdate(

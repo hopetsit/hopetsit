@@ -9,11 +9,10 @@ import 'package:hopetsit/models/booking_model.dart';
 import 'package:hopetsit/views/booking/booking_agreement_screen.dart';
 import 'package:hopetsit/views/booking/widgets/booking_hub_page0812.dart';
 import 'package:hopetsit/views/booking/widgets/booking_hub_view0812.dart';
-// v23.1 — factures ; 651 — mes candidatures.
-import 'package:hopetsit/views/invoices/invoices_screen.dart';
+// 651 — mes candidatures.
 import 'package:hopetsit/views/pet_sitter/applications/my_applications651_screen.dart';
-// 08/12 — « Mes gains » du lot B (gain net, versements, retraits).
-import 'package:hopetsit/views/payment/money_open0812.dart';
+// 09/12 (lot F) — « Mon wallet » → « Mes gains » (lot B) ; « Mes factures ».
+import 'package:hopetsit/views/booking/widgets/hub_money0912.dart';
 
 /// « Réservations » côté gardien.
 ///
@@ -23,8 +22,8 @@ import 'package:hopetsit/views/payment/money_open0812.dart';
 /// le retour…) ; chronologie, annulation et message dans la fiche. La liste
 /// est lue en entier (plus de filtre serveur) et rangée sur l'appareil ; les
 /// appels (accepter, remise, fin, annulation) sont ceux d'avant
-/// (`booking_actions0812.dart`). Mes gains (lot B), factures et candidatures :
-/// icône « gains » en haut à droite + liens discrets en bas de la liste.
+/// (`booking_actions0812.dart`). 09/12 (lot F) : « Mon wallet » libellé en haut
+/// à droite, « Mon wallet » + « Mes factures » en bas, candidatures en lien.
 class SitterBookingsScreen extends StatefulWidget {
   const SitterBookingsScreen({super.key});
 
@@ -69,7 +68,8 @@ class _SitterBookingsScreenState extends State<SitterBookingsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final String moneyLabel = moneyEntryLabel0812(_role);
+    // 09/12 (lot F, §3) — « Mon wallet » LIBELLÉ en haut à droite (plus
+    // d'icône seule) et, en bas, « Mon wallet » (Mes gains) + « Mes factures ».
     return BookingHubPage0812(
       role: _role,
       accent: _accent,
@@ -78,15 +78,9 @@ class _SitterBookingsScreenState extends State<SitterBookingsScreen> {
       lastError: _bookingsController.lastError,
       onRefresh: () => _bookingsController.loadBookings(),
       openDetail: _openDetail,
-      actions: <Hub0812Link>[
-        Hub0812Link('earnings', moneyLabel,
-            Icons.account_balance_wallet_rounded, openMyEarnings),
-      ],
+      wallet: hubWalletLink0912(_role),
+      invoices: hubInvoicesLink0912(),
       links: <Hub0812Link>[
-        Hub0812Link('earnings', moneyLabel,
-            Icons.account_balance_wallet_rounded, openMyEarnings),
-        Hub0812Link('invoices', 'bh0812_link_invoices'.tr,
-            Icons.receipt_long_rounded, () => Get.to(() => const InvoicesScreen())),
         Hub0812Link('applications', 'bh0812_link_applications'.tr,
             Icons.assignment_turned_in_rounded,
             () => Get.to(() => const MyApplications651Screen(role: _role))),

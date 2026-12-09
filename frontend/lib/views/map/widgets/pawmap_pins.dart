@@ -2117,7 +2117,9 @@ class PawMapPinPainter {
       required bool walking,
       double? boostPhase,
       String? mineLabel,
-      int count = 1}) {
+      int count = 1,
+      // 09/12 (lot G) — couleur de la pastille (« Nouveau » : couleur du rôle).
+      Color pillBg = PawMapLegend.ink}) {
     const m = 8.0;
     const H = PawMapLegend.requestBubbleHeight;
     const double h = 26;
@@ -2182,7 +2184,7 @@ class PawMapPinPainter {
           style: _pinStyle(10, FontWeight.w700, Colors.white),
           height: 16,
           padX: 7,
-          bg: PawMapLegend.ink,
+          bg: pillBg,
           shadowAlpha: 0);
     }
     if (boostPhase != null) {

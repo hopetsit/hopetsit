@@ -2,6 +2,7 @@
 // une carte COURTE (service · animal, dates, « à 2 km », « Tu reçois 600 € »
 // en gros, bouton « Voir ») ; la fiche complète s'ouvre au toucher, en place.
 // Les annonces sont classées de la plus proche à la plus lointaine.
+import 'package:hopetsit/widgets/status0912.dart';
 import 'package:hopetsit/utils/units657.dart';
 import 'package:hopetsit/utils/km655.dart';
 import 'package:flutter/material.dart';
@@ -225,16 +226,17 @@ class ShortPostCard655 extends StatelessWidget {
             ],
           ),
         );
-    final String status = chosenBy != null
-        ? chosenLine655(chosenBy!)
-        : keptBy != null
-        // ZOE P3 — c'est MOI qui ai été retenu : jamais « Déjà réservé ».
-        ? 'lot10_kept'.tr.replaceAll('{name}', keptBy!.isNotEmpty ? keptBy! : 'ux651_owner_fallback'.tr)
-        : reserved
-        ? 'post569_already_taken'.tr
-        : (sent && otherChosen)
-        ? 'lot10_other_line'.tr
-        : (sent ? 'post655_applied'.tr : '');
+    // 09/12 (lot E) — grammaire de statut commune : une candidature retenue
+    // n'est plus jamais « Candidature envoyée » ; acceptée → « Candidature
+    // acceptée » + « En attente du paiement du propriétaire », puis
+    // « Réservation payée ».
+    final List<StatusLabel0912> status = providerPostStatus0912(
+      chosenAwaitingPay: chosenBy != null,
+      kept: keptBy != null,
+      reserved: reserved,
+      sent: sent,
+      otherChosen: otherChosen,
+    );
     return Padding(
       padding: EdgeInsets.only(bottom: 12.h),
       child: Material(
@@ -337,26 +339,11 @@ class ShortPostCard655 extends StatelessWidget {
                 ),
                 if (status.isNotEmpty) ...[
                   SizedBox(height: 8.h),
-                  Row(
-                    children: [
-                      Icon(
-                          (chosenBy != null || keptBy != null)
-                              ? Icons.celebration_rounded
-                              : reserved
-                                  ? Icons.lock_rounded
-                                  : (otherChosen ? Icons.hourglass_top_rounded : Icons.check_circle_rounded),
-                          size: 14.sp,
-                          color: ink),
-                      SizedBox(width: 5.w),
-                      Flexible(
-                        child: InterText(
-                          text: status,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: ink,
-                        ),
-                      ),
-                    ],
+                  StatusChips0912(
+                    key: ValueKey<String>('st0912_post_$postId'),
+                    labels: status,
+                    expand: false,
+                    dense: true,
                   ),
                 ],
                 SizedBox(height: 10.h),

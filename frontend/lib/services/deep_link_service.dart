@@ -4,6 +4,8 @@ import 'package:app_links/app_links.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/views/booking/widgets/booking_actions0812.dart';
+import 'package:hopetsit/widgets/status0912.dart';
 import 'package:hopetsit/utils/ux651.dart';
 import 'package:hopetsit/views/pet_sitter/applications/my_applications651_screen.dart';
 import 'package:hopetsit/views/pet_sitter/booking-application/sitter_booking_detail_screen.dart';
@@ -809,12 +811,17 @@ class DeepLinkService {
       // v561 — /bookings/:id → fiche de la réservation (propriétaire) ; liste
       // pour les prestataires (leurs boutons d'action y sont). /walk/:id idem
       // (le suivi de balade est intégré à la réservation).
+      // 09/12 (lot E) — `?panel=code` (carte d'accueil « Paiement confirmé ») :
+      // onglet Réservations → CETTE réservation → panneau du code du rôle
+      // (« Voir mon code » / « Saisir le code »). Le code n'est jamais dans
+      // l'adresse ni dans le journal.
+      final codePanel = uri.queryParameters['panel'] == 'code';
       if (_objectIdRegex.hasMatch(second) && _currentRole() == 'owner') {
-        await _openOwnerBookingDetail(second);
+        await _openOwnerBookingDetail(second, openCode: codePanel);
       } else if (_objectIdRegex.hasMatch(second)) {
         // v566 — prestataire : la FICHE de la réservation (chronologie de remise,
         // « Animal récupéré / rendu »), plus la liste.
-        await _openProviderBookingDetail(second);
+        await _openProviderBookingDetail(second, openCode: codePanel);
       } else {
         _openBookingsScreen();
       }
@@ -1492,7 +1499,7 @@ class DeepLinkService {
     }
   }
 
-  Future<void> _openOwnerBookingDetail(String bookingId) async {
+  Future<void> _openOwnerBookingDetail(String bookingId, {bool openCode = false}) async {
     BookingModel? booking;
     try {
       if (Get.isRegistered<BookingsController>()) {
@@ -1513,17 +1520,43 @@ class DeepLinkService {
       return;
     }
     final b = booking;
+    // 09/12 (lot E) — depuis l'accueil : l'onglet Réservations d'abord (le
+    // retour ramène à la liste, menu visible), puis la fiche.
+    if (openCode) _goToTab(3);
     Get.to(() => OwnerBookingDetailScreen(
           booking: b,
           onPay: () => _openPayment(b.id),
         ));
+    if (openCode) _openCodePanel0912(b, isOwner: true);
+  }
+
+  /// 09/12 (lot E) — panneau du code sur la fiche qui vient de s'ouvrir, si
+  /// l'étape est disponible maintenant (mêmes règles que Réservations) ; sinon
+  /// la fiche seule (« Voir le rendez-vous »).
+  void _openCodePanel0912(BookingModel b, {required bool isOwner}) {
+    final panel = codePanelFor0912(b, isOwner: isOwner);
+    if (panel == CodePanel0912.none) return;
+    final role = _currentRole();
+    final accent = role == 'walker'
+        ? AppColors.walkerAccent
+        : (role == 'sitter' ? AppColors.sitterAccent : AppColors.primaryColor);
+    // Laisse la fiche finir sa transition avant d'ouvrir la feuille.
+    Future<void>.delayed(const Duration(milliseconds: 450), () async {
+      final ctx = Get.context;
+      if (ctx == null || !ctx.mounted) return;
+      if (panel == CodePanel0912.showCode) {
+        await BookingActions0812.showHandoverCode(ctx, b, accent: accent);
+      } else {
+        await BookingActions0812.providerStart(b, role: role, accent: accent);
+      }
+    });
   }
 
   /// v566 — `/bookings/:id` côté gardien / promeneur → fiche de la réservation.
   /// Repli sur la liste si la réservation est introuvable, ou si elle est encore
   /// « en attente » : les boutons Accepter / Refuser vivent dans la liste (la
   /// fiche ouverte sans ses callbacks aurait un bouton inerte).
-  Future<void> _openProviderBookingDetail(String bookingId) async {
+  Future<void> _openProviderBookingDetail(String bookingId, {bool openCode = false}) async {
     BookingModel? booking;
     try {
       final isWalker = _currentRole() == 'walker';
@@ -1564,7 +1597,9 @@ class DeepLinkService {
       return;
     }
     final b = booking;
+    if (openCode) _goToTab(3);
     Get.to(() => SitterBookingDetailScreen(booking: b));
+    if (openCode) _openCodePanel0912(b, isOwner: false);
   }
 
   Future<void> _openPost(String postId) async {

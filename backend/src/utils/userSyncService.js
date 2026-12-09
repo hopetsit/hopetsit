@@ -82,6 +82,13 @@ const SHARED_FIELDS = [
   'ibanBic',
   'ibanVerified',
   'payoutMethod',
+  // 09/12 — compte bancaire international (US, KR, JP…) et bénéficiaire
+  // Airwallex : même personne, même compte. Sans le bénéficiaire, le profil
+  // frère gardait l'ANCIEN et un retrait de ce profil partait vers l'ancien
+  // compte. Seul ibanRoutes.js appelle syncSharedFields.
+  'bankAccount',
+  'airwallexBeneficiaryId',
+  'airwallexBeneficiaryCurrency',
   // PayPal — pareil, partagé entre sitter/walker.
   'paypalEmail',
   'paypalConnectedAt',
@@ -151,6 +158,9 @@ async function syncSharedFields({ email, update, excludeRole }) {
           'payoutMethod',
           'paypalEmail',
           'paypalConnectedAt',
+          'bankAccount',
+          'airwallexBeneficiaryId',
+          'airwallexBeneficiaryCurrency',
         ]) {
           delete effectivePayload[k];
         }

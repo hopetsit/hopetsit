@@ -1,3 +1,4 @@
+import 'package:hopetsit/widgets/status0912.dart';
 import 'package:hopetsit/controllers/sitter_chat_controller.dart';
 import 'package:hopetsit/controllers/chat_controller.dart';
 import 'package:hopetsit/controllers/posts_controller.dart';
@@ -328,6 +329,9 @@ class NotificationsController extends GetxController with WidgetsBindingObserver
           // v20.0.13 — skip if FCM handler already bumped the badge for
           // this notification id.
           if (_markSeenOrDupe(map)) return;
+          // 09/12 (lot E) — même étape (type + réservation) déjà reçue sous
+          // une AUTRE notification il y a moins de 5 min : un seul affichage.
+          if (StepDedup0912.isDuplicate(map)) return;
           final type = (map['type'] as String?) ?? '';
           final lower = type.toLowerCase();
           unreadCount.value = unreadCount.value + 1;

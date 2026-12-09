@@ -24,7 +24,7 @@
     "emailBody": "<p>HoPetSitに新しい予約リクエストが届いています。アプリを開いて確認してください。</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">リクエストを確認</a></p><p style=\"color:#666;font-size:12px;\">ボタンが動作しない場合は、このリンクをブラウザに貼り付けてください: {{emailLink}}</p>"
   },
   "booking_accepted": {
-    "title": "お支払いをお願いします",
+    "title": "お支払いが必要です",
     "body": "予約の準備ができました。お支払いで確定します。",
     "emailSubject": "予約の準備ができました：お支払いをお願いします — HoPetSit",
     "emailBody": "<p>予約の準備ができました。あとはお支払いで確定します。</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">今すぐ支払う</a></p><p style=\"color:#666;font-size:12px;\">ボタンが動作しない場合は、このリンクをブラウザに貼り付けてください: {{emailLink}}</p>"
@@ -120,7 +120,7 @@
     "emailBody": "<p>予約が<strong>完了</strong>として登録されました。コミュニティのために、ぜひレビューを残してください。</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">アプリで開く</a></p>"
   },
   "booking_paid": {
-    "title": "入金がありました!",
+    "title": "お支払いが確認されました",
     "body": "飼い主さんが予約の支払いを済ませました。チャットで詳細を相談できます。当日は「ペットを預かりました」をタップしてください。",
     "emailSubject": "入金確認 — HoPetSit",
     "emailBody": "<p>朗報です! 予約のお支払いが確認されました。これから飼い主さんとチャットで、サービスの場所と時間を決められます。</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">予約を見る</a></p><p style=\"color:#666;font-size:12px;\">ボタンが動作しない場合は、このリンクをブラウザに貼り付けてください: {{emailLink}}</p>"
@@ -132,14 +132,14 @@
     "emailBody": "<p>お支払いが確認されました。ご予約は<strong>有効</strong>になりました。HoPetSitアプリを開いてシッターとチャットし、最終的な詳細を決めましょう。</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">予約を見る</a></p><p style=\"color:#666;font-size:12px;\">ボタンが動作しない場合は、このリンクをブラウザに貼り付けてください: {{emailLink}}</p>"
   },
   "wallet_credited": {
-    "title": "残高が入りました 🎉",
+    "title": "ウォレットに入金されました",
     "body": "ウォレットに{{amount}} {{currency}}が入りました。ショップで使うか、いつでもIBAN口座へ出金できます。",
     "emailSubject": "サービス開始 — {{amount}} {{currency}}を付与",
     "emailBody": "<p>HoPetSitのサービスが開始しました。ウォレットに<strong>{{amount}} {{currency}}</strong>が付与されました。HoPetSitショップでのご利用のほか、アプリからいつでもIBAN口座へ出金できます。</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">アプリで開く</a></p>"
   },
   "payout_initiated": {
-    "title": "送金手続き中",
-    "body": "{{amount}} {{currency}}をIBAN口座へ送金しました。営業日で1〜3日ほどかかります。",
+    "title": "出金を送金しました",
+    "body": "{{amount}} {{currency}}を銀行口座へ送金しました。営業日で1〜3日ほどかかります。",
     "emailSubject": "HoPetSitの送金手続き中 — {{amount}} {{currency}}",
     "emailBody": "<p><strong>{{amount}} {{currency}}</strong>のHoPetSit送金手続きを開始しました。営業日で1〜3日ほどで着金します。</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">アプリで開く</a></p>"
   },
@@ -294,7 +294,7 @@
     "emailBody": "<p>朗報です。シッターがペットを預かり、サービスを開始しました。</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">予約を見る</a></p><p style=\"color:#666;font-size:12px;\">ボタンが動作しない場合は、このリンクをコピーしてください: {{emailLink}}</p>"
   },
   "service_completion_request": {
-    "title": "サービス完了の確認をお願いします",
+    "title": "返却の確認をお願いします",
     "body": "シッターがペットをお返ししたと報告しました。問題がなければ確認してください。お支払いが実行されます。",
     "emailSubject": "サービス完了の確認 — HoPetSit",
     "emailBody": "<p>シッターがペットをお返ししたと報告しました。問題がなければ確認をお願いします — 確認すると報酬が支払われます。48時間以内にご返答がない場合は、自動的に支払われます。</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">確認する</a></p><p style=\"color:#666;font-size:12px;\">ボタンが動作しない場合は、このリンクをコピーしてください: {{emailLink}}</p>"
@@ -312,10 +312,10 @@
     "emailBody": "<p>飼い主さんがこのサービスについて問題を報告しました。解決するまでお支払いは保留されます。チャットで連絡を取り、解決を図ってください。</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">予約を見る</a></p><p style=\"color:#666;font-size:12px;\">ボタンが動作しない場合は、このリンクをコピーしてください: {{emailLink}}</p>"
   },
   "service_start_due": {
-    "title": "時間になりました! 🐾",
-    "body": "サービスが始まります。予約画面で「🐾 ペットを預かりました」をタップして、開始を確定してください。",
+    "title": "引き渡しコードを入力してください",
+    "body": "サービスが始まります。予約画面で飼い主の引き渡しコードを入力して、開始を確定してください。",
     "emailSubject": "サービス開始の確定をお願いします — HoPetSit",
-    "emailBody": "<p>サービスが始まります! HoPetSitアプリを開き、予約画面で<b>🐾 ペットを預かりました</b>をタップして開始を確定してください。</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">予約を見る</a></p><p style=\"color:#666;font-size:12px;\">ボタンが動作しない場合は、このリンクをコピーしてください: {{emailLink}}</p>"
+    "emailBody": "<p>サービスが始まります。予約画面で飼い主の引き渡しコードを入力して、開始を確定してください。</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">予約を見る</a></p><p style=\"color:#666;font-size:12px;\">ボタンが動作しない場合は、このリンクをコピーしてください: {{emailLink}}</p>"
   },
   "service_end_soon": {
     "title": "まもなく終了 🏁",
@@ -390,7 +390,7 @@
     "emailBody": "<p>飼い主が期限内にお返しを確認しなかったため、自動的に確認されました。記録された写真または位置情報が証拠として保存され、預かり中だったお支払いがシッターのウォレットに解放されました。</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">予約を見る</a></p><p style=\"color:#666;font-size:12px;\">ボタンが動作しない場合は、このリンクをコピーしてください: {{emailLink}}</p>"
   },
   "handover_picked_up": {
-    "title": "ペットを預かりました 🐾",
+    "title": "引き渡しの確認をお願いします",
     "body": "シッターがペットを預かりました。ワンタップでお預かりを確認してください（2時間後に自動確認）。",
     "emailSubject": "ペットが預けられました — お預かりを確認してください",
     "emailBody": "<p>シッターが「ペットを預かった」をタップしました。予約を開き、ワンタップでお預かりを確認してください。応答がない場合、2時間後に自動的に確認されます。</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">予約を見る</a></p><p style=\"color:#666;font-size:12px;\">ボタンが動作しない場合は、このリンクをコピーしてください: {{emailLink}}</p>"
@@ -402,7 +402,7 @@
     "emailBody": "<p>飼い主がペットのお預かりを確認しました。よいサービスを！終了時には「ペットを返した」をタップするのを忘れずに。</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">予約を見る</a></p><p style=\"color:#666;font-size:12px;\">ボタンが動作しない場合は、このリンクをコピーしてください: {{emailLink}}</p>"
   },
   "handover_returned": {
-    "title": "ペットを返しました 🏁",
+    "title": "返却の確認をお願いします",
     "body": "シッターがペットを返したと報告しています。確認するとお支払いが解放されます（{{autoConfirmHours}}時間後に自動確認）。",
     "emailSubject": "ペットが返されました — お返しを確認してください",
     "emailBody": "<p>シッターが「ペットを返した」をタップしました。問題なく終わったことを確認してください。確認するとお支払いがシッターのウォレットに解放されます。応答がない場合、{{autoConfirmHours}}時間後に自動的に確認されます。</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">予約を見る</a></p><p style=\"color:#666;font-size:12px;\">ボタンが動作しない場合は、このリンクをコピーしてください: {{emailLink}}</p>"

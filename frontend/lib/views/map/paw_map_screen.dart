@@ -141,6 +141,8 @@ import 'package:hopetsit/views/map/widgets/pawmap_signal.dart';
 import 'package:hopetsit/views/map/widgets/pawmap_announcement.dart';
 import 'package:hopetsit/views/map/pawmap_camera605.dart';
 import 'package:hopetsit/views/map/widgets/pawmap_live_sheet.dart';
+import 'package:hopetsit/views/map/pawmap_live_walk0912.dart'; // 09/12 (lot H)
+import 'package:hopetsit/views/map/pawmap_signals0912.dart'; // 09/12 (PAM, lot G)
 import 'package:hopetsit/services/app_log655.dart';
 
 /// 649 — le point bleu natif de Google : seulement tant que « Moi » n'est pas
@@ -1184,6 +1186,12 @@ class _PawMapScreenState extends State<PawMapScreen>
           };
     }
     super.initState();
+    // 09/12 (PAM, lot G) — nouvelles annonces près de moi (bandeau, « Nouveau »).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_viewerLoggedIn) return;
+      _sig0912.attach();
+      unawaited(_sig0912.refreshNew());
+    });
     // 614 — la carte de fête « +N points » se pose SOUS l'en-tête et la
     // pilule « En balade », entre les rails (jamais par-dessus une info).
     PawCatchCelebration.freeZone614 = _catchFreeZone614;
@@ -3246,6 +3254,7 @@ class _PawMapScreenState extends State<PawMapScreen>
     _liveTimer2610?.cancel(); // 623
     _filtersBannerTimer?.cancel();
     _filtersBannerWorker?.dispose();
+    _sig0912.dispose(); // 09/12 (lot G)
     _presencePoll616?.cancel();
     // v589 — plus de signal « je suis ce direct » après la carte.
     _followPresenceTimer?.cancel();
@@ -5270,6 +5279,7 @@ class _PawMapScreenState extends State<PawMapScreen>
           .join('|'),
       _requests.length,
       _myRequests.length,
+      _sig0912.markerKey, // 09/12 (lot G) — « Nouveau » + candidats de mon annonce
       _showRequests.value ? 1 : 0,
       // 622 — prix des demandes arrivés ; centre de la caméra à 40 px près
       // (une bulle au bord est rentrée dans l'écran après chaque arrêt).
@@ -5350,7 +5360,10 @@ class _PawMapScreenState extends State<PawMapScreen>
     final cached = _markersByPhase[phase];
     if (cached != null) return cached;
     final sw = kDebugMode ? (Stopwatch()..start()) : null; // 616 — mesure
-    final built = _applyLayout607(_buildMarkers640());
+    // 09/12 (lot G) — candidats de MON annonce posés après la mise en page
+    // (jamais retirés par une collision) ; filtre « Candidats (n) ».
+    final built = _sig0912.decorate(_applyLayout607(_buildMarkers640()),
+        zoom: _pinZoom, pins: _pins, onTap: (g) => _openCands0912(g));
     if (sw != null) PawMapScreen.debugLastBuildUs616 = sw.elapsedMicroseconds;
     return _markersByPhase[phase] = built;
   }
@@ -8051,18 +8064,28 @@ class _PawMapScreenState extends State<PawMapScreen>
       final String mineLabel = 'pawmap_request_mine'.tr;
       for (final g in reqGroups622) {
         final Offset sh = reqShifts622[g.key] ?? Offset.zero;
-        final String? ml = g.mine ? mineLabel : null;
+        // 09/12 (lot G) — « Nouveau » : annonce dont le serveur vient de me prévenir.
+        final String? nl = g.mine ? null : _sig0912.newLabelFor(g.reqs.map((r) => r.id));
+        final String? ml = g.mine ? mineLabel : nl;
         final String? price = g.label.isEmpty ? null : g.label;
         markers.add(
           Marker(
             markerId: MarkerId(g.key),
             position: g.at,
-            icon: _requestIcon(
-              priceLabel: price,
-              walking: g.walking,
-              mineLabel: ml,
-              count: g.reqs.length,
-            ),
+            icon: nl != null
+                ? (pawNewRequestIcon0912(_pins,
+                        priceLabel: price,
+                        walking: g.walking,
+                        label: nl,
+                        viewerRole: _role,
+                        count: g.reqs.length) ??
+                    PawMapPinCache.transparent)
+                : _requestIcon(
+                    priceLabel: price,
+                    walking: g.walking,
+                    mineLabel: ml,
+                    count: g.reqs.length,
+                  ),
             anchor: pawShiftedAnchor612(_requestAnchor, sh,
                 width: PawMapPinPainter.requestBubbleBitmapWidth(
                     priceLabel: price, mineLabel: ml),
@@ -8521,6 +8544,13 @@ class _PawMapScreenState extends State<PawMapScreen>
   /// (même route que l'accueil : POST /applications). [mine] = ma propre
   /// demande (« Ma demande ») → « Voir mes annonces ».
   void _showRequestBottomSheet(NearbyRequestPost r, {bool mine = false}) {
+    // 09/12 (lot G) — annonce ouverte : plus de « Nouveau » ; ma demande :
+    // ses candidats apparaissent autour d'elle sur la carte.
+    if (mine) {
+      unawaited(_sig0912.selectMyPost(r.id));
+    } else {
+      _sig0912.markOpened([r.id]);
+    }
     // 655 (PAM, 05/12) — « Ma demande » avec au moins un candidat : la feuille
     // « Tes candidats » (carte + liste courte) au lieu de la fiche de la
     // demande. Sans candidat : la fiche, comme avant.
@@ -8567,6 +8597,88 @@ class _PawMapScreenState extends State<PawMapScreen>
       return;
     }
     _showRequestBottomSheetNow(r, mine: true);
+  }
+
+  // ── 09/12 (PAM, lot G) — signaux PawMap (views/map/pawmap_signals0912.dart) ──
+  late final PawSignals0912 _sig0912 =
+      PawSignals0912(role: () => _viewerLoggedIn ? _role : '')
+        ..onNewArrived = () {
+          if (mounted) unawaited(_loadNearbyRequests());
+        };
+
+  /// Bandeau « Nouvelle promenade près de toi · Voir » : 1 annonce → la carte
+  /// va sur sa bulle (carte focus, 2e appui = fiche) ; plusieurs → leur liste.
+  Future<void> _openNew0912() async {
+    final items = _sig0912.bannerItems;
+    _sig0912.closeBanner();
+    if (items.isEmpty || !mounted) return;
+    List<NearbyRequestPost> known() => [
+          for (final it in items)
+            ...(_requests.where((x) => x.id == it.postId).take(1)),
+        ];
+    var list = known();
+    if (list.length < items.length) {
+      await _loadNearbyRequests();
+      if (!mounted) return;
+      list = known();
+    }
+    if (list.isEmpty) {
+      CustomSnackbar.showInfo(title: 'ps0912_new_badge'.tr, message: 'ps0912_new_gone'.tr);
+      return;
+    }
+    if (list.length == 1) {
+      final r = list.first;
+      final ctl = await _activeMapCtl();
+      await ctl?.animateCamera(
+          CameraUpdate.newLatLngZoom(LatLng(r.lat, r.lng), math.max(_zoomLevel, 14.0)));
+      if (mounted) _onRequestMarkerTap(r);
+      return;
+    }
+    showPawMapSheet<void>(
+      context,
+      PawMapClusterList(
+        title: 'ps0912_new_list_title'.tr,
+        items: [
+          for (final r in list)
+            PawMapClusterItem(
+              id: r.id,
+              title: r.ownerName,
+              subtitle: [_requestDateLabel(r), r.budgetLabel, r.city]
+                  .where((t) => t.isNotEmpty)
+                  .join(' · '),
+              color: PawMapLegend.owner,
+              avatar: r.ownerAvatar,
+              icon: r.serviceTypes.contains('dog_walking')
+                  ? Icons.directions_walk_rounded
+                  : Icons.home_rounded,
+            ),
+        ],
+        onOpen: (it) {
+          Navigator.of(context).pop();
+          final r = list.firstWhereOrNull((x) => x.id == it.id);
+          if (r != null) _showRequestBottomSheet(r);
+        },
+      ),
+    );
+  }
+
+  /// Rond (ou groupe) de candidats → fiche compacte ; liste complète.
+  void _openCands0912(List<PawCand0912> list, {String? title}) {
+    final postId = _sig0912.selectedPostId.value;
+    if (!mounted || list.isEmpty || postId == null) return;
+    unawaited(showPawCandSheet0912(
+      context,
+      cands: list,
+      approxKm: _sig0912.approxKm,
+      title: title,
+      onProfile: (c) => _openMemberProfile(
+          id: c.providerId, role: c.role, name: c.name, avatar: c.avatar),
+      onApplication: (c) => unawaited(PostCandidatesSheet.show(
+          context: context,
+          postId: postId,
+          highlightApplicationId: c.applicationId,
+          source: 'direct')),
+    ));
   }
 
   void _showRequestBottomSheetNow(NearbyRequestPost r, {bool mine = false}) {
@@ -9556,6 +9668,48 @@ class _PawMapScreenState extends State<PawMapScreen>
                           )),
                         );
                       }),
+                      // 09/12 (PAM, lot G) — « Nouvelle promenade près de toi · Voir »
+                      // (gardien / promeneur) ; candidats de MON annonce
+                      // sélectionnée : légende + filtre « Candidats (n) » + liste.
+                      Obx(() {
+                        _sig0912.rev.value;
+                        final bool banner = _sig0912.bannerIds.isNotEmpty;
+                        final bool cand = _sig0912.candActive;
+                        if (!_viewerLoggedIn || (!banner && !cand)) {
+                          return const SizedBox.shrink();
+                        }
+                        final cands = _sig0912.cands;
+                        return Padding(
+                          padding: EdgeInsets.fromLTRB(66.w, 8.h, 66.w, 0),
+                          child: Column(mainAxisSize: MainAxisSize.min, children: [
+                            if (banner)
+                              PawNewReqBanner0912(
+                                text: _sig0912.bannerText(),
+                                role: _role,
+                                walking: _sig0912.bannerWalking,
+                                onOpen: () => unawaited(_openNew0912()),
+                                onClose: _sig0912.closeBanner,
+                              ),
+                            if (banner && cand) SizedBox(height: 6.h),
+                            if (cand)
+                              _fading(PawCandBar0912(
+                                count: cands.length,
+                                withoutPos: cands.where((c) => !c.hasPos).length,
+                                filterOn: _sig0912.candOnly.value,
+                                loading: _sig0912.candLoading.value,
+                                onFilter: _sig0912.toggleCandOnly,
+                                onList: () => _openCands0912(cands.toList(),
+                                    title: 'ps0912_cand_list_title'.tr),
+                                onClose: _sig0912.clearSelection,
+                              )),
+                          ]),
+                        );
+                      }),
+                      // 09/12 (lot H) — direct d'une PROMENADE réservée :
+                      // « Lancer le direct » / « En direct » / « Voir le direct »
+                      // (views/map/pawmap_live_walk0912.dart).
+                      _fading(PawMapLiveWalk0912(
+                          role: _viewerLoggedIn ? _role : '')),
                     ],
                   ),
                 ),
@@ -9966,6 +10120,7 @@ class _PawMapScreenState extends State<PawMapScreen>
       _plush.shown.value;
       _glideTick612.value; // 612 — la photo suivie glisse
       _rev2610.value; // 623 — ressort / éclatement / pouls
+      _sig0912.rev.value; // 09/12 (lot G) — « Nouveau », candidats
       _waveRev639.value; // 639 — onde PawFollow
       // v552 — mode nuit.
       final night = _nightMode.value;

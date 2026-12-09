@@ -722,7 +722,7 @@ router.get('/sitters', requireAdmin, async (req, res) => {
     const filter = {};
     if (verified !== undefined) filter.verified = verified === 'true';
     const sitters = await Sitter.find(filter)
-      .select('-password')
+      .select('-password -bankAccount.numberEnc')
       .sort({ createdAt: -1 })
       .skip((page - 1) * limit)
       .limit(Number(limit))
@@ -863,7 +863,7 @@ router.get('/walkers', requireAdmin, async (req, res) => {
     const filter = {};
     if (verified !== undefined) filter.verified = verified === 'true';
     const walkers = await Walker.find(filter)
-      .select('-password')
+      .select('-password -bankAccount.numberEnc')
       .sort({ createdAt: -1 })
       .skip((page - 1) * limit)
       .limit(Number(limit))
@@ -1258,7 +1258,7 @@ router.post('/bookings/:id/cancel-payment', requireAdmin, async (req, res) => {
 // ─── IBAN: ADMIN VIEW SITTER IBAN (masked) ────────────────────────────────────
 router.get('/sitters/:id/iban', requireAdmin, async (req, res) => {
   try {
-    const sitter = await Sitter.findById(req.params.id).select('ibanHolder ibanNumber ibanBic ibanVerified payoutMethod billingMandateAcceptedAt billingMandateVersion');
+    const sitter = await Sitter.findById(req.params.id).select('ibanHolder ibanNumber ibanBic ibanVerified payoutMethod billingMandateAcceptedAt billingMandateVersion bankAccount airwallexBeneficiaryCurrency');
     if (!sitter) return res.status(404).json({ error: 'Sitter not found.' });
     // Mask IBAN for display: decrypt then show first 4 + last 4
     const iban = decrypt(sitter.ibanNumber);
@@ -1271,6 +1271,9 @@ router.get('/sitters/:id/iban', requireAdmin, async (req, res) => {
       ibanBic: sitter.ibanBic,
       ibanVerified: sitter.ibanVerified,
       payoutMethod: sitter.payoutMethod,
+      // 09/12 — compte bancaire international : pays, type, devise, 4 derniers
+      // chiffres (jamais le numéro complet).
+      ...(require('../utils/bankAccount0912').bankSummary(sitter, { decryptFn: decrypt }) || {}),
       // 616 (FLO) — mandat de facturation (fiche prestataire).
       ...require('../utils/billingMandate').billingMandateView(sitter),
     });
@@ -2873,7 +2876,7 @@ router.get('/walkers', requireAdmin, async (req, res) => {
         .sort({ createdAt: -1 })
         .skip((page - 1) * limit)
         .limit(limit)
-        .select('-password -paypalEmail -ibanNumber -insuranceCertUrl')
+        .select('-password -paypalEmail -ibanNumber -bankAccount.numberEnc -insuranceCertUrl')
         .lean(),
       Walker.countDocuments(),
     ]);
@@ -3610,9 +3613,14 @@ router.get('/wallet/withdrawals/pending', requireAdmin, async (req, res) => {
       items.map(async (tx) => {
         const Model = tx.userRole === 'walker' ? WalkerModel : SitterModel;
         const u = await Model.findById(tx.userId).select(
-          'name email ibanHolder ibanNumber ibanBic paypalEmail',
+          'name email ibanHolder ibanNumber ibanBic paypalEmail bankAccount airwallexBeneficiaryCurrency',
         );
+        // 09/12 — pays / type / devise / 4 derniers chiffres du compte.
+        const bankInfo = u
+          ? (require('../utils/bankAccount0912').bankSummary(u, { decryptFn: decrypt }) || {})
+          : {};
         return {
+          ...bankInfo,
           transactionId: tx._id,
           userId: tx.userId,
           userRole: tx.userRole,
@@ -6035,20 +6043,30 @@ router.get('/provider-payouts', requireAdmin, async (req, res) => {
       .limit(500)
       .lean();
     const nameCache = new Map();
+    const bankCache = new Map();
     const withdrawals = [];
     for (const t of txs) {
       const key = String(t.userId);
       if (!nameCache.has(key)) {
         try {
           const Model = t.userRole === 'walker' ? Walker : Sitter;
-          const u = await Model.findById(t.userId).select('name').lean();
+          const u = await Model.findById(t.userId)
+            .select('name ibanNumber bankAccount airwallexBeneficiaryCurrency').lean();
+          // 09/12 — on met aussi en cache le résumé du compte bancaire
+          // (pays, type, devise, 4 derniers chiffres).
           nameCache.set(key, (u && u.name) || '—');
-        } catch (_) { nameCache.set(key, '—'); }
+          bankCache.set(key, (u && require('../utils/bankAccount0912').bankSummary(u, { decryptFn: decrypt })) || null);
+        } catch (_) { nameCache.set(key, '—'); bankCache.set(key, null); }
       }
+      const bk = bankCache.get(key);
       withdrawals.push({
         txId: String(t._id),
         role: t.userRole,
         userName: nameCache.get(key),
+        bankCountry: (bk && bk.bankCountry) || '',
+        bankAccountTypeLabel: (bk && bk.bankAccountTypeLabel) || '',
+        bankAccountMasked: (bk && bk.bankAccountMasked) || '',
+        bankAccountCurrency: (bk && bk.bankAccountCurrency) || '',
         amount: t.amount,
         currency: t.currency || 'EUR',
         status: t.status || '—',
@@ -6139,7 +6157,7 @@ router.get('/company-sweeps', requireAdmin, async (req, res) => {
 router.get('/walkers/:id/iban', requireAdmin, async (req, res) => {
   try {
     const Walker = require('../models/Walker');
-    const walker = await Walker.findById(req.params.id).select('ibanHolder ibanNumber ibanBic ibanVerified payoutMethod billingMandateAcceptedAt billingMandateVersion');
+    const walker = await Walker.findById(req.params.id).select('ibanHolder ibanNumber ibanBic ibanVerified payoutMethod billingMandateAcceptedAt billingMandateVersion bankAccount airwallexBeneficiaryCurrency');
     if (!walker) return res.status(404).json({ error: 'Walker not found.' });
     const iban = decrypt(walker.ibanNumber);
     const masked = iban ? iban.slice(0, 4) + '****' + iban.slice(-4) : '';
@@ -6149,6 +6167,9 @@ router.get('/walkers/:id/iban', requireAdmin, async (req, res) => {
       ibanBic: walker.ibanBic,
       ibanVerified: walker.ibanVerified,
       payoutMethod: walker.payoutMethod,
+      // 09/12 — compte bancaire international : pays, type, devise, 4 derniers
+      // chiffres (jamais le numéro complet).
+      ...(require('../utils/bankAccount0912').bankSummary(walker, { decryptFn: decrypt }) || {}),
       // 616 (FLO) — mandat de facturation (fiche prestataire).
       ...require('../utils/billingMandate').billingMandateView(walker),
     });

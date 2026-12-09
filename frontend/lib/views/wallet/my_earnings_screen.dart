@@ -8,6 +8,14 @@
 // IBAN pour l'ajouter). Aucun argent ne bouge depuis cet écran.
 //
 // Ouverture : `openMyEarnings()` (lib/views/payment/money_open0812.dart).
+//
+// 09/12 (lot F, cahier « Opetit » §3) — crédit du wallet ≠ retrait bancaire :
+// carte du wallet avec « Déjà crédité sur ton wallet », « Retrait en cours »,
+// « Envoyé à ta banque » (selon l'état réel des transactions), gains versés
+// « Crédité sur le wallet » (rose + portefeuille), retraits « Retrait en
+// cours / envoyé / échoué ». Compte bancaire manquant : la carte « Ajoute ton
+// compte bancaire » passe EN PREMIER avec la marche à suivre, et la même
+// entrée qu'avant (`IbanSetupScreen`, qui gère aussi les pays sans IBAN).
 
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -61,6 +69,54 @@ List<EarningRow0812> earningRows0812(List<Map<String, dynamic>> raws) {
     return when(b).compareTo(when(a));
   });
   return out;
+}
+
+/// 09/12 (lot F) — rose « gain confirmé » (cahier §1), lisible sur blanc (6:1).
+const Color kEarnedRose0912 = Color(0xFFBE185D);
+
+/// 09/12 (lot F) — montants de la carte du wallet, lus sur les données réelles
+/// (aucun chiffre inventé) : gains déjà crédités sur le wallet, retraits en
+/// cours, retraits envoyés à la banque. Seule la devise du wallet compte.
+class WalletTotals0912 {
+  const WalletTotals0912({required this.credited, required this.withdrawing, required this.sent});
+  final double credited;
+  final double withdrawing;
+  final double sent;
+}
+
+WalletTotals0912 walletTotals0912(
+  List<EarningRow0812> rows,
+  List<Map<String, dynamic>> withdrawals,
+  String currency,
+) {
+  final cur = currency.toUpperCase();
+  double credited = 0;
+  for (final r in rows) {
+    if (r.status != Earning0812.credited) continue;
+    final c = (r.booking.pricing?.currency ?? cur).toUpperCase();
+    final n = r.net;
+    if (c == cur && n != null && n > 0) credited += n;
+  }
+  double withdrawing = 0;
+  double sent = 0;
+  for (final w in withdrawals) {
+    final c = ((w['currency'] as String?) ?? cur).toUpperCase();
+    if (c != cur) continue;
+    final a = (w['amount'] as num?)?.toDouble().abs() ?? 0;
+    switch (withdrawalOf0812(w)) {
+      case Withdrawal0812.inProgress:
+        withdrawing += a;
+        break;
+      case Withdrawal0812.done:
+        sent += a;
+        break;
+      case Withdrawal0812.failed:
+      case null:
+        break;
+    }
+  }
+  double r2(double v) => (v * 100).roundToDouble() / 100;
+  return WalletTotals0912(credited: r2(credited), withdrawing: r2(withdrawing), sent: r2(sent));
 }
 
 class MyEarningsScreen extends StatefulWidget {
@@ -193,11 +249,14 @@ class _MyEarningsScreenState extends State<MyEarningsScreen> {
       physics: const AlwaysScrollableScrollPhysics(),
       padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 24.h),
       children: [
-        _walletCard(context, accent),
+        // 09/12 (lot F) — compte bancaire manquant : la marche à suivre AVANT
+        // tout le reste (on ne peut pas retirer sans lui).
         if (needIban) ...[
-          SizedBox(height: 12.h),
           _actionCard(context),
-        ] else if (_iban == Iban0812.checking) ...[
+          SizedBox(height: 12.h),
+        ],
+        _walletCard(context, accent, needIban: needIban),
+        if (!needIban && _iban == Iban0812.checking) ...[
           SizedBox(height: 12.h),
           ProfileInfoBanner(icon: Icons.hourglass_top_rounded, text: 'm0812_iban_checking'.tr, accent: accent),
         ],
@@ -231,7 +290,8 @@ class _MyEarningsScreenState extends State<MyEarningsScreen> {
     );
   }
 
-  Widget _walletCard(BuildContext context, Color accent) {
+  Widget _walletCard(BuildContext context, Color accent, {required bool needIban}) {
+    final t = walletTotals0912(_rows, _withdrawals, _currency);
     return Container(
       key: const Key('m0812_wallet_card'),
       padding: EdgeInsets.all(16.w),
@@ -256,6 +316,18 @@ class _MyEarningsScreenState extends State<MyEarningsScreen> {
             fontWeight: FontWeight.w800,
             color: AppColors.textPrimary(context),
           ),
+          if (t.credited > 0 || t.withdrawing > 0 || t.sent > 0) ...[
+            SizedBox(height: 10.h),
+            if (t.credited > 0)
+              _totalLine(context, const Key('m0912_total_credited'), 'm0912_credited_total'.tr,
+                  t.credited, AppColors.accentOn(context, kEarnedRose0912), Icons.account_balance_wallet_rounded),
+            if (t.withdrawing > 0)
+              _totalLine(context, const Key('m0912_total_withdrawing'), 'm0912_w_in_progress'.tr,
+                  t.withdrawing, AppColors.accentOn(context, AppColors.sitterAccent), Icons.sync_rounded),
+            if (t.sent > 0)
+              _totalLine(context, const Key('m0912_total_sent'), 'm0912_w_done_total'.tr,
+                  t.sent, AppColors.accentOn(context, AppColors.walkerAccent), Icons.account_balance_rounded),
+          ],
           if (_escrow > 0) ...[
             SizedBox(height: 6.h),
             MoneyNote0812(
@@ -264,13 +336,60 @@ class _MyEarningsScreenState extends State<MyEarningsScreen> {
               icon: Icons.lock_clock_rounded,
             ),
           ],
+          SizedBox(height: 6.h),
+          MoneyNote0812(
+            text: 'm0912_wallet_vs_bank'.tr,
+            color: accent,
+            icon: Icons.info_outline_rounded,
+          ),
           SizedBox(height: 12.h),
-          ProfilePrimaryButton(
-            key: const Key('m0812_open_wallet'),
-            label: 'm0812_withdraw'.tr,
-            accent: accent,
-            icon: Icons.account_balance_wallet_rounded,
-            onTap: _openWallet,
+          // Sans compte bancaire, « Retirer » ne mène à rien : l'action
+          // principale est au-dessus (« Ajouter mon compte bancaire »).
+          if (needIban)
+            ProfileSecondaryButton(
+              key: const Key('m0812_open_wallet'),
+              label: 'm0912_open_wallet'.tr,
+              accent: accent,
+              icon: Icons.account_balance_wallet_rounded,
+              onTap: _openWallet,
+            )
+          else
+            ProfilePrimaryButton(
+              key: const Key('m0812_open_wallet'),
+              label: 'm0812_withdraw'.tr,
+              accent: accent,
+              icon: Icons.account_balance_wallet_rounded,
+              onTap: _openWallet,
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// 09/12 (lot F) — une ligne « libellé · montant » de la carte du wallet.
+  Widget _totalLine(BuildContext context, Key key, String label, double amount, Color color, IconData icon) {
+    return Padding(
+      key: key,
+      padding: EdgeInsets.only(top: 4.h),
+      child: Row(
+        children: [
+          Icon(icon, size: 16.sp, color: color),
+          SizedBox(width: 8.w),
+          Expanded(
+            child: InterText(
+              text: label,
+              fontSize: 12.5.sp,
+              fontWeight: FontWeight.w600,
+              color: AppColors.textSecondaryStrong(context),
+              maxLines: 2,
+            ),
+          ),
+          SizedBox(width: 8.w),
+          PoppinsText(
+            text: CurrencyHelper.format(_currency, amount),
+            fontSize: 13.5.sp,
+            fontWeight: FontWeight.w700,
+            color: color,
           ),
         ],
       ),
@@ -294,16 +413,33 @@ class _MyEarningsScreenState extends State<MyEarningsScreen> {
           MoneyStatusChip0812(label: 'm0812_e_action'.tr, color: c, icon: Icons.priority_high_rounded),
           SizedBox(height: 8.h),
           InterText(
-            text: 'm0812_iban_missing_banner'.tr,
-            fontSize: 13.sp,
-            fontWeight: FontWeight.w600,
+            text: 'm0912_bank_title'.tr,
+            fontSize: 14.sp,
+            fontWeight: FontWeight.w700,
             color: AppColors.textPrimary(context),
-            height: 1.4,
-            maxLines: 4,
+            height: 1.35,
+            maxLines: 3,
           ),
-          SizedBox(height: 10.h),
+          SizedBox(height: 8.h),
+          for (final step in <String>[
+            'm0912_bank_step1'.tr.replaceAll('{button}', 'm0912_add_bank'.tr),
+            'm0912_bank_step2'.tr,
+            'm0912_bank_step3'.tr.replaceAll('{button}', 'm0812_withdraw'.tr),
+          ])
+            Padding(
+              padding: EdgeInsets.only(bottom: 4.h),
+              child: InterText(
+                text: step,
+                fontSize: 12.5.sp,
+                color: AppColors.textSecondaryStrong(context),
+                height: 1.4,
+                maxLines: 4,
+              ),
+            ),
+          SizedBox(height: 8.h),
           ProfilePrimaryButton(
-            label: 'm0812_add_iban'.tr,
+            key: const Key('m0912_add_bank'),
+            label: 'm0912_add_bank'.tr,
             accent: c,
             icon: Icons.account_balance_rounded,
             onTap: _openIban,
@@ -330,14 +466,15 @@ class _MyEarningsScreenState extends State<MyEarningsScreen> {
       case Earning0812.credited:
         final d = creditedAt0812(row.raw);
         final when = d == null ? '' : shortDate0812(d.toIso8601String());
+        // 09/12 (lot F) — « Crédité sur le wallet », rose + portefeuille.
         return (
-          'm0812_e_credited'.tr,
-          when.isEmpty ? 'm0812_e_credited_body'.tr : 'm0812_e_credited_on'.tr.replaceAll('{date}', when),
-          AppColors.walkerAccent,
-          Icons.check_circle_rounded,
+          'm0912_credited'.tr,
+          when.isEmpty ? 'm0812_e_credited_body'.tr : 'm0912_credited_on'.tr.replaceAll('{date}', when),
+          AppColors.accentOn(context, kEarnedRose0912),
+          Icons.account_balance_wallet_rounded,
         );
       case Earning0812.actionIban:
-        return ('m0812_e_action'.tr, 'm0812_e_action_iban'.tr, AppColors.errorColor, Icons.priority_high_rounded);
+        return ('m0812_e_action'.tr, 'm0912_e_action_bank'.tr, AppColors.errorColor, Icons.priority_high_rounded);
       case Earning0812.issue:
         return ('m0812_e_issue'.tr, 'm0812_e_issue_body'.tr, AppColors.sitterAccent, Icons.support_agent_rounded);
       case Earning0812.cancelled:
@@ -408,7 +545,7 @@ class _MyEarningsScreenState extends State<MyEarningsScreen> {
           if (row.status == Earning0812.actionIban) ...[
             SizedBox(height: 10.h),
             ProfilePrimaryButton(
-              label: 'm0812_add_iban'.tr,
+              label: 'm0912_add_bank'.tr,
               accent: AppColors.errorColor,
               icon: Icons.account_balance_rounded,
               onTap: _openIban,
@@ -432,17 +569,17 @@ class _MyEarningsScreenState extends State<MyEarningsScreen> {
     late final IconData icon;
     switch (s) {
       case Withdrawal0812.inProgress:
-        label = 'm0812_w_in_progress'.tr;
+        label = 'm0912_w_in_progress'.tr;
         color = AppColors.sitterAccent;
         icon = Icons.sync_rounded;
         break;
       case Withdrawal0812.done:
-        label = 'm0812_w_done'.tr;
+        label = 'm0912_w_done'.tr;
         color = AppColors.walkerAccent;
         icon = Icons.check_circle_rounded;
         break;
       case Withdrawal0812.failed:
-        label = 'm0812_w_failed'.tr;
+        label = 'm0912_w_failed'.tr;
         color = AppColors.errorColor;
         icon = Icons.error_outline_rounded;
         break;

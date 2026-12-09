@@ -1,4 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:hopetsit/widgets/status0912.dart';
 import 'package:hopetsit/utils/nbsp655.dart';
 import 'package:hopetsit/widgets/net_image620.dart';
 import 'package:flutter/material.dart';
@@ -117,6 +118,10 @@ class PetPostCard extends StatelessWidget {
   /// « Camille a retenu ta candidature ». null = pas moi.
   final String? chosenMe655;
 
+  /// 09/12 (lot E) — retenue mais pas encore payée (true) / payée (false).
+  /// null = inconnu : seul le bandeau « X a retenu ta candidature » s'affiche.
+  final bool? chosenAwaitingPay0912;
+
   /// Lot 10 — « Fiche de Rex » EN HAUT (prestataire, et propriétaire sur sa
   /// propre demande) : galerie + identité + soins, un bloc par animal.
   bool get _petSheets655 =>
@@ -220,6 +225,7 @@ class PetPostCard extends StatelessWidget {
     this.meetingPointHidden = false,
     this.onAddPetPhoto,
     this.chosenMe655,
+    this.chosenAwaitingPay0912,
     this.budgetLabel = '',
     this.hoursLabel = '',
     this.ownerNoCar = false,
@@ -371,20 +377,43 @@ class PetPostCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(14.r),
             border: Border.all(color: _accent.withValues(alpha: 0.35)),
           ),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              Icon(Icons.celebration_rounded, size: 18.sp, color: AppColors.accentOn(context, _accent)),
-              SizedBox(width: 8.w),
-              Expanded(
-                child: InterText(
-                  text: 'lot10_kept'.tr.replaceAll('{name}',
-                      chosenMe655!.isNotEmpty ? chosenMe655! : 'ux651_owner_fallback'.tr),
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.accentOn(context, _accent),
-                  maxLines: 2,
-                ),
+              Row(
+                children: <Widget>[
+                  Icon(Icons.celebration_rounded, size: 18.sp, color: AppColors.accentOn(context, _accent)),
+                  SizedBox(width: 8.w),
+                  Expanded(
+                    child: InterText(
+                      text: 'lot10_kept'.tr.replaceAll('{name}',
+                          chosenMe655!.isNotEmpty ? chosenMe655! : 'ux651_owner_fallback'.tr),
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.accentOn(context, _accent),
+                      maxLines: 2,
+                    ),
+                  ),
+                ],
               ),
+              // 09/12 (lot E) — grammaire commune : acceptée + attente du
+              // paiement, puis « Réservation payée ».
+              if (chosenAwaitingPay0912 != null) ...<Widget>[
+                SizedBox(height: 8.h),
+                StatusChips0912(
+                  key: const ValueKey<String>('st0912_post_card_status'),
+                  labels: providerPostStatus0912(
+                    chosenAwaitingPay: chosenAwaitingPay0912!,
+                    kept: true,
+                    reserved: false,
+                    sent: true,
+                    otherChosen: false,
+                  ),
+                  expand: false,
+                  dense: true,
+                ),
+              ],
             ],
           ),
         );
@@ -928,7 +957,9 @@ class PetPostCard extends StatelessWidget {
                 else if (onSendRequest != null &&
                     isCancelRequest &&
                     !isRequestLoading &&
-                    !isReserved)
+                    !isReserved &&
+                    // 09/12 (lot E) — retenue : jamais « Candidature envoyée ».
+                    chosenMe655 == null)
                   Padding(
                     padding: EdgeInsets.only(left: 6.w, top: 6.h),
                     child: Row(

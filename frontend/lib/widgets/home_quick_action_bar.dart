@@ -85,6 +85,8 @@ import 'package:hopetsit/data/network/api_client.dart';
 import 'package:hopetsit/utils/booking_date_format.dart';
 import 'package:hopetsit/services/app_log655.dart';
 import 'package:hopetsit/services/perf657.dart';
+import 'package:hopetsit/services/deep_link_service.dart';
+import 'package:hopetsit/widgets/status0912.dart';
 
 class HomeQuickActionBar extends StatefulWidget {
   final String role; // 'owner' | 'sitter' | 'walker'
@@ -743,17 +745,10 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
       // applies to the provider-side "Paiement reçu" branch below.
       final ownerNowMs = DateTime.now().millisecondsSinceEpoch;
       const ownerMaxAgeMs = 24 * 60 * 60 * 1000; // 24h
-      final ownerPaidRecent = bookings.where((b) {
-        final pay = (b.paymentStatus ?? '').toLowerCase();
-        final st = b.status.toLowerCase();
-        if (_dismissedIds.contains(b.id)) return false;
-        if (pay != 'paid' || st == 'completed') return false;
-        final paidAtMs =
-            DateTime.tryParse(b.paidAt ?? '')?.millisecondsSinceEpoch ??
-            DateTime.tryParse(b.updatedAt)?.millisecondsSinceEpoch;
-        if (paidAtMs == null) return false;
-        return (ownerNowMs - paidAtMs) <= ownerMaxAgeMs;
-      }).toList();
+      // 09/12 (lot E) — la carte « Paiement confirmé » revient aussi quand le
+      // code devient disponible (2 h avant), même au-delà des 24 h.
+      final ownerPaidRecent = paidCards0912(bookings,
+          isOwner: true, nowMs: ownerNowMs, maxAgeMs: ownerMaxAgeMs, dismissed: _dismissedIds);
 
       if (ownerPaidRecent.isNotEmpty) {
         final b = ownerPaidRecent.first;
@@ -763,23 +758,28 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
             ? b.sitter.name
             : 'band_provider_fallback'.tr;
         final extra = ownerPaidRecent.length - 1;
+        // 09/12 (lot E) — « Paiement confirmé » (grammaire rose) + le bouton
+        // de l'étape : « Voir mon code » quand il est disponible, sinon
+        // « Voir le rendez-vous » et QUAND le code apparaîtra.
         final title = extra > 0
-            ? 'band_payment_made_title_extra'.trParams({
-                'count': extra.toString(),
-              })
-            : 'payment_made_banner_title'.tr;
+            ? 'st0912_paid_title_extra'.tr.replaceAll('{n}', extra.toString())
+            : 'st0912_paid_title'.tr;
+        final ctaKey = paidHomeCtaKey0912(b, isOwner: true);
+        final codeNow = ctaKey != 'st0912_cta_see_booking';
         return _QuickAction(
           kind: _Kind.providerPaid,
-          color: const Color(0xFF16A34A), // green = success
-          tone: ActionTone.success,
+          color: const Color(0xFFC92A12),
+          tone: kStatusPink0912,
           icon: Icons.verified_rounded,
           title: title,
           subtitle:
-              '${CurrencyHelper.format(b.pricing?.currency ?? 'EUR', (b.pricing?.totalPrice ?? b.totalAmount ?? 0).toDouble())} → $providerName • ${_dateLabel(b)}',
-          ctaLabel: 'view_details_cta'.tr,
+              '${CurrencyHelper.format(b.pricing?.currency ?? 'EUR', (b.pricing?.totalPrice ?? b.totalAmount ?? 0).toDouble())} → $providerName • ${_dateLabel(b)}'
+              '${codeNow ? '' : ' • ${'st0912_code_when_owner'.tr}'}',
+          ctaLabel: ctaKey.tr,
           booking: b,
           pulse: false,
-          allBookingIds: ownerPaidRecent.map((bk) => bk.id).toList(),
+          allBookingIds: paidCardDismissIds0912(ownerPaidRecent, isOwner: true),
+          haloKey: '${b.id}:home:$ctaKey',
         );
       }
       // Lower priority — payment pending warning (orange).
@@ -1008,17 +1008,8 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
     // once. Same pattern as the owner side.
     final nowMs = DateTime.now().millisecondsSinceEpoch;
     const maxBannerAgeMs = 24 * 60 * 60 * 1000; // 24h
-    final providerPaidRecent = bookings.where((b) {
-      final pay = (b.paymentStatus ?? '').toLowerCase();
-      final st = b.status.toLowerCase();
-      if (_dismissedIds.contains(b.id)) return false;
-      if (pay != 'paid' || st == 'completed') return false;
-      final paidAtMs =
-          DateTime.tryParse(b.paidAt ?? '')?.millisecondsSinceEpoch ??
-          DateTime.tryParse(b.updatedAt)?.millisecondsSinceEpoch;
-      if (paidAtMs == null) return false;
-      return (nowMs - paidAtMs) <= maxBannerAgeMs;
-    }).toList();
+    final providerPaidRecent = paidCards0912(bookings,
+        isOwner: false, nowMs: nowMs, maxAgeMs: maxBannerAgeMs, dismissed: _dismissedIds);
 
     if (providerPaidRecent.isNotEmpty) {
       final b = providerPaidRecent.first;
@@ -1026,16 +1017,17 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
       final ownerName = b.owner.name.isNotEmpty ? b.owner.name : '—';
       final extra = providerPaidRecent.length - 1;
       // v23.1.162 — Daniel : banner toast en FR sur UI espagnole.
+      // 09/12 (lot E) — « Paiement confirmé » (rose) ; le bouton dit l'étape :
+      // « Saisir le code » dès que la remise peut commencer.
       final title = extra > 0
-          ? 'payment_received_banner_title_extra'.trParams({
-              'count': extra.toString(),
-            })
-          : 'payment_received_banner_title'.tr;
+          ? 'st0912_paid_title_extra'.tr.replaceAll('{n}', extra.toString())
+          : 'st0912_paid_title'.tr;
+      final ctaKey = paidHomeCtaKey0912(b, isOwner: false);
+      final codeNow = ctaKey != 'st0912_cta_see_booking';
       return _QuickAction(
         kind: _Kind.providerPaid,
         color: isWalker ? const Color(0xFF16A34A) : const Color(0xFF2563EB),
-        // Paiement reçu → vert (le « +N » est déjà dans le titre).
-        tone: ActionTone.success,
+        tone: kStatusPink0912,
         icon: Icons.check_circle_rounded,
         title: title,
         // v23.1.162 — subtitle hardcoded FR avant ('$ownerName a payé X').
@@ -1047,11 +1039,12 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
           'name': ownerName,
           'amount': CurrencyHelper.format(b.pricing?.currency ?? 'EUR',
               (b.pricing?.totalPrice ?? b.totalAmount ?? 0).toDouble()),
-        })} • ${_dateLabel(b)}',
-        ctaLabel: 'view_details_cta'.tr,
+        })} • ${_dateLabel(b)}${codeNow ? '' : ' • ${'st0912_code_when_provider'.tr}'}',
+        ctaLabel: ctaKey.tr,
         booking: b,
         pulse: false,
-        allBookingIds: providerPaidRecent.map((bk) => bk.id).toList(),
+        allBookingIds: paidCardDismissIds0912(providerPaidRecent, isOwner: false),
+        haloKey: '${b.id}:home:$ctaKey',
       );
     }
     return null;
@@ -1557,8 +1550,17 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
     // v23.1 part 34 — fix Daniel : "Voir détails Payer" sur banner walker/sitter
     // après que owner a payé → renvoyait vers ANCIENNE page BookingsHistoryScreen.
     // Maintenant : sheet riche avec détails du paiement + nav vers Factures.
+    // 09/12 (lot E) — « Paiement confirmé » → Réservations → CETTE
+    // réservation (par son id) → le panneau du code du rôle. Sans id : l'ancienne
+    // feuille de détails.
     if (a.kind == _Kind.providerPaid) {
-      _showProviderPaidSheet(a);
+      if (a.booking.id.isEmpty) {
+        _showProviderPaidSheet(a);
+        return;
+      }
+      final route = bookingCodeRoute0912(a.booking.id);
+      final open = StatusNav0912.opener ?? DeepLinkService.instance.openRoute;
+      unawaited(open(route));
       return;
     }
     // v23.1.337 — demande d'ami : sheet avec le profil du demandeur
@@ -1596,6 +1598,13 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
   /// resolveBookingStartDate backend) : date + heure du timeSlot si la date
   /// ne porte pas déjà l'heure ; sinon début de journée.
   DateTime? _serviceStartAt(BookingModel b) {
+    // 09/12 (lot E) — le serveur envoie `date` = « AAAA-MM-JJT00:00:00.000Z »
+    // pour un jour sans heure : l'ancien test « a une partie T » prenait
+    // minuit UTC comme début (bandeau « C'est l'heure ! » dès minuit, la
+    // veille au soir aux USA) et passait avant la carte « Saisir le code ».
+    // Le début prévu du modèle (jour local + créneau, AM/PM compris) fait foi.
+    final planned = b.plannedStart;
+    if (planned != null) return planned;
     final raw = b.date;
     final parsed = DateTime.tryParse(raw);
     if (parsed == null) return null;
@@ -3036,6 +3045,7 @@ class _ActionBanner extends StatelessWidget {
       // le bouton (124 pt max) passait sur deux lignes dans un coin. Il prend
       // toute la largeur du bandeau, sur une ligne.
       trailing = ActionPillButton(
+        key: action.haloKey != null ? const Key('st0912_home_cta') : null,
         label: action.ctaLabel,
         tone: tone,
         compact: !Flags644.homeBanner,
@@ -3043,6 +3053,10 @@ class _ActionBanner extends StatelessWidget {
         maxWidth: Flags644.homeBanner ? null : 124.w,
         onPressed: onTap,
       );
+      // 09/12 (lot E) — étape nouvelle : halo une fois, puis contour fixe.
+      if (action.haloKey != null) {
+        trailing = HaloOnce0912(haloKey: action.haloKey!, color: tone, child: trailing);
+      }
     }
     final bool c655 = action.candidates655.isNotEmpty;
     final bool wide655 =
@@ -3227,7 +3241,12 @@ class _QuickAction {
     this.familyInvitation,
     this.candidates655 = const <ApplicationModel>[],
     this.footnote655 = '',
+    this.haloKey,
   });
+
+  /// 09/12 (lot E) — étape nouvelle (« Voir mon code », « Saisir le code »…) :
+  /// halo UNE fois sur le bouton, puis contour fixe. null = pas de halo.
+  final String? haloKey;
 
   /// 655 — candidats en attente (le plus récent d'abord) pour la pile de visages.
   final List<ApplicationModel> candidates655;

@@ -576,17 +576,21 @@ class _WithdrawSheetState extends State<_WithdrawSheet> {
   Future<void> _submit({required bool mandateJustChecked}) async {
     final amount = double.tryParse(_amountCtrl.text.replaceAll(',', '.'));
     if (amount == null || amount < widget.minWithdrawal) {
+      // 09/12 — journal de l'app : la CAUSE part en code court (le message traduit
+      // y devenait « texte / texte », impossible de savoir quelle erreur était montrée).
       CustomSnackbar.showError(
-        title: 'common_error'.tr,
+        title: 'common_error',
         message: 'wallet_amount_min'
             .trParams({'min': CurrencyHelper.number(widget.minWithdrawal)}), // 624
+        cause: amount == null ? 'withdraw_amount_unreadable' : 'withdraw_amount_min',
       );
       return;
     }
     if (amount > widget.balance) {
       CustomSnackbar.showError(
-        title: 'common_error'.tr,
-        message: 'wallet_amount_exceeds'.tr,
+        title: 'common_error',
+        message: 'wallet_amount_exceeds',
+        cause: 'withdraw_amount_exceeds',
       );
       return;
     }
@@ -643,16 +647,36 @@ class _WithdrawSheetState extends State<_WithdrawSheet> {
         );
       } else if (code == 'BILLING_MANDATE_REQUIRED') {
         CustomSnackbar.showError(
-          title: 'common_error'.tr,
-          message: 'wallet_mandate_required'.tr,
+          title: 'common_error',
+          message: 'wallet_mandate_required',
+          cause: e,
+        );
+      } else if (code == 'INSUFFICIENT_BALANCE') {
+        CustomSnackbar.showError(
+          title: 'common_error',
+          message: 'wallet_amount_exceeds',
+          cause: e,
+        );
+      } else if (code == 'MIN_WITHDRAWAL') {
+        CustomSnackbar.showError(
+          title: 'common_error',
+          message: 'wallet_amount_min'
+              .trParams({'min': CurrencyHelper.number(widget.minWithdrawal)}),
+          cause: e,
+        );
+      } else if (code == 'AMOUNT_MUST_BE_WHOLE') {
+        CustomSnackbar.showError(
+          title: 'common_error',
+          message: 'wallet0912_amount_whole',
+          cause: e,
         );
       } else {
-        // Fallback generic message — no more raw ApiException toString.
+        // 09/12 — plus jamais le texte ANGLAIS brut du serveur (« Minimum withdrawal
+        // is 5 EUR. ») : message traduit, et la cause (statut + code) part au journal.
         CustomSnackbar.showError(
-          title: 'common_error'.tr,
-          message: e is ApiException && e.message.isNotEmpty
-              ? e.message
-              : 'wallet_withdraw_error_generic'.tr,
+          title: 'common_error',
+          message: 'wallet_withdraw_error_generic',
+          cause: e,
         );
       }
     } finally {

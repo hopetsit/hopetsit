@@ -102,6 +102,8 @@ const sanitizeUser = (userDoc, { includeCard = false, includeEmail = false, incl
       'mobile', 'phone', 'phoneNumber', 'countryCode',
       'address', 'postalCode', 'dateOfBirth', 'dob',
       'ibanNumber', 'ibanBic', 'ibanHolder', 'ibanVerified', 'payoutMethod',
+      // 09/12 — compte bancaire international (n° chiffré + 4 derniers chiffres).
+      'bankAccount', 'airwallexBeneficiaryCurrency',
       'paypalEmail', 'paypalConnectedAt',
       // v568 — `defaultCardConsentId` est un identifiant de moyen de
       // paiement : réservé au profil propre / admin, comme le client

@@ -1,3 +1,4 @@
+import 'package:hopetsit/widgets/status0912.dart';
 import 'package:hopetsit/services/perf657.dart';
 import 'dart:async' show Completer, unawaited;
 import 'dart:convert';
@@ -582,6 +583,12 @@ class PushNotificationService extends GetxService {
           unawaited(Get.find<NotificationsController>().refreshUnreadCount());
         }
       } catch (_) {/* best-effort */}
+      return;
+    }
+    // 09/12 (lot E) — un même événement (type + réservation) arrivé deux fois
+    // sous deux notifications : une seule bannière, un seul compteur.
+    if (StepDedup0912.isDuplicate(message.data)) {
+      debugPrint('FCM foreground: doublon d\'étape ignoré');
       return;
     }
     final notification = message.notification;

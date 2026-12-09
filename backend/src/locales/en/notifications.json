@@ -24,7 +24,7 @@
     "emailBody": "<p>You have a new booking request on HoPetSit. Open the app to review it.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Review request</a></p><p style=\"color:#666;font-size:12px;\">If the button doesn't work, copy this link into your browser: {{emailLink}}</p>"
   },
   "booking_accepted": {
-    "title": "Payment needed",
+    "title": "Payment to make",
     "body": "Your booking is ready. Pay to confirm it.",
     "emailSubject": "Your booking is ready: payment needed — HoPetSit",
     "emailBody": "<p>Your booking is ready. All that's left is to pay to confirm it.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Pay now</a></p><p style=\"color:#666;font-size:12px;\">If the button doesn't work, copy this link into your browser: {{emailLink}}</p>"
@@ -120,7 +120,7 @@
     "emailBody": "<p>Your booking is now marked as <strong>completed</strong>. Please leave a review to help the community.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Open in the app</a></p>"
   },
   "booking_paid": {
-    "title": "Payment received!",
+    "title": "Payment confirmed",
     "body": "The owner has paid the booking. The chat is open to agree on the details. On the day, tap \"Pet picked up\".",
     "emailSubject": "Payment received — HoPetSit",
     "emailBody": "<p>Great news! The payment for the booking has just been confirmed. You can now chat with the owner to agree on the place and time of the service.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">View booking</a></p><p style=\"color:#666;font-size:12px;\">If the button doesn't work, copy this link into your browser: {{emailLink}}</p>"
@@ -132,14 +132,14 @@
     "emailBody": "<p>Your payment has just been confirmed. Your booking is now <strong>active</strong>. Open the HoPetSit app to chat with your provider and agree on the final details.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">View booking</a></p><p style=\"color:#666;font-size:12px;\">If the button doesn't work, copy this link into your browser: {{emailLink}}</p>"
   },
   "wallet_credited": {
-    "title": "Money available 🎉",
+    "title": "Credited to your wallet",
     "body": "You just received {{amount}} {{currency}} in your wallet. Use it in the shop or withdraw to your IBAN anytime.",
     "emailSubject": "Service started — {{amount}} {{currency}} credited",
     "emailBody": "<p>Your HoPetSit service just started. <strong>{{amount}} {{currency}}</strong> have been credited to your wallet. Use them in the HoPetSit shop or withdraw to your IBAN any time from the app.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Open in the app</a></p>"
   },
   "payout_initiated": {
-    "title": "Payout on the way",
-    "body": "{{amount}} {{currency}} have been sent to your IBAN. Expected within 1–3 business days.",
+    "title": "Withdrawal sent",
+    "body": "{{amount}} {{currency}} have been sent to your bank account. Expected within 1–3 business days.",
     "emailSubject": "HoPetSit payout on the way — {{amount}} {{currency}}",
     "emailBody": "<p>Your HoPetSit payout of <strong>{{amount}} {{currency}}</strong> has been initiated. Expected within 1–3 business days.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Open in the app</a></p>"
   },
@@ -294,7 +294,7 @@
     "emailBody": "<p>Good news: your provider just picked up your pet and started the service.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">View booking</a></p><p style=\"color:#666;font-size:12px;\">If the button doesn't work, copy this link: {{emailLink}}</p>"
   },
   "service_completion_request": {
-    "title": "Confirm service completion",
+    "title": "Return to confirm",
     "body": "Your provider says they returned your pet. Confirm everything went well to release the payment.",
     "emailSubject": "Confirm service completion — HoPetSit",
     "emailBody": "<p>Your provider says they returned your pet. Confirm everything went well — this releases the payment. If you don't respond within 48h, it will be released automatically.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Confirm</a></p><p style=\"color:#666;font-size:12px;\">If the button doesn't work, copy this link: {{emailLink}}</p>"
@@ -312,10 +312,10 @@
     "emailBody": "<p>The owner reported an issue with this service. Payment is on hold pending resolution. Contact them via chat to resolve it.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">View booking</a></p><p style=\"color:#666;font-size:12px;\">If the button doesn't work, copy this link: {{emailLink}}</p>"
   },
   "service_start_due": {
-    "title": "It's time! 🐾",
-    "body": "Your service is starting. Tap \"🐾 I picked up the pet\" in your bookings to confirm the start of the service.",
+    "title": "Handover code to enter",
+    "body": "Your service is starting. Enter the owner's handover code in your bookings to confirm the start of the service.",
     "emailSubject": "Confirm the start of your service — HoPetSit",
-    "emailBody": "<p>Your service is starting! Open the HoPetSit app and tap <b>🐾 I picked up the pet</b> in your bookings to confirm the start of the service.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">View booking</a></p><p style=\"color:#666;font-size:12px;\">If the button doesn't work, copy this link: {{emailLink}}</p>"
+    "emailBody": "<p>Your service is starting. Enter the owner's handover code in your bookings to confirm the start of the service.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">View booking</a></p><p style=\"color:#666;font-size:12px;\">If the button doesn't work, copy this link: {{emailLink}}</p>"
   },
   "service_end_soon": {
     "title": "Service ending soon 🏁",
@@ -390,7 +390,7 @@
     "emailBody": "<p>The owner did not confirm the return in time: it was confirmed automatically, with the photo or location recorded as proof, and the escrowed payment has been released to the provider's wallet.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">View booking</a></p><p style=\"color:#666;font-size:12px;\">If the button doesn't work, copy and paste this link: {{emailLink}}</p>"
   },
   "handover_picked_up": {
-    "title": "Pet picked up 🐾",
+    "title": "Handover to confirm",
     "body": "Your provider just picked up your pet. Confirm the handover with one tap (auto-confirmed in 2 hours).",
     "emailSubject": "Your pet has been picked up — confirm the handover",
     "emailBody": "<p>Your provider just tapped \"Pet picked up\". Open the booking and confirm the handover with one tap. Without your answer, it will be confirmed automatically in 2 hours.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">View booking</a></p><p style=\"color:#666;font-size:12px;\">If the button doesn't work, copy and paste this link: {{emailLink}}</p>"
@@ -402,7 +402,7 @@
     "emailBody": "<p>The owner confirmed that you picked up the pet. Enjoy the service! Remember to tap \"Pet returned\" at the end.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">View booking</a></p><p style=\"color:#666;font-size:12px;\">If the button doesn't work, copy and paste this link: {{emailLink}}</p>"
   },
   "handover_returned": {
-    "title": "Pet returned 🏁",
+    "title": "Return to confirm",
     "body": "Your provider says your pet is back. Confirm to release the payment (automatic in {{autoConfirmHours}} h).",
     "emailSubject": "Your pet has been returned — confirm the return",
     "emailBody": "<p>Your provider just tapped \"Pet returned\". Confirm everything went well: this releases the payment to their wallet. Without your answer, the return will be confirmed automatically in {{autoConfirmHours}} hours.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">View booking</a></p><p style=\"color:#666;font-size:12px;\">If the button doesn't work, copy and paste this link: {{emailLink}}</p>"

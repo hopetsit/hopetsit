@@ -10,6 +10,7 @@ import 'package:hopetsit/models/booking_model.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/views/booking/widgets/booking_hub_view0812.dart';
 import 'package:hopetsit/views/booking/widgets/booking_ui_kit.dart';
+import 'package:hopetsit/views/booking/widgets/hub_money0912.dart';
 import 'package:hopetsit/widgets/paw_pattern_background.dart';
 
 class BookingHubPage0812 extends StatelessWidget {
@@ -27,6 +28,13 @@ class BookingHubPage0812 extends StatelessWidget {
   /// Liens discrets en bas de la liste.
   final List<Hub0812Link> links;
 
+  /// 09/12 (lot F, §3) — « Mon portefeuille » / « Mon wallet » : bouton
+  /// LIBELLÉ en haut à droite + bouton fixe en bas du contenu.
+  final Hub0812Link? wallet;
+
+  /// 09/12 (lot F, §3) — « Mes factures », à côté du portefeuille en bas.
+  final Hub0812Link? invoices;
+
   const BookingHubPage0812({
     super.key,
     required this.role,
@@ -38,6 +46,8 @@ class BookingHubPage0812 extends StatelessWidget {
     required this.openDetail,
     this.actions = const <Hub0812Link>[],
     this.links = const <Hub0812Link>[],
+    this.wallet,
+    this.invoices,
   });
 
   @override
@@ -56,6 +66,8 @@ class BookingHubPage0812 extends StatelessWidget {
               subtitle: hubHeaderSubtitle0812(bookings.toList(), role: role),
             )),
         actions: <Widget>[
+          if (wallet != null)
+            HubMoneyHeaderButton0912(link: wallet!, accent: accent),
           for (final a in actions)
             IconButton(
               key: ValueKey<String>('bh0812_action_${a.keyName}'),
@@ -78,6 +90,10 @@ class BookingHubPage0812 extends StatelessWidget {
           onRefresh: onRefresh,
           openDetail: openDetail,
           links: links,
+          footer: wallet != null && invoices != null
+              ? HubMoneyButtons0912(
+                  wallet: wallet!, invoices: invoices!, accent: accent)
+              : null,
         ),
       ),
     );

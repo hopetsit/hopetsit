@@ -24,7 +24,7 @@
     "emailBody": "<p>HoPetSit에 새로운 예약 요청이 도착했습니다. 앱에서 확인해 주세요.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">요청 확인하기</a></p><p style=\"color:#666;font-size:12px;\">버튼이 작동하지 않으면 이 링크를 브라우저에 붙여넣어 주세요: {{emailLink}}</p>"
   },
   "booking_accepted": {
-    "title": "결제만 남았어요",
+    "title": "결제가 필요해요",
     "body": "예약이 준비됐어요. 결제하면 확정돼요.",
     "emailSubject": "예약이 준비됐어요: 결제만 남았어요 — HoPetSit",
     "emailBody": "<p>예약이 준비됐어요. 결제만 하면 확정돼요.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">지금 결제하기</a></p><p style=\"color:#666;font-size:12px;\">버튼이 작동하지 않으면 이 링크를 브라우저에 붙여넣어 주세요: {{emailLink}}</p>"
@@ -120,7 +120,7 @@
     "emailBody": "<p>예약이 <strong>완료</strong>로 처리되었습니다. 커뮤니티를 위해 후기를 남겨 주세요.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">앱에서 열기</a></p>"
   },
   "booking_paid": {
-    "title": "결제가 들어왔어요!",
+    "title": "결제가 확인됐어요",
     "body": "반려인이 예약을 결제했어요. 채팅에서 세부 사항을 정할 수 있어요. 서비스 당일에는 '반려동물 인계받음'을 눌러 주세요.",
     "emailSubject": "결제 완료 — HoPetSit",
     "emailBody": "<p>좋은 소식입니다! 예약 결제가 방금 확인되었습니다. 이제 반려인과 채팅하며 서비스 장소와 시간을 정할 수 있습니다.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">예약 보기</a></p><p style=\"color:#666;font-size:12px;\">버튼이 작동하지 않으면 이 링크를 브라우저에 붙여넣어 주세요: {{emailLink}}</p>"
@@ -132,14 +132,14 @@
     "emailBody": "<p>결제가 방금 확인되었습니다. 예약이 <strong>활성</strong> 상태가 되었습니다. HoPetSit 앱에서 시터와 채팅하며 마지막 세부 사항을 정해 보세요.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">예약 보기</a></p><p style=\"color:#666;font-size:12px;\">버튼이 작동하지 않으면 이 링크를 브라우저에 붙여넣어 주세요: {{emailLink}}</p>"
   },
   "wallet_credited": {
-    "title": "사용 가능한 금액이 들어왔어요 🎉",
+    "title": "지갑에 적립됐어요",
     "body": "지갑에 {{amount}} {{currency}}가 적립됐어요. 상점에서 사용하거나 언제든 IBAN 계좌로 출금할 수 있어요.",
     "emailSubject": "서비스 시작 — {{amount}} {{currency}} 적립",
     "emailBody": "<p>HoPetSit 서비스가 방금 시작되었습니다. 지갑에 <strong>{{amount}} {{currency}}</strong>가 적립되었습니다. HoPetSit 상점에서 사용하시거나, 앱에서 언제든 IBAN 계좌로 출금하실 수 있습니다.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">앱에서 열기</a></p>"
   },
   "payout_initiated": {
-    "title": "정산금 이체 중",
-    "body": "{{amount}} {{currency}}를 IBAN 계좌로 보냈어요. 영업일 기준 1~3일이 걸려요.",
+    "title": "출금이 전송됐어요",
+    "body": "{{amount}} {{currency}}를 은행 계좌로 보냈어요. 영업일 기준 1~3일이 걸려요.",
     "emailSubject": "HoPetSit 정산금 이체 중 — {{amount}} {{currency}}",
     "emailBody": "<p><strong>{{amount}} {{currency}}</strong>의 HoPetSit 정산이 시작되었습니다. 영업일 기준 1~3일이 소요됩니다.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">앱에서 열기</a></p>"
   },
@@ -294,7 +294,7 @@
     "emailBody": "<p>좋은 소식입니다. 시터가 방금 반려동물을 인계받고 서비스를 시작했습니다.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">예약 보기</a></p><p style=\"color:#666;font-size:12px;\">버튼이 작동하지 않으면 이 링크를 복사해 주세요: {{emailLink}}</p>"
   },
   "service_completion_request": {
-    "title": "서비스 완료를 확인해 주세요",
+    "title": "반환을 확인해 주세요",
     "body": "시터가 반려동물을 인계했다고 알렸어요. 문제가 없었다면 확인해 주셔야 정산이 진행돼요.",
     "emailSubject": "서비스 완료 확인 — HoPetSit",
     "emailBody": "<p>시터가 반려동물을 인계했다고 알렸습니다. 문제가 없었다면 확인해 주세요 — 확인 시 정산이 진행됩니다. 48시간 안에 응답하지 않으시면 자동으로 정산됩니다.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">확인하기</a></p><p style=\"color:#666;font-size:12px;\">버튼이 작동하지 않으면 이 링크를 복사해 주세요: {{emailLink}}</p>"
@@ -312,10 +312,10 @@
     "emailBody": "<p>반려인이 이 서비스에 대해 문제를 신고했습니다. 해결될 때까지 정산이 보류됩니다. 채팅으로 연락해 문제를 해결해 주세요.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">예약 보기</a></p><p style=\"color:#666;font-size:12px;\">버튼이 작동하지 않으면 이 링크를 복사해 주세요: {{emailLink}}</p>"
   },
   "service_start_due": {
-    "title": "시작할 시간이에요! 🐾",
-    "body": "서비스가 곧 시작돼요. 예약 화면에서 '🐾 반려동물을 인계받았어요'를 눌러 서비스 시작을 확인해 주세요.",
+    "title": "인계 코드를 입력해 주세요",
+    "body": "서비스가 곧 시작돼요. 예약 화면에서 보호자의 인계 코드를 입력해 서비스 시작을 확인해 주세요.",
     "emailSubject": "서비스 시작을 확인해 주세요 — HoPetSit",
-    "emailBody": "<p>서비스가 시작됩니다! HoPetSit 앱을 열고 예약 화면에서 <b>🐾 반려동물을 인계받았어요</b>를 눌러 서비스 시작을 확인해 주세요.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">예약 보기</a></p><p style=\"color:#666;font-size:12px;\">버튼이 작동하지 않으면 이 링크를 복사해 주세요: {{emailLink}}</p>"
+    "emailBody": "<p>서비스가 곧 시작돼요. 예약 화면에서 보호자의 인계 코드를 입력해 서비스 시작을 확인해 주세요.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">예약 보기</a></p><p style=\"color:#666;font-size:12px;\">버튼이 작동하지 않으면 이 링크를 복사해 주세요: {{emailLink}}</p>"
   },
   "service_end_soon": {
     "title": "곧 서비스가 끝나요 🏁",
@@ -390,7 +390,7 @@
     "emailBody": "<p>보호자가 기한 내에 반환을 확인하지 않아 자동으로 확인되었습니다. 기록된 사진 또는 위치가 증빙으로 보관되며, 보관 중이던 결제 금액이 돌보미의 지갑으로 지급되었습니다.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">예약 보기</a></p><p style=\"color:#666;font-size:12px;\">버튼이 작동하지 않으면 이 링크를 복사해 주세요: {{emailLink}}</p>"
   },
   "handover_picked_up": {
-    "title": "반려동물 인계 완료 🐾",
+    "title": "인계를 확인해 주세요",
     "body": "돌보미가 방금 반려동물을 인계받았어요. 한 번의 탭으로 인계를 확인해 주세요 (2시간 후 자동 확인).",
     "emailSubject": "반려동물이 인계되었어요 — 인계를 확인해 주세요",
     "emailBody": "<p>돌보미가 방금 「반려동물 인계받음」을 눌렀습니다. 예약을 열고 한 번의 탭으로 인계를 확인해 주세요. 응답이 없으면 2시간 후 자동으로 확인됩니다.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">예약 보기</a></p><p style=\"color:#666;font-size:12px;\">버튼이 작동하지 않으면 이 링크를 복사해 주세요: {{emailLink}}</p>"
@@ -402,7 +402,7 @@
     "emailBody": "<p>보호자가 반려동물 인계를 확인했습니다. 즐거운 돌봄 되세요! 돌봄이 끝나면 「반려동물 반환함」을 눌러 주세요.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">예약 보기</a></p><p style=\"color:#666;font-size:12px;\">버튼이 작동하지 않으면 이 링크를 복사해 주세요: {{emailLink}}</p>"
   },
   "handover_returned": {
-    "title": "반려동물 반환 완료 🏁",
+    "title": "반환을 확인해 주세요",
     "body": "돌보미가 반려동물을 돌려보냈다고 알렸어요. 확인하면 결제 금액이 지급돼요 ({{autoConfirmHours}}시간 후 자동 확인).",
     "emailSubject": "반려동물이 반환되었어요 — 반환을 확인해 주세요",
     "emailBody": "<p>돌보미가 방금 「반려동물 반환함」을 눌렀습니다. 모든 것이 잘 진행되었는지 확인해 주세요. 확인하면 결제 금액이 돌보미의 지갑으로 지급됩니다. 응답이 없으면 {{autoConfirmHours}}시간 후 자동으로 확인됩니다.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">예약 보기</a></p><p style=\"color:#666;font-size:12px;\">버튼이 작동하지 않으면 이 링크를 복사해 주세요: {{emailLink}}</p>"

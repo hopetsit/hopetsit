@@ -35,6 +35,7 @@
 //    événements socket `booking:paid` / `booking:accepted` / `booking:cancelled`
 //    avec un handler NOMMÉ (un `off(event)` global casserait les listeners de
 //    BookingsController / PostsController).
+import 'package:hopetsit/widgets/status0912.dart';
 import 'package:hopetsit/widgets/pay_due655.dart';
 import 'package:hopetsit/views/shared/pet_sheet655.dart';
 import 'package:hopetsit/views/booking/widgets/booking_when655.dart';
@@ -826,7 +827,9 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
     final hub = _hub0812;
     final closed = hub.section == Hub0812Section.history &&
         hub.situation != Hub0812Situation.done;
-    final Color tone = hubStatusColor0812(hub, accent);
+    // 09/12 (lot E) — grammaire de statut commune (couleur + icône + libellé).
+    final st0912 = hubStatusLabels0912(hub.situation, isOwner: _isOwnerView).first;
+    final c0912 = statusColors0912(context, st0912.kind);
     return BookingCard(
       key: const ValueKey<String>('bh0812_fiche_progress'),
       accent: accent,
@@ -844,14 +847,14 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
           Container(
             padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
             decoration: BoxDecoration(
-              color: bookingToneSurface(context, tone),
+              color: c0912.bg,
               borderRadius: BorderRadius.circular(12.r),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(hubStatusIcon0812(hub),
-                    size: 18.sp, color: bookingToneForeground(context, tone)),
+                Icon(statusIcon0912(st0912.kind),
+                    size: 18.sp, color: c0912.fg),
                 SizedBox(width: 10.w),
                 Expanded(
                   child: Column(
@@ -862,7 +865,7 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
                             isOwner: _isOwnerView),
                         fontSize: 13.sp,
                         fontWeight: FontWeight.w800,
-                        color: bookingToneForeground(context, tone),
+                        color: c0912.fg,
                       ),
                       SizedBox(height: 3.h),
                       InterText(
@@ -1728,7 +1731,9 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
               key: const ValueKey<String>('bh0812_fiche_primary'),
               label: act.label,
               icon: act.icon,
-              tone: hubStatusColor0812(hub, accent),
+              tone: statusColors0912(context,
+                      hubStatusLabels0912(hub.situation, isOwner: _isOwnerView).first.kind)
+                  .button,
               expand: true,
               onPressed: () async {
                 await act.run();

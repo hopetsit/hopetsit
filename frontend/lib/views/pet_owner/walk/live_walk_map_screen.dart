@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -59,11 +61,61 @@ class _LiveWalkMapScreenState extends State<LiveWalkMapScreen> {
   // v565 — état machine lisible pour le bandeau : loading | live |
   // last_known | none | error (le texte reste dans `_status`).
   String _state = 'loading';
+  // 09/12 (lot H) — « Position indisponible » tant que le direct est actif sans
+  // signal récent, et relecture toutes les 60 s : l'arrêt après 3 h sans
+  // activité est décidé par le serveur, même si ce téléphone a raté le socket.
+  bool _signalStale = false;
+  Timer? _poll0912;
+  void Function(dynamic)? _ended0912;
 
   @override
   void initState() {
     super.initState();
     _loadActive();
+    _poll0912 = Timer.periodic(const Duration(seconds: 60), (_) {
+      if (mounted && (_state == 'live' || _state == 'loading')) _refresh0912();
+    });
+  }
+
+  @override
+  void dispose() {
+    _poll0912?.cancel();
+    try {
+      final s = Get.isRegistered<SocketService>() ? Get.find<SocketService>().socket : null;
+      if (s != null && _ended0912 != null) s.off('walk.ended', _ended0912);
+    } catch (_) {}
+    super.dispose();
+  }
+
+  /// 09/12 — relecture silencieuse (sans repasser par l'écran de chargement).
+  Future<void> _refresh0912() async {
+    try {
+      final r = await _api.get(
+        '${ApiEndpoints.walksActive}?bookingId=${widget.bookingId}',
+        requiresAuth: true,
+      );
+      if (!mounted || r is! Map) return;
+      final walk = r['walk'];
+      if (walk is Map) {
+        setState(() => _signalStale = walk['signalStale'] == true);
+      } else {
+        _applyEnded0912(r['lastEnded']);
+      }
+    } catch (_) {/* hors ligne : on garde l'état affiché */}
+  }
+
+  /// 09/12 — fin du direct : message clair, la dernière position reste visible.
+  void _applyEnded0912(dynamic ended) {
+    if (!mounted) return;
+    final reason = ended is Map ? ended['endReason']?.toString() : null;
+    if (ended is! Map && _state != 'live') return;
+    setState(() {
+      _state = 'ended';
+      _signalStale = false;
+      _status = reason == 'inactivity'
+          ? 'live0912_stopped_inactive'.tr
+          : 'live0912_stopped'.tr;
+    });
   }
 
   Future<void> _loadActive() async {
@@ -115,7 +167,18 @@ class _LiveWalkMapScreenState extends State<LiveWalkMapScreen> {
         setState(() {
           _status = 'live';
           _state = 'live';
+          _signalStale = walk['signalStale'] == true;
         });
+      } else if (r is Map && r['lastEnded'] is Map) {
+        // 09/12 (lot H) — direct arrêté (3 h sans activité, arrêt manuel, fin
+        // de service) : on le dit clairement au lieu de « Aucune balade ».
+        final ended = r['lastEnded'] as Map;
+        final lp = ended['lastPosition'];
+        if (lp is Map && lp['lat'] is num && lp['lng'] is num) {
+          _current = LatLng((lp['lat'] as num).toDouble(), (lp['lng'] as num).toDouble());
+        }
+        _state = 'live';
+        _applyEnded0912(ended);
       } else {
         // v23.1 part 209 — Daniel : "page blanche pas de balade" quand
         // la demande PawFollow est acceptée mais que le walker n'a pas
@@ -199,10 +262,22 @@ class _LiveWalkMapScreenState extends State<LiveWalkMapScreen> {
           (data['lat'] as num).toDouble(),
           (data['lng'] as num).toDouble(),
         );
-        setState(() => _current = next);
+        if (!mounted) return;
+        setState(() {
+          _current = next;
+          _signalStale = false;
+        });
         _mapController?.animateCamera(CameraUpdate.newLatLng(next));
       }
     });
+    // 09/12 (lot H) — fin du direct annoncée par le serveur (arrêt manuel,
+    // 3 h sans activité, fin de service).
+    if (_ended0912 != null) s.off('walk.ended', _ended0912);
+    _ended0912 = (dynamic data) {
+      if (data is Map && data['walkId']?.toString() != _walkId) return;
+      _applyEnded0912(data is Map ? <String, dynamic>{'endReason': data['reason']} : null);
+    };
+    s.on('walk.ended', _ended0912!);
   }
 
   void _recenter() {
@@ -310,7 +385,10 @@ class _LiveWalkMapScreenState extends State<LiveWalkMapScreen> {
   Widget _statusBanner(BuildContext context, Color live, Color accent) {
     final isLive = _state == 'live';
     final c = isLive ? live : const Color(0xFFF59E0B);
-    final label = isLive ? 'v565_pay_walk_live'.tr : _status;
+    // 09/12 (lot H) — direct actif mais sans signal récent : « Position indisponible ».
+    final label = isLive
+        ? (_signalStale ? 'live0912_no_position'.tr : 'v565_pay_walk_live'.tr)
+        : _status;
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 10.h),
       decoration: BoxDecoration(

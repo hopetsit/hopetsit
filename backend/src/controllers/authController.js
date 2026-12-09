@@ -808,6 +808,8 @@ const signup = async (req, res) => {
           ...(role === 'owner' ? [] : [
             'ibanHolder', 'ibanNumber', 'ibanBic', 'ibanVerified',
             'payoutMethod', 'paypalEmail', 'paypalConnectedAt',
+            // 09/12 — compte bancaire international (US, KR, JP…).
+            'bankAccount',
           ]),
           'verified', 'isStaff',
         ];
