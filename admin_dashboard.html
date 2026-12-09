@@ -14557,7 +14557,7 @@ function a11Hero() {
   // listées — celle d'une promenade passée en sort. On compte les PAIEMENTS (réservations payées,
   // même source que la tuile « Réservations payées »), sur 7 jours.
   var pd = (A11.d607 && A11.d607.tiles && A11.d607.tiles.paid) || null;
-  if (pd && Number(pd.test7d) > 0) s4 = a11D('+' + a11Num(pd.test7d)) + ' <span>paiement(s) de test sur les 7 derniers jours, non comptés ici (ceux d\'aujourd\'hui sont dans la ligne « Aujourd\'hui »)</span>';
+  if (pd && Number(pd.test7d) > 0) s4 = a11D('+' + a11Num(pd.test7d)) + ' <span>paiement(s) de test sur 7 jours, non comptés ici' + (Array.isArray(pd.test7dList) && pd.test7dList.length ? ' : ' + pd.test7dList.map(function (t) { var d = new Date(t.at); var sameDay = d.toDateString() === new Date().toDateString(); var y = new Date(); y.setDate(y.getDate() - 1); var day = sameDay ? 'aujourd\'hui' : (d.toDateString() === y.toDateString() ? 'hier' : d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })); return (t.amount != null ? escapeHtml(String(t.amount)) + ' ' + escapeHtml(String(t.currency || '')) + ' ' : '') + day + ' ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); }).join(' · ') : '') + '</span>';
   el.innerHTML = a11Kpi('k1', '👥', 'Inscrits', n(u, 'people'), s1, 'Voir les inscriptions', 'showPage(\'owners\')')
     + a11Kpi('k2', '📨', 'Demandes publiées', n(c, 'total'), s2, 'Voir les demandes', 'a11GoRq(\'all\')')
     + a11Kpi('k3', '🙋', 'Avec un candidat', n(c, 'withApplications'), s3, 'Voir ces demandes', 'a11GoRq(\'cand\')')

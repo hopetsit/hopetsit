@@ -160,7 +160,7 @@ router.get('/', requireAdmin, async (req, res) => {
     // ── Réservations payées / terminées ──
     const bks = await Booking.find({
       $or: [{ paidAt: { $gte: since14 } }, { status: 'completed', updatedAt: { $gte: since14 } }],
-    }).select('ownerId paidAt paymentStatus status updatedAt').lean();
+    }).select('ownerId paidAt paymentStatus status updatedAt pricing.totalPrice pricing.currency totalPrice currency').lean();
     const realBks = bks.filter((b) => realOf(b.ownerId, 'owner'));
     const paid = tile(realBks.filter((b) => b.paidAt && b.paymentStatus === 'paid').map((b) => ({ at: b.paidAt })), now);
     const completed = tile(realBks.filter((b) => b.status === 'completed').map((b) => ({ at: b.updatedAt })), now);
@@ -173,8 +173,15 @@ router.get('/', requireAdmin, async (req, res) => {
     // payée par SON compte (interne → exclu des chiffres réels). On la compte
     // à part, visible, au lieu de la faire disparaître.
     const weekAgo = now - 7 * DAY;
-    paid.test7d = bks.filter((b) => b.paidAt && b.paymentStatus === 'paid'
-      && new Date(b.paidAt).getTime() >= weekAgo && !realOf(b.ownerId, 'owner')).length;
+    const test7dList = bks.filter((b) => b.paidAt && b.paymentStatus === 'paid'
+      && new Date(b.paidAt).getTime() >= weekAgo && !realOf(b.ownerId, 'owner'));
+    paid.test7d = test7dList.length;
+    // 09/12 — Daniel : « 3 en haut, 2 en bas ». On donne la liste (date + montant)
+    // pour que la carte dise lesquels, et pas seulement combien.
+    paid.test7dList = test7dList
+      .sort((x, y) => new Date(y.paidAt) - new Date(x.paidAt))
+      .slice(0, 10)
+      .map((b) => ({ at: b.paidAt, amount: (b.pricing && b.pricing.totalPrice) || b.totalPrice || null, currency: (b.pricing && b.pricing.currency) || b.currency || 'EUR' }));
     paid.testAllTime = paidAllTime.length - paid.allTime;
     completed.allTime = completedAllTime.filter((b) => realOf(b.ownerId, 'owner')).length;
 
