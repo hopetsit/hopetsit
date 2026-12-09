@@ -11583,8 +11583,8 @@ async function loadIbanSitters() {
     // v23.1.379 — la page n'affichait QUE les sitters → les IBAN des
     // WALKERS (auto-vérifiés à l'enregistrement) étaient invisibles.
     const [ds, dw] = await Promise.all([
-      api('/admin/sitters?limit=300'),
-      api('/admin/walkers?limit=300'),
+      api('/admin/sitters?limit=1000'), // 09/12 (BOB) : 300 cachait 9 IBAN sur 39
+      api('/admin/walkers?limit=1000'),
     ]);
     const sitters = [
       ...(ds.sitters || []).map(s => ({ ...s, _role: 'sitter' })),
