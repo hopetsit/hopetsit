@@ -600,5 +600,11 @@
     "body": "예약이 취소됐어요. 환불이 자동으로 진행되지 않아 저희 팀이 직접 처리하고 있어요. 따로 하실 일은 없어요.",
     "emailSubject": "환불을 처리하고 있어요 — HoPetSit",
     "emailBody": "<p>예약이 취소됐어요. 환불이 자동으로 진행되지 않아 저희 팀이 직접 처리하고 있어요. 따로 하실 일은 없어요.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">예약 보기</a></p>"
+  },
+  "app_update_0912": {
+    "title": "🐾 HoPetSit 새 버전",
+    "body": "앱을 업데이트해 주세요. 카드 결제와 계좌(IBAN) 등록이 개선되었어요.",
+    "emailSubject": "HoPetSit 새 버전 — HoPetSit",
+    "emailBody": "<p>안녕하세요.<br>HoPetSit 새 버전이 App Store와 Google Play에 나왔어요. 앱을 업데이트해 주세요. 카드 결제와 계좌(IBAN) 등록이 개선되었어요.</p><p><a href=\"https://apps.apple.com/app/id6763645719\" style=\"display:inline-block;padding:12px 20px;margin:4px 6px 4px 0;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">App Store</a><a href=\"https://play.google.com/store/apps/details?id=com.cardellihermanos.hopetsit\" style=\"display:inline-block;padding:12px 20px;margin:4px 6px 4px 0;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Google Play</a></p>"
   }
 }

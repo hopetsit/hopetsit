@@ -600,5 +600,11 @@
     "body": "Your booking is cancelled. The refund could not be sent automatically: our team is handling it by hand. There is nothing you need to do.",
     "emailSubject": "Your refund is being processed — HoPetSit",
     "emailBody": "<p>Your booking is cancelled. The refund could not be sent automatically: our team is handling it by hand. There is nothing you need to do.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">View the booking</a></p>"
+  },
+  "app_update_0912": {
+    "title": "🐾 New HoPetSit version",
+    "body": "Update the app: card payments and saving your bank account details are now up to date.",
+    "emailSubject": "New HoPetSit version — HoPetSit",
+    "emailBody": "<p>Hi,<br>a new version of HoPetSit is available on the App Store and Google Play. Update the app: card payments and saving your bank account details are now up to date.</p><p><a href=\"https://apps.apple.com/app/id6763645719\" style=\"display:inline-block;padding:12px 20px;margin:4px 6px 4px 0;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">App Store</a><a href=\"https://play.google.com/store/apps/details?id=com.cardellihermanos.hopetsit\" style=\"display:inline-block;padding:12px 20px;margin:4px 6px 4px 0;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Google Play</a></p>"
   }
 }

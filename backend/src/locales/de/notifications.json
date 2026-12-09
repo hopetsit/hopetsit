@@ -600,5 +600,11 @@
     "body": "Deine Buchung ist storniert. Die Rückerstattung konnte nicht automatisch rausgehen: Unser Team kümmert sich von Hand darum. Du musst nichts tun.",
     "emailSubject": "Deine Rückerstattung wird bearbeitet — HoPetSit",
     "emailBody": "<p>Deine Buchung ist storniert. Die Rückerstattung konnte nicht automatisch rausgehen: Unser Team kümmert sich von Hand darum. Du musst nichts tun.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Buchung ansehen</a></p>"
+  },
+  "app_update_0912": {
+    "title": "🐾 Neue HoPetSit-Version",
+    "body": "Aktualisiere die App: Kartenzahlungen und das Speichern deiner IBAN sind jetzt auf dem neuesten Stand.",
+    "emailSubject": "Neue HoPetSit-Version — HoPetSit",
+    "emailBody": "<p>Hallo,<br>eine neue Version von HoPetSit ist im App Store und bei Google Play verfügbar. Aktualisiere die App: Kartenzahlungen und das Speichern deiner IBAN sind jetzt auf dem neuesten Stand.</p><p><a href=\"https://apps.apple.com/app/id6763645719\" style=\"display:inline-block;padding:12px 20px;margin:4px 6px 4px 0;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">App Store</a><a href=\"https://play.google.com/store/apps/details?id=com.cardellihermanos.hopetsit\" style=\"display:inline-block;padding:12px 20px;margin:4px 6px 4px 0;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Google Play</a></p>"
   }
 }

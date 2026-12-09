@@ -233,6 +233,15 @@ router.post('/promo/delete', requireAdmin, async (req, res) => {
   }
 });
 
+// 09/12 — Daniel : « envoie un message sur toute l'app de mettre à jour l'app » + « fais les 2 » (push + e-mail).
+// Une fois par personne, langue de la personne, seulement l'app sur un build < 660 (services/appUpdateBroadcast0912).
+router.get('/app-update-0912/preview', requireAdmin, async (req, res) => {
+  try { res.json(await require('../services/appUpdateBroadcast0912').preview()); } catch (e) { res.status(500).json({ error: e?.message || 'Erreur.' }); }
+});
+router.post('/app-update-0912/send', requireAdmin, async (req, res) => {
+  try { res.json(await require('../services/appUpdateBroadcast0912').sendBatch({ limit: (req.body || {}).limit })); } catch (e) { res.status(500).json({ error: e?.message || 'Erreur.' }); }
+});
+
 // POST /admin/promo/send-campaign — email promo à une liste de clients.
 // body: { recipients:[email], subject, message, replyTo?, promoCode?, ctaUrl? }
 router.post('/promo/send-campaign', requireAdmin, async (req, res) => {

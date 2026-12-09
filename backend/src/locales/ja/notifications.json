@@ -600,5 +600,11 @@
     "body": "予約はキャンセルされました。返金が自動で行えなかったため、スタッフが手作業で対応しています。対応は不要です。",
     "emailSubject": "返金を手続き中です — HoPetSit",
     "emailBody": "<p>予約はキャンセルされました。返金が自動で行えなかったため、スタッフが手作業で対応しています。対応は不要です。</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">予約を見る</a></p>"
+  },
+  "app_update_0912": {
+    "title": "🐾 HoPetSitの新しいバージョン",
+    "body": "アプリをアップデートしてください。カード決済と口座（IBAN）の登録が新しくなりました。",
+    "emailSubject": "HoPetSitの新しいバージョン — HoPetSit",
+    "emailBody": "<p>こんにちは。<br>HoPetSitの新しいバージョンがApp StoreとGoogle Playで公開されました。アプリをアップデートしてください。カード決済と口座（IBAN）の登録が新しくなりました。</p><p><a href=\"https://apps.apple.com/app/id6763645719\" style=\"display:inline-block;padding:12px 20px;margin:4px 6px 4px 0;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">App Store</a><a href=\"https://play.google.com/store/apps/details?id=com.cardellihermanos.hopetsit\" style=\"display:inline-block;padding:12px 20px;margin:4px 6px 4px 0;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Google Play</a></p>"
   }
 }

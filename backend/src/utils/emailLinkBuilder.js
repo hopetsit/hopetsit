@@ -69,6 +69,8 @@ const buildAppRoute = (notifType, data = {}) => {
   // 2711 (BOB) — « publie ta demande » (propriétaire qui a l'app, sans demande en ligne) : accueil propriétaire,
   // onglet « Mes annonces » (route /posts comprise par l'app depuis la 561). Type inconnu de l'app → elle suit cette route.
   if (t === 'owner_publish_nudge_2711') return '/posts';
+  // 09/12 — « mets à jour l'app » : la PawMap (la fenêtre de mise à jour s'ouvre à l'ouverture de l'app).
+  if (t === 'app_update_0912') return '/pawmap';
   // Annonces
   if (t === 'new_request_nearby' || t === 'new_request_for_you' || t === 'post_new' ||
       t === 'post_application_eligible' ||
