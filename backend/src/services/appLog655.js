@@ -687,7 +687,9 @@ function kindOf0612(r) {
     if (fam === 'cancel') return 'expected'; // filet : à traiter si 10 comptes ou téléphones en 24 h
     return 'bug'; // serveur, fournisseur, preuve vide, cause inconnue : à traiter dès la première fois
   }
-  if (code === 'LOAD_FAILED' && /TimeoutException|NetworkUnreachable|SocketException|No internet|Connection (closed|refused|reset)|Failed host lookup/i.test(msg)) return 'network';
+  // 09/12 — « OSError » nu (pile _NativeSocket._nativeSetOption) = socket coupé par un changement de
+  // réseau sur iPhone (Wi-Fi ↔ 4G, veille) : même famille que SocketException. HandshakeException idem.
+  if (code === 'LOAD_FAILED' && (/TimeoutException|NetworkUnreachable|SocketException|HandshakeException|No internet|Connection (closed|refused|reset)|Failed host lookup/i.test(msg) || /^OSError$/i.test(msg.trim()))) return 'network';
   if (code === 'API_400' && /^\/auth\/(google|apple)$/.test(String(r.route || '')) && /ROLE_REQUIRED/.test(msg)) return 'expected';
   // 0612b (BOB) — trois cas CONNUS qui revenaient « à traiter » toutes les heures après avoir été classés :
   //  - l'app demande les notifications alors que personne n'est connecté (rien ne s'affiche ; retiré dans la 656) ;
