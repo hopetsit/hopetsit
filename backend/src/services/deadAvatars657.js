@@ -158,4 +158,25 @@ const state = () => ({ enabled: enabled(), hiddenOnMap: dead.size, lastScan });
 const reset = () => { dead.clear(); lastScan = null; running = false; }; // tests
 const markDead = (url, status = 404, at = Date.now()) => dead.set(url, { at, status }); // tests
 
-module.exports = { enabled, scan, isDead, blankDeadAvatars, blankDeadInPayload, checkable, state, reset, markDead, MAX_SCAN, PARALLEL, DEAD_TTL_MS };
+/**
+ * 09/12/2026 (BOB, Daniel : « il y a 3 nouvelles erreurs ») — la mémoire des photos mortes repartait de zéro à chaque
+ * redémarrage du serveur (3 publications le 09/12) : l'app retéléchargeait les 3 photos 404 et notait
+ * « vignette de profil PawMap non chargée » (5 comptes Android en 24 h). Lecture automatique 2 min après le
+ * démarrage, puis toutes les 12 h (la mémoire dure 24 h). Lecture seule, aucune écriture en base.
+ * Coupe-circuit : DEAD_AVATARS_657=off (tout le lot) ou DEAD_AVATARS_AUTO_0912=off (cette lecture automatique seule).
+ */
+const AUTO_FIRST_MS_0912 = 2 * 60 * 1000;
+const AUTO_EVERY_MS_0912 = 12 * 3600 * 1000;
+function startAutoScan0912() {
+  if (!enabled() || String(process.env.DEAD_AVATARS_AUTO_0912 || '').trim().toLowerCase() === 'off') return false;
+  const run = () => scan({ mode: 'sample', limit: MAX_SCAN })
+    .then((r) => logger.info(`[deadAvatars 0912] lecture auto : ${r && r.deadCount != null ? r.deadCount : '?'} photo(s) morte(s) masquée(s)`))
+    .catch((e) => logger.warn(`[deadAvatars 0912] lecture auto : ${e && e.message}`));
+  const t1 = setTimeout(run, AUTO_FIRST_MS_0912);
+  const t2 = setInterval(run, AUTO_EVERY_MS_0912);
+  if (t1.unref) t1.unref();
+  if (t2.unref) t2.unref();
+  return true;
+}
+
+module.exports = { enabled, scan, isDead, blankDeadAvatars, blankDeadInPayload, checkable, state, reset, markDead, startAutoScan0912, MAX_SCAN, PARALLEL, DEAD_TTL_MS };

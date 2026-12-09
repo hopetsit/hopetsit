@@ -172,6 +172,8 @@ async function startServer() {
     // 657 — vidéos d'animal envoyées au stockage mais jamais rattachées : effacées après 2 h (1er passage 2 min après
     // le démarrage, puis toutes les 6 h, 50 fichiers au plus). Coupe-circuit PET_VIDEO_CLEANUP_657=off.
     require('./services/petVideoDirect657').startCleanupScheduler657();
+    // 0912 (BOB) — photos de profil mortes : relues 2 min après le démarrage puis toutes les 12 h (la mémoire se vidait à chaque publication).
+    try { require('./services/deadAvatars657').startAutoScan0912(); } catch (e) { logger.warn(`[deadAvatars 0912] start : ${e && e.message}`); }
     // v560 — moteur de croissance : e-mails de cycle de vie (1 passage/heure, 9h-19h Paris).
     require('./services/lifecycleEmailScheduler').startLifecycleEmailScheduler();
     // v599 (ZOE, 29/09 08 h) — e-mail « message non lu » différé 15 min, balayage 1/min.
