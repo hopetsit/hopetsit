@@ -87,7 +87,7 @@ const preview = async () => {
 let running = false;
 /** Envoie à au plus `limit` personnes pas encore prévenues. `send` remplaçable (tests). */
 const sendBatch = async ({ limit = MAX_PER_CALL, send } = {}) => {
-  const out = { sent: 0, pushSent: 0, emailSent: 0, noToken: 0, failed: 0, alreadySent: 0, remaining: 0 };
+  const out = { sent: 0, pushSent: 0, emailSent: 0, noToken: 0, failed: 0, alreadySent: 0, remaining: 0, push: {}, email: {} };
   const n = Number(limit);
   if (!Number.isInteger(n) || n < 1) return { ...out, reason: 'bad_limit' };
   if (!mongoose.connection || mongoose.connection.readyState !== 1) return { ...out, reason: 'db' };
@@ -120,6 +120,9 @@ const sendBatch = async ({ limit = MAX_PER_CALL, send } = {}) => {
         if (r && r.push === 'sent') out.pushSent += 1;
         else if (r && r.push === 'no_token') out.noToken += 1;
         if (r && r.email === 'sent') out.emailSent += 1;
+        // Détail par cause (sent, prefs_off, no_token, unsubscribed, no_email, failed…) : on voit pourquoi rien ne part.
+        const pk = String((r && r.push) || 'none'); out.push[pk] = (out.push[pk] || 0) + 1;
+        const ek = t.email ? String((r && r.email) || 'none') : 'desabonne_marketing'; out.email[ek] = (out.email[ek] || 0) + 1;
       } catch (e) {
         out.failed += 1;
         logger.warn(`[appUpdate0912] envoi raté ${t.role}:${t.id} : ${e && e.message ? e.message : e}`);

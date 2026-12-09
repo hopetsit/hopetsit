@@ -77,6 +77,7 @@ const EXACT_CATEGORY = {
   VISIT_REPORT: 'bookings', new_request_nearby: 'bookings',
   new_request_for_you: 'bookings', // 28/09 (NEO) — « Demander à <prénom> »
   wallet_credited: 'payments', kyc_payment_succeeded: 'payments', REFERRAL_CREDITED: 'payments',
+  app_update_0912: 'payments', // 09/12 — « mets à jour l'app : paiements CB et IBAN à jour »
   lost_pet_sighting: 'pawmap', sos_pet_nearby: 'pawmap', map_boost_activated: 'pawmap',
   profile_boost_activated: 'pawmap',
   pawspot_validated: 'pawmap', pawspot_popular: 'pawmap', // v567 — récompenses PawSpot
