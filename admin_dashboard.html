@@ -6793,8 +6793,8 @@ async function adaTodayLine() {
     const adTitle = ad ? 'Formulaires de la pub Meta reçus aujourd\'hui (heure de Paris) ; détail 7 jours, Paris et New York dans le bloc en dessous' : 'Contacts de la pub indisponibles';
     el.innerHTML = head
       + item(ad ? ad.today : null, 'contacts pub', adTitle) + sep
-      + item(c.published, 'demandes') + sep + item(c.applications, 'candidatures') + sep + item(c.accepted, 'validées') + sep + item(c.paid, 'payées') + ((d.countersTest && d.countersTest.today && Number(d.countersTest.today.paid) > 0) ? sep + item(d.countersTest.today.paid, 'payée(s) en test', 'Paiements faits par un compte interne ou de test : non comptés dans les chiffres réels') : '')
-      + '<span class="ada-today-note"><span>Hier :</span> ' + (ad ? (Number(ad.yesterday) || 0) : '—') + ' <span>contacts pub</span> · ' + (y.published || 0) + ' <span>demandes</span> · ' + (y.applications || 0) + ' <span>candidatures</span> · ' + (y.accepted || 0) + ' <span>validées</span> · ' + (y.paid || 0) + ' <span>payées</span> · <span>comptes réels, heure de</span> ' + escapeHtml(tz.split('/').pop().replace(/_/g, ' ')) + '</span>';
+      + item(c.published, 'demandes') + sep + item(c.applications, 'candidatures') + sep + item(c.accepted, 'validées') + sep + item(c.paid, 'payées') + ((d.countersTest && d.countersTest.today && Number(d.countersTest.today.paid) > 0) ? sep + item(d.countersTest.today.paid, 'payée(s) en test aujourd\'hui', 'Paiements faits aujourd\'hui (heure de Paris) par un compte interne ou de test : non comptés dans les chiffres réels. La carte « Ont payé » compte, elle, les 7 derniers jours.') : '')
+      + '<span class="ada-today-note"><span>Hier :</span> ' + (ad ? (Number(ad.yesterday) || 0) : '—') + ' <span>contacts pub</span> · ' + (y.published || 0) + ' <span>demandes</span> · ' + (y.applications || 0) + ' <span>candidatures</span> · ' + (y.accepted || 0) + ' <span>validées</span> · ' + (y.paid || 0) + ' <span>payées</span>' + ((d.countersTest && d.countersTest.yesterday && Number(d.countersTest.yesterday.paid) > 0) ? ' (+ ' + Number(d.countersTest.yesterday.paid) + ' <span>en test</span>)' : '') + ' · <span>comptes réels, heure de</span> ' + escapeHtml(tz.split('/').pop().replace(/_/g, ' ')) + '</span>';
   } catch (e) {
     el.innerHTML = head + '<span class="ada-today-i na"><b>—</b> <span>synthèse indisponible</span></span> <span class="rj-note">' + escapeHtml(e.message || '') + '</span>';
   }
@@ -14557,7 +14557,7 @@ function a11Hero() {
   // listées — celle d'une promenade passée en sort. On compte les PAIEMENTS (réservations payées,
   // même source que la tuile « Réservations payées »), sur 7 jours.
   var pd = (A11.d607 && A11.d607.tiles && A11.d607.tiles.paid) || null;
-  if (pd && Number(pd.test7d) > 0) s4 = a11D('+' + a11Num(pd.test7d)) + ' <span>paiement(s) de test ou interne sur 7 jours (non comptés ici)</span>';
+  if (pd && Number(pd.test7d) > 0) s4 = a11D('+' + a11Num(pd.test7d)) + ' <span>paiement(s) de test sur les 7 derniers jours, non comptés ici (ceux d\'aujourd\'hui sont dans la ligne « Aujourd\'hui »)</span>';
   el.innerHTML = a11Kpi('k1', '👥', 'Inscrits', n(u, 'people'), s1, 'Voir les inscriptions', 'showPage(\'owners\')')
     + a11Kpi('k2', '📨', 'Demandes publiées', n(c, 'total'), s2, 'Voir les demandes', 'a11GoRq(\'all\')')
     + a11Kpi('k3', '🙋', 'Avec un candidat', n(c, 'withApplications'), s3, 'Voir ces demandes', 'a11GoRq(\'cand\')')
