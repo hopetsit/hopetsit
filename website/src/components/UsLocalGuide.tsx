@@ -108,6 +108,19 @@ const GUIDES: Record<string, Guide> = {
         "Indoor cats stay indoors: say clearly if your cat must not go out on the patio or into the yard while you are away, and where the carrier is in case of an emergency.",
       ],
     },
+    // 10/12/2026 (GUS) — priorité USA (Seattle puis Dallas). Search Console 28 j : « pet sitting
+    // dallas » 42e place, « dog walking dallas » 45e, « dog walking services dallas tx » 46e,
+    // « cat sitter dallas » 22e, 0 clic. Les quartiers n'étaient qu'une liste. Même méthode que
+    // Seattle (06/12) : un paragraphe vrai par quartier (logement, promenades publiques, consignes
+    // utiles). Aucun chiffre, aucun avis, aucun tarif.
+    areas: [
+      { name: "Uptown", note: "Uptown is apartment and high-rise living just north of downtown. Many dogs here have no yard, so a dog walker for a midday break matters on workdays, and the Katy Trail running through the neighborhood is the usual route, on leash and early or late in summer. For cats in Uptown apartments, a cat sitter usually comes once or twice a day: put the gate code, the key fob or the concierge's instructions in your request." },
+      { name: "Lakewood and White Rock Lake", note: "Lakewood and the neighborhoods around White Rock Lake are mostly houses with yards. Dog sitters here walk the trail around the lake on leash or stop at the fenced dog park on the lake shore. If your dog spends time in the yard, say whether it may stay outside alone or should be walked, and check that the gate latches before you leave." },
+      { name: "Lower Greenville and the M Streets", note: "The M Streets and Lower Greenville are walkable blocks of older houses next to busy restaurant streets. A pet sitter who lives nearby can often come on foot for drop-in visits, cat sitting or a daily walk. If your dog is nervous around crowds, ask your dog walker to stay on the quiet side streets on weekend evenings." },
+      { name: "Oak Cliff and Bishop Arts", note: "South of the Trinity River, Oak Cliff mixes older houses on hilly, tree-lined streets with small apartment buildings around the Bishop Arts District. Many homes have a fenced yard: tell your dog sitter about any gap a small dog could squeeze through, and whether your dog may greet other dogs on walks." },
+      { name: "Preston Hollow and the Park Cities", note: "Preston Hollow, Highland Park and University Park are neighborhoods of large houses and yards, often with a pool, an alarm and a gate. Before the first visit, give your pet sitter the alarm instructions, say whether the pool area is off-limits to your dog, and who else may come to the house while you are away. Highland Park and University Park are separate towns, and your request is shown to sitters around your address either way." },
+      { name: "Downtown and Deep Ellum", note: "Downtown and Deep Ellum are lofts and high-rises with little green space. Bark Park Central, the dog park under the freeway in Deep Ellum, and Klyde Warren Park are the usual stops for a midday walk. In summer, ask your dog walker to keep paws off hot pavement and to walk early in the morning or after sunset." },
+    ],
   },
   // 01/12/2026 (GUS) — priorité USA de Daniel au 29/11 : SEATTLE d'abord (pub Meta sur
   // /become-a-pet-sitter/seattle). Seattle n'avait AUCUN guide local : ses deux pages
