@@ -38,6 +38,19 @@ const isFreeEnabled = (env = process.env) =>
 const FREE_RETRY_EXCEPTIONS = new Set(['6b049b79cb8a7f2b0b8a0e56']);
 const isFreeRetryException = (user) => !!user && FREE_RETRY_EXCEPTIONS.has(String(user._id || ''));
 
+// 10/12/2026 (BOB, Daniel : « Oui, on paie ») — HoPetSit offre la vérification (3 €) aux 5 candidates les plus
+// actives non vérifiées (≥ 7 candidatures en 30 jours) : Chrystelle, Hanene, Sohane, Nyasia (New York), Noémie.
+// Le badge « identité vérifiée » est le seul signal de confiance montrable sans avis. L'offre se pose d'elle-même
+// quand la candidate ouvre l'écran de vérification (GET /kyc/status), même si la vérification reste payante.
+const FREE_GRANT_1012 = new Set([
+  '6adcc56fb7e9fca9415cad10', // Chrystelle
+  '6acd6a68cbef88fa5c01443f', // Hanene
+  '6ad744d4e58d2c918811cc88', // Sohane
+  '6b0f2e47f449a72369ffb141', // Nyasia (New York)
+  '6adcbefde4ba7f83e9b8ac52', // Noémie
+]);
+const isFreeGrantException = (user) => !!user && FREE_GRANT_1012.has(String(user._id || ''));
+
 const isFreeRef = (user) =>
   String((user && user.kycPaymentIntentId) || '').startsWith(FREE_REF_PREFIX);
 
@@ -62,7 +75,7 @@ function canRetryFree(user, env = process.env) {
 
 /** Ce compte doit-il passer en « offert » maintenant ? */
 function shouldGrantFree(user, env = process.env) {
-  if (!user || !isFreeEnabled(env)) return false;
+  if (!user || (!isFreeEnabled(env) && !isFreeGrantException(user))) return false;
   if (user.kycPaidAt) return false; // a déjà payé : son parcours ne change pas
   const s = user.kycStatus || 'none';
   return s === 'none' || s === 'pending_payment';
@@ -88,4 +101,5 @@ module.exports = {
   maxFreeRetries,
   canRetryFree,
   isFreeRetryException,
+  isFreeGrantException,
 };

@@ -86,3 +86,18 @@ describe('kycFree1711 — relance gratuite après un refus', () => {
     expect(kycFree.canRetryFree({ _id: 'aaaaaaaaaaaaaaaaaaaaaaaa', kycStatus: 'rejected' }, OFF)).toBe(false);
   });
 });
+
+describe('10/12 — vérification offerte aux 5 candidates actives (Daniel : « Oui, on paie »)', () => {
+  const k = require('../src/utils/kycFree1711');
+  const off = { KYC_FREE_3011: 'off' };
+  test('Nyasia en attente de paiement → offerte même quand c’est payant', () => {
+    expect(k.shouldGrantFree({ _id: '6b0f2e47f449a72369ffb141', kycStatus: 'pending_payment' }, off)).toBe(true);
+  });
+  test('un autre compte reste payant', () => {
+    expect(k.shouldGrantFree({ _id: '6b12c4c32666a2f0f18a9d38', kycStatus: 'none' }, off)).toBe(false);
+  });
+  test('déjà payé ou déjà vérifié : rien ne change', () => {
+    expect(k.shouldGrantFree({ _id: '6acd6a68cbef88fa5c01443f', kycStatus: 'pending_payment', kycPaidAt: new Date() }, off)).toBe(false);
+    expect(k.shouldGrantFree({ _id: '6acd6a68cbef88fa5c01443f', kycStatus: 'verified' }, off)).toBe(false);
+  });
+});
