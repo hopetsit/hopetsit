@@ -1,3 +1,4 @@
+process.env.APPLOG_MINOR_1012 = 'off'; // 10/12 (BOB) : ce fichier teste les règles d'avant (règle 1012 testée dans minorErrors1012.test.js)
 // 655 (06/12/2026, ordre de Daniel : « corrige tout, crée le journal de l'app ») — JOURNAL DE L'APP.
 // Route publique POST /api/v1/app-log : 204 toujours, corps ≤ 64 ko, 20 événements, 120 / heure par compte ET par IP,
 // validation stricte, nettoyage (e-mail, téléphone, jetons, identifiants, adresses signées, GPS, balises), IP jamais

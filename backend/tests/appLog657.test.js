@@ -1,3 +1,4 @@
+process.env.APPLOG_MINOR_1012 = 'off'; // 10/12 (BOB) : ce fichier teste les règles d'avant (règle 1012 testée dans minorErrors1012.test.js)
 // 657 (07/12/2026) — journal de l'app : clés de texte non masquées, une ligne par MESSAGE pour les bandeaux
 // d'erreur (ERROR_SHOWN), champ facultatif `cause`. Vraie base Mongo en mémoire pour l'écriture et la lecture admin.
 process.env.NODE_ENV = 'test';

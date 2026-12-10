@@ -1,3 +1,4 @@
+process.env.APPLOG_MINOR_1012 = 'off'; // 10/12 (BOB) : ce fichier teste les règles d'avant (règle 1012 testée dans minorErrors1012.test.js)
 // ZOE (06/12/2026) — contrôle indépendant du JOURNAL DE L'APP (build 655) : attaques sur la route PUBLIQUE
 // POST /api/v1/app-log et sur la lecture admin. Vraie application Express, Mongo en mémoire, vrais jetons.
 process.env.NODE_ENV = 'test';

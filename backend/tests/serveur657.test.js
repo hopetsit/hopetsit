@@ -1,3 +1,5 @@
+process.env.AVATAR_THUMB_0912 = 'off'; // 10/12 (BOB) : ce fichier teste les règles d'avant (règle 1012 testée dans minorErrors1012.test.js)
+process.env.APPLOG_MINOR_1012 = 'off'; // 10/12 (BOB) : ce fichier teste les règles d'avant (règle 1012 testée dans minorErrors1012.test.js)
 // 657 (07/12/2026) — lot serveur : temps de réponse par route (mémoire + lecture admin), photos de profil mortes
 // (lecture admin + carte), seuil réel du verrou des contacts. Vraies routes, Mongo en mémoire, aucun appel sortant
 // (fetch remplacé).

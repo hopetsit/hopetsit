@@ -745,6 +745,27 @@ function minorReason0812(r, { latest = null } = {}) {
   return 'isole';
 }
 
+const minorOn1012 = () => String(process.env.APPLOG_MINOR_1012 || '').trim().toLowerCase() !== 'off';
+const MINOR_ACCOUNTS_1012 = 10;
+const OUTAGE_ACCOUNTS_1012 = 5;
+/** 1012 — raison « mineure » d'une ligne (réseau du téléphone, image PawMap), ou '' si elle doit rester à traiter. */
+function minorReason1012(r) {
+  if (!r) return '';
+  const people24 = Number(r.accounts24h) || 0;
+  if (people24 >= MINOR_ACCOUNTS_1012) return '';
+  if (MONEY_SCREEN_0712.test(String(r.screen || '')) || MONEY_SCREEN_FR_0812.test(String(r.screen || '')) || MONEY_ROUTE_0812.test(String(r.route || ''))) return '';
+  if (Number(r.status) >= 500) return '';
+  if (SIGNIN_CODE_657.test(String(r.code || '').toUpperCase())) return ''; // connexion Apple / Google : jamais mineure
+  if (r.kind === 'network') {
+    if (r.together0712 && Number(r.together0712.accounts) >= OUTAGE_ACCOUNTS_1012) return '';
+    if (Number(r.alone24h) >= 3) return ''; // une route du serveur lente pour 3 comptes (le reste répond) : vrai défaut
+    return 'reseau_telephone';
+  }
+  const noRoute = !String(r.route || '').trim();
+  if (noRoute && String(r.code || '').toUpperCase() === 'LOAD_FAILED' && String(r.screen || '').toLowerCase().startsWith('pawmap')) return 'image_pawmap';
+  return '';
+}
+
 /** ZOE 0812 — { ios, android } : dernier build publié (> 0) de chaque plateforme, lu dans AppVersionConfig. */
 function latestByPlatform0812(v) {
   const out = {};
@@ -914,6 +935,17 @@ async function adminList({ days, build, platform, screen, summary } = {}, deps =
       if (why) { r.toTreat = false; r.minor0812 = why; }
     }
   }
+  // 1012 (BOB, Daniel : « évite de mettre à traiter les erreurs mineures qui ne servent à rien ») — deux familles ne
+  // passent plus « à traiter » sous 10 comptes en 24 h : (1) le réseau du téléphone (pas d'internet, délai dépassé),
+  // sauf panne du serveur vue par 5 comptes ou plus dans le même quart d'heure ; (2) une image de la PawMap (vignette
+  // de profil, fond de carte) qui ne charge pas. Elles restent dans la liste du journal, marquées « mineure ».
+  // Coupe-circuit sans republier : APPLOG_MINOR_1012=off.
+  if (minorOn1012()) {
+    for (const r of rows) {
+      const why = minorReason1012(r);
+      if (r.toTreat && why) { r.toTreat = false; r.minor1012 = why; }
+    }
+  }
   rows.sort(sortRows);
   const total = rows.reduce((s, r) => s + r.count, 0);
   const out = {
@@ -984,6 +1016,7 @@ async function adminAck(fp, { note, by } = {}) {
 }
 
 module.exports = {
+  minorReason1012,
   MAX_BODY, MAX_BODY_BYTES, MAX_EVENTS, HOURLY_EVENTS, LEVELS, PLATFORMS,
   enabled, scrub, isTextKey657, messageKey657, lineKey657, signinCause657, signinFamily657, globalHourly, globalDaily, cleanRoute, cleanEvent, fingerprintOf, budgetFor, ingest, resetLimits, parisDayStart,
   adminList, adminOccurrences, adminAck, kindOf0612, knownRefusal0712, networkThreshold0712, maxBurst0712, offlineBanner0712, offlineOcc0712, offlineIndex0712, burstWindow0712, occTime0712, networkVerdict0712, minorReason0812, latestByPlatform0812, latestFor0812,

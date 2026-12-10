@@ -54,12 +54,43 @@ function isDead(url) {
 }
 
 /** Membres de la carte : une photo connue morte part vide (copie de l'entrée, le cache partagé n'est pas modifié). */
+/**
+ * 10/12/2026 (BOB, Daniel : « 3 nouvelles erreurs, vérifie ») — VIGNETTES DE LA CARTE ALLÉGÉES. Mesuré le 10/12 : les
+ * photos de profil Cloudinary sont servies en 1 600 px (médiane 136 Ko, jusqu'à 558 Ko) pour une épingle de la taille
+ * d'un pouce ; l'app les télécharge 6 par 6 avec 8 s de délai → « vignette de profil PawMap non chargée » sur iPhone
+ * (3 comptes en 24 h, délai dépassé) alors qu'aucune photo n'était morte. Les deux routes de la carte renvoient
+ * désormais une vignette 240×240 (centrée sur le visage, format et qualité automatiques : quelques Ko). L'adresse
+ * change, l'app la retélécharge une fois puis la garde sur le disque. Seule la carte est touchée : le profil, le
+ * chat et les candidatures gardent la photo d'origine. Coupe-circuit sans republier : AVATAR_THUMB_0912=off.
+ */
+const thumbOn0912 = () => String(process.env.AVATAR_THUMB_0912 || '').trim().toLowerCase() !== 'off';
+const CLOUD_UPLOAD_0912 = /^(https:\/\/res\.cloudinary\.com\/[a-z0-9_-]+\/image\/upload\/)(.+)$/i;
+const THUMB_0912 = 'c_fill,g_face,w_240,h_240,q_auto,f_auto';
+function mapThumb0912(url) {
+  if (!thumbOn0912() || typeof url !== 'string') return url;
+  const m = CLOUD_UPLOAD_0912.exec(url);
+  if (!m) return url;
+  const parts = m[2].split('/');
+  // Transformations Cloudinary en tête (« c_limit,w_1600,… ») : remplacées ; la version (v123) et le nom restent.
+  while (parts.length > 1 && /^[a-z]{1,3}_[^/]*$/i.test(parts[0]) && !/^v\d+$/.test(parts[0])) parts.shift();
+  if (parts[0] === THUMB_0912) return url;
+  return m[1] + THUMB_0912 + '/' + parts.join('/');
+}
 function blankDeadAvatars(members) {
-  if (!enabled() || !dead.size || !Array.isArray(members)) return members;
-  return members.map((m) => (m && typeof m.avatar === 'string' && m.avatar && isDead(m.avatar) ? { ...m, avatar: '' } : m));
+  if (!Array.isArray(members)) return members;
+  const blank = enabled() && dead.size > 0;
+  const thumb = thumbOn0912();
+  if (!blank && !thumb) return members;
+  return members.map((m) => {
+    if (!m || typeof m.avatar !== 'string' || !m.avatar) return m;
+    if (blank && isDead(m.avatar)) return { ...m, avatar: '' };
+    const small = thumb ? mapThumb0912(m.avatar) : m.avatar;
+    return small === m.avatar ? m : { ...m, avatar: small };
+  });
 }
 function blankDeadInPayload(payload) {
-  if (!payload || !Array.isArray(payload.members) || !enabled() || !dead.size) return payload;
+  if (!payload || !Array.isArray(payload.members)) return payload;
+  if (!(enabled() && dead.size > 0) && !thumbOn0912()) return payload;
   return { ...payload, members: blankDeadAvatars(payload.members) };
 }
 
@@ -179,4 +210,4 @@ function startAutoScan0912() {
   return true;
 }
 
-module.exports = { enabled, scan, isDead, blankDeadAvatars, blankDeadInPayload, checkable, state, reset, markDead, startAutoScan0912, MAX_SCAN, PARALLEL, DEAD_TTL_MS };
+module.exports = { mapThumb0912, enabled, scan, isDead, blankDeadAvatars, blankDeadInPayload, checkable, state, reset, markDead, startAutoScan0912, MAX_SCAN, PARALLEL, DEAD_TTL_MS };
