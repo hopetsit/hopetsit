@@ -61,7 +61,7 @@ function Card({ e, lang, fav, row, onRemove }: { e: ProfileEntry655; lang: strin
         <button type="button" onClick={onRemove} data-viewed-remove-661={e.providerId}
           aria-label={v655(lang, "viewed_remove_name", { name })} title={v655(lang, "viewed_remove")}
           className="absolute left-0.5 top-0.5 grid h-9 w-9 place-items-center rounded-full">
-          <span className="grid h-6 w-6 place-items-center rounded-full text-white" style={{ background: "rgba(23,20,31,.78)", boxShadow: "0 0 0 1.5px #fff, 0 2px 6px rgba(35,23,21,.25)" }}>
+          <span className="grid h-6 w-6 place-items-center rounded-full text-white" style={{ background: "rgba(90,40,20,.78)", boxShadow: "0 0 0 1.5px #fff, 0 2px 6px rgba(35,23,21,.25)" }}>
             <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
           </span>
         </button>
@@ -128,7 +128,7 @@ export function MyProfiles0512() {
     { key: "vu" as const, title: v655(lang, "row_viewed"), list: viewed },
   ].filter((r) => r.list.length > 0 || (r.key === "fav" && favState.status !== "off")); // préférés coupés : pas d'invitation à toucher un cœur absent
   return (
-    <section className="rounded-[24px] p-4 md:p-5" style={{ background: "#FFF6F2", boxShadow: "inset 0 0 0 1px #F6D9CF" }} data-my-profiles-0512={`${favs.length}/${viewed.length}`} aria-labelledby="myprofiles-title">
+    <section className="rounded-[24px] p-4 md:p-5" style={{ background: "#FFF3EE", boxShadow: "inset 0 0 0 1px #F6D9CF" }} data-my-profiles-0512={`${favs.length}/${viewed.length}`} aria-labelledby="myprofiles-title">
       <div className="flex items-start gap-3">
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white"><AppIcon name="heart-fill" size={18} color="#C92A12" /></span>
         <div className="min-w-0">

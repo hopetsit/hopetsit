@@ -451,7 +451,7 @@ export default function BookPage() {
             </p>
           </div>
 
-          <p className="rounded-[16px] bg-[#FFF7F2] px-4 py-3 text-xs leading-snug text-[#6E4F48]">
+          <p className="rounded-[16px] bg-[#FFF4EE] px-4 py-3 text-xs leading-snug text-[#6E4F48]">
             {t("book_info_sent").replace("{name}", firstName)}
           </p>
 

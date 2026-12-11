@@ -132,20 +132,20 @@ export default function ConsentBanner() {
   const pageAction = PAGES_SANS_BANDEAU.some((p) => nu === p || nu.startsWith(p + "/"));
   if (!show || pageAction) return null;
   const t = TXT[lang];
-  const btn = "min-h-[32px] rounded-lg border border-[#D9C3BC] bg-white px-3 text-[13px] font-semibold text-[#4A3B37]";
+  const btn = "min-h-[32px] rounded-lg border border-[#D9C3BC] bg-white px-3 text-[13px] font-semibold text-[#5B372C]";
   return (
     <div
       role="dialog"
       aria-live="polite"
       aria-label={t.text}
       data-consent-0611=""
-      className="fixed inset-x-0 z-[60] border-b border-[#F1D9D2] bg-white/95 px-3 py-1.5 shadow-[0_2px_8px_rgba(0,0,0,0.06)] backdrop-blur"
+      className="fixed inset-x-0 z-[60] border-b border-[#F1D9D2] bg-cream/95 px-3 py-1.5 shadow-[0_2px_8px_rgba(90,40,20,0.06)] backdrop-blur"
       style={{ top }}
     >
       <div className="mx-auto flex max-w-3xl items-center gap-2">
-        <p className="m-0 min-w-0 flex-1 text-[12px] leading-tight text-[#4A3B37]">
+        <p className="m-0 min-w-0 flex-1 text-[12px] leading-tight text-[#5B372C]">
           {t.text}{" "}
-          <a href="/privacy" className="underline underline-offset-2" style={{ color: "#4A3B37" }}>{t.more}</a>
+          <a href="/privacy" className="underline underline-offset-2" style={{ color: "#5B372C" }}>{t.more}</a>
         </p>
         <button type="button" onClick={() => writeConsent("no")} className={btn}>{t.no}</button>
         <button type="button" onClick={() => writeConsent("yes")} className={btn}>{t.yes}</button>

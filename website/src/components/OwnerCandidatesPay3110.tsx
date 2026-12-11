@@ -1186,7 +1186,7 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
                         {(() => {
                           const closest = a.status === "pending" && km != null && badges2411.current.km === km;
                           const cheapest = !closest && a.status === "pending" && total != null && badges2411.current.total === total;
-                          if (closest) return <span className="mt-1 inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-extrabold" style={{ background: "#EAF6EE", color: "#15803D" }} data-badge-2411="closest"><AppIcon name="pin" size={11} color="#15803D" />{c3110(lang, "badge_closest")}</span>;
+                          if (closest) return <span className="mt-1 inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-extrabold" style={{ background: "#E8F8ED", color: "#15803D" }} data-badge-2411="closest"><AppIcon name="pin" size={11} color="#15803D" />{c3110(lang, "badge_closest")}</span>;
                           if (cheapest) return <span className="mt-1 inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-extrabold" style={{ background: "#FFF4D6", color: "#7A4B00" }} data-badge-2411="cheapest"><AppIcon name="coins" size={11} color="#7A4B00" />{c3110(lang, "badge_cheapest")}</span>;
                           return null;
                         })()}
@@ -1210,7 +1210,7 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
                   {open && (
                   <div id={`cand-body-${id}`} data-cand-body-0512="">
                   <div className="mt-3 flex flex-wrap items-center gap-1" data-cand-badges-0512="">
-                    {detailLabel && <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ background: "#FBF3EF", color: "#6E4F48" }} data-detail-2411="">{detailLabel}</span>}
+                    {detailLabel && <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ background: "#FDF1ED", color: "#6E4F48" }} data-detail-2411="">{detailLabel}</span>}
                     {vid && (role === "sitter" || role === "walker") && <VideoBadge0512 role={role} sec={vid.durationSec} />}
                     <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ background: tone.pale, color: tone.dark }}>
                       <AppIcon name={role === "walker" ? "walker" : "home"} size={11} color={tone.dark} />{t(role === "walker" ? "role_walker" : "role_sitter")}
@@ -1221,7 +1221,7 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
                       </span>
                     )}
                     {rating > 0 && reviews > 0 && <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ background: "#FFF4D6", color: "#7A4B00" }}>★ {rating.toFixed(1)} · {reviews}</span>}
-                    {rating <= 0 && <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ background: "#FBF3EF", color: "#6E4F48" }}>{c3110(lang, "new_here")}</span>}
+                    {rating <= 0 && <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ background: "#FDF1ED", color: "#6E4F48" }}>{c3110(lang, "new_here")}</span>}
                     {who?.hasVehicle === true && (
                       post?.ownerNoCar === true ? (
                         <span data-vehicle-1011="pickup" className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-extrabold text-white" style={{ background: "#C92A12" }}>

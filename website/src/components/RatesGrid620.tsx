@@ -39,7 +39,7 @@ function Field({ id, value, onChange, currency, tone, disabled }: { id: string; 
         disabled={disabled}
         onChange={(e) => onChange(e.target.value)}
         className="w-full rounded-xl border px-3 py-2.5 pr-12 text-sm font-semibold focus:outline-none disabled:opacity-60"
-        style={{ borderColor: "rgba(35,23,21,0.15)", color: INK, background: disabled ? "#F7F2EF" : "#fff" }}
+        style={{ borderColor: "rgba(35,23,21,0.15)", color: INK, background: disabled ? "#FBEFEB" : "#fff" }}
       />
       <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm font-extrabold" style={{ color: tone.dark }}>{SYM[currency] || currency}</span>
     </div>
@@ -150,7 +150,7 @@ export function RatesGrid620({ role, lang }: { role: "sitter" | "walker"; lang: 
   }, [loaded]);
 
   return (
-    <form onSubmit={save} id="rates-620" data-testid="rates-grid-620" className="mt-10 scroll-mt-20 rounded-[24px] p-5" style={{ background: "#FAF1EC" }}>
+    <form onSubmit={save} id="rates-620" data-testid="rates-grid-620" className="mt-10 scroll-mt-20 rounded-[24px] p-5" style={{ background: "var(--z-tint-soft, #FAF1EC)" }}>
       <h2 className="flex items-center gap-2 font-display text-2xl font-bold tracking-[-0.02em]" style={{ color: INK }}>
         <AppIcon name="wallet" size={24} color={tone.mid} />
         {d620(lang, "rates_title")}

@@ -124,20 +124,20 @@ export default function ArticlePetSitterCostDallas() {
       <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">
         Realistic Dallas rates
       </h2>
-      <div className="mt-5 overflow-x-auto rounded-2xl border border-ink/5 bg-white shadow-card">
+      <div className="mt-5 overflow-x-auto rounded-2xl border border-line bg-white shadow-card">
         <table className="w-full text-left text-sm">
           <thead>
-            <tr className="border-b border-ink/10 text-ink">
+            <tr className="border-b border-line text-ink">
               <th className="p-4 font-bold">Service</th>
               <th className="p-4 font-bold">Typical rate</th>
             </tr>
           </thead>
           <tbody className="text-ink-muted">
-            <tr className="border-b border-ink/5">
+            <tr className="border-b border-line">
               <td className="p-4 font-semibold text-ink">Single walk (30-45 min)</td>
               <td className="p-4">$15 – $25</td>
             </tr>
-            <tr className="border-b border-ink/5">
+            <tr className="border-b border-line">
               <td className="p-4 font-semibold text-ink">Daytime sitting, no overnight</td>
               <td className="p-4">$30 – $40</td>
             </tr>
@@ -205,32 +205,32 @@ export default function ArticlePetSitterCostDallas() {
       <h3 className="mt-8 font-display text-xl font-extrabold text-ink">
         Dog boarding costs vs in-home sitting in DFW: what each price covers
       </h3>
-      <div className="mt-5 overflow-x-auto rounded-2xl border border-ink/5 bg-white shadow-card">
+      <div className="mt-5 overflow-x-auto rounded-2xl border border-line bg-white shadow-card">
         <table className="w-full text-left text-sm">
           <thead>
-            <tr className="border-b border-ink/10 text-ink">
+            <tr className="border-b border-line text-ink">
               <th className="p-4 font-bold">&nbsp;</th>
               <th className="p-4 font-bold">In-home sitter</th>
               <th className="p-4 font-bold">Boarding kennel</th>
             </tr>
           </thead>
           <tbody className="text-ink-muted">
-            <tr className="border-b border-ink/5">
+            <tr className="border-b border-line">
               <td className="p-4 font-semibold text-ink">Where your dog sleeps</td>
               <td className="p-4">At home, or in the sitter's home.</td>
               <td className="p-4">In a kennel or a shared room.</td>
             </tr>
-            <tr className="border-b border-ink/5">
+            <tr className="border-b border-line">
               <td className="p-4 font-semibold text-ink">Walks and playtime</td>
               <td className="p-4">Agreed with the sitter and part of the quote.</td>
               <td className="p-4">Often billed as an add-on.</td>
             </tr>
-            <tr className="border-b border-ink/5">
+            <tr className="border-b border-line">
               <td className="p-4 font-semibold text-ink">Medication</td>
               <td className="p-4">Agreed upfront with the sitter.</td>
               <td className="p-4">Often a separate fee.</td>
             </tr>
-            <tr className="border-b border-ink/5">
+            <tr className="border-b border-line">
               <td className="p-4 font-semibold text-ink">Other animals</td>
               <td className="p-4">None, unless you agree to it.</td>
               <td className="p-4">Other dogs nearby day and night.</td>
@@ -351,7 +351,7 @@ export default function ArticlePetSitterCostDallas() {
         {FAQ.map((f) => (
           <div
             key={f.q}
-            className="rounded-2xl border border-ink/5 bg-white p-5 shadow-card"
+            className="rounded-2xl border border-line bg-white p-5 shadow-card"
           >
             <h3 className="font-bold text-ink">{f.q}</h3>
             <p className="mt-2 text-sm leading-relaxed text-ink-muted">{f.a}</p>

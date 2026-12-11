@@ -159,7 +159,7 @@ export function alertPinHtml613(type: string, o: { size?: number; fresh?: boolea
   const ring = Math.max(2, Math.round(3 * k * 10) / 10);
   const halo = fresh
     ? `box-shadow:0 0 0 ${Math.max(2, Math.round(3 * k))}px ${color}33,0 0 ${Math.round(6 * k)}px ${Math.round(3 * k)}px ${color}8C;`
-    : "box-shadow:0 1.5px 4px rgba(23,20,31,.30);";
+    : "box-shadow:0 1.5px 4px rgba(90,40,20,.30);";
   const emoji = reportEmoji613(type);
   const fs = Math.round((fresh ? 24 : 27) * k * 10) / 10;
   const inner = o.emojiOk

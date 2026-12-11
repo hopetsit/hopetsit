@@ -30,7 +30,7 @@ export function BlogPublishCta3110({ lang }: { lang: "fr" | "en" }) {
   const t = TXT[lang];
   return (
     <aside className="mx-auto mt-12 max-w-3xl px-4" data-blog-cta-3110={lang}>
-      <div className="rounded-3xl p-5 md:p-7" style={{ background: "#FFF6F2", boxShadow: "inset 0 0 0 1.5px #F6D9CF" }}>
+      <div className="rounded-3xl p-5 md:p-7" style={{ background: "#FFF3EE", boxShadow: "inset 0 0 0 1.5px #F6D9CF" }}>
         <p className="flex items-start gap-2 font-display text-[20px] font-extrabold leading-snug md:text-2xl" style={{ color: "#231715" }}>
           <AppIcon name="paw" size={22} color="#C92A12" />
           <span>{t.title}</span>

@@ -54,7 +54,7 @@ export function CityPage({ c }: { c: CityContent }) {
       <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">{c.servicesTitle}</h2>
       <div className="mt-6 grid gap-4 md:grid-cols-3">
         {c.services.map((s) => (
-          <div key={s.t} className="rounded-2xl border border-ink/5 bg-white p-5 shadow-card">
+          <div key={s.t} className="rounded-2xl border border-line bg-white p-5 shadow-card">
             <div className="text-2xl">{s.icon}</div>
             <h3 className="mt-2 font-bold text-ink">{s.t}</h3>
             <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">{s.p}</p>
@@ -65,7 +65,7 @@ export function CityPage({ c }: { c: CityContent }) {
       <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">{c.whyTitle}</h2>
       <ul className="mt-6 space-y-3">
         {c.why.map((w, i) => (
-          <li key={i} className="flex gap-3 rounded-2xl border border-ink/5 bg-white p-4 shadow-card">
+          <li key={i} className="flex gap-3 rounded-2xl border border-line bg-white p-4 shadow-card">
             <span className="text-owner">✓</span>
             <span className="text-sm leading-relaxed text-ink-muted">{w}</span>
           </li>
@@ -75,7 +75,7 @@ export function CityPage({ c }: { c: CityContent }) {
       <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">{c.faqTitle}</h2>
       <div className="mt-6 space-y-4">
         {c.faq.map((f) => (
-          <div key={f.q} className="rounded-2xl border border-ink/5 bg-white p-5 shadow-card">
+          <div key={f.q} className="rounded-2xl border border-line bg-white p-5 shadow-card">
             <h3 className="font-bold text-ink">{f.q}</h3>
             <p className="mt-2 text-sm leading-relaxed text-ink-muted">{f.a}</p>
           </div>

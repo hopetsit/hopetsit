@@ -107,7 +107,7 @@ export function PawNews1910({ className = "", withLink = false }: { className?: 
       title: t("p1910_premium_t"),
       body: t("p1910_premium_b"),
       chip: null,
-      bg: "linear-gradient(160deg,#2A2219,#15120D)",
+      bg: "linear-gradient(160deg,#2A2219,#18110A)",
       ring: "#4A3A22",
       titleColor: "#FFD34D",
       visual: (
@@ -128,7 +128,7 @@ export function PawNews1910({ className = "", withLink = false }: { className?: 
             <div className="flex min-h-[48px] items-center">{c.visual}</div>
             <h3 className="mt-4 text-balance font-display text-xl font-extrabold tracking-[-0.01em]" style={{ color: c.titleColor }}>{c.title}</h3>
             {c.chip && <span className="mt-2 inline-flex w-fit rounded-full px-3 py-1 text-[12px] font-extrabold text-white" style={{ background: MONTH_FALLBACK }}>{c.chip}</span>}
-            <p className="mt-2 text-[14px] leading-relaxed" style={{ color: c.id === "premium" ? "#FDF8F7" : INK }}>{c.body}</p>
+            <p className="mt-2 text-[14px] leading-relaxed" style={{ color: c.id === "premium" ? "#FFF5F0" : INK }}>{c.body}</p>
           </article>
         ))}
       </div>
@@ -157,7 +157,7 @@ export function PodiumPublic1910({ className = "" }: { className?: string }) {
   return (
     <section className={className} data-podium1910="">
       <h2 className="text-balance font-display text-2xl font-extrabold tracking-[-0.02em] md:text-[28px]" style={{ color: INK }}>{t("p1910_podium_t")}</h2>
-      <ul className="mt-4 divide-y divide-[#F3E6E1] rounded-[20px] bg-white ring-1 ring-[#F3E6E1]">
+      <ul className="mt-4 divide-y divide-line rounded-[20px] bg-white ring-1 ring-line">
         {data.podium.map((p, i) => {
           const place = (i + 1) as 1 | 2 | 3;
           return (

@@ -21,7 +21,7 @@ export const JEWEL = {
   photo: ["#FFC06A", "#F39A2B", "#D97A0E"],
   spots: ["#FFD76A", "#F0B323", "#CF9208"],
   tag: ["#52D6C6", "#1FA89A", "#0F7F70"],
-  feed: ["#6A5C57", "#3A2F2C", "#1D1715"],
+  feed: ["#74574D", "#3A2F2C", "#201612"],
   report: ["#FF806B", "#E0402F", "#B8261A"],
   friends: ["#FF8CC2", "#E8448F", "#C12A6E"],
   route: ["#5FCC79", "#2E9E48", "#1D7A34"],
@@ -206,8 +206,8 @@ export function JewelDot() {
 export function barGlass(dark: boolean): React.CSSProperties {
   return dark
     ? {
-        background: "linear-gradient(180deg, rgba(46,40,38,0.92), rgba(26,23,29,0.90))",
-        boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.08), 0 14px 30px -14px rgba(12,6,4,0.7)",
+        background: "linear-gradient(180deg, rgba(52,36,30,0.92), rgba(30,20,16,0.90))",
+        boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.08), 0 14px 30px -14px rgba(16,6,2,0.7)",
         backdropFilter: "blur(14px)",
         WebkitBackdropFilter: "blur(14px)",
       }

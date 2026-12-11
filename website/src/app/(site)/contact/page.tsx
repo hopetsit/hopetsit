@@ -41,7 +41,7 @@ export default function ContactPage() {
         <div className="mx-auto grid max-w-5xl gap-8 px-4 md:grid-cols-[1.2fr_0.8fr]">
           <form
             onSubmit={onSubmit}
-            className="space-y-5 rounded-[28px] border border-[#efe7e0] bg-white p-8 shadow-[0_30px_60px_-30px_rgba(23,19,15,0.35)]"
+            className="space-y-5 rounded-[28px] border border-line bg-white p-8 shadow-[0_30px_60px_-30px_rgba(35,19,12,0.35)]"
           >
             <Field label={t("contact_name")} value={name} onChange={setName} required />
             <Field label={t("contact_email")} value={email} onChange={setEmail} type="email" required />
@@ -52,7 +52,7 @@ export default function ContactPage() {
                 rows={6}
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
-                className="mt-2 w-full rounded-2xl border border-ink/10 bg-bg-soft px-4 py-3 text-sm text-ink transition focus:border-owner focus:bg-white focus:outline-none focus:ring-4 focus:ring-owner/10"
+                className="mt-2 w-full rounded-2xl border border-line bg-bg-soft px-4 py-3 text-sm text-ink transition focus:border-owner focus:bg-white focus:outline-none focus:ring-4 focus:ring-owner/10"
               />
             </div>
             <button
@@ -69,7 +69,7 @@ export default function ContactPage() {
           <aside className="space-y-4">
             <a
               href="mailto:contact@hopetsit.com"
-              className="flex items-start gap-4 rounded-[24px] border border-[#efe7e0] bg-white p-6 shadow-card transition hover:-translate-y-1 hover:shadow-xl"
+              className="flex items-start gap-4 rounded-[24px] border border-line bg-white p-6 shadow-card transition hover:-translate-y-1 hover:shadow-xl"
             >
               <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-owner-light text-2xl">✉️</span>
               <span>
@@ -79,7 +79,7 @@ export default function ContactPage() {
             </a>
             <Link
               href="/faq"
-              className="flex items-start gap-4 rounded-[24px] border border-[#efe7e0] bg-white p-6 shadow-card transition hover:-translate-y-1 hover:shadow-xl"
+              className="flex items-start gap-4 rounded-[24px] border border-line bg-white p-6 shadow-card transition hover:-translate-y-1 hover:shadow-xl"
             >
               <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-sitter-light text-2xl">❓</span>
               <span>
@@ -89,7 +89,7 @@ export default function ContactPage() {
             </Link>
             <Link
               href="/download"
-              className="flex items-start gap-4 rounded-[24px] border border-[#efe7e0] bg-white p-6 shadow-card transition hover:-translate-y-1 hover:shadow-xl"
+              className="flex items-start gap-4 rounded-[24px] border border-line bg-white p-6 shadow-card transition hover:-translate-y-1 hover:shadow-xl"
             >
               <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-walker-light text-2xl">📱</span>
               <span>
@@ -118,7 +118,7 @@ function Field({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         required={required}
-        className="mt-2 w-full rounded-2xl border border-ink/10 bg-bg-soft px-4 py-3 text-sm text-ink transition focus:border-owner focus:bg-white focus:outline-none focus:ring-4 focus:ring-owner/10"
+        className="mt-2 w-full rounded-2xl border border-line bg-bg-soft px-4 py-3 text-sm text-ink transition focus:border-owner focus:bg-white focus:outline-none focus:ring-4 focus:ring-owner/10"
       />
     </div>
   );

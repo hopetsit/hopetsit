@@ -120,7 +120,7 @@ export function PlushShowcase({ t, counts, golden, children }: { t: (k: string) 
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={`/plush/${ty}.png`} alt="" width={96} height={96} className="h-20 w-20 object-contain drop-shadow-[0_6px_10px_rgba(22,163,74,0.35)] sm:h-24 sm:w-24" />
               <span className="mt-1 break-words text-[12px] font-extrabold leading-tight" style={{ color: PP_INK }}>{t(`help607_plush_names_${i + 1}`)}</span>
-              {n != null && <span className="mt-0.5 rounded-full px-2 py-0.5 text-[12px] font-extrabold tabular-nums" style={n ? { background: "#16A34A", color: "#fff" } : { background: "#EFFAF2", color: "#0F5C2B" }}>×{n}</span>}
+              {n != null && <span className="mt-0.5 rounded-full px-2 py-0.5 text-[12px] font-extrabold tabular-nums" style={n ? { background: "#16A34A", color: "#fff" } : { background: "#ECFCF1", color: "#0F5C2B" }}>×{n}</span>}
             </li>
           );
         })}

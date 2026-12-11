@@ -81,7 +81,7 @@ function requestBubbleIcon(b: PublicRequestBubble, serviceLabel: string, daysLab
   void fromLabel;
   const text = [serviceLabel, daysLabel].filter(Boolean).join(" · ");
   const html = `<div style="position:relative;display:flex;flex-direction:column;align-items:center;">
-    <div style="height:26px;background:rgba(201,42,18,.82);color:#fff;border-radius:9px;padding:0 9px;display:inline-flex;align-items:center;gap:5px;font:700 11.5px/1 Poppins,Inter,system-ui,sans-serif;white-space:nowrap;box-shadow:0 0 0 2px #fff,0 6px 12px -4px rgba(23,20,31,.5);backdrop-filter:blur(2px);">${icon}<span>${text.replace(/</g, "&lt;")}</span></div>
+    <div style="height:26px;background:rgba(201,42,18,.82);color:#fff;border-radius:9px;padding:0 9px;display:inline-flex;align-items:center;gap:5px;font:700 11.5px/1 Poppins,Inter,system-ui,sans-serif;white-space:nowrap;box-shadow:0 0 0 2px #fff,0 6px 12px -4px rgba(90,40,20,.5);backdrop-filter:blur(2px);">${icon}<span>${text.replace(/</g, "&lt;")}</span></div>
     <svg viewBox="0 0 12 7" width="12" height="7" style="display:block;margin-top:1px;" aria-hidden="true"><path d="M0 0h12L6 7z" fill="rgba(201,42,18,.82)"/></svg>
   </div>`;
   return L.divIcon({ className: "hps-l-request-public", html, iconSize: [110, 34], iconAnchor: [55, 34], popupAnchor: [0, -32] });
@@ -419,7 +419,7 @@ export default function PublicPawMap({ center, zoom = 12, height = "60vh", compa
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={sp.photoUrl} alt="" loading="lazy" style={{ width: "100%", maxHeight: 120, objectFit: "cover", borderRadius: 10 }} />
                 ) : null}
-                <Link href={`/spot/${sp.id}`} className="mt-2 flex min-h-[44px] items-center justify-center gap-2 rounded-[14px] px-4 text-sm font-bold" style={{ background: "linear-gradient(170deg,#3A3232,#171212)", color: "#F4C04A" }}>
+                <Link href={`/spot/${sp.id}`} className="mt-2 flex min-h-[44px] items-center justify-center gap-2 rounded-[14px] px-4 text-sm font-bold" style={{ background: "linear-gradient(170deg,#45302A,#1B110D)", color: "#F4C04A" }}>
                   {t("r610_spot_open")}<AppIcon name="arrow-right" size={15} color="#F4C04A" />
                 </Link>
                 {!(ready && user) && (
@@ -590,7 +590,7 @@ export default function PublicPawMap({ center, zoom = 12, height = "60vh", compa
           </button>
         )}
         {visibleCount > 0 && (
-          <span className="rounded-full bg-white/95 px-3 py-2 text-xs font-bold text-[#231715] shadow-lg">
+          <span className="rounded-full bg-cream/95 px-3 py-2 text-xs font-bold text-[#231715] shadow-lg">
             {visibleCount === 1 ? t("map_members_around_1") : t("map_members_around").replace("{count}", String(visibleCount))}
           </span>
         )}
@@ -605,7 +605,7 @@ export default function PublicPawMap({ center, zoom = 12, height = "60vh", compa
 
       {/* Carte vide = une action (idée 1 validée) : sans gardien autour, on propose la suite. */}
       {empty && (
-        <div className="absolute inset-x-3 bottom-3 z-[1000] rounded-[20px] bg-white/95 p-4 shadow-xl sm:inset-x-auto sm:left-3 sm:max-w-xs">
+        <div className="absolute inset-x-3 bottom-3 z-[1000] rounded-[20px] bg-cream/95 p-4 shadow-xl sm:inset-x-auto sm:left-3 sm:max-w-xs">
           <p className="text-sm font-bold text-[#231715]">{t("map_empty_title")}</p>
           <div className="mt-2 flex flex-col gap-2">
             <Link href="/posts/create" className="flex min-h-[44px] items-center justify-center gap-2 rounded-[14px] bg-owner px-4 text-sm font-bold text-white transition hover:bg-owner-dark">

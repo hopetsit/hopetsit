@@ -112,7 +112,7 @@ function OwnerSharePage({ id }: { id: string }) {
   }
   return (
     <div className="mx-auto max-w-lg px-4 py-8 md:py-14">
-      <section className="rounded-[28px] bg-white p-6 text-center shadow-[0_18px_50px_-22px_rgba(35,23,21,0.35)] ring-1 ring-[#F3E6E1]">
+      <section className="rounded-[28px] bg-white p-6 text-center shadow-[0_18px_50px_-22px_rgba(35,23,21,0.35)] ring-1 ring-line">
         <span className="mx-auto grid h-20 w-20 place-items-center rounded-full" style={{ background: "linear-gradient(160deg,#C92A12,#9E1F0B)", boxShadow: "0 0 0 3px #fff, 0 0 0 6px #C92A12" }}>
           <AppIcon name="paw" size={34} color="#fff" />
         </span>
@@ -295,7 +295,7 @@ function ProviderSharePage() {
   return (
     <div className="mx-auto max-w-lg px-4 py-8 md:py-14">
       {/* ── EN-TÊTE ── photo, prénom, ville, badges, puis LES DEUX BOUTONS. */}
-      <section className="relative rounded-[28px] bg-white p-6 text-center shadow-[0_18px_50px_-22px_rgba(35,23,21,0.35)] ring-1 ring-[#F3E6E1]">
+      <section className="relative rounded-[28px] bg-white p-6 text-center shadow-[0_18px_50px_-22px_rgba(35,23,21,0.35)] ring-1 ring-line">
         <div className="relative mx-auto h-24 w-24">
           {photo ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -343,7 +343,7 @@ function ProviderSharePage() {
         <Link
           href={askHref(ville, type, id, lang)}
           onClick={() => trackSiteEvent("cta_click", { label: "demander_profil" })}
-          className="relative mt-6 flex min-h-[56px] w-full items-center justify-center gap-3 overflow-hidden rounded-[18px] px-5 text-[15px] font-bold text-white shadow-[0_12px_28px_-10px_rgba(23,20,31,0.45)] transition active:scale-[0.97]"
+          className="relative mt-6 flex min-h-[56px] w-full items-center justify-center gap-3 overflow-hidden rounded-[18px] px-5 text-[15px] font-bold text-white shadow-[0_12px_28px_-10px_rgba(90,40,20,0.45)] transition active:scale-[0.97]"
           style={{ background: `linear-gradient(90deg, ${r.g1}, ${r.g2})`, color: "#fff" }}
         >
           <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-white/15" />
@@ -380,7 +380,7 @@ function ProviderSharePage() {
             <Link
               href={`/application/${cand.appId}?from=profil`}
               onClick={() => trackSiteEvent("cta_click", { label: "prof_cand_choisir" })}
-              className="relative flex min-h-[56px] w-full items-center justify-center gap-3 overflow-hidden rounded-[18px] px-5 text-[15px] font-bold text-white shadow-[0_12px_28px_-10px_rgba(23,20,31,0.45)] transition active:scale-[0.97]"
+              className="relative flex min-h-[56px] w-full items-center justify-center gap-3 overflow-hidden rounded-[18px] px-5 text-[15px] font-bold text-white shadow-[0_12px_28px_-10px_rgba(90,40,20,0.45)] transition active:scale-[0.97]"
               style={{ background: "linear-gradient(90deg, #C92A12, #9E1F0B)", color: "#fff" }}
               data-prof-cand-choose=""
             >
@@ -418,7 +418,7 @@ function ProviderSharePage() {
           href={lienReserver}
           onClick={onBook}
           aria-busy={bookBusy}
-          className="relative mt-6 flex min-h-[56px] w-full items-center justify-center gap-3 overflow-hidden rounded-[18px] px-5 text-[15px] font-bold text-white shadow-[0_12px_28px_-10px_rgba(23,20,31,0.45)] transition active:scale-[0.97]"
+          className="relative mt-6 flex min-h-[56px] w-full items-center justify-center gap-3 overflow-hidden rounded-[18px] px-5 text-[15px] font-bold text-white shadow-[0_12px_28px_-10px_rgba(90,40,20,0.45)] transition active:scale-[0.97]"
           style={{ background: `linear-gradient(90deg, ${r.g1}, ${r.g2})`, color: "#fff" }}
         >
           <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-white/15" />
@@ -464,18 +464,18 @@ function ProviderSharePage() {
       )}
 
       {fiche.bio && (
-        <section className="mt-4 rounded-[24px] bg-[#FDF8F7] p-5 ring-1 ring-[#F3E6E1]">
+        <section className="mt-4 rounded-[24px] bg-[#FFF5F0] p-5 ring-1 ring-line">
           <p className="whitespace-pre-line text-left text-sm leading-relaxed text-[#3A2A26]">{fiche.bio}</p>
         </section>
       )}
 
       {/* 05/12 (audit #20) — les 2-3 derniers avis lisibles : prénom, date, note, texte. */}
       {derniersAvis.length > 0 && (
-        <section className="mt-4 rounded-[24px] bg-white p-5 ring-1 ring-[#F3E6E1]" data-prof-reviews-0512="">
+        <section className="mt-4 rounded-[24px] bg-white p-5 ring-1 ring-line" data-prof-reviews-0512="">
           <h2 className="flex items-center gap-2 font-display text-lg font-bold text-[#231715]">
             <AppIcon name="star" size={18} color="#E0A100" />{c3110(lang, "prof_reviews")}
           </h2>
-          <ul className="mt-2 divide-y divide-[#F3E6E1]">
+          <ul className="mt-2 divide-y divide-line">
             {derniersAvis.map((rv, i) => {
               const who = String(rv.reviewer?.name || "").trim().split(/\s+/)[0] || "HoPetSit";
               const note = Math.max(0, Math.min(5, Math.round(Number(rv.rating) || 0)));

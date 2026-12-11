@@ -124,7 +124,7 @@ export default function PawPointsPage() {
             <div className="text-[13px] font-bold uppercase tracking-[0.05em]" style={{ color: GOLD }}>{t("pp607_spendable")}</div>
             <div className="mt-1 font-display text-4xl font-extrabold tabular-nums" style={{ color: INK }}>{fmt(spendable)}</div>
           </div>
-          <div className="rounded-[22px] bg-white p-5 text-center ring-1 ring-[#F3E6E1]">
+          <div className="rounded-[22px] bg-white p-5 text-center ring-1 ring-line">
             <div className="text-[13px] font-bold uppercase tracking-[0.05em]" style={{ color: SOFT }}>{t("pp607_lifetime")}</div>
             <div className="mt-1 font-display text-4xl font-extrabold tabular-nums" style={{ color: INK }}>{fmt(lifetime)}</div>
           </div>
@@ -140,7 +140,7 @@ export default function PawPointsPage() {
       )}
 
       {loaded && !loggedIn && (
-        <p className="mx-auto mt-8 max-w-md rounded-[20px] bg-white p-5 text-center text-sm ring-1 ring-[#F3E6E1]" style={{ color: SOFT }}>
+        <p className="mx-auto mt-8 max-w-md rounded-[20px] bg-white p-5 text-center text-sm ring-1 ring-line" style={{ color: SOFT }}>
           <Link href={`/login?redirect=${encodeURIComponent("/pawpoints")}`} className="font-bold underline" style={{ color: GOLD }}>{t("pp607_btn_login")}</Link>{" · "}{t("pp607_login")}
         </p>
       )}
@@ -155,7 +155,7 @@ export default function PawPointsPage() {
           <PpTitle>{t("pp607_earn")}</PpTitle>
           <EarnGrid earn={catalog.earn} lang={lang} t={t} fmt={fmt} />
           {/* 19/10 (618 §A) — Paw Premium double tous les points gagnés. */}
-          <p className="mt-4 flex items-start gap-3 rounded-[20px] p-4 text-[14px] leading-relaxed text-[#FDF8F7]" style={{ background: "linear-gradient(160deg,#2A2219,#15120D)" }} data-pp-x2="">
+          <p className="mt-4 flex items-start gap-3 rounded-[20px] p-4 text-[14px] leading-relaxed text-[#FFF5F0]" style={{ background: "linear-gradient(160deg,#2A2219,#18110A)" }} data-pp-x2="">
             <span className="shrink-0 font-display text-2xl font-extrabold leading-none text-[#FFD34D]" aria-hidden="true">×2</span>
             <span className="min-w-0"><strong className="text-[#FFD34D]">{t("p1910_premium_t")}</strong> · {t("p1910_premium_b")}</span>
           </p>
@@ -172,7 +172,7 @@ export default function PawPointsPage() {
 
       {/* ── MA COLLECTION DE PELUCHES (PAM) ── */}
       {loggedIn && (
-        <section className="mt-12 rounded-[28px] p-5 md:p-8" style={{ background: "linear-gradient(160deg,#EFFAF2,#FFFFFF 70%)", boxShadow: "inset 0 0 0 1px #BFE8CC, 0 20px 40px -30px #16A34A" }} data-pp-plush="">
+        <section className="mt-12 rounded-[28px] p-5 md:p-8" style={{ background: "linear-gradient(160deg,#ECFCF1,#FFFFFF 70%)", boxShadow: "inset 0 0 0 1px #BFE8CC, 0 20px 40px -30px #16A34A" }} data-pp-plush="">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-display text-2xl font-extrabold tracking-[-0.02em] md:text-[28px]" style={{ color: "#0F5C2B" }}>{ppText(catalog?.collection?.texts.title, lang) || t("plush607_collection_title")} 🧸</h2>
             {plush && <span className="rounded-full bg-[#16A34A] px-3 py-1 text-[13px] font-extrabold text-white">{t("plush607_total").replace("{count}", String(plush.total))}</span>}
@@ -199,7 +199,7 @@ export default function PawPointsPage() {
 
       {/* ── HONNÊTETÉ ── (textes du catalogue) */}
       {catalog?.notes && (
-        <section className="mt-12 space-y-2 rounded-[24px] bg-[#FFF8F3] p-5 ring-1 ring-[#F3E6E1]" data-pp-notes="">
+        <section className="mt-12 space-y-2 rounded-[24px] bg-[#FFF3ED] p-5 ring-1 ring-line" data-pp-notes="">
           {Object.values(catalog.notes).map((n, i) => (
             <p key={i} className="flex items-start gap-2 text-[13px] leading-snug" style={{ color: INK }}>
               <span aria-hidden="true">🐾</span><span className="min-w-0">{ppText(n, lang)}</span>
@@ -227,9 +227,9 @@ export default function PawPointsPage() {
         <section className="mt-12" data-pp-history611="">
           <PpTitle>{t("hist611_title")}</PpTitle>
           {hist.items.length === 0 && hist.beforeJournal === 0 ? (
-            <p className="mt-4 rounded-[20px] bg-white px-4 py-4 text-sm ring-1 ring-[#F3E6E1]" style={{ color: SOFT }} data-hist-empty="">{t("hist611_empty")}</p>
+            <p className="mt-4 rounded-[20px] bg-white px-4 py-4 text-sm ring-1 ring-line" style={{ color: SOFT }} data-hist-empty="">{t("hist611_empty")}</p>
           ) : (
-            <ul className="mt-4 divide-y divide-[#F3E6E1] rounded-[20px] bg-white ring-1 ring-[#F3E6E1]">
+            <ul className="mt-4 divide-y divide-line rounded-[20px] bg-white ring-1 ring-line">
               {hist.items.map((h, i) => {
                 let when = "";
                 try { when = new Date(h.at).toLocaleDateString(lang, { day: "numeric", month: "short" }); } catch { /* */ }
@@ -258,7 +258,7 @@ export default function PawPointsPage() {
       {loggedIn && !hist && mine?.history && mine.history.length > 0 && (
         <section className="mt-12" data-pp-history="">
           <h2 className="font-display text-2xl font-extrabold" style={{ color: INK }}>{t("pp607_history")}</h2>
-          <ul className="mt-4 divide-y divide-[#F3E6E1] rounded-[20px] bg-white ring-1 ring-[#F3E6E1]">
+          <ul className="mt-4 divide-y divide-line rounded-[20px] bg-white ring-1 ring-line">
             {mine.history.slice(0, 20).map((h, i) => {
               const e = earnByKey.get(h.key);
               let when = "";

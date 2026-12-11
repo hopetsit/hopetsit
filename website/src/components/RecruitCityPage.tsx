@@ -381,7 +381,7 @@ export default function RecruitCityPage({ city }: { city: RecruitCity }) {
       <h2 className="mt-14 font-display text-2xl font-extrabold text-ink">{copy.howTitle}</h2>
       <ol className="mt-6 space-y-4">
         {copy.steps.map((s, i) => (
-          <li key={s.t} className="flex gap-5 rounded-2xl border border-ink/5 bg-white p-6 shadow-card">
+          <li key={s.t} className="flex gap-5 rounded-2xl border border-line bg-white p-6 shadow-card">
             <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-sitter-light text-lg font-extrabold text-sitter-dark">{i + 1}</div>
             <div>
               <h3 className="text-base font-bold text-ink">{s.t}</h3>
@@ -394,7 +394,7 @@ export default function RecruitCityPage({ city }: { city: RecruitCity }) {
       <h2 className="mt-14 font-display text-2xl font-extrabold text-ink">{copy.faqTitle}</h2>
       <div className="mt-6 space-y-4">
         {faq.map((f) => (
-          <div key={f.q} className="rounded-2xl border border-ink/5 bg-white p-5 shadow-card">
+          <div key={f.q} className="rounded-2xl border border-line bg-white p-5 shadow-card">
             <h3 className="font-bold text-ink">{f.q}</h3>
             <p className="mt-2 text-sm leading-relaxed text-ink-muted">{f.a}</p>
           </div>

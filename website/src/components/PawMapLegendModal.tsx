@@ -61,7 +61,7 @@ function eyesHtml() {
 /** 587 (point 3) — languette des barres repliables (verre chaud + chevron). */
 function barTabHtml(side: "left" | "right") {
   const d = side === "left" ? "M14 7l-5 5 5 5" : "M10 7l5 5-5 5";
-  return `<span style="display:grid;place-items:center;width:22px;height:38px;border-radius:12px;background:linear-gradient(180deg,#FFFBF7,#FFF2E8);border:1px solid #fff;box-shadow:0 6px 14px -8px rgba(146,64,14,.55)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#3B2A26" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg></span>`;
+  return `<span style="display:grid;place-items:center;width:22px;height:38px;border-radius:12px;background:linear-gradient(180deg,#FFF6F1,#FFF2E8);border:1px solid #fff;box-shadow:0 6px 14px -8px rgba(146,64,14,.55)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#3B2A26" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg></span>`;
 }
 
 /** 589 — rond orange signature de l'en-tête (« ? », Actualiser, roue Options). */
@@ -83,13 +83,13 @@ function seeChipsHtml() {
 // 25/09 (587, point 10) — icônes du rail, copie des `RAIL_SVG` de /map (eux-mêmes
 // identiques à l'app) : la légende montre EXACTEMENT les boutons de la carte.
 const RAIL_ICON = {
-  around: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M12 22s-7.5-6.5-7.5-12A7.5 7.5 0 0 1 19.5 10c0 5.5-7.5 12-7.5 12z"/><g fill="rgba(0,0,0,.34)"><circle cx="10.2" cy="7.2" r="1.1"/><circle cx="13.8" cy="7.2" r="1.1"/><circle cx="8.4" cy="9.4" r="1"/><circle cx="15.6" cy="9.4" r="1"/><path d="M12 9.3c-1.7 0-3.3 1.6-3.3 3.1 0 .9.8 1.7 1.7 1.7.6 0 1.1-.3 1.6-.3s1 .3 1.6.3c.9 0 1.7-.8 1.7-1.7 0-1.5-1.6-3.1-3.3-3.1z"/></g></svg>',
+  around: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M12 22s-7.5-6.5-7.5-12A7.5 7.5 0 0 1 19.5 10c0 5.5-7.5 12-7.5 12z"/><g fill="rgba(90,40,20,.34)"><circle cx="10.2" cy="7.2" r="1.1"/><circle cx="13.8" cy="7.2" r="1.1"/><circle cx="8.4" cy="9.4" r="1"/><circle cx="15.6" cy="9.4" r="1"/><path d="M12 9.3c-1.7 0-3.3 1.6-3.3 3.1 0 .9.8 1.7 1.7 1.7.6 0 1.1-.3 1.6-.3s1 .3 1.6.3c.9 0 1.7-.8 1.7-1.7 0-1.5-1.6-3.1-3.3-3.1z"/></g></svg>',
   route: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18c0-5 3-6 6-6s6-1 6-6" stroke-dasharray="3 2.6"/><circle cx="6" cy="18" r="2.6" fill="#FFFFFF" stroke="none"/><path d="M18 2.5c-1.8 0-3.2 1.4-3.2 3.2 0 2.2 3.2 5.3 3.2 5.3s3.2-3.1 3.2-5.3c0-1.8-1.4-3.2-3.2-3.2z" fill="#FFFFFF" stroke="none"/></svg>',
-  chat: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M12 3C6.9 3 3 6.3 3 10.4c0 2 1 3.9 2.6 5.2L4.8 20l4.6-1.9c.8.2 1.7.3 2.6.3 5.1 0 9-3.3 9-7.4S17.1 3 12 3z"/><g fill="rgba(0,0,0,.34)"><circle cx="8.6" cy="10.6" r="1.1"/><circle cx="12" cy="10.6" r="1.1"/><circle cx="15.4" cy="10.6" r="1.1"/></g></svg>',
-  photo: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M9 4h6l1.4 2.2H20a1.6 1.6 0 0 1 1.6 1.6V18A1.6 1.6 0 0 1 20 19.6H4A1.6 1.6 0 0 1 2.4 18V7.8A1.6 1.6 0 0 1 4 6.2h3.6z"/><circle cx="12" cy="12.8" r="3.6" fill="rgba(0,0,0,.34)"/></svg>',
-  spot: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M12 22s-7.5-6.5-7.5-12A7.5 7.5 0 0 1 19.5 10c0 5.5-7.5 12-7.5 12z"/><path d="M12 5.4l1.4 2.9 3.1.4-2.3 2.2.6 3.1L12 12.5 9.2 14l.6-3.1-2.3-2.2 3.1-.4z" fill="rgba(0,0,0,.34)"/></svg>',
-  add: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M12 22s-7.5-6.5-7.5-12A7.5 7.5 0 0 1 19.5 10c0 5.5-7.5 12-7.5 12z"/><path d="M10.9 6h2.2v2.9H16v2.2h-2.9V14h-2.2v-2.9H8V8.9h2.9z" fill="rgba(0,0,0,.34)"/></svg>',
-  report: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M12 2.8 22.6 21H1.4z"/><path d="M10.9 9h2.2v6h-2.2zM10.9 16.5h2.2v2.2h-2.2z" fill="rgba(0,0,0,.4)"/></svg>',
+  chat: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M12 3C6.9 3 3 6.3 3 10.4c0 2 1 3.9 2.6 5.2L4.8 20l4.6-1.9c.8.2 1.7.3 2.6.3 5.1 0 9-3.3 9-7.4S17.1 3 12 3z"/><g fill="rgba(90,40,20,.34)"><circle cx="8.6" cy="10.6" r="1.1"/><circle cx="12" cy="10.6" r="1.1"/><circle cx="15.4" cy="10.6" r="1.1"/></g></svg>',
+  photo: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M9 4h6l1.4 2.2H20a1.6 1.6 0 0 1 1.6 1.6V18A1.6 1.6 0 0 1 20 19.6H4A1.6 1.6 0 0 1 2.4 18V7.8A1.6 1.6 0 0 1 4 6.2h3.6z"/><circle cx="12" cy="12.8" r="3.6" fill="rgba(90,40,20,.34)"/></svg>',
+  spot: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M12 22s-7.5-6.5-7.5-12A7.5 7.5 0 0 1 19.5 10c0 5.5-7.5 12-7.5 12z"/><path d="M12 5.4l1.4 2.9 3.1.4-2.3 2.2.6 3.1L12 12.5 9.2 14l.6-3.1-2.3-2.2 3.1-.4z" fill="rgba(90,40,20,.34)"/></svg>',
+  add: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M12 22s-7.5-6.5-7.5-12A7.5 7.5 0 0 1 19.5 10c0 5.5-7.5 12-7.5 12z"/><path d="M10.9 6h2.2v2.9H16v2.2h-2.9V14h-2.2v-2.9H8V8.9h2.9z" fill="rgba(90,40,20,.34)"/></svg>',
+  report: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M12 2.8 22.6 21H1.4z"/><path d="M10.9 9h2.2v6h-2.2zM10.9 16.5h2.2v2.2h-2.2z" fill="rgba(90,40,20,.4)"/></svg>',
   feed: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M5 2.5h2.2V21.5H5z"/><path d="M7.2 3.5h11.3l-2.4 4.5 2.4 4.5H7.2z"/><circle cx="18.5" cy="5" r="3.6" fill="#E24834" stroke="#fff" stroke-width="1.4"/></svg>',
 } as const;
 function railHtml(k: keyof typeof RAIL_ICON, g1: string, g2: string) {
@@ -331,7 +331,7 @@ export function PawMapLegendModal({ open, onClose, role }: { open: boolean; onCl
         { node: <span data-legend-ranks="" className="grid h-[46px] w-[46px] place-items-center rounded-full" style={{ background: "linear-gradient(165deg,#E7B84A,#C9961A 55%,#8D6A12)", border: "2px solid #fff", boxShadow: "0 6px 14px -6px #8D6A12" }}><RankGlyph611 level={5} size={22} color="#FFFFFF" /></span>, title: t("help611_ranks_t"), body: t("help611_ranks_b"), color: "#8A5A00" },
         { html: `<span data-legend-earn="" style="display:grid;place-items:center;width:46px;height:46px;border-radius:999px;background:linear-gradient(165deg,#F4C04A,#D99A0B 55%,#B07800);border:2px solid #fff;box-shadow:0 6px 14px -6px #B07800;font-size:22px">🪙</span>`, title: t("help612_earn_t"), body: t("pp607_help_points_body"), color: "#8A5A00" },
         // 19/10 (618 §A) — Paw Premium double tous les points gagnés.
-        { html: `<span data-legend-x2="" style="display:grid;place-items:center;width:46px;height:46px;border-radius:999px;background:linear-gradient(165deg,#3A3028,#0F0B08);border:2px solid #fff;box-shadow:0 6px 14px -6px #0F0B08;font:900 16px/1 Inter,system-ui,sans-serif;color:#FFD34D">×2</span>`, title: t("p1910_premium_t"), body: t("p1910_premium_b"), color: "#8A5A00" },
+        { html: `<span data-legend-x2="" style="display:grid;place-items:center;width:46px;height:46px;border-radius:999px;background:linear-gradient(165deg,#3A3028,#130804);border:2px solid #fff;box-shadow:0 6px 14px -6px #130804;font:900 16px/1 Inter,system-ui,sans-serif;color:#FFD34D">×2</span>`, title: t("p1910_premium_t"), body: t("p1910_premium_b"), color: "#8A5A00" },
         // 19/10 (618 §B) — pins : podium or/argent/bronze + « 1er Ambassadeur », honorifiques.
         { html: `<span data-legend-pins="" style="display:grid;grid-template-columns:repeat(2,20px);gap:3px;width:46px;justify-content:center">${pinDiscHtml(1, 20)}${pinDiscHtml(2, 20)}${pinDiscHtml(3, 20)}${pinDiscHtml("first", 20)}</span>`, title: t("p1910_pins_t"), body: t("p1910_pins_b"), color: "#8A5A00" },
       ],
@@ -353,7 +353,7 @@ export function PawMapLegendModal({ open, onClose, role }: { open: boolean; onCl
     rows: [
       { html: alertTrio613(), title: t("r610_see_t"), body: t("r610_see_b"), color: "#B42318" },
       { html: roundHtml("linear-gradient(165deg,#F0645A,#D32F2F 55%,#A61B1B)", SHIELD, "#D32F2F"), title: t("r610_danger_t"), body: t("r610_danger_b"), color: "#B42318" },
-      { html: roundHtml("linear-gradient(165deg,#8A7A72,#5E4E46 55%,#3E312B)", WEEK, "rgba(62,49,43,.8)"), title: t("r610_comfort_t"), body: t("r610_comfort_b"), color: "#231715" },
+      { html: roundHtml("linear-gradient(165deg,#8A7A72,#5E4E46 55%,#43302A)", WEEK, "rgba(62,49,43,.8)"), title: t("r610_comfort_t"), body: t("r610_comfort_b"), color: "#231715" },
       { html: roundHtml("linear-gradient(165deg,#E0553F,#C92A12 55%,#A31F0C)", PAWLOST, "#C92A12"), title: t("r610_lost_t"), body: t("r610_lost_b"), color: ROLE_COLOR.owner },
       { html: roundHtml("linear-gradient(165deg,#FFD86B,#E8A00A 50%,#B07800)", HEART, "#B07800"), title: t("r610_sam_t"), body: t("r610_sam_b"), color: "#8A5A00" },
     ],
@@ -396,7 +396,7 @@ export function PawMapLegendModal({ open, onClose, role }: { open: boolean; onCl
             // 587 — Daniel : les 3 réglages en clair, mêmes phrases que le réglage (vis587).
             { html: eyesHtml(), title: t("v587_title"), body: visExplained, color: "#17141F" },
             // 587 — le Direct existe pour les 3 profils (propriétaire compris).
-            { html: `<span style="display:flex;gap:4px">${roundHtml("linear-gradient(165deg,#2C2533,#17141F)", LIVE, "rgba(23,20,31,0.7)", 30)}${roundHtml("linear-gradient(165deg,#34B857,#16A34A)", LIVE, "#16A34A", 30)}</span>`, title: t("p601_pawmap590_walk"), body: `${t("h601_b_direct")} ${t("p589_direct_account")}`, color: "#17141F" },
+            { html: `<span style="display:flex;gap:4px">${roundHtml("linear-gradient(165deg,#2C2533,#17141F)", LIVE, "rgba(90,40,20,0.7)", 30)}${roundHtml("linear-gradient(165deg,#34B857,#16A34A)", LIVE, "#16A34A", 30)}</span>`, title: t("p601_pawmap590_walk"), body: `${t("h601_b_direct")} ${t("p589_direct_account")}`, color: "#17141F" },
           ],
         },
         walkSection,
@@ -492,7 +492,7 @@ export function PawMapLegendModal({ open, onClose, role }: { open: boolean; onCl
         </div>
 
         {/* 30/09 — sommaire cliquable : chaque titre mène directement à sa section. */}
-        <nav ref={tocRef} aria-labelledby="legend-toc-title" className="mt-4 rounded-[22px] border border-[#F1D9CC] bg-[#FFF7F2] p-3 dark:border-[#4A332C] dark:bg-[#2E201C]">
+        <nav ref={tocRef} aria-labelledby="legend-toc-title" className="mt-4 rounded-[22px] border border-[#F1D9CC] bg-[#FFF4EE] p-3 dark:border-[#4A332C] dark:bg-[#2E201C]">
           <p id="legend-toc-title" className="px-1 text-[12px] font-extrabold uppercase tracking-[0.06em] text-[#C92A12] dark:text-[#FF9A85]">{t("toc3009_title")}</p>
           <ul className="mt-2 grid grid-cols-2 gap-1.5">
             {toc.map((x) => (
@@ -546,7 +546,7 @@ export function PawMapLegendModal({ open, onClose, role }: { open: boolean; onCl
             {sec.gallery && (
               <ul className="mt-3 grid grid-cols-5 gap-1.5" data-legend-gallery={sec.id}>
                 {sec.gallery.map((g) => (
-                  <li key={g.src} className="flex min-w-0 flex-col items-center rounded-2xl bg-[#EFFAF2] px-1 py-2 text-center dark:bg-[#15291B]">
+                  <li key={g.src} className="flex min-w-0 flex-col items-center rounded-2xl bg-[#ECFCF1] px-1 py-2 text-center dark:bg-[#15291B]">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={g.src} alt="" width={44} height={44} className="h-11 w-11 object-contain" />
                     <span className="mt-1 w-full break-words text-[11px] font-bold leading-tight text-[#0F5C2B] dark:text-[#BFE8CC]">{g.label}</span>
@@ -568,7 +568,7 @@ export function PawMapLegendModal({ open, onClose, role }: { open: boolean; onCl
                   <span className="min-w-0 flex-1 pt-1">
                     {r.title && <span className="block break-words text-sm font-bold dark:!text-[#FBEFE6]" style={{ color: r.color || "#231715" }}>{r.title}</span>}
                     {r.chip && (
-                      <span className="mt-1 inline-block rounded-full px-2 py-[1px] text-[11px] font-bold leading-[1.3]" style={{ color: r.chip.color, background: r.chip.bg || "#fff", border: `1.5px solid ${r.chip.border}`, boxShadow: "0 1px 4px rgba(23,20,31,.25)" }}>{r.chip.text}</span>
+                      <span className="mt-1 inline-block rounded-full px-2 py-[1px] text-[11px] font-bold leading-[1.3]" style={{ color: r.chip.color, background: r.chip.bg || "#fff", border: `1.5px solid ${r.chip.border}`, boxShadow: "0 1px 4px rgba(90,40,20,.25)" }}>{r.chip.text}</span>
                     )}
                     {r.body && <span className="mt-0.5 block whitespace-pre-line break-words text-[13px] leading-snug text-[#3B2A26] dark:text-[#EBDDD6]">{r.body}</span>}
                   </span>

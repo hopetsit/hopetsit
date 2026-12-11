@@ -47,7 +47,7 @@ export default function ParisGuidesLinks({ current }: { current: string }) {
           <li key={g.href}>
             <Link
               href={g.href}
-              className="flex min-h-[44px] items-center rounded-2xl border border-ink/5 bg-white px-4 py-3 text-sm font-semibold leading-snug text-ink shadow-card transition hover:text-owner-dark"
+              className="flex min-h-[44px] items-center rounded-2xl border border-line bg-white px-4 py-3 text-sm font-semibold leading-snug text-ink shadow-card transition hover:text-owner-dark"
             >
               {g.t}
             </Link>

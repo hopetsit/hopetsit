@@ -72,7 +72,7 @@ export function FeedbackBox({ tone = "owner" }: { tone?: SignatureTone }) {
             rows={3}
             maxLength={4000}
             placeholder={kind === "idea" ? t("fb_placeholder_idea") : t("fb_placeholder_problem")}
-            className="mt-3 w-full resize-y rounded-[16px] border border-[#EADFDC] bg-white px-4 py-3 text-sm outline-none focus:border-[#C92A12]"
+            className="mt-3 w-full resize-y rounded-[16px] border border-line bg-white px-4 py-3 text-sm outline-none focus:border-[#C92A12]"
             aria-label={t("fb_title")}
           />
           <div className="mt-3 sm:max-w-xs">

@@ -211,7 +211,7 @@ export default function NotificationBanner() {
   if (!loaded || items.length === 0) return null;
 
   return (
-    <section className="mt-6 overflow-hidden rounded-2xl border border-ink/5 bg-white shadow-card">
+    <section className="mt-6 overflow-hidden rounded-2xl border border-line bg-white shadow-card">
       {/* Barre compacte (repliée par défaut) — clic pour ouvrir le panneau. */}
       <button
         type="button"
@@ -246,7 +246,7 @@ export default function NotificationBanner() {
 
       {/* Panneau défilant, uniquement quand ouvert. */}
       {open && (
-        <div className="border-t border-ink/5 px-4 pb-4 pt-3">
+        <div className="border-t border-line px-4 pb-4 pt-3">
           <div className="mb-2 flex justify-end gap-3">
             {unread.length > 0 && (
               <button
@@ -290,7 +290,7 @@ export default function NotificationBanner() {
                         {n.body}
                       </span>
                     )}
-                    <span className="mt-0.5 block text-xs text-ink-muted/70">
+                    <span className="mt-0.5 block text-xs text-ink-soft">
                       {new Date(n.createdAt).toLocaleString()}
                     </span>
                   </span>
@@ -302,7 +302,7 @@ export default function NotificationBanner() {
                     e.stopPropagation();
                     onDelete(n.id);
                   }}
-                  className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full text-ink-muted transition hover:bg-ink/10 hover:text-ink"
+                  className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full text-ink-muted transition hover:bg-tint-strong hover:text-ink"
                 >
                   ✕
                 </button>

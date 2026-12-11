@@ -65,7 +65,7 @@ export default function ArticlePromenerChienParis() {
       </h2>
       <div className="mt-6 space-y-4">
         {SPOTS.map((s) => (
-          <div key={s.t} className="rounded-2xl border border-ink/5 bg-white p-6 shadow-card">
+          <div key={s.t} className="rounded-2xl border border-line bg-white p-6 shadow-card">
             <h3 className="font-bold text-ink">{s.t}</h3>
             <p className="mt-2 text-sm leading-relaxed text-ink-muted">{s.p}</p>
           </div>
@@ -77,7 +77,7 @@ export default function ArticlePromenerChienParis() {
       </h2>
       <ul className="mt-6 space-y-3">
         {TIPS.map((t, i) => (
-          <li key={i} className="flex gap-3 rounded-2xl border border-ink/5 bg-white p-4 shadow-card">
+          <li key={i} className="flex gap-3 rounded-2xl border border-line bg-white p-4 shadow-card">
             <span className="text-owner">✓</span>
             <span className="text-sm leading-relaxed text-ink-muted">{t}</span>
           </li>

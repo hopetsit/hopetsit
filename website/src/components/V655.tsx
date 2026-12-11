@@ -99,7 +99,7 @@ export function VideoModal0512({ video, name, role, providerId, where, onClose }
     <div role="dialog" aria-modal="true" aria-label={v655(lang, "vid_play", { name })} data-video-modal-0512={where}
       className="fixed inset-0 z-[5000] flex items-end justify-center p-3 sm:items-center" style={{ background: "rgba(35,23,21,.62)" }}
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="relative max-h-[94vh] w-full max-w-[380px] overflow-y-auto rounded-[26px] bg-[#FFF8F5] px-3 pb-3 pt-12" style={{ boxShadow: "0 24px 60px -20px rgba(0,0,0,.6)" }}>
+      <div className="relative max-h-[94vh] w-full max-w-[380px] overflow-y-auto rounded-[26px] bg-[#FFF3EB] px-3 pb-3 pt-12" style={{ boxShadow: "0 24px 60px -20px rgba(90,40,20,.6)" }}>
         <p className="absolute left-4 top-3.5 max-w-[calc(100%-72px)] truncate text-[15px] font-extrabold" style={{ color: INK }}>{name}</p>
         <button ref={closeRef} type="button" onClick={onClose} aria-label={v655(lang, "vid_close")} data-video-modal-close=""
           className="absolute right-2 top-2 grid h-11 w-11 place-items-center rounded-full bg-white" style={{ boxShadow: "inset 0 0 0 1px #EAD6CB" }}>
@@ -173,14 +173,14 @@ export function PresentationVideo0512({ video, name, role, providerId, where, st
               <img src={video.thumbUrl} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
             ) : null}
             <span aria-hidden className="absolute inset-0" style={{ background: "linear-gradient(180deg, rgba(35,23,21,0) 45%, rgba(35,23,21,.72) 100%)" }} />
-            <span className="absolute left-1/2 top-1/2 grid h-16 w-16 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-white transition-transform group-hover:scale-105 group-active:scale-95" style={{ boxShadow: "0 8px 24px -8px rgba(0,0,0,.6)" }}>
+            <span className="absolute left-1/2 top-1/2 grid h-16 w-16 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-white transition-transform group-hover:scale-105 group-active:scale-95" style={{ boxShadow: "0 8px 24px -8px rgba(90,40,20,.6)" }}>
               <AppIcon name="play" size={26} color={tone.c} style={{ marginLeft: 3 }} />
             </span>
             <span className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-[12px] font-extrabold" style={{ color: tone.dark }}>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-cream/95 px-2.5 py-1 text-[12px] font-extrabold" style={{ color: tone.dark }}>
                 <AppIcon name="play" size={11} color={tone.c} />{v655(lang, "vid_badge")}
               </span>
-              {video.durationSec > 0 && <span className="rounded-full bg-black/55 px-2 py-0.5 text-[12px] font-bold text-white">{mmss(video.durationSec)}</span>}
+              {video.durationSec > 0 && <span className="rounded-full bg-veil/55 px-2 py-0.5 text-[12px] font-bold text-white">{mmss(video.durationSec)}</span>}
             </span>
           </button>
         )}

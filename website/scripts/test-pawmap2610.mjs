@@ -31,7 +31,7 @@ ok("couleurs v2 (CONTRATS §6, carte seulement) : #ff3a0f / #0f62ff / #00c24a, h
 ok("pastille 1 rôle : 32 px pleine couleur, SANS anneau blanc, filet 0,5 + ombre, icône 17 centrée, ombre au sol", () => {
   const h = m.profilePinHtml2610({ roles: ["sitter"] });
   assert.match(h, /^<div data-pin-2610=""  style="position:relative;width:32px;height:32px;transform-origin:50% 50%;">/);
-  assert.match(h, /data-disc-2610="" style="position:absolute;inset:0;border-radius:50%;background:#0f62ff;box-shadow:0 0 0 \.5px rgba\(0,0,0,\.25\),0 1px 3px rgba\(0,0,0,\.35\);"/);
+  assert.match(h, /data-disc-2610="" style="position:absolute;inset:0;border-radius:50%;background:#0f62ff;box-shadow:0 0 0 \.5px rgba\(90,40,20,\.25\),0 1px 3px rgba\(90,40,20,\.35\);"/);
   assert.match(h, /left:7\.5px;top:7\.5px;width:17px;height:17px/);
   assert.match(h, /data-ground-2610="" style="position:absolute;left:7px;top:29px;width:18px;height:6px/);
   assert.doesNotMatch(h, /stroke=|#fff 0|0 0 0 2/); // aucun anneau, aucun contour blanc autour du disque
@@ -84,11 +84,11 @@ ok("bulle de prix : RIEN tant que la pastille n'est pas sélectionnée ; sélect
 
 ok("bulle v2 : pilule CLAIRE 28 px, pastille d'icône 20 en dégradé, 13/800 + 9,5/600, séparateur 1×14, pointe 11 px, note 16 px", () => {
   const h = m.priceBubbleHtml2610([{ role: "sitter", amount: "20 €", unit: "/jour" }, { role: "walker", amount: "12 €", unit: "/balade" }], 30, { rating: "4.8" });
-  assert.match(h, /data-bubble-2610="" style="position:relative;z-index:1;display:flex;align-items:center;height:28px;padding:0 4px;border-radius:999px;background:#ffffff;box-shadow:inset 0 0 0 1px rgba\(0,0,0,\.07\);"/);
+  assert.match(h, /data-bubble-2610="" style="position:relative;z-index:1;display:flex;align-items:center;height:28px;padding:0 4px;border-radius:999px;background:#ffffff;box-shadow:inset 0 0 0 1px rgba\(90,40,20,\.07\);"/);
   assert.match(h, /width:20px;height:20px;border-radius:50%;background:linear-gradient\(160deg,#5ea0ff,#0f62ff\)/);
   assert.match(h, /width:20px;height:20px;border-radius:50%;background:linear-gradient\(160deg,#3fd476,#00c24a\)/);
-  assert.match(h, /font-size:13px;font-weight:800;color:#1d1719/);
-  assert.match(h, /font-size:9\.5px;font-weight:600;color:#7a6f71/);
+  assert.match(h, /font-size:13px;font-weight:800;color:#211713/);
+  assert.match(h, /font-size:9\.5px;font-weight:600;color:#7e5e56/);
   assert.equal((h.match(/data-bubble-sep-2610/g) || []).length, 1);
   assert.match(h, /data-tail-2610="" style="[^"]*width:11px;height:11px;border-radius:3px;background:#ffffff;transform:rotate\(45deg\);margin-top:-5\.5px;"/);
   assert.match(h, /data-bubble-rating-2610="" style="[^"]*height:16px;[^"]*background:#ffc526/);
@@ -97,18 +97,18 @@ ok("bulle v2 : pilule CLAIRE 28 px, pastille d'icône 20 en dégradé, 13/800 + 
   // la passe de collision décale la pilule par `translate` : elle ne porte ni translate ni animation
   const pill = h.match(/data-bubble-2610="" style="([^"]*)"/)[1];
   assert.doesNotMatch(pill, /translate|animation/);
-  // sans note : pas de pastille de note ; sombre : fond #262123, texte #f6efec
+  // sans note : pas de pastille de note ; sombre : fond #2B201D, texte #F9EDE9
   const d = m.priceBubbleHtml2610([{ role: "owner", amount: "30 €", unit: "" }], 39, { dark: true });
   assert.doesNotMatch(d, /data-bubble-rating-2610/);
-  assert.match(d, /background:#262123/); assert.match(d, /color:#f6efec/);
+  assert.match(d, /background:#2B201D/); assert.match(d, /color:#F9EDE9/);
   assert.doesNotMatch(d, /hps2610-bub/); // pas d'apparition animée sans `pop`
   assert.match(m.priceBubbleHtml2610([{ role: "owner", amount: "30 €", unit: "" }], 39, { pop: true }), /animation:hps2610-bub \.28s/);
 });
 
-ok("groupe : 32 px, fond blanc (sombre #262123), anneau 3,3 partagé par rôle, nombre 13/800 ; « dès X » masqué par défaut", () => {
+ok("groupe : 32 px, fond blanc (sombre #2B201D), anneau 3,3 partagé par rôle, nombre 13/800 ; « dès X » masqué par défaut", () => {
   const h = m.clusterHtml2610({ counts: { sitter: 5, owner: 5, walker: 4 }, total: 14 });
   assert.match(h, /data-cluster-2610=""  style="position:relative;width:32px;height:32px;"/);
-  assert.match(h, /background:#ffffff;box-shadow:0 0 0 \.5px rgba\(0,0,0,\.25\),0 1px 3px rgba\(0,0,0,\.35\)/);
+  assert.match(h, /background:#ffffff;box-shadow:0 0 0 \.5px rgba\(90,40,20,\.25\),0 1px 3px rgba\(90,40,20,\.35\)/);
   assert.equal((h.match(/stroke-width="3\.3"/g) || []).length, 3);
   assert.match(h, /font:800 13px/);
   assert.doesNotMatch(h, /data-cluster-from-2610/);
@@ -116,8 +116,8 @@ ok("groupe : 32 px, fond blanc (sombre #262123), anneau 3,3 partagé par rôle, 
   const one = m.clusterHtml2610({ counts: { walker: 3 }, total: 3 });
   assert.equal((one.match(/stroke-width="3\.3"/g) || []).length, 1);
   const d = m.clusterHtml2610({ counts: { sitter: 1 }, total: 2, dark: true, fromLabel: { from: "dès", amount: "25 €/jour", role: "sitter" } });
-  assert.match(d, /background:#262123/);
-  assert.match(d, /color:#f6efec/);
+  assert.match(d, /background:#2B201D/);
+  assert.match(d, /color:#F9EDE9/);
   assert.match(d, /data-cluster-open-2610/);
   assert.match(d, /data-cluster-from-2610="" style="position:absolute;left:50%;top:37px;[^"]*height:24px/);
 });
@@ -150,8 +150,8 @@ ok("signes du site gardés : coche « identité vérifiée » 10 px bord droit, 
 });
 
 ok("clair / sombre : surfaces de la maquette ; « réduire les animations » coupe l'onde et les animations", () => {
-  assert.deepEqual(m.surface2610(false), { bg: "#ffffff", ink: "#1d1719", muted: "#7a6f71", line: "rgba(0,0,0,.07)", sep: "rgba(0,0,0,.14)" });
-  assert.deepEqual(m.surface2610(true), { bg: "#262123", ink: "#f6efec", muted: "#a99c9e", line: "rgba(255,255,255,.22)", sep: "rgba(255,255,255,.18)" });
+  assert.deepEqual(m.surface2610(false), { bg: "#ffffff", ink: "#211713", muted: "#7e5e56", line: "rgba(90,40,20,.07)", sep: "rgba(90,40,20,.14)" });
+  assert.deepEqual(m.surface2610(true), { bg: "#2B201D", ink: "#F9EDE9", muted: "#b89f98", line: "rgba(255,255,255,.22)", sep: "rgba(255,255,255,.18)" });
   const css = m.PAWMAP_2610_CSS;
   const rm = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce)"));
   assert.ok(rm.length > 40);

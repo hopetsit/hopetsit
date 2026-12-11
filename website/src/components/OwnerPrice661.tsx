@@ -14,7 +14,7 @@ export function OwnerPriceSummary661({ raw, currency, lang }: { raw: string; cur
     </div>
   );
   return (
-    <div className="mt-2 rounded-xl bg-[#FFF7F3] px-3 py-2 text-[13px] leading-snug" style={{ boxShadow: "inset 0 0 0 1px #F3D2C8" }} data-testid="owner-price-661" aria-live="polite">
+    <div className="mt-2 rounded-xl bg-[#FFF4EF] px-3 py-2 text-[13px] leading-snug" style={{ boxShadow: "inset 0 0 0 1px #F3D2C8" }} data-testid="owner-price-661" aria-live="polite">
       {row(x661(lang, "row_price"), op.price)}
       {row(x661(lang, "row_fee"), op.fee)}
       {row(x661(lang, "row_total"), op.total, true)}

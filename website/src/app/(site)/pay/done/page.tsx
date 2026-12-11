@@ -295,7 +295,7 @@ export default function PayDonePage() {
         )}
         <Link
           href={purposeLabel ? "/dashboard" : "/"}
-          className="rounded-full border border-ink/15 px-6 py-2.5 text-sm font-semibold text-ink hover:border-ink/30"
+          className="rounded-full border border-line-strong px-6 py-2.5 text-sm font-semibold text-ink hover:border-line-bold"
         >
           {purposeLabel ? g("paydone_dashboard") : g("paydone_back_app")}
         </Link>

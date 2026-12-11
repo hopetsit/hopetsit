@@ -71,22 +71,22 @@ export default function ArticlePrixPetSitter() {
       <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">
         Les tarifs moyens en France
       </h2>
-      <div className="mt-5 overflow-x-auto rounded-2xl border border-ink/5 bg-white shadow-card">
+      <div className="mt-5 overflow-x-auto rounded-2xl border border-line bg-white shadow-card">
         <table className="w-full text-left text-sm">
           <thead>
-            <tr className="border-b border-ink/10 text-ink">
+            <tr className="border-b border-line text-ink">
               <th className="p-4 font-bold">Service</th>
               <th className="p-4 font-bold">Fourchette</th>
               <th className="p-4 font-bold">Ce qui fait varier le prix</th>
             </tr>
           </thead>
           <tbody className="text-ink-muted">
-            <tr className="border-b border-ink/5">
+            <tr className="border-b border-line">
               <td className="p-4 font-semibold text-ink">Garde à domicile (jour)</td>
               <td className="p-4">15 – 30 €</td>
               <td className="p-4">Ville, nombre d'animaux, nuit incluse ou non</td>
             </tr>
-            <tr className="border-b border-ink/5">
+            <tr className="border-b border-line">
               <td className="p-4 font-semibold text-ink">Promenade (30 min – 1 h)</td>
               <td className="p-4">10 – 20 €</td>
               <td className="p-4">Durée, promenade seule ou en groupe</td>
@@ -134,7 +134,7 @@ export default function ArticlePrixPetSitter() {
       </h2>
       <div className="mt-6 space-y-4">
         {FAQ.map((f) => (
-          <div key={f.q} className="rounded-2xl border border-ink/5 bg-white p-5 shadow-card">
+          <div key={f.q} className="rounded-2xl border border-line bg-white p-5 shadow-card">
             <h3 className="font-bold text-ink">{f.q}</h3>
             <p className="mt-2 text-sm leading-relaxed text-ink-muted">{f.a}</p>
           </div>

@@ -76,7 +76,7 @@ export function ProviderLinkPage({ p }: { p: PublicProvider607 }) {
     <div className="mx-auto max-w-5xl px-4 py-8 md:py-14">
       <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-start md:gap-6">
         {/* ── EN-TÊTE : photo, nom, rôle · ville, badges, bouton principal. */}
-        <section className="rounded-[28px] bg-white p-6 text-center shadow-[0_18px_50px_-22px_rgba(35,23,21,0.35)] ring-1 ring-[#F3E6E1] md:sticky md:top-24">
+        <section className="rounded-[28px] bg-white p-6 text-center shadow-[0_18px_50px_-22px_rgba(35,23,21,0.35)] ring-1 ring-line md:sticky md:top-24">
           <div className="relative mx-auto h-28 w-28">
             {p.photo ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -121,7 +121,7 @@ export function ProviderLinkPage({ p }: { p: PublicProvider607 }) {
             <Link
               href={connecte ? cible : askHref(p.city, p.role, p.id, lang)}
               onClick={() => trackSiteEvent("cta_click", { label: connecte ? "reserver_lien_perso" : "demander_lien_perso" })}
-              className="relative mt-6 flex min-h-[56px] w-full items-center justify-center gap-3 overflow-hidden rounded-[18px] px-5 text-[15px] font-bold text-white shadow-[0_12px_28px_-10px_rgba(23,20,31,0.45)] transition active:scale-[0.97]"
+              className="relative mt-6 flex min-h-[56px] w-full items-center justify-center gap-3 overflow-hidden rounded-[18px] px-5 text-[15px] font-bold text-white shadow-[0_12px_28px_-10px_rgba(90,40,20,0.45)] transition active:scale-[0.97]"
               style={{ background: `linear-gradient(90deg, ${r.g1}, ${r.g2})`, color: "#fff" }}
             >
               <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-white/15" />
@@ -176,7 +176,7 @@ export function ProviderLinkPage({ p }: { p: PublicProvider607 }) {
           )}
 
           {(services.length > 0 || pets.length > 0) && (
-            <section className="rounded-[24px] bg-white p-5 ring-1 ring-[#F3E6E1]">
+            <section className="rounded-[24px] bg-white p-5 ring-1 ring-line">
               {services.length > 0 && (
                 <>
                   <h2 className="font-display text-lg font-bold text-[#231715]">{t("s607_services")}</h2>
@@ -197,12 +197,12 @@ export function ProviderLinkPage({ p }: { p: PublicProvider607 }) {
           )}
 
           {p.bio && (
-            <section className="rounded-[24px] bg-[#FDF8F7] p-5 ring-1 ring-[#F3E6E1]">
+            <section className="rounded-[24px] bg-[#FFF5F0] p-5 ring-1 ring-line">
               <p className="whitespace-pre-line break-words text-left text-sm leading-relaxed text-[#3A2A26]">{p.bio}</p>
             </section>
           )}
 
-          <section className="rounded-[24px] bg-white p-5 ring-1 ring-[#F3E6E1]">
+          <section className="rounded-[24px] bg-white p-5 ring-1 ring-line">
             <h2 className="flex items-center gap-2 font-display text-lg font-bold text-[#231715]">
               <AppIcon name="star" size={19} color="#E0A100" />{t("s607_reviews")}
             </h2>

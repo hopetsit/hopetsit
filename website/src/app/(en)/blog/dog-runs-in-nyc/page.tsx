@@ -157,7 +157,7 @@ export default function ArticleDogRunsNyc() {
           <Link
             key={b.id}
             href={`/pet-sitting-new-york/${b.id}`}
-            className="block rounded-2xl border border-ink/5 bg-white p-5 shadow-card transition hover:border-owner/40"
+            className="block rounded-2xl border border-line bg-white p-5 shadow-card transition hover:border-owner/40"
           >
             <h3 className="font-bold text-ink">{b.name}</h3>
             <p className="mt-2 text-sm leading-relaxed text-ink-muted">{b.note}</p>
@@ -206,7 +206,7 @@ export default function ArticleDogRunsNyc() {
       <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">Frequently asked questions</h2>
       <div className="mt-6 space-y-4">
         {FAQ.map((f) => (
-          <div key={f.q} className="rounded-2xl border border-ink/5 bg-white p-5 shadow-card">
+          <div key={f.q} className="rounded-2xl border border-line bg-white p-5 shadow-card">
             <h3 className="font-bold text-ink">{f.q}</h3>
             <p className="mt-2 text-sm leading-relaxed text-ink-muted">{f.a}</p>
           </div>

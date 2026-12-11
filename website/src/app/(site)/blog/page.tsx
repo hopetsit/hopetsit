@@ -480,7 +480,7 @@ export default function BlogIndexPage() {
           <Link
             key={p.slug}
             href={`/blog/${p.slug}`}
-            className="block rounded-2xl border border-ink/5 bg-white p-6 shadow-card transition hover:border-owner/40"
+            className="block rounded-2xl border border-line bg-white p-6 shadow-card transition hover:border-owner/40"
           >
             <div className="text-xs text-ink-soft">{p.lang}</div>
             <h2 className="mt-1 text-lg font-bold text-ink">{p.title}</h2>

@@ -53,7 +53,7 @@ export function OwnerStickyCta({ label, city, watchId }: { label: string; city?:
   const href = lang === "fr" || lang === "en" ? "#publier" : legacy;
   return (
     <div
-      className={`fixed inset-x-0 bottom-0 z-40 border-t border-ink/10 bg-white/95 px-4 pt-3 backdrop-blur transition-transform duration-200 md:hidden ${cache ? "translate-y-full" : "translate-y-0"}`}
+      className={`fixed inset-x-0 bottom-0 z-40 border-t border-line bg-cream/95 px-4 pt-3 backdrop-blur transition-transform duration-200 md:hidden ${cache ? "translate-y-full" : "translate-y-0"}`}
       style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 12px)" }}
       aria-hidden={cache}
     >

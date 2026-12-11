@@ -131,7 +131,7 @@ export default function SerCuidadorDeMascotasPage() {
 
       <div className="mt-8 flex flex-wrap gap-3">
         {["💶 Tus tarifas, tus reglas", "📅 Tú eliges tus horarios", "✓ Insignia verificada", "🔒 Pago garantizado"].map((b) => (
-          <span key={b} className="rounded-full border border-ink/10 bg-white px-4 py-2 text-sm font-semibold text-ink shadow-card">
+          <span key={b} className="rounded-full border border-line bg-white px-4 py-2 text-sm font-semibold text-ink shadow-card">
             {b}
           </span>
         ))}
@@ -142,7 +142,7 @@ export default function SerCuidadorDeMascotasPage() {
       </h2>
       <ol className="mt-6 space-y-4">
         {STEPS.map((s) => (
-          <li key={s.n} className="flex gap-5 rounded-2xl border border-ink/5 bg-white p-6 shadow-card">
+          <li key={s.n} className="flex gap-5 rounded-2xl border border-line bg-white p-6 shadow-card">
             <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-sitter-light text-lg font-extrabold text-sitter-dark">
               {s.n}
             </div>
@@ -187,7 +187,7 @@ export default function SerCuidadorDeMascotasPage() {
       </h2>
       <div className="mt-6 space-y-4">
         {FAQ.map((f) => (
-          <div key={f.q} className="rounded-2xl border border-ink/5 bg-white p-5 shadow-card">
+          <div key={f.q} className="rounded-2xl border border-line bg-white p-5 shadow-card">
             <h3 className="font-bold text-ink">{f.q}</h3>
             <p className="mt-2 text-sm leading-relaxed text-ink-muted">{f.a}</p>
           </div>

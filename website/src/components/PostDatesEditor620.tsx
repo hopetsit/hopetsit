@@ -104,12 +104,12 @@ export function PostDatesEditor620({
           <label className="block">
             <span className="block text-xs font-medium" style={{ color: INK }}>{c2610(lang, "date_label")}</span>
             <input type="date" value={start} min={today} onChange={(e) => setStart(e.target.value)} data-testid="editor-start-620"
-              className="mt-1 w-full rounded-xl border px-2.5 py-2 text-sm focus:outline-none" style={{ borderColor: "rgba(35,23,21,0.15)", color: INK, background: "#FFF9F6" }} />
+              className="mt-1 w-full rounded-xl border px-2.5 py-2 text-sm focus:outline-none" style={{ borderColor: "rgba(35,23,21,0.15)", color: INK, background: "#FFF6F0" }} />
           </label>
           <label className="block">
             <span className="block text-xs font-medium" style={{ color: INK }}>{c2610(lang, "time_label")}</span>
             <input type="time" value={time} step={900} onChange={(e) => setTime(e.target.value)} data-testid="editor-time-2610"
-              className="mt-1 w-full rounded-xl border px-2.5 py-2 text-sm focus:outline-none" style={{ borderColor: "rgba(35,23,21,0.15)", color: INK, background: "#FFF9F6" }} />
+              className="mt-1 w-full rounded-xl border px-2.5 py-2 text-sm focus:outline-none" style={{ borderColor: "rgba(35,23,21,0.15)", color: INK, background: "#FFF6F0" }} />
           </label>
         </div>
       ) : (
@@ -117,12 +117,12 @@ export function PostDatesEditor620({
         <label className="block">
           <span className="block text-xs font-medium" style={{ color: INK }}>{mode === "approx" ? d620(lang, "approx_from") : startLabel}</span>
           <input type="date" value={start} min={today} onChange={(e) => { const v = e.target.value; setStart(v); if (v && (!end || end < v)) setEnd(v); }} data-testid="editor-start-620"
-            className="mt-1 w-full rounded-xl border px-2.5 py-2 text-sm focus:outline-none" style={{ borderColor: "rgba(35,23,21,0.15)", color: INK, background: "#FFF9F6" }} />
+            className="mt-1 w-full rounded-xl border px-2.5 py-2 text-sm focus:outline-none" style={{ borderColor: "rgba(35,23,21,0.15)", color: INK, background: "#FFF6F0" }} />
         </label>
         <label className="block">
           <span className="block text-xs font-medium" style={{ color: INK }}>{mode === "approx" ? d620(lang, "approx_to") : endLabel}</span>
           <input type="date" value={end} min={start || today} onChange={(e) => setEnd(e.target.value)} data-testid="editor-end-620"
-            className="mt-1 w-full rounded-xl border px-2.5 py-2 text-sm focus:outline-none" style={{ borderColor: "rgba(35,23,21,0.15)", color: INK, background: "#FFF9F6" }} />
+            className="mt-1 w-full rounded-xl border px-2.5 py-2 text-sm focus:outline-none" style={{ borderColor: "rgba(35,23,21,0.15)", color: INK, background: "#FFF6F0" }} />
         </label>
       </div>
       )}

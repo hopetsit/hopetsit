@@ -83,7 +83,7 @@ export function priceBubbleHtml(text: string, service: string, discSize: number,
   const [a, b] = RING_GRAD[k];
   const icon = k === "walker" ? MS_WALK : MS_HOME;
   return `<span data-pin-extra="" style="position:absolute;bottom:${discSize + 3 + lift}px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;">`
-    + `<span style="height:22px;padding:0 8px;border-radius:8px;background:linear-gradient(170deg,${a},${b});color:#fff;display:inline-flex;align-items:center;gap:4px;font:700 11.5px/1 ${POPPINS};white-space:nowrap;box-shadow:0 0 0 2px #fff,0 5px 10px -4px rgba(23,20,31,.45);">`
+    + `<span style="height:22px;padding:0 8px;border-radius:8px;background:linear-gradient(170deg,${a},${b});color:#fff;display:inline-flex;align-items:center;gap:4px;font:700 11.5px/1 ${POPPINS};white-space:nowrap;box-shadow:0 0 0 2px #fff,0 5px 10px -4px rgba(90,40,20,.45);">`
     + `<svg viewBox="0 0 24 24" width="11" height="11" fill="#fff" aria-hidden="true">${icon}</svg>${escapeHtml(text)}</span>`
     + `<svg viewBox="0 0 10 6" width="10" height="6" style="display:block;margin-top:1px;" aria-hidden="true"><path d="M0 0h10L5 6z" fill="${b}"/></svg></span>`;
 }
@@ -98,14 +98,14 @@ export function priceDuoBubbleHtml(sitterText: string, walkerText: string, discS
   const [, wb] = RING_GRAD.walker;
   const ic = (d: string) => `<svg viewBox="0 0 24 24" width="11" height="11" fill="#fff" aria-hidden="true">${d}</svg>`;
   return `<span data-pin-extra="" style="position:absolute;bottom:${discSize + 3 + lift}px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;">`
-    + `<span style="height:22px;padding:0 8px;border-radius:8px;background:linear-gradient(90deg,${sa},${RING_GRAD.sitter[1]} 45%,${RING_GRAD.walker[0]} 55%,${wb});color:#fff;display:inline-flex;align-items:center;gap:4px;font:700 11.5px/1 ${POPPINS};white-space:nowrap;box-shadow:0 0 0 2px #fff,0 5px 10px -4px rgba(23,20,31,.45);">`
+    + `<span style="height:22px;padding:0 8px;border-radius:8px;background:linear-gradient(90deg,${sa},${RING_GRAD.sitter[1]} 45%,${RING_GRAD.walker[0]} 55%,${wb});color:#fff;display:inline-flex;align-items:center;gap:4px;font:700 11.5px/1 ${POPPINS};white-space:nowrap;box-shadow:0 0 0 2px #fff,0 5px 10px -4px rgba(90,40,20,.45);">`
     + `${ic(MS_HOME)}${escapeHtml(sitterText)}<span style="opacity:.8;">·</span>${ic(MS_WALK)}${escapeHtml(walkerText)}</span>`
     + `<svg viewBox="0 0 10 6" width="10" height="6" style="display:block;margin-top:1px;" aria-hidden="true"><path d="M0 0h10L5 6z" fill="${RING_GRAD.sitter[1]}"/></svg></span>`;
 }
 
 /** Étiquette du prénom sous un rond (§4) : 20 px, fond blanc (sombre : encre chaude). */
 function nameTagHtml(text: string, top: number, dark?: boolean): string {
-  return `<span data-pin-extra="" style="position:absolute;top:${top}px;left:50%;transform:translateX(-50%);height:20px;display:inline-flex;align-items:center;padding:0 8px;border-radius:10px;white-space:nowrap;max-width:160px;overflow:hidden;background:${dark ? "rgba(32,29,35,.95)" : "#fff"};color:${dark ? "#F6F1EE" : "#1B1616"};font:600 10.5px/1 ${POPPINS};box-shadow:0 2px 6px -1px rgba(23,20,31,.35);">${escapeHtml(text)}</span>`;
+  return `<span data-pin-extra="" style="position:absolute;top:${top}px;left:50%;transform:translateX(-50%);height:20px;display:inline-flex;align-items:center;padding:0 8px;border-radius:10px;white-space:nowrap;max-width:160px;overflow:hidden;background:${dark ? "rgba(38,24,18,.95)" : "#fff"};color:${dark ? "#FAEEEA" : "#1F1511"};font:600 10.5px/1 ${POPPINS};box-shadow:0 2px 6px -1px rgba(90,40,20,.35);">${escapeHtml(text)}</span>`;
 }
 
 /** Coche bleue « identité vérifiée » (15 px, en bas à gauche). */
@@ -113,7 +113,7 @@ function nameTagHtml(text: string, top: number, dark?: boolean): string {
  *  EN BAS À DROITE (CONTRAT_609_verifie, PAM) ; couronne en haut à droite,
  *  fusée en bas à gauche, et le point « en ligne » passe en HAUT À GAUCHE. */
 export function verifiedBadge(): string {
-  return `<span data-verified-badge="" style="position:absolute;bottom:-2px;right:-2px;width:16px;height:16px;border-radius:50%;background:#2563EB;border:2px solid #fff;display:flex;align-items:center;justify-content:center;box-sizing:border-box;box-shadow:0 1px 3px rgba(23,20,31,.35);"><svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>`;
+  return `<span data-verified-badge="" style="position:absolute;bottom:-2px;right:-2px;width:16px;height:16px;border-radius:50%;background:#2563EB;border:2px solid #fff;display:flex;align-items:center;justify-content:center;box-sizing:border-box;box-shadow:0 1px 3px rgba(90,40,20,.35);"><svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>`;
 }
 
 // ── Icônes blanches des rôles (mêmes sens que l'accueil de l'app) ──────────
@@ -211,17 +211,17 @@ export function blurLatLng(lat: number, lng: number, idStr: string): [number, nu
 /** Couronne Paw Premium : or, contour noir, en haut à droite du rond. */
 export function crownBadge(size: number): string {
   const r = Math.round(size / 2);
-  return `<span style="position:absolute;top:-${Math.round(size * 0.35)}px;right:-${Math.round(size * 0.3)}px;width:${size}px;height:${size}px;border-radius:50%;background:${PREMIUM_GOLD};border:1.5px solid ${INK};display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(23,20,31,.35);"><svg viewBox="0 0 24 24" width="${r + 2}" height="${r + 2}" fill="${INK}" aria-hidden="true"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-1.6 10H4.6z"/></svg></span>`;
+  return `<span style="position:absolute;top:-${Math.round(size * 0.35)}px;right:-${Math.round(size * 0.3)}px;width:${size}px;height:${size}px;border-radius:50%;background:${PREMIUM_GOLD};border:1.5px solid ${INK};display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(90,40,20,.35);"><svg viewBox="0 0 24 24" width="${r + 2}" height="${r + 2}" fill="${INK}" aria-hidden="true"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-1.6 10H4.6z"/></svg></span>`;
 }
 /** Fusée PawBoost : blanche sur pastille turquoise, en bas à gauche. */
 export function rocketBadge(size: number, bottomPx?: number): string {
   // 607 — sur MON rond, remontée (bottom -1) : elle mordait l'étiquette « Moi ».
-  return `<span style="position:absolute;bottom:${bottomPx ?? -Math.round(size * 0.25)}px;left:-${Math.round(size * 0.3)}px;width:${size}px;height:${size}px;border-radius:50%;background:${PAWBOOST_TURQUOISE};border:1.5px solid #fff;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(23,20,31,.3);"><svg viewBox="0 0 24 24" width="${Math.round(size * 0.62)}" height="${Math.round(size * 0.62)}" fill="#fff" aria-hidden="true"><path d="M14.5 2.5c3.3 0 6.4 1.6 7 4-3.2 6.4-6.7 9.6-9.7 11.2l-3.5-3.5C10 11.2 11.3 6 14.5 2.5zM8 14.7 4.4 13c1-2.2 2.4-3.9 4.1-5.1zM9.3 16 11 19.6c2.2-1 3.9-2.4 5.1-4.1zM4 20c1.1-2.6 2.2-3.5 3.6-3.6.2 1.4-.9 2.5-3.6 3.6zM15 7a1.6 1.6 0 1 0 0 3.2A1.6 1.6 0 0 0 15 7z"/></svg></span>`;
+  return `<span style="position:absolute;bottom:${bottomPx ?? -Math.round(size * 0.25)}px;left:-${Math.round(size * 0.3)}px;width:${size}px;height:${size}px;border-radius:50%;background:${PAWBOOST_TURQUOISE};border:1.5px solid #fff;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(90,40,20,.3);"><svg viewBox="0 0 24 24" width="${Math.round(size * 0.62)}" height="${Math.round(size * 0.62)}" fill="#fff" aria-hidden="true"><path d="M14.5 2.5c3.3 0 6.4 1.6 7 4-3.2 6.4-6.7 9.6-9.7 11.2l-3.5-3.5C10 11.2 11.3 6 14.5 2.5zM8 14.7 4.4 13c1-2.2 2.4-3.9 4.1-5.1zM9.3 16 11 19.6c2.2-1 3.9-2.4 5.1-4.1zM4 20c1.1-2.6 2.2-3.5 3.6-3.6.2 1.4-.9 2.5-3.6 3.6zM15 7a1.6 1.6 0 1 0 0 3.2A1.6 1.6 0 0 0 15 7z"/></svg></span>`;
 }
 /** Point vert « en ligne / en direct » en bas à droite. */
 export function onlineDot(size: number, online: boolean, topLeft = false, out = 0): string {
   // 641 — `out` : le point sort de `out` px sur l'anneau (petit rond d'un ami : il ne mange plus la photo).
-  return `<span style="position:absolute;${topLeft ? "top:0;left:0" : out ? `bottom:-${out}px;right:-${out}px` : "bottom:0;right:0"};width:${size}px;height:${size}px;border-radius:50%;border:2px solid #fff;background:${online ? "#16A34A" : "#C2410C"};box-shadow:0 1px 3px rgba(23,20,31,.3);"></span>`;
+  return `<span style="position:absolute;${topLeft ? "top:0;left:0" : out ? `bottom:-${out}px;right:-${out}px` : "bottom:0;right:0"};width:${size}px;height:${size}px;border-radius:50%;border:2px solid #fff;background:${online ? "#16A34A" : "#C2410C"};box-shadow:0 1px 3px rgba(90,40,20,.3);"></span>`;
 }
 /** Œil barré noir (mode « amis seulement »), en bas à DROITE de MON rond.
  *  607 (PAM) — il était en bas à gauche, empilé sur la fusée PawBoost. */
@@ -238,7 +238,7 @@ export function boostGlowStyle(active: boolean): string {
     // turquoise PLEIN de 4 px et lueur plus large : le profil boosté se repère d'un coup d'œil.
     // 30/10 (LEO, Daniel : « les halos bleu, turquoise et violet ne sont pas assez voyants ») — liseré blanc 3 px,
     // anneau turquoise PLEIN de 5 px, lueur large ; la respiration va de 5 à 7 px d'anneau et double la lueur.
-    ? `box-shadow:0 0 0 3px #fff,0 0 0 8px ${PAWBOOST_TURQUOISE},0 0 32px 12px rgba(6,182,212,.9),0 2px 6px rgba(23,20,31,.35);animation:hps-breathe 1.6s ease-in-out infinite;`
+    ? `box-shadow:0 0 0 3px #fff,0 0 0 8px ${PAWBOOST_TURQUOISE},0 0 32px 12px rgba(6,182,212,.9),0 2px 6px rgba(90,40,20,.35);animation:hps-breathe 1.6s ease-in-out infinite;`
     : "";
 }
 
@@ -305,9 +305,9 @@ export function rolesRingGradient(roles: string[] | null | undefined, fallback: 
   return `linear-gradient(135deg,${stops.join(",")})`;
 }
 /** 27/09 — halo ROSE d'un ami (un seul halo : PawBoost > PawFollow > ami). */
-export const FRIEND_GLOW = "box-shadow:0 0 0 4px rgba(227,90,154,.40),0 0 14px 4px rgba(227,90,154,.62),0 3px 8px rgba(23,20,31,.35);";
+export const FRIEND_GLOW = "box-shadow:0 0 0 4px rgba(227,90,154,.40),0 0 14px 4px rgba(227,90,154,.62),0 3px 8px rgba(90,40,20,.35);";
 /** 640 — halo rose NET d'un ami en photo (liseré blanc 3 px, anneau rose plein 4 px, lueur) — même rose que l'app (#FF5AD2). */
-export const FRIEND_GLOW_640 = "box-shadow:0 0 0 3px #fff,0 0 0 7px #ff5ad2,0 0 18px 6px rgba(255,90,210,.6),0 3px 8px rgba(23,20,31,.35);";
+export const FRIEND_GLOW_640 = "box-shadow:0 0 0 3px #fff,0 0 0 7px #ff5ad2,0 0 18px 6px rgba(255,90,210,.6),0 3px 8px rgba(90,40,20,.35);";
 /**
  * 641 (PAM, Daniel 10/11 : « les pastilles amis sont trop grandes, juste un peu plus grosses que les
  * pastilles normales ») — la photo d'un ami passe de 56 à 30 px : avec son liseré blanc (1 px) et son anneau
@@ -328,12 +328,12 @@ export const ME_PX_1111 = ME_SMALL_1111 ? FRIEND_PX_641 + 6 : 56;
 /** Diamètre passé à `photoPinHtml` pour un ami : 30 (641) ou 56 (640, coupe-circuit). */
 export const FRIEND_PHOTO_PX_641 = FRIEND_SMALL_641 ? FRIEND_PX_641 : 56;
 /** 641 — halo rose d'un ami en petit format : liseré blanc 1 px, anneau rose plein 2 px, lueur courte. */
-export const FRIEND_GLOW_641 = "box-shadow:0 0 0 1px #fff,0 0 0 3px #ff5ad2,0 0 10px 5px rgba(255,90,210,.55),0 2px 5px rgba(23,20,31,.3);";
+export const FRIEND_GLOW_641 = "box-shadow:0 0 0 1px #fff,0 0 0 3px #ff5ad2,0 0 10px 5px rgba(255,90,210,.55),0 2px 5px rgba(90,40,20,.3);";
 const HEART_640 = '<path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>';
 /** 640 — cœur d'un ami, coin haut gauche de sa photo (20 px, dégradé rose, liseré blanc). */
 export function friendHeartBadge640(size = 20, offset = -4): string {
   const g = Math.round(size * 0.55);
-  return `<span data-heart-640="" style="position:absolute;left:${offset}px;top:${offset}px;width:${size}px;height:${size}px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,#f73cc0,#d9159f);box-shadow:0 0 0 1.5px #fff,0 1px 3px rgba(0,0,0,.3);z-index:2;pointer-events:none;"><svg viewBox="2 3 20 18.35" width="${g}" height="${Math.round(g * 0.92)}" fill="#fff" aria-hidden="true" style="display:block;">${HEART_640}</svg></span>`;
+  return `<span data-heart-640="" style="position:absolute;left:${offset}px;top:${offset}px;width:${size}px;height:${size}px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,#f73cc0,#d9159f);box-shadow:0 0 0 1.5px #fff,0 1px 3px rgba(90,40,20,.3);z-index:2;pointer-events:none;"><svg viewBox="2 3 20 18.35" width="${g}" height="${Math.round(g * 0.92)}" fill="#fff" aria-hidden="true" style="display:block;">${HEART_640}</svg></span>`;
 }
 
 /**
@@ -351,8 +351,8 @@ export function memberPinHtml(o: MemberPinOptions): string {
   const glow = o.boosted
     ? boostGlowStyle(true)
     : o.pawFollow
-      ? `box-shadow:0 0 0 4px rgba(124,58,237,.35),0 0 14px 4px rgba(124,58,237,.55),0 3px 8px rgba(23,20,31,.35);`
-      : `box-shadow:0 5px 12px -4px rgba(23,20,31,.5);`;
+      ? `box-shadow:0 0 0 4px rgba(124,58,237,.35),0 0 14px 4px rgba(124,58,237,.55),0 3px 8px rgba(90,40,20,.35);`
+      : `box-shadow:0 5px 12px -4px rgba(90,40,20,.5);`;
   // 590 — sous le rond : le PRÉNOM seul (le prix part dans la bulle au-dessus).
   const captionText = o.caption || (o.priceBubble || o.priceDuo ? "" : o.priceLabel || "");
   const caption = captionText ? nameTagHtml(captionText, size + 4, o.dark) : "";
@@ -453,9 +453,9 @@ export function photoPinHtml(o: PhotoPinOptions): string {
     : o.boosted
       ? boostGlowStyle(true)
       : o.pawFollow
-        ? `box-shadow:0 0 0 3px #fff,0 0 0 8px ${PAWFOLLOW_VIOLET},0 0 24px 9px rgba(124,58,237,.7),0 3px 8px rgba(23,20,31,.35);`
+        ? `box-shadow:0 0 0 3px #fff,0 0 0 8px ${PAWFOLLOW_VIOLET},0 0 24px 9px rgba(124,58,237,.7),0 3px 8px rgba(90,40,20,.35);`
         : o.me
-          ? `box-shadow:0 3px 8px rgba(23,20,31,.35);`
+          ? `box-shadow:0 3px 8px rgba(90,40,20,.35);`
           : heartOn
             ? small
               ? FRIEND_GLOW_641
@@ -474,7 +474,7 @@ export function photoPinHtml(o: PhotoPinOptions): string {
   const label = o.me
     ? `<span style="position:absolute;top:${size + 3}px;left:50%;transform:translateX(-50%);background:${INK};color:#fff;border-radius:999px;padding:1px 8px;font:700 11px/1.3 Inter,system-ui,sans-serif;white-space:nowrap;">${escapeHtml(o.meLabel || "Moi")}</span>`
     : o.caption
-      ? `<span style="position:absolute;${o.captionAbove ? "bottom" : "top"}:${size + (small ? 5 : 3)}px;left:50%;transform:translateX(-50%);background:${o.lost ? "#FFF4E5" : "#fff"};color:${o.lost ? "#9A3412" : color};border:1.5px solid ${o.lost ? "#EA580C" : FRIEND_PINK};border-radius:999px;padding:1px 8px;font:700 11px/1.3 Inter,system-ui,sans-serif;white-space:nowrap;box-shadow:0 1px 4px rgba(23,20,31,.25);">${escapeHtml(o.caption)}</span>`
+      ? `<span style="position:absolute;${o.captionAbove ? "bottom" : "top"}:${size + (small ? 5 : 3)}px;left:50%;transform:translateX(-50%);background:${o.lost ? "#FFF4E5" : "#fff"};color:${o.lost ? "#9A3412" : color};border:1.5px solid ${o.lost ? "#EA580C" : FRIEND_PINK};border-radius:999px;padding:1px 8px;font:700 11px/1.3 Inter,system-ui,sans-serif;white-space:nowrap;box-shadow:0 1px 4px rgba(90,40,20,.25);">${escapeHtml(o.caption)}</span>`
       : "";
   // 27/09 — plus d'anneaux de rôle empilés autour d'un ami : son contour
   // porte ses rôles, le rose passe dans le halo (FRIEND_GLOW).
@@ -541,7 +541,7 @@ export function memberClusterHtml(count: number, dominantRole?: string | null, h
   // 25/10 (622, Daniel : « il n'y a pas beaucoup les prix ») — « dès 10 €/jour » sous le rond du
   // groupe : le plus petit tarif RÉEL de ses gardiens (sinon promeneurs), calculé par l'appelant.
   const size = count >= 10 ? 44 : 40;
-  return `<div style="position:relative;width:${size}px;height:${size}px;">${inner}<span data-cluster-price="" data-pin-extra="" style="position:absolute;top:${size + 3}px;left:50%;transform:translateX(-50%);height:18px;display:inline-flex;align-items:center;padding:0 7px;border-radius:9px;white-space:nowrap;background:#fff;color:${INK};font:700 10.5px/1 ${POPPINS};box-shadow:0 0 0 1.5px ${ROLE_COLOR[priceRole]},0 2px 6px -1px rgba(23,20,31,.35);">${escapeHtml(priceLabel)}</span></div>`;
+  return `<div style="position:relative;width:${size}px;height:${size}px;">${inner}<span data-cluster-price="" data-pin-extra="" style="position:absolute;top:${size + 3}px;left:50%;transform:translateX(-50%);height:18px;display:inline-flex;align-items:center;padding:0 7px;border-radius:9px;white-space:nowrap;background:#fff;color:${INK};font:700 10.5px/1 ${POPPINS};box-shadow:0 0 0 1.5px ${ROLE_COLOR[priceRole]},0 2px 6px -1px rgba(90,40,20,.35);">${escapeHtml(priceLabel)}</span></div>`;
 }
 
 function memberClusterDiscHtml(count: number, dominantRole?: string | null, hasFriend = false, counts?: Partial<Record<RoleKey, number>> | null): string {
@@ -551,7 +551,7 @@ function memberClusterDiscHtml(count: number, dominantRole?: string | null, hasF
   const c = ROLE_COLOR[dom];
   const dark = roleDark(dom);
   const size = count >= 10 ? 44 : 40;
-  const ring = hasFriend ? `box-shadow:0 0 0 2.5px ${FRIEND_PINK},0 3px 8px rgba(23,20,31,.35);` : `box-shadow:0 3px 8px rgba(23,20,31,.35);`;
+  const ring = hasFriend ? `box-shadow:0 0 0 2.5px ${FRIEND_PINK},0 3px 8px rgba(90,40,20,.35);` : `box-shadow:0 3px 8px rgba(90,40,20,.35);`;
   if (slices.length === 1) {
     return `<div style="width:${size}px;height:${size}px;border-radius:50%;background:linear-gradient(160deg,${c},${dark});border:2.5px solid #fff;${ring}color:#fff;display:flex;align-items:center;justify-content:center;font:800 ${label.length > 2 ? 12 : 15}px/1 Inter,system-ui,sans-serif;box-sizing:border-box;">${label}</div>`;
   }
@@ -580,7 +580,7 @@ export function placePinHtml(category: string, size = 30): string {
   const color = PLACE_COLOR[category] || PLACE_COLOR.other;
   const glyph = PLACE_GLYPH[category] || PLACE_GLYPH.other;
   const h = Math.round(size * 1.3);
-  return `<div style="position:relative;width:${size}px;height:${h}px;filter:drop-shadow(0 2px 3px rgba(23,20,31,.35));"><svg viewBox="0 0 30 39" width="${size}" height="${h}" aria-hidden="true"><path d="M15 1C7.3 1 1.5 6.8 1.5 14.2c0 9.6 11.2 21.6 12.6 23.1.5.5 1.3.5 1.8 0 1.4-1.5 12.6-13.5 12.6-23.1C28.5 6.8 22.7 1 15 1z" fill="${color}" stroke="#fff" stroke-width="1.6"/><g transform="translate(6.5 5.5) scale(0.7)" fill="#fff">${glyph}</g></svg></div>`;
+  return `<div style="position:relative;width:${size}px;height:${h}px;filter:drop-shadow(0 2px 3px rgba(90,40,20,.35));"><svg viewBox="0 0 30 39" width="${size}" height="${h}" aria-hidden="true"><path d="M15 1C7.3 1 1.5 6.8 1.5 14.2c0 9.6 11.2 21.6 12.6 23.1.5.5 1.3.5 1.8 0 1.4-1.5 12.6-13.5 12.6-23.1C28.5 6.8 22.7 1 15 1z" fill="${color}" stroke="#fff" stroke-width="1.6"/><g transform="translate(6.5 5.5) scale(0.7)" fill="#fff">${glyph}</g></svg></div>`;
 }
 
 /** Groupe de lieux : CARRÉ arrondi blanc + nombre, bord/nombre du type dominant (36). */
@@ -589,10 +589,10 @@ export function placeClusterHtml(count: number, category?: string | null, dark =
   const label = count > 99 ? "99+" : String(count);
   // 27/10 (parité app 625, paintPlaceCluster625) — plus de carré blanc : rond « Anneau » 48 px comme les
   // groupes de membres, liseré blanc, anneau PLEIN de 7 px à la couleur du type de lieu dominant, nombre 15,5.
-  const bg = dark ? "#262123" : "#fff";
-  const ink = dark ? "#f6efec" : "#1d1719";
+  const bg = dark ? "#2B201D" : "#fff";
+  const ink = dark ? "#F9EDE9" : "#211713";
   return `<div data-place-cluster-2710="" style="position:relative;width:48px;height:48px;">`
-    + `<div style="position:absolute;inset:0;border-radius:50%;background:${bg};box-shadow:0 0 0 2.5px #fff,0 0 0 3.5px rgba(0,0,0,.18),0 3px 3px rgba(0,0,0,.25);">`
+    + `<div style="position:absolute;inset:0;border-radius:50%;background:${bg};box-shadow:0 0 0 2.5px #fff,0 0 0 3.5px rgba(90,40,20,.18),0 3px 3px rgba(90,40,20,.25);">`
     + `<svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true" style="position:absolute;inset:0;display:block;"><circle cx="24" cy="24" r="19" stroke="${color}" stroke-width="7" fill="none"/></svg>`
     + `<span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:800 ${label.length > 2 ? 13 : 15.5}px/1 Poppins,Inter,system-ui,sans-serif;letter-spacing:-.04em;color:${ink};">${label}</span>`
     + `</div></div>`;
@@ -611,15 +611,15 @@ export function spotPinHtml(type: string, golden: boolean, opts: { size?: number
   const size = opts.size ?? 40;
   const k = size / 40;
   const px = (n: number) => `${Math.round(n * k * 10) / 10}px`;
-  const bg = golden ? "linear-gradient(170deg,#FFE08A,#F0B323 50%,#C98A08)" : "linear-gradient(170deg,#3A3232,#171212)";
+  const bg = golden ? "linear-gradient(170deg,#FFE08A,#F0B323 50%,#C98A08)" : "linear-gradient(170deg,#45302A,#1B110D)";
   const rim = golden ? "#FFFFFF" : "#F0B323";
-  const paw = golden ? "#171212" : "#F0B323";
-  const halo = `0 0 0 ${px(7)} rgba(240,179,35,${golden ? 0.28 : 0.22}),0 ${px(6)} ${px(12)} -${px(4)} rgba(23,20,31,.55)`;
+  const paw = golden ? "#1B110D" : "#F0B323";
+  const halo = `0 0 0 ${px(7)} rgba(240,179,35,${golden ? 0.28 : 0.22}),0 ${px(6)} ${px(12)} -${px(4)} rgba(90,40,20,.55)`;
   const sparkle = golden
-    ? `<svg viewBox="0 0 24 24" width="${px(15)}" height="${px(15)}" style="position:absolute;top:-${px(4)};right:-${px(5)};" aria-hidden="true"><path d="M12 1.5l2.2 7.3 7.3 2.2-7.3 2.2-2.2 7.3-2.2-7.3L2.5 11l7.3-2.2z" fill="#fff" stroke="#171212" stroke-width="1.2" stroke-linejoin="round"/></svg>`
+    ? `<svg viewBox="0 0 24 24" width="${px(15)}" height="${px(15)}" style="position:absolute;top:-${px(4)};right:-${px(5)};" aria-hidden="true"><path d="M12 1.5l2.2 7.3 7.3 2.2-7.3 2.2-2.2 7.3-2.2-7.3L2.5 11l7.3-2.2z" fill="#fff" stroke="#1B110D" stroke-width="1.2" stroke-linejoin="round"/></svg>`
     : "";
   const label = opts.label
-    ? `<span style="position:absolute;top:${px(52)};left:50%;transform:translateX(-50%);max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#171212;border:1.5px solid #F0B323;color:#F5C542;border-radius:9px;padding:2px 7px;font:700 10px/1.25 ${POPPINS};">${escapeHtml(opts.label)}</span>`
+    ? `<span style="position:absolute;top:${px(52)};left:50%;transform:translateX(-50%);max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#1B110D;border:1.5px solid #F0B323;color:#F5C542;border-radius:9px;padding:2px 7px;font:700 10px/1.25 ${POPPINS};">${escapeHtml(opts.label)}</span>`
     : "";
   return `<div style="position:relative;width:${px(40)};height:${px(50)};">`
     + `<div style="position:absolute;left:0;top:0;width:${px(40)};height:${px(40)};border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:${bg};border:${px(2.5)} solid ${rim};box-shadow:${halo};box-sizing:border-box;"></div>`
@@ -636,12 +636,12 @@ const ROLE_GLYPH_PATH_PAW =
 /** Groupe de PawSpots : carré NOIR, nombre en OR (36). */
 export function spotClusterHtml(count: number): string {
   const label = count > 99 ? "99+" : String(count);
-  return `<div style="width:36px;height:36px;border-radius:10px;background:${INK};border:2px solid ${PREMIUM_GOLD};color:${PREMIUM_GOLD};display:flex;align-items:center;justify-content:center;font:800 ${label.length > 2 ? 11 : 13}px/1 Inter,system-ui,sans-serif;box-shadow:0 2px 6px rgba(23,20,31,.4);">${label}</div>`;
+  return `<div style="width:36px;height:36px;border-radius:10px;background:${INK};border:2px solid ${PREMIUM_GOLD};color:${PREMIUM_GOLD};display:flex;align-items:center;justify-content:center;font:800 ${label.length > 2 ? 11 : 13}px/1 Inter,system-ui,sans-serif;box-shadow:0 2px 6px rgba(90,40,20,.4);">${label}</div>`;
 }
 
 /** Signalement : triangle rouge (inchangé), « ! » blanc. */
 export function reportPinHtml(size = 30): string {
-  return `<div style="width:${size}px;height:${size}px;filter:drop-shadow(0 2px 3px rgba(23,20,31,.35));"><svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true"><path d="M12 2.5 22.8 21H1.2z" fill="${REPORT_RED}" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/><path d="M10.9 9h2.2v6h-2.2zM10.9 16.5h2.2v2.2h-2.2z" fill="#fff"/></svg></div>`;
+  return `<div style="width:${size}px;height:${size}px;filter:drop-shadow(0 2px 3px rgba(90,40,20,.35));"><svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true"><path d="M12 2.5 22.8 21H1.2z" fill="${REPORT_RED}" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/><path d="M10.9 9h2.2v6h-2.2zM10.9 16.5h2.2v2.2h-2.2z" fill="#fff"/></svg></div>`;
 }
 
 /**
@@ -653,7 +653,7 @@ export function reportPinHtml(size = 30): string {
 export function requestBubbleHtml(o: { priceLabel?: string | null; service: "sitting" | "walk"; boosted?: boolean; mine?: boolean; mineLabel?: string }): string {
   const [a, b] = RING_GRAD.owner;
   const icon = `<svg viewBox="0 0 24 24" width="14" height="14" fill="#fff" aria-hidden="true">${o.service === "walk" ? MS_WALK : MS_HOME}</svg>`;
-  const glow = o.boosted ? boostGlowStyle(true) : "box-shadow:0 0 0 2px #fff,0 6px 12px -4px rgba(23,20,31,.5);";
+  const glow = o.boosted ? boostGlowStyle(true) : "box-shadow:0 0 0 2px #fff,0 6px 12px -4px rgba(90,40,20,.5);";
   const mine = o.mine ? `<span style="position:absolute;top:-17px;left:50%;transform:translateX(-50%);background:${INK};color:#fff;border-radius:999px;padding:0 7px;font:700 10px/1.6 ${POPPINS};white-space:nowrap;">${escapeHtml(o.mineLabel || "Ma demande")}</span>` : "";
   return `<div style="position:relative;width:100%;display:flex;flex-direction:column;align-items:center;">${mine}<div style="position:relative;height:26px;background:linear-gradient(170deg,${a},${b});color:#fff;border-radius:9px;padding:0 ${o.priceLabel ? 9 : 7}px;display:inline-flex;align-items:center;gap:4px;font:700 12px/1 ${POPPINS};white-space:nowrap;${glow}">${icon}${o.priceLabel ? `<span>${escapeHtml(o.priceLabel)}</span>` : ""}</div><svg viewBox="0 0 12 7" width="12" height="7" style="display:block;margin-top:1px;" aria-hidden="true"><path d="M0 0h12L6 7z" fill="${b}"/></svg>${o.boosted ? rocketBadge(16) : ""}</div>`;
 }
@@ -683,7 +683,7 @@ export const PIN_Z = {
 export const PAWMAP_KEYFRAMES = `
 @keyframes hps-plush-float { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-4px); } }
 @media (prefers-reduced-motion: reduce) { [data-plush] { animation:none !important; } }
-@keyframes hps-breathe { 0%,100% { box-shadow:0 0 0 3px #fff,0 0 0 8px #06B6D4,0 0 24px 9px rgba(6,182,212,.8),0 2px 6px rgba(23,20,31,.35); } 50% { box-shadow:0 0 0 3px #fff,0 0 0 10px #06B6D4,0 0 44px 18px rgba(6,182,212,.95),0 2px 6px rgba(23,20,31,.35); } }
+@keyframes hps-breathe { 0%,100% { box-shadow:0 0 0 3px #fff,0 0 0 8px #06B6D4,0 0 24px 9px rgba(6,182,212,.8),0 2px 6px rgba(90,40,20,.35); } 50% { box-shadow:0 0 0 3px #fff,0 0 0 10px #06B6D4,0 0 44px 18px rgba(6,182,212,.95),0 2px 6px rgba(90,40,20,.35); } }
 @keyframes hps-follow { 0%,100% { box-shadow:0 0 0 3px #fff,0 0 0 8px #7C3AED,0 0 20px 8px rgba(124,58,237,.7); } 50% { box-shadow:0 0 0 3px #fff,0 0 0 10px #7C3AED,0 0 40px 16px rgba(124,58,237,.9); } }
 @keyframes hps-pulse { 0% { transform:scale(1); opacity:.65; } 70% { transform:scale(2.1); opacity:0; } 100% { transform:scale(2.1); opacity:0; } }
 @media (prefers-reduced-motion: reduce) { .leaflet-marker-icon * { animation: none !important; } }
@@ -692,8 +692,8 @@ export const PAWMAP_KEYFRAMES = `
 .hps-walk-trail { animation: hps-walk 1.6s linear infinite; }
 @keyframes hps-focus-in { from { opacity: 0; transform: translateY(-8px) scale(.97); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .hps-walk-trail { animation: none; } }
-.hps-dark-tiles { filter: invert(1) hue-rotate(180deg) brightness(0.95) contrast(0.9) saturate(0.75) sepia(0.18); }
-.leaflet-popup-content-wrapper { border-radius: 16px; box-shadow: 0 10px 30px -10px rgba(23,20,31,.35); }
+.hps-dark-tiles { filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.9) sepia(0.45) saturate(1.4); }
+.leaflet-popup-content-wrapper { border-radius: 16px; box-shadow: 0 10px 30px -10px rgba(90,40,20,.35); }
 .leaflet-popup-content { margin: 12px 14px; }
 .leaflet-popup-content a[class*="text-white"] { color: #fff !important; }
 `;

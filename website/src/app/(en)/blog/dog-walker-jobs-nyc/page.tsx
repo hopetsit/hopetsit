@@ -207,7 +207,7 @@ export default function ArticleDogWalkerJobsNyc() {
       <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">How to start on HoPetSit</h2>
       <ol className="mt-6 space-y-4">
         {STEPS.map((s, i) => (
-          <li key={s.t} className="flex gap-4 rounded-2xl border border-ink/5 bg-white p-5 shadow-card">
+          <li key={s.t} className="flex gap-4 rounded-2xl border border-line bg-white p-5 shadow-card">
             <div className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-sitter-light text-base font-extrabold text-sitter-dark">{i + 1}</div>
             <div>
               <h3 className="text-base font-bold text-ink">{s.t}</h3>
@@ -260,7 +260,7 @@ export default function ArticleDogWalkerJobsNyc() {
       <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">Frequently asked questions</h2>
       <div className="mt-6 space-y-4">
         {FAQ.map((f) => (
-          <div key={f.q} className="rounded-2xl border border-ink/5 bg-white p-5 shadow-card">
+          <div key={f.q} className="rounded-2xl border border-line bg-white p-5 shadow-card">
             <h3 className="font-bold text-ink">{f.q}</h3>
             <p className="mt-2 text-sm leading-relaxed text-ink-muted">{f.a}</p>
           </div>

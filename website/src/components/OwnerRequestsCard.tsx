@@ -85,7 +85,7 @@ export function OwnerRequestsCard({ ownerId, from, onLoaded, postId }: { ownerId
   }
 
   return (
-    <section className="rounded-2xl bg-[#FFF6F2] p-3 ring-1 ring-[#F6D9CF]" aria-label={t("m586_req_title")}>
+    <section className="rounded-2xl bg-[#FFF3EE] p-3 ring-1 ring-[#F6D9CF]" aria-label={t("m586_req_title")}>
       <h3 className="flex items-center gap-1.5 text-[13px] font-bold text-[#9E1F0B]">
         <AppIcon name="megaphone" size={15} color="#C92A12" />{t("m586_req_title")}
         <span className="rounded-full bg-white px-1.5 text-[11px] text-[#9E1F0B]">{posts.length}</span>

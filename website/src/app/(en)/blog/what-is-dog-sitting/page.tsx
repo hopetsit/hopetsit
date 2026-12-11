@@ -141,22 +141,22 @@ export default function ArticleWhatIsDogSitting() {
       </p>
 
       <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">The three formats</h2>
-      <div className="mt-5 overflow-x-auto rounded-2xl border border-ink/5 bg-white shadow-card">
+      <div className="mt-5 overflow-x-auto rounded-2xl border border-line bg-white shadow-card">
         <table className="w-full text-left text-sm">
           <thead>
-            <tr className="border-b border-ink/10 text-ink">
+            <tr className="border-b border-line text-ink">
               <th className="p-4 font-bold">Format</th>
               <th className="p-4 font-bold">What happens</th>
               <th className="p-4 font-bold">Best for</th>
             </tr>
           </thead>
           <tbody className="text-ink-muted">
-            <tr className="border-b border-ink/5">
+            <tr className="border-b border-line">
               <td className="p-4 font-semibold text-ink">Drop-in visits</td>
               <td className="p-4">The sitter comes once or several times a day for feeding, a walk and some company.</td>
               <td className="p-4">Dogs that are fine alone at night; long workdays.</td>
             </tr>
-            <tr className="border-b border-ink/5">
+            <tr className="border-b border-line">
               <td className="p-4 font-semibold text-ink">Day sitting</td>
               <td className="p-4">The sitter stays with your dog during the day, at your place or theirs.</td>
               <td className="p-4">Puppies, anxious dogs, dogs that can't be left alone.</td>
@@ -280,7 +280,7 @@ export default function ArticleWhatIsDogSitting() {
       <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">Frequently asked questions</h2>
       <div className="mt-6 space-y-4">
         {FAQ.map((f) => (
-          <div key={f.q} className="rounded-2xl border border-ink/5 bg-white p-5 shadow-card">
+          <div key={f.q} className="rounded-2xl border border-line bg-white p-5 shadow-card">
             <h3 className="font-bold text-ink">{f.q}</h3>
             <p className="mt-2 text-sm leading-relaxed text-ink-muted">{f.a}</p>
           </div>

@@ -69,7 +69,7 @@ function Switch639({ testId, on, onToggle, title, sub }: { testId: string; on: b
       aria-checked={on}
       data-testid={testId}
       onClick={onToggle}
-      className="flex w-full items-center gap-3 rounded-xl border border-ink/15 bg-bg-soft px-3 py-2.5 text-left max-lg:min-h-[44px]"
+      className="flex w-full items-center gap-3 rounded-xl border border-line-strong bg-bg-soft px-3 py-2.5 text-left max-lg:min-h-[44px]"
     >
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-semibold text-ink">{title}</span>
@@ -795,7 +795,7 @@ export default function CreatePostPage() {
               autoFocus
               maxLength={6}
               placeholder="123456"
-              className="mt-1.5 w-full rounded-xl border border-ink/15 bg-bg-soft px-3.5 py-3 text-center font-display text-2xl font-extrabold tracking-[0.4em] text-ink focus:border-owner focus:outline-none"
+              className="mt-1.5 w-full rounded-xl border border-line-strong bg-bg-soft px-3.5 py-3 text-center font-display text-2xl font-extrabold tracking-[0.4em] text-ink focus:border-owner focus:outline-none"
             />
           </div>
           <button
@@ -827,7 +827,7 @@ export default function CreatePostPage() {
       <form
         onSubmit={onSubmit}
         data-testid={`etape-${etape}`}
-        className="mt-5 space-y-5 rounded-3xl border border-ink/5 bg-white p-5 shadow-card md:mt-10 md:p-7"
+        className="mt-5 space-y-5 rounded-3xl border border-line bg-white p-5 shadow-card md:mt-10 md:p-7"
       >
         {/* ——— ÉTAPE 1 : la demande, sur un écran (11/10 SAM). ——— */}
         {etape === 1 && (<>
@@ -867,7 +867,7 @@ export default function CreatePostPage() {
                 className={`rounded-full border px-3.5 py-2 text-sm font-semibold transition max-lg:min-h-[44px] ${
                   animalTypes.includes(a.key)
                     ? "border-owner bg-owner-light text-owner-dark"
-                    : "border-ink/15 bg-white text-ink hover:border-ink/30"
+                    : "border-line-strong bg-white text-ink hover:border-line-bold"
                 }`}
               >
                 {a.emoji} {animalTypeLabel(a.key)}
@@ -882,7 +882,7 @@ export default function CreatePostPage() {
               max={50}
               value={animalCount}
               onChange={(e) => setAnimalCount(Math.max(1, Math.min(50, Number(e.target.value) || 1)))}
-              className="w-20 rounded-xl border border-ink/15 bg-bg-soft px-3 py-2.5 text-center text-sm text-ink focus:border-owner focus:outline-none"
+              className="w-20 rounded-xl border border-line-strong bg-bg-soft px-3 py-2.5 text-center text-sm text-ink focus:border-owner focus:outline-none"
             />
             <label htmlFor="animal-count-639" className="text-sm text-ink-muted">{t("posts_animals_count_hint")}</label>
           </div>
@@ -900,7 +900,7 @@ export default function CreatePostPage() {
                 className={`rounded-full border px-4 py-2 text-sm font-semibold transition max-lg:min-h-[44px] ${
                   services.includes(sd.key)
                     ? "border-owner bg-owner-light text-owner-dark"
-                    : "border-ink/15 bg-white text-ink hover:border-ink/30"
+                    : "border-line-strong bg-white text-ink hover:border-line-bold"
                 }`}
               >
                 {catalog ? serviceLabel620(lang, sd.key, sd.labels) : svcLabel(sd.key)}
@@ -974,7 +974,7 @@ export default function CreatePostPage() {
               min={new Date().toISOString().slice(0, 10)}
               value={startDate}
               onChange={(e) => { setStartDate(e.target.value); setEndDate(e.target.value); }}
-              className="mt-1.5 w-full rounded-xl border border-ink/15 bg-bg-soft px-3 py-2.5 text-sm text-ink focus:border-owner focus:outline-none"
+              className="mt-1.5 w-full rounded-xl border border-line-strong bg-bg-soft px-3 py-2.5 text-sm text-ink focus:border-owner focus:outline-none"
             />
           </div>
           <div>
@@ -986,7 +986,7 @@ export default function CreatePostPage() {
               step={900}
               value={walkTime}
               onChange={(e) => setWalkTime(e.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-ink/15 bg-bg-soft px-3 py-2.5 text-sm text-ink focus:border-owner focus:outline-none"
+              className="mt-1.5 w-full rounded-xl border border-line-strong bg-bg-soft px-3 py-2.5 text-sm text-ink focus:border-owner focus:outline-none"
             />
           </div>
         </div>
@@ -1000,7 +1000,7 @@ export default function CreatePostPage() {
               min={new Date().toISOString().slice(0, 10)}
               value={startDate}
               onChange={(e) => { const v = e.target.value; setStartDate(v); if (v && (!endDate || endDate < v)) setEndDate(v); }}
-              className="mt-1.5 w-full rounded-xl border border-ink/15 bg-bg-soft px-3 py-2.5 text-sm text-ink focus:border-owner focus:outline-none"
+              className="mt-1.5 w-full rounded-xl border border-line-strong bg-bg-soft px-3 py-2.5 text-sm text-ink focus:border-owner focus:outline-none"
             />
           </div>
           <div>
@@ -1011,7 +1011,7 @@ export default function CreatePostPage() {
               min={startDate || new Date().toISOString().slice(0, 10)}
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-ink/15 bg-bg-soft px-3 py-2.5 text-sm text-ink focus:border-owner focus:outline-none"
+              className="mt-1.5 w-full rounded-xl border border-line-strong bg-bg-soft px-3 py-2.5 text-sm text-ink focus:border-owner focus:outline-none"
             />
           </div>
         </div>
@@ -1034,7 +1034,7 @@ export default function CreatePostPage() {
                 value={timeFrom}
                 onChange={(e) => setTimeFrom(e.target.value)}
                 data-testid="time-from-1011"
-                className="mt-1 w-full min-w-0 rounded-xl border border-ink/15 bg-bg-soft px-3 py-2.5 text-sm font-semibold text-ink focus:border-owner focus:outline-none max-lg:min-h-[44px]"
+                className="mt-1 w-full min-w-0 rounded-xl border border-line-strong bg-bg-soft px-3 py-2.5 text-sm font-semibold text-ink focus:border-owner focus:outline-none max-lg:min-h-[44px]"
               />
             </label>
             <label className="block min-w-0">
@@ -1045,7 +1045,7 @@ export default function CreatePostPage() {
                 value={timeTo}
                 onChange={(e) => setTimeTo(e.target.value)}
                 data-testid="time-to-1011"
-                className="mt-1 w-full min-w-0 rounded-xl border border-ink/15 bg-bg-soft px-3 py-2.5 text-sm font-semibold text-ink focus:border-owner focus:outline-none max-lg:min-h-[44px]"
+                className="mt-1 w-full min-w-0 rounded-xl border border-line-strong bg-bg-soft px-3 py-2.5 text-sm font-semibold text-ink focus:border-owner focus:outline-none max-lg:min-h-[44px]"
               />
             </label>
           </div>
@@ -1090,7 +1090,7 @@ export default function CreatePostPage() {
             maxLength={10}
             value={postalCode}
             onChange={(e) => setPostalCode(e.target.value)}
-            className={`mt-1.5 w-full rounded-xl border border-ink/15 bg-bg-soft px-3 py-2.5 text-sm text-ink focus:border-owner focus:outline-none ${bad652("postal") ? RED_652 : ""}`}
+            className={`mt-1.5 w-full rounded-xl border border-line-strong bg-bg-soft px-3 py-2.5 text-sm text-ink focus:border-owner focus:outline-none ${bad652("postal") ? RED_652 : ""}`}
           />
           {missMsg652("postal")}
           {/* 652 — la ville du code postal (route /geo/postal ; absente = rien ne change). Ville encore vide : elle se
@@ -1145,7 +1145,7 @@ export default function CreatePostPage() {
             onChange={(e) => setBody(e.target.value)}
             maxLength={500}
             placeholder={f2(lang, "body_ph")}
-            className={`mt-1.5 w-full rounded-xl border border-ink/15 bg-bg-soft px-3.5 py-3 text-sm text-ink focus:border-owner focus:outline-none ${bad652("body") ? RED_652 : ""}`}
+            className={`mt-1.5 w-full rounded-xl border border-line-strong bg-bg-soft px-3.5 py-3 text-sm text-ink focus:border-owner focus:outline-none ${bad652("body") ? RED_652 : ""}`}
           />
           {missMsg652("body")}
         </div>
@@ -1187,19 +1187,19 @@ export default function CreatePostPage() {
             <div>
               <label htmlFor="acc-name" className="block text-sm font-medium text-ink">{gp(lang, "acc_name")}</label>
               <input id="acc-name" value={accName} onFocus={accountStarted} onChange={(e) => setAccName(e.target.value)}
-                autoComplete="given-name" className="mt-1.5 w-full rounded-xl border border-ink/15 bg-white px-3.5 py-2.5 text-sm text-ink focus:border-owner focus:outline-none" />
+                autoComplete="given-name" className="mt-1.5 w-full rounded-xl border border-line-strong bg-white px-3.5 py-2.5 text-sm text-ink focus:border-owner focus:outline-none" />
             </div>
             <div>
               <label htmlFor="acc-email" className="block text-sm font-medium text-ink">{gp(lang, "acc_email")}</label>
               <input id="acc-email" type="email" value={accEmail} onFocus={accountStarted} onChange={(e) => setAccEmail(e.target.value)}
-                autoComplete="email" inputMode="email" className="mt-1.5 w-full rounded-xl border border-ink/15 bg-white px-3.5 py-2.5 text-sm text-ink focus:border-owner focus:outline-none" />
+                autoComplete="email" inputMode="email" className="mt-1.5 w-full rounded-xl border border-line-strong bg-white px-3.5 py-2.5 text-sm text-ink focus:border-owner focus:outline-none" />
             </div>
             <div>
               <label htmlFor="acc-pwd" className="block text-sm font-medium text-ink">{gp(lang, "acc_password")}</label>
               <div className="relative">
                 <input id="acc-pwd" type={showPwd ? "text" : "password"} value={accPassword} onFocus={accountStarted}
                   onChange={(e) => setAccPassword(e.target.value)} autoComplete="new-password"
-                  className="mt-1.5 w-full rounded-xl border border-ink/15 bg-white px-3.5 py-2.5 text-sm text-ink focus:border-owner focus:outline-none pr-11" />
+                  className="mt-1.5 w-full rounded-xl border border-line-strong bg-white px-3.5 py-2.5 text-sm text-ink focus:border-owner focus:outline-none pr-11" />
                 <button type="button" onClick={() => setShowPwd((v) => !v)} aria-label={showPwd ? "hide" : "show"}
                   className="absolute right-3 top-1/2 mt-[3px] -translate-y-1/2 text-owner-dark">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/>{showPwd && <line x1="2" y1="2" x2="22" y2="22"/>}</svg>
@@ -1226,7 +1226,7 @@ export default function CreatePostPage() {
           onClick={() => setDetails((v) => !v)}
           aria-expanded={details}
           data-testid="details-1110"
-          className="flex w-full items-center justify-between rounded-2xl border border-ink/10 bg-bg-soft px-4 py-3 text-left max-lg:min-h-[44px]"
+          className="flex w-full items-center justify-between rounded-2xl border border-line bg-bg-soft px-4 py-3 text-left max-lg:min-h-[44px]"
         >
           <span>
             <span className="block text-sm font-semibold text-ink">{f2(lang, "details_toggle")}</span>
@@ -1250,7 +1250,7 @@ export default function CreatePostPage() {
               value={budget}
               onChange={(e) => setBudget(e.target.value.replace(/[^0-9.,]/g, ""))}
               placeholder={x661(lang, "hint")}
-              className="w-full rounded-xl border border-ink/15 bg-bg-soft py-2.5 pl-3.5 pr-14 text-sm font-semibold text-ink focus:border-owner focus:outline-none"
+              className="w-full rounded-xl border border-line-strong bg-bg-soft py-2.5 pl-3.5 pr-14 text-sm font-semibold text-ink focus:border-owner focus:outline-none"
             />
             <span className="pointer-events-none absolute inset-y-0 right-3.5 flex items-center text-sm font-extrabold text-[#C92A12]">{({ EUR: "€", USD: "$", GBP: "£", CHF: "CHF", KRW: "₩", JPY: "¥" } as Record<string, string>)[budgetCur] || budgetCur}</span>
           </div>
@@ -1286,7 +1286,7 @@ export default function CreatePostPage() {
             onChange={(e) => setNotes(e.target.value)}
             rows={2}
             placeholder={t("posts_notes_ph")}
-            className="mt-1.5 w-full rounded-xl border border-ink/15 bg-bg-soft px-3.5 py-2.5 text-sm text-ink focus:border-owner focus:outline-none"
+            className="mt-1.5 w-full rounded-xl border border-line-strong bg-bg-soft px-3.5 py-2.5 text-sm text-ink focus:border-owner focus:outline-none"
           />
         </div>
 
@@ -1297,21 +1297,21 @@ export default function CreatePostPage() {
           <label className="block text-sm font-medium text-ink">{t("posts_photos_label")}</label>
           <div className="mt-2 flex flex-wrap gap-3">
             {photos.map((f, i) => (
-              <div key={i} className="relative h-20 w-20 overflow-hidden rounded-xl border border-ink/10">
+              <div key={i} className="relative h-20 w-20 overflow-hidden rounded-xl border border-line">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={URL.createObjectURL(f)} alt="" className="h-full w-full object-cover" />
                 <button
                   type="button"
                   onClick={() => removePhoto(i)}
                   aria-label="remove"
-                  className="absolute right-0.5 top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-black/60 text-xs text-white"
+                  className="absolute right-0.5 top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-veil/60 text-xs text-white"
                 >
                   ✕
                 </button>
               </div>
             ))}
             {photos.length < 10 && (
-              <label className="flex h-20 w-20 cursor-pointer items-center justify-center rounded-xl border-2 border-dashed border-ink/20 text-2xl text-ink-muted transition hover:border-owner hover:text-owner">
+              <label className="flex h-20 w-20 cursor-pointer items-center justify-center rounded-xl border-2 border-dashed border-line-strong text-2xl text-ink-muted transition hover:border-owner hover:text-owner">
                 +
                 <input type="file" accept="image/*" multiple onChange={addPhotos} className="hidden" />
               </label>

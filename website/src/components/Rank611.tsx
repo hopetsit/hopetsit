@@ -168,7 +168,7 @@ export function RanksLadder611({ catalog, mine }: { catalog: RanksCatalog611; mi
         })}
       </ol>
       {(catalog.texts?.explainer || catalog.texts?.noMoney) && (
-        <div className="mt-4 space-y-1.5 rounded-[20px] bg-[#FFF8F3] p-4 ring-1 ring-[#F3E6E1]">
+        <div className="mt-4 space-y-1.5 rounded-[20px] bg-[#FFF3ED] p-4 ring-1 ring-line">
           {catalog.texts?.explainer && <p className="text-[13px] leading-snug text-[#231715]">{local("rank611_explainer", txt(catalog.texts.explainer))}</p>}
           {catalog.texts?.noMoney && <p className="text-[13px] font-semibold leading-snug text-[#6E4F48]">{txt(catalog.texts.noMoney)}</p>}
         </div>

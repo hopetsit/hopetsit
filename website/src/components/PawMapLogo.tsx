@@ -103,7 +103,7 @@ ${TOES.map(
           y2={RP}
         >
           <stop offset="0" stopColor="#3B2E2A" />
-          <stop offset="1" stopColor="#1B1614" />
+          <stop offset="1" stopColor="#1F1411" />
         </linearGradient>
         {TOES.map((t) => (
           <radialGradient key={t.key} id={id(t.key)} cx="0.35" cy="0.3" r="0.92">
@@ -115,7 +115,7 @@ ${TOES.map(
           <circle cx="0" cy="0" r={EYE_R} />
         </clipPath>
         <filter id={id("shPad")} x="-40%" y="-40%" width="180%" height="180%">
-          <feDropShadow dx="0" dy="7" stdDeviation="6" floodColor="#1B1614" floodOpacity="0.38" />
+          <feDropShadow dx="0" dy="7" stdDeviation="6" floodColor="#1F1411" floodOpacity="0.38" />
         </filter>
         <filter id={id("shToe")} x="-60%" y="-60%" width="220%" height="220%">
           <feDropShadow dx="0" dy="3" stdDeviation="2.6" floodColor="#2A0A05" floodOpacity="0.34" />
@@ -167,7 +167,7 @@ ${TOES.map(
 
         {/* L'œil du logo HoPetSit, droit, clippé dans son cercle. */}
         <g filter={`url(#${id("shEye")})`}>
-          <circle cx="0" cy="0" r={EYE_R} fill="#1B1614" />
+          <circle cx="0" cy="0" r={EYE_R} fill="#1F1411" />
           <image
             clipPath={`url(#${id("eye")})`}
             x={-EYE_R}

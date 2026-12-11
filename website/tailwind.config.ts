@@ -32,14 +32,28 @@ const config: Config = {
         // des encres CHAUDES tirées du rouge de marque (teinte ~14°). Les
         // contrastes restent au-dessus des seuils : encre 17,4:1 sur blanc,
         // muted 7,3:1, soft 4,8:1.
+        // 11/12/2026 (LEO) — ZÉRO GRIS, ordre de Daniel (« la couleur gris est interdite sur toute
+        // l'app et site web ») : un beige / sable trop peu saturé compte comme gris. Filets, fonds
+        // calmes et pastilles passent par des variables teintées du PROFIL (orange de marque par
+        // défaut, bleu gardien, vert promeneur) posées dans src/styles/zerogris1112.css ; la valeur
+        // après la virgule est le repli orange. Contrôle : node scripts/test-zerogris1112.mjs.
         ink:    { DEFAULT: "#231715", muted: "#6E4F48", soft: "#8A6B64",
-                  deep: "#2A1B18", line: "#EADFDC" },
-        bg:     { DEFAULT: "#FFFFFF", soft: "#FDF8F7", panel: "#FAEFEC" },
+                  deep: "#2A1B18", line: "var(--z-line, #F5DDD3)" },
+        bg:     { DEFAULT: "#FFFFFF", soft: "var(--z-tint-soft, #FFF1EA)", panel: "var(--z-tint, #FDE6DC)" },
+        // Remplacent l'encre à faible opacité (border-ink/5, bg-ink/10…), qui redevenait gris-beige.
+        line:   { DEFAULT: "var(--z-line, #F5DDD3)", strong: "var(--z-line-strong, #EBC0B0)",
+                  bold: "var(--z-line-bold, #DE9F89)" },
+        tint:   { soft: "var(--z-tint-soft, #FFF1EA)", DEFAULT: "var(--z-tint, #FDE6DC)",
+                  strong: "var(--z-tint-strong, #F9D5C7)" },
+        // Surface crème (remplace bg-white/95, /90… sur fond clair) et voile chaud des modales
+        // (remplace bg-black/40…/60 : un noir translucide grise la page).
+        cream:  "rgb(var(--z-surface-rgb, 255 248 241) / <alpha-value>)",
+        veil:   "rgb(42 21 16 / <alpha-value>)",
       },
       // v577 — le preflight Tailwind pose #E5E7EB (gris froid) sur toutes les
       // bordures. On le remplace par la ligne chaude de la palette.
       borderColor: {
-        DEFAULT: "#EADFDC",
+        DEFAULT: "var(--z-line, #F5DDD3)",
       },
       fontFamily: {
         sans: ["Inter", "system-ui", "Segoe UI", "Helvetica", "Arial", "sans-serif"],

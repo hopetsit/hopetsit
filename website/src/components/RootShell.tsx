@@ -28,6 +28,8 @@ import { SITE_BG_1711 } from "@/lib/siteBg1711";
 // toutes ses règles sous html[data-chill]. Attribut posé par défaut ; NEXT_PUBLIC_SITE_CHILL=0 le retire
 // (coupe-circuit : ancien rendu). Étalé : aucune clé dans le HTML quand il est coupé.
 import "@/styles/chill1112.css";
+// 11/12 (LEO) — ZÉRO GRIS (ordre de Daniel) : jetons teintés du profil, valables chill allumé OU coupé.
+import "@/styles/zerogris1112.css";
 import { SITE_CHILL_1112 } from "@/lib/siteChill1112";
 
 const inter = Inter({ subsets: ["latin"], display: "swap" });

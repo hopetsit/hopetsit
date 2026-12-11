@@ -406,7 +406,7 @@ function PostCard({
   const tone0612: PetTone0612 = isOwner ? "owner" : (post.serviceTypes || []).includes("dog_walking") && !(post.serviceTypes || []).some((x) => x !== "dog_walking") ? "walker" : "sitter";
 
   return (
-    <div className="rounded-2xl border border-ink/5 bg-white p-5 shadow-card" data-post-card-0612={id}>
+    <div className="rounded-2xl border border-line bg-white p-5 shadow-card" data-post-card-0612={id}>
       {/* 06/12 — prestataire : « Fiche de Rex » EN HAUT de la demande ouverte, une par animal. */}
       {!isOwner && petData.pets.length > 0 && (
         <div className="mb-4 space-y-3" data-pet-sheets-0612="provider">
@@ -440,7 +440,7 @@ function PostCard({
             type="button"
             onClick={onDelete}
             disabled={deleting}
-            className="shrink-0 rounded-full border border-ink/15 px-3 py-1 text-xs font-semibold text-ink-muted hover:border-red-300 hover:text-red-600 disabled:opacity-60"
+            className="shrink-0 rounded-full border border-line-strong px-3 py-1 text-xs font-semibold text-ink-muted hover:border-red-300 hover:text-red-600 disabled:opacity-60"
           >
             {t("posts_delete")}
           </button>
@@ -531,7 +531,7 @@ function PostCard({
 
       {/* À propos de moi (propriétaire) — visible pour le prestataire. */}
       {!isOwner && ownerBio && ownerBio.trim() && (
-        <div className="mt-3 rounded-2xl border border-ink/5 bg-bg-soft p-3">
+        <div className="mt-3 rounded-2xl border border-line bg-bg-soft p-3">
           <p className="mb-1 text-sm font-bold text-ink">{t("posts_owner_about_title")}</p>
           <p className="text-sm text-ink-muted">{ownerBio}</p>
         </div>
@@ -539,7 +539,7 @@ function PostCard({
 
       {/* Actions provider : Proposer mes services + Contacter (05/12 : plus de J'aime ni de commentaire public). */}
       {!isOwner && (
-        <div className="mt-4 space-y-3 border-t border-ink/5 pt-4">
+        <div className="mt-4 space-y-3 border-t border-line pt-4">
           {/* 3011 (ZOE, cas Nisus) — le fil n'offrait que « Contacter » (un message, pas une candidature) : le
               gardien n'apparaissait jamais dans les candidats du propriétaire ni dans « Mes candidatures ». Même
               bouton « Proposer mes services » que la PawMap et le profil public (POST /applications, contrat de l'app). */}

@@ -88,7 +88,7 @@ const HERO_BG_NEW_1111 = [
   "radial-gradient(46% 52% at 94% 10%, rgba(201,42,18,0.30), rgba(201,42,18,0) 72%)",
   "radial-gradient(40% 40% at 86% 82%, rgba(240,106,160,0.20), rgba(240,106,160,0) 72%)",
   "radial-gradient(42% 38% at 6% 88%, rgba(244,192,74,0.26), rgba(244,192,74,0) 72%)",
-  "linear-gradient(180deg, #FFDCC9 0%, #FFEDE2 38%, #FFF8F3 72%, #FFFFFF 100%)",
+  "linear-gradient(180deg, #FFDCC9 0%, #FFEDE2 38%, #FFF3ED 72%, #FFFFFF 100%)",
 ].join(", ");
 const PAWS_TILE_BAND = PAWS_TILE.replace("fill='%23F3C7B8'", "fill='%23B5230F'");
 
@@ -191,7 +191,7 @@ export default function HomePage() {
   // 10/11 — bloc des villes : la colonne États-Unis reste en anglais pour un visiteur français (comme avant,
   // et c'est ce que lit Google) ; dans les 7 autres langues, les deux colonnes sont traduites.
   const usLang = lang === "fr" ? "en" : lang;
-  const chip = "inline-flex items-center rounded-[12px] border border-[#F3D2C8] bg-[#FFF7F3] px-3 py-1.5 text-[#231715] transition hover:border-owner hover:bg-owner-light hover:text-owner-dark max-lg:min-h-[44px]";
+  const chip = "inline-flex items-center rounded-[12px] border border-[#F3D2C8] bg-[#FFF4EF] px-3 py-1.5 text-[#231715] transition hover:border-owner hover:bg-owner-light hover:text-owner-dark max-lg:min-h-[44px]";
   const textLink = "font-semibold text-owner hover:underline max-lg:inline-flex max-lg:min-h-[44px] max-lg:items-center";
   const h2 = "text-balance text-center font-display text-3xl font-bold tracking-[-0.02em] text-[#231715] md:text-5xl";
 
@@ -261,7 +261,7 @@ export default function HomePage() {
                 href={sitterHref}
                 onClick={() => trackSiteEvent("cta_click", { label: "home_gardien" })}
                 data-home-sitter-1711=""
-                className="flex min-h-[48px] w-full items-center justify-center gap-2.5 rounded-[16px] border-[1.5px] border-[#2563EB] bg-white px-4 py-2 text-center text-[15px] font-bold leading-tight text-[#173F8F] transition hover:bg-[#F1F6FE]"
+                className="flex min-h-[48px] w-full items-center justify-center gap-2.5 rounded-[16px] border-[1.5px] border-[#2563EB] bg-white px-4 py-2 text-center text-[15px] font-bold leading-tight text-[#173F8F] transition hover:bg-[#EFF6FF]"
               >
                 <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[10px] bg-[#E3EFFE]"><AppIcon name="home" size={16} color="#2563EB" /></span>
                 <span className="min-w-0 text-balance">{a1711(lang, "sitter_cta")}</span>
@@ -308,7 +308,7 @@ export default function HomePage() {
           <h2 className={h2}>{t("nav_how")}</h2>
           <ol className="mt-7 grid gap-3 md:mt-10 md:grid-cols-3 md:gap-4">
             {steps.map((s) => (
-              <li key={s.n} className="relative flex items-start gap-4 rounded-[20px] border border-[#F3D2C8] bg-[#FFF7F3] p-4 md:block md:rounded-[24px] md:p-6">
+              <li key={s.n} className="relative flex items-start gap-4 rounded-[20px] border border-[#F3D2C8] bg-[#FFF4EF] p-4 md:block md:rounded-[24px] md:p-6">
                 <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[14px] font-display text-lg font-bold text-white" style={{ backgroundImage: GRAD }}>{s.n}</span>
                 <div className="min-w-0">
                   <h3 className="font-display text-[16px] font-bold leading-snug tracking-[-0.01em] text-[#231715] md:mt-4 md:text-lg">{s.title}</h3>
@@ -384,7 +384,7 @@ export default function HomePage() {
             {appShots.map((shot, i) => (
               <div key={shot.src} className={`rounded-[18px] bg-[#231715] p-[3px] shadow-[0_24px_44px_-26px_rgba(35,23,21,0.55)] md:rounded-[30px] md:p-[5px] ${i === 1 ? "" : "translate-y-3 md:translate-y-5"}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={shot.src} alt={shot.alt} width={shot.w || 1080} height={shot.h || 2348} loading="lazy" decoding="async" className="block h-auto w-full rounded-[15px] bg-[#FBF3EE] md:rounded-[25px]" />
+                <img src={shot.src} alt={shot.alt} width={shot.w || 1080} height={shot.h || 2348} loading="lazy" decoding="async" className="block h-auto w-full rounded-[15px] bg-[#FCF1EC] md:rounded-[25px]" />
               </div>
             ))}
           </div>
@@ -425,7 +425,7 @@ export default function HomePage() {
                 <span className="grid h-11 w-11 place-items-center rounded-2xl" style={{ backgroundImage: GRAD }}><AppIcon name="calendar" size={22} color="#fff" /></span>
                 <h3 className="font-display text-xl font-bold tracking-[-0.02em]">{t("home_dash_title")}</h3>
               </div>
-              <p className="mt-3 text-[15px] leading-relaxed text-[#FDF8F7]">{t("home_dash_sub")}</p>
+              <p className="mt-3 text-[15px] leading-relaxed text-[#FFF5F0]">{t("home_dash_sub")}</p>
 
               {/* Aperçu « à faire aujourd'hui » (illustration du bloc réel du tableau de bord). */}
               <div className="mt-5 hidden grid-cols-3 gap-2 sm:grid">
@@ -436,12 +436,12 @@ export default function HomePage() {
                 ] as [AppIconName, string, string][]).map(([icon, label, color]) => (
                   <div key={label} className="rounded-2xl bg-[#3A2622] p-3 text-center">
                     <span className="mx-auto grid h-9 w-9 place-items-center rounded-[12px]" style={{ background: color }}><AppIcon name={icon} size={18} color="#fff" /></span>
-                    <span className="mt-2 block text-[11px] font-semibold leading-tight text-[#FDF8F7]">{label}</span>
+                    <span className="mt-2 block text-[11px] font-semibold leading-tight text-[#FFF5F0]">{label}</span>
                   </div>
                 ))}
               </div>
 
-              <ul className="mt-4 hidden space-y-2 text-sm text-[#FDF8F7] sm:block">
+              <ul className="mt-4 hidden space-y-2 text-sm text-[#FFF5F0] sm:block">
                 {[t("home_dash_l1"), t("home_dash_l2"), t("home_dash_l3")].map((l) => (
                   <li key={l} className="flex items-start gap-2"><AppIcon name="check" size={16} color="#F4C04A" className="mt-0.5 shrink-0" />{l}</li>
                 ))}
@@ -495,8 +495,8 @@ export default function HomePage() {
                 <img src={p.logo} alt="" width={44} height={44} className="h-10 w-10 shrink-0 md:h-11 md:w-11" />
                 <span className="min-w-0 flex-1 md:flex md:flex-1 md:flex-col">
                   <span className={`block font-display text-base font-bold md:mt-3 ${p.dark ? "text-[#FFD34D]" : ""}`}>{p.name}</span>
-                  <span className={`block text-[11px] font-semibold uppercase tracking-wider ${p.dark ? "text-[#FDF8F7]" : "text-[#6E4F48]"}`}>{p.title}</span>
-                  <span className={`mt-2 hidden text-sm leading-relaxed md:block ${p.dark ? "text-[#FDF8F7]" : "text-[#6E4F48]"}`}>{p.body}</span>
+                  <span className={`block text-[11px] font-semibold uppercase tracking-wider ${p.dark ? "text-[#FFF5F0]" : "text-[#6E4F48]"}`}>{p.title}</span>
+                  <span className={`mt-2 hidden text-sm leading-relaxed md:block ${p.dark ? "text-[#FFF5F0]" : "text-[#6E4F48]"}`}>{p.body}</span>
                   <span className={`mt-auto hidden items-center gap-1 pt-3 text-sm font-semibold md:inline-flex ${p.dark ? "text-[#FFD34D]" : "text-owner"}`}>
                     {p.cta} <AppIcon name="arrow-right" size={14} />
                   </span>
@@ -514,7 +514,7 @@ export default function HomePage() {
         <h2 className="text-balance text-center font-display text-2xl font-bold tracking-[-0.02em] text-[#231715] md:text-4xl">
           {t("video_title")}
         </h2>
-        <div className="mt-6 overflow-hidden rounded-[24px] bg-black shadow-[0_0_0_2px_#1C1917,0_30px_60px_-30px_rgba(35,23,21,0.5)] md:mt-8">
+        <div className="mt-6 overflow-hidden rounded-[24px] bg-black shadow-[0_0_0_2px_#211613,0_30px_60px_-30px_rgba(35,23,21,0.5)] md:mt-8">
           <video controls playsInline preload="metadata" poster="/videos/hopetsit_presentation_poster.jpg" className="block h-auto w-full">
             <source src="/videos/hopetsit_presentation.mp4" type="video/mp4" />
           </video>
@@ -587,7 +587,7 @@ export default function HomePage() {
         </h2>
         <div className="mt-8 space-y-2.5">
           {faq.map((f, i) => (
-            <details key={f.q} className="group rounded-[18px] border border-[#F3D2C8] bg-[#FFF7F3] px-4 py-2 open:bg-white md:px-5" open={i === 0}>
+            <details key={f.q} className="group rounded-[18px] border border-[#F3D2C8] bg-[#FFF4EF] px-4 py-2 open:bg-white md:px-5" open={i === 0}>
               <summary className="flex min-h-[48px] cursor-pointer list-none items-center justify-between gap-4 text-[16px] font-semibold text-[#231715] [&::-webkit-details-marker]:hidden">
                 {f.q}
                 <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[10px] bg-owner-light text-lg font-bold leading-none text-owner"><span className="block transition group-open:rotate-45">+</span></span>

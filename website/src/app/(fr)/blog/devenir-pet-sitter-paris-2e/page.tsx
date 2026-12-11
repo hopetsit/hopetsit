@@ -103,22 +103,22 @@ export default function ArticleParis2e() {
       <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">
         Ce que vous pouvez facturer
       </h2>
-      <div className="mt-5 overflow-x-auto rounded-2xl border border-ink/5 bg-white shadow-card">
+      <div className="mt-5 overflow-x-auto rounded-2xl border border-line bg-white shadow-card">
         <table className="w-full text-left text-sm">
           <thead>
-            <tr className="border-b border-ink/10 text-ink">
+            <tr className="border-b border-line text-ink">
               <th className="p-4 font-bold">Prestation</th>
               <th className="p-4 font-bold">Tarif courant</th>
               <th className="p-4 font-bold">Temps passé</th>
             </tr>
           </thead>
           <tbody className="text-ink-muted">
-            <tr className="border-b border-ink/5">
+            <tr className="border-b border-line">
               <td className="p-4 font-semibold text-ink">Promenade de midi</td>
               <td className="p-4">12 – 20 €</td>
               <td className="p-4">30 min à 1 h</td>
             </tr>
-            <tr className="border-b border-ink/5">
+            <tr className="border-b border-line">
               <td className="p-4 font-semibold text-ink">Visite à domicile (chat)</td>
               <td className="p-4">8 – 15 €</td>
               <td className="p-4">20 à 30 min</td>
@@ -193,7 +193,7 @@ export default function ArticleParis2e() {
         {FAQ.map((f) => (
           <div
             key={f.q}
-            className="rounded-2xl border border-ink/5 bg-white p-5 shadow-card"
+            className="rounded-2xl border border-line bg-white p-5 shadow-card"
           >
             <h3 className="font-bold text-ink">{f.q}</h3>
             <p className="mt-2 text-sm leading-relaxed text-ink-muted">{f.a}</p>

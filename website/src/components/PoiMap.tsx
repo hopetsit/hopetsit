@@ -733,7 +733,7 @@ function plushIcon(type: string, golden: boolean): L.DivIcon {
   const sz = golden ? 46 : 40;
   const icon = L.divIcon({
     className: "hps-l-plush",
-    html: `<img src="/plush/${key}.png" alt="" width="${sz}" height="${sz}" data-plush="${key}" style="display:block;width:${sz}px;height:${sz}px;object-fit:contain;filter:drop-shadow(0 4px 6px rgba(23,20,31,.35));animation:hps-plush-float 2.6s ease-in-out infinite"/>`,
+    html: `<img src="/plush/${key}.png" alt="" width="${sz}" height="${sz}" data-plush="${key}" style="display:block;width:${sz}px;height:${sz}px;object-fit:contain;filter:drop-shadow(0 4px 6px rgba(90,40,20,.35));animation:hps-plush-float 2.6s ease-in-out infinite"/>`,
     iconSize: [sz, sz],
     iconAnchor: [sz / 2, sz / 2],
     popupAnchor: [0, -sz / 2],
@@ -1805,8 +1805,8 @@ function FocusCard({ f, labels, dark, top, faded, onClose, onOpen }: { f: Focus;
   const btnGrad = rolesGrad(f.roles, JEWEL_ROLE[roleKey(f.role)]);
   const btnShadow = JEWEL_ROLE[roleKey(f.role)][1];
   const ringGrad = f.friend ? jewelGrad(pal) : rolesGrad(f.roles, pal);
-  const ink = dark ? "#F6F1EE" : "#1B1616";
-  const sub = dark ? "#A39A97" : "#7A6F6C";
+  const ink = dark ? "#FAEEEA" : "#1F1511";
+  const sub = dark ? "#B89F98" : "#7E5E56";
   const [imgOk, setImgOk] = useState(true);
   const glyph = f.icon === "walk" ? ROLE_GLYPH.walker : f.icon === "home" ? ROLE_GLYPH.sitter : ROLE_GLYPH.owner;
   return (
@@ -1817,7 +1817,7 @@ function FocusCard({ f, labels, dark, top, faded, onClose, onOpen }: { f: Focus;
         aria-label={`${f.name}. ${f.info}`}
         className="pointer-events-auto flex w-full max-w-[440px] items-center gap-2 rounded-[22px] p-2"
         style={{
-          background: dark ? "linear-gradient(180deg,rgba(46,40,38,.94),rgba(26,23,29,.92))" : "linear-gradient(180deg,rgba(255,255,255,.96),rgba(252,244,240,.92))",
+          background: dark ? "linear-gradient(180deg,rgba(52,36,30,.94),rgba(30,20,16,.92))" : "linear-gradient(180deg,rgba(255,255,255,.96),rgba(252,244,240,.92))",
           boxShadow: `inset 0 0 0 1px ${dark ? "rgba(255,255,255,.08)" : "rgba(120,40,30,.08)"}, 0 14px 30px -14px rgba(35,18,12,.5)`,
           backdropFilter: "blur(14px)",
           WebkitBackdropFilter: "blur(14px)",
@@ -1925,12 +1925,12 @@ function PersonSheet({ sheet, setSheet, labels, roleLabels, wantedRoles, distanc
   };
   const roleName = (r: string) => roleLabels[roleKey(r)] || r;
   const close = (
-    <button type="button" onClick={() => setSheet(null)} aria-label={labels.close} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#FAF1EC] text-[#231715] transition hover:bg-[#F3E3DC]">
+    <button type="button" onClick={() => setSheet(null)} aria-label={labels.close} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#FAF1EC] text-[#231715] transition hover:bg-[#F3D6CA]">
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#231715" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
     </button>
   );
   const back = (to: Sheet) => (
-    <button type="button" onClick={() => setSheet(to)} aria-label={labels.back} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#FAF1EC] transition hover:bg-[#F3E3DC]">
+    <button type="button" onClick={() => setSheet(to)} aria-label={labels.back} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#FAF1EC] transition hover:bg-[#F3D6CA]">
       <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#231715" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
     </button>
   );
@@ -1941,7 +1941,7 @@ function PersonSheet({ sheet, setSheet, labels, roleLabels, wantedRoles, distanc
     const price = k !== "owner" && showsPriceBubble(viewerRole, k) ? formatPriceUnit(r.priceFrom, r.currency, r.priceAlt, priceUnits, r.priceUnit) : null;
     return (
       <li>
-        <button type="button" onClick={onSee} className="flex min-h-[60px] w-full items-center gap-3 rounded-2xl bg-[#FDF8F7] px-2.5 py-2 text-left transition hover:bg-[#FAF1EC]">
+        <button type="button" onClick={onSee} className="flex min-h-[60px] w-full items-center gap-3 rounded-2xl bg-[#FFF5F0] px-2.5 py-2 text-left transition hover:bg-[#FAF1EC]">
           <span className="relative shrink-0">
             <Avatar src={m.avatar} name={m.name} role={k} size={42} friend={friend} />
             {/* 06/12 (LEO) — repère vidéo (la ligne entière ouvre la fiche, où on la lit). */}
@@ -2033,7 +2033,7 @@ function PersonSheet({ sheet, setSheet, labels, roleLabels, wantedRoles, distanc
     <div
       role="dialog"
       aria-modal="false"
-      className="absolute inset-x-2 bottom-2 z-[1200] max-h-[calc(100%-16px)] overflow-y-auto overscroll-contain rounded-[22px] bg-white p-3.5 shadow-[0_18px_44px_-14px_rgba(120,53,15,0.45)] ring-1 ring-[#F3E3DC] sm:inset-x-auto sm:bottom-3 sm:right-[76px] sm:w-[348px]"
+      className="absolute inset-x-2 bottom-2 z-[1200] max-h-[calc(100%-16px)] overflow-y-auto overscroll-contain rounded-[22px] bg-white p-3.5 shadow-[0_18px_44px_-14px_rgba(120,53,15,0.45)] ring-1 ring-line sm:inset-x-auto sm:bottom-3 sm:right-[76px] sm:w-[348px]"
     >
       {body}
     </div>
@@ -2041,7 +2041,7 @@ function PersonSheet({ sheet, setSheet, labels, roleLabels, wantedRoles, distanc
 }
 
 function SecondaryBtn({ color, onClick, href, children }: { color: string; onClick?: () => void; href?: string; children: React.ReactNode }) {
-  const cls = "flex min-h-[44px] min-w-0 items-center justify-center rounded-[14px] border-[1.5px] bg-white px-2 text-center text-[13px] font-bold leading-tight transition hover:bg-[#FDF8F7]";
+  const cls = "flex min-h-[44px] min-w-0 items-center justify-center rounded-[14px] border-[1.5px] bg-white px-2 text-center text-[13px] font-bold leading-tight transition hover:bg-[#FFF5F0]";
   if (href) return <a href={href} className={cls} style={{ borderColor: color, color }}>{children}</a>;
   return <button type="button" onClick={onClick} className={cls} style={{ borderColor: color, color }}>{children}</button>;
 }
@@ -2173,7 +2173,7 @@ function RoleCard({ m, r, backBtn, closeBtn, labels, roleName, dist, friend, fri
                   if (await ensureOwnerProfile()) window.location.href = `/posts/create?for=${k}:${r.id}`;
                   else setBookState("error");
                 }}
-                className="relative flex min-h-[50px] items-center justify-center gap-2 overflow-hidden rounded-[16px] px-4 text-center text-[14px] font-bold leading-tight text-white shadow-[0_10px_22px_-10px_rgba(23,20,31,0.55)]"
+                className="relative flex min-h-[50px] items-center justify-center gap-2 overflow-hidden rounded-[16px] px-4 text-center text-[14px] font-bold leading-tight text-white shadow-[0_10px_22px_-10px_rgba(90,40,20,0.55)]"
                 style={{ background: ROLE_GRAD[k], color: "#fff" }}
               >
                 <span className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/25 to-transparent" />

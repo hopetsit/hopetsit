@@ -152,7 +152,7 @@ export default function BoroughPage({ params }: { params: { borough: string } })
         </>
       )}
       {d.counts.vet >= 10 && (
-        <p className="mt-6 rounded-2xl border border-ink/5 bg-white p-5 text-sm leading-relaxed text-ink-muted shadow-card">
+        <p className="mt-6 rounded-2xl border border-line bg-white p-5 text-sm leading-relaxed text-ink-muted shadow-card">
           OpenStreetMap lists {d.counts.vet} veterinary clinics, {d.counts.shop} pet shops and {d.counts.groomer} groomers inside {d.en}&apos;s borough limits. Leave your vet&apos;s details and the nearest 24-hour animal hospital with your sitter.
         </p>
       )}

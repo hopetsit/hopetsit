@@ -2033,7 +2033,7 @@ export default function MapPage() {
                 }}
                 aria-expanded={followSheet}
                 aria-label={t("live_open_sheet")}
-                className="pointer-events-auto inline-flex min-h-[44px] max-w-full items-center gap-2 rounded-full bg-white/95 py-1 pl-1 pr-3 text-xs font-bold text-[#231715] shadow-[0_8px_24px_-6px_rgba(76,29,149,0.45)] ring-1 ring-[#DDD6FE] backdrop-blur"
+                className="pointer-events-auto inline-flex min-h-[44px] max-w-full items-center gap-2 rounded-full bg-cream/95 py-1 pl-1 pr-3 text-xs font-bold text-[#231715] shadow-[0_8px_24px_-6px_rgba(76,29,149,0.45)] ring-1 ring-[#DDD6FE] backdrop-blur"
               >
                 <span className="relative h-9 w-9 shrink-0 overflow-hidden rounded-full" style={{ border: "2.5px solid #F06AA0", background: ROLE_COLOR[roleKey(followed.role)] }}>
                   {followed.avatar ? (
@@ -2068,7 +2068,7 @@ export default function MapPage() {
           )}
           {/* 02/10 (607) — bannière de capture « +20 PawPoints ! 🧸 » (dorée : or). */}
           {plushBanner && (
-            <div key={plushBanner.key} role="status" data-plush-banner="" className="pointer-events-none absolute left-1/2 top-16 z-[1200] w-max max-w-[calc(100%-32px)] -translate-x-1/2 rounded-full px-5 py-3 text-center text-[15px] font-extrabold text-white shadow-[0_14px_30px_-12px_rgba(23,20,31,0.6)]" style={{ background: plushBanner.kind === "golden" ? "linear-gradient(165deg,#F4C04A,#D99A0B 55%,#B07800)" : "linear-gradient(165deg,#43B862,#16A34A 55%,#15803D)", border: "2px solid #fff" }}>
+            <div key={plushBanner.key} role="status" data-plush-banner="" className="pointer-events-none absolute left-1/2 top-16 z-[1200] w-max max-w-[calc(100%-32px)] -translate-x-1/2 rounded-full px-5 py-3 text-center text-[15px] font-extrabold text-white shadow-[0_14px_30px_-12px_rgba(90,40,20,0.6)]" style={{ background: plushBanner.kind === "golden" ? "linear-gradient(165deg,#F4C04A,#D99A0B 55%,#B07800)" : "linear-gradient(165deg,#43B862,#16A34A 55%,#15803D)", border: "2px solid #fff" }}>
               {plushBanner.kind === "daily" ? t("plush607_daily_done") : t(plushBanner.kind === "golden" ? "plush607_golden_won" : "plush607_caught").replace("{points}", String(plushBanner.points))}
               {plushBanner.progress && ` · ${t("plush611_progress").replace("@n", String(plushBanner.progress.n)).replace("@max", String(plushBanner.progress.max))}`}
               {plushBanner.collector != null && ` · ${t("plush607_collector_won").replace("{points}", String(plushBanner.collector))}`}
@@ -2225,7 +2225,7 @@ export default function MapPage() {
                   <div key="cap-balade" className="flex flex-col items-center">
                     {myLive.on && <WalkBadge startedAt={myLive.startedAt} followers={myLive.followers} nowTs={nowTs} t={t} />}
                     <PawJewel palette={myLive.on ? WALK_ON : WALK_OFF} icon="directions_walk" label={`${myLive.on ? t("p601_pawmap590_walk_live") : t("p601_pawmap590_walk")} — ${t("p601_pawmap586_direct_help")}`} onClick={() => setLiveInfoOpen(true)} active={myLive.on} />
-                    <span className="-mt-1 whitespace-nowrap text-[9.5px] font-bold leading-none" style={{ color: myLive.on ? "#2A9A48" : dark ? "#F6F1EE" : "#17141F", fontFamily: "Poppins, Inter, system-ui, sans-serif" }}>{myLive.on ? t("p601_pawmap590_walk_live") : t("p601_pawmap590_walk")}</span>
+                    <span className="-mt-1 whitespace-nowrap text-[9.5px] font-bold leading-none" style={{ color: myLive.on ? "#2A9A48" : dark ? "#FAEEEA" : "#17141F", fontFamily: "Poppins, Inter, system-ui, sans-serif" }}>{myLive.on ? t("p601_pawmap590_walk_live") : t("p601_pawmap590_walk")}</span>
                   </div>
                 ) : null;
                 // 25/09 (586, point 3) — ŒIL « qui me voit » : un clic = état
@@ -2248,7 +2248,7 @@ export default function MapPage() {
               {/* 601 — « Modifier la barre de droite » (même bouton que l'app). */}
               <BarEditBtn dark={dark} label={t("p601_pawmap601_capsule_customize")} onClick={() => setCustomizeBar("capsule")} />
               {/* Un trait, puis le BOUTON PRINCIPAL du rôle (libellé dessous). */}
-              <span aria-hidden="true" className="my-1.5 block h-[2px] w-7 rounded-full" style={{ background: dark ? "#4A3A40" : "#EBD7CC" }} />
+              <span aria-hidden="true" className="my-1.5 block h-[2px] w-7 rounded-full" style={{ background: dark ? "#5A3B2F" : "#EBD7CC" }} />
               {isOwner ? (
                 <Link href="/posts/create" title={t("m586_publish_long")} aria-label={t("m586_publish_long")} className="hps-jewel flex flex-col items-center">
                   <span className="grid h-11 w-11 place-items-center">
@@ -2396,7 +2396,7 @@ export default function MapPage() {
             « Mes abonnements sur la carte », puis les listes. Aucune fonction
             retirée. */}
         <aside
-          className={`fixed inset-x-0 bottom-0 z-[1500] flex flex-col rounded-t-[28px] bg-[#FFF8F4] shadow-[0_-10px_40px_-10px_rgba(35,23,21,0.35)] transition-[height,box-shadow] duration-300 ${sheetH} lg:static lg:z-auto lg:h-[calc(100vh-230px)] lg:min-h-[340px] lg:rounded-[28px] lg:bg-[#FAF1EC] ${optionsFlash ? "lg:shadow-[0_0_0_3px_#C92A12,0_18px_40px_-18px_rgba(185,36,37,0.6)]" : "lg:shadow-none"}`}
+          className={`fixed inset-x-0 bottom-0 z-[1500] flex flex-col rounded-t-[28px] bg-[#FFF4ED] shadow-[0_-10px_40px_-10px_rgba(35,23,21,0.35)] transition-[height,box-shadow] duration-300 ${sheetH} lg:static lg:z-auto lg:h-[calc(100vh-230px)] lg:min-h-[340px] lg:rounded-[28px] lg:bg-[#FAF1EC] ${optionsFlash ? "lg:shadow-[0_0_0_3px_#C92A12,0_18px_40px_-18px_rgba(185,36,37,0.6)]" : "lg:shadow-none"}`}
          style={fitH && typeof window !== "undefined" && window.innerWidth >= 1024 ? { height: fitH } : undefined}>
           {/* Poignée (téléphone, tablette) : glisser vers le bas = ranger,
               vers le haut = agrandir ; un clic alterne moitié / plein écran. */}
@@ -2431,7 +2431,7 @@ export default function MapPage() {
                 <AppIcon name="arrow-right" size={16} color="#FFFFFF" />
               </Link>
             )}
-            <button type="button" onClick={() => setLiveInfoOpen(true)} className="mb-3 flex min-h-[52px] w-full items-center gap-3 rounded-2xl bg-white p-2.5 pr-3 text-left shadow-[0_6px_18px_-14px_rgba(120,53,15,0.6)] transition hover:bg-[#FFFBF9]">
+            <button type="button" onClick={() => setLiveInfoOpen(true)} className="mb-3 flex min-h-[52px] w-full items-center gap-3 rounded-2xl bg-white p-2.5 pr-3 text-left shadow-[0_6px_18px_-14px_rgba(120,53,15,0.6)] transition hover:bg-[#FFF7F1]">
               <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full" style={{ background: myLive.on ? "linear-gradient(165deg,#22C55E,#16A34A 55%,#15803D)" : "linear-gradient(165deg,#2C2533,#17141F)" }}><LiveIcon size={18} /></span>
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-bold" style={{ color: myLive.on ? "#15803D" : "#17141F" }}>{myLive.on ? (myLive.startedAt ? t("m587_live_since").replace("{d}", formatAgo(nowTs - myLive.startedAt, t)) : t("m586_live_on")) : t("m586_live")}</span>
@@ -2486,7 +2486,7 @@ export default function MapPage() {
               <button
                 type="button"
                 onClick={() => { setSidePanel(sidePanel === "members" ? null : "members"); setSheet("full"); }}
-                className={`mt-2 flex w-full items-center gap-3 rounded-xl p-2.5 text-left transition ${sidePanel === "members" ? roleLight : "bg-[#FDF8F7] hover:bg-[#FAF1EC]"}`}
+                className={`mt-2 flex w-full items-center gap-3 rounded-xl p-2.5 text-left transition ${sidePanel === "members" ? roleLight : "bg-[#FFF5F0] hover:bg-[#FAF1EC]"}`}
               >
                 <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-white" style={{ background: roleColor }}><AppIcon name="people" size={18} color="#fff" /></span>
                 <span className="min-w-0 flex-1">
@@ -2498,7 +2498,7 @@ export default function MapPage() {
 
               {/* Carte vide = une action (idée 1). */}
               {membersInView === 0 && (
-                <div className="mt-2 rounded-xl bg-[#FDF8F7] p-3">
+                <div className="mt-2 rounded-xl bg-[#FFF5F0] p-3">
                   <p className="text-sm font-bold text-[#231715]">{t("map_empty_title")}</p>
                   {myRole === "owner" ? (
                     <Link href="/posts/create" className="mt-2 flex min-h-[44px] items-center justify-center gap-2 rounded-[14px] bg-owner px-4 text-sm font-bold text-white transition hover:bg-owner-dark">
@@ -2522,7 +2522,7 @@ export default function MapPage() {
                   { k: "night", label: t("p589_night"), g1: "#4B3F63", g2: "#17141F", pressed: dark, on: toggleDark,
                     icon: <AppIcon name={dark ? "sun" : "moon"} size={19} color={dark ? "#FBD38D" : "#fff"} /> },
                 ]).map((o) => (
-                  <button key={o.k} type="button" onClick={o.on} aria-pressed={o.pressed} className="flex min-w-0 flex-col items-center gap-1 rounded-xl px-1 py-1.5 transition hover:bg-[#FDF8F7] active:scale-95">
+                  <button key={o.k} type="button" onClick={o.on} aria-pressed={o.pressed} className="flex min-w-0 flex-col items-center gap-1 rounded-xl px-1 py-1.5 transition hover:bg-[#FFF5F0] active:scale-95">
                     <span className="grid h-11 w-11 place-items-center rounded-full" style={{ background: `linear-gradient(165deg,${o.g1},${o.g2})`, border: "1.5px solid #FFFFFF", boxShadow: o.pressed ? `0 0 0 3px #FFFFFF, 0 0 0 5px ${o.g1}` : `0 6px 14px -7px ${o.g2}` }}>{o.icon}</span>
                     <span className="w-full text-center text-[11px] font-bold leading-tight text-[#3B2A26] [overflow-wrap:anywhere]">{o.label}</span>
                   </button>
@@ -2553,7 +2553,7 @@ export default function MapPage() {
                   <h2 id="map-subs-title" className="px-1 font-display text-[15px] font-bold text-[#231715]">{t("map_subs_title")}</h2>
                   <ul className="mt-2 space-y-1.5">
                     {rows.map((r) => (
-                      <li key={r.k} className="flex min-h-[56px] items-center gap-3 rounded-xl bg-[#FDF8F7] px-2.5 py-2">
+                      <li key={r.k} className="flex min-h-[56px] items-center gap-3 rounded-xl bg-[#FFF5F0] px-2.5 py-2">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img src={r.logo} alt="" width={36} height={36} className="h-9 w-9 shrink-0" />
                         <span className="min-w-0 flex-1">
@@ -2726,7 +2726,7 @@ export default function MapPage() {
                   ) : (
                     <ul className="mt-3 space-y-1.5">
                       {rows.slice(0, 30).map((r) => (
-                        <li key={`${sidePanel}-${r.id}`} className="flex items-center gap-2.5 rounded-xl bg-[#FDF8F7] p-2 transition hover:bg-[#FAF1EC]">
+                        <li key={`${sidePanel}-${r.id}`} className="flex items-center gap-2.5 rounded-xl bg-[#FFF5F0] p-2 transition hover:bg-[#FAF1EC]">
                           <button type="button" onClick={() => setFocusTarget({ lat: r.lat, lng: r.lng, ts: Date.now() })} title={t("map_around_show")} className="flex min-w-0 flex-1 items-center gap-2.5 text-left">
                             {r.photo ? (
                               // eslint-disable-next-line @next/next/no-img-element
@@ -2776,7 +2776,7 @@ export default function MapPage() {
                         const [lng, lat] = p.location.coordinates;
                         const active = selectedPoi?._id === p._id;
                         return (
-                          <li key={`near-${p._id}`} className={`flex items-center gap-2.5 rounded-xl p-2 transition ${active ? "bg-owner-light" : "bg-[#FDF8F7] hover:bg-[#FAF1EC]"}`}>
+                          <li key={`near-${p._id}`} className={`flex items-center gap-2.5 rounded-xl p-2 transition ${active ? "bg-owner-light" : "bg-[#FFF5F0] hover:bg-[#FAF1EC]"}`}>
                             <button type="button" onClick={() => { setSelectedPoi(p); setFocusTarget({ lat, lng, ts: Date.now() }); }} title={t("map_around_show")} className="flex min-w-0 flex-1 items-center gap-2.5 text-left">
                               <span className="grid h-9 w-9 shrink-0 place-items-center" dangerouslySetInnerHTML={{ __html: placePinHtml(p.category, 22) }} />
                               <span className="min-w-0">
@@ -2845,7 +2845,7 @@ export default function MapPage() {
             )}
             {createKind === "spot" && (
               <>
-                <input value={createName} onChange={(e) => setCreateName(e.target.value)} placeholder={t("map_spot_name_ph")} maxLength={80} className="mt-3 w-full rounded-xl border border-[#EADFDC] px-3 py-2 text-sm" />
+                <input value={createName} onChange={(e) => setCreateName(e.target.value)} placeholder={t("map_spot_name_ph")} maxLength={80} className="mt-3 w-full rounded-xl border border-line px-3 py-2 text-sm" />
                 <label className="mt-3 block text-xs font-semibold text-[#6E4F48]">{t("map_spot_photo_label")}</label>
                 <input ref={photoInputRef} type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0] || null; setCreatePhoto(f); setCreatePhotoPreview(f ? URL.createObjectURL(f) : null); }} />
                 <button type="button" onClick={() => photoInputRef.current?.click()} className="mt-1 flex w-full items-center gap-3 rounded-xl border border-dashed border-[#D6C3BE] bg-[#FAF1EC] px-3 py-2 text-left text-xs text-[#6E4F48] transition hover:bg-owner-light">
@@ -2859,7 +2859,7 @@ export default function MapPage() {
                 </button>
               </>
             )}
-            <textarea value={createNote} onChange={(e) => setCreateNote(e.target.value)} placeholder={t("map_note_ph")} maxLength={300} rows={2} className="mt-3 w-full rounded-xl border border-[#EADFDC] px-3 py-2 text-sm" />
+            <textarea value={createNote} onChange={(e) => setCreateNote(e.target.value)} placeholder={t("map_note_ph")} maxLength={300} rows={2} className="mt-3 w-full rounded-xl border border-line px-3 py-2 text-sm" />
             {/* 611 — alerte « animal perdu » déjà en cours : textes de ZOE, deux sorties. */}
             {createKind === "report" && lostActive && (
               <div data-lost-active="" role="alert" className="mt-3 rounded-xl border border-[#F2C9BF] bg-[#FFF4F0] p-3">
@@ -2940,7 +2940,7 @@ export default function MapPage() {
         <div className="fixed inset-0 z-[3000] flex items-end justify-center bg-[#231715]/55 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="live-info-title" onClick={() => setLiveInfoOpen(false)}>
           <div className="w-full max-w-md rounded-t-[28px] bg-white p-5 shadow-2xl sm:rounded-[28px] sm:p-7" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-start gap-3">
-              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full" style={myLive.on ? { background: "linear-gradient(165deg,#22C55E,#16A34A 55%,#15803D)", boxShadow: "0 6px 14px -6px #16A34A" } : { background: "linear-gradient(165deg,#2C2533,#17141F)", boxShadow: "0 6px 14px -6px rgba(23,20,31,0.7)" }}><LiveIcon size={22} /></span>
+              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full" style={myLive.on ? { background: "linear-gradient(165deg,#22C55E,#16A34A 55%,#15803D)", boxShadow: "0 6px 14px -6px #16A34A" } : { background: "linear-gradient(165deg,#2C2533,#17141F)", boxShadow: "0 6px 14px -6px rgba(90,40,20,0.7)" }}><LiveIcon size={22} /></span>
               <div className="min-w-0 flex-1">
                 <h2 id="live-info-title" className="font-display text-lg font-bold leading-snug tracking-[-0.01em] text-[#231715]">{t(myLive.on ? "m587_live_on_title" : "m587_live_app_title")}</h2>
                 <p className="mt-1.5 text-sm leading-relaxed text-[#6E4F48]">{t(myLive.on ? "m587_live_on_body" : "m586_live_app_body")}</p>
@@ -2967,7 +2967,7 @@ function TopBtn2610({ role, icon, label, onClick, children }: { role: Role2610; 
   const glow = role === "owner" ? MENU_PALETTE.owner.shadow : c.glow;
   return (
     <button type="button" onClick={onClick} aria-label={label} title={label} className="hps2610-btn grid h-[44px] w-[45px] shrink-0 place-items-center">
-      <span data-top-btn-2610={role} className="grid h-[38px] w-[38px] place-items-center rounded-full transition-transform duration-150" style={{ background: bg, boxShadow: `0 3px 8px -2px ${glow}, 0 0 0 1.5px #fff, 0 0 0 2.5px rgba(0,0,0,.12)` }}>
+      <span data-top-btn-2610={role} className="grid h-[38px] w-[38px] place-items-center rounded-full transition-transform duration-150" style={{ background: bg, boxShadow: `0 3px 8px -2px ${glow}, 0 0 0 1.5px #fff, 0 0 0 2.5px rgba(90,40,20,.12)` }}>
         {children ?? (
           <span aria-hidden="true" className="material-symbols-rounded select-none" style={{ fontFamily: "'Material Symbols Rounded'", fontSize: 19, width: 19, height: 19, lineHeight: 1, overflow: "hidden", display: "inline-block", color: "#fff", fontStyle: "normal", whiteSpace: "nowrap", fontVariationSettings: "'FILL' 1, 'wght' 500", WebkitFontSmoothing: "antialiased" }}>{icon}</span>
         )}
@@ -3244,7 +3244,7 @@ function BarCustomizeSheet({ title, sub, fixedNote, specs, order, defaults, allo
   };
   return (
     <div className="fixed inset-0 z-[2100] flex items-end justify-center bg-[#231715]/50 p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label={title} onClick={onClose}>
-      <div className="flex max-h-[88vh] w-full max-w-[460px] flex-col rounded-t-[28px] bg-[#FFF8F4] shadow-[0_-10px_40px_-10px_rgba(35,23,21,0.35)] sm:rounded-[28px]" onClick={(e) => e.stopPropagation()}>
+      <div className="flex max-h-[88vh] w-full max-w-[460px] flex-col rounded-t-[28px] bg-[#FFF4ED] shadow-[0_-10px_40px_-10px_rgba(35,23,21,0.35)] sm:rounded-[28px]" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-start gap-3 px-5 pb-2 pt-5">
           <div className="min-w-0 flex-1">
             <h2 className="font-display text-lg font-bold leading-snug text-[#231715]">{title}</h2>
@@ -3379,7 +3379,7 @@ function mixHex(c: string, base: string, a: number): string {
 const ROLE_TEXT_DARK: Record<string, string> = { "#C92A12": "#9E1F0B", "#2563EB": "#1E4FB0", "#16A34A": "#15803D" };
 /** Séparateur à peine visible (teinte chaude pleine : pas de gris). */
 function CapsuleSep({ dark }: { dark: boolean }) {
-  return <span aria-hidden="true" className="my-[3px] block h-px w-6" style={{ background: dark ? "#4A3A40" : "#EBD7CC" }} />;
+  return <span aria-hidden="true" className="my-[3px] block h-px w-6" style={{ background: dark ? "#5A3B2F" : "#EBD7CC" }} />;
 }
 
 /** 25/09 (586) — icône « Direct » : point central + ondes. */

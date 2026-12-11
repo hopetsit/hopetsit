@@ -334,7 +334,7 @@ export default function PawMapPage() {
           <img src="/pawpremium_logo.svg" alt="PawPremium" width={72} height={72} className="shrink-0" />
           <div className="flex-1">
             <h2 className="font-display text-2xl font-bold tracking-[-0.02em] text-[#FFD34D]">PawPremium</h2>
-            <p className="mx-auto mt-2 max-w-xl text-[15px] leading-relaxed text-[#FDF8F7] md:mx-0">{t("pawpremium_subtitle")}</p>
+            <p className="mx-auto mt-2 max-w-xl text-[15px] leading-relaxed text-[#FFF5F0] md:mx-0">{t("pawpremium_subtitle")}</p>
           </div>
           <div className="flex shrink-0 flex-col gap-2 sm:flex-row md:flex-col">
             <Link href="/boutique" className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-white px-6 text-sm font-semibold text-[#231715] transition hover:bg-[#F0E3DF]">

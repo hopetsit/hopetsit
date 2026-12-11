@@ -108,11 +108,11 @@ export default function RheinRecruitDetails({ city }: { city: RecruitCity }) {
       <p className="mt-3 text-sm leading-relaxed text-ink-muted">
         Deine Preise legst du selbst in deinem Profil fest, für jede Leistung in {city.name}:
       </p>
-      <div className="mt-4 overflow-hidden rounded-2xl border border-ink/5 bg-white shadow-card">
+      <div className="mt-4 overflow-hidden rounded-2xl border border-line bg-white shadow-card">
         <table className="w-full text-left text-sm">
           <tbody className="text-ink-muted">
             {rows.map((row, i) => (
-              <tr key={row.s} className={i < rows.length - 1 ? "border-b border-ink/5" : ""}>
+              <tr key={row.s} className={i < rows.length - 1 ? "border-b border-line" : ""}>
                 <td className="p-3 font-semibold text-ink md:p-4">{row.s}</td>
                 <td className="whitespace-nowrap p-3 font-bold text-sitter-dark md:p-4">{row.r}</td>
                 <td className="p-3 md:p-4">{row.n}</td>
@@ -131,7 +131,7 @@ export default function RheinRecruitDetails({ city }: { city: RecruitCity }) {
         beschrieben. Die Anmeldung ist kostenlos.
       </p>
 
-      <div className="mt-10 rounded-2xl border border-ink/5 bg-white p-5 shadow-card">
+      <div className="mt-10 rounded-2xl border border-line bg-white p-5 shadow-card">
         <h2 className="text-base font-bold text-ink">Tierbetreuung im Rheinland und Ruhrgebiet</h2>
         <ul className="mt-3 space-y-2 text-sm">
           <li>

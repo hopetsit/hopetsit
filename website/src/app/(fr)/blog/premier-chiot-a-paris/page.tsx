@@ -144,7 +144,7 @@ export default function ArticlePremierChiotParis() {
       <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">Les 4 réflexes qui font la différence</h2>
       <div className="mt-6 grid gap-4 md:grid-cols-2">
         {ETAPES.map((e) => (
-          <div key={e.t} className="rounded-2xl border border-ink/5 bg-white p-5 shadow-card">
+          <div key={e.t} className="rounded-2xl border border-line bg-white p-5 shadow-card">
             <h3 className="font-bold text-ink">{e.t}</h3>
             <p className="mt-2 text-sm leading-relaxed text-ink-muted">{e.d}</p>
           </div>
@@ -204,7 +204,7 @@ export default function ArticlePremierChiotParis() {
       <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">Questions fréquentes</h2>
       <div className="mt-6 space-y-4">
         {FAQ.map((f) => (
-          <div key={f.q} className="rounded-2xl border border-ink/5 bg-white p-5 shadow-card">
+          <div key={f.q} className="rounded-2xl border border-line bg-white p-5 shadow-card">
             <h3 className="font-bold text-ink">{f.q}</h3>
             <p className="mt-2 text-sm leading-relaxed text-ink-muted">{f.a}</p>
           </div>

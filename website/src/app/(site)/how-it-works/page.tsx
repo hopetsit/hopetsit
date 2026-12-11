@@ -39,7 +39,7 @@ export default function HowItWorksPage() {
           </Link>
           <Link
             href="/download"
-            className="inline-flex items-center rounded-full border border-ink/15 bg-white px-7 py-3.5 text-sm font-bold text-ink shadow-sm transition hover:-translate-y-0.5 hover:border-ink/30"
+            className="inline-flex items-center rounded-full border border-line-strong bg-white px-7 py-3.5 text-sm font-bold text-ink shadow-sm transition hover:-translate-y-0.5 hover:border-line-bold"
           >
             {t("nav_download")}
           </Link>
@@ -52,10 +52,10 @@ export default function HowItWorksPage() {
           <div className="relative grid gap-6 md:grid-cols-4">
             <div aria-hidden className="absolute left-[12%] right-[12%] top-9 hidden h-px bg-gradient-to-r from-owner/30 via-sitter/30 to-amber-400/40 md:block" />
             {steps.map((s) => (
-              <div key={s.n} className="group relative rounded-[26px] border border-[#efe7e0] bg-white p-7 shadow-card transition hover:-translate-y-1.5 hover:shadow-xl">
+              <div key={s.n} className="group relative rounded-[26px] border border-line bg-white p-7 shadow-card transition hover:-translate-y-1.5 hover:shadow-xl">
                 <div className="flex items-center gap-3">
                   <span className={`grid h-[4.5rem] w-[4.5rem] shrink-0 place-items-center rounded-2xl text-3xl shadow-lg ${s.tone}`}>{s.emoji}</span>
-                  <span className="font-display text-4xl font-extrabold tracking-tight text-ink/10">{s.n}</span>
+                  <span className="font-display text-4xl font-extrabold tracking-tight text-[#E7BBAB]">{s.n}</span>
                 </div>
                 <h2 className="mt-5 text-lg font-extrabold text-ink">{s.title}</h2>
                 <p className="mt-2 text-sm leading-relaxed text-ink-muted">{s.body}</p>
@@ -71,7 +71,7 @@ export default function HowItWorksPage() {
           <SectionTitle>{t("roles_title")}</SectionTitle>
           <div className="mt-12 grid gap-6 md:grid-cols-3">
             {roles.map((r) => (
-              <div key={r.ti} className="group relative overflow-hidden rounded-[26px] border border-[#efe7e0] bg-white p-8 shadow-card transition hover:-translate-y-1.5 hover:shadow-xl">
+              <div key={r.ti} className="group relative overflow-hidden rounded-[26px] border border-line bg-white p-8 shadow-card transition hover:-translate-y-1.5 hover:shadow-xl">
                 <div className={`absolute inset-x-0 top-0 h-1.5 bg-${r.c}`} />
                 <div aria-hidden className={`pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-${r.c}-light opacity-70 blur-2xl`} />
                 <div className={`grid h-14 w-14 place-items-center rounded-2xl bg-${r.c}-light text-3xl shadow-sm transition group-hover:scale-110`}>{r.e}</div>

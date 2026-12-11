@@ -189,7 +189,7 @@ export default function ArticleChienSeulJourneeParis() {
         {FAQ.map((f) => (
           <div
             key={f.q}
-            className="rounded-2xl border border-ink/5 bg-white p-5 shadow-card"
+            className="rounded-2xl border border-line bg-white p-5 shadow-card"
           >
             <h3 className="font-bold text-ink">{f.q}</h3>
             <p className="mt-2 text-sm leading-relaxed text-ink-muted">{f.a}</p>

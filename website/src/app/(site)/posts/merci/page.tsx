@@ -165,10 +165,10 @@ export default function MerciLeadPage() {
 
   const card = "mx-auto w-full max-w-md rounded-[24px] bg-white p-5 shadow-sm sm:p-7";
   const bigBtn = "flex min-h-[52px] w-full items-center justify-center rounded-full bg-owner px-6 text-base font-bold text-white transition hover:bg-owner-dark disabled:opacity-60";
-  const input = "mt-1 w-full rounded-2xl border-2 border-[#EADBD6] bg-white px-4 py-3 text-base text-ink outline-none focus:border-owner";
+  const input = "mt-1 w-full rounded-2xl border-2 border-line bg-white px-4 py-3 text-base text-ink outline-none focus:border-owner";
 
   return (
-    <main className="min-h-[70vh] bg-[#FFF7F4] px-4 py-8">
+    <main className="min-h-[70vh] bg-[#FFF5EF] px-4 py-8">
       <div className={card}>
         <p className="text-sm font-semibold text-owner-dark">{t.kicker}</p>
         <h1 className="mt-1 font-display text-3xl font-extrabold leading-tight text-ink">{t.title}</h1>

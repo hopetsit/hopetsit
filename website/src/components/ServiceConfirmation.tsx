@@ -379,7 +379,7 @@ function ReviewDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-veil/50 p-4"
       onClick={() => !busy && onClose(null)}
     >
       <div
@@ -412,7 +412,7 @@ function ReviewDialog({
           onChange={(e) => setComment(e.target.value)}
           rows={4}
           placeholder={t("review_comment_ph")}
-          className="mt-4 w-full rounded-xl border border-ink/15 px-3.5 py-2.5 text-sm text-ink focus:border-owner focus:outline-none focus:ring-2 focus:ring-owner/20"
+          className="mt-4 w-full rounded-xl border border-line-strong px-3.5 py-2.5 text-sm text-ink focus:border-owner focus:outline-none focus:ring-2 focus:ring-owner/20"
         />
 
         {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
@@ -422,7 +422,7 @@ function ReviewDialog({
             type="button"
             onClick={() => onClose(null)}
             disabled={busy}
-            className="flex-1 rounded-full border border-ink/15 px-4 py-2 text-sm font-semibold text-ink-muted hover:bg-bg-soft disabled:opacity-60"
+            className="flex-1 rounded-full border border-line-strong px-4 py-2 text-sm font-semibold text-ink-muted hover:bg-bg-soft disabled:opacity-60"
           >
             {t("common_cancel")}
           </button>

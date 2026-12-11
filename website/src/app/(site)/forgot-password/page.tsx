@@ -91,7 +91,7 @@ export default function ForgotPasswordPage() {
     }
   }
 
-  const input = "mt-1 w-full rounded-2xl border border-ink/10 bg-white px-4 py-3 text-[16px] text-ink focus:border-owner focus:outline-none";
+  const input = "mt-1 w-full rounded-2xl border border-line bg-white px-4 py-3 text-[16px] text-ink focus:border-owner focus:outline-none";
 
   return (
     <div className="mx-auto max-w-md px-4 py-16 md:py-24" data-forgot-2610="">
@@ -99,7 +99,7 @@ export default function ForgotPasswordPage() {
       <p className="mt-3 text-center text-sm text-ink-muted">{tx.sub}</p>
 
       {step === "email" ? (
-        <form onSubmit={sendCode} className="mt-8 space-y-4 rounded-3xl border border-ink/5 bg-white p-7 shadow-card">
+        <form onSubmit={sendCode} className="mt-8 space-y-4 rounded-3xl border border-line bg-white p-7 shadow-card">
           <label className="block text-sm font-medium text-ink">
             {tx.email}
             <input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={input} />
@@ -110,7 +110,7 @@ export default function ForgotPasswordPage() {
           {err && <p role="alert" className="text-center text-sm font-semibold text-owner-dark">{err}</p>}
         </form>
       ) : (
-        <form onSubmit={save} className="mt-8 space-y-4 rounded-3xl border border-ink/5 bg-white p-7 shadow-card">
+        <form onSubmit={save} className="mt-8 space-y-4 rounded-3xl border border-line bg-white p-7 shadow-card">
           <p className="rounded-2xl bg-owner-light px-4 py-3 text-sm font-semibold text-owner-dark">{tx.sent.split("{email}").join(email.trim())}</p>
           <label className="block text-sm font-medium text-ink">
             {tx.code}

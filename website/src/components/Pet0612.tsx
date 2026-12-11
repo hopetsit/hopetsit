@@ -24,7 +24,7 @@ import { PET_TONE_0612, ageText0612, petHead0612, petHeadParts0612, petNames0612
 function SpeciesArt({ species, tone, size }: { species: Species0612; tone: PetTone0612; size: number }) {
   const T = PET_TONE_0612[tone];
   const ink = "#231715";
-  const cream = "#FFF8F3";
+  const cream = "#FFF3ED";
   const gid = `g0612-${tone}`;
   const art: Record<Species0612, JSX.Element> = {
     dog: (
@@ -251,10 +251,10 @@ export function PetSheet0612({ pet, tone }: { pet: PetView0612; tone: PetTone061
             <button type="button" onClick={() => setZoom(Math.min(cur, photos.length - 1))} className="group relative block aspect-[4/3] w-full overflow-hidden md:aspect-auto md:h-full md:min-h-[260px]" aria-label={pt0612(lang, "m_photo_open", { name })} data-pet-photo-open-0612="">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={main} alt="" className="absolute inset-0 h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]" onError={() => setBroken((b) => ({ ...b, [main]: true }))} />
-              <span className="absolute bottom-3 right-3 grid h-9 w-9 place-items-center rounded-full bg-white/95 shadow" aria-hidden="true">
+              <span className="absolute bottom-3 right-3 grid h-9 w-9 place-items-center rounded-full bg-cream/95 shadow" aria-hidden="true">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={T.dark} strokeWidth="2.4" strokeLinecap="round"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" /></svg>
               </span>
-              {photos.length > 1 && <span className="absolute left-3 top-3 rounded-full bg-white/95 px-2.5 py-1 text-[12px] font-extrabold shadow" style={{ color: T.dark }}>{cur + 1} / {photos.length}</span>}
+              {photos.length > 1 && <span className="absolute left-3 top-3 rounded-full bg-cream/95 px-2.5 py-1 text-[12px] font-extrabold shadow" style={{ color: T.dark }}>{cur + 1} / {photos.length}</span>}
             </button>
           ) : (
             <div className="grid aspect-[16/9] w-full place-items-center md:aspect-auto md:h-full md:min-h-[220px]" style={{ background: `linear-gradient(135deg, ${T.mid}, ${T.c})` }} data-pet-art-big-0612="">

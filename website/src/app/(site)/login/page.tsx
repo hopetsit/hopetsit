@@ -89,7 +89,7 @@ export default function LoginPage() {
 
       <form
         onSubmit={onSubmit}
-        className={`${magicNext ? "mt-6" : "mt-10"} space-y-4 rounded-3xl border border-ink/5 bg-white p-7 shadow-card ${magicNext && !showPwd ? "hidden" : ""}`}
+        className={`${magicNext ? "mt-6" : "mt-10"} space-y-4 rounded-3xl border border-line bg-white p-7 shadow-card ${magicNext && !showPwd ? "hidden" : ""}`}
         data-login-form0611={magicNext && !showPwd ? "replie" : "ouvert"}
       >
         <SocialButtons />
@@ -167,7 +167,7 @@ function Field({
           onChange={(e) => onChange(e.target.value)}
           required={required}
           autoComplete={autoComplete}
-          className={`mt-1.5 w-full rounded-xl border border-ink/15 bg-bg-soft px-3.5 py-2.5 text-sm text-ink focus:border-owner focus:outline-none ${isPwd ? "pr-11" : ""}`}
+          className={`mt-1.5 w-full rounded-xl border border-line-strong bg-bg-soft px-3.5 py-2.5 text-sm text-ink focus:border-owner focus:outline-none ${isPwd ? "pr-11" : ""}`}
         />
         {isPwd && (
           <button

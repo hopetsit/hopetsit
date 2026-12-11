@@ -147,7 +147,7 @@ export default function PetsPage() {
       )}
 
       {pets.length === 0 ? (
-        <div className="mt-12 rounded-3xl border border-dashed border-ink/15 px-6 py-16 text-center">
+        <div className="mt-12 rounded-3xl border border-dashed border-line-strong px-6 py-16 text-center">
           <span className="inline-block"><PetPhoto0612 species="dog" tone="owner" size={72} radius={22} /></span>
           <p className="mt-3 font-semibold text-ink">{g("pets_empty")}</p>
           <p className="mt-1 text-sm text-ink-muted">
@@ -239,7 +239,7 @@ function PetCard({
   }
 
   return (
-    <div className="rounded-2xl border border-ink/5 bg-white p-5 shadow-card transition" data-pet-card-0612={pet.id} data-pet-focus-0612={focus ? "" : undefined} style={focus ? { boxShadow: "0 0 0 3px #C92A12, 0 14px 30px -18px rgba(201,42,18,.7)" } : undefined}>
+    <div className="rounded-2xl border border-line bg-white p-5 shadow-card transition" data-pet-card-0612={pet.id} data-pet-focus-0612={focus ? "" : undefined} style={focus ? { boxShadow: "0 0 0 3px #C92A12, 0 14px 30px -18px rgba(201,42,18,.7)" } : undefined}>
       <div className="flex items-start gap-4">
         <button
           type="button"
@@ -256,7 +256,7 @@ function PetCard({
             <PetPhoto0612 species={speciesOf0612(pet.category)} tone="owner" size={64} radius={12} ring={false} />
           )}
           <span
-            className={`absolute inset-0 flex items-center justify-center bg-black/40 text-[10px] font-semibold text-white transition ${
+            className={`absolute inset-0 flex items-center justify-center bg-veil/40 text-[10px] font-semibold text-white transition ${
               uploading ? "opacity-100" : "opacity-0 group-hover:opacity-100"
             }`}
           >
@@ -290,7 +290,7 @@ function PetCard({
         <button
           type="button"
           onClick={onEdit}
-          className="flex-1 rounded-full border border-ink/10 px-3 py-1.5 text-xs font-semibold text-ink hover:border-ink/30"
+          className="flex-1 rounded-full border border-line px-3 py-1.5 text-xs font-semibold text-ink hover:border-line-bold"
         >
           {g("common_edit")}
         </button>
@@ -372,7 +372,7 @@ function PetFormModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 md:items-center md:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-veil/50 p-0 md:items-center md:p-4"
       onClick={onClose}
     >
       {/* 639 — la fiche dépasse la hauteur d'un téléphone (1 096 px mesurés) : sans hauteur maximale ni
@@ -404,7 +404,7 @@ function PetFormModal({
               value={petName}
               onChange={(e) => setPetName(e.target.value)}
               required
-              className="w-full rounded-xl border border-ink/15 px-3 py-2 text-sm focus:border-owner focus:outline-none focus:ring-2 focus:ring-owner/20"
+              className="w-full rounded-xl border border-line-strong px-3 py-2 text-sm focus:border-owner focus:outline-none focus:ring-2 focus:ring-owner/20"
             />
           </Field>
           <Field label={g("pets_f_species")}>
@@ -434,7 +434,7 @@ function PetFormModal({
               list={breedSuggestions639(category, lang).length ? "pet-breeds-639" : undefined}
               autoComplete="off"
               data-testid="pet-breed-639"
-              className="w-full rounded-xl border border-ink/15 px-3 py-2 text-sm focus:border-owner focus:outline-none focus:ring-2 focus:ring-owner/20"
+              className="w-full rounded-xl border border-line-strong px-3 py-2 text-sm focus:border-owner focus:outline-none focus:ring-2 focus:ring-owner/20"
             />
             {breedSuggestions639(category, lang).length > 0 && (
               <>
@@ -455,7 +455,7 @@ function PetFormModal({
               value={vaccination}
               onChange={(e) => setVaccination(e.target.value)}
               placeholder={g("pets_f_vacc_ph")}
-              className="w-full rounded-xl border border-ink/15 px-3 py-2 text-sm focus:border-owner focus:outline-none focus:ring-2 focus:ring-owner/20"
+              className="w-full rounded-xl border border-line-strong px-3 py-2 text-sm focus:border-owner focus:outline-none focus:ring-2 focus:ring-owner/20"
             />
           </Field>
           <Field label={g("pets_f_desc")}>
@@ -464,7 +464,7 @@ function PetFormModal({
               onChange={(e) => setBio(e.target.value)}
               rows={3}
               placeholder={g("pets_f_desc_ph")}
-              className="w-full resize-none rounded-xl border border-ink/15 px-3 py-2 text-sm focus:border-owner focus:outline-none focus:ring-2 focus:ring-owner/20"
+              className="w-full resize-none rounded-xl border border-line-strong px-3 py-2 text-sm focus:border-owner focus:outline-none focus:ring-2 focus:ring-owner/20"
             />
           </Field>
 
@@ -505,7 +505,7 @@ function PetFormModal({
                 value={weight}
                 onChange={(e) => setWeight(e.target.value)}
                 placeholder={g("pets_f_weight_ph")}
-                className="w-full rounded-xl border border-ink/15 px-3 py-2 text-sm focus:border-owner focus:outline-none focus:ring-2 focus:ring-owner/20"
+                className="w-full rounded-xl border border-line-strong px-3 py-2 text-sm focus:border-owner focus:outline-none focus:ring-2 focus:ring-owner/20"
               />
             </Field>
             <Field label={g("pets_f_height")}>
@@ -514,7 +514,7 @@ function PetFormModal({
                 value={height}
                 onChange={(e) => setHeight(e.target.value)}
                 placeholder={g("pets_f_height_ph")}
-                className="w-full rounded-xl border border-ink/15 px-3 py-2 text-sm focus:border-owner focus:outline-none focus:ring-2 focus:ring-owner/20"
+                className="w-full rounded-xl border border-line-strong px-3 py-2 text-sm focus:border-owner focus:outline-none focus:ring-2 focus:ring-owner/20"
               />
             </Field>
           </div>
@@ -524,7 +524,7 @@ function PetFormModal({
               value={character}
               onChange={(e) => setCharacter(e.target.value)}
               placeholder={g("pets_f_traits_ph")}
-              className="w-full rounded-xl border border-ink/15 px-3 py-2 text-sm focus:border-owner focus:outline-none focus:ring-2 focus:ring-owner/20"
+              className="w-full rounded-xl border border-line-strong px-3 py-2 text-sm focus:border-owner focus:outline-none focus:ring-2 focus:ring-owner/20"
             />
           </Field>
           <Field label={g("pets_f_allergies")}>
@@ -533,7 +533,7 @@ function PetFormModal({
               value={allergies}
               onChange={(e) => setAllergies(e.target.value)}
               placeholder={g("pets_f_allergies_ph")}
-              className="w-full rounded-xl border border-ink/15 px-3 py-2 text-sm focus:border-owner focus:outline-none focus:ring-2 focus:ring-owner/20"
+              className="w-full rounded-xl border border-line-strong px-3 py-2 text-sm focus:border-owner focus:outline-none focus:ring-2 focus:ring-owner/20"
             />
           </Field>
           <Field label={g("pets_f_story")}>
@@ -542,7 +542,7 @@ function PetFormModal({
               onChange={(e) => setHistory(e.target.value)}
               rows={2}
               placeholder={g("pets_f_story_ph")}
-              className="w-full resize-none rounded-xl border border-ink/15 px-3 py-2 text-sm focus:border-owner focus:outline-none focus:ring-2 focus:ring-owner/20"
+              className="w-full resize-none rounded-xl border border-line-strong px-3 py-2 text-sm focus:border-owner focus:outline-none focus:ring-2 focus:ring-owner/20"
             />
           </Field>
           <Field label={g("pets_f_habits")}>
@@ -551,7 +551,7 @@ function PetFormModal({
               onChange={(e) => setHabitsRemarks(e.target.value)}
               rows={2}
               placeholder={g("pets_f_habits_ph")}
-              className="w-full resize-none rounded-xl border border-ink/15 px-3 py-2 text-sm focus:border-owner focus:outline-none focus:ring-2 focus:ring-owner/20"
+              className="w-full resize-none rounded-xl border border-line-strong px-3 py-2 text-sm focus:border-owner focus:outline-none focus:ring-2 focus:ring-owner/20"
             />
           </Field>
 

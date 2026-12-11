@@ -390,9 +390,9 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
   }
 
   const bias = country === "US" ? { lat: 40.7128, lng: -74.006 } : country === "FR" ? { lat: 48.8566, lng: 2.3522 } : (ui && BIAS_1011[country]) || null;
-  // 1011 — bordures : `border-ink/15` (encre à 15 % = gris sur blanc) devient un rose chaud PLEIN quand `polish`.
-  const line = polish ? "border-[#EBCFC6]" : "border-ink/15";
-  const lineSoft = polish ? "border-[#F3D2C8]" : "border-ink/10";
+  // 1011 — bordures : `border-line-strong` (encre à 15 % = gris sur blanc) devient un rose chaud PLEIN quand `polish`.
+  const line = polish ? "border-[#EBCFC6]" : "border-line-strong";
+  const lineSoft = polish ? "border-[#F3D2C8]" : "border-line";
   const field = `mt-1 w-full rounded-xl border ${line} bg-white px-3 py-2.5 text-[15px] text-ink focus:border-owner focus:outline-none`;
   const money1011 = ui ? (CUR_1011[country] || { code: "EUR", sign: "€" }) : (country === "US" ? { code: "USD", sign: "$" } : { code: "EUR", sign: "€" });
   const svcId = SERVICES.find((s) => s.id === service)?.svc || "";
@@ -490,7 +490,7 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
   // de la carte, par-dessus la marge crème) ; aucune incidence sur la mise en page, donc rien ne peut déborder. Les états
   // « vérifie ta boîte mail » / « en ligne » sont d'autres blocs avec leur propre cadre (orange / vert) : jamais deux cadres.
   return (
-    <div id="publier" className="mt-7 scroll-mt-20 rounded-3xl bg-[#FFF7F3] p-4 shadow-[0_0_0_2px_#1C1917,0_0_0_20px_#FFF3EC,0_0_36px_32px_rgba(255,243,236,0.95),0_32px_56px_-24px_rgba(35,23,21,0.32)] md:mx-auto md:mt-10 md:max-w-md md:shadow-[0_0_0_2px_#1C1917,0_0_0_28px_#FFF3EC,0_0_44px_40px_rgba(255,243,236,0.95),0_32px_56px_-24px_rgba(35,23,21,0.32)]" data-hero-card-lisse-3110="" data-testid="hero-form" data-hero-form-3110={lang} data-hero-1011="" data-hero-ui-1011={L} ref={formRef} onClickCapture={touch}>
+    <div id="publier" className="mt-7 scroll-mt-20 rounded-3xl bg-[#FFF4EF] p-4 shadow-[0_0_0_2px_#211613,0_0_0_20px_#FFF3EC,0_0_36px_32px_rgba(255,243,236,0.95),0_32px_56px_-24px_rgba(35,23,21,0.32)] md:mx-auto md:mt-10 md:max-w-md md:shadow-[0_0_0_2px_#211613,0_0_0_28px_#FFF3EC,0_0_44px_40px_rgba(255,243,236,0.95),0_32px_56px_-24px_rgba(35,23,21,0.32)]" data-hero-card-lisse-3110="" data-testid="hero-form" data-hero-form-3110={lang} data-hero-1011="" data-hero-ui-1011={L} ref={formRef} onClickCapture={touch}>
       {steps && (
         <div className="mb-2" data-testid="hero-steps-1111" data-step={step}>
           <div className="flex items-center justify-between text-[12px] font-bold text-ink">

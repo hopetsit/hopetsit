@@ -215,7 +215,7 @@ export default function SitterSetupPage() {
       )}
 
       {/* ── TARIFS ───────────────────────────────────────────── */}
-      <section className="mt-8 rounded-2xl border border-ink/5 bg-white p-6 shadow-card">
+      <section className="mt-8 rounded-2xl border border-line bg-white p-6 shadow-card">
         <h2 className="text-lg font-bold text-ink">{g("setup_rates_title")}</h2>
         <p className="mt-1 text-xs text-ink-muted">
           {g("setup_rates_help")}
@@ -253,7 +253,7 @@ export default function SitterSetupPage() {
               value={skills}
               onChange={(e) => setSkills(e.target.value)}
               placeholder={g("setup_skills_ph")}
-              className={`w-full rounded-xl border border-ink/15 px-3 py-2 text-sm focus:border-${roleColor} focus:outline-none focus:ring-2 focus:ring-${roleColor}/20`}
+              className={`w-full rounded-xl border border-line-strong px-3 py-2 text-sm focus:border-${roleColor} focus:outline-none focus:ring-2 focus:ring-${roleColor}/20`}
             />
           </label>
 
@@ -280,7 +280,7 @@ export default function SitterSetupPage() {
       <BankAccountSection0912 lang={lang} roleColor={roleColor} defaultHolder={profile?.name} />
 
       {/* ── DISPONIBILITÉS ───────────────────────────────────── */}
-      <section className="mt-6 rounded-2xl border border-ink/5 bg-white p-6 shadow-card">
+      <section className="mt-6 rounded-2xl border border-line bg-white p-6 shadow-card">
         <h2 className="text-lg font-bold text-ink">{g("setup_avail_title")}</h2>
         <p className="mt-1 text-xs text-ink-muted">
           {g("setup_avail_help")}
@@ -302,7 +302,7 @@ export default function SitterSetupPage() {
                     className={`flex flex-wrap items-center gap-3 rounded-xl border px-3 py-2 transition ${
                       active
                         ? `border-${roleColor} bg-${roleColor}/5`
-                        : "border-ink/15"
+                        : "border-line-strong"
                     }`}
                   >
                     <label className="flex min-w-[120px] cursor-pointer items-center gap-2 text-sm font-semibold text-ink">
@@ -348,13 +348,13 @@ export default function SitterSetupPage() {
                 value={newBlockedDate}
                 min={new Date().toISOString().split("T")[0]}
                 onChange={(e) => setNewBlockedDate(e.target.value)}
-                className={`rounded-xl border border-ink/15 px-3 py-2 text-sm focus:border-${roleColor} focus:outline-none focus:ring-2 focus:ring-${roleColor}/20`}
+                className={`rounded-xl border border-line-strong px-3 py-2 text-sm focus:border-${roleColor} focus:outline-none focus:ring-2 focus:ring-${roleColor}/20`}
               />
               <button
                 type="button"
                 onClick={addBlockedDate}
                 disabled={!newBlockedDate}
-                className="rounded-full border border-ink/15 px-4 py-2 text-sm font-semibold text-ink hover:border-ink/30 disabled:opacity-50"
+                className="rounded-full border border-line-strong px-4 py-2 text-sm font-semibold text-ink hover:border-line-bold disabled:opacity-50"
               >
                 {g("setup_block_btn")}
               </button>
@@ -493,7 +493,7 @@ function RateField({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           required={required}
-          className="w-full rounded-xl border border-ink/15 px-3 py-2 pr-10 text-sm focus:border-walker focus:outline-none focus:ring-2 focus:ring-walker/20"
+          className="w-full rounded-xl border border-line-strong px-3 py-2 pr-10 text-sm focus:border-walker focus:outline-none focus:ring-2 focus:ring-walker/20"
         />
         <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-ink-muted">
           {currency}

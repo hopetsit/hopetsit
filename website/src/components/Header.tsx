@@ -96,7 +96,7 @@ export function Header() {
     : "bg-owner";
 
   return (
-    <header className="sticky top-0 z-[1600] border-b border-black/[0.06] bg-white/80 backdrop-blur-xl">
+    <header className="sticky top-0 z-[1600] border-b border-line bg-cream/80 backdrop-blur-xl">
       {/* 08/10 (Daniel) — z-40 laissait le menu des langues SOUS la PawMap (contrôles Leaflet z-1000, feuille z-1500) ; les fenêtres modales restent au-dessus (z-2000+). */}
       {/* v577 — TABLETTE (21/09/2026). Le menu du haut passait en version
           « bureau » des 768 px : a cette largeur exacte, « Comment ca marche »
@@ -166,7 +166,7 @@ export function Header() {
           <LangSwitcher />
 
           {/* 31/10 soir (Daniel via BOB) — « Se connecter » doit se voir et se comprendre : « je me connecte à mon compte ».
-              Pilule blanche à contour sombre #1C1917 + icône personne (dès 768 px) ; sur téléphone, l'icône seule,
+              Pilule blanche à contour sombre #211613 + icône personne (dès 768 px) ; sur téléphone, l'icône seule,
               toujours visible dans la barre. Connecté : « 👤 <Prénom> » → mon espace. « Devenir gardien » passe en simple lien,
               pour ne jamais avoir deux boutons identiques côte à côte ; « Publier ma demande » reste le seul bouton plein. */}
           {!ready ? (
@@ -175,7 +175,7 @@ export function Header() {
             <>
               <Link
                 href="/dashboard"
-                className="hidden items-center gap-2 whitespace-nowrap rounded-full border-[1.5px] border-[#1C1917] bg-white py-[5px] pl-[5px] pr-4 text-[14px] font-bold text-[#1C1917] transition hover:bg-[#FAF1EC] md:inline-flex"
+                className="hidden items-center gap-2 whitespace-nowrap rounded-full border-[1.5px] border-[#211613] bg-white py-[5px] pl-[5px] pr-4 text-[14px] font-bold text-[#211613] transition hover:bg-[#FAF1EC] md:inline-flex"
                 title={user.email}
                 data-entete-3110="compte"
               >
@@ -215,7 +215,7 @@ export function Header() {
               {/* « Se connecter » : pilule blanche, contour sombre, icône personne. */}
               <Link
                 href="/login"
-                className="hidden items-center gap-1.5 whitespace-nowrap rounded-full border-[1.5px] border-[#1C1917] bg-white py-[7px] pl-3 pr-4 text-[14px] font-bold text-[#1C1917] transition hover:bg-[#FAF1EC] md:inline-flex"
+                className="hidden items-center gap-1.5 whitespace-nowrap rounded-full border-[1.5px] border-[#211613] bg-white py-[7px] pl-3 pr-4 text-[14px] font-bold text-[#211613] transition hover:bg-[#FAF1EC] md:inline-flex"
                 data-entete-3110="connexion"
               >
                 <UserIcon size={17} />
@@ -226,7 +226,7 @@ export function Header() {
                 href="/login"
                 aria-label={t("nav_login")}
                 title={t("nav_login")}
-                className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-[1.5px] border-[#1C1917] bg-white text-[#1C1917] after:absolute after:-inset-0.5 after:content-[''] md:hidden"
+                className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-[1.5px] border-[#211613] bg-white text-[#211613] after:absolute after:-inset-0.5 after:content-[''] md:hidden"
                 data-entete-3110="connexion-icone"
               >
                 <UserIcon size={19} />

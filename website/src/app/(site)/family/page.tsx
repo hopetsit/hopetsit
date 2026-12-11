@@ -92,7 +92,7 @@ export default function FamilyPage() {
       </h1>
       <p className="mt-2 text-sm text-ink-muted">{t("family_subtitle")}</p>
 
-      <div className="mt-6 rounded-2xl border border-ink/5 bg-white p-5 shadow-card">
+      <div className="mt-6 rounded-2xl border border-line bg-white p-5 shadow-card">
         <div className="mb-3 flex items-center justify-between">
           <span className="font-display text-lg font-extrabold text-ink">
             {t("family_members_title")}
@@ -113,7 +113,7 @@ export default function FamilyPage() {
             {members.map((m) => (
               <li
                 key={m.id}
-                className="flex items-center justify-between rounded-xl border border-ink/5 bg-bg-soft/40 px-4 py-3"
+                className="flex items-center justify-between rounded-xl border border-line bg-bg-soft/40 px-4 py-3"
               >
                 <div className="min-w-0">
                   <div className="truncate text-sm font-semibold text-ink">
@@ -127,7 +127,7 @@ export default function FamilyPage() {
                   type="button"
                   onClick={() => onRemove(m.id)}
                   disabled={busy}
-                  className="ml-3 rounded-full border border-ink/15 px-3 py-1 text-xs font-semibold text-ink-muted hover:bg-ink/5 disabled:opacity-60"
+                  className="ml-3 rounded-full border border-line-strong px-3 py-1 text-xs font-semibold text-ink-muted hover:bg-tint disabled:opacity-60"
                 >
                   {t("family_remove")}
                 </button>
@@ -143,7 +143,7 @@ export default function FamilyPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder={t("family_add_placeholder")}
-              className="flex-1 rounded-full border border-ink/15 px-4 py-2 text-sm focus:border-owner focus:outline-none focus:ring-2 focus:ring-owner/20"
+              className="flex-1 rounded-full border border-line-strong px-4 py-2 text-sm focus:border-owner focus:outline-none focus:ring-2 focus:ring-owner/20"
             />
             <button
               type="submit"
@@ -155,7 +155,7 @@ export default function FamilyPage() {
           </form>
         )}
         {msg && <p className="mt-2 text-sm text-ink-muted">{msg}</p>}
-        <p className="mt-3 text-xs text-ink-muted/80">{t("family_hint")}</p>
+        <p className="mt-3 text-xs text-ink-soft">{t("family_hint")}</p>
       </div>
     </div>
   );

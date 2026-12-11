@@ -32,7 +32,7 @@ import { useSocket } from "@/lib/useSocket";
 function MapLoading() {
   const { t } = useT();
   return (
-    <div className="flex h-[60vh] min-h-[400px] items-center justify-center rounded-[28px] border border-[#F1D9CC] bg-[#FFF7F2] text-sm font-semibold text-[#6E4F48]">
+    <div className="flex h-[60vh] min-h-[400px] items-center justify-center rounded-[28px] border border-[#F1D9CC] bg-[#FFF4EE] text-sm font-semibold text-[#6E4F48]">
       {t("map_loading_map")}
     </div>
   );
@@ -175,7 +175,7 @@ export default function WalkPage() {
       </div>
 
       <div className="mt-5 flex flex-wrap items-center gap-2.5 rounded-[22px] border border-[#F1D9CC] bg-white px-4 py-3.5 text-sm shadow-[0_14px_30px_-24px_rgba(201,42,18,0.55)]">
-        <span className="rounded-full bg-[#FFF7F2] px-3 py-1 font-mono text-xs font-semibold text-[#6E4F48]">#{booking.id.slice(-6)}</span>
+        <span className="rounded-full bg-[#FFF4EE] px-3 py-1 font-mono text-xs font-semibold text-[#6E4F48]">#{booking.id.slice(-6)}</span>
         <span className="min-w-0 break-words font-bold text-[#231715]">{walkerName}</span>
         {dateLabel && <span className="font-semibold text-[#6E4F48]">· {dateLabel}</span>}
         {statusLabel && (

@@ -31,10 +31,10 @@ const STAR_PATH = "M12 2.6l2.8 6.1 6.6.7-5 4.5 1.4 6.5L12 17.1l-5.8 3.3 1.4-6.5-
 export function pinDiscHtml(kind: 1 | 2 | 3 | "first", size = 18): string {
   if (kind === "first") {
     const s = FIRST_PACK_STYLE;
-    return `<span data-pin="first" style="display:inline-flex;align-items:center;justify-content:center;width:${size}px;height:${size}px;border-radius:50%;background:${s.grad};border:1.5px solid #fff;box-shadow:0 1px 3px rgba(23,20,31,.4),inset 0 0 0 1px ${s.ring};box-sizing:border-box;"><svg viewBox="0 0 24 24" width="${Math.round(size * 0.66)}" height="${Math.round(size * 0.66)}" aria-hidden="true"><path d="${STAR_PATH}" fill="${s.star}"/></svg></span>`;
+    return `<span data-pin="first" style="display:inline-flex;align-items:center;justify-content:center;width:${size}px;height:${size}px;border-radius:50%;background:${s.grad};border:1.5px solid #fff;box-shadow:0 1px 3px rgba(90,40,20,.4),inset 0 0 0 1px ${s.ring};box-sizing:border-box;"><svg viewBox="0 0 24 24" width="${Math.round(size * 0.66)}" height="${Math.round(size * 0.66)}" aria-hidden="true"><path d="${STAR_PATH}" fill="${s.star}"/></svg></span>`;
   }
   const s = PIN_STYLE[kind];
-  return `<span data-pin="${kind}" style="display:inline-flex;align-items:center;justify-content:center;width:${size}px;height:${size}px;border-radius:50%;background:${s.grad};border:1.5px solid #fff;box-shadow:0 1px 3px rgba(23,20,31,.4),inset 0 0 0 1px ${s.ring};box-sizing:border-box;color:${s.ink};font:800 ${Math.round(size * 0.56)}px/1 Inter,system-ui,sans-serif;">${kind}</span>`;
+  return `<span data-pin="${kind}" style="display:inline-flex;align-items:center;justify-content:center;width:${size}px;height:${size}px;border-radius:50%;background:${s.grad};border:1.5px solid #fff;box-shadow:0 1px 3px rgba(90,40,20,.4),inset 0 0 0 1px ${s.ring};box-sizing:border-box;color:${s.ink};font:800 ${Math.round(size * 0.56)}px/1 Inter,system-ui,sans-serif;">${kind}</span>`;
 }
 
 /**

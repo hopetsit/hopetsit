@@ -144,7 +144,7 @@ export default async function SpotPage({
 
   return (
     <main className="mx-auto max-w-2xl px-4 py-10">
-      <div className="overflow-hidden rounded-3xl border border-black/10 bg-white shadow-sm">
+      <div className="overflow-hidden rounded-3xl border border-line bg-white shadow-sm">
         {spot.photoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -169,16 +169,16 @@ export default async function SpotPage({
             {spot.name}
           </h1>
           {spot.city && (
-            <p className="mt-1 text-sm text-black/60">📍 {spot.city}</p>
+            <p className="mt-1 text-sm text-ink-muted">📍 {spot.city}</p>
           )}
 
           {spot.description && (
-            <p className="mt-4 whitespace-pre-line text-[15px] leading-relaxed text-black/80">
+            <p className="mt-4 whitespace-pre-line text-[15px] leading-relaxed text-ink">
               {spot.description}
             </p>
           )}
 
-          <div className="mt-4 flex flex-wrap gap-4 text-sm text-black/60">
+          <div className="mt-4 flex flex-wrap gap-4 text-sm text-ink-muted">
             <span><Tx1011 k="spot_likes" vars={{ n: spot.likesCount }} /></span>
             <span><Tx1011 k="spot_validations" vars={{ n: spot.validationsCount }} /></span>
             {spot.creatorName && <span><Tx1011 k="spot_added_by" vars={{ name: spot.creatorName }} /></span>}
@@ -196,14 +196,14 @@ export default async function SpotPage({
                 href={maps}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex-1 rounded-2xl border border-black/15 px-5 py-3 text-center font-semibold text-ink"
+                className="flex-1 rounded-2xl border border-line-strong px-5 py-3 text-center font-semibold text-ink"
               >
                 <Tx1011 k="common_directions" />
               </a>
             )}
           </div>
 
-          <p className="mt-6 text-center text-sm text-black/60">
+          <p className="mt-6 text-center text-sm text-ink-muted">
             <Tx1011 k="spot_more" />{" "}
             <Link href="/pawmap" className="font-semibold text-owner underline">
               <Tx1011 k="spot_more_link" />

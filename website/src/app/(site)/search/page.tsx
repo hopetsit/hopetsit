@@ -92,7 +92,7 @@ export default function SearchPage() {
       </p>
 
       {/* Toggle sitter / walker */}
-      <div className="mt-8 inline-flex rounded-full bg-ink/5 p-1">
+      <div className="mt-8 inline-flex rounded-full bg-tint p-1">
         <button
           type="button"
           onClick={() => switchKind("sitter")}
@@ -123,7 +123,7 @@ export default function SearchPage() {
           value={city}
           onChange={(e) => setCity(e.target.value)}
           placeholder={g("search_city_ph")}
-          className="flex-1 rounded-full border border-ink/15 px-5 py-2.5 text-sm focus:border-walker focus:outline-none focus:ring-2 focus:ring-walker/20"
+          className="flex-1 rounded-full border border-line-strong px-5 py-2.5 text-sm focus:border-walker focus:outline-none focus:ring-2 focus:ring-walker/20"
         />
         <button
           type="submit"
@@ -142,7 +142,7 @@ export default function SearchPage() {
       {loading ? (
         <div className="mt-12 text-center text-ink-muted">{t("common_loading")}</div>
       ) : providers.length === 0 ? (
-        <div className="mt-12 rounded-3xl border border-dashed border-ink/15 px-6 py-16 text-center">
+        <div className="mt-12 rounded-3xl border border-dashed border-line-strong px-6 py-16 text-center">
           <p className="text-2xl">🔍</p>
           <p className="mt-3 font-semibold text-ink">{g("search_none")}</p>
           <p className="mt-1 text-sm text-ink-muted">
@@ -197,7 +197,7 @@ function ProviderCard({
     {video && vidOpen && <VideoModal0512 video={video} name={firstName} role={kind} providerId={String(provider.id)} where="search" onClose={() => setVidOpen(false)} />}
     <Link
       href={`/book/${kind}/${provider.id}`}
-      className="group block rounded-2xl border border-ink/5 bg-white p-5 shadow-card transition hover:border-ink/15 hover:shadow-lg"
+      className="group block rounded-2xl border border-line bg-white p-5 shadow-card transition hover:border-line-strong hover:shadow-lg"
     >
       <div className="flex items-start gap-4">
         <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-owner-light text-2xl">

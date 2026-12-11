@@ -152,7 +152,7 @@ export default async function AlertPage({
 
   return (
     <main className="mx-auto max-w-2xl px-4 py-10">
-      <div className="overflow-hidden rounded-3xl border border-black/10 bg-white shadow-sm">
+      <div className="overflow-hidden rounded-3xl border border-line bg-white shadow-sm">
         {report.photoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -188,12 +188,12 @@ export default async function AlertPage({
           </h1>
 
           {report.note && (
-            <p className="mt-4 whitespace-pre-line text-[15px] leading-relaxed text-black/80">
+            <p className="mt-4 whitespace-pre-line text-[15px] leading-relaxed text-ink">
               {report.note}
             </p>
           )}
 
-          <p className="mt-3 text-sm text-black/60">
+          <p className="mt-3 text-sm text-ink-muted">
             <Tx1011 k={expired ? "alert_expired" : "alert_active"} />
           </p>
 
@@ -209,14 +209,14 @@ export default async function AlertPage({
                 href={directions}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex-1 rounded-2xl border border-black/15 px-5 py-3 text-center font-semibold text-ink"
+                className="flex-1 rounded-2xl border border-line-strong px-5 py-3 text-center font-semibold text-ink"
               >
                 <Tx1011 k="common_directions" />
               </a>
             )}
           </div>
 
-          <p className="mt-6 text-center text-sm text-black/60">
+          <p className="mt-6 text-center text-sm text-ink-muted">
             <Tx1011 k="alert_help" />{" "}
             <Link href="/download" className="font-semibold text-owner underline">
               <Tx1011 k="alert_help_link" />

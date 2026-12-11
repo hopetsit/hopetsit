@@ -304,7 +304,7 @@ export default function BoutiquePage() {
       </div>
 
       {/* 02/10 (607, « plus joli ») — en-tête aéré et hiérarchisé. */}
-      <header className="rounded-[28px] bg-gradient-to-br from-[#FFF4EC] via-white to-[#F5EFFF] p-6 shadow-[0_20px_44px_-30px_rgba(201,42,18,0.55)] ring-1 ring-[#F3E6E1] md:p-8">
+      <header className="rounded-[28px] bg-gradient-to-br from-[#FFF4EC] via-white to-[#F5EFFF] p-6 shadow-[0_20px_44px_-30px_rgba(201,42,18,0.55)] ring-1 ring-line md:p-8">
         <h1 className="text-balance font-display text-[32px] font-extrabold leading-[1.1] tracking-[-0.03em] text-[#231715] md:text-5xl">
           {t("shop_title")}
         </h1>
@@ -382,7 +382,7 @@ export default function BoutiquePage() {
             state={cardStates.premium}
             onClick={() => setSection("pawpremium")}
             g1="#3A3028"
-            g2="#0F0B08"
+            g2="#130804"
             shadow="rgba(35,23,21,.55)"
             titleColor="#FFD34D"
             icon={CARD_ICONS.premium}
@@ -430,14 +430,14 @@ export default function BoutiquePage() {
           classements, récompenses) — 4,99 €/mois · 39,99 €/an · essai 7 j.
           L'abonnement se prend DANS L'APP (boutique → onglet PawSpot). */}
       {section === "mapboost" && (
-        <section className="rounded-3xl border border-ink/5 bg-white p-8 shadow-card">
+        <section className="rounded-3xl border border-line bg-white p-8 shadow-card">
           <h2 className="font-display text-2xl font-extrabold text-ink">
             <PawSpotGoldCoin size={32} className="mr-2 -mt-1" />
             {t("shop_mapboost_title")}
           </h2>
           <p className="mt-2 max-w-2xl text-ink-muted">{t("shop_mapboost_subtitle")}</p>
           <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
-            <div className="rounded-2xl border border-ink/5 bg-amber-50 p-6">
+            <div className="rounded-2xl border border-line bg-amber-50 p-6">
               <h3 className="text-lg font-bold text-ink">{t("pawspot_monthly_name")}</h3>
               <p className="mt-2 text-3xl font-extrabold text-amber-600">
                 {fmtMoney(spotMonthly.amount, spotMonthly.currency, lang)}
@@ -585,7 +585,7 @@ function SectionTab({
       </span>
       {/* 02/10 (607) — état de mon abonnement sur la carte. */}
       {state && (
-        <span className="relative mt-auto inline-flex max-w-full items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[11.5px] font-extrabold leading-tight text-[#231715] shadow-[0_6px_14px_-8px_rgba(0,0,0,.45)]" data-card-state="">
+        <span className="relative mt-auto inline-flex max-w-full items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[11.5px] font-extrabold leading-tight text-[#231715] shadow-[0_6px_14px_-8px_rgba(90,40,20,.45)]" data-card-state="">
           <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[#16A34A]" />
           <span className="min-w-0 truncate">{state}</span>
         </span>
@@ -663,7 +663,7 @@ function PremiumSection({
       {status && (
         <div
           className={`rounded-2xl p-5 shadow-card ${
-            isPremium ? "bg-gradient-to-br from-violet-100 to-violet-50" : "bg-white border border-ink/5"
+            isPremium ? "bg-gradient-to-br from-violet-100 to-violet-50" : "bg-white border border-line"
           }`}
         >
           {isPremium ? (
@@ -912,7 +912,7 @@ function PawPremiumSection({
         </div>
       )}
 
-      <section className="relative overflow-hidden rounded-3xl border-2 border-amber-400 bg-gradient-to-b from-[#221C12] to-[#15120D] p-8 text-center shadow-xl">
+      <section className="relative overflow-hidden rounded-3xl border-2 border-amber-400 bg-gradient-to-b from-[#221C12] to-[#18110A] p-8 text-center shadow-xl">
         <span className="inline-block rounded-full bg-gradient-to-r from-amber-500 to-yellow-400 px-4 py-1 text-xs font-extrabold tracking-wide text-black">
           {t("pawpremium_ribbon")}
         </span>
@@ -1121,7 +1121,7 @@ function PackageCard({
   };
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-ink/5 bg-white shadow-card">
+    <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-card">
       <div
         className={`bg-gradient-to-br ${tierColors[pkg.tier] || "from-ink to-ink-muted"} p-4 text-white`}
       >

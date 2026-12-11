@@ -387,7 +387,7 @@ export function PostCandidates1610({
     <section
       ref={sectionRef}
       className="mt-3 scroll-mt-24 rounded-2xl p-3 sm:p-4"
-      style={{ background: "#FFF6F2", boxShadow: "inset 0 0 0 1px #F6D9CF", colorScheme: "light" }}
+      style={{ background: "#FFF3EE", boxShadow: "inset 0 0 0 1px #F6D9CF", colorScheme: "light" }}
       aria-label={c2610(lang, "title")}
       data-candidates-1610={pending}
       data-candidates-2610=""
@@ -559,7 +559,7 @@ export function PostCandidates1610({
               </div>
 
               {/* Prix : total juste, sinon tarif indicatif (dates à prévoir), sinon « tarif à venir » expliqué. */}
-              {(priceLabel || rateLabel || stale) && <div className="mt-2 flex items-baseline justify-between gap-2 rounded-xl px-3 py-2" style={{ background: "#FFF6F2" }}>
+              {(priceLabel || rateLabel || stale) && <div className="mt-2 flex items-baseline justify-between gap-2 rounded-xl px-3 py-2" style={{ background: "#FFF3EE" }}>
                 {priceLabel ? (
                   <>
                     <span className="text-[11px] font-bold uppercase tracking-wide" style={{ color: "#8A6B64" }}>{c2610(lang, "total")}</span>

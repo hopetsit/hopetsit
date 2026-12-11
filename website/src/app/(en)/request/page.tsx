@@ -21,7 +21,7 @@ export const metadata: Metadata = {
 
 export default function RequestPage() {
   return (
-    <main className="min-h-[80vh] bg-[#FFF7F3] px-4 pb-14 pt-6 md:pt-10">
+    <main className="min-h-[80vh] bg-[#FFF4EF] px-4 pb-14 pt-6 md:pt-10">
       <div className="mx-auto max-w-3xl">
         <h1 className="text-center font-display text-[26px] font-extrabold leading-tight text-ink md:text-4xl">
           {dm("en", "title", { city: "New York" })}

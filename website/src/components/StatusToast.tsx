@@ -57,9 +57,9 @@ export function StatusToast({ kind, text, dark = false, onClick }: { kind: Statu
       aria-live="polite"
       className="pointer-events-auto inline-flex min-h-[44px] max-w-[min(340px,calc(100vw-32px))] items-center gap-2.5 rounded-full py-1.5 pl-1.5 pr-4 text-left"
       style={{
-        background: dark ? "linear-gradient(180deg,rgba(45,31,27,.95),rgba(30,23,22,.92))" : "linear-gradient(180deg,rgba(255,251,247,.96),rgba(255,242,232,.92))",
+        background: dark ? "linear-gradient(180deg,rgba(45,31,27,.95),rgba(36,22,18,.92))" : "linear-gradient(180deg,rgba(255,246,238,.96),rgba(255,242,232,.92))",
         border: `1px solid ${dark ? "rgba(255,228,214,.22)" : "rgba(255,255,255,.95)"}`,
-        boxShadow: dark ? "0 12px 26px -8px rgba(12,6,4,.6)" : "0 12px 26px -8px rgba(146,64,14,.34)",
+        boxShadow: dark ? "0 12px 26px -8px rgba(16,6,2,.6)" : "0 12px 26px -8px rgba(146,64,14,.34)",
         backdropFilter: "blur(10px)",
         WebkitBackdropFilter: "blur(10px)",
         opacity: shown ? 1 : 0,

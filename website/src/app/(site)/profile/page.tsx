@@ -178,7 +178,7 @@ export default function ProfilePage() {
         const staff = st.currentPeriodEnd
           ? new Date(st.currentPeriodEnd).getFullYear() >= 2090
           : false;
-        const gold = "border border-amber-400 bg-gradient-to-r from-[#221C12] to-[#15120D] text-yellow-400";
+        const gold = "border border-amber-400 bg-gradient-to-r from-[#221C12] to-[#18110A] text-yellow-400";
         const violet = "bg-violet-100 text-violet-800";
         const fuchsia = "bg-fuchsia-100 text-fuchsia-800";
         const amber = "bg-amber-100 text-amber-800";
@@ -330,7 +330,7 @@ export default function ProfilePage() {
           type="button"
           onClick={() => fileInputRef.current?.click()}
           disabled={uploadingAvatar}
-          className="group relative h-20 w-20 shrink-0 overflow-hidden rounded-full bg-ink/10 transition hover:opacity-90"
+          className="group relative h-20 w-20 shrink-0 overflow-hidden rounded-full bg-tint-strong transition hover:opacity-90"
           aria-label={g("prof_photo_aria")}
         >
           {profile.avatar?.url ? (
@@ -343,7 +343,7 @@ export default function ProfilePage() {
           )}
           {/* Overlay hover */}
           <span
-            className={`absolute inset-0 flex items-center justify-center bg-black/40 text-xs font-semibold text-white transition ${
+            className={`absolute inset-0 flex items-center justify-center bg-veil/40 text-xs font-semibold text-white transition ${
               uploadingAvatar ? "opacity-100" : "opacity-0 group-hover:opacity-100"
             }`}
           >
@@ -403,7 +403,7 @@ export default function ProfilePage() {
             value={name}
             onChange={(e) => setName(e.target.value)}
             required
-            className="w-full rounded-xl border border-ink/15 px-4 py-2.5 text-sm focus:border-walker focus:outline-none focus:ring-2 focus:ring-walker/20"
+            className="w-full rounded-xl border border-line-strong px-4 py-2.5 text-sm focus:border-walker focus:outline-none focus:ring-2 focus:ring-walker/20"
           />
         </Field>
 
@@ -418,7 +418,7 @@ export default function ProfilePage() {
               type="email"
               value={profile.email}
               disabled
-              className="w-full rounded-xl border border-ink/10 bg-ink/5 px-4 py-2.5 text-sm text-ink-muted"
+              className="w-full rounded-xl border border-line bg-tint px-4 py-2.5 text-sm text-ink-muted"
             />
             {emailStep === "idle" && (
               <button
@@ -444,7 +444,7 @@ export default function ProfilePage() {
                       value={newEmail}
                       onChange={(e) => setNewEmail(e.target.value)}
                       autoComplete="email"
-                      className="w-full rounded-xl border-0 bg-white px-4 py-2.5 text-sm ring-1 ring-black/5 focus:outline-none focus:ring-2 focus:ring-owner/40"
+                      className="w-full rounded-xl border-0 bg-white px-4 py-2.5 text-sm ring-1 ring-line focus:outline-none focus:ring-2 focus:ring-owner/40"
                     />
                   </label>
                   <label className="block">
@@ -454,7 +454,7 @@ export default function ProfilePage() {
                       value={emailPassword}
                       onChange={(e) => setEmailPassword(e.target.value)}
                       autoComplete="current-password"
-                      className="w-full rounded-xl border-0 bg-white px-4 py-2.5 text-sm ring-1 ring-black/5 focus:outline-none focus:ring-2 focus:ring-owner/40"
+                      className="w-full rounded-xl border-0 bg-white px-4 py-2.5 text-sm ring-1 ring-line focus:outline-none focus:ring-2 focus:ring-owner/40"
                     />
                   </label>
                   <div className="flex flex-wrap items-center gap-2">
@@ -491,7 +491,7 @@ export default function ProfilePage() {
                       autoComplete="one-time-code"
                       value={emailCode}
                       onChange={(e) => setEmailCode(e.target.value)}
-                      className="w-full rounded-xl border-0 bg-white px-4 py-2.5 text-sm tracking-[0.3em] ring-1 ring-black/5 focus:outline-none focus:ring-2 focus:ring-owner/40"
+                      className="w-full rounded-xl border-0 bg-white px-4 py-2.5 text-sm tracking-[0.3em] ring-1 ring-line focus:outline-none focus:ring-2 focus:ring-owner/40"
                     />
                   </label>
                   <div className="flex flex-wrap items-center gap-2">
@@ -546,7 +546,7 @@ export default function ProfilePage() {
               value={countryCode}
               onChange={(e) => setCountryCode(e.target.value)}
               placeholder="+33"
-              className="w-full rounded-xl border border-ink/15 px-4 py-2.5 text-sm focus:border-walker focus:outline-none focus:ring-2 focus:ring-walker/20"
+              className="w-full rounded-xl border border-line-strong px-4 py-2.5 text-sm focus:border-walker focus:outline-none focus:ring-2 focus:ring-walker/20"
             />
           </Field>
           <Field label={g("prof_phone")}>
@@ -555,7 +555,7 @@ export default function ProfilePage() {
               value={mobile}
               onChange={(e) => setMobile(e.target.value)}
               placeholder="612345678"
-              className="w-full rounded-xl border border-ink/15 px-4 py-2.5 text-sm focus:border-walker focus:outline-none focus:ring-2 focus:ring-walker/20"
+              className="w-full rounded-xl border border-line-strong px-4 py-2.5 text-sm focus:border-walker focus:outline-none focus:ring-2 focus:ring-walker/20"
             />
           </Field>
         </div>
@@ -566,7 +566,7 @@ export default function ProfilePage() {
             value={address}
             onChange={(e) => setAddress(e.target.value)}
             placeholder="123 rue de Paris, 75001 Paris"
-            className="w-full rounded-xl border border-ink/15 px-4 py-2.5 text-sm focus:border-walker focus:outline-none focus:ring-2 focus:ring-walker/20"
+            className="w-full rounded-xl border border-line-strong px-4 py-2.5 text-sm focus:border-walker focus:outline-none focus:ring-2 focus:ring-walker/20"
           />
         </Field>
 
@@ -576,12 +576,12 @@ export default function ProfilePage() {
             onChange={(e) => setBio(e.target.value)}
             rows={4}
             placeholder={g("prof_bio_ph")}
-            className="w-full resize-none rounded-xl border border-ink/15 px-4 py-2.5 text-sm focus:border-walker focus:outline-none focus:ring-2 focus:ring-walker/20"
+            className="w-full resize-none rounded-xl border border-line-strong px-4 py-2.5 text-sm focus:border-walker focus:outline-none focus:ring-2 focus:ring-walker/20"
           />
         </Field>
 
         {/* v413 — Préférences (synchro app↔web). */}
-        <div className="space-y-3 rounded-2xl border border-ink/10 bg-ink/[0.02] p-4">
+        <div className="space-y-3 rounded-2xl border border-line bg-tint-soft p-4">
           <h3 className="text-sm font-semibold text-ink">{g("prof_prefs")}</h3>
           {[
             { key: "notifications" as const, label: g("prof_p_notif"), hint: g("prof_p_notif_hint") },
@@ -596,7 +596,7 @@ export default function ProfilePage() {
             >
               <span className="min-w-0">
                 <span className="block text-sm font-medium text-ink">{row.label}</span>
-                <span className="block text-xs text-ink/50">{row.hint}</span>
+                <span className="block text-xs text-ink-soft">{row.hint}</span>
               </span>
               <input
                 type="checkbox"
@@ -610,19 +610,19 @@ export default function ProfilePage() {
 
         {/* 25/09 (586, point 3) — qui me voit sur la carte : 3 pilules, même
             route que l'œil de la PawMap, enregistré dès le toucher. */}
-        <div className="rounded-2xl border border-ink/10 bg-ink/[0.02] p-4">
+        <div className="rounded-2xl border border-line bg-tint-soft p-4">
           <h3 className="text-sm font-semibold text-ink">{t("m586_vis_title")}</h3>
           <VisibilityPills value={mapVis} busy={mapVisBusy} onChange={(v) => { void changeMapVis(v); }} labels={{ all: t("v587_all_t"), friends: t("v587_friends_t"), hidden: t("v587_hidden_t") }} descs={{ all: t("v587_all_d"), friends: t("v587_friends_d"), hidden: t("v587_hidden_d") }} notes={[t("v587_live"), t("v587_where")]} />
           {mapVisMsg && <p className="mt-2 text-xs font-bold text-[#17141F]" role="status">{mapVisMsg}</p>}
         </div>
 
         {/* v413 — Sécurité : double authentification. */}
-        <div className="space-y-3 rounded-2xl border border-ink/10 bg-ink/[0.02] p-4">
+        <div className="space-y-3 rounded-2xl border border-line bg-tint-soft p-4">
           <h3 className="text-sm font-semibold text-ink">{g("prof_security")}</h3>
           <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl bg-white px-3 py-2.5">
             <span className="min-w-0">
               <span className="block text-sm font-medium text-ink">{g("prof_2fa")}</span>
-              <span className="block text-xs text-ink/50">{g("prof_2fa_hint")}</span>
+              <span className="block text-xs text-ink-soft">{g("prof_2fa_hint")}</span>
             </span>
             <input
               type="checkbox"

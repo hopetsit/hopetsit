@@ -53,7 +53,7 @@ export default function CitiesHubPage() {
           donc reliees par aucun menu, aucune liste et aucun hub, et Google ne
           connaissait meme pas leur adresse (releve du 20/09). Meme chose pour
           Madrid et Dallas. Ces pages existent deja : on ne fait que les relier. */}
-      <section className="mt-10 rounded-2xl border border-ink/10 bg-bg-soft p-5">
+      <section className="mt-10 rounded-2xl border border-line bg-bg-soft p-5">
         <h2 className="font-display text-xl font-extrabold text-ink">Les grandes villes</h2>
         <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm">
           {BIG_CITIES.map((c) => (

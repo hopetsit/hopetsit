@@ -52,7 +52,7 @@ a[class*="rounded-xl"]:hover {
 button.lang-switch:hover,
 button.lang-switch:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 2px rgba(201, 42, 18, 0.28), 0 4px 14px rgba(23, 20, 31, 0.08);
+  box-shadow: 0 0 0 2px rgba(201, 42, 18, 0.28), 0 4px 14px rgba(90, 40, 20, 0.08);
 }
 .lang-menu button:hover,
 .lang-menu button:focus-visible,
@@ -134,13 +134,13 @@ html.lang-switching body {
       toutes les 6 s (earns), empreinte de patte au clic, pilules de choix.
    ═══════════════════════════════════════════════════════════════════════════ */
 :root {
-  --wp-bg: #FFFBF9;      /* visiteur : crème très pâle, jamais gris */
+  --wp-bg: #FFF7F1;      /* visiteur : crème très pâle, jamais gris */
   --wp-ink: #C92A12;     /* motifs : couleur du rôle (orange par défaut) */
   --wp-alpha: 0.075;
 }
 html[data-role="owner"]  { --wp-bg: #FFF1EC; --wp-ink: #C92A12; }
 html[data-role="sitter"] { --wp-bg: #EAF2FD; --wp-ink: #2563EB; }
-html[data-role="walker"] { --wp-bg: #EAF7EE; --wp-ink: #16A34A; }
+html[data-role="walker"] { --wp-bg: #E9F9ED; --wp-ink: #16A34A; }
 
 html, body { background: var(--wp-bg); }
 body { position: relative; z-index: 0; }
@@ -255,9 +255,9 @@ html[data-wp="auto"][data-pet="mix"]    body::before { --wp-mask: var(--wp-dog);
 }
 
 /* ── Variante A : sobre et lumineux ─────────────────────────────────────── */
-html[data-bg="a"] { --wp-bg: #FFFAF6; --wp-glow1: 255, 221, 202; --wp-glow2: 255, 237, 213; }
-html[data-bg="a"][data-role="sitter"] { --wp-bg: #F8FBFF; --wp-glow1: 212, 228, 252; --wp-glow2: 226, 240, 255; }
-html[data-bg="a"][data-role="walker"] { --wp-bg: #F8FCF9; --wp-glow1: 206, 237, 216; --wp-glow2: 226, 246, 231; }
+html[data-bg="a"] { --wp-bg: #FFF5EE; --wp-glow1: 255, 221, 202; --wp-glow2: 255, 237, 213; }
+html[data-bg="a"][data-role="sitter"] { --wp-bg: #F1FAFF; --wp-glow1: 212, 228, 252; --wp-glow2: 226, 240, 255; }
+html[data-bg="a"][data-role="walker"] { --wp-bg: #F0FFF5; --wp-glow1: 206, 237, 216; --wp-glow2: 226, 246, 231; }
 html[data-bg="a"] body {
   background:
     radial-gradient(min(900px, 130vw) 460px at 0% 0%, rgba(var(--wp-glow1), 0.85), rgba(var(--wp-glow1), 0) 72%) no-repeat,
@@ -269,7 +269,7 @@ html[data-bg="a"] body::before { display: none; }
 /* ── Variante B : chaleureux, « animal » ────────────────────────────────── */
 html[data-bg="b"] { --wp-bg: #FFF4EC; --wp-motif: #FBDFD0; --wp-top: #FFE6D7; }
 html[data-bg="b"][data-role="sitter"] { --wp-bg: #EEF4FE; --wp-motif: #D5E3FA; --wp-top: #E0EBFD; }
-html[data-bg="b"][data-role="walker"] { --wp-bg: #EEF8F1; --wp-motif: #CFE9D8; --wp-top: #DFF2E6; }
+html[data-bg="b"][data-role="walker"] { --wp-bg: #EBFBF0; --wp-motif: #CFE9D8; --wp-top: #DFF2E6; }
 html[data-bg="b"] body {
   background: linear-gradient(180deg, var(--wp-top) 0, var(--wp-bg) 520px) no-repeat, var(--wp-bg);
 }
@@ -294,7 +294,7 @@ html[data-bg="a"] .hps-hero-1711 {
   background:
     radial-gradient(62% 58% at 90% 6%, rgba(255, 211, 190, 0.8), rgba(255, 211, 190, 0) 70%),
     radial-gradient(52% 52% at 0% 0%, rgba(255, 232, 204, 0.95), rgba(255, 232, 204, 0) 72%),
-    linear-gradient(180deg, #FFF3EA 0%, #FFFAF6 82%, rgba(255, 250, 246, 0) 100%);
+    linear-gradient(180deg, #FFF3EA 0%, #FFF5EE 82%, rgba(255, 250, 246, 0) 100%);
 }
 html[data-bg="b"] .hps-hero-1711 {
   background:

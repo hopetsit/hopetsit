@@ -185,7 +185,7 @@ export function MyVideoBlock0512({ role }: { role: "sitter" | "walker" }) {
             {!hidden && <p className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-extrabold" style={{ background: "#DEF7E5", color: "#0F7C37" }} data-myvideo-online=""><AppIcon name="check" size={13} color="#0F7C37" />{v655(lang, "my_online", { n: mine.durationSec || "—" })}</p>}
             {okMsg && <p className="mt-2 text-[13px] font-bold" style={{ color: "#0F7C37" }} role="status">{okMsg}</p>}
             {confirmDel ? (
-              <div className="mt-3 rounded-2xl p-3" style={{ background: "#FAF1EC" }} data-myvideo-confirm="">
+              <div className="mt-3 rounded-2xl p-3" style={{ background: "var(--z-tint-soft, #FAF1EC)" }} data-myvideo-confirm="">
                 <p className="text-[13px] font-bold leading-snug" style={{ color: INK }}>{v655(lang, "my_delete_confirm")}</p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   <button type="button" disabled={phase === "deleting"} onClick={() => void remove()} className="inline-flex min-h-[44px] flex-[1_1_auto] items-center justify-center rounded-[14px] px-4 text-[14px] font-extrabold text-white disabled:opacity-60" style={{ background: "#B42318" }} data-myvideo-delete-yes="">{phase === "deleting" ? "…" : v655(lang, "my_delete_yes")}</button>
@@ -224,7 +224,7 @@ export function MyVideoBlock0512({ role }: { role: "sitter" | "walker" }) {
           <div className="relative mx-auto aspect-[4/5] w-full max-w-[260px] overflow-hidden rounded-[20px]" style={{ background: INK }}>
             {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
             {localUrl && <video src={localUrl} controls playsInline preload="metadata" className="absolute inset-0 h-full w-full object-contain" />}
-            <span className="absolute left-3 top-3 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-extrabold" style={{ color: tone.dark }}>{v655(lang, "my_preview")}{localSec ? ` · ${Math.round(localSec)} s` : ""}</span>
+            <span className="absolute left-3 top-3 rounded-full bg-cream/95 px-2.5 py-1 text-[11px] font-extrabold" style={{ color: tone.dark }}>{v655(lang, "my_preview")}{localSec ? ` · ${Math.round(localSec)} s` : ""}</span>
           </div>
           <div className="min-w-0">
             {phase === "uploading" ? (

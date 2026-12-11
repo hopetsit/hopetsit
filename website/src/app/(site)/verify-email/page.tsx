@@ -75,7 +75,7 @@ function VerifyEmailInner() {
 
       <form
         onSubmit={onSubmit}
-        className="mt-10 space-y-4 rounded-3xl border border-ink/5 bg-white p-7 shadow-card"
+        className="mt-10 space-y-4 rounded-3xl border border-line bg-white p-7 shadow-card"
       >
         <div>
           <label className="block text-sm font-medium text-ink">{t("verify_code_label")}</label>
@@ -87,7 +87,7 @@ function VerifyEmailInner() {
             onChange={(e) => setCode(e.target.value.replace(/[^0-9]/g, "").slice(0, 6))}
             required
             placeholder="••••••"
-            className="mt-1.5 w-full rounded-xl border border-ink/15 bg-bg-soft px-3.5 py-2.5 text-center text-lg tracking-[0.4em] text-ink focus:border-owner focus:outline-none"
+            className="mt-1.5 w-full rounded-xl border border-line-strong bg-bg-soft px-3.5 py-2.5 text-center text-lg tracking-[0.4em] text-ink focus:border-owner focus:outline-none"
           />
         </div>
 
@@ -105,7 +105,7 @@ function VerifyEmailInner() {
           type="button"
           onClick={onResend}
           disabled={resending}
-          className="w-full rounded-full border border-ink/15 py-3 text-sm font-semibold text-ink hover:border-ink/30 disabled:opacity-60"
+          className="w-full rounded-full border border-line-strong py-3 text-sm font-semibold text-ink hover:border-line-bold disabled:opacity-60"
         >
           {resending ? t("common_loading") : t("verify_resend")}
         </button>

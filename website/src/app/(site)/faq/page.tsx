@@ -28,7 +28,7 @@ export default function FAQPage() {
             {items.map((it, i) => (
               <details
                 key={it.q}
-                className="group rounded-2xl border border-ink/10 bg-white p-5 shadow-sm transition open:border-owner/30 open:shadow-lg"
+                className="group rounded-2xl border border-line bg-white p-5 shadow-sm transition open:border-owner/30 open:shadow-lg"
                 open={i === 0}
               >
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[15px] font-bold text-ink [&::-webkit-details-marker]:hidden">
@@ -40,7 +40,7 @@ export default function FAQPage() {
             ))}
           </div>
 
-          <div className="mt-14 flex flex-col items-center gap-4 rounded-[26px] border border-ink/10 bg-bg-soft p-8 text-center md:flex-row md:justify-between md:text-left">
+          <div className="mt-14 flex flex-col items-center gap-4 rounded-[26px] border border-line bg-bg-soft p-8 text-center md:flex-row md:justify-between md:text-left">
             <div>
               <p className="font-display text-xl font-extrabold text-ink">{t("contact_title")}</p>
               <p className="mt-1 text-sm text-ink-muted">{t("contact_sub")}</p>

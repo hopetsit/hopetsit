@@ -200,7 +200,7 @@ export default function ConfirmLeadPage() {
 
   if (gone) {
     return (
-      <main className="min-h-[70vh] bg-[#FFF7F4] px-4 py-10">
+      <main className="min-h-[70vh] bg-[#FFF5EF] px-4 py-10">
         <div className={card}>
           <h1 className="font-display text-2xl font-extrabold text-ink">{t.gone}</h1>
           <p className="mt-2 text-[#6E4F48]">{t.goneSub}</p>
@@ -211,7 +211,7 @@ export default function ConfirmLeadPage() {
   }
 
   if (!lead || opening) {
-    return <main className="min-h-[70vh] bg-[#FFF7F4] px-4 py-10"><div className={`${card} h-64 animate-pulse`} /></main>;
+    return <main className="min-h-[70vh] bg-[#FFF5EF] px-4 py-10"><div className={`${card} h-64 animate-pulse`} /></main>;
   }
 
   if (done || lead.confirmed) {
@@ -219,7 +219,7 @@ export default function ConfirmLeadPage() {
     // le lien de l'e-mail arrive donc le plus souvent sur une demande déjà en ligne.
     const postId = done?.postId || lead.postId || null;
     return (
-      <main className="min-h-[70vh] bg-[#FFF7F4] px-4 py-10">
+      <main className="min-h-[70vh] bg-[#FFF5EF] px-4 py-10">
         <div className={`${card} text-center`}>
           <div className="text-5xl" aria-hidden>🐾</div>
           <h1 className="mt-2 font-display text-3xl font-extrabold text-ink">{done ? t.done : t.already}</h1>
@@ -245,7 +245,7 @@ export default function ConfirmLeadPage() {
   }
 
   return (
-    <main className="min-h-[70vh] bg-[#FFF7F4] px-4 py-8">
+    <main className="min-h-[70vh] bg-[#FFF5EF] px-4 py-8">
       <div className={card}>
         <h1 className="font-display text-3xl font-extrabold leading-tight text-ink">{t.hello(lead.firstName)}</h1>
         <p className="mt-2 text-[#6E4F48]">{t.intro}</p>
@@ -264,22 +264,22 @@ export default function ConfirmLeadPage() {
             <div className="grid grid-cols-2 gap-2">
               <label className="block text-xs font-semibold text-ink">{c2610(lang, "date_label")} *
                 <input type="date" required min={today} value={startDate} onChange={(e) => { setStartDate(e.target.value); setEndDate(e.target.value); setErr(""); }} data-testid="lead-start-0611"
-                  className="mt-1 w-full rounded-xl border border-[#EADBD6] bg-[#FFF9F6] px-3 py-2.5 text-[15px] text-ink focus:border-owner focus:outline-none" />
+                  className="mt-1 w-full rounded-xl border border-line bg-[#FFF6F0] px-3 py-2.5 text-[15px] text-ink focus:border-owner focus:outline-none" />
               </label>
               <label className="block text-xs font-semibold text-ink">{c2610(lang, "time_label")} *
                 <input type="time" required step={900} value={walkTime} onChange={(e) => { setWalkTime(e.target.value); setErr(""); }} data-testid="lead-time-0611"
-                  className="mt-1 w-full rounded-xl border border-[#EADBD6] bg-[#FFF9F6] px-3 py-2.5 text-[15px] text-ink focus:border-owner focus:outline-none" />
+                  className="mt-1 w-full rounded-xl border border-line bg-[#FFF6F0] px-3 py-2.5 text-[15px] text-ink focus:border-owner focus:outline-none" />
               </label>
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-2">
               <label className="block text-xs font-semibold text-ink">{t.from} *
                 <input type="date" required min={today} value={startDate} onChange={(e) => { const v = e.target.value; setStartDate(v); if (v && (!endDate || endDate < v)) setEndDate(v); setErr(""); }} data-testid="lead-start-0611"
-                  className="mt-1 w-full rounded-xl border border-[#EADBD6] bg-[#FFF9F6] px-3 py-2.5 text-[15px] text-ink focus:border-owner focus:outline-none" />
+                  className="mt-1 w-full rounded-xl border border-line bg-[#FFF6F0] px-3 py-2.5 text-[15px] text-ink focus:border-owner focus:outline-none" />
               </label>
               <label className="block text-xs font-semibold text-ink">{t.to} *
                 <input type="date" required min={startDate || today} value={endDate} onChange={(e) => { setEndDate(e.target.value); setErr(""); }} data-testid="lead-end-0611"
-                  className="mt-1 w-full rounded-xl border border-[#EADBD6] bg-[#FFF9F6] px-3 py-2.5 text-[15px] text-ink focus:border-owner focus:outline-none" />
+                  className="mt-1 w-full rounded-xl border border-line bg-[#FFF6F0] px-3 py-2.5 text-[15px] text-ink focus:border-owner focus:outline-none" />
               </label>
             </div>
           )}
@@ -296,7 +296,7 @@ export default function ConfirmLeadPage() {
                   type="button"
                   aria-pressed={lieu === v}
                   onClick={() => { setLieu(v); setErr(""); }}
-                  className={`flex min-h-[56px] items-center gap-3 rounded-2xl border-2 px-4 py-2 text-left transition ${lieu === v ? "border-owner bg-owner-light" : "border-[#EADBD6] bg-white"}`}
+                  className={`flex min-h-[56px] items-center gap-3 rounded-2xl border-2 px-4 py-2 text-left transition ${lieu === v ? "border-owner bg-owner-light" : "border-line bg-white"}`}
                 >
                   <span className="text-xl" aria-hidden>{icon}</span>
                   <span>

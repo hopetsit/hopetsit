@@ -58,7 +58,7 @@ const COUNTRY_CODES = (
 ).split(" ");
 
 const inputCls =
-  "w-full rounded-xl border border-ink/10 bg-white px-4 py-2.5 text-sm text-ink outline-none focus:border-ink/30";
+  "w-full rounded-xl border border-line bg-white px-4 py-2.5 text-sm text-ink outline-none focus:border-line-bold";
 
 const EMPTY: BillingInfo = {
   type: "individual", legalName: "", idType: "", idNumber: "", vatNumber: "",

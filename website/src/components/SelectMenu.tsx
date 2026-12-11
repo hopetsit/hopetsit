@@ -145,9 +145,9 @@ export function SelectMenu({
   };
 
   const h = size === "sm" ? "min-h-[36px] text-xs px-2.5" : "min-h-[46px] text-sm px-3.5";
-  const bg = dark ? "#221A20" : "#FFFFFF";
+  const bg = dark ? "#251B17" : "rgb(var(--z-surface-rgb, 255 248 241))";
   const fg = dark ? "#FBEFE6" : "#231715";
-  const border = dark ? "#4A3A40" : "#EAD6CB";
+  const border = dark ? "#5A3B2F" : "#EAD6CB";
   return (
     <div ref={rootRef} className={`relative ${className}`}>
       <button
@@ -176,9 +176,9 @@ export function SelectMenu({
         <div
           className={`absolute left-0 right-0 z-[3000] overflow-hidden rounded-[16px] ${up ? "bottom-[calc(100%+6px)]" : "top-[calc(100%+6px)]"}`}
           style={{
-            background: dark ? "#221A20" : "#FFFBF8",
-            border: `1px solid ${dark ? "#4A3A40" : "#F3E3DC"}`,
-            boxShadow: dark ? "0 20px 44px -14px rgba(12,6,4,0.75)" : "0 20px 44px -16px rgba(120,53,15,0.42)",
+            background: dark ? "#251B17" : "#FFF6EF",
+            border: `1px solid ${dark ? "#5A3B2F" : "#F3D6CA"}`,
+            boxShadow: dark ? "0 20px 44px -14px rgba(16,6,2,0.75)" : "0 20px 44px -16px rgba(120,53,15,0.42)",
           }}
         >
           {searchable && (

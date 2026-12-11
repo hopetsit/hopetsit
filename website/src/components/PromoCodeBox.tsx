@@ -110,7 +110,7 @@ export function PromoCodeBox({
           <span aria-hidden="true">🎁</span>
           {t("promo_have_code")}
           {publicPromo && (
-            <span className="rounded-full bg-white/80 px-2 py-0.5 font-mono text-xs tracking-wide text-owner-dark">
+            <span className="rounded-full bg-cream/80 px-2 py-0.5 font-mono text-xs tracking-wide text-owner-dark">
               {publicPromo.code}
             </span>
           )}
@@ -166,7 +166,7 @@ export function PromoCodeBox({
               }}
               placeholder={t("promo_placeholder")}
               aria-label={t("promo_title")}
-              className="min-w-0 flex-1 rounded-full border-0 bg-white px-4 py-2.5 text-sm uppercase tracking-wide text-[#231715] outline-none ring-1 ring-black/5 focus:ring-2 focus:ring-owner/40"
+              className="min-w-0 flex-1 rounded-full border-0 bg-white px-4 py-2.5 text-sm uppercase tracking-wide text-[#231715] outline-none ring-1 ring-line focus:ring-2 focus:ring-owner/40"
             />
             <button
               type="button"

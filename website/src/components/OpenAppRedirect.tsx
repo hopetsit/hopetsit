@@ -47,7 +47,7 @@ export function OpenAppRedirect({ route = "open" }: { route?: string }) {
 
   return (
     <div className="mx-auto flex max-w-md flex-col items-center px-4 py-24 text-center">
-      <div className="h-12 w-12 animate-spin rounded-full border-4 border-ink/10 border-t-[#C92A12]" />
+      <div className="h-12 w-12 animate-spin rounded-full border-4 border-line border-t-[#C92A12]" />
       <h1 className="mt-8 font-display text-2xl font-extrabold tracking-tight">
         {t("open_app_title")}
       </h1>

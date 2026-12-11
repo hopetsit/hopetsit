@@ -114,7 +114,7 @@ export default function InvoicesPage() {
       )}
 
       {invoices.length === 0 ? (
-        <div className="mt-12 rounded-3xl border border-dashed border-ink/15 px-6 py-16 text-center">
+        <div className="mt-12 rounded-3xl border border-dashed border-line-strong px-6 py-16 text-center">
           <p className="text-2xl">🧾</p>
           <p className="mt-3 font-semibold text-ink">{t("invoices_empty_title")}</p>
           <p className="mt-1 text-sm text-ink-muted">
@@ -122,7 +122,7 @@ export default function InvoicesPage() {
           </p>
         </div>
       ) : (
-        <div className="mt-8 overflow-hidden rounded-2xl border border-ink/5 bg-white shadow-card">
+        <div className="mt-8 overflow-hidden rounded-2xl border border-line bg-white shadow-card">
           <table className="w-full text-sm">
             <thead className="bg-bg-soft text-xs uppercase tracking-wider text-ink-muted">
               <tr>
@@ -136,7 +136,7 @@ export default function InvoicesPage() {
             <tbody>
               {invoices.map((inv) => (
                 <Fragment key={inv.id}>
-                <tr className="border-t border-ink/5 hover:bg-bg-soft/50">
+                <tr className="border-t border-line hover:bg-bg-soft/50">
                   <td className="px-4 py-3 font-mono text-xs text-ink">
                     {inv.invoiceNumber}
                   </td>
@@ -172,7 +172,7 @@ export default function InvoicesPage() {
                   </td>
                 </tr>
                 {openId === inv.id && (
-                  <tr className="border-t border-ink/5 bg-white">
+                  <tr className="border-t border-line bg-white">
                     <td colSpan={5} className="px-4 py-4">
                       <div className="grid gap-3 sm:grid-cols-2">
                         <BillingPartyBlock

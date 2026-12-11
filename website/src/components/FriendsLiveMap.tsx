@@ -388,7 +388,7 @@ export default function FriendsLiveMap({
       : [48.8566, 2.3522]; // Paris fallback.
 
   return (
-    <div className="relative h-[65vh] min-h-[450px] w-full overflow-hidden rounded-2xl border border-ink/5 shadow-card">
+    <div className="relative h-[65vh] min-h-[450px] w-full overflow-hidden rounded-2xl border border-line shadow-card">
       <MapContainer
         center={center}
         zoom={positionsList.length > 0 ? 13 : 5}
@@ -510,7 +510,7 @@ export default function FriendsLiveMap({
       )}
 
       {/* Overlay status */}
-      <div className="absolute right-3 top-3 z-[400] rounded-full bg-white/95 px-3 py-1.5 text-xs font-semibold shadow-lg backdrop-blur">
+      <div className="absolute right-3 top-3 z-[400] rounded-full bg-cream/95 px-3 py-1.5 text-xs font-semibold shadow-lg backdrop-blur">
         {positionsList.length === 0 ? (
           <span className="text-ink-muted">
             ⌛ Aucun ami en direct pour le moment

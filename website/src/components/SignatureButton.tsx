@@ -30,7 +30,7 @@ const TONES: Record<SignatureTone, { a: string; b: string; ink: string; pale: st
   walker:  { a: "#2FAE4E", b: "#15803D", ink: "#0F6B33", pale: "#DCEFE3" },
   follow:  { a: "#8F5CF2", b: "#6A2FD6", ink: "#4C1FA3", pale: "#E9DDFB" },
   boost:   { a: "#22C7E3", b: "#0596B5", ink: "#066A80", pale: "#D6F3F9" },
-  premium: { a: "#2B2140", b: "#15120D", ink: "#F4C04A", pale: "#3A3050", text: "#F4C04A" },
+  premium: { a: "#2B2140", b: "#18110A", ink: "#F4C04A", pale: "#3A3050", text: "#F4C04A" },
   danger:  { a: "#E0473A", b: "#B71C1C", ink: "#8E1414", pale: "#FADBD8" },
 };
 
@@ -100,7 +100,7 @@ export function SignatureButton({
     : kind === "secondary"
       ? disabled
         ? { background: t.pale, color: t.ink, border: `1.5px solid ${t.pale}` }
-        : { background: "#ffffff", color: t.ink, border: `1.5px solid ${t.a}` }
+        : { background: "rgb(var(--z-surface-rgb, 255 248 241))", color: t.ink, border: `1.5px solid ${t.a}` }
       : { background: "transparent", color: t.ink };
 
   const disc = (icon || isBusy) && kind !== "link" ? (

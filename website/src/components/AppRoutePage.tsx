@@ -109,7 +109,7 @@ export function AppRoutePage({
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => trackSiteEvent("store_click", { store: "ios" })}
-            className="rounded-full bg-white py-2.5 text-xs font-semibold text-[#231715] ring-1 ring-black/5 transition hover:bg-[#F0E3DF]"
+            className="rounded-full bg-white py-2.5 text-xs font-semibold text-[#231715] ring-1 ring-line transition hover:bg-[#F0E3DF]"
           >
             App Store
           </a>
@@ -118,7 +118,7 @@ export function AppRoutePage({
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => trackSiteEvent("store_click", { store: "android" })}
-            className="rounded-full bg-white py-2.5 text-xs font-semibold text-[#231715] ring-1 ring-black/5 transition hover:bg-[#F0E3DF]"
+            className="rounded-full bg-white py-2.5 text-xs font-semibold text-[#231715] ring-1 ring-line transition hover:bg-[#F0E3DF]"
           >
             Google Play
           </a>

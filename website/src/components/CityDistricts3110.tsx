@@ -56,7 +56,7 @@ export default function CityDistricts3110({ slug, lang, name }: { slug: string; 
       </nav>
       <div className="mt-6 grid gap-4 md:grid-cols-2">
         {list.map((d) => (
-          <article key={d.id} id={d.id} className="scroll-mt-24 rounded-2xl border border-ink/5 bg-white p-5 shadow-card">
+          <article key={d.id} id={d.id} className="scroll-mt-24 rounded-2xl border border-line bg-white p-5 shadow-card">
             <h3 className="font-bold text-ink">
               {/* New York : chaque borough a sa page (31/10, GUS) — lien entrant depuis le pilier indexé. */}
               {slug === "new-york" ? <a href={`/pet-sitting-new-york/${d.id}`} className="underline-offset-2 hover:underline">{t.label(d)} →</a> : t.label(d)}

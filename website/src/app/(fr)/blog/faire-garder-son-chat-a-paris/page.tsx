@@ -155,7 +155,7 @@ export default function ArticleGarderChatParis() {
 
       <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">Les deux vraies options</h2>
       <div className="mt-6 space-y-4">
-        <div className="rounded-2xl border border-ink/5 bg-white p-6 shadow-card">
+        <div className="rounded-2xl border border-line bg-white p-6 shadow-card">
           <h3 className="font-bold text-ink">🔑 Les visites à domicile (recommandé)</h3>
           <p className="mt-2 text-sm leading-relaxed text-ink-muted">
             Un cat sitter passe une à deux fois par jour : repas, eau fraîche,
@@ -164,7 +164,7 @@ export default function ArticleGarderChatParis() {
             formule préférée des vétérinaires comportementalistes.
           </p>
         </div>
-        <div className="rounded-2xl border border-ink/5 bg-white p-6 shadow-card">
+        <div className="rounded-2xl border border-line bg-white p-6 shadow-card">
           <h3 className="font-bold text-ink">🏠 La garde chez un cat sitter</h3>
           <p className="mt-2 text-sm leading-relaxed text-ink-muted">
             Pour les absences très longues ou les chats très sociables : votre
@@ -232,7 +232,7 @@ export default function ArticleGarderChatParis() {
       <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">Questions fréquentes</h2>
       <div className="mt-6 space-y-4">
         {FAQ.map((f) => (
-          <div key={f.q} className="rounded-2xl border border-ink/5 bg-white p-5 shadow-card">
+          <div key={f.q} className="rounded-2xl border border-line bg-white p-5 shadow-card">
             <h3 className="font-bold text-ink">{f.q}</h3>
             <p className="mt-2 text-sm leading-relaxed text-ink-muted">{f.a}</p>
           </div>

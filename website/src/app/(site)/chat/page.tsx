@@ -113,7 +113,7 @@ function ReceiptTicks({
       className={`shrink-0 text-[11px] font-bold leading-none tracking-[-0.15em] ${
         read
           ? onColor
-            ? "rounded-full bg-white/95 px-1 py-px text-[#34B7F1]"
+            ? "rounded-full bg-cream/95 px-1 py-px text-[#34B7F1]"
             : "text-[#34B7F1]"
           : onColor
             ? "text-white/70"
@@ -763,7 +763,7 @@ export default function ChatPage() {
           } space-y-2 md:max-h-[600px] md:overflow-y-auto`}
         >
           {conversations.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-ink/15 px-4 py-12 text-center text-sm text-ink-muted">
+            <div className="rounded-2xl border border-dashed border-line-strong px-4 py-12 text-center text-sm text-ink-muted">
               {t("chat_empty_state")}
             </div>
           ) : (
@@ -775,7 +775,7 @@ export default function ChatPage() {
                 className={`group relative w-full rounded-xl border px-4 py-3 transition ${
                   activeId === c.id
                     ? "border-walker bg-walker/5"
-                    : "border-ink/5 bg-white hover:border-ink/15"
+                    : "border-line bg-white hover:border-line-strong"
                 }`}
               >
                 <button
@@ -861,7 +861,7 @@ export default function ChatPage() {
         <div
           className={`${
             activeId ? "block" : "hidden md:flex md:items-center md:justify-center"
-          } flex max-h-[calc(100dvh-6rem)] min-h-[400px] w-full min-w-0 flex-col rounded-2xl border border-ink/5 bg-white shadow-card md:min-h-[600px]`}
+          } flex max-h-[calc(100dvh-6rem)] min-h-[400px] w-full min-w-0 flex-col rounded-2xl border border-line bg-white shadow-card md:min-h-[600px]`}
           data-chat-panel=""
         >
           {!activeId ? (
@@ -870,7 +870,7 @@ export default function ChatPage() {
             </div>
           ) : (
             <>
-              <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-ink/5 p-3">
+              <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-line p-3">
                 <button
                   type="button"
                   onClick={() => setActiveId(null)}
@@ -932,7 +932,7 @@ export default function ChatPage() {
                   try { price = new Intl.NumberFormat(lang, { style: "currency", currency: (a.pricing?.currency || "EUR").toUpperCase(), maximumFractionDigits: 2 }).format(total); } catch { price = `${total}`; }
                 }
                 return (
-                  <div className="border-b border-[#F6D9CF] px-4 py-3" style={{ background: "#FFF6F2" }} data-chat-choose-2910="">
+                  <div className="border-b border-[#F6D9CF] px-4 py-3" style={{ background: "#FFF3EE" }} data-chat-choose-2910="">
                     <p className="text-[13px] font-bold" style={{ color: "#9E1F0B" }}>{c2610(lang, "chat_title", { name: first })}</p>
                     <Link
                       href={`/application/${applicationId(a)}?choose=1&from=chat`}
@@ -1021,7 +1021,7 @@ export default function ChatPage() {
                                   type="button"
                                   disabled={followBusy}
                                   onClick={() => handleRespondFollow(m.id, "refuse")}
-                                  className="rounded-full border border-ink/15 px-4 py-1.5 text-xs font-semibold text-ink-muted disabled:opacity-60"
+                                  className="rounded-full border border-line-strong px-4 py-1.5 text-xs font-semibold text-ink-muted disabled:opacity-60"
                                 >
                                   {t("chat_follow_refuse")}
                                 </button>
@@ -1060,7 +1060,7 @@ export default function ChatPage() {
                           className={`max-w-[75%] rounded-2xl px-4 py-2 text-sm ${
                             mine
                               ? "bg-walker text-white"
-                              : "bg-ink/5 text-ink"
+                              : "bg-tint text-ink"
                           }`}
                         >
                           {/* v565 — citation du message auquel on répond. */}
@@ -1069,7 +1069,7 @@ export default function ChatPage() {
                               className={`mb-1.5 rounded-lg border-l-4 px-2.5 py-1.5 text-xs ${
                                 mine
                                   ? "border-white/70 bg-white/15 text-white/90"
-                                  : "border-walker bg-white/70 text-ink/80"
+                                  : "border-walker bg-cream/70 text-ink-muted"
                               }`}
                             >
                               <div className="font-semibold">
@@ -1169,7 +1169,7 @@ export default function ChatPage() {
               </div>
               {/* v565 — aperçu « Réponse à … » au-dessus du composeur. */}
               {replyTo && (
-                <div className="flex items-center gap-3 border-t border-ink/5 bg-owner-light/60 px-4 py-2">
+                <div className="flex items-center gap-3 border-t border-line bg-owner-light/60 px-4 py-2">
                   <div className="min-w-0 flex-1 border-l-4 border-owner pl-3">
                     <div className="text-xs font-semibold text-owner-dark">
                       {t("chat_replying_to")}{" "}
@@ -1179,7 +1179,7 @@ export default function ChatPage() {
                           conversations.find((x) => x.id === activeId)?.otherParty?.name ||
                           ""}
                     </div>
-                    <div className="truncate text-xs text-ink/80">
+                    <div className="truncate text-xs text-ink-muted">
                       {replyPreview(toReplySnapshot(replyTo), t)}
                     </div>
                   </div>
@@ -1196,7 +1196,7 @@ export default function ChatPage() {
               )}
               <form
                 onSubmit={handleSend}
-                className="flex items-center gap-2 border-t border-ink/5 p-3"
+                className="flex items-center gap-2 border-t border-line p-3"
               >
                 {/* v413 — envoi de photo dans le chat web ; v565 : masqué si
                     l'admin a coupé les médias (drapeau `media`). */}
@@ -1215,7 +1215,7 @@ export default function ChatPage() {
                     disabled={sending}
                     aria-label={t("chat_photo")}
                     title={t("chat_photo")}
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-ink/15 text-lg hover:bg-bg-soft disabled:opacity-60"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line-strong text-lg hover:bg-bg-soft disabled:opacity-60"
                   >
                     📷
                   </button>
@@ -1229,7 +1229,7 @@ export default function ChatPage() {
                     if (e.key === "Escape" && replyTo) setReplyTo(null);
                   }}
                   placeholder={t("chat_placeholder")}
-                  className="min-w-0 flex-1 rounded-full border border-ink/15 px-4 py-2 text-sm focus:border-walker focus:outline-none focus:ring-2 focus:ring-walker/20"
+                  className="min-w-0 flex-1 rounded-full border border-line-strong px-4 py-2 text-sm focus:border-walker focus:outline-none focus:ring-2 focus:ring-walker/20"
                 />
                 <button
                   type="submit"
@@ -1250,7 +1250,7 @@ export default function ChatPage() {
           et elle revient avec son historique si cette personne m'écrit. */}
       {deleteTarget && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-veil/50 p-4"
           onClick={() => {
             if (!deleting) setDeleteTarget(null);
           }}
@@ -1321,7 +1321,7 @@ export default function ChatPage() {
       {/* v23.1 part 248b — Modal sélection ami pour nouvelle conv */}
       {showNewConvModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-veil/50 p-4"
           onClick={() => setShowNewConvModal(false)}
         >
           <div
@@ -1381,7 +1381,7 @@ export default function ChatPage() {
                       type="button"
                       disabled={!!startingChatWith}
                       onClick={() => handlePickFriend(f)}
-                      className="flex w-full items-center gap-3 rounded-xl border border-ink/5 bg-white px-3 py-2.5 text-left transition hover:border-walker hover:bg-walker/5 disabled:opacity-50"
+                      className="flex w-full items-center gap-3 rounded-xl border border-line bg-white px-3 py-2.5 text-left transition hover:border-walker hover:bg-walker/5 disabled:opacity-50"
                     >
                       <div
                         className="grid h-10 w-10 flex-shrink-0 place-items-center overflow-hidden rounded-full"

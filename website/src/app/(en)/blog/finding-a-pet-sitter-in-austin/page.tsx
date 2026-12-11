@@ -134,20 +134,20 @@ export default function ArticleFindingSitterAustin() {
       <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">
         Daily rate for dog sitting in Austin
       </h2>
-      <div className="mt-5 overflow-x-auto rounded-2xl border border-ink/5 bg-white shadow-card">
+      <div className="mt-5 overflow-x-auto rounded-2xl border border-line bg-white shadow-card">
         <table className="w-full text-left text-sm">
           <thead>
-            <tr className="border-b border-ink/10 text-ink">
+            <tr className="border-b border-line text-ink">
               <th className="p-4 font-bold">Service</th>
               <th className="p-4 font-bold">Typical rate</th>
             </tr>
           </thead>
           <tbody className="text-ink-muted">
-            <tr className="border-b border-ink/5">
+            <tr className="border-b border-line">
               <td className="p-4 font-semibold text-ink">Single walk (30-45 min)</td>
               <td className="p-4">$15 – $25</td>
             </tr>
-            <tr className="border-b border-ink/5">
+            <tr className="border-b border-line">
               <td className="p-4 font-semibold text-ink">Daytime sitting, no overnight</td>
               <td className="p-4">$30 – $45</td>
             </tr>
@@ -191,7 +191,7 @@ export default function ArticleFindingSitterAustin() {
             d: "Puppies, seniors and dogs on a strict medication schedule may need someone there around the clock. There is no standard 24-hour rate: ask the sitter for a single total covering the whole stay.",
           },
         ].map((c) => (
-          <div key={c.t} className="rounded-2xl border border-ink/5 bg-white p-5 shadow-card">
+          <div key={c.t} className="rounded-2xl border border-line bg-white p-5 shadow-card">
             <h3 className="font-bold text-ink">{c.t}</h3>
             <p className="mt-2 text-sm leading-relaxed text-ink-muted">{c.d}</p>
           </div>
@@ -303,7 +303,7 @@ export default function ArticleFindingSitterAustin() {
         {FAQ.map((f) => (
           <div
             key={f.q}
-            className="rounded-2xl border border-ink/5 bg-white p-5 shadow-card"
+            className="rounded-2xl border border-line bg-white p-5 shadow-card"
           >
             <h3 className="font-bold text-ink">{f.q}</h3>
             <p className="mt-2 text-sm leading-relaxed text-ink-muted">{f.a}</p>

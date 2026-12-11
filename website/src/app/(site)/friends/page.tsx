@@ -56,7 +56,7 @@ function Avatar({ url, name, online }: { url?: string; name?: string; online?: b
         <img
           src={url}
           alt={name || ""}
-          className="h-10 w-10 rounded-full border border-ink/10 object-cover"
+          className="h-10 w-10 rounded-full border border-line object-cover"
         />
       ) : (
         <span className="flex h-10 w-10 items-center justify-center rounded-full bg-bg-soft text-lg">
@@ -187,9 +187,9 @@ export default function FriendsPage() {
     }
   }
 
-  const sectionCls = "mt-6 rounded-2xl border border-ink/5 bg-white p-5 shadow-card";
+  const sectionCls = "mt-6 rounded-2xl border border-line bg-white p-5 shadow-card";
   const rowCls =
-    "flex items-center justify-between gap-3 rounded-xl border border-ink/5 bg-bg-soft/40 px-4 py-3";
+    "flex items-center justify-between gap-3 rounded-xl border border-line bg-bg-soft/40 px-4 py-3";
   const emptyCls = "rounded-xl bg-bg-soft px-4 py-6 text-center text-sm text-ink-muted";
 
   return (
@@ -253,7 +253,7 @@ export default function FriendsPage() {
                         type="button"
                         onClick={() => onDecline(r.id)}
                         disabled={busyId !== null}
-                        className="rounded-full border border-ink/15 px-4 py-1.5 text-xs font-semibold text-ink-muted hover:bg-ink/5 disabled:opacity-60"
+                        className="rounded-full border border-line-strong px-4 py-1.5 text-xs font-semibold text-ink-muted hover:bg-tint disabled:opacity-60"
                       >
                         {t("friends_decline")}
                       </button>
@@ -286,7 +286,7 @@ export default function FriendsPage() {
                       type="button"
                       onClick={() => onDecline(r.id)}
                       disabled={busyId !== null}
-                      className="shrink-0 rounded-full border border-ink/15 px-4 py-1.5 text-xs font-semibold text-ink-muted hover:bg-ink/5 disabled:opacity-60"
+                      className="shrink-0 rounded-full border border-line-strong px-4 py-1.5 text-xs font-semibold text-ink-muted hover:bg-tint disabled:opacity-60"
                     >
                       {t("friends_cancel_req")}
                     </button>
@@ -343,7 +343,7 @@ export default function FriendsPage() {
               </ul>
             )}
             {friends.some((f) => f.theirSharePosition) && (
-              <p className="mt-3 text-xs text-ink-muted/80">{t("friends_live_hint")}</p>
+              <p className="mt-3 text-xs text-ink-soft">{t("friends_live_hint")}</p>
             )}
           </div>
 
@@ -355,7 +355,7 @@ export default function FriendsPage() {
               </span>
               <Link
                 href="/family"
-                className="rounded-full border border-ink/15 px-4 py-1.5 text-xs font-semibold text-ink hover:bg-ink/5"
+                className="rounded-full border border-line-strong px-4 py-1.5 text-xs font-semibold text-ink hover:bg-tint"
               >
                 {t("friends_family_manage")}
               </Link>
@@ -393,7 +393,7 @@ export default function FriendsPage() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t("friends_search_placeholder")}
-              className="w-full rounded-full border border-ink/15 px-4 py-2 text-sm focus:border-owner focus:outline-none focus:ring-2 focus:ring-owner/20"
+              className="w-full rounded-full border border-line-strong px-4 py-2 text-sm focus:border-owner focus:outline-none focus:ring-2 focus:ring-owner/20"
             />
             {searching && (
               <div className="mt-3 text-center text-sm text-ink-muted">{t("common_loading")}</div>
@@ -438,7 +438,7 @@ export default function FriendsPage() {
                 })}
               </ul>
             )}
-            <p className="mt-3 text-xs text-ink-muted/80">{t("friends_search_hint")}</p>
+            <p className="mt-3 text-xs text-ink-soft">{t("friends_search_hint")}</p>
           </div>
         </>
       )}

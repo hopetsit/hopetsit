@@ -115,7 +115,7 @@ export function PlacePicker3110({ lang, value, onChange, pick, setPick, inputCla
           {list.map((s, i) => (
             <li key={`${s.name}|${s.label}|${i}`}>
               <button type="button" role="option" aria-selected={false} onMouseDown={(e) => e.preventDefault()} onClick={() => choose(s)}
-                className="flex w-full items-baseline justify-between gap-2 px-3 py-2.5 text-left hover:bg-[#FFF6F2]">
+                className="flex w-full items-baseline justify-between gap-2 px-3 py-2.5 text-left hover:bg-[#FFF3EE]">
                 <span className="text-[14px] font-bold text-ink">{s.name}</span>
                 <span className="truncate text-[12px]" style={{ color: "#6E4F48" }}>{s.label || [s.admin, s.country].filter(Boolean).join(", ")}</span>
               </button>

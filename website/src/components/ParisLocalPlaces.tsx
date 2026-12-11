@@ -107,7 +107,7 @@ function PlaceList({ items }: { items: Place[] }) {
   return (
     <ul className="mt-4 grid gap-3 md:grid-cols-2">
       {items.map((p) => (
-        <li key={p.title + p.m} className="rounded-2xl border border-ink/5 bg-white p-4 shadow-card">
+        <li key={p.title + p.m} className="rounded-2xl border border-line bg-white p-4 shadow-card">
           <p className="font-bold text-ink">{p.title}</p>
           {p.address && <p className="mt-0.5 text-sm text-ink-muted">{p.address}</p>}
           <p className="mt-0.5 text-xs text-ink-muted">
@@ -251,7 +251,7 @@ export default function ParisLocalPlaces({ slug, mode }: { slug: string; mode: M
           <h2 className="font-display text-xl font-extrabold text-ink">Questions fréquentes, Paris {a}</h2>
           <div className="mt-4 space-y-4">
             {faq.map((f) => (
-              <div key={f.q} className="rounded-2xl border border-ink/5 bg-white p-5 shadow-card">
+              <div key={f.q} className="rounded-2xl border border-line bg-white p-5 shadow-card">
                 <h3 className="font-bold text-ink">{f.q}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-ink-muted">{f.a}</p>
               </div>
@@ -270,7 +270,7 @@ export default function ParisLocalPlaces({ slug, mode }: { slug: string; mode: M
               <li key={g.href}>
                 <Link
                   href={g.href}
-                  className="flex min-h-[44px] items-center rounded-2xl border border-ink/5 bg-white px-4 py-3 text-sm font-semibold leading-snug text-ink shadow-card transition hover:text-owner-dark"
+                  className="flex min-h-[44px] items-center rounded-2xl border border-line bg-white px-4 py-3 text-sm font-semibold leading-snug text-ink shadow-card transition hover:text-owner-dark"
                 >
                   {g.t}
                 </Link>

@@ -263,7 +263,7 @@ export default function SignupPage() {
         ref={topRef}
         onSubmit={onSubmit}
         noValidate={step !== "form"}
-        className="mt-10 scroll-mt-24 space-y-4 rounded-3xl border border-ink/5 bg-white p-5 shadow-card sm:p-7"
+        className="mt-10 scroll-mt-24 space-y-4 rounded-3xl border border-line bg-white p-5 shadow-card sm:p-7"
       >
         {EMAIL_FIRST_1711 && (
           <p className="text-center text-xs font-semibold uppercase tracking-wide text-ink-muted" data-testid="signup-step-1711" data-step={step}>
@@ -279,7 +279,7 @@ export default function SignupPage() {
             <label className="mt-4 block text-xs font-semibold text-ink">{e1("code_label")}
               <input ref={codeRef} value={code} onChange={(ev) => { setCode(ev.target.value.replace(/\D/g, "").slice(0, 6)); setErr(""); }}
                 inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" maxLength={6} placeholder="••••••"
-                className="mt-1 w-full rounded-xl border border-ink/15 bg-white px-3 py-3 text-center text-[28px] font-extrabold tracking-[0.4em] text-ink focus:border-owner focus:outline-none" data-testid="signup-code-input" />
+                className="mt-1 w-full rounded-xl border border-line-strong bg-white px-3 py-3 text-center text-[28px] font-extrabold tracking-[0.4em] text-ink focus:border-owner focus:outline-none" data-testid="signup-code-input" />
             </label>
             {err && <p className="mt-2 text-center text-sm font-semibold text-owner-dark" role="alert" data-testid="signup-code-err">{err}</p>}
             {!err && info && <p className="mt-2 text-center text-sm font-semibold" style={{ color: "#15803D" }} role="status">{info}</p>}
@@ -287,7 +287,7 @@ export default function SignupPage() {
               {busy ? e1("code_busy") : e1("code_cta")}
             </button>
             <button type="button" onClick={() => void sendCode(email, true)} disabled={busy || wait > 0}
-              className="mt-3 block w-full rounded-full border-2 border-owner px-6 py-3 text-center text-[15px] font-extrabold text-owner disabled:border-ink/15 disabled:text-ink-muted" data-testid="signup-code-resend">
+              className="mt-3 block w-full rounded-full border-2 border-owner px-6 py-3 text-center text-[15px] font-extrabold text-owner disabled:border-line-strong disabled:text-ink-muted" data-testid="signup-code-resend">
               {wait > 0 ? e1("resend_wait", { s: wait }) : e1("resend")}
             </button>
             <p className="mt-3 text-center text-[12px] leading-snug text-ink-muted">{e1("spam")}</p>
@@ -309,7 +309,7 @@ export default function SignupPage() {
                   className={`flex cursor-pointer items-center gap-3 rounded-xl border ${step === "email" ? "px-3 py-2" : "p-3"} transition ${
                     role === r.code
                       ? `border-${r.color} bg-${r.color}-light`
-                      : "border-ink/10 bg-white hover:border-ink/30"
+                      : "border-line bg-white hover:border-line-bold"
                   }`}
                 >
                   <input
@@ -344,7 +344,7 @@ export default function SignupPage() {
               </div>
             )}
             {exists && (
-              <div className="mt-3 rounded-xl border border-ink/15 bg-bg-soft p-3 text-center" role="alert" data-testid="signup-exists">
+              <div className="mt-3 rounded-xl border border-line-strong bg-bg-soft p-3 text-center" role="alert" data-testid="signup-exists">
                 <p className="text-sm font-semibold text-ink">{e1("exists")}</p>
                 <Link href={`/login${nextPath ? `?next=${encodeURIComponent(nextPath)}` : ""}`} className="mt-2 inline-block rounded-full bg-ink px-5 py-2 text-sm font-extrabold text-white" data-testid="signup-exists-login">
                   {e1("exists_login")}
@@ -364,7 +364,7 @@ export default function SignupPage() {
             {proof ? (
               <div data-testid="signup-email-locked">
                 <label className="block text-sm font-medium text-ink">{t("signup_email")}</label>
-                <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-ink/15 bg-bg-soft px-3.5 py-2.5 text-sm text-ink">
+                <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-line-strong bg-bg-soft px-3.5 py-2.5 text-sm text-ink">
                   <span className="min-w-0 flex-1 break-all" data-testid="signup-email-shown">{email}</span>
                   <span className="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-extrabold text-white" style={{ background: "#15803D" }}>✓ {e1("confirmed")}</span>
                 </div>
@@ -464,7 +464,7 @@ function Field({
           required={required}
           autoComplete={autoComplete}
           data-testid={testId}
-          className={`mt-1.5 w-full rounded-xl border border-ink/15 bg-bg-soft px-3.5 py-2.5 text-sm text-ink focus:border-owner focus:outline-none ${isPwd ? "pr-11" : ""}`}
+          className={`mt-1.5 w-full rounded-xl border border-line-strong bg-bg-soft px-3.5 py-2.5 text-sm text-ink focus:border-owner focus:outline-none ${isPwd ? "pr-11" : ""}`}
         />
         {isPwd && (
           <button

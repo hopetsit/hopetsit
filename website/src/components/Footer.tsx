@@ -173,7 +173,7 @@ export function Footer() {
   ];
 
   return (
-    <footer className="border-t border-ink/5 bg-bg-soft">
+    <footer className="border-t border-line bg-bg-soft">
       <div className="mx-auto max-w-6xl px-4 py-12 max-md:pb-24">
         {blocks && (
           <div className="mb-10 grid grid-cols-1 gap-6 md:grid-cols-3" data-footer-3110={lang}>
@@ -250,7 +250,7 @@ export function Footer() {
                   rel="noopener noreferrer"
                   aria-label={s.label}
                   title={s.label}
-                  className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-ink-muted shadow-sm ring-1 ring-ink/5 transition hover:text-ink hover:shadow max-lg:h-11 max-lg:w-11"
+                  className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-ink-muted shadow-sm ring-1 ring-line transition hover:text-ink hover:shadow max-lg:h-11 max-lg:w-11"
                 >
                   {s.icon}
                 </a>
@@ -282,7 +282,7 @@ export function Footer() {
             </div>
           ))}
         </div>
-        <div className="mt-10 border-t border-ink/5 pt-6 text-xs text-ink-soft">
+        <div className="mt-10 border-t border-line pt-6 text-xs text-ink-soft">
           © {year} CARDELLI HERMANOS LIMITED · {t("footer_rights")}
         </div>
       </div>

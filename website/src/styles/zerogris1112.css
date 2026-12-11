@@ -1,0 +1,142 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   11/12/2026 — ZÉRO GRIS sur tout le site (LEO ; ordre de Daniel, mot pour mot :
+   « c'est toute l'app sans gris, la couleur gris est interdite sur toute l'app et
+   site web, mémorise ça »). Un beige ou un sable trop peu saturé COMPTE comme gris.
+
+   Ces jetons valent TOUJOURS, que le fond « premium chill » soit allumé ou non
+   (le coupe-circuit NEXT_PUBLIC_SITE_CHILL=0 / ?chill=0 retire le fond chill,
+   jamais la règle zéro gris). Importé par RootShell juste après globals.css.
+
+   Règle : tout neutre devient un ton NETTEMENT teinté — orange de marque par
+   défaut, bleu chez le gardien, vert chez le promeneur (html[data-role]).
+   Repères (contrôlés par scripts/test-zerogris1112.mjs) : écart max−min des
+   canaux ≥ 14 pour un fond clair, ≥ 24 pour un filet / une pastille.
+   Jetons Tailwind branchés dessus (tailwind.config.ts) : line, line-strong,
+   line-bold, tint-soft, tint, tint-strong, cream (surface), veil (voile chaud),
+   ink-line, bg-soft, bg-panel et la bordure par défaut.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+:root,
+html[data-role="owner"] {
+  --z-surface: #FFF8F1;          /* carte crème chaude (jamais blanc à plat) */
+  --z-surface-rgb: 255 248 241;
+  --z-line: #F5DDD3;             /* filet discret */
+  --z-line-strong: #EBC0B0;      /* filet appuyé (champs, puces) */
+  --z-line-bold: #DE9F89;        /* filet marqué (pointillés, encadrés vides) */
+  --z-tint-soft: #FFF1EA;        /* panneau calme */
+  --z-tint: #FDE6DC;             /* pastille, fond d'icône */
+  --z-tint-strong: #F9D5C7;      /* pastille appuyée, survol */
+  --z-accent: #C92A12;
+  --z-placeholder: #8A6B64;      /* = ink.soft, 4,8:1 */
+}
+html[data-role="sitter"] {
+  --z-surface: #F1F6FF;
+  --z-surface-rgb: 241 246 255;
+  --z-line: #D3E0F7;
+  --z-line-strong: #B2C8F0;
+  --z-line-bold: #86A9E8;
+  --z-tint-soft: #EDF3FE;
+  --z-tint: #E1EBFC;
+  --z-tint-strong: #CCDDFA;
+  --z-accent: #2563EB;
+}
+html[data-role="walker"] {
+  --z-surface: #EBF9EE;
+  --z-surface-rgb: 235 249 238;
+  --z-line: #C9E6D2;
+  --z-line-strong: #A9D8B7;
+  --z-line-bold: #7CC392;
+  --z-tint-soft: #E9F7EC;
+  --z-tint: #D7F0DD;
+  --z-tint-strong: #BFE6CA;
+  --z-accent: #16A34A;
+}
+
+html { accent-color: var(--z-accent); }
+
+/* Cartes « blanches » : surface crème teintée du profil, jamais un blanc à plat. */
+.bg-white { background-color: rgb(var(--z-surface-rgb)); }
+
+/* Le preflight Tailwind pose un gris froid (gray-400) sur les textes d'exemple. */
+input::placeholder,
+textarea::placeholder { color: var(--z-placeholder, #8A6B64); opacity: 1; }
+
+/* ── Carte Leaflet : contrôles, attributions, bulles, fond de chargement ──── */
+html .leaflet-container { background-color: var(--z-tint-soft); }
+html .leaflet-bar,
+html .leaflet-touch .leaflet-bar { border-color: var(--z-line-strong) !important; box-shadow: 0 6px 16px -8px rgba(90, 40, 20, 0.35); }
+html .leaflet-bar a,
+html .leaflet-bar a:hover,
+html .leaflet-touch .leaflet-bar a {
+  background-color: rgb(var(--z-surface-rgb));
+  color: #3A1D14;
+  border-bottom-color: var(--z-line);
+}
+html .leaflet-bar a:hover { background-color: var(--z-tint); }
+html .leaflet-bar a.leaflet-disabled { background-color: var(--z-tint-soft); color: #B58E83; }
+html .leaflet-control-attribution,
+html .leaflet-container .leaflet-control-attribution { background: rgba(var(--z-surface-rgb) / 0.88) !important; color: #6E4F48; }
+html .leaflet-control-attribution a { color: var(--z-accent); }
+html .leaflet-popup-content-wrapper,
+html .leaflet-popup-tip { background: rgb(var(--z-surface-rgb)); color: #231715; box-shadow: 0 10px 28px -12px rgba(90, 40, 20, 0.4); }
+html .leaflet-container a.leaflet-popup-close-button { color: #8A6B64; }
+html .leaflet-container a.leaflet-popup-close-button:hover { color: var(--z-accent); }
+html .leaflet-tooltip { background-color: rgb(var(--z-surface-rgb)); color: #231715; border-color: var(--z-line-strong); box-shadow: 0 4px 12px -6px rgba(90, 40, 20, 0.35); }
+html .leaflet-tooltip-top::before { border-top-color: var(--z-line-strong); }
+html .leaflet-tooltip-bottom::before { border-bottom-color: var(--z-line-strong); }
+html .leaflet-tooltip-left::before { border-left-color: var(--z-line-strong); }
+html .leaflet-tooltip-right::before { border-right-color: var(--z-line-strong); }
+
+/* ── Cases à cocher et boutons radio natifs : le contour natif de Chrome / Safari est gris.
+   Sélecteurs :where() = spécificité nulle : toute case déjà dessinée par des classes garde son dessin. */
+:where(input[type="checkbox"], input[type="radio"]) {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 1.05em;
+  height: 1.05em;
+  flex-shrink: 0;
+  display: inline-grid;
+  place-content: center;
+  margin: 0;
+  border: 1.5px solid var(--z-line-bold, #DE9F89);
+  border-radius: 5px;
+  background: rgb(var(--z-surface-rgb, 255 248 241)) center / 78% no-repeat;
+  cursor: pointer;
+  vertical-align: middle;
+}
+:where(input[type="radio"]) { border-radius: 50%; }
+:where(input[type="checkbox"]:checked) {
+  background-color: var(--z-accent, #C92A12);
+  border-color: var(--z-accent, #C92A12);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+:where(input[type="radio"]:checked) {
+  border-color: var(--z-accent, #C92A12);
+  background-image: radial-gradient(circle, var(--z-accent, #C92A12) 0 45%, transparent 50%);
+  background-size: 100%;
+}
+:where(input[type="checkbox"], input[type="radio"]):focus-visible { outline: 2px solid var(--z-accent, #C92A12); outline-offset: 2px; }
+:where(input[type="checkbox"], input[type="radio"]):disabled { opacity: 0.55; cursor: not-allowed; }
+
+/* ── Fond de carte OpenStreetMap : les tuiles standard sont grises (immeubles #E0DFDF, rails…).
+   Un filtre chaud les fait passer au pêche (immeubles ≈ #FFECD5) sans toucher aux épingles ni aux
+   bulles (couches à part). Seulement les tuiles OSM claires : jamais la vue satellite (photo) ni les
+   tuiles sombres (.hps-dark-tiles, qui ont leur propre filtre). */
+html .leaflet-layer:not(.hps-dark-tiles) img.leaflet-tile[src*="tile.openstreetmap.org"] {
+  filter: sepia(0.38) saturate(1.5) hue-rotate(-20deg);
+}
+
+/* ── Survol : globals.css assombrit de 3 % (brightness 0.97) ; sur une surface crème, ça donne un sable
+   grisé (mesuré : 247,241,234). On garde le même assombrissement en ravivant la teinte. */
+button:not(:disabled):hover,
+input[type="submit"]:not(:disabled):hover,
+a[class*="rounded-full"]:hover,
+a[class*="rounded-xl"]:hover {
+  filter: brightness(0.965) saturate(1.6);
+}
+
+/* ── Champs sans fond déclaré : le navigateur les peint en blanc pur. Crème teintée du profil à la place
+   (spécificité nulle : un champ qui déclare son fond le garde). */
+:where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]), textarea, select) {
+  background-color: rgb(var(--z-surface-rgb, 255 248 241));
+}

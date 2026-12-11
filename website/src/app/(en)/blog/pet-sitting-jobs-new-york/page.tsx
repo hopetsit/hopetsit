@@ -97,17 +97,17 @@ export default function ArticlePetSittingJobsNewYork() {
       </p>
 
       <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">The usual rates in New York</h2>
-      <div className="mt-5 overflow-hidden rounded-2xl border border-ink/5 bg-white shadow-card">
+      <div className="mt-5 overflow-hidden rounded-2xl border border-line bg-white shadow-card">
         <table className="w-full text-left text-sm">
           <thead>
-            <tr className="border-b border-ink/10 text-ink">
+            <tr className="border-b border-line text-ink">
               <th className="p-3 font-bold md:p-4">Service</th>
               <th className="p-3 font-bold md:p-4">Usual price</th>
             </tr>
           </thead>
           <tbody className="text-ink-muted">
             {RATES.map((r, i) => (
-              <tr key={r.s} className={i < RATES.length - 1 ? "border-b border-ink/5" : ""}>
+              <tr key={r.s} className={i < RATES.length - 1 ? "border-b border-line" : ""}>
                 <td className="p-3 font-semibold text-ink md:p-4">{r.s}</td>
                 <td className="p-3 md:p-4">{r.r}</td>
               </tr>
@@ -179,7 +179,7 @@ export default function ArticlePetSittingJobsNewYork() {
       <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">Frequently asked questions</h2>
       <div className="mt-6 space-y-4">
         {FAQ.map((f) => (
-          <div key={f.q} className="rounded-2xl border border-ink/5 bg-white p-5 shadow-card">
+          <div key={f.q} className="rounded-2xl border border-line bg-white p-5 shadow-card">
             <h3 className="font-bold text-ink">{f.q}</h3>
             <p className="mt-2 text-sm leading-relaxed text-ink-muted">{f.a}</p>
           </div>

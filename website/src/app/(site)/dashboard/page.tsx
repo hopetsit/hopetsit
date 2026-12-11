@@ -543,7 +543,7 @@ export default function DashboardPage() {
               </div>
             </details>
 
-            <div className="mt-3 border-t border-[#EADFDC] pt-3">
+            <div className="mt-3 border-t border-line pt-3">
               <p className="px-1 text-[11px] font-bold uppercase tracking-wide text-[#8A6A62]">{t("dash_switch_role_title")}</p>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {otherRoles.map((r) => (
@@ -556,7 +556,7 @@ export default function DashboardPage() {
               {switchMsg && <p className="mt-2 text-xs text-[#6E4F48]">{switchMsg}</p>}
             </div>
 
-            <div className="mt-3 border-t border-[#EADFDC] pt-3">
+            <div className="mt-3 border-t border-line pt-3">
               <div className="truncate px-1 text-xs text-[#6E4F48]">{user?.email}</div>
               <button onClick={logout} className="mt-2 inline-flex min-h-[40px] w-full items-center justify-center gap-2 rounded-full bg-white px-4 text-sm font-semibold text-[#231715] transition hover:bg-[#F0E3DF]">
                 <AppIcon name="logout" size={16} />{t("dash_logout")}
@@ -728,7 +728,7 @@ export default function DashboardPage() {
                 ) : apps.length === 0 ? (
                   <p className="mt-3 rounded-2xl bg-[#FAF1EC] p-4 text-sm text-[#231715]">{dz(lang, "my_apps_empty")}</p>
                 ) : (
-                  <ul className="mt-3 divide-y divide-[#F3E6E2]">
+                  <ul className="mt-3 divide-y divide-line">
                     {apps.slice(0, 6).map((a) => {
                       const pill = appPill(a.status);
                       const owner = (a as ApplicationItem & { owner?: { name?: string } }).owner;
@@ -755,7 +755,7 @@ export default function DashboardPage() {
                             const ans = offerAns[id];
                             const po = pendingOffer0512(a);
                             if (ans === "ok" || ans === "no" || ans === "gone") {
-                              return <p className="mb-2 rounded-xl px-3 py-2 text-[12px] font-bold" style={ans === "ok" ? { background: "#DEF7E5", color: "#0F7C37" } : { background: "#FAF1EC", color: "#6E4F48" }} data-dash-offer-done={ans}>
+                              return <p className="mb-2 rounded-xl px-3 py-2 text-[12px] font-bold" style={ans === "ok" ? { background: "#DEF7E5", color: "#0F7C37" } : { background: "var(--z-tint-soft, #FAF1EC)", color: "#6E4F48" }} data-dash-offer-done={ans}>
                                 {ans === "ok" ? l0512(lang, "offer_done_ok") : ans === "no" ? l0512(lang, "offer_done_no", { name: (owner?.name || "").split(" ")[0] || "—" }) : l0512(lang, "offer_err_gone")}
                               </p>;
                             }
@@ -907,7 +907,7 @@ export default function DashboardPage() {
                 <AppIcon name="ticket" size={16} color={accent} />{dz(lang, "promo_q")}<span className="ml-auto text-[#9E6B5F]">›</span>
               </summary>
               <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-                <input type="text" value={promoCode} onChange={(e) => setPromoCode(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") handleApplyPromo(); }} placeholder={dz(lang, "promo_ph")} aria-label={dz(lang, "promo_ph")} className="min-w-0 flex-1 rounded-full border border-[#EADFDC] bg-white px-4 py-2.5 text-sm tracking-wide text-[#231715] outline-none placeholder:text-[#9E6B5F] focus:border-[#C92A12]" />
+                <input type="text" value={promoCode} onChange={(e) => setPromoCode(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") handleApplyPromo(); }} placeholder={dz(lang, "promo_ph")} aria-label={dz(lang, "promo_ph")} className="min-w-0 flex-1 rounded-full border border-line bg-white px-4 py-2.5 text-sm tracking-wide text-[#231715] outline-none placeholder:text-[#9E6B5F] focus:border-[#C92A12]" />
                 <div className="shrink-0 sm:w-40">
                   <SignatureButton label={t("promo_apply")} icon="ticket" tone={role} onClick={handleApplyPromo} disabled={!promoCode.trim()} loading={promoBusy} />
                 </div>

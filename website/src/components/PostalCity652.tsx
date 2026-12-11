@@ -153,7 +153,7 @@ export default function PostalCity652({ code, country, lang, onPick, onRetype, o
               <div className="mt-1 flex flex-wrap gap-1.5">
                 {elsewhere.map((p) => (
                   <button key={`${p.city}|${p.country}`} type="button" onClick={() => chooseElsewhere(p)} data-testid="postal-elsewhere-653"
-                    className="min-h-[36px] rounded-full px-3 text-[13px] font-bold" style={{ background: "#FFF6F2", color: "#231715", boxShadow: "inset 0 0 0 1px #EBCFC6" }}>
+                    className="min-h-[36px] rounded-full px-3 text-[13px] font-bold" style={{ background: "#FFF3EE", color: "#231715", boxShadow: "inset 0 0 0 1px #EBCFC6" }}>
                     {flag653(p.country)} {cityCountry653(p.city, p.country, lang)}
                   </button>
                 ))}
@@ -176,7 +176,7 @@ export default function PostalCity652({ code, country, lang, onPick, onRetype, o
           <div className="mt-1 flex flex-wrap gap-1.5">
             {homeAlt.map((p) => (
               <button key={`${p.city}|${p.country}`} type="button" onClick={() => chooseElsewhere(p)} data-testid="postal-home-alt-653"
-                className="min-h-[36px] rounded-full px-3 text-[13px] font-bold" style={{ background: "#FFF6F2", color: "#231715", boxShadow: "inset 0 0 0 1px #EBCFC6" }}>
+                className="min-h-[36px] rounded-full px-3 text-[13px] font-bold" style={{ background: "#FFF3EE", color: "#231715", boxShadow: "inset 0 0 0 1px #EBCFC6" }}>
                 {flag653(p.country)} {cityCountry653(p.city, p.country, lang)}
               </button>
             ))}
@@ -193,7 +193,7 @@ export default function PostalCity652({ code, country, lang, onPick, onRetype, o
             {places.map((p, i) => (
               <button key={`${p.city}|${p.country}`} type="button" role="option" aria-selected={i === chosen} onClick={() => choose(i)}
                 className="min-h-[36px] rounded-full px-3 text-[13px] font-bold"
-                style={i === chosen ? { background: "#C92A12", color: "#fff" } : { background: "#FFF6F2", color: "#231715", boxShadow: "inset 0 0 0 1px #EBCFC6" }}>
+                style={i === chosen ? { background: "#C92A12", color: "#fff" } : { background: "#FFF3EE", color: "#231715", boxShadow: "inset 0 0 0 1px #EBCFC6" }}>
                 {places.length === 1 ? "📍 " : ""}{p.city}{p.country !== cc ? ` (${countryName(p.country, lang)})` : ""}
               </button>
             ))}

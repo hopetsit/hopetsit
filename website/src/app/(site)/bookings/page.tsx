@@ -289,7 +289,7 @@ export default function BookingsPage() {
           ↻ {p0412(lang, "retry")}
         </button>
       ) : bookings.length === 0 ? (
-        <div className="mt-12 rounded-3xl border border-dashed border-ink/15 px-6 py-16 text-center">
+        <div className="mt-12 rounded-3xl border border-dashed border-line-strong px-6 py-16 text-center">
           <p className="text-2xl">📭</p>
           <p className="mt-3 font-semibold text-ink">{t("bookings_empty_title")}</p>
           <p className="mt-1 text-sm text-ink-muted">
@@ -382,7 +382,7 @@ function BookingCard({
   const dueDate = !paid && later?.status === "waiting" && later.deadline ? dueText0612(later.deadline, lang) : "";
 
   return (
-    <div className="rounded-2xl border border-ink/5 bg-white p-5 shadow-card" data-booking-card-0612={booking.id}>
+    <div className="rounded-2xl border border-line bg-white p-5 shadow-card" data-booking-card-0612={booking.id}>
       {/* 06/12 (Daniel : « l'animal est essentiel ») — l'animal en tête de chaque réservation : vignette + prénom. */}
       {petData.pets.length > 0 && (
         <div className="mb-3 flex items-center gap-3" data-booking-pet-0612="">

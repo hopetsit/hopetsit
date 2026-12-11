@@ -140,7 +140,7 @@ export default function ArticleToussaintParis() {
       </h2>
       <div className="mt-6 space-y-4">
         {OPTIONS.map((o) => (
-          <div key={o.t} className="rounded-2xl border border-ink/5 bg-white p-6 shadow-card">
+          <div key={o.t} className="rounded-2xl border border-line bg-white p-6 shadow-card">
             <h3 className="font-bold text-ink">{o.t}</h3>
             <p className="mt-2 text-sm leading-relaxed text-ink-muted">{o.p}</p>
           </div>
@@ -197,7 +197,7 @@ export default function ArticleToussaintParis() {
       </h2>
       <ul className="mt-6 space-y-3">
         {CHECKLIST.map((c, i) => (
-          <li key={i} className="flex gap-3 rounded-2xl border border-ink/5 bg-white p-4 shadow-card">
+          <li key={i} className="flex gap-3 rounded-2xl border border-line bg-white p-4 shadow-card">
             <span className="text-owner">✓</span>
             <span className="text-sm leading-relaxed text-ink-muted">{c}</span>
           </li>
@@ -232,7 +232,7 @@ export default function ArticleToussaintParis() {
       </h2>
       <div className="mt-6 space-y-4">
         {FAQ.map((f) => (
-          <div key={f.q} className="rounded-2xl border border-ink/5 bg-white p-5 shadow-card">
+          <div key={f.q} className="rounded-2xl border border-line bg-white p-5 shadow-card">
             <h3 className="font-bold text-ink">{f.q}</h3>
             <p className="mt-2 text-sm leading-relaxed text-ink-muted">{f.a}</p>
           </div>

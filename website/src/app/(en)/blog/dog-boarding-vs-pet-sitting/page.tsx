@@ -74,10 +74,10 @@ export default function ArticleBoardingVsSitting() {
       </p>
 
       <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">Side by side</h2>
-      <div className="mt-5 overflow-x-auto rounded-2xl border border-ink/5 bg-white shadow-card">
+      <div className="mt-5 overflow-x-auto rounded-2xl border border-line bg-white shadow-card">
         <table className="w-full text-left text-sm">
           <thead>
-            <tr className="border-b border-ink/10 text-ink">
+            <tr className="border-b border-line text-ink">
               <th className="p-4 font-bold"></th>
               <th className="p-4 font-bold">🏠 Pet sitting</th>
               <th className="p-4 font-bold">🏢 Boarding</th>
@@ -85,7 +85,7 @@ export default function ArticleBoardingVsSitting() {
           </thead>
           <tbody className="text-ink-muted">
             {ROWS.map((r) => (
-              <tr key={r[0]} className="border-b border-ink/5 last:border-0">
+              <tr key={r[0]} className="border-b border-line last:border-0">
                 <td className="p-4 font-semibold text-ink">{r[0]}</td>
                 <td className="p-4">{r[1]}</td>
                 <td className="p-4">{r[2]}</td>
@@ -103,7 +103,7 @@ export default function ArticleBoardingVsSitting() {
       <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">FAQ</h2>
       <div className="mt-6 space-y-4">
         {FAQ.map((f) => (
-          <div key={f.q} className="rounded-2xl border border-ink/5 bg-white p-5 shadow-card">
+          <div key={f.q} className="rounded-2xl border border-line bg-white p-5 shadow-card">
             <h3 className="font-bold text-ink">{f.q}</h3>
             <p className="mt-2 text-sm leading-relaxed text-ink-muted">{f.a}</p>
           </div>

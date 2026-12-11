@@ -1671,7 +1671,7 @@ export default function UsLocalGuide({ slug, lang, name, mode }: { slug: string;
       </h3>
       <ul className="mt-3 grid gap-3 md:grid-cols-2">
         {g.walks.map((w) => (
-          <li key={w.name} className="rounded-2xl border border-ink/5 bg-white p-4 shadow-card">
+          <li key={w.name} className="rounded-2xl border border-line bg-white p-4 shadow-card">
             <span className="block text-sm font-bold text-ink">{w.name}</span>
             <span className="mt-1 block text-sm leading-relaxed text-ink-muted">{w.note}</span>
           </li>

@@ -63,7 +63,7 @@ export default function BugReportPage() {
       type="button"
       onClick={() => { setKind(k); setError(null); }}
       aria-pressed={kind === k}
-      className={`min-h-[40px] rounded-full px-4 text-sm font-bold transition ${kind === k ? "bg-owner text-white" : "bg-white text-ink ring-1 ring-ink/10 hover:bg-owner-light"}`}
+      className={`min-h-[40px] rounded-full px-4 text-sm font-bold transition ${kind === k ? "bg-owner text-white" : "bg-white text-ink ring-1 ring-line hover:bg-owner-light"}`}
     >
       {label}
     </button>
@@ -79,7 +79,7 @@ export default function BugReportPage() {
           ✓ {tx.thanks}
         </div>
       ) : (
-        <form onSubmit={submit} className="mt-8 rounded-2xl border border-ink/10 bg-white p-5 shadow-card" noValidate>
+        <form onSubmit={submit} className="mt-8 rounded-2xl border border-line bg-white p-5 shadow-card" noValidate>
           <div className="flex flex-wrap gap-2">
             {pill("problem", tx.kindProblem)}
             {pill("idea", tx.kindIdea)}
@@ -92,7 +92,7 @@ export default function BugReportPage() {
             required
             placeholder={kind === "idea" ? tx.phIdea : tx.phProblem}
             aria-label={tx.title}
-            className="mt-4 w-full resize-y rounded-xl border border-ink/15 bg-white px-4 py-3 text-base text-ink outline-none focus:border-owner"
+            className="mt-4 w-full resize-y rounded-xl border border-line-strong bg-white px-4 py-3 text-base text-ink outline-none focus:border-owner"
           />
           {!loggedIn && (
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -101,7 +101,7 @@ export default function BugReportPage() {
                 <input
                   type="email" inputMode="email" autoComplete="email" required
                   value={email} onChange={(e) => setEmail(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-ink/15 px-4 py-2.5 text-base font-normal outline-none focus:border-owner"
+                  className="mt-1 w-full rounded-xl border border-line-strong px-4 py-2.5 text-base font-normal outline-none focus:border-owner"
                 />
                 <span className="mt-1 block text-xs font-normal text-ink-muted">{tx.emailHint}</span>
               </label>
@@ -110,7 +110,7 @@ export default function BugReportPage() {
                 <input
                   type="text" autoComplete="given-name" maxLength={80}
                   value={name} onChange={(e) => setName(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-ink/15 px-4 py-2.5 text-base font-normal outline-none focus:border-owner"
+                  className="mt-1 w-full rounded-xl border border-line-strong px-4 py-2.5 text-base font-normal outline-none focus:border-owner"
                 />
               </label>
             </div>

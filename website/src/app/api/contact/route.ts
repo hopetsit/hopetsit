@@ -72,7 +72,7 @@ export async function POST(req: Request) {
         <tr><td style="padding:8px 0; font-weight:600;">Email:</td><td><a href="mailto:${escapeHtml(email)}" style="color:#1A73E8;">${escapeHtml(email)}</a></td></tr>
       </table>
       <h3 style="margin:24px 0 8px 0; color:#231715;">Message</h3>
-      <div style="padding:16px; background:#FDF8F7; border-radius:12px; white-space:pre-wrap; color:#231715;">${escapeHtml(message)}</div>
+      <div style="padding:16px; background:#FFF5F0; border-radius:12px; white-space:pre-wrap; color:#231715;">${escapeHtml(message)}</div>
       <p style="margin-top:24px; font-size:12px; color:#6E4F48;">
         Reply directly to this email to answer ${escapeHtml(name)}.
       </p>

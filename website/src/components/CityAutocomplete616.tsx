@@ -268,7 +268,7 @@ export default function CityAutocomplete616({ lang, label, placeholder, value, c
             autoComplete="off"
             enterKeyHint="search"
             placeholder={placeholder}
-            className="w-full rounded-xl border border-ink/15 bg-bg-soft px-3.5 py-2.5 pr-9 text-sm text-ink focus:border-owner focus:outline-none max-lg:min-h-[44px]"
+            className="w-full rounded-xl border border-line-strong bg-bg-soft px-3.5 py-2.5 pr-9 text-sm text-ink focus:border-owner focus:outline-none max-lg:min-h-[44px]"
           />
           {/* Ville choisie = coche ; recherche en cours = petit rond qui tourne. */}
           {coords ? (

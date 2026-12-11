@@ -205,12 +205,12 @@ export function BankAccountSection0912({ lang, roleColor, defaultHolder }: Props
 
   const inputCls = (bad: boolean, mono = false) =>
     `w-full rounded-xl border px-3 py-2 text-sm ${mono ? "font-mono " : ""}${
-      bad ? "border-red-400" : "border-ink/15"
+      bad ? "border-red-400" : "border-line-strong"
     } focus:border-${roleColor} focus:outline-none focus:ring-2 focus:ring-${roleColor}/20`;
   const labelCls = "mb-1 block text-xs font-semibold uppercase tracking-wider text-ink-muted";
   const pill = (on: boolean) =>
     `rounded-full border px-3 py-1.5 text-xs font-semibold ${
-      on ? `border-${roleColor} bg-${roleColor} text-white` : "border-ink/15 bg-white text-ink"
+      on ? `border-${roleColor} bg-${roleColor} text-white` : "border-line-strong bg-white text-ink"
     }`;
   const help = (s: string) => <span className="mt-1 block text-xs text-ink-muted">{s}</span>;
   const err = (s: string | null) => (s ? <span className="mt-1 block text-xs font-semibold text-red-600">{s}</span> : null);
@@ -231,7 +231,7 @@ export function BankAccountSection0912({ lang, roleColor, defaultHolder }: Props
   const selectField = scheme.fields.find((x) => x.kind === "select");
 
   return (
-    <section className="mt-6 rounded-2xl border border-ink/5 bg-white p-6 shadow-card">
+    <section className="mt-6 rounded-2xl border border-line bg-white p-6 shadow-card">
       <h2 className="text-lg font-bold text-ink">{t("bank0912_title")}</h2>
       <p className="mt-1 text-xs text-ink-muted">{t("bank0912_info")}</p>
 
@@ -370,7 +370,7 @@ export function BankAccountSection0912({ lang, roleColor, defaultHolder }: Props
             {country === "JP" && scheme.scheme !== "iban" && help(t("bank0912_jp_note"))}
 
             {needsAddress && (
-              <div className="space-y-4 rounded-xl border border-ink/10 p-4">
+              <div className="space-y-4 rounded-xl border border-line p-4">
                 <div>
                   <span className="text-sm font-bold text-ink">{t("bank0912_section_address")}</span>
                   {help(t("bank0912_address_help"))}

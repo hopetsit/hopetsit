@@ -65,7 +65,7 @@ export function PawPointsGuide({ initial }: { initial: PawCatalog607 | null }) {
         </section>
       )}
 
-      <section className="mt-12 rounded-[28px] p-5 md:p-8" style={{ background: "linear-gradient(160deg,#EFFAF2,#FFFFFF 70%)", boxShadow: "inset 0 0 0 1px #BFE8CC, 0 20px 40px -30px #16A34A" }} data-ppg-plush="">
+      <section className="mt-12 rounded-[28px] p-5 md:p-8" style={{ background: "linear-gradient(160deg,#ECFCF1,#FFFFFF 70%)", boxShadow: "inset 0 0 0 1px #BFE8CC, 0 20px 40px -30px #16A34A" }} data-ppg-plush="">
         <div className="grid items-center gap-6 md:grid-cols-[minmax(0,1fr)_260px]">
           <div className="min-w-0">
             <h2 className="font-display text-2xl font-extrabold tracking-[-0.02em] md:text-[28px]" style={{ color: "#0F5C2B" }}>{t("ppg_plush_title")} 🧸</h2>
@@ -84,7 +84,7 @@ export function PawPointsGuide({ initial }: { initial: PawCatalog607 | null }) {
       <PawNews1910 className="mt-12" />
 
       {catalog?.notes && (
-        <section className="mt-12 space-y-2 rounded-[24px] bg-[#FFF8F3] p-5 ring-1 ring-[#F3E6E1]">
+        <section className="mt-12 space-y-2 rounded-[24px] bg-[#FFF3ED] p-5 ring-1 ring-line">
           {Object.values(catalog.notes).map((n, i) => (
             <p key={i} className="flex items-start gap-2 text-[13px] leading-snug" style={{ color: INK }}><span aria-hidden="true">🐾</span><span className="min-w-0">{ppText(n, lang)}</span></p>
           ))}

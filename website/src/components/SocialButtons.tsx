@@ -115,7 +115,7 @@ export function SocialButtons({ defaultRole = "owner", city, next }: Props) {
         type="button"
         onClick={onGoogle}
         disabled={busy === "google"}
-        className="flex w-full items-center justify-center gap-3 rounded-full border border-ink/15 bg-white px-4 py-2.5 text-sm font-semibold text-ink hover:border-ink/40 disabled:opacity-60"
+        className="flex w-full items-center justify-center gap-3 rounded-full border border-line-strong bg-white px-4 py-2.5 text-sm font-semibold text-ink hover:border-line-bold disabled:opacity-60"
       >
         <GoogleIcon />
         {busy === "google" ? t("common_loading") : (SOCIAL_TXT[lang]?.google ?? SOCIAL_TXT.en.google)}
@@ -128,14 +128,14 @@ export function SocialButtons({ defaultRole = "owner", city, next }: Props) {
         type="button"
         onClick={onApple}
         disabled={busy === "apple"}
-        className="flex w-full items-center justify-center gap-3 rounded-full border border-ink/15 bg-black px-4 py-2.5 text-sm font-semibold text-white hover:bg-ink disabled:opacity-60"
+        className="flex w-full items-center justify-center gap-3 rounded-full border border-line-strong bg-black px-4 py-2.5 text-sm font-semibold text-white hover:bg-ink disabled:opacity-60"
       >
         <AppleIcon />
         {busy === "apple" ? t("common_loading") : (SOCIAL_TXT[lang]?.apple ?? SOCIAL_TXT.en.apple)}
       </button>}
 
       {needCity && (
-        <div className="rounded-2xl border border-ink/15 bg-owner-light/40 p-3" data-testid="social-city">
+        <div className="rounded-2xl border border-line-strong bg-owner-light/40 p-3" data-testid="social-city">
           <p className="text-sm font-semibold text-ink">{SOCIAL_TXT[lang]?.cityQ ?? SOCIAL_TXT.en.cityQ}</p>
           <div className="mt-2 flex gap-2">
             <input
@@ -144,7 +144,7 @@ export function SocialButtons({ defaultRole = "owner", city, next }: Props) {
               onChange={(e) => setCityInput(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter") retryWithCity(); }}
               placeholder={SOCIAL_TXT[lang]?.cityPh ?? SOCIAL_TXT.en.cityPh}
-              className="min-w-0 flex-1 rounded-full border border-ink/20 bg-white px-4 py-2 text-sm text-ink outline-none focus:border-owner"
+              className="min-w-0 flex-1 rounded-full border border-line-strong bg-white px-4 py-2 text-sm text-ink outline-none focus:border-owner"
             />
             <button
               type="button"
@@ -161,9 +161,9 @@ export function SocialButtons({ defaultRole = "owner", city, next }: Props) {
       {err && <p className="text-center text-xs text-owner-dark">{err}</p>}
 
       <div className="my-2 flex items-center gap-3 text-[11px] uppercase tracking-wider text-ink-soft">
-        <span className="h-px flex-1 bg-ink/10" />
+        <span className="h-px flex-1 bg-tint-strong" />
         {SOCIAL_TXT[lang]?.or ?? SOCIAL_TXT.en.or}
-        <span className="h-px flex-1 bg-ink/10" />
+        <span className="h-px flex-1 bg-tint-strong" />
       </div>
     </div>
   );

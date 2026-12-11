@@ -80,7 +80,7 @@ export function PhoneFrame({
         loading={priority ? "eager" : "lazy"}
         decoding="async"
         {...(priority ? { fetchPriority: "high" as const } : {})}
-        className="block h-auto w-full rounded-[30px] bg-[#FBF3EE]"
+        className="block h-auto w-full rounded-[30px] bg-[#FCF1EC]"
       />
     </div>
   );
