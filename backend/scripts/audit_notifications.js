@@ -382,7 +382,8 @@ for (const l of LOCALES) {
 // Ton français : tutoiement partout (décision Daniel, 18/09).
 for (const t of TYPES) {
   for (const f of FIELDS) {
-    const hits = plain(REF[t][f]).match(/(?<![\p{L}])(vous|votre|vos|veuillez|[\p{L}]{3,}ez)(?![\p{L}])/giu);
+    // 661 — « rendez-vous » n'est pas du vouvoiement (vocabulaire de l'app : « Mon rendez-vous »).
+    const hits = plain(REF[t][f]).replace(/rendez-vous/gi, '').match(/(?<![\p{L}])(vous|votre|vos|veuillez|[\p{L}]{3,}ez)(?![\p{L}])/giu);
     const real = (hits || []).filter((w) => !/^(chez|assez|rez|nez)$/i.test(w));
     if (real.length) warn('langue', `[fr] ${t}.${f} : vouvoiement (${[...new Set(real)].join(', ')})`);
   }

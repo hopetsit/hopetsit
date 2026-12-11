@@ -12,6 +12,7 @@
 
 import { useEffect } from "react";
 import { getMyPets, getMyProfile, getStoredUser } from "@/lib/api";
+import { CHILL_SESSION_KEY_1112 } from "@/lib/siteChill1112";
 
 function speciesOf(category: string | undefined): string {
   const c = (category || "").toLowerCase();
@@ -34,6 +35,15 @@ export function RoleWallpaper() {
       const q = new URLSearchParams(window.location.search).get("bg");
       if (q === "a" || q === "b") html.dataset.bg = q;
     } catch { /* adresse illisible → fond par défaut */ }
+    // 11/12 (LEO) — coupe-circuit « premium chill » pour CE navigateur : ?chill=0 revient à l'ancien rendu
+    // (retenu pour l'onglet), ?chill=1 le rallume. Le CSS est toujours chargé : tout tient à l'attribut data-chill.
+    try {
+      const c = new URLSearchParams(window.location.search).get("chill");
+      if (c === "0" || c === "1") sessionStorage.setItem(CHILL_SESSION_KEY_1112, c);
+      const pick = sessionStorage.getItem(CHILL_SESSION_KEY_1112);
+      if (pick === "0") delete html.dataset.chill;
+      else if (pick === "1") html.dataset.chill = "1";
+    } catch { /* stockage refusé → réglage du build */ }
     if (!user) return;
     let alive = true;
     (async () => {

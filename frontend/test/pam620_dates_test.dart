@@ -75,6 +75,12 @@ String _eur(double v) => CurrencyHelper.formatCompact('EUR', v);
 
 /// Fait défiler jusqu'à la clé puis l'appuie (le formulaire est long).
 Future<void> _tapKey(WidgetTester t, String key) async {
+  // 661 (B) — les modes « flexibles / à prévoir » sont derrière un appui
+  // (« Dates flexibles ou à prévoir ») : on les déplie avant de choisir.
+  if (key.startsWith('dates620_mode_') && find.byKey(Key(key)).evaluate().isEmpty) {
+    Get.find<PublishReservationRequestController>().flexOpen661.value = true;
+    await lotdSettle(t, frames: 2);
+  }
   final f = find.byKey(Key(key));
   await t.scrollUntilVisible(f, 160, scrollable: find.byType(Scrollable).first);
   await lotdSettle(t);
@@ -83,6 +89,18 @@ Future<void> _tapKey(WidgetTester t, String key) async {
 }
 
 void main() {
+  // 661 (B) — ces tests visent d'autres règles que le prix obligatoire et le
+  // repli des précisions (prouvés par test/dem661_test.dart) : prix
+  // facultatif et précisions dépliées ici.
+  setUp(() {
+    PublishReservationRequestController.priceRequired661 = false;
+    PublishReservationRequestController.moreOpenDefault661 = true;
+  });
+  tearDown(() {
+    PublishReservationRequestController.priceRequired661 = true;
+    PublishReservationRequestController.moreOpenDefault661 = false;
+  });
+
   setUpAll(() {
     Get.testMode = true;
     Get.addTranslations(<String, Map<String, String>>{
@@ -444,7 +462,12 @@ void main() {
       expect(estimateBody!['serviceType'], 'home_visit');
       expect((estimateBody!['post'] as Map)['visitsPerDay'], 2);
       expect(c.estimate.value?.ownerTotal, 86.4);
-      expect(find.text('Environ ${_eur(86.4)} pour 6 visites'), findsWidgets);
+      // 661 (B) — demande ouverte : l'estimation n'est plus sous les dates
+      // (seulement avec un prestataire visé) ; elle reste au récapitulatif,
+      // dans « Ajouter des précisions » (déplié ici).
+      expect(find.text('Environ ${_eur(86.4)} pour 6 visites'), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('dem661_when')),
+          matching: find.text('Environ ${_eur(86.4)} pour 6 visites')), findsNothing);
       await c.submit();
       await lotdSettle(tester);
       final req = lotdRequests.firstWhere((r) => r.method == 'POST' && r.path.endsWith('/posts'));

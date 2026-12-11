@@ -121,7 +121,7 @@
   },
   "booking_paid": {
     "title": "Płatność potwierdzona",
-    "body": "Właściciel opłacił rezerwację. Czat jest otwarty, aby ustalić szczegóły. W dniu usługi kliknij „Zwierzak odebrany”.",
+    "body": "Właściciel opłacił rezerwację. Czat jest otwarty, aby ustalić szczegóły. W dniu usługi kliknij „Wpisz kod”.",
     "emailSubject": "Płatność otrzymana — HoPetSit",
     "emailBody": "<p>Wspaniała wiadomość! Właśnie potwierdzono płatność za rezerwację. Możesz teraz porozmawiać z właścicielem, aby uzgodnić miejsce i godzinę usługi.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Widok rezerwacja</a></p><p style=\"color:#666;font-size:12px;\">Jeśli przycisk nie działa, skopiuj ten link do swojej przeglądarki: {{emailLink}}</p>"
   },
@@ -313,15 +313,27 @@
   },
   "service_start_due": {
     "title": "Wpisz kod przekazania",
-    "body": "Twoja usługa właśnie się rozpoczyna. Wpisz kod przekazania od właściciela w swoich rezerwacjach, aby potwierdzić rozpoczęcie usługi.",
+    "body": "Twoja usługa się zaczyna. Naciśnij „Wpisz kod” i wpisz 4 cyfry, które pokazuje Ci właściciel.",
     "emailSubject": "Potwierdź rozpoczęcie usługi — HoPetSit",
-    "emailBody": "<p>Twoja usługa właśnie się rozpoczyna. Wpisz kod przekazania od właściciela w swoich rezerwacjach, aby potwierdzić rozpoczęcie usługi.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Wyświetl rezerwację</a></p><p style=\"color:#666;font-size:12px;\">Jeśli przycisk nie działa, skopiuj ten link: {{emailLink}}</p>"
+    "emailBody": "<p>Twoja usługa się zaczyna. Naciśnij „Wpisz kod” w swoich rezerwacjach i wpisz 4 cyfry, które pokazuje Ci właściciel.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Wyświetl rezerwację</a></p><p style=\"color:#666;font-size:12px;\">Jeśli przycisk nie działa, skopiuj ten link: {{emailLink}}</p>"
+  },
+  "service_start_due_day661": {
+    "title": "To dziś 🐾",
+    "body": "To dziś: zwierzak zostanie Ci powierzony w ciągu dnia. Przy przekazaniu naciśnij „Wpisz kod”.",
+    "emailSubject": "To dziś: Twoje spotkanie w ciągu dnia — HoPetSit",
+    "emailBody": "<p>To dziś: zwierzak zostanie Ci powierzony w ciągu dnia, o godzinie ustalonej z właścicielem na czacie. Przy przekazaniu naciśnij „Wpisz kod” i wpisz 4 cyfry, które pokazuje Ci właściciel.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Wyświetl rezerwację</a></p><p style=\"color:#666;font-size:12px;\">Jeśli przycisk nie działa, skopiuj ten link: {{emailLink}}</p>"
   },
   "service_end_soon": {
     "title": "Niedługo koniec usługi 🏁",
-    "body": "Twoja usługa kończy się za 5 minut. Kliknij „✅ Zwróciłem zwierzaka”, aby potwierdzić zakończenie usługi.",
+    "body": "Twoja usługa kończy się za 5 minut. Naciśnij „Odprowadziłem/am zwierzę”, aby potwierdzić zakończenie usługi.",
     "emailSubject": "Potwierdź koniec usługi — HoPetSit",
-    "emailBody": "<p>Twoja usługa kończy się za około 5 minut! Otwórz aplikację HoPetSit i dotknij <b>✅ Zwróciłem zwierzaka</b>, aby potwierdzić zakończenie usługi (płatność zostaje zwolniona po potwierdzeniu przez właściciela).</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Wyświetl rezerwację</a></p><p style=\"color:#666;font-size:12px;\">Jeśli przycisk nie działa, skopiuj i wklej ten link: {{emailLink}}</p>"
+    "emailBody": "<p>Twoja usługa kończy się za około 5 minut! Otwórz aplikację HoPetSit i dotknij <b>Odprowadziłem/am zwierzę</b>, aby potwierdzić zakończenie usługi (płatność zostaje zwolniona po potwierdzeniu przez właściciela).</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Wyświetl rezerwację</a></p><p style=\"color:#666;font-size:12px;\">Jeśli przycisk nie działa, skopiuj i wklej ten link: {{emailLink}}</p>"
+  },
+  "service_end_soon_day661": {
+    "title": "Koniec dnia 🏁",
+    "body": "Dzień spotkania się kończy. Zwierzak wrócił do domu? Naciśnij „Odprowadziłem/am zwierzę”.",
+    "emailSubject": "Koniec dnia: czy odprowadziłeś/aś zwierzę? — HoPetSit",
+    "emailBody": "<p>Dzień spotkania się kończy. Jeśli zwierzak wrócił do domu, otwórz aplikację HoPetSit i dotknij <b>Odprowadziłem/am zwierzę</b> (płatność zostaje zwolniona po potwierdzeniu przez właściciela).</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Wyświetl rezerwację</a></p><p style=\"color:#666;font-size:12px;\">Jeśli przycisk nie działa, skopiuj i wklej ten link: {{emailLink}}</p>"
   },
   "service_start_t72h": {
     "title": "Usługa za 72 godz. 🐾",
@@ -363,19 +375,25 @@
     "title": "Odbiór za 30 min 🐾",
     "body": "Przekazanie zwierzaka zaplanowano za 30 minut. Wszystko gotowe?",
     "emailSubject": "Odbiór zwierzaka za 30 minut — HoPetSit",
-    "emailBody": "<p>Przekazanie zwierzaka zaplanowano za 30 minut. W chwili przekazania usługodawca naciśnie „Zwierzak odebrany”, a właściciel potwierdzi jednym dotknięciem.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Zobacz rezerwację</a></p><p style=\"color:#666;font-size:12px;\">Jeśli przycisk nie działa, skopiuj ten link: {{emailLink}}</p>"
+    "emailBody": "<p>Przekazanie zwierzaka zaplanowano za 30 minut. W chwili przekazania właściciel naciska „Pokaż mój kod”, a opiekun „Wpisz kod”, aby wpisać 4 cyfry.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Zobacz rezerwację</a></p><p style=\"color:#666;font-size:12px;\">Jeśli przycisk nie działa, skopiuj ten link: {{emailLink}}</p>"
   },
   "handover_return_soon": {
-    "title": "Zwrot za 30 min 🏁",
-    "body": "Zwrot zwierzaka zaplanowano za 30 minut.",
-    "emailSubject": "Zwrot zwierzaka za 30 minut — HoPetSit",
-    "emailBody": "<p>Zwrot zwierzaka zaplanowano za 30 minut. W chwili zwrotu usługodawca naciśnie „Zwierzak oddany”; potwierdzenie właściciela uwalnia następnie płatność.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Zobacz rezerwację</a></p><p style=\"color:#666;font-size:12px;\">Jeśli przycisk nie działa, skopiuj ten link: {{emailLink}}</p>"
+    "title": "Powrót za 30 min 🏁",
+    "body": "Powrót zwierzaka zaplanowano za 30 minut.",
+    "emailSubject": "Powrót zwierzaka za 30 minut — HoPetSit",
+    "emailBody": "<p>Powrót zwierzaka zaplanowano za 30 minut. Wtedy opiekun naciśnie „Odprowadziłem/am zwierzę”; następnie właściciel naciska „Potwierdź powrót”, co zwalnia płatność.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Zobacz rezerwację</a></p><p style=\"color:#666;font-size:12px;\">Jeśli przycisk nie działa, skopiuj ten link: {{emailLink}}</p>"
   },
   "handover_pickup_overdue": {
     "title": "Odbiór niepotwierdzony ⏰",
-    "body": "Godzinę po planowanym terminie odbiór zwierzaka nadal nie został potwierdzony. Usługodawca musi nacisnąć „Zwierzak odebrany”.",
+    "body": "Godzinę po planowanym terminie przekazanie zwierzaka nadal nie jest potwierdzone. Opiekun musi nacisnąć „Wpisz kod”.",
     "emailSubject": "Odbiór zwierzaka niepotwierdzony — HoPetSit",
-    "emailBody": "<p>Godzinę po planowanym terminie odbiór zwierzaka nadal nie został potwierdzony w aplikacji. Usługodawco: naciśnij „Zwierzak odebrany”, gdy tylko zwierzak będzie u Ciebie. Właścicielu: w razie wątpliwości napisz do usługodawcy na czacie.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Zobacz rezerwację</a></p><p style=\"color:#666;font-size:12px;\">Jeśli przycisk nie działa, skopiuj ten link: {{emailLink}}</p>"
+    "emailBody": "<p>Godzinę po planowanym terminie przekazanie zwierzaka nadal nie jest potwierdzone w aplikacji. Opiekunie: naciśnij „Wpisz kod” i wpisz 4 cyfry, gdy tylko zwierzak będzie u Ciebie. Właścicielu: naciśnij „Pokaż mój kod” albo napisz do opiekuna na czacie w razie wątpliwości.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Zobacz rezerwację</a></p><p style=\"color:#666;font-size:12px;\">Jeśli przycisk nie działa, skopiuj ten link: {{emailLink}}</p>"
+  },
+  "handover_pickup_overdue_day661": {
+    "title": "Przekazanie jeszcze niepotwierdzone ⏰",
+    "body": "Dzień mija, a przekazanie zwierzaka nie jest potwierdzone. Właściciel: „Pokaż mój kod”. Opiekun: „Wpisz kod”.",
+    "emailSubject": "Dzisiejsze przekazanie zwierzaka jeszcze niepotwierdzone — HoPetSit",
+    "emailBody": "<p>Spotkanie jest dziś, w ciągu dnia, a przekazanie zwierzaka nie jest jeszcze potwierdzone w aplikacji. Przy przekazaniu właściciel naciska „Pokaż mój kod”, a opiekun „Wpisz kod”, aby wpisać 4 cyfry. Jeśli coś się zmieniło, napisz do drugiej osoby na czacie.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Zobacz rezerwację</a></p><p style=\"color:#666;font-size:12px;\">Jeśli przycisk nie działa, skopiuj ten link: {{emailLink}}</p>"
   },
   "handover_pickup_auto": {
     "title": "Odbiór potwierdzony automatycznie",
@@ -384,34 +402,34 @@
     "emailBody": "<p>Właściciel nie potwierdził przekazania w ciągu 2 godzin: odbiór zwierzaka został potwierdzony automatycznie, a zapisane zdjęcie lub lokalizacja stanowią dowód. Pełna oś czasu jest widoczna w rezerwacji.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Zobacz rezerwację</a></p><p style=\"color:#666;font-size:12px;\">Jeśli przycisk nie działa, skopiuj ten link: {{emailLink}}</p>"
   },
   "handover_return_auto": {
-    "title": "Zwrot potwierdzony automatycznie ✅",
-    "body": "Zwrot zwierzaka został potwierdzony automatycznie, a płatność uwolniono do portfela usługodawcy.",
-    "emailSubject": "Zwrot potwierdzony automatycznie — płatność uwolniona",
-    "emailBody": "<p>Właściciel nie potwierdził zwrotu w terminie: został on potwierdzony automatycznie, zapisane zdjęcie lub lokalizacja stanowią dowód, a zabezpieczona płatność została uwolniona do portfela usługodawcy.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Zobacz rezerwację</a></p><p style=\"color:#666;font-size:12px;\">Jeśli przycisk nie działa, skopiuj ten link: {{emailLink}}</p>"
+    "title": "Powrót potwierdzony automatycznie ✅",
+    "body": "Powrót zwierzaka został potwierdzony automatycznie, a płatność trafiła do portfela opiekuna.",
+    "emailSubject": "Powrót potwierdzony automatycznie — płatność zwolniona",
+    "emailBody": "<p>Właściciel nie nacisnął „Potwierdź powrót” w terminie: powrót został potwierdzony automatycznie, z zapisanym zdjęciem lub lokalizacją jako dowodem, a wstrzymana płatność trafiła do portfela opiekuna.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Zobacz rezerwację</a></p><p style=\"color:#666;font-size:12px;\">Jeśli przycisk nie działa, skopiuj ten link: {{emailLink}}</p>"
   },
   "handover_picked_up": {
     "title": "Potwierdź przekazanie",
     "body": "Twój usługodawca właśnie odebrał Twojego zwierzaka. Potwierdź przekazanie jednym dotknięciem (automatyczne potwierdzenie za 2 godziny).",
     "emailSubject": "Twój zwierzak został odebrany — potwierdź przekazanie",
-    "emailBody": "<p>Twój usługodawca właśnie nacisnął „Zwierzak odebrany”. Otwórz rezerwację i potwierdź przekazanie jednym dotknięciem. Bez Twojej odpowiedzi zostanie ono potwierdzone automatycznie za 2 godziny.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Zobacz rezerwację</a></p><p style=\"color:#666;font-size:12px;\">Jeśli przycisk nie działa, skopiuj ten link: {{emailLink}}</p>"
+    "emailBody": "<p>Twój opiekun właśnie zgłosił, że odebrał Twojego zwierzaka. Otwórz rezerwację i potwierdź przekazanie jednym dotknięciem. Bez Twojej odpowiedzi zostanie ono potwierdzone automatycznie za 2 godziny.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Zobacz rezerwację</a></p><p style=\"color:#666;font-size:12px;\">Jeśli przycisk nie działa, skopiuj ten link: {{emailLink}}</p>"
   },
   "handover_pickup_confirmed": {
     "title": "Przekazanie potwierdzone ✅",
     "body": "Właściciel potwierdził, że odebrałeś zwierzaka. Udanej opieki!",
     "emailSubject": "Przekazanie potwierdzone przez właściciela — HoPetSit",
-    "emailBody": "<p>Właściciel potwierdził, że odebrałeś zwierzaka. Udanej opieki! Pamiętaj, aby na koniec nacisnąć „Zwierzak oddany”.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Zobacz rezerwację</a></p><p style=\"color:#666;font-size:12px;\">Jeśli przycisk nie działa, skopiuj ten link: {{emailLink}}</p>"
+    "emailBody": "<p>Właściciel potwierdził, że odebrałeś/aś zwierzaka. Udanej opieki! Na koniec naciśnij „Odprowadziłem/am zwierzę”.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Zobacz rezerwację</a></p><p style=\"color:#666;font-size:12px;\">Jeśli przycisk nie działa, skopiuj ten link: {{emailLink}}</p>"
   },
   "handover_returned": {
-    "title": "Potwierdź zwrot",
-    "body": "Opiekun zgłasza, że oddał Twojego zwierzaka. Potwierdź, aby zwolnić płatność (automatycznie za {{autoConfirmHours}} godz.).",
-    "emailSubject": "Twój zwierzak został oddany — potwierdź zwrot",
-    "emailBody": "<p>Twój usługodawca właśnie nacisnął „Zwierzak oddany”. Potwierdź, że wszystko poszło dobrze: uwolni to płatność do jego portfela. Bez Twojej odpowiedzi zwrot zostanie potwierdzony automatycznie za {{autoConfirmHours}} godz.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Zobacz rezerwację</a></p><p style=\"color:#666;font-size:12px;\">Jeśli przycisk nie działa, skopiuj ten link: {{emailLink}}</p>"
+    "title": "Potwierdź powrót",
+    "body": "Opiekun zgłasza, że Twój zwierzak wrócił. „Potwierdź powrót” zwalnia płatność (automatycznie za {{autoConfirmHours}} godz.).",
+    "emailSubject": "Twój zwierzak wrócił — potwierdź powrót",
+    "emailBody": "<p>Twój opiekun właśnie nacisnął „Odprowadziłem/am zwierzę”. Jeśli wszystko poszło dobrze, naciśnij „Potwierdź powrót”: to zwalnia płatność do jego portfela. Bez Twojej odpowiedzi powrót zostanie potwierdzony automatycznie za {{autoConfirmHours}} godz.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Zobacz rezerwację</a></p><p style=\"color:#666;font-size:12px;\">Jeśli przycisk nie działa, skopiuj ten link: {{emailLink}}</p>"
   },
   "handover_return_confirmed": {
-    "title": "Zwrot potwierdzony ✅",
-    "body": "Właściciel potwierdził zwrot zwierzaka. Twoja płatność została uwolniona do Twojego portfela.",
-    "emailSubject": "Zwrot potwierdzony — płatność uwolniona",
-    "emailBody": "<p>Właściciel potwierdził zwrot zwierzaka. Twoja płatność została uwolniona do Twojego portfela: możesz ją wykorzystać w sklepie lub wypłacić na swój IBAN.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Zobacz rezerwację</a></p><p style=\"color:#666;font-size:12px;\">Jeśli przycisk nie działa, skopiuj ten link: {{emailLink}}</p>"
+    "title": "Powrót potwierdzony ✅",
+    "body": "Właściciel potwierdził powrót zwierzaka. Twoja płatność trafiła do Twojego portfela.",
+    "emailSubject": "Powrót potwierdzony — płatność zwolniona",
+    "emailBody": "<p>Właściciel potwierdził powrót zwierzaka. Twoja płatność trafiła do Twojego portfela: możesz ją wykorzystać w sklepie lub wypłacić na swój IBAN.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Zobacz rezerwację</a></p><p style=\"color:#666;font-size:12px;\">Jeśli przycisk nie działa, skopiuj ten link: {{emailLink}}</p>"
   },
   "live_session_ended": {
     "title": "Udostępnianie na żywo zakończone",

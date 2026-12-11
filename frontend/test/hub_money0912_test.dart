@@ -26,7 +26,8 @@ class _Case {
 }
 
 const List<_Case> _cases = <_Case>[
-  _Case('owner', OwnerBookingsScreen(), 'Mon portefeuille', PaymentsReceiptsScreen),
+  // 661 (ZOE) — le libellé est devenu « Mon wallet » pour les 3 rôles.
+  _Case('owner', OwnerBookingsScreen(), 'Mon wallet', PaymentsReceiptsScreen),
   _Case('sitter', SitterBookingsScreen(), 'Mon wallet', MyEarningsScreen),
   _Case('walker', WalkerBookingsScreen(), 'Mon wallet', MyEarningsScreen),
 ];

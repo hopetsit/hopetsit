@@ -8,6 +8,7 @@
 import 'package:firebase_messaging/firebase_messaging.dart'
     show AuthorizationStatus;
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/ui661.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/controllers/posts_controller.dart';
@@ -20,8 +21,6 @@ import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/views/guest/need649_screen.dart' show countryName650;
 import 'package:hopetsit/widgets/app_text.dart';
-import 'package:hopetsit/widgets/paw_button_kit.dart';
-import 'package:hopetsit/widgets/paw_pattern_background.dart';
 
 /// Phrase « N gardiens prévenus » (promenade → promeneurs). Pure.
 ///
@@ -50,7 +49,9 @@ String notifiedLine649(int? notified, String service) {
 /// peuvent prendre un peu de temps »). Pure.
 String step1Key652(Published649 done) {
   if (done.alreadyOnline || done.notified == null) return 'need649_done_step1';
-  return done.notified! <= 0 ? 'need652_step1_zero' : 'need652_step1';
+  if (done.notified! <= 0) return 'need652_step1_zero';
+  // 661 — prix fixé par le propriétaire : ils postulent à SON prix.
+  return done.priceFixed ? 'dem661_step1_fixed' : 'need652_step1';
 }
 
 /// 650 — « Placée à Dallas (États-Unis) » : la ville où la demande est en
@@ -174,10 +175,10 @@ class _Published649ScreenState extends State<Published649Screen> {
     final brand = AppColors.accentOn(context, AppColors.primaryColor);
     final mustAsk = _mustAsk == true;
     final place = placeLine650(widget.done);
+    // 661 (PAM, finition) — fond ivoire du kit, sans motif de pattes.
     return Scaffold(
-      backgroundColor: AppColors.scaffold(context),
-      body: PawPatternBackground(
-        color: AppColors.primaryColor,
+      backgroundColor: U661.bg(context),
+      body: Backdrop661(child: KeyedSubtree(
         child: SafeArea(
           child: Column(
             children: [
@@ -366,28 +367,25 @@ class _Published649ScreenState extends State<Published649Screen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     if (mustAsk) ...[
-                      PawButton(
+                      Primary661(
                         key: const Key('need649_notif_cta'),
                         label: 'need649_done_notif_cta'.tr,
-                        color: AppColors.primaryColor,
+                        accent: AppColors.primaryColor,
                         loading: _asking,
-                        onTap: _allow,
+                        onTap: _asking ? null : _allow,
                       ),
                       SizedBox(height: 4.h),
-                      PawButton(
+                      Link661(
                         key: const Key('need649_done_later'),
                         label: 'need649_done_later'.tr,
-                        kind: PawButtonKind.link,
                         color: muted,
-                        compact: true,
-                        expand: false,
                         onTap: _seeRequest,
                       ),
                     ] else
-                      PawButton(
+                      Primary661(
                         key: const Key('need649_done_see'),
                         label: 'need649_done_see'.tr,
-                        color: AppColors.primaryColor,
+                        accent: AppColors.primaryColor,
                         onTap: _seeRequest,
                       ),
                   ],
@@ -396,7 +394,7 @@ class _Published649ScreenState extends State<Published649Screen> {
             ],
           ),
         ),
-      ),
+      )),
     );
   }
 
@@ -404,15 +402,14 @@ class _Published649ScreenState extends State<Published649Screen> {
       Container(
         key: key,
         width: double.infinity,
-        padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(
-          color: AppColors.card(context),
-          borderRadius: BorderRadius.circular(18.r),
+          color: U661.surface(context),
+          borderRadius: BorderRadius.circular(U661.rCard),
           border: Border.all(
-            color: border ?? AppColors.divider(context),
-            width: border == null ? 1 : 1.6,
+            color: border ?? U661.line(context),
+            width: border == null ? 1 : 1.5,
           ),
-          boxShadow: AppColors.cardShadow(context),
         ),
         child: child,
       );

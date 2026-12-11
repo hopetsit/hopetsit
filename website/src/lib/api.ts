@@ -231,6 +231,9 @@ export type SiteLeadInput = {
   codeFlow?: boolean;
   /** 1011 (LEO, CONTRAT_1011) — précisions facultatives : horaires "HH:MM", budget (devise du pays), sans voiture. */
   timeFrom?: string; timeTo?: string; noCar?: boolean; budget?: number;
+  /** 661 (prompt de Daniel du 09/12, §5) — le montant saisi est le « Prix de la prestation » (prix fixé). Envoyé
+   *  seulement avec un montant > 0 ; le serveur ne pose le marqueur que si OWNER_PRICE_661 est allumé. */
+  ownerPriceFixed?: boolean;
   /** 639 (CONTRATS §1 et §3) — « Je fournis la nourriture » (absent = non précisé) et race facultative (≤ 60 car.). */
   foodProvided?: boolean; breed?: string;
   /** 1711 (NEO, ordre de Daniel « e-mail d'abord ») — preuve que le bon code a été tapé pour cet e-mail AVANT l'envoi :
@@ -241,7 +244,7 @@ export async function publishSiteLead(input: SiteLeadInput) {
   // 31/10 16 h 40 (ZOE) — le serveur ne renvoie un jeton QUE pour un compte créé par cet appel ; un compte
   // déjà existant (ou un contact déjà publié) répond { session: "email" } : la session s'ouvre par le lien
   // de l'e-mail ou par la connexion normale, jamais sur la seule saisie d'une adresse e-mail.
-  const data = await request<{ id: string; postId: string | null; token?: string; user?: AuthUser; notified?: number; existing: boolean; session?: "email"; pending?: boolean; published?: boolean; link?: string; smsConsent?: boolean; accountCreated?: boolean }>(
+  const data = await request<{ id: string; postId: string | null; token?: string; user?: AuthUser; notified?: number; existing: boolean; session?: "email"; pending?: boolean; published?: boolean; link?: string; smsConsent?: boolean; accountCreated?: boolean; ownerPriceFixed?: boolean }>(
     "/ad-leads/site",
     { method: "POST", body: JSON.stringify(input) },
   );
@@ -338,7 +341,7 @@ export async function sendDemandeCode0811(id: string) {
   return request<{ ok: boolean; sent: boolean; retryAfter: number }>("/ad-leads/code/send", { method: "POST", body: JSON.stringify({ id }) });
 }
 export async function checkDemandeCode0811(id: string, code: string) {
-  const data = await request<{ token: string; user: AuthUser; postId: string | null; published: boolean; notified?: number; link?: string; smsConsent?: boolean }>(
+  const data = await request<{ token: string; user: AuthUser; postId: string | null; published: boolean; notified?: number; link?: string; smsConsent?: boolean; ownerPriceFixed?: boolean }>(
     "/ad-leads/code/check",
     { method: "POST", body: JSON.stringify({ id, code }) },
   );
@@ -1638,6 +1641,10 @@ export type PriceOfferView2211 = {
   expiresAt?: string | null;
   currentTotal?: number | null;
   minAmount?: number | null;
+  /** 661 — plafond quand la hausse est permise (null = baisse seulement, comme avant). */
+  maxAmount?: number | null;
+  /** 661 — le propriétaire peut proposer PLUS que le total actuel (OWNER_PRICE_661=on côté serveur). */
+  canRaise?: boolean;
   negotiated?: boolean;
 };
 
@@ -2325,6 +2332,8 @@ export type RequestPost = {
   currency?: string;
   /** v587 — devise du budget saisi par le propriétaire ('' sans budget). */
   budgetCurrency?: string;
+  /** 661 — vrai quand ce budget est le PRIX FIXÉ par le propriétaire (serveur : utils/ownerPrice661 + sanitize). */
+  ownerPriceFixed?: boolean;
   /** 24/10 (620) — exact | approx | tbd ; absent sur une ancienne demande (lire par dateModeOf620). */
   dateMode?: string | null;
   /** 1011 (CONTRAT_1011) — horaires "HH:MM" et « sans voiture » ; absents sur une ancienne demande. */
@@ -2355,9 +2364,11 @@ export type CreatePostInput = {
   country?: string;
   animalCount?: number;
   animalTypes?: string[];
-  /** v587 (option A de Daniel) — « Mon budget » facultatif (montant > 0). */
+  /** v587 (option A de Daniel) — « Mon budget » facultatif (montant > 0). 661 : c'est le « Prix de la prestation ». */
   budget?: number;
   budgetCurrency?: string;
+  /** 661 — prix FIXÉ par le propriétaire (envoyé avec un montant > 0 ; JSON et multipart). */
+  ownerPriceFixed?: boolean;
   /** 28/09 (NEO) — « Demander à <prénom> » : ce prestataire est prévenu en premier. */
   targetProvider?: { role: "sitter" | "walker"; id: string };
   /** 24/10 (620, LEO) — mode de dates : exact | approx | tbd (absent = comportement d'avant). */
@@ -2424,6 +2435,7 @@ export async function createPostWithMediaMeta(input: CreatePostInput, files: Fil
   if (input.meetingPoint) fd.append("meetingPoint", input.meetingPoint);
   if (input.budget && input.budget > 0) fd.append("budget", String(input.budget));
   if (input.budget && input.budget > 0 && input.budgetCurrency) fd.append("budgetCurrency", input.budgetCurrency);
+  if (input.budget && input.budget > 0 && input.ownerPriceFixed === true) fd.append("ownerPriceFixed", "true"); // 661 — prix fixé
   if (input.startDate) fd.append("startDate", input.startDate);
   if (input.endDate) fd.append("endDate", input.endDate);
   if (input.dateMode) fd.append("dateMode", input.dateMode); // 620 — dates à prévoir
@@ -3894,6 +3906,8 @@ export type OwnerActiveRequest = {
   budget?: number;
   currency?: string;
   budgetCurrency?: string;
+  /** 661 — prix fixé par le propriétaire (même champ que GET /posts). */
+  ownerPriceFixed?: boolean;
   petIds: string[];
   pets: { id: string; name: string; category?: string }[];
   myApplication?: "pending" | "accepted" | "rejected" | string | null;
@@ -4474,4 +4488,20 @@ export async function markProviderViewed0512(providerRole: "sitter" | "walker", 
   try {
     await request("/users/me/viewed-providers", { method: "POST", body: JSON.stringify({ providerRole, providerId, ...(applicationId ? { applicationId } : {}) }) });
   } catch { /* rien */ }
+}
+// 661 (Daniel, 09/12) — « Vus récemment » : retirer un profil, tout effacer, annuler (mêmes routes que l'app).
+// Les entrées renvoyées servent à « Annuler » (POST …/restore les remet à leur place). Ne touche jamais les préférés.
+export type ViewedRemoved661 = { providerId: string; providerRole: "sitter" | "walker"; applicationId?: string | null; viewedAt?: string | null };
+const removed661 = (raw: unknown): ViewedRemoved661[] => (Array.isArray((raw as { removed?: unknown })?.removed) ? (raw as { removed: Record<string, unknown>[] }).removed
+  .filter((x) => x && typeof x === "object" && x.providerId)
+  .map((x) => ({ providerId: String(x.providerId), providerRole: x.providerRole === "walker" ? "walker" : "sitter", applicationId: x.applicationId ? String(x.applicationId) : null, viewedAt: x.viewedAt ? String(x.viewedAt) : null })) : []);
+export async function removeViewedProvider661(providerId: string, providerRole: "sitter" | "walker"): Promise<ViewedRemoved661[]> {
+  return removed661(await request(`/users/me/viewed-providers/${encodeURIComponent(providerId)}?providerRole=${providerRole}`, { method: "DELETE" }));
+}
+export async function clearViewedProviders661(): Promise<ViewedRemoved661[]> {
+  return removed661(await request("/users/me/viewed-providers?all=1", { method: "DELETE" }));
+}
+export async function restoreViewedProviders661(entries: ViewedRemoved661[]): Promise<void> {
+  if (!entries.length) return;
+  await request("/users/me/viewed-providers/restore", { method: "POST", body: JSON.stringify({ entries }) });
 }

@@ -1,0 +1,147 @@
+// 661 (Daniel 11/12 — « le rdv et le paiement via l'accueil et Réservations
+// vraiment faciles pour toute personne ») — carte « suivi » de l'ACCUEIL,
+// commune au propriétaire et au gardien / promeneur.
+//
+// Quand rien n'attend la personne, l'accueil montre le dossier qui suit son
+// cours, avec UN bouton :
+//   · payé, avant le jour J → « Réservation confirmée » · « Voir le
+//     rendez-vous » + « Code disponible jeudi dès 7 h » ;
+//   · pendant le service → propriétaire « Suivre Rex en direct » ;
+//   · terminé (pendant 5 jours au lieu de disparaître) → propriétaire
+//     « Laisser un avis » + lien « Voir le reçu » ; prestataire « Suivre mon
+//     versement ».
+// Mêmes textes et mêmes boutons que la carte de Réservations
+// (`hubStatusText0812`, `hubPrimaryAction0812`).
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+
+import 'package:hopetsit/models/booking_model.dart';
+import 'package:hopetsit/utils/app_colors.dart';
+import 'package:hopetsit/views/booking/widgets/booking_actions0812.dart'
+    show hubPetLine0812;
+import 'package:hopetsit/views/booking/widgets/booking_hub0812.dart';
+import 'package:hopetsit/views/booking/widgets/booking_hub_view0812.dart';
+import 'package:hopetsit/views/booking/widgets/rdv661.dart';
+import 'package:hopetsit/views/payment/money_open0812.dart';
+import 'package:hopetsit/widgets/status0912.dart';
+import 'package:hopetsit/widgets/todo_card661.dart';
+import 'package:hopetsit/widgets/ui661.dart';
+
+/// Dernière réservation terminée depuis moins de 5 jours, ou null. Pure.
+BookingModel? recentDoneBooking661(
+  Iterable<BookingModel> bookings, {
+  required bool isOwner,
+  DateTime? now,
+}) {
+  final t = now ?? DateTime.now();
+  BookingModel? best;
+  DateTime? bestAt;
+  final seen = <String>{};
+  for (final b in bookings) {
+    if (b.id.isNotEmpty && !seen.add(b.id)) continue;
+    if (!rdvRecentlyDone661(b, isOwner: isOwner, now: t)) continue;
+    final at = rdvDoneAt661(b);
+    if (best == null || (at != null && (bestAt == null || at.isAfter(bestAt)))) {
+      best = b;
+      bestAt = at;
+    }
+  }
+  return best;
+}
+
+/// Gardien / promeneur, rien à faire : le dossier à suivre sur l'accueil.
+/// « En cours » épinglé, puis le prochain « À venir », puis un retour signalé
+/// ou un problème (après paiement), puis une réservation terminée récente.
+/// Les demandes pas encore payées restent dans « Mes candidatures ». Pure.
+BookingModel? providerFollowBooking661(
+  Iterable<BookingModel> bookings, {
+  DateTime? now,
+}) {
+  final g = groupHub0812(bookings, isOwner: false, now: now);
+  if (g.pinned.isNotEmpty) return g.pinned.first;
+  final up = g.sections[Hub0812Section.upcoming] ?? const <BookingModel>[];
+  if (up.isNotEmpty) return up.first;
+  for (final b in g.sections[Hub0812Section.waiting] ?? const <BookingModel>[]) {
+    final s = classifyHub0812(b, isOwner: false, now: now).situation;
+    if (s == Hub0812Situation.returnToConfirm || s == Hub0812Situation.disputed) {
+      return b;
+    }
+  }
+  return recentDoneBooking661(bookings, isOwner: false, now: now);
+}
+
+/// La carte. Toutes les données arrivent déjà lues : aucun observable ici.
+class FollowCard661 extends StatelessWidget {
+  const FollowCard661({
+    super.key,
+    required this.booking,
+    required this.role,
+    this.now,
+  });
+
+  final BookingModel booking;
+
+  /// 'owner' | 'sitter' | 'walker'.
+  final String role;
+  final DateTime? now;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = booking;
+    final bool isOwner = hubIsOwner0812(role);
+    final s = classifyHub0812(b, isOwner: isOwner, now: now);
+    final labels = hubStatusLabels0912(s.situation, isOwner: isOwner);
+    void open() => openTodoDetail661(b, role: role);
+    final action = hubPrimaryAction0812(
+      context,
+      b,
+      s,
+      role: role,
+      accent: AppColors.roleAccent(role),
+      openDetail: (_) => open(),
+    );
+    final sub = <String>[
+      hubPetLine0812(b),
+      hubWhenLabel0812(b),
+    ].where((x) => x.trim().isNotEmpty).join(' · ');
+    final code = s.situation == Hub0812Situation.confirmed
+        ? rdvCodeOpensText661(b, now: now)
+        : '';
+    final bool done = s.situation == Hub0812Situation.done;
+    return Card661(
+      // Même clé qu'avant côté propriétaire (tests 661 de l'accueil).
+      key: ValueKey<String>(isOwner ? 'home661_card_follow' : 'rdv661_home_follow'),
+      onTap: open,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Pill661(label: labels.first.label),
+          const SizedBox(height: 12),
+          Card661Text(
+            title: hubStatusText0812(b, s, isOwner: isOwner),
+            subtitle: sub,
+            extra: code,
+          ),
+          const SizedBox(height: 16),
+          Button661(
+            key: const ValueKey<String>('home661_follow_cta'),
+            label: action.label,
+            color: AppColors.roleAccent(role),
+            onTap: () => action.run(),
+          ),
+          if (done && isOwner)
+            Center(
+              child: Link661(
+                key: const ValueKey<String>('rdv661_home_receipt'),
+                label: 'rdv661_see_receipt'.tr,
+                icon: Icons.receipt_long_rounded,
+                color: U661.ink(context),
+                onTap: () => openPaymentsAndReceipts(),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}

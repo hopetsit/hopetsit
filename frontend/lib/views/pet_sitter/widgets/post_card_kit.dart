@@ -10,6 +10,7 @@
 //    c'est possible, ombres à blur très court (cf. AppColors.cardShadow) ;
 //  • accessibilité : toute cible tactile fait au moins 44 px.
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/ui661.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -122,16 +123,17 @@ class PostBullet extends StatelessWidget {
           Container(
             width: 28.w,
             height: 28.w,
+            // 661 (PAM, 2e passe) — pastille neutre chaude, icône discrète.
             decoration: squared
                 ? BoxDecoration(
-                    color: accent.withValues(alpha: 0.10),
+                    color: U661.quiet(context),
                     borderRadius: BorderRadius.circular(9.r),
                   )
                 : BoxDecoration(
-                    color: accent.withValues(alpha: 0.10),
+                    color: U661.quiet(context),
                     shape: BoxShape.circle,
                   ),
-            child: Icon(icon, size: 15.sp, color: accent),
+            child: Icon(icon, size: 15.sp, color: U661.muted(context)),
           ),
           SizedBox(width: 10.w),
           Expanded(
@@ -556,10 +558,11 @@ class PostBlock extends StatelessWidget {
       width: double.infinity,
       padding: EdgeInsets.fromLTRB(14.w, 12.h, 14.w, 12.h),
       decoration: BoxDecoration(
-        color: background ?? accent.withValues(alpha: 0.05),
+        // 661 (PAM, 2e passe) — bloc du kit : fond neutre chaud, filet fin.
+        color: background ?? U661.quiet(context).withValues(alpha: 0.6),
         borderRadius: BorderRadius.circular(PostCardKit.blockRadius.r),
         border: Border.all(
-          color: borderColor ?? accent.withValues(alpha: 0.18),
+          color: borderColor ?? U661.line(context),
         ),
       ),
       child: Column(
@@ -569,7 +572,7 @@ class PostBlock extends StatelessWidget {
             Row(
               children: [
                 if (titleIcon != null) ...[
-                  Icon(titleIcon, size: 15.sp, color: accent),
+                  Icon(titleIcon, size: 15.sp, color: U661.muted(context)),
                   SizedBox(width: 7.w),
                 ],
                 Expanded(

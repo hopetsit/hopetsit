@@ -5,6 +5,7 @@ import 'dart:async';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/ui661.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -14,6 +15,7 @@ import 'package:hopetsit/controllers/ret655_controller.dart';
 import 'package:hopetsit/services/self_profiles_service.dart';
 import 'package:hopetsit/services/funnel654.dart';
 import 'package:hopetsit/utils/app_colors.dart';
+import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/utils/currency_helper.dart';
 import 'package:hopetsit/utils/ret655.dart';
 import 'package:hopetsit/utils/video655.dart';
@@ -158,54 +160,54 @@ class CandFilterBar655 extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // 661 (PAM, finition) — même puce de choix que le kit 661 (rayon 12,
+    // neutre au repos, teinte + filet de l'accent quand elle est choisie).
     Widget chip(CandFilter655 f, String text, {bool heart = false}) {
       final bool on = filter == f;
-      final Color red = AppColors.accentOn(context, _ownerRed);
+      final Color red = U661.accentText(context, _ownerRed);
       return Semantics(
         button: true,
         selected: on,
-        child: InkWell(
-          key: Key('ret655_filter_${f.name}'),
-          borderRadius: BorderRadius.circular(999),
-          onTap: () => onChanged(f),
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 40),
-            padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 6.h),
-            decoration: BoxDecoration(
-              color: on
-                  ? _ownerRed.withValues(alpha: 0.10)
-                  : AppColors.card(context),
-              borderRadius: BorderRadius.circular(999),
-              border: Border.all(
-                color: on
-                    ? red.withValues(alpha: 0.55)
-                    : AppColors.divider(context),
-                width: on ? 1.6 : 1,
+        child: Material(
+          color: on ? U661.accentTint(context, _ownerRed) : U661.surface(context),
+          borderRadius: BorderRadius.circular(U661.rChip),
+          child: InkWell(
+            key: Key('ret655_filter_${f.name}'),
+            borderRadius: BorderRadius.circular(U661.rChip),
+            onTap: () => onChanged(f),
+            child: Container(
+              constraints: const BoxConstraints(minHeight: U661.hTap),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(U661.rChip),
+                border: Border.all(
+                  color: on ? U661.accentLine(context, _ownerRed) : U661.line(context),
+                ),
               ),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                if (heart) ...<Widget>[
-                  Icon(Icons.favorite_rounded, size: 14.sp, color: red),
-                  SizedBox(width: 5.w),
-                ],
-                // 655 (lot 5) — en allemand « Meine Favoriten (1) » était
-                // coupé : le libellé rétrécit plutôt que de perdre le compte.
-                Flexible(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: InterText(
-                      text: text,
-                      fontSize: 13.sp,
-                      fontWeight: FontWeight.w800,
-                      color: on ? red : AppColors.textPrimary(context),
-                      maxLines: 1,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  if (heart) ...<Widget>[
+                    Icon(on ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                        size: 15, color: on ? red : U661.soft(context)),
+                    const SizedBox(width: 6),
+                  ],
+                  // 655 (lot 5) — en allemand « Meine Favoriten (1) » était
+                  // coupé : le libellé rétrécit plutôt que de perdre le compte.
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        text,
+                        maxLines: 1,
+                        style: T661.bodyStrong(context, color: on ? red : U661.ink(context))
+                            .copyWith(fontSize: 14, fontWeight: on ? FontWeight.w600 : FontWeight.w500),
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -347,6 +349,60 @@ class _TesProfils655State extends State<TesProfils655> {
     if (Ret655Flags.on) unawaited(Ret655Controller.to.refreshAll());
   }
 
+  // 661 — « Vus récemment » : retirer un profil / tout effacer, puis un
+  // message court avec « Annuler » pendant quelques secondes.
+  Future<void> _removeViewed661(RetProfile655 p) async {
+    final ctrl = Ret655Controller.to;
+    final snapshot = List<RetProfile655>.of(ctrl.viewed);
+    final entries = await ctrl.removeViewed661(p);
+    if (!mounted) return;
+    _snack661(
+      entries == null ? 'ret661_viewed_err'.tr : 'ret661_viewed_removed'.tr,
+      key: entries == null ? 'ret661_viewed_err' : 'ret661_viewed_removed',
+      onUndo: entries == null ? null : () => ctrl.undoViewed661(snapshot, entries),
+    );
+  }
+
+  Future<void> _clearViewed661() async {
+    final ctrl = Ret655Controller.to;
+    final snapshot = List<RetProfile655>.of(ctrl.viewed);
+    final entries = await ctrl.clearViewed661();
+    if (!mounted) return;
+    _snack661(
+      entries == null ? 'ret661_viewed_err'.tr : 'ret661_viewed_cleared'.tr,
+      key: entries == null ? 'ret661_viewed_err' : 'ret661_viewed_cleared',
+      onUndo: entries == null ? null : () => ctrl.undoViewed661(snapshot, entries),
+    );
+  }
+
+  void _snack661(String text, {required String key, VoidCallback? onUndo}) {
+    final m = ScaffoldMessenger.maybeOf(context);
+    if (m == null) return;
+    m
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          key: Key(key),
+          content: Text(text),
+          behavior: SnackBarBehavior.floating,
+          // au-dessus du menu flottant du bas
+          margin: EdgeInsets.fromLTRB(16, 0, 16, 96 + appBottomInset(context)),
+          duration: const Duration(seconds: 5),
+          // ZOE 10/12 — Flutter ≥ 3.35 : un SnackBar AVEC action ne disparaît plus seul (persist = true par
+          // défaut) ; « Liste effacée · Annuler » restait affiché sur tous les onglets. On garde les 5 s.
+          persist: false,
+          action: onUndo == null
+              ? null
+              : SnackBarAction(
+                  key: const Key('ret661_viewed_undo'),
+                  label: 'ret661_viewed_undo'.tr,
+                  textColor: const Color(0xFFFFB4A6),
+                  onPressed: onUndo,
+                ),
+        ),
+      );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (!Ret655Flags.on) return const SizedBox.shrink();
@@ -449,7 +505,12 @@ class _TesProfils655State extends State<TesProfils655> {
                   count: viewed.length,
                 ),
                 SizedBox(height: 8.h),
-                _ProfileStrip655(keyName: 'viewed', items: viewed),
+                _ProfileStrip655(
+                  keyName: 'viewed',
+                  items: viewed,
+                  onRemove: (p) => _removeViewed661(p),
+                  onClearAll: _clearViewed661,
+                ),
               ],
             ],
           ),
@@ -509,9 +570,20 @@ class _RowTitle655 extends StatelessWidget {
 }
 
 class _ProfileStrip655 extends StatelessWidget {
-  const _ProfileStrip655({required this.keyName, required this.items});
+  const _ProfileStrip655({
+    required this.keyName,
+    required this.items,
+    this.onRemove,
+    this.onClearAll,
+  });
   final String keyName;
   final List<RetProfile655> items;
+
+  /// 661 — « × » sur chaque vignette (Vus récemment seulement).
+  final void Function(RetProfile655 p)? onRemove;
+
+  /// 661 — vignette « Tout effacer » en bout de liste.
+  final VoidCallback? onClearAll;
 
   @override
   Widget build(BuildContext context) {
@@ -527,7 +599,15 @@ class _ProfileStrip655 extends StatelessWidget {
           children: <Widget>[
             for (var i = 0; i < items.length; i++) ...<Widget>[
               if (i > 0) SizedBox(width: 10.w),
-              _ProfileTile655(keyName: keyName, p: items[i]),
+              _ProfileTile655(
+                keyName: keyName,
+                p: items[i],
+                onRemove: onRemove == null ? null : () => onRemove!(items[i]),
+              ),
+            ],
+            if (onClearAll != null && items.isNotEmpty) ...<Widget>[
+              SizedBox(width: 10.w),
+              _ClearAllTile661(onTap: onClearAll!),
             ],
           ],
         ),
@@ -537,9 +617,55 @@ class _ProfileStrip655 extends StatelessWidget {
 }
 
 class _ProfileTile655 extends StatelessWidget {
-  const _ProfileTile655({required this.keyName, required this.p});
+  const _ProfileTile655({required this.keyName, required this.p, this.onRemove});
   final String keyName;
   final RetProfile655 p;
+
+  /// 661 — retirer de « Vus récemment » (« × » + appui long).
+  final VoidCallback? onRemove;
+
+  Future<void> _longPress661(BuildContext context) async {
+    final Color red = AppColors.accentOn(context, _ownerRed);
+    final bool? ok = await showModalBottomSheet<bool>(
+      context: context,
+      useSafeArea: true,
+      backgroundColor: AppColors.card(context),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22.r)),
+      ),
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.fromLTRB(8.w, 10.h, 8.w, 10.h + appBottomInset(ctx)),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
+              child: PoppinsText(
+                text: p.displayFirst,
+                fontSize: 16.sp,
+                fontWeight: FontWeight.w800,
+                color: AppColors.textPrimary(ctx),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            ListTile(
+              key: const Key('ret661_viewed_remove_sheet'),
+              leading: Icon(Icons.close_rounded, color: red),
+              title: InterText(
+                text: 'ret661_viewed_remove'.tr,
+                fontSize: 15.sp,
+                fontWeight: FontWeight.w700,
+                color: red,
+              ),
+              onTap: () => Navigator.of(ctx).pop(true),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (ok == true) onRemove?.call();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -570,6 +696,7 @@ class _ProfileTile655 extends StatelessWidget {
               key: Key('ret655_tile_${keyName}_${p.id}'),
               borderRadius: BorderRadius.circular(18.r),
               onTap: () => openRetProfile655(context, p),
+              onLongPress: onRemove == null ? null : () => _longPress661(context),
               child: Container(
                 width: 118.w,
                 padding: EdgeInsets.fromLTRB(8.w, 10.h, 8.w, 8.h),
@@ -706,7 +833,118 @@ class _ProfileTile655 extends StatelessWidget {
             disc: true,
           ),
         ),
+        if (onRemove != null)
+          Positioned(
+            top: 0,
+            left: 0,
+            child: _RemoveX661(
+              providerId: p.id,
+              name: p.displayFirst,
+              onTap: onRemove!,
+            ),
+          ),
       ],
+    );
+  }
+}
+
+/// 661 — petit « × » bien visible (rond foncé, croix blanche), zone d'appui
+/// de 40 pt, posé en haut à gauche de la vignette (le cœur est à droite).
+class _RemoveX661 extends StatelessWidget {
+  const _RemoveX661({
+    required this.providerId,
+    required this.name,
+    required this.onTap,
+  });
+  final String providerId;
+  final String name;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final double d = 13.sp + 12;
+    return Semantics(
+      button: true,
+      label: 'ret661_viewed_remove_name'.tr.replaceAll('{name}', name),
+      excludeSemantics: true,
+      child: InkResponse(
+        key: Key('ret661_remove_$providerId'),
+        radius: 22,
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+          child: Center(
+            child: Container(
+              width: d,
+              height: d,
+              alignment: Alignment.center,
+              // 661 (PAM, finition) — pastille claire à filet fin, croix
+              // anthracite ; ombre minime pour rester lisible sur une photo.
+              decoration: BoxDecoration(
+                color: U661.surface(context),
+                shape: BoxShape.circle,
+                border: Border.all(color: U661.line(context)),
+                boxShadow: <BoxShadow>[
+                  BoxShadow(
+                    color: const Color(0xFF2B2522).withValues(alpha: 0.12),
+                    blurRadius: 3,
+                    offset: const Offset(0, 1),
+                  ),
+                ],
+              ),
+              child: Icon(Icons.close_rounded, size: 14.sp, color: U661.ink(context)),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 661 — « Tout effacer » en bout de la rangée « Vus récemment ».
+class _ClearAllTile661 extends StatelessWidget {
+  const _ClearAllTile661({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    // 661 (PAM, finition) — vignette discrète : surface claire, filet fin,
+    // icône sans disque, libellé gris chaud.
+    final Color ink = U661.soft(context);
+    return Semantics(
+      button: true,
+      label: 'ret661_viewed_clear_all'.tr,
+      excludeSemantics: true,
+      child: Material(
+        color: U661.surface(context),
+        borderRadius: BorderRadius.circular(U661.rCard),
+        child: InkWell(
+          key: const Key('ret661_viewed_clear_all'),
+          borderRadius: BorderRadius.circular(U661.rCard),
+          onTap: onTap,
+          child: Container(
+            width: 92.w,
+            padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 10.h),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(U661.rCard),
+              border: Border.all(color: U661.line(context)),
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: <Widget>[
+                Icon(Icons.delete_sweep_outlined, size: 22.sp, color: U661.muted(context)),
+                SizedBox(height: 8.h),
+                Text(
+                  'ret661_viewed_clear_all'.tr,
+                  maxLines: 2,
+                  textAlign: TextAlign.center,
+                  style: T661.caption(context, color: ink).copyWith(fontWeight: FontWeight.w600, fontSize: 12.5),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

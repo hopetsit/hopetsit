@@ -56,6 +56,9 @@ const { assertSupportedCurrency, DEFAULT_CURRENCY } = require('../utils/currency
 const { countryToCurrency } = require('../utils/countryCurrency');
 // 09/12 (lot F) — une intention de paiement n'est réutilisée qu'au montant exact de la réservation.
 const { bookingChargeCents0912, intentMatchesCharge0912 } = require('../utils/intentReuse0912');
+const {
+  claimPaidSave661, acquireIntentLock661, releaseIntentLock661, otherIntentAcceptable661,
+} = require('../utils/paymentClaim661'); // 661 (FLO) — paiement traité une seule fois, double appui « Payer »
 const { createNotificationSafe } = require('../services/notificationService');
 const { sendNotification } = require('../services/notificationSender');
 const { onBookingCompleted, consumeLoyaltyDiscount, restoreLoyaltyDiscount, recomputeSitterStatus, recomputeWalkerStatus } = require('../services/loyaltyService');
@@ -941,6 +944,28 @@ const CONFIRMATION_AUTO_RELEASE_MS = 48 * 60 * 60 * 1000;
 // avance, mais pas déclencher un service prévu dans trois semaines.
 const EARLY_START_TOLERANCE_MS = 2 * 60 * 60 * 1000;
 
+// 661 (11/12) — RENDEZ-VOUS « DANS LA JOURNÉE » (utils/rdvDay661.js). resolveBookingStartDate / EndDate ne changent
+// PAS (paiement, séquestre, annulation 72 h, « payer plus tard » les lisent : hors périmètre) ; ces trois fonctions
+// servent au DÉROULÉ du service. Réservation avec heure : exactement les valeurs d'avant.
+//   · début du service : 7 h heure locale du 1er jour (avant : minuit UTC) ;
+//   · fin du service   : 22 h heure locale du dernier jour (avant : minuit UTC du dernier jour, soit son début) ;
+//   · code de remise   : dès 7 h le jour même, sans tolérance (avant : 2 h avant minuit UTC = la veille au soir).
+const rdvDay661 = require('../utils/rdvDay661');
+const serviceStartAt661 = (booking) => {
+  const w = rdvDay661.dayWindow(booking);
+  return w ? w.opensAt : resolveBookingStartDate(booking);
+};
+const serviceEndAt661 = (booking) => {
+  const w = rdvDay661.dayWindow(booking);
+  return w ? w.closesAt : resolveBookingEndDate(booking);
+};
+const handoverOpensAt661 = (booking) => {
+  const w = rdvDay661.dayWindow(booking);
+  if (w) return w.opensAt;
+  const start = resolveBookingStartDate(booking);
+  return start ? new Date(start.getTime() - EARLY_START_TOLERANCE_MS) : null;
+};
+
 // v565 — point 24 (contrat §7) : délai d'auto-confirmation du propriétaire.
 // 2 h après « animal récupéré » sans confirmation → remise confirmée d'office ;
 // 2 h après « animal rendu » AVEC preuve (photo ou GPS) → rendu confirmé
@@ -1750,7 +1775,7 @@ const _buildHandoverTimeline = (booking) => {
     steps.push({ step, at: d.toISOString(), by });
   };
   let plannedAt = null;
-  try { plannedAt = resolveBookingStartDate(booking); } catch (_) { /* ignore */ }
+  try { plannedAt = serviceStartAt661(booking); } catch (_) { /* ignore */ } // 661 : jour seul = 7 h locale
   push('planned', plannedAt || booking?.createdAt, 'system');
   push('picked_up', h.pickupProviderAt || booking?.serviceStartedAt, 'provider');
   if (h.pickupOwnerConfirmedAt) push('pickup_confirmed', h.pickupOwnerConfirmedAt, 'owner');
@@ -1884,7 +1909,13 @@ const _formatBookingForUser = async (booking, userRole, ctx657) => {
 
       // Get pet details from petIds array (pets are already populated)
       const pets = Array.isArray(booking.petIds) ? booking.petIds : [];
-      
+
+      // 661 — rendez-vous « dans la journée » : fuseau posé à la 1re lecture (réservations d'avant 661), puis
+      // instant d'ouverture du code de remise (jour seul : 7 h locale le jour même ; avec heure : début − 2 h).
+      await rdvDay661.ensureTimeZone(booking);
+      let handoverOpensAt661Iso = null;
+      try { const o661 = handoverOpensAt661(booking); handoverOpensAt661Iso = o661 ? o661.toISOString() : null; } catch (_) { /* null */ }
+
       return {
         id: sanitized.id,
         status: sanitized.status,
@@ -1930,6 +1961,10 @@ const _formatBookingForUser = async (booking, userRole, ctx657) => {
         serviceDay: sanitized.serviceDay || '',
         endDay: sanitized.endDay || '',
         dayOnly: typeof sanitized.dayOnly === 'boolean' ? sanitized.dayOnly : null,
+        // 661 — affichage du rendez-vous : `dayOnly661` = jour seul sans heure (fenêtre 7 h – 22 h locale) ;
+        // `handoverOpensAt661` = instant ISO à partir duquel le code de remise est accepté par le serveur.
+        dayOnly661: rdvDay661.isDayOnly(booking),
+        handoverOpensAt661: handoverOpensAt661Iso,
         // v575 — audit P1-1 : cet objet est reconstruit À LA MAIN, donc il
         // PERDAIT les 4 champs que `sanitizeBooking` calcule pour la fenêtre
         // des 72 h (`canSelfCancel`, `hoursUntilStart`) et les dates réelles
@@ -2051,6 +2086,8 @@ const getBookingDetail = async (req, res) => {
       return res.status(403).json({ error: 'You do not have access to this booking.' });
     }
     const formatted = await _formatBookingForUser(booking, userRole);
+    // 661 — lieu + téléphones du jour J, seulement pour les deux parties d'une réservation payée (utils/meeting661.js).
+    formatted.meeting661 = await require('../utils/meeting661').buildMeeting661(booking, { id: String(userId), role: userRole });
     return res.json({ booking: formatted, ...formatted });
   } catch (error) {
     if (error?.name === 'CastError') {
@@ -3165,6 +3202,7 @@ const buildPaymentIntentResponse = ({
  * POST /bookings/:id/create-payment-intent
  */
 const createBookingPaymentIntent = async (req, res) => {
+  let intentLock661 = null;
   try {
     const { id } = req.params;
     const ownerId = req.user?.id;
@@ -3281,6 +3319,34 @@ const createBookingPaymentIntent = async (req, res) => {
     // au frontend → bridge ouvrait Airwallex HPP sur un PI mort →
     // page blanche. Maintenant : on detecte les statuts non-utilisables
     // et on cree un nouveau PI a la place.
+    //
+    // 661 (FLO, contrôle ZOE) — double appui sur « Payer » : deux appels simultanés lisaient tous deux « pas
+    // d'intention » et en créaient DEUX. Un verrou atomique sur la réservation fait passer le 2e appel APRÈS
+    // le 1er ; il relit alors l'intention enregistrée et la réutilise (même montant, même devise) au lieu
+    // d'en créer une autre. Si le prix a changé entre-temps, la règle 0912 ci-dessous crée une nouvelle
+    // intention au NOUVEAU montant (jamais l'ancien).
+    {
+      const token661 = await acquireIntentLock661(booking._id);
+      if (token661 === null) {
+        return res.status(409).json({
+          error: 'A payment is already being prepared for this booking. Please try again in a few seconds.',
+          code: 'PAYMENT_INTENT_BUSY',
+        });
+      }
+      if (token661) {
+        intentLock661 = { bookingId: booking._id, token: token661 };
+        // Relu APRÈS la prise du verrou : l'intention créée par l'appui précédent est désormais visible.
+        const fresh661 = await Booking.findById(booking._id)
+          .select('airwallexPaymentIntentId paymentStatus').lean();
+        if (!fresh661) return res.status(404).json({ error: 'Booking not found.' });
+        if (fresh661.paymentStatus === 'paid') {
+          return res.status(400).json({ error: 'Payment already completed for this booking.' });
+        }
+        if (String(fresh661.airwallexPaymentIntentId || '') !== String(booking.airwallexPaymentIntentId || '')) {
+          booking.airwallexPaymentIntentId = fresh661.airwallexPaymentIntentId || null;
+        }
+      }
+    }
     if (booking.airwallexPaymentIntentId) {
       try {
         const existingPaymentIntent = await airwallex.retrievePaymentIntent(
@@ -3774,6 +3840,9 @@ const createBookingPaymentIntent = async (req, res) => {
         stack: (error.stack || '').split('\n').slice(0, 5),
       },
     });
+  } finally {
+    // 661 — libère le verrou de création d'intention (s'il a été pris par cet appel).
+    if (intentLock661) await releaseIntentLock661(intentLock661.bookingId, intentLock661.token);
   }
 };
 
@@ -3932,11 +4001,12 @@ const confirmBookingPayment = async (req, res) => {
       return res.status(400).json({ error: 'Payment intent ID is required in the URL path.' });
     }
 
-    const booking = await Booking.findById(id)
+    const loadBooking661 = () => Booking.findById(id)
       .populate('ownerId')
       .populate('sitterId')
       .populate('walkerId') // Session v17 — walker bookings need this populated too
       .populate('petIds');
+    let booking = await loadBooking661();
     if (!booking) {
       return res.status(404).json({ error: 'Booking not found.' });
     }
@@ -3950,10 +4020,59 @@ const confirmBookingPayment = async (req, res) => {
     }
 
     // Verify payment intent belongs to this booking
+    // 661 (FLO, contrôle ZOE) — double appui sur « Payer » : deux intentions existaient, une seule était
+    // enregistrée sur la réservation. Si l'app payait l'AUTRE, on répondait 400 « ne correspond pas » alors que
+    // l'argent était pris. On accepte désormais une autre intention si ses métadonnées désignent CETTE
+    // réservation et si son montant est le prix accepté (ou ce prix moins la réduction fidélité rattachée à
+    // cette réservation). Sinon : 400 comme avant.
+    let prefetchedPi661 = null;
+    let usingOtherIntent661 = false;
     if (booking.airwallexPaymentIntentId && booking.airwallexPaymentIntentId !== paymentIntentId) {
-      return res.status(400).json({
-        error: 'Payment intent ID does not match the booking\'s payment intent.'
-      });
+      try {
+        prefetchedPi661 = await airwallex.retrievePaymentIntent(paymentIntentId);
+      } catch (e) {
+        logger.error(`[confirmBookingPayment] retrieve (autre intention) failed ${paymentIntentId}: ${e.message}`);
+        return res.status(502).json({ error: 'Unable to verify payment with Airwallex. Please try again.' });
+      }
+      const otherStatus661 = String(prefetchedPi661?.status || '').toUpperCase();
+      const mdBooking661 = String(prefetchedPi661?.metadata?.bookingId || prefetchedPi661?.metadata?.booking_id || '').trim();
+      if (booking.paymentStatus === 'paid') {
+        if (otherStatus661 === 'SUCCEEDED' && mdBooking661 === String(booking._id)) {
+          // Réservation déjà payée par l'intention enregistrée ET 2e paiement réussi : possible double débit.
+          // On ne touche à rien (pas de 2e notification) et on le signale dans l'admin.
+          logger.error(`[confirmBookingPayment] booking ${booking._id} déjà payée (PI ${booking.airwallexPaymentIntentId}) et 2e paiement réussi sur PI ${paymentIntentId} : à contrôler`);
+          try {
+            const p = require('../services/paymentAttempt0412').record({
+              step: 'confirm', code: 'SECOND_PAYMENT_ON_PAID_BOOKING', httpStatus: 200,
+              message: `PI stockée ${booking.airwallexPaymentIntentId}`, bookingId: booking._id, ownerId: booking.ownerId._id,
+              paymentIntentId, currency: prefetchedPi661?.currency || '', amount: prefetchedPi661?.amount ?? null,
+            });
+            if (p && typeof p.catch === 'function') p.catch(() => {});
+          } catch (_) { /* jamais bloquant */ }
+          return res.status(200).json({
+            success: true, status: 'succeeded', bookingId: booking._id.toString(), paymentStatus: 'paid', paymentIntentId,
+          });
+        }
+        return res.status(400).json({
+          error: 'Payment intent ID does not match the booking\'s payment intent.'
+        });
+      }
+      let discountMajor661 = 0;
+      try {
+        const credit661 = await require('../models/OwnerCredit')
+          .findOne({ usedOnBookingId: booking._id, used: true }).lean();
+        if (credit661) discountMajor661 = capDiscountToCommission(booking, credit661.amount);
+      } catch (_) { /* sans réduction */ }
+      const accept661 = otherIntentAcceptable661(prefetchedPi661, booking, { discountMajor: discountMajor661 });
+      if (!accept661.ok) {
+        logger.warn(`[confirmBookingPayment] REFUS : PI ${paymentIntentId} ≠ PI stockée ${booking.airwallexPaymentIntentId} (${accept661.code}) booking ${booking._id}`);
+        return res.status(400).json({
+          error: 'Payment intent ID does not match the booking\'s payment intent.',
+          code: accept661.code,
+        });
+      }
+      usingOtherIntent661 = true;
+      logger.warn(`[confirmBookingPayment] booking ${booking._id} : intention ${paymentIntentId} acceptée à la place de ${booking.airwallexPaymentIntentId} (même réservation, même montant)`);
     }
     // v532 — FAILLE CRITIQUE : le contrôle ci-dessus n'existait QUE si la
     // réservation portait déjà un airwallexPaymentIntentId. Sur une résa
@@ -4003,8 +4122,8 @@ const confirmBookingPayment = async (req, res) => {
     //      rapide ou plus lent que lui).
     //   4. Sinon on remonte le statut Airwallex pour que l'UI gère
     //      (REQUIRES_PAYMENT_METHOD, REQUIRES_CONFIRMATION, etc.).
-    let pi;
-    try {
+    let pi = prefetchedPi661;
+    if (!pi) try {
       pi = await airwallex.retrievePaymentIntent(paymentIntentId);
     } catch (e) {
       logger.error(`[confirmBookingPayment] retrievePaymentIntent failed for ${paymentIntentId}: ${e.message}`);
@@ -4022,7 +4141,27 @@ const confirmBookingPayment = async (req, res) => {
 
     if (alreadyPaid) {
       // Marquer la booking si pas encore fait (race avec le webhook).
-      const justMarkedPaid = booking.paymentStatus !== 'paid';
+      // 661 (FLO, contrôle ZOE) — AVANT : `justMarkedPaid` était lu sur le document chargé plus haut, puis
+      // `save()` ; le webhook faisait pareil au même moment → chacun croyait avoir fait la transition et
+      // envoyait e-mails, push, messages de chat, ligne d'historique (tout en double). MAINTENANT la
+      // transition est une écriture CONDITIONNELLE (claimPaidSave661) : un seul gagnant lance les effets.
+      let justMarkedPaid = false;
+      if (booking.paymentStatus !== 'paid') {
+        booking.status = 'paid';
+        booking.paymentStatus = 'paid';
+        booking.paidAt = new Date();
+        booking.paymentProvider = 'airwallex';
+        if (usingOtherIntent661) booking.airwallexPaymentIntentId = paymentIntentId;
+        // 04/10/2026 (FLO) — montant réellement débité pour l'e-mail interne.
+        booking.$locals.paymentAlertAmount = { amount: pi?.amount, currency: pi?.currency };
+        justMarkedPaid = await claimPaidSave661(booking, { source: 'confirm', intentId: paymentIntentId });
+        if (!justMarkedPaid) {
+          // Le webhook (ou un 2e appui) a fait la transition entre-temps : on repart de l'état en base,
+          // sans rien renvoyer aux utilisateurs.
+          logger.info(`[confirmBookingPayment] booking ${booking._id} déjà marquée payée par un autre appel → aucun effet en double`);
+          booking = await loadBooking661();
+        }
+      }
       if (justMarkedPaid) {
         // v23.1 part 45 — fix Daniel "wallet, notif, payée tab tout cassé".
         // Root cause : we only set paymentStatus = 'paid' but the downstream
@@ -4032,14 +4171,15 @@ const confirmBookingPayment = async (req, res) => {
         // one out). Without status='paid' the payout never triggered, the
         // wallet was never credited and "booking_paid" notifs were
         // suppressed by the same gate downstream.
-        booking.status = 'paid';
-        booking.paymentStatus = 'paid';
-        booking.paidAt = new Date();
-        booking.paymentProvider = 'airwallex';
-        // 04/10/2026 (FLO) — montant réellement débité pour l'e-mail interne.
-        booking.$locals.paymentAlertAmount = { amount: pi?.amount, currency: pi?.currency };
-        await booking.save();
         logger.info(`✅ [confirmBookingPayment] booking ${booking._id} marked paid (sync path).`);
+        // 661 — Meta Conversions API « Purchase » : UNE fois, par le gagnant (avant : seulement si le webhook
+        // gagnait ; jamais quand l'app confirmait la première). Même appel que le webhook, jamais bloquant.
+        try {
+          void require('../services/metaCapi0611').bookingPaid(
+            { _id: booking._id, ownerId: booking.ownerId?._id || booking.ownerId, pricing: booking.pricing },
+            { amount: pi?.amount, currency: pi?.currency },
+          );
+        } catch (_) { /* jamais bloquant */ }
 
         // v23.1 part 47 — fix Daniel "earnings history montre les paiements
         // mais wallet reste à 0€". Root cause : creditWallet was only
@@ -4183,7 +4323,9 @@ const confirmBookingPayment = async (req, res) => {
       // user sees "Le chat s'ouvre après confirmation du paiement" forever.
       // Mirror that webhook logic here, idempotently (skip if a system msg
       // already exists for this booking's conversation).
-      try {
+      // 661 (FLO) — seulement si CET appel a fait la transition « payée » : la recherche « message déjà
+      // posté ? » ci-dessous ne protégeait pas de deux appels simultanés (les deux lisaient « aucun »).
+      if (justMarkedPaid) try {
         const Conversation = require('../models/Conversation');
         const Message = require('../models/Message');
         // v23.1 part 53 — fix Daniel "tjr pareil bug 2" : same populated-doc
@@ -4422,6 +4564,13 @@ const confirmBookingPayment = async (req, res) => {
 
     // Échecs explicites.
     if (piStatus === 'CANCELLED' || piStatus === 'FAILED' || piStatus === 'EXPIRED') {
+      // 661 — l'échec d'une AUTRE intention (pas celle enregistrée) ne touche pas l'état du paiement en cours.
+      if (usingOtherIntent661) {
+        return res.status(400).json({
+          error: `Payment ${piStatus.toLowerCase()}. Please try again with a different payment method.`,
+          status: piStatus.toLowerCase(),
+        });
+      }
       booking.paymentStatus = piStatus === 'CANCELLED' ? 'cancelled' : 'failed';
       booking.paymentFailedAt = new Date();
       await booking.save();
@@ -5511,7 +5660,8 @@ const isServiceTrackingClosed = (booking) => {
   const st = (booking.status || '').toLowerCase();
   if (['completed', 'cancelled', 'refunded'].includes(st)) return true;
   try {
-    const endAt = resolveBookingEndDate(booking);
+    // 661 — jour seul : fin = 22 h locale du dernier jour (avant : minuit UTC → suivi fermé à midi UTC le jour même).
+    const endAt = serviceEndAt661(booking);
     if (Date.now() > endAt.getTime() + SERVICE_TRACKING_GRACE_MS) return true;
   } catch (_) { /* defensive */ }
   return false;
@@ -6414,12 +6564,16 @@ const startService = async (req, res) => {
     // paiement encaissé, le prestataire pouvait enchaîner « récupéré » puis
     // « rendu » et être payé 48 h plus tard, pour une garde prévue dans trois
     // semaines. On autorise le démarrage à partir de 2 h avant l'heure prévue.
-    const startAt = resolveBookingStartDate(booking);
-    if (startAt && Date.now() < startAt.getTime() - EARLY_START_TOLERANCE_MS) {
+    // 661 — rendez-vous « dans la journée » : ouverture à 7 h heure locale le jour même (jamais la veille).
+    await rdvDay661.ensureTimeZone(booking);
+    const opensAt661 = handoverOpensAt661(booking);
+    if (opensAt661 && Date.now() < opensAt661.getTime()) {
       return res.status(409).json({
         error: 'Service has not started yet.',
         code: 'SERVICE_NOT_STARTED_YET',
-        startsAt: startAt,
+        startsAt: serviceStartAt661(booking),
+        handoverOpensAt661: opensAt661.toISOString(),
+        dayOnly661: rdvDay661.isDayOnly(booking),
       });
     }
     // v532 — CODE DE REMISE : le propriétaire l'affiche dans son app et le
@@ -6661,7 +6815,10 @@ const processServiceStartReminders = async () => {
 
     for (const booking of candidates) {
       try {
-        const startAt = resolveBookingStartDate(booking);
+        // 661 — jour seul : « c'est l'heure » à 8 h heure locale du jour (avant : minuit UTC = la veille au soir).
+        await rdvDay661.ensureTimeZone(booking);
+        const w661 = rdvDay661.dayWindow(booking);
+        const startAt = w661 ? w661.morningAt : resolveBookingStartDate(booking);
         if (startAt.getTime() > now.getTime()) continue; // pas encore l'heure
         // Réclamation atomique : 2 ticks concurrents ne doublent jamais l'envoi.
         const claimed = await Booking.findOneAndUpdate(
@@ -6683,6 +6840,8 @@ const processServiceStartReminders = async () => {
           userId: provider.id,
           role: provider.role,
           type: 'service_start_due',
+          ...(require('../utils/rdvText661').dayTemplate661(booking, 'service_start_due') // 661 — texte « jour seul »
+            ? { templateType: require('../utils/rdvText661').dayTemplate661(booking, 'service_start_due') } : {}),
           data: {
             bookingId: String(booking._id),
             providerRole: provider.role,
@@ -6731,7 +6890,10 @@ const processServiceStartT72hReminders = async () => {
 
     for (const booking of candidates) {
       try {
-        const startAt = resolveBookingStartDate(booking);
+        // 661 — jour seul : repère = 8 h heure locale du jour (T-72 h tombe donc à 8 h, jamais la nuit).
+        await rdvDay661.ensureTimeZone(booking);
+        const w661 = rdvDay661.dayWindow(booking);
+        const startAt = w661 ? w661.morningAt : resolveBookingStartDate(booking);
         if (!startAt) continue;
         // Fenêtre : début dans le FUTUR (> maintenant) ET à 72h ou moins.
         if (startAt.getTime() <= now.getTime()) continue;
@@ -6800,7 +6962,9 @@ const processServiceEndReminders = async () => {
 
     for (const booking of candidates) {
       try {
-        const endAt = resolveBookingEndDate(booking);
+        // 661 — jour seul : fin = 22 h heure locale du dernier jour (rappel à 21 h 55 ; avant : minuit UTC = son début).
+        await rdvDay661.ensureTimeZone(booking);
+        const endAt = serviceEndAt661(booking);
         // Pas encore dans la fenêtre des 5 dernières minutes.
         if (endAt.getTime() - SERVICE_END_REMINDER_LEAD_MS > now.getTime()) continue;
         // Réclamation atomique : 2 ticks concurrents ne doublent jamais l'envoi.
@@ -6820,6 +6984,8 @@ const processServiceEndReminders = async () => {
           userId: provider.id,
           role: provider.role,
           type: 'service_end_soon',
+          ...(require('../utils/rdvText661').dayTemplate661(booking, 'service_end_soon') // 661 — texte « jour seul »
+            ? { templateType: require('../utils/rdvText661').dayTemplate661(booking, 'service_end_soon') } : {}),
           data: {
             bookingId: String(booking._id),
             providerRole: provider.role,
@@ -6869,12 +7035,16 @@ const confirmService = async (req, res) => {
     // enregistré) ou que l'heure prévue est atteinte, avec la même tolérance
     // de 2 h qu'au démarrage.
     if (booking.confirmationStatus !== 'in_progress') {
-      const startAt = resolveBookingStartDate(booking);
-      if (startAt && Date.now() < startAt.getTime() - EARLY_START_TOLERANCE_MS) {
+      // 661 — même fenêtre que startService (jour seul : 7 h heure locale le jour même).
+      await rdvDay661.ensureTimeZone(booking);
+      const opensAt661 = handoverOpensAt661(booking);
+      if (opensAt661 && Date.now() < opensAt661.getTime()) {
         return res.status(409).json({
           error: 'Service has not started yet.',
           code: 'SERVICE_NOT_STARTED_YET',
-          startsAt: startAt,
+          startsAt: serviceStartAt661(booking),
+          handoverOpensAt661: opensAt661.toISOString(),
+          dayOnly661: rdvDay661.isDayOnly(booking),
         });
       }
     }
@@ -7211,6 +7381,9 @@ module.exports = {
   // Helpers partagés avec services/handoverScheduler.js.
   resolveBookingStartDate,
   resolveBookingEndDate,
+  serviceStartAt661,
+  serviceEndAt661,
+  handoverOpensAt661,
   getBookingProvider,
   buildHandoverTimeline: _buildHandoverTimeline,
   HANDOVER_AUTO_CONFIRM_MS,

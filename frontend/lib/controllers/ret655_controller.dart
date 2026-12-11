@@ -168,6 +168,72 @@ class Ret655Controller extends GetxController {
     }());
   }
 
+  // ───────── 661 — « Vus récemment » : retirer, tout effacer, annuler ─────────
+  // Retiré tout de suite de l'écran, puis DELETE au serveur. Échec (réseau,
+  // serveur d'avant 661) → la liste revient comme avant et on renvoie `null`.
+  // Ne touche jamais « Mes préférés », candidatures ni conversations.
+
+  static const String _viewedPath = '/users/me/viewed-providers';
+
+  /// Retire un profil. Renvoie les entrées retirées (pour « Annuler ») ou
+  /// `null` si le serveur n'a pas pris.
+  Future<List<Map<String, dynamic>>?> removeViewed661(RetProfile655 p) async {
+    final id = p.id.trim();
+    if (id.isEmpty) return null;
+    final before = List<RetProfile655>.of(viewed);
+    viewed.removeWhere((x) => x.id == id);
+    _lastSent.remove(id); // consulté à nouveau → il revient tout de suite
+    try {
+      final res = await _api.delete(
+        '$_viewedPath/$id',
+        queryParameters: <String, dynamic>{'providerRole': p.isWalker ? 'walker' : 'sitter'},
+        requiresAuth: true,
+      );
+      return removedViewedEntries661(res);
+    } catch (e) {
+      viewed.assignAll(reinsertViewed661(viewed, before));
+      AppLog655.warn('VIEWED_REMOVE_FAILED', screen: 'tes_profils', error: e, route: _viewedPath);
+      return null;
+    }
+  }
+
+  /// « Tout effacer ». Renvoie les entrées retirées ou `null` en cas d'échec.
+  Future<List<Map<String, dynamic>>?> clearViewed661() async {
+    final before = List<RetProfile655>.of(viewed);
+    viewed.clear();
+    _lastSent.clear();
+    try {
+      final res = await _api.delete(
+        _viewedPath,
+        queryParameters: const <String, dynamic>{'all': '1'},
+        requiresAuth: true,
+      );
+      return removedViewedEntries661(res);
+    } catch (e) {
+      viewed.assignAll(reinsertViewed661(viewed, before));
+      AppLog655.warn('VIEWED_CLEAR_FAILED', screen: 'tes_profils', error: e, route: _viewedPath);
+      return null;
+    }
+  }
+
+  /// « Annuler » : remet [snapshot] à l'écran tout de suite, puis demande au
+  /// serveur de restaurer [entries] à leur place. Relit la liste ensuite.
+  Future<void> undoViewed661(
+      List<RetProfile655> snapshot, List<Map<String, dynamic>> entries) async {
+    viewed.assignAll(reinsertViewed661(viewed, snapshot));
+    if (entries.isEmpty) return;
+    try {
+      await _api.post(
+        '$_viewedPath/restore',
+        body: <String, dynamic>{'entries': entries},
+        requiresAuth: true,
+      );
+    } catch (e) {
+      AppLog655.warn('VIEWED_RESTORE_FAILED', screen: 'tes_profils', error: e, route: _viewedPath);
+    }
+    _scheduleRefresh();
+  }
+
   bool isFavorite(String providerId) => favs.isFavorite(providerId.trim());
 
   /// Cœur « Garder » : ajoute ou retire. Renvoie `false` quand le serveur n'a

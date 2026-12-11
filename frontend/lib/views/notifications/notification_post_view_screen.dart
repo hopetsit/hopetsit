@@ -1,6 +1,13 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:hopetsit/views/pet_sitter/widgets/short_post_card655.dart' show myApplicationPrices655;
+import 'package:hopetsit/widgets/ui661.dart';
+import 'package:hopetsit/views/pet_sitter/widgets/short_post_card655.dart'
+    show myApplicationPrices655, Apply661, ApplyBar661, ApplyBarState661, applyDuration661, showApplySheet661;
+import 'package:hopetsit/utils/owner_price_estimate661.dart';
+import 'package:hopetsit/utils/currency_helper.dart';
+import 'package:hopetsit/utils/map_ui_state.dart' show openMainTabOr;
+import 'package:hopetsit/views/pet_sitter/booking/sitter_bookings_screen.dart';
+import 'package:hopetsit/views/pet_walker/booking/walker_bookings_screen.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -31,7 +38,6 @@ import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 import 'package:hopetsit/widgets/post_comment_sheet.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:hopetsit/widgets/paw_pattern_background.dart';
 import 'package:hopetsit/utils/dates620.dart';
 import 'package:hopetsit/utils/from_rate620.dart';
 import 'package:hopetsit/views/chat_shared/chat_open0812.dart'; // 08/12 lot C
@@ -181,6 +187,10 @@ class _NotificationPostViewScreenState
     try {
       final role = _viewerRole;
       if (role != 'sitter' && role != 'walker') return null;
+      // 661 — prix FIXÉ par le propriétaire : c'est lui que je touche, jamais
+      // le tarif de mon profil.
+      final fixed661 = ownerFixedEstimate661(post);
+      if (fixed661 != null) return fixed661;
       // 646 — l'estimateur décide seul (visite à domicile comprise) : sans
       // le bon tarif il rend null et la carte affiche une phrase à la place.
       if (!_providerRatesLoaded) return null;
@@ -331,6 +341,94 @@ class _NotificationPostViewScreenState
     } finally {
       if (mounted) setState(() => _applyBusy646 = false);
     }
+  }
+
+  // ─── 661 — lire une demande et postuler (barre fixe, feuille courte) ───
+
+  /// « Tu touches » formaté ('' si inconnu) : ma candidature, sinon le prix
+  /// fixé par le propriétaire, sinon l'estimation de l'écran.
+  String _gain661(PostModel post) {
+    final e = _myPrice655 ?? _estimateForPost(post);
+    if (e == null || e.isZero || e.net <= 0) return '';
+    return CurrencyHelper.formatCompact(e.currency, e.net);
+  }
+
+  String _gainNote661(PostModel post) =>
+      _myPrice655 == null && post.ownerPriceFixed && ownerFixedEstimate661(post) != null
+          ? 'apply661_owner_price_note'.tr
+          : '';
+
+  String _duration661(PostModel post) => applyDuration661(
+        serviceType: post.serviceTypes.isNotEmpty ? post.serviceTypes.first : '',
+        walkMinutes: _walkDurationMinutes(post),
+        start: post.startDate,
+        end: post.endDate,
+      );
+
+  String _where661(PostModel post) => <String>[
+        (post.location?.city ?? '').trim(),
+        (post.distanceKm655 != null) ? '${post.distanceKm655!.round()} km' : '',
+      ].where((x) => x.isNotEmpty).join(' · ');
+
+  /// Feuille courte : true = envoyer.
+  Future<bool> _confirmApply661(PostModel post) {
+    final missing = _missingRateFor(post);
+    return showApplySheet661(
+      context,
+      accent: AppColors.activeRoleAccent(),
+      pets: post.pets,
+      service: _serviceTypesDisplay(post.serviceTypes),
+      date: _postDateRangeLabel(post) ?? '',
+      time: PostDateLabel.timeLabel(post),
+      duration: _duration661(post),
+      where: _where661(post),
+      gain: _gain661(post),
+      gainNote: _gainNote661(post),
+      hint: missing == null ? '' : gainHintKey646(missing).tr,
+      ownerFirst: post.owner.name.trim().split(RegExp(r'\s+')).first,
+    );
+  }
+
+  /// Barre « Postuler » : feuille courte puis envoi (même chemin qu'avant).
+  Future<void> _applyFromBar661(PostModel post) async {
+    if (_applyBusy646 || (_myApplicationId646 ?? '').isNotEmpty) return;
+    if (!await _confirmApply661(post)) return;
+    if (!mounted) return;
+    await _onSendOrCancel646(post);
+  }
+
+  /// « Suivre dans Réservations ».
+  void _track661() {
+    if (_viewerRole == 'walker') {
+      openMainTabOr(3, () => const WalkerBookingsScreen());
+    } else {
+      openMainTabOr(3, () => const SitterBookingsScreen());
+    }
+  }
+
+  Widget? _applyBar661(PostsController c) {
+    final role = _viewerRole;
+    if (!Apply661.on || (role != 'sitter' && role != 'walker')) return null;
+    return Obx(() {
+      c.posts;
+      c.postsWithoutMedia;
+      final post = _livePost(c);
+      if (post.isReserved) return const SizedBox.shrink();
+      final applied = (_myApplicationId646 ?? '').isNotEmpty;
+      return Padding(
+        padding: EdgeInsets.fromLTRB(12.w, 6.h, 12.w, 8.h + appBottomInset(context)),
+        child: ApplyBar661(
+          accent: AppColors.activeRoleAccent(),
+          state: applied
+              ? ApplyBarState661.sent
+              : (_applyBusy646 ? ApplyBarState661.loading : ApplyBarState661.apply),
+          gain: _gain661(post),
+          title: _serviceTypesDisplay(post.serviceTypes),
+          onApply: () => _applyFromBar661(post),
+          onTrack: _track661,
+        ),
+      );
+    });
   }
 
   /// v442 — libellé « Publié il y a … » dérivé de createdAt.
@@ -549,12 +647,14 @@ class _NotificationPostViewScreenState
         ? Get.find<PostsController>()
         : Get.put(PostsController());
 
+    // 661 (Daniel 11/12) — fond du kit : base chaude + motif de pattes,
+    // en-tête de la teinte du fond (jamais blanc).
     return Scaffold(
-      backgroundColor: AppColors.scaffold(context),
+      backgroundColor: U661.bg(context),
       appBar: AppBar(
         elevation: 0,
-        scrolledUnderElevation: 0.5,
-        backgroundColor: AppColors.appBar(context),
+        scrolledUnderElevation: 0,
+        backgroundColor: U661.bg(context),
         surfaceTintColor: Colors.transparent,
         iconTheme: IconThemeData(color: AppColors.activeRoleAccent()), // 655 — couleur du rôle
         title: InterText(
@@ -565,8 +665,9 @@ class _NotificationPostViewScreenState
           color: AppColors.textPrimary(context),
         ),
       ),
-      body: PawPatternBackground(
-          color: AppColors.activeRoleAccent(),
+      // 661 — « Postuler » toujours visible, hors défilement.
+      bottomNavigationBar: _applyBar661(postsController),
+      body: Backdrop661(
           child: SafeArea(
         child: SingleChildScrollView(
           // v585 (lot D) — Samsung : SafeArea ne protège pas le bas → complément.
@@ -681,6 +782,14 @@ class _NotificationPostViewScreenState
                   : 'home628_offer_services'.tr,
               isCancelRequest: applied646,
               isRequestLoading: _applyBusy646,
+              // 661 — résumé du haut, feuille courte, suivi.
+              applyDuration661: isProvider ? _duration661(post) : '',
+              applyGain661: isProvider ? _gain661(post) : '',
+              applyGainNote661: isProvider ? _gainNote661(post) : '',
+              // Même condition que _applyBar661 : la barre fixe est affichée.
+              applyBarShown661: isProvider && Apply661.on && !post.isReserved,
+              confirmApply661: isProvider ? () => _confirmApply661(post) : null,
+              onTrackApplication661: isProvider ? _track661 : null,
               publishedLabel:
                   isProvider ? _publishedLabel(post.createdAt) : null,
               walkDurationMinutes:

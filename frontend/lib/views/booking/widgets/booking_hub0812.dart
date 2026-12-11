@@ -114,6 +114,29 @@ bool _timelineHas(BookingModel b, String step) {
   return false;
 }
 
+/// 661 — moment où le code de remise devient utilisable (heure locale) :
+/// `handoverOpensAt661` du serveur ; sinon, rendez-vous sans heure = dès le
+/// début du jour même (11/12 : une remise matinale n'est jamais refusée) ; sinon début prévu − 2 h. null = inconnu (pas de date).
+DateTime? hub0812CodeOpensAt(BookingModel b) {
+  final fromServer = b.handoverOpensAt;
+  if (fromServer != null) return fromServer;
+  final DateTime? start = b.plannedStart;
+  if (start == null) return null;
+  if (b.isDayOnly661) {
+    // Jour choisi (calendrier), dès 0 h, heure du téléphone.
+    final known = b.serviceDay.trim();
+    final m = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(known);
+    if (m != null) {
+      return DateTime(int.parse(m.group(1)!), int.parse(m.group(2)!),
+          int.parse(m.group(3)!));
+    }
+    // Jour « nu » à minuit UTC : ses champs année / mois / jour SONT le jour
+    // choisi (le passer en heure locale le décalerait la veille aux USA).
+    return DateTime(start.year, start.month, start.day);
+  }
+  return start.subtract(kHub0812HandoverWindow);
+}
+
 /// Début prévu (local), sinon la date brute du dossier.
 DateTime? hub0812Due(BookingModel b) {
   final p = b.plannedStart;
@@ -243,9 +266,10 @@ Hub0812State classifyHub0812(
       );
     }
     // Payée, pas encore récupérée.
-    final DateTime? start = b.plannedStart;
-    final bool windowOpen =
-        start == null || !t.isBefore(start.subtract(kHub0812HandoverWindow));
+    // 661 — l'heure d'ouverture du code donnée par le serveur fait foi
+    // (rendez-vous sans heure : 7 h locale le jour même, jamais la veille).
+    final DateTime? opens = hub0812CodeOpensAt(b);
+    final bool windowOpen = opens == null || !t.isBefore(opens);
     // Côté propriétaire, l'action « Afficher le code » n'existe que si le
     // serveur lui a envoyé le code.
     final bool canAct =
@@ -378,8 +402,16 @@ Hub0812Section hubDefaultSection0812(Hub0812Groups g) {
   // ZOE 658 : si une action attend (badge « À faire » > 0, y compris une carte
   // « En cours » épinglée), on ouvre « À faire » — sinon l'app s'ouvrait sur
   // « À venir » alors que l'onglet « À faire » affichait 1.
-  if (g.todoCount > 0) return Hub0812Section.todo;
-  for (final s in Hub0812Section.values) {
+  if (g.todoCount > 0 || g.count(Hub0812Section.todo) > 0) {
+    return Hub0812Section.todo;
+  }
+  // 661 (Daniel 11/12) — rien à faire : le rendez-vous payé (« À venir »)
+  // passe avant ce qui attend l'autre personne (« En attente »).
+  for (final s in const <Hub0812Section>[
+    Hub0812Section.upcoming,
+    Hub0812Section.waiting,
+    Hub0812Section.history,
+  ]) {
     if (g.count(s) > 0) return s;
   }
   return Hub0812Section.todo;

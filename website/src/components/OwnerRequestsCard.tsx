@@ -68,7 +68,10 @@ export function OwnerRequestsCard({ ownerId, from, onLoaded, postId }: { ownerId
     const base = await myBasePrice(role, u.id);
     // 2511b (BOB, constat de ZOE) — un gardien sans tarif n'est plus arrêté ici sur une garde à la journée ou à la
     // nuit : le serveur décide (candidature en « tarif à venir »). Visites, balades, promeneurs : inchangé.
-    if (base <= 0 && !(role === "sitter" && isDaySitting(p))) { setSt((m) => ({ ...m, [p.id]: "noprice" })); return; }
+    // 661 — demande au prix FIXÉ par le propriétaire (dates posées) : le serveur ne demande plus de tarif
+    // (applicationController, ownerFixed661) ; le site ne doit plus répondre « ajoute tes tarifs ».
+    const fixed661 = p.ownerPriceFixed === true && dateModeOf620(p) !== "tbd";
+    if (base <= 0 && !fixed661 && !(role === "sitter" && isDaySitting(p))) { setSt((m) => ({ ...m, [p.id]: "noprice" })); return; }
     try {
       const r = await proposeMyServices(p, role, Math.max(0, base));
       setSt((m) => ({ ...m, [p.id]: r }));
@@ -102,7 +105,7 @@ export function OwnerRequestsCard({ ownerId, from, onLoaded, postId }: { ownerId
               <p className="mt-0.5 text-[12px] leading-snug text-[#6E4F48]">
                 {[dates, p.pets.map((x) => x.name).filter(Boolean).join(", "), where].filter(Boolean).join(" · ")}
               </p>
-              {(p.budget ?? 0) > 0 && <p className="mt-0.5 text-[12px] font-bold text-[#9E1F0B]">{t("m586_req_budget")} : {money(p.budget!, p.budgetCurrency || p.currency)}</p>}
+              {(p.budget ?? 0) > 0 && <p className="mt-0.5 text-[12px] font-bold text-[#9E1F0B]">{t(p.ownerPriceFixed ? "b661_price_fixed" : "m586_req_budget")} : {money(p.budget!, p.budgetCurrency || p.currency)}</p>}
               {done || s === "rejected" ? (
                 <p className="mt-2 flex min-h-[40px] items-center justify-center gap-1.5 rounded-[14px] px-3 text-center text-[13px] font-bold" style={s === "rejected" ? { background: "#FBE9E5", color: "#9E1F0B" } : { background: role === "walker" ? "#E8F8EE" : "#EAF1FE", color: DARK[role] }}>
                   {s !== "rejected" && <AppIcon name="check" size={15} color={DARK[role]} />}

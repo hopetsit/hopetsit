@@ -1,7 +1,7 @@
 name: hopetsit
 description: "A new Flutter project."
 publish_to: 'none'
-version: 23.1.623+660
+version: 23.1.624+661
 
 environment:
   sdk: ^3.9.2

@@ -72,7 +72,7 @@ const fr: Dict = {
   profiles_title: "Tes profils",
   profiles_sub: "Retrouve en un geste les profils qui t'ont plu.",
   row_fav: "Mes préférés",
-  row_viewed: "Vus récemment",
+  row_viewed: "Vus récemment", viewed_remove: "Retirer de la liste", viewed_remove_name: "Retirer {name} de « Vus récemment »", viewed_removed: "Profil retiré", viewed_cleared: "Liste effacée", viewed_undo: "Annuler", viewed_clear_all: "Tout effacer", viewed_err: "Pas retiré. Réessaie.",
   row_fav_empty: "Touche le cœur d'un profil pour le garder ici.",
   price_soon: "Tarif à venir",
   applied: "A postulé",
@@ -103,7 +103,7 @@ const en: Dict = {
   err_delete: "The deletion didn't go through. Try again in a moment.",
   fav_keep: "Save", fav_kept: "Saved", fav_add: "Save {name} to my favorites", fav_remove: "Remove {name} from my favorites", fav_err: "Not saved. Try again.",
   filter_all: "All ({n})", filter_fav: "My favorites ({n})", filter_empty: "No favorites among these candidates. Tap a candidate's heart to keep them here.",
-  profiles_title: "Your profiles", profiles_sub: "Find the profiles you liked in one tap.", row_fav: "My favorites", row_viewed: "Recently viewed",
+  profiles_title: "Your profiles", profiles_sub: "Find the profiles you liked in one tap.", row_fav: "My favorites", row_viewed: "Recently viewed", viewed_remove: "Remove from list", viewed_remove_name: "Remove {name} from “Recently viewed”", viewed_removed: "Profile removed", viewed_cleared: "List cleared", viewed_undo: "Undo", viewed_clear_all: "Clear all", viewed_err: "Not removed. Try again.",
   row_fav_empty: "Tap a profile's heart to keep it here.", price_soon: "Price to come", applied: "Applied",
 };
 const es: Dict = {
@@ -132,7 +132,7 @@ const es: Dict = {
   err_delete: "No se ha podido eliminar. Inténtalo de nuevo en un momento.",
   fav_keep: "Guardar", fav_kept: "Guardado", fav_add: "Guardar a {name} en mis favoritos", fav_remove: "Quitar a {name} de mis favoritos", fav_err: "No se ha guardado. Inténtalo de nuevo.",
   filter_all: "Todos ({n})", filter_fav: "Mis favoritos ({n})", filter_empty: "Ningún favorito entre estos candidatos. Toca el corazón de un candidato para guardarlo aquí.",
-  profiles_title: "Tus perfiles", profiles_sub: "Encuentra en un toque los perfiles que te gustaron.", row_fav: "Mis favoritos", row_viewed: "Vistos recientemente",
+  profiles_title: "Tus perfiles", profiles_sub: "Encuentra en un toque los perfiles que te gustaron.", row_fav: "Mis favoritos", row_viewed: "Vistos recientemente", viewed_remove: "Quitar de la lista", viewed_remove_name: "Quitar a {name} de «Vistos recientemente»", viewed_removed: "Perfil quitado", viewed_cleared: "Lista borrada", viewed_undo: "Deshacer", viewed_clear_all: "Borrar todo", viewed_err: "No se ha quitado. Inténtalo de nuevo.",
   row_fav_empty: "Toca el corazón de un perfil para guardarlo aquí.", price_soon: "Precio pendiente", applied: "Se ha postulado",
 };
 const de: Dict = {
@@ -161,7 +161,7 @@ const de: Dict = {
   err_delete: "Das Löschen hat nicht geklappt. Versuch es gleich noch einmal.",
   fav_keep: "Merken", fav_kept: "Gemerkt", fav_add: "{name} zu meinen Favoriten hinzufügen", fav_remove: "{name} aus meinen Favoriten entfernen", fav_err: "Nicht gespeichert. Versuch es erneut.",
   filter_all: "Alle ({n})", filter_fav: "Meine Favoriten ({n})", filter_empty: "Keine Favoriten unter diesen Bewerbern. Tippe auf das Herz eines Bewerbers, um ihn hier zu behalten.",
-  profiles_title: "Deine Profile", profiles_sub: "Finde die Profile, die dir gefallen haben, mit einem Tipp wieder.", row_fav: "Meine Favoriten", row_viewed: "Zuletzt angesehen",
+  profiles_title: "Deine Profile", profiles_sub: "Finde die Profile, die dir gefallen haben, mit einem Tipp wieder.", row_fav: "Meine Favoriten", row_viewed: "Zuletzt angesehen", viewed_remove: "Aus der Liste entfernen", viewed_remove_name: "{name} aus „Zuletzt angesehen“ entfernen", viewed_removed: "Profil entfernt", viewed_cleared: "Liste gelöscht", viewed_undo: "Rückgängig", viewed_clear_all: "Alle löschen", viewed_err: "Nicht entfernt. Bitte erneut versuchen.",
   row_fav_empty: "Tippe auf das Herz eines Profils, um es hier zu behalten.", price_soon: "Preis folgt", applied: "Hat sich beworben",
 };
 const it: Dict = {
@@ -190,7 +190,7 @@ const it: Dict = {
   err_delete: "L'eliminazione non è riuscita. Riprova tra un attimo.",
   fav_keep: "Salva", fav_kept: "Salvato", fav_add: "Salva {name} nei miei preferiti", fav_remove: "Togli {name} dai miei preferiti", fav_err: "Non salvato. Riprova.",
   filter_all: "Tutti ({n})", filter_fav: "I miei preferiti ({n})", filter_empty: "Nessun preferito tra questi candidati. Tocca il cuore di un candidato per tenerlo qui.",
-  profiles_title: "I tuoi profili", profiles_sub: "Ritrova con un tocco i profili che ti sono piaciuti.", row_fav: "I miei preferiti", row_viewed: "Visti di recente",
+  profiles_title: "I tuoi profili", profiles_sub: "Ritrova con un tocco i profili che ti sono piaciuti.", row_fav: "I miei preferiti", row_viewed: "Visti di recente", viewed_remove: "Rimuovi dalla lista", viewed_remove_name: "Rimuovi {name} da «Visti di recente»", viewed_removed: "Profilo rimosso", viewed_cleared: "Lista cancellata", viewed_undo: "Annulla", viewed_clear_all: "Cancella tutto", viewed_err: "Non rimosso. Riprova.",
   row_fav_empty: "Tocca il cuore di un profilo per tenerlo qui.", price_soon: "Prezzo in arrivo", applied: "Candidatura inviata",
 };
 const pt: Dict = {
@@ -219,7 +219,7 @@ const pt: Dict = {
   err_delete: "Não foi possível eliminar. Tenta de novo daqui a pouco.",
   fav_keep: "Guardar", fav_kept: "Guardado", fav_add: "Guardar {name} nos meus favoritos", fav_remove: "Tirar {name} dos meus favoritos", fav_err: "Não foi guardado. Tenta de novo.",
   filter_all: "Todos ({n})", filter_fav: "Os meus favoritos ({n})", filter_empty: "Nenhum favorito entre estes candidatos. Toca no coração de um candidato para o guardar aqui.",
-  profiles_title: "Os teus perfis", profiles_sub: "Encontra num toque os perfis de que gostaste.", row_fav: "Os meus favoritos", row_viewed: "Vistos recentemente",
+  profiles_title: "Os teus perfis", profiles_sub: "Encontra num toque os perfis de que gostaste.", row_fav: "Os meus favoritos", row_viewed: "Vistos recentemente", viewed_remove: "Remover da lista", viewed_remove_name: "Remover {name} de «Vistos recentemente»", viewed_removed: "Perfil removido", viewed_cleared: "Lista apagada", viewed_undo: "Anular", viewed_clear_all: "Apagar tudo", viewed_err: "Não foi removido. Tenta de novo.",
   row_fav_empty: "Toca no coração de um perfil para o guardar aqui.", price_soon: "Preço por definir", applied: "Candidatou-se",
 };
 const pl: Dict = {
@@ -248,7 +248,7 @@ const pl: Dict = {
   err_delete: "Usuwanie się nie udało. Spróbuj za chwilę.",
   fav_keep: "Zapisz", fav_kept: "Zapisano", fav_add: "Dodaj {name} do ulubionych", fav_remove: "Usuń {name} z ulubionych", fav_err: "Nie zapisano. Spróbuj ponownie.",
   filter_all: "Wszyscy ({n})", filter_fav: "Moi ulubieni ({n})", filter_empty: "Brak ulubionych wśród tych kandydatów. Dotknij serca kandydata, aby go tu zapisać.",
-  profiles_title: "Twoje profile", profiles_sub: "Jednym dotknięciem wróć do profili, które ci się spodobały.", row_fav: "Moi ulubieni", row_viewed: "Ostatnio oglądane",
+  profiles_title: "Twoje profile", profiles_sub: "Jednym dotknięciem wróć do profili, które ci się spodobały.", row_fav: "Moi ulubieni", row_viewed: "Ostatnio oglądane", viewed_remove: "Usuń z listy", viewed_remove_name: "Usuń {name} z „Ostatnio oglądane”", viewed_removed: "Profil usunięty", viewed_cleared: "Lista wyczyszczona", viewed_undo: "Cofnij", viewed_clear_all: "Wyczyść wszystko", viewed_err: "Nie usunięto. Spróbuj ponownie.",
   row_fav_empty: "Dotknij serca profilu, aby go tu zapisać.", price_soon: "Cena wkrótce", applied: "Zgłoszenie wysłane",
 };
 const ko: Dict = {
@@ -277,7 +277,7 @@ const ko: Dict = {
   err_delete: "삭제하지 못했어요. 잠시 후 다시 시도해 주세요.",
   fav_keep: "저장", fav_kept: "저장됨", fav_add: "{name}님을 즐겨찾기에 저장", fav_remove: "{name}님을 즐겨찾기에서 빼기", fav_err: "저장되지 않았어요. 다시 시도해 주세요.",
   filter_all: "전체 ({n})", filter_fav: "즐겨찾기 ({n})", filter_empty: "이 지원자 중 즐겨찾기가 없어요. 지원자의 하트를 눌러 여기에 저장하세요.",
-  profiles_title: "내 프로필 목록", profiles_sub: "마음에 들었던 프로필을 한 번에 다시 찾아보세요.", row_fav: "즐겨찾기", row_viewed: "최근 본 프로필",
+  profiles_title: "내 프로필 목록", profiles_sub: "마음에 들었던 프로필을 한 번에 다시 찾아보세요.", row_fav: "즐겨찾기", row_viewed: "최근 본 프로필", viewed_remove: "목록에서 삭제", viewed_remove_name: "‘최근 본 프로필’에서 {name} 삭제", viewed_removed: "프로필을 삭제했어요", viewed_cleared: "목록을 지웠어요", viewed_undo: "실행 취소", viewed_clear_all: "모두 지우기", viewed_err: "삭제하지 못했어요. 다시 시도해 주세요.",
   row_fav_empty: "프로필의 하트를 눌러 여기에 저장하세요.", price_soon: "요금 미정", applied: "지원함",
 };
 const ja: Dict = {
@@ -306,7 +306,7 @@ const ja: Dict = {
   err_delete: "削除できませんでした。少ししてからもう一度お試しください。",
   fav_keep: "保存", fav_kept: "保存済み", fav_add: "{name}さんをお気に入りに保存", fav_remove: "{name}さんをお気に入りから外す", fav_err: "保存できませんでした。もう一度お試しください。",
   filter_all: "すべて（{n}）", filter_fav: "お気に入り（{n}）", filter_empty: "この応募者の中にお気に入りはありません。応募者のハートをタップするとここに保存されます。",
-  profiles_title: "あなたのプロフィール", profiles_sub: "気になったプロフィールをワンタップで見つけられます。", row_fav: "お気に入り", row_viewed: "最近見たプロフィール",
+  profiles_title: "あなたのプロフィール", profiles_sub: "気になったプロフィールをワンタップで見つけられます。", row_fav: "お気に入り", row_viewed: "最近見たプロフィール", viewed_remove: "リストから削除", viewed_remove_name: "「最近見たプロフィール」から{name}を削除", viewed_removed: "プロフィールを削除しました", viewed_cleared: "リストを消去しました", viewed_undo: "元に戻す", viewed_clear_all: "すべて消去", viewed_err: "削除できませんでした。もう一度お試しください。",
   row_fav_empty: "プロフィールのハートをタップするとここに保存されます。", price_soon: "料金は未定", applied: "応募済み",
 };
 export const V655: Record<Lang, Dict> = { fr, en, es, de, it, pt, pl, ko, ja } as Record<Lang, Dict>;

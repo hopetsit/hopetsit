@@ -16,6 +16,8 @@ import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/services/app_log655.dart';
+import 'package:hopetsit/views/pet_sitter/profile/iban_setup_screen.dart';
+import 'package:hopetsit/views/sitter_iban/bank_accounts661.dart';
 
 class SitterIbanScreen extends StatefulWidget {
   const SitterIbanScreen({super.key});
@@ -33,11 +35,17 @@ class _SitterIbanScreenState extends State<SitterIbanScreen> {
   bool _saving = false;
   Map<String, dynamic>? _currentIban;
   String _payoutMethod = 'stripe';
+  // 661 — serveur « plusieurs comptes » allumé : on montre « Mes comptes
+  // bancaires » (IbanSetupScreen). Éteint (404) : cet écran, inchangé.
+  bool _multi661 = false;
 
   @override
   void initState() {
     super.initState();
     _loadCurrentIban();
+    BankAccounts661Api().probe().then((d) {
+      if (d != null && mounted) setState(() => _multi661 = true);
+    });
   }
 
   @override
@@ -114,6 +122,7 @@ class _SitterIbanScreenState extends State<SitterIbanScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (_multi661) return const IbanSetupScreen();
     final accent = currentRoleAccent();
     final current = _currentIban;
     final hasIban = current != null &&

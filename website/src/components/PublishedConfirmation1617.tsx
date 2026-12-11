@@ -24,6 +24,9 @@ import { p1617 } from "@/lib/i18n/publier1617";
 import { notified652 } from "@/lib/i18n/lot652";
 // 620 (§B.5) — le site ramène dans l'app : « Ouvrir dans l'app » + « Télécharger l'app ».
 import { AppBridge620 } from "@/components/AppBridge620";
+// 661 — « Ils postulent à ton prix : 20 € » (mêmes mots que l'app : dem661_step1_fixed).
+import { x661 } from "@/lib/i18n/prix661";
+import { money661 } from "@/lib/ownerPrice661";
 
 export type PublishedInfo = {
   postId: string;
@@ -31,6 +34,8 @@ export type PublishedInfo = {
   alertRadiusKm: number;
   walk: boolean;
   city: string;
+  /** 661 — prix fixé CONFIRMÉ par la réponse du serveur (absent / null = budget indicatif ou pas de montant). */
+  fixed661?: { amount: number; currency: string } | null;
 };
 
 /** Lien public à partager. Le site n'a pas de page publique par demande
@@ -83,6 +88,11 @@ export default function PublishedConfirmation1617({ info, lang }: { info: Publis
         {n !== null && (
           <p data-testid="notified-sentence" className="mt-3 text-[15px] font-semibold leading-relaxed" style={{ color: none ? "#C92A12" : "#231715" }}>
             {notified652(lang, n, info.walk)}
+          </p>
+        )}
+        {info.fixed661 && (
+          <p data-testid="fixed-sentence-661" className="mt-2 text-[15px] font-semibold leading-relaxed text-[#231715]">
+            {x661(lang, "conf_fixed").replace("{price}", money661(info.fixed661.amount, info.fixed661.currency, lang))}
           </p>
         )}
         {none && <p className="mt-2 text-sm leading-relaxed text-[#6E4F48]">{p1617(lang, "none_hint")}</p>}

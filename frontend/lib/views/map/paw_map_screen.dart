@@ -1,3 +1,4 @@
+import 'package:hopetsit/widgets/todo_card661.dart' show TodoCard661;
 import 'package:hopetsit/utils/apply_pets655.dart';
 import 'package:hopetsit/views/shared/pet_sheet655.dart';
 import 'dart:async';
@@ -9626,6 +9627,18 @@ class _PawMapScreenState extends State<PawMapScreen>
                               ),
                             );
                           }),
+                          // 661 (Daniel 09/12, règle b) — carte « À faire »
+                          // UNIQUE quand une action attend et que la personne
+                          // a choisi elle-même d'ouvrir sur la PawMap. Dans la
+                          // zone MESURÉE : les rails et la feuille se placent
+                          // dessous, rien n'est masqué. Rien sinon (son propre
+                          // Obx lit des observables réels).
+                          TodoCard661.auto(
+                            key: const ValueKey<String>('pawmap_todo661'),
+                            role: _role.isEmpty ? 'owner' : _role,
+                            dense: true,
+                            padding: EdgeInsets.fromLTRB(12.w, 8.h, 12.w, 0),
+                          ),
                         ],
                       ),
                       // v590 — handoff §4 : la CARTE FOCUS, fixe en haut entre

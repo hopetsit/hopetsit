@@ -282,6 +282,10 @@ void main() {
         await tester.tap(find.text('home_segment_sitters'.tr).first);
         await lotdSettle(tester, frames: 4);
       }
+      // 661 — la carte principale et l'accès PawMap passent avant la liste :
+      // on amène les onglets en haut de l'écran (la liste est paresseuse).
+      await tester.ensureVisible(find.text('home_segment_sitters'.tr, skipOffstage: false).first);
+      await lotdSettle(tester, frames: 4);
       expect(_shownRadius(tester), '50 km');
       expect(find.textContaining('Gardien s40'), findsWidgets);
       expect(find.textContaining('Gardien s60'), findsNothing);

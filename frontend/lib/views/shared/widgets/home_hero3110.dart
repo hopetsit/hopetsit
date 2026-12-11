@@ -9,6 +9,7 @@ import 'dart:math' as math;
 
 import 'package:hopetsit/utils/units657.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/ui661.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -87,8 +88,9 @@ class HomeTokens3110 {
 
   static bool isDark(BuildContext c) =>
       Theme.of(c).brightness == Brightness.dark;
-  Color pageBackground(BuildContext c) =>
-      isDark(c) ? AppColors.scaffold(c) : pageBg;
+  // 661 (Daniel 11/12 : « pas de fond blanc ») — base chaude teintée du
+  // rôle, la même que le kit (le motif de pattes est posé par l'écran).
+  Color pageBackground(BuildContext c) => U661.bg(c, accent: primary);
   static Color card(BuildContext c) =>
       isDark(c) ? AppColors.card(c) : Colors.white;
   static Color text(BuildContext c) =>
@@ -138,6 +140,7 @@ class HomeHero3110 extends StatelessWidget {
     required this.unreadCount,
     required this.child,
     this.bottomPadding = 22,
+    this.onRoleTap,
   });
 
   final String role;
@@ -152,46 +155,34 @@ class HomeHero3110 extends StatelessWidget {
   final Widget child;
   final double bottomPadding;
 
+  /// 661 — facultatif : la pastille du rôle devient un bouton « Propriétaire
+  /// ⌄ » (zone ≥ 44 px) qui ouvre la liste des 3 profils. null = pastille
+  /// simple, comme avant (accueils gardien / promeneur inchangés).
+  final VoidCallback? onRoleTap;
+
   @override
   Widget build(BuildContext context) {
     final t = HomeTokens3110.forRole(role);
     // Maquette : padding haut 60 « status bar comprise » → encoche réelle + 4.
-    final double top = math.max(MediaQuery.paddingOf(context).top, 44) + 4;
+    final double top = math.max(MediaQuery.paddingOf(context).top, 44);
+    // 661 (PAM, 2e passe) — en-tête allégé : la couleur de marque reste, mais
+    // à PLAT (plus de dégradé), sans le grand cercle décoratif, coins 24,
+    // marges réduites ; hiérarchie nette (bonjour discret, nom, rôle).
     return Container(
       key: const ValueKey<String>('home_hero_3110'),
       width: double.infinity,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: const Alignment(-0.34, -1),
-          end: const Alignment(0.34, 1),
-          colors: <Color>[t.heroStart, t.heroEnd],
-        ),
-        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(32)),
+        color: t.heroEnd,
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(24)),
       ),
-      child: Stack(
-        children: <Widget>[
-          Positioned(
-            top: -120,
-            right: -80,
-            child: Container(
-              width: 240,
-              height: 240,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.white.withValues(alpha: 0.08),
-              ),
-            ),
-          ),
-          Padding(
-            padding: EdgeInsets.fromLTRB(20, top, 20, bottomPadding),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[_header(context, t), child],
-            ),
-          ),
-        ],
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(20, top, 20, math.min(bottomPadding, 18)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[_header(context, t), child],
+        ),
       ),
     );
   }
@@ -210,9 +201,9 @@ class HomeHero3110 extends StatelessWidget {
                 'pamb3110_hello'.tr,
                 maxLines: 1,
                 style: pop3110(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w500,
-                  color: Colors.white.withValues(alpha: 0.78),
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w400,
+                  color: Colors.white.withValues(alpha: 0.80),
                   height: 1.2,
                 ),
               )),
@@ -230,14 +221,14 @@ class HomeHero3110 extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: pop3110(
-                      fontSize: 21,
-                      fontWeight: FontWeight.w700,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w600,
                       letterSpacing: -0.3,
                       color: Colors.white,
-                      height: 1.1,
+                      height: 1.15,
                     ),
                   ),
-                  _roleBadge(),
+                  if (onRoleTap == null) _roleBadge() else _roleButton661(),
                 ],
               ),
             ],
@@ -256,14 +247,39 @@ class HomeHero3110 extends StatelessWidget {
           icon: Icons.notifications_none_rounded,
           onTap: onBell,
           dot: unreadCount > 0,
-          heroColor: t.heroStart,
+          heroColor: t.heroEnd,
           semanticLabel: 'notifications_title'.tr,
         ),
       ],
     );
   }
 
-  Widget _roleBadge() {
+  /// 661 — pastille du rôle + chevron, cible tactile de 44 px de haut.
+  Widget _roleButton661() {
+    return Semantics(
+      button: true,
+      label: '${roleLabelKey(role).tr} · ${'h0812_switch_a11y'.tr}',
+      excludeSemantics: true,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          key: const ValueKey<String>('home_hero_role_switch661'),
+          borderRadius: BorderRadius.circular(999),
+          onTap: onRoleTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
+            child: Align(
+              widthFactor: 1,
+              alignment: Alignment.centerLeft,
+              child: _roleBadge(chevron: true),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _roleBadge({bool chevron = false}) {
     return Container(
       padding: const EdgeInsets.fromLTRB(9, 3, 9, 3),
       decoration: BoxDecoration(
@@ -295,6 +311,10 @@ class HomeHero3110 extends StatelessWidget {
               ),
             ),
           ),
+          if (chevron) ...<Widget>[
+            const SizedBox(width: 2),
+            const Icon(Icons.expand_more_rounded, size: 15, color: Colors.white),
+          ],
         ],
       ),
     );
@@ -312,8 +332,10 @@ class HeroAvatar3110 extends StatelessWidget {
     final String initial = name.trim().isEmpty
         ? ''
         : name.trim().characters.first.toUpperCase();
+    // 661 (PAM, 2e passe) — initiale sur un voile blanc (plus de bleu-gris
+    // froid sur l'en-tête rouge / vert / bleu).
     final Widget fallback = Container(
-      color: const Color(0xFF6F8FB4),
+      color: Colors.white.withValues(alpha: 0.20),
       alignment: Alignment.center,
       child: Text(
         initial,
@@ -330,8 +352,8 @@ class HeroAvatar3110 extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         border: Border.all(
-          color: Colors.white.withValues(alpha: 0.7),
-          width: 2.5,
+          color: Colors.white.withValues(alpha: 0.55),
+          width: 1.5,
         ),
       ),
       child: ClipOval(
@@ -369,7 +391,7 @@ class HeroRoundButton3110 extends StatelessWidget {
       button: true,
       label: semanticLabel,
       child: Material(
-        color: Colors.white.withValues(alpha: 0.16),
+        color: Colors.white.withValues(alpha: 0.14),
         shape: const CircleBorder(),
         child: InkWell(
           customBorder: const CircleBorder(),

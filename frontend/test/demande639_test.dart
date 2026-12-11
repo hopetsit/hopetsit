@@ -32,6 +32,7 @@ import 'package:hopetsit/views/profile/widgets/breed_suggestions639.dart';
 import 'package:hopetsit/views/service_provider/widgets/owner_requests_card.dart';
 
 import 'lotd_harness.dart';
+import 'package:hopetsit/views/pet_sitter/widgets/short_post_card655.dart' as apply661;
 
 const _langs = <String>['en', 'fr', 'es', 'de', 'it', 'pt', 'ko', 'ja', 'pl'];
 
@@ -76,6 +77,23 @@ OwnerActiveRequest _req(bool? food) => OwnerActiveRequest(
 double _top(WidgetTester t, Finder f) => t.getTopLeft(f.first).dy;
 
 void main() {
+  // 661 (B) — ces tests visent d'autres règles que le prix obligatoire et le
+  // repli des précisions (prouvés par test/dem661_test.dart) : prix
+  // facultatif et précisions dépliées ici.
+  setUp(() {
+    PublishReservationRequestController.priceRequired661 = false;
+    PublishReservationRequestController.moreOpenDefault661 = true;
+  });
+  tearDown(() {
+    PublishReservationRequestController.priceRequired661 = true;
+    PublishReservationRequestController.moreOpenDefault661 = false;
+  });
+
+  // 661 — ces tests décrivent la fiche prestataire d'AVANT (grille visible,
+  // « Proposer mes services ») ; la nouvelle (résumé, détails repliés, barre
+  // « Postuler ») est couverte par test/apply661_test.dart.
+  setUpAll(() => apply661.Apply661.on = false);
+  tearDownAll(apply661.Apply661.reset);
   setUpAll(() {
     Get.testMode = true;
     Get.locale = const Locale('fr', 'FR');
@@ -243,32 +261,38 @@ void main() {
         Finder txt(String key) => find.text(key.tr, skipOffstage: false);
         Finder k(String key) => find.byKey(Key(key), skipOffstage: false);
 
-        final pets = _top(t, txt('label_pets'));
-        final service = _top(t, txt('send_request_service_type_label'));
-        final dates = _top(t, txt('f639_dates_hours_title'));
-        final hours = _top(t, k('f639_hours_block'));
-        final city = _top(t, txt('publish_request_city_label'));
+        // 661 (B, refonte de Daniel du 10/12) — nouvel ordre : les 4
+        // questions (Pour qui ? · Quel service ? · Quand ? · Ton prix), la
+        // ville sur une ligne, puis « Ajouter des précisions » : infos
+        // pratiques (nourriture, sans voiture, horaires de chaque jour),
+        // détails, photos.
+        final pets = _top(t, k('dem661_animal'));
+        final service = _top(t, k('dem661_service'));
+        final dates = _top(t, k('dem661_when'));
         final budget = _top(t, k('budget587_section'));
+        final city = _top(t, k('dem661_city_line'));
+        final more = _top(t, k('dem661_more'));
         final practical = _top(t, k('c1011_section'));
         final food = _top(t, k('f639_food_switch'));
         final noCar = _top(t, k('c1011_no_car_switch'));
+        final hours = _top(t, k('f639_hours_block'));
         final details = _top(t, txt('post_field_details'));
         final photos = _top(t, txt('publish_request_images_label'));
 
-        expect(find.text('Dates et horaires', skipOffstage: false), findsWidgets);
         expect(find.text('Infos pratiques', skipOffstage: false), findsWidgets);
-        expect(pets, lessThan(service), reason: 'Animaux avant Service');
-        expect(service, lessThan(dates), reason: 'Service avant Dates et horaires');
-        expect(dates, lessThan(hours), reason: 'heures dans la section des dates');
-        expect(hours, lessThan(city), reason: 'heures juste sous les dates, avant la Ville');
-        expect(city, lessThan(budget), reason: 'Ville avant Budget');
-        expect(budget, lessThan(practical), reason: 'Budget avant Infos pratiques');
+        expect(pets, lessThan(service), reason: 'Pour qui ? avant Quel service ?');
+        expect(service, lessThan(dates), reason: 'Service avant Quand ?');
+        expect(dates, lessThan(budget), reason: 'Quand ? avant Ton prix');
+        expect(budget, lessThan(city), reason: 'Ton prix avant la ville');
+        expect(city, lessThan(more), reason: 'ville avant les précisions');
+        expect(more, lessThan(practical));
         expect(practical, lessThan(food));
         expect(food, lessThan(noCar), reason: 'nourriture puis « sans voiture »');
-        expect(noCar, lessThan(details), reason: 'Infos pratiques avant Détails');
+        expect(noCar, lessThan(hours), reason: 'horaires de chaque jour dans les infos pratiques');
+        expect(hours, lessThan(details), reason: 'Infos pratiques avant Détails');
         expect(details, lessThan(photos), reason: 'Détails avant Photos');
 
-        // Les cases d'heure sont bien DANS le bloc sous les dates.
+        // Les cases d'heure sont bien DANS le bloc des horaires.
         expect(
           find.descendant(of: k('f639_hours_block'), matching: k('c1011_time_from'), skipOffstage: false),
           findsOneWidget,

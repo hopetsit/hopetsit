@@ -121,7 +121,7 @@
   },
   "booking_paid": {
     "title": "Payment confirmed",
-    "body": "The owner has paid the booking. The chat is open to agree on the details. On the day, tap \"Pet picked up\".",
+    "body": "The owner has paid the booking. The chat is open to agree on the details. On the day, tap \"Enter the code\".",
     "emailSubject": "Payment received — HoPetSit",
     "emailBody": "<p>Great news! The payment for the booking has just been confirmed. You can now chat with the owner to agree on the place and time of the service.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">View booking</a></p><p style=\"color:#666;font-size:12px;\">If the button doesn't work, copy this link into your browser: {{emailLink}}</p>"
   },
@@ -313,15 +313,27 @@
   },
   "service_start_due": {
     "title": "Handover code to enter",
-    "body": "Your service is starting. Enter the owner's handover code in your bookings to confirm the start of the service.",
+    "body": "Your service is starting. Tap \"Enter the code\" and type the 4 digits the owner shows you.",
     "emailSubject": "Confirm the start of your service — HoPetSit",
-    "emailBody": "<p>Your service is starting. Enter the owner's handover code in your bookings to confirm the start of the service.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">View booking</a></p><p style=\"color:#666;font-size:12px;\">If the button doesn't work, copy this link: {{emailLink}}</p>"
+    "emailBody": "<p>Your service is starting. Tap \"Enter the code\" in your bookings and type the 4 digits the owner shows you.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">View booking</a></p><p style=\"color:#666;font-size:12px;\">If the button doesn't work, copy this link: {{emailLink}}</p>"
+  },
+  "service_start_due_day661": {
+    "title": "It's today 🐾",
+    "body": "It's today: the pet is handed to you during the day. At handover time, tap \"Enter the code\".",
+    "emailSubject": "It's today: your appointment during the day — HoPetSit",
+    "emailBody": "<p>It's today: the pet is handed to you during the day, at the time agreed with the owner in the chat. At handover time, tap \"Enter the code\" and type the 4 digits the owner shows you.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">View booking</a></p><p style=\"color:#666;font-size:12px;\">If the button doesn't work, copy this link: {{emailLink}}</p>"
   },
   "service_end_soon": {
     "title": "Service ending soon 🏁",
-    "body": "Your service ends in 5 minutes. Tap “✅ I returned the pet” to confirm the end of service.",
+    "body": "Your service ends in 5 minutes. Tap \"I brought the pet back\" to confirm the end of the service.",
     "emailSubject": "Confirm the end of service — HoPetSit",
-    "emailBody": "<p>Your service ends in about 5 minutes! Open the HoPetSit app and tap <b>✅ I returned the pet</b> to confirm the end of service (payment is released after the owner's confirmation).</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">View booking</a></p><p style=\"color:#666;font-size:12px;\">If the button doesn't work, copy-paste this link: {{emailLink}}</p>"
+    "emailBody": "<p>Your service ends in about 5 minutes! Open the HoPetSit app and tap <b>I brought the pet back</b> to confirm the end of the service (payment is released after the owner's confirmation).</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">View booking</a></p><p style=\"color:#666;font-size:12px;\">If the button doesn't work, copy-paste this link: {{emailLink}}</p>"
+  },
+  "service_end_soon_day661": {
+    "title": "End of the day 🏁",
+    "body": "The appointment day is ending. Is the pet back home? Tap \"I brought the pet back\".",
+    "emailSubject": "End of the day: did you bring the pet back? — HoPetSit",
+    "emailBody": "<p>The appointment day is ending. If the pet is back home, open the HoPetSit app and tap <b>I brought the pet back</b> (payment is released after the owner's confirmation).</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">View booking</a></p><p style=\"color:#666;font-size:12px;\">If the button doesn't work, copy-paste this link: {{emailLink}}</p>"
   },
   "service_start_t72h": {
     "title": "Service in 72h 🐾",
@@ -363,19 +375,25 @@
     "title": "Pickup in 30 min 🐾",
     "body": "The pet handover is scheduled in 30 minutes. All set?",
     "emailSubject": "Pet pickup in 30 minutes — HoPetSit",
-    "emailBody": "<p>The pet handover is scheduled in 30 minutes. The provider will tap \"Pet picked up\" at handover time, and the owner just has to confirm with one tap.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">View booking</a></p><p style=\"color:#666;font-size:12px;\">If the button doesn't work, copy and paste this link: {{emailLink}}</p>"
+    "emailBody": "<p>The pet handover is scheduled in 30 minutes. At handover time, the owner taps \"Show my code\" and the provider taps \"Enter the code\" to type the 4 digits.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">View booking</a></p><p style=\"color:#666;font-size:12px;\">If the button doesn't work, copy and paste this link: {{emailLink}}</p>"
   },
   "handover_return_soon": {
     "title": "Return in 30 min 🏁",
     "body": "The pet is due to be returned in 30 minutes.",
     "emailSubject": "Pet return in 30 minutes — HoPetSit",
-    "emailBody": "<p>The pet is due to be returned in 30 minutes. The provider will tap \"Pet returned\" at return time; the owner's confirmation then releases the payment.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">View booking</a></p><p style=\"color:#666;font-size:12px;\">If the button doesn't work, copy and paste this link: {{emailLink}}</p>"
+    "emailBody": "<p>The pet is due to be returned in 30 minutes. The provider will tap \"I brought the pet back\" at that moment; the owner then taps \"Confirm the return\", which releases the payment.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">View booking</a></p><p style=\"color:#666;font-size:12px;\">If the button doesn't work, copy and paste this link: {{emailLink}}</p>"
   },
   "handover_pickup_overdue": {
     "title": "Pickup not confirmed ⏰",
-    "body": "One hour after the scheduled time, the pet pickup has not been confirmed yet. The provider needs to tap \"Pet picked up\".",
+    "body": "One hour after the scheduled time, the pet handover has not been confirmed yet. The provider needs to tap \"Enter the code\".",
     "emailSubject": "Pet pickup not confirmed — HoPetSit",
-    "emailBody": "<p>One hour after the scheduled time, the pet pickup has not been confirmed in the app yet. Provider: tap \"Pet picked up\" as soon as the pet is with you. Owner: reach out to the provider in the chat if in doubt.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">View booking</a></p><p style=\"color:#666;font-size:12px;\">If the button doesn't work, copy and paste this link: {{emailLink}}</p>"
+    "emailBody": "<p>One hour after the scheduled time, the pet handover has not been confirmed in the app yet. Provider: tap \"Enter the code\" and type the 4 digits as soon as the pet is with you. Owner: tap \"Show my code\", or message the provider in the chat if in doubt.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">View booking</a></p><p style=\"color:#666;font-size:12px;\">If the button doesn't work, copy and paste this link: {{emailLink}}</p>"
+  },
+  "handover_pickup_overdue_day661": {
+    "title": "Handover not confirmed yet ⏰",
+    "body": "The day is going by and the pet handover isn't confirmed. Owner: \"Show my code\". Provider: \"Enter the code\".",
+    "emailSubject": "Pet handover not confirmed yet today — HoPetSit",
+    "emailBody": "<p>The appointment is today, during the day, and the pet handover has not been confirmed in the app yet. When the pet is handed over, the owner taps \"Show my code\" and the provider taps \"Enter the code\" to type the 4 digits. If plans have changed, message the other person in the chat.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">View booking</a></p><p style=\"color:#666;font-size:12px;\">If the button doesn't work, copy and paste this link: {{emailLink}}</p>"
   },
   "handover_pickup_auto": {
     "title": "Pickup confirmed automatically",
@@ -387,25 +405,25 @@
     "title": "Return confirmed automatically ✅",
     "body": "The pet return was confirmed automatically and the payment has been released to the provider's wallet.",
     "emailSubject": "Return confirmed automatically — payment released",
-    "emailBody": "<p>The owner did not confirm the return in time: it was confirmed automatically, with the photo or location recorded as proof, and the escrowed payment has been released to the provider's wallet.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">View booking</a></p><p style=\"color:#666;font-size:12px;\">If the button doesn't work, copy and paste this link: {{emailLink}}</p>"
+    "emailBody": "<p>The owner did not tap \"Confirm the return\" in time: the return was confirmed automatically, with the photo or location recorded as proof, and the escrowed payment has been released to the provider's wallet.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">View booking</a></p><p style=\"color:#666;font-size:12px;\">If the button doesn't work, copy and paste this link: {{emailLink}}</p>"
   },
   "handover_picked_up": {
     "title": "Handover to confirm",
     "body": "Your provider just picked up your pet. Confirm the handover with one tap (auto-confirmed in 2 hours).",
     "emailSubject": "Your pet has been picked up — confirm the handover",
-    "emailBody": "<p>Your provider just tapped \"Pet picked up\". Open the booking and confirm the handover with one tap. Without your answer, it will be confirmed automatically in 2 hours.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">View booking</a></p><p style=\"color:#666;font-size:12px;\">If the button doesn't work, copy and paste this link: {{emailLink}}</p>"
+    "emailBody": "<p>Your provider has just said they picked up your pet. Open the booking and confirm the handover with one tap. Without your answer, it will be confirmed automatically in 2 hours.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">View booking</a></p><p style=\"color:#666;font-size:12px;\">If the button doesn't work, copy and paste this link: {{emailLink}}</p>"
   },
   "handover_pickup_confirmed": {
     "title": "Handover confirmed ✅",
     "body": "The owner confirmed that you picked up the pet. Enjoy the service!",
     "emailSubject": "Handover confirmed by the owner — HoPetSit",
-    "emailBody": "<p>The owner confirmed that you picked up the pet. Enjoy the service! Remember to tap \"Pet returned\" at the end.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">View booking</a></p><p style=\"color:#666;font-size:12px;\">If the button doesn't work, copy and paste this link: {{emailLink}}</p>"
+    "emailBody": "<p>The owner confirmed that you picked up the pet. Enjoy the service! At the end, tap \"I brought the pet back\".</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">View booking</a></p><p style=\"color:#666;font-size:12px;\">If the button doesn't work, copy and paste this link: {{emailLink}}</p>"
   },
   "handover_returned": {
     "title": "Return to confirm",
-    "body": "Your provider says your pet is back. Confirm to release the payment (automatic in {{autoConfirmHours}} h).",
-    "emailSubject": "Your pet has been returned — confirm the return",
-    "emailBody": "<p>Your provider just tapped \"Pet returned\". Confirm everything went well: this releases the payment to their wallet. Without your answer, the return will be confirmed automatically in {{autoConfirmHours}} hours.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">View booking</a></p><p style=\"color:#666;font-size:12px;\">If the button doesn't work, copy and paste this link: {{emailLink}}</p>"
+    "body": "Your provider says your pet is back. \"Confirm the return\" releases the payment (automatic in {{autoConfirmHours}} h).",
+    "emailSubject": "Your pet is back — confirm the return",
+    "emailBody": "<p>Your provider just tapped \"I brought the pet back\". If everything went well, tap \"Confirm the return\": this releases the payment to their wallet. Without your answer, the return will be confirmed automatically in {{autoConfirmHours}} hours.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">View booking</a></p><p style=\"color:#666;font-size:12px;\">If the button doesn't work, copy and paste this link: {{emailLink}}</p>"
   },
   "handover_return_confirmed": {
     "title": "Return confirmed ✅",

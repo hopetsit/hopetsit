@@ -91,6 +91,18 @@ void _fillAllButCity(PublishReservationRequestController c) {
 }
 
 void main() {
+  // 661 (B) — ces tests visent d'autres règles que le prix obligatoire et le
+  // repli des précisions (prouvés par test/dem661_test.dart) : prix
+  // facultatif et précisions dépliées ici.
+  setUp(() {
+    PublishReservationRequestController.priceRequired661 = false;
+    PublishReservationRequestController.moreOpenDefault661 = true;
+  });
+  tearDown(() {
+    PublishReservationRequestController.priceRequired661 = true;
+    PublishReservationRequestController.moreOpenDefault661 = false;
+  });
+
   setUpAll(() async {
     for (final l in <String>['fr', 'en', 'es', 'de', 'it', 'pt', 'ko', 'ja', 'pl']) {
       await initializeDateFormatting(l);
@@ -110,17 +122,22 @@ void main() {
     for (final b in <Brightness>[Brightness.dark, Brightness.light]) {
       testWidgets('${b.name} : 14:00 choisi dans l\'horloge s\'affiche aussitôt, contraste ≥ 4,5', (t) async {
         final c = await _open(t, brightness: b);
-        // raccord657 : heure affichée par TimePhrase656 (fr : « 8 h »), plus « 08:00 ».
-        expect(find.text('8 h'), findsOneWidget, reason: 'heure par défaut de la garde');
-        await _pickTimeVia(t, '8 h', '14', '00');
+        // 661 (B) — l'heure est facultative : « Préciser l'heure » ouvre les
+        // cases (vides), l'heure choisie s'y affiche aussitôt, lisible.
+        expect(c.startTime.value, isNull);
+        await t.ensureVisible(_k('dem661_set_hour'));
+        await t.tap(_k('dem661_set_hour'));
+        await lotdSettle(t, frames: 2);
+        await _pickTimeVia(t, 'Début', '14', '00');
         expect(c.startTime.value, const TimeOfDay(hour: 14, minute: 0));
-        final shown = find.text('14 h');
+        final shown = find.text('Début 14 h');
         expect(shown, findsOneWidget, reason: 'l\'heure apparaît dans la case, sans rien valider d\'autre');
         final ratio = _contrast(_colorOf(t, shown), _bgBehind(t, shown));
         expect(ratio, greaterThanOrEqualTo(4.5),
             reason: 'heure lisible (${b.name}) : contraste mesuré ${ratio.toStringAsFixed(2)}');
-        // Même règle pour la fin (20 h par défaut).
-        final end = find.text('20 h');
+        // Même règle pour la fin.
+        await _pickTimeVia(t, 'Fin', '20', '00');
+        final end = find.text('Fin 20 h');
         expect(_contrast(_colorOf(t, end), _bgBehind(t, end)), greaterThanOrEqualTo(4.5));
       });
     }
@@ -169,6 +186,9 @@ void main() {
       final c = await _open(t);
       _fillAllButCity(c);
       expect(c.firstMissingField, isNull, reason: 'ville du profil (Paris) acceptée');
+      // 661 (B) — ville connue = une ligne « Paris · Changer » : on l'ouvre.
+      c.cityOpen661.value = true;
+      await lotdSettle(t, frames: 2);
       final field = find.descendant(
           of: find.byType(Form), matching: find.byType(TextFormField)).at(0);
       // Le 1er TextFormField du formulaire est le champ ville (étape 4).
@@ -192,47 +212,44 @@ void main() {
   });
 
   group('4. lieu du service : le choix compte et le message disparaît', () {
-    testWidgets('« Chez moi » choisi : plus de « Choisis où se passe le service »', (t) async {
+    testWidgets('661 : lieu choisi par défaut, « Changer » puis « Chez moi » en un appui', (t) async {
       final c = await _open(t);
       c.toggleSpecies('dog');
       c.startDate.value = DateTime(2026, 12, 1);
       c.onDatesChanged();
       await lotdSettle(t, frames: 2);
-      expect(c.firstMissingField, 'serviceLocation');
-      expect(find.textContaining('Choisis où se passe le service'), findsOneWidget);
-
+      // 661 (B, Daniel) — plus de blocage « choisis le lieu ».
+      expect(c.serviceLocation.value, 'at_sitter');
+      expect(c.firstMissingField, isNull);
+      expect(find.textContaining('Choisis où se passe le service'), findsNothing);
+      await t.ensureVisible(_k('dem661_place_change'));
+      await t.tap(_k('dem661_place_change'));
+      await lotdSettle(t, frames: 2);
       await t.ensureVisible(_k('svc587_opt_at_owner'));
       await lotdSettle(t, frames: 2);
       await t.tap(_k('svc587_opt_at_owner'));
       await lotdSettle(t, frames: 2);
       expect(c.serviceLocation.value, 'at_owner');
       expect(c.firstMissingField, isNull);
-      expect(find.textContaining('Choisis où se passe le service'), findsNothing);
-
-      await t.ensureVisible(_k('svc587_opt_at_sitter'));
-      await t.tap(_k('svc587_opt_at_sitter'));
-      await lotdSettle(t, frames: 2);
-      expect(c.serviceLocation.value, 'at_sitter', reason: 'changer d\'avis marche aussi');
     });
 
     testWidgets('un appui sur « Il manque » amène à l\'étape à compléter', (t) async {
       final c = await _open(t);
       c.toggleSpecies('dog');
-      c.startDate.value = DateTime(2026, 12, 1);
-      c.onDatesChanged();
       await lotdSettle(t, frames: 2);
-      // On descend tout en bas du formulaire.
+      expect(c.firstMissingField, 'startDate');
+      // On descend tout en bas du formulaire (précisions dépliées).
       await t.drag(find.byType(SingleChildScrollView).first, const Offset(0, -4000));
       await lotdSettle(t);
-      final tile = _k('svc587_opt_at_owner');
+      final card = _k('dem661_when');
       final screenH = t.view.physicalSize.height / t.view.devicePixelRatio;
-      expect(t.getRect(tile).bottom < 0 || t.getRect(tile).top > screenH, isTrue,
-          reason: 'le choix du lieu est hors de l\'écran');
-      await t.tap(find.textContaining('Choisis où se passe le service'));
+      expect(t.getRect(card).bottom < 0 || t.getRect(card).top > screenH, isTrue,
+          reason: '« Quand ? » est hors de l\'écran');
+      await t.tap(_k('neo610_missing_tap'));
       await lotdSettle(t, frames: 6);
-      final r = t.getRect(tile);
-      expect(r.top >= 0 && r.bottom <= screenH, isTrue,
-          reason: 'après l\'appui, « Chez moi » est à l\'écran (rect $r)');
+      final r = t.getRect(card);
+      expect(r.top >= 0 && r.top < screenH, isTrue,
+          reason: 'après l\'appui, « Quand ? » est à l\'écran (rect $r)');
     });
   });
 }

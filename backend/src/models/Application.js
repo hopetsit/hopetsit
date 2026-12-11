@@ -103,6 +103,8 @@ const applicationSchema = new mongoose.Schema(
       // prestataire (services/priceOffer2211.js). Les garde-fous de prix le respectent tant que la
       // demande n'a pas changé ; le taux de commission n'est jamais modifié.
       negotiated2211: { type: Boolean },
+      // 661 — prix FIXÉ par le propriétaire dans sa demande (utils/ownerPrice661.js) : basePrice = ce prix.
+      ownerPrice661: { type: Boolean },
     },
     // 2211 — propositions de prix du propriétaire (2 au plus, 1 en attente à la fois) et bloc
     // `pricing` d'avant la 1re acceptation (pour revenir au prix du moteur). Ni e-mail ni téléphone.

@@ -6,6 +6,7 @@ import 'package:hopetsit/controllers/iban_status_controller.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/views/pet_sitter/profile/iban_setup_screen.dart';
+import 'package:hopetsit/views/sitter_iban/bank_accounts661.dart';
 import 'package:hopetsit/views/pet_owner/payments/owner_payments_screen.dart';
 import 'package:hopetsit/views/pet_sitter/payment/provider_payout_history_screen.dart';
 import 'package:hopetsit/views/pet_sitter/payment/earnings_history_screen.dart';
@@ -102,6 +103,14 @@ class PaymentManagementScreen extends StatelessWidget {
                   ),
                 ],
               )),
+          // 661 — compte de versement par défaut + « Gérer mes comptes »
+          // (rien tant que le serveur n'a pas allumé MULTI_IBAN_661).
+          DefaultBankAccountSummary661(
+            onManage: () async {
+              await Get.to(() => const IbanSetupScreen());
+              ibanCtrl.refreshStatus();
+            },
+          ),
 
           // ── Gains, portefeuille, historiques ──
           ProfileSectionTitle('payment_history_title'.tr,

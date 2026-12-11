@@ -31,6 +31,7 @@ import 'package:hopetsit/utils/storage_keys.dart';
 import 'package:hopetsit/views/pet_owner/chat/individual_chat_screen.dart';
 import 'package:hopetsit/views/pet_owner/posts/widgets/cand644.dart';
 import 'package:hopetsit/views/pet_owner/posts/widgets/post_candidates_sheet.dart';
+import 'package:hopetsit/views/pet_owner/posts/widgets/pay661.dart';
 import 'package:hopetsit/views/shared/photo_nudge644.dart';
 
 import 'cand655_harness.dart';
@@ -495,6 +496,10 @@ void main() {
           .setMockMethodCallHandler(SystemChannels.platform, (MethodCall c) async => null);
       Get.locale = const Locale('fr', 'FR');
       Flags644.reset();
+      // 661 — ces tests visent les boutons 644 de la carte (« payer plus
+      // tard » sur la carte, boîte « Choisir ? ») : chemin gardé derrière le
+      // coupe-circuit du récapitulatif 661 (testé dans test/pay661_test.dart).
+      Pay661Flags.on = false;
       installFakeCandMap655();
       paid.clear();
       savedOpenPayment = openBookingPayment628;
@@ -503,6 +508,7 @@ void main() {
     tearDown(() async {
       openBookingPayment628 = savedOpenPayment;
       Flags644.reset();
+      Pay661Flags.reset();
       await Get.deleteAll(force: true);
       Get.reset();
     });
@@ -581,7 +587,7 @@ void main() {
 
     List<LotdRequest> sent(String suffix) => lotdRequests.where((r) => r.path.endsWith(suffix)).toList();
 
-    testWidgets('ancien serveur (aucune vue) : ni prix proposé ni « payer plus tard » ; Choisir inchangé ; « Lui parler » affiché',
+    testWidgets('ancien serveur (aucune vue) : ni prix proposé ni « payer plus tard » ; Choisir inchangé ; « Écrire » affiché',
         timeout: const Timeout(Duration(minutes: 2)), (tester) async {
       await open(tester, [_app('a1')]);
       expect(find.byKey(const Key('cand644_extras_a1')), findsNothing);
@@ -590,7 +596,8 @@ void main() {
       expect(find.byKey(const Key('cand644_far_header')), findsNothing);
       expect(find.textContaining('Choisir · 120,00'), findsOneWidget);
       expect(find.byKey(const Key('cand2610_reject_a1')), findsOneWidget);
-      expect(find.text('Lui parler'), findsOneWidget);
+      // 661 — « Écrire » partout (carte repliée comme dépliée).
+      expect(find.text('Écrire'), findsOneWidget);
       expect(find.byKey(const Key('cand655_profile_a1')), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
@@ -670,7 +677,7 @@ void main() {
       expect(find.text('Ta proposition de ${_eur(99.5)} est envoyée à Imane · réponse par notification et e-mail'), findsOneWidget);
       expect(find.byKey(const Key('cand644_offer_btn_a1')), findsNothing, reason: 'une proposition en attente : plus de lien');
       // 655 (ZOE P2 n°9) — offre en attente : « Choisir au prix actuel », même total.
-      expect(find.textContaining('Choisir au prix actuel · 120,00'), findsOneWidget, reason: 'le prix ne change qu\'après l\'accord du gardien');
+      expect(find.textContaining('Choisir · 120,00') /* fix661 n°6c : libellé court */, findsOneWidget, reason: 'le prix ne change qu\'après l\'accord du gardien');
       expect(find.byKey(const Key('cand2610_sheet')), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
@@ -764,7 +771,7 @@ void main() {
       expect(find.byKey(const Key('cand644_held_a1')), findsOneWidget);
       expect(find.textContaining("Réservé jusqu'au"), findsOneWidget);
       expect(find.textContaining('Payer maintenant · 120,00'), findsOneWidget);
-      expect(find.descendant(of: find.byKey(const Key('cand2610_card_a1')), matching: find.text('Lui parler')), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('cand2610_card_a1')), matching: find.text('Écrire')), findsOneWidget);
       expect(find.text('Lui écrire'), findsNothing, reason: 'une seule entrée pour parler');
       expect(find.byKey(const Key('dates620_choose_a1')), findsNothing);
       expect(find.byKey(const Key('cand2610_reject_a1')), findsNothing);

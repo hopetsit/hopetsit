@@ -3,6 +3,7 @@ import 'package:hopetsit/widgets/net_image620.dart';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/ui661.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -10,6 +11,8 @@ import 'package:hopetsit/utils/time_phrase656.dart';
 import 'package:hopetsit/models/booking_model.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/widgets/app_text.dart';
+import 'package:hopetsit/views/booking/widgets/rdv661.dart'
+    show rdvShortDay661;
 
 /// v23.1.259 — Carte de confirmation de service (Daniel).
 ///
@@ -64,7 +67,13 @@ class ServiceConfirmationCard extends StatefulWidget {
     this.accent,
     this.onReview,
     this.reviewed = false,
+    this.actionsInFooter = false,
   });
+
+  /// 661 (Daniel 11/12 — « une seule action par étape ») : la fiche porte le
+  /// bouton de l'étape dans sa barre du bas ; la carte n'est alors qu'une
+  /// frise d'état, sans bouton (sauf « Signaler un problème », lien discret).
+  final bool actionsInFooter;
 
   final String confirmationStatus;
   final String role; // 'owner' | 'sitter' | 'walker'
@@ -187,13 +196,24 @@ class _ServiceConfirmationCardState extends State<ServiceConfirmationCard> {
     if (d == null) return '';
     final l = d.toLocal();
     final now = DateTime.now();
-    final loc = MaterialLocalizations.of(context);
     // 657 — même mise en forme de l'heure que partout (« 1 h », « 1:00 AM »).
     final time = TimePhrase656.ofDate(l);
     final sameDay =
         l.year == now.year && l.month == now.month && l.day == now.day;
     if (sameDay) return time;
-    return '${loc.formatShortMonthDay(l)} · $time';
+    // 661 — « Dec 17 » sortait en anglais (MaterialLocalizations sans les
+    // délégués de la langue) : date dans la langue de l'app.
+    return '${rdvShortDay661(l)} · $time';
+  }
+
+  /// 661 — « Prévu » d'un rendez-vous sans heure : « 17 déc. · dans la
+  /// journée » (jamais « 1 h », minuit UTC lu à l'heure de Paris).
+  String? _plannedLabel() {
+    final b = widget.booking;
+    if (b == null || !b.isDayOnly661) return null;
+    final p = b.plannedStart;
+    if (p == null) return 'rdv661_in_the_day'.tr;
+    return '${rdvShortDay661(p)} · ${'rdv661_in_the_day'.tr}';
   }
 
   static DateTime? _parse(String? iso) =>
@@ -209,34 +229,25 @@ class _ServiceConfirmationCardState extends State<ServiceConfirmationCard> {
       width: double.infinity,
       margin: EdgeInsets.only(top: 12.h),
       padding: EdgeInsets.all(16.w),
+      // 661 (PAM, 2e passe) — carte du kit : surface, filet chaud, icône
+      // discrète, titre anthracite (plus de liseré ni de tuile rouges).
       decoration: BoxDecoration(
-        color: AppColors.card(context),
-        borderRadius: BorderRadius.circular(20.r),
-        border: Border.all(color: accent.withValues(alpha: 0.18), width: 1),
+        color: U661.surface(context),
+        borderRadius: BorderRadius.circular(U661.rCard),
+        border: Border.all(color: U661.line(context), width: 1),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Container(
-                width: 30.w,
-                height: 30.w,
-                decoration: BoxDecoration(
-                  color: accent.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(9.r),
-                ),
-                child: Icon(Icons.verified_user_rounded,
-                    color: accent, size: 16.sp),
-              ),
+              Icon(Icons.verified_user_outlined, color: U661.muted(context), size: 19.sp),
               SizedBox(width: 10.w),
               Expanded(
-                child: OneLine657(child: InterText(
-                  text: 'service_card_header'.tr,
-                  fontSize: 14.sp,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.textPrimary(context),
+                child: OneLine657(child: Text(
+                  'service_card_header'.tr,
                   maxLines: 1,
+                  style: T661.cardTitle(context).copyWith(fontSize: 16),
                 )),
               ),
               if (_awaitingMe(st)) _badge(context, 'v565_ho_awaiting_you'.tr, accent),
@@ -284,7 +295,8 @@ class _ServiceConfirmationCardState extends State<ServiceConfirmationCard> {
     final steps = <_Step>[
       _Step(
         label: 'v565_ho_step_planned'.tr,
-        at: planned,
+        at: _plannedLabel() == null ? planned : null,
+        atLabel: _plannedLabel(),
         done: true,
         current: !_pickedUp,
       ),
@@ -403,9 +415,10 @@ class _ServiceConfirmationCardState extends State<ServiceConfirmationCard> {
                           ],
                         ],
                       ),
-                      if (s.at != null || s.note != null)
+                      if (s.at != null || s.note != null || s.atLabel != null)
                         InterText(
                           text: [
+                            if (s.atLabel != null) s.atLabel!,
                             if (s.at != null) _fmt(context, s.at),
                             if (s.note != null) s.note!,
                           ].join(' · '),
@@ -468,7 +481,9 @@ class _ServiceConfirmationCardState extends State<ServiceConfirmationCard> {
     String? text;
     Color color = _accent;
     if (!_pickedUp) {
-      final start = b.plannedStart;
+      // 661 — rendez-vous sans heure : pas de « dans 30 min » ni de « en
+      // retard » calculés sur minuit UTC.
+      final start = b.isDayOnly661 ? null : b.plannedStart;
       if (start != null) {
         final diff = start.difference(now);
         if (diff.inMinutes > 0 && diff.inMinutes <= 30) {
@@ -527,6 +542,7 @@ class _ServiceConfirmationCardState extends State<ServiceConfirmationCard> {
 
   // ── Corps : boutons et états ─────────────────────────────────────────────
   List<Widget> _buildBody(BuildContext context, String st, Color accent) {
+    if (widget.actionsInFooter) return _statusOnly(context, st);
     if (st == 'confirmed') {
       return [
         _infoLine(context, 'service_card_confirmed'.tr, green: true),
@@ -653,6 +669,72 @@ class _ServiceConfirmationCardState extends State<ServiceConfirmationCard> {
     return [_infoLine(context, 'service_card_owner_not_started'.tr)];
   }
 
+  /// 661 — frise seule : l'état en une phrase, l'action est en bas de la
+  /// fiche. Seul « Signaler un problème » reste ici (lien discret, au retour).
+  List<Widget> _statusOnly(BuildContext context, String st) {
+    if (st == 'confirmed') {
+      return [_infoLine(context, 'service_card_confirmed'.tr, green: true)];
+    }
+    if (st == 'disputed') {
+      return [
+        _infoLine(
+          context,
+          (_isProvider ? 'service_card_disputed_provider' : 'service_card_disputed_owner').tr,
+          warn: true,
+        ),
+      ];
+    }
+    if (_isProvider) {
+      if (_returned && !_returnConfirmed) {
+        return [
+          _infoLine(context, 'service_card_awaiting_owner'.tr),
+          SizedBox(height: 4.h),
+          _hint(context, 'v565_ho_auto_confirm_hint'.tr),
+        ];
+      }
+      if (_pickedUp && _h != null && !_pickupConfirmed) {
+        return [_infoLine(context, 'v565_ho_pending_owner_pickup'.tr)];
+      }
+      if (_pickedUp) return [_infoLine(context, 'service_card_in_progress'.tr)];
+      return const <Widget>[];
+    }
+    if (_returned && !_returnConfirmed) {
+      return [
+        InterText(
+          text: 'service_card_owner_confirm_desc'.tr,
+          fontSize: 13.sp,
+          color: AppColors.textSecondary(context),
+        ),
+        SizedBox(height: 4.h),
+        _hint(context, 'v565_ho_auto_confirm_hint'.tr),
+        if (widget.onDispute != null)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Link661(
+              key: const ValueKey<String>('rdv661_dispute'),
+              label: 'service_card_dispute_btn'.tr,
+              icon: Icons.report_gmailerrorred_rounded,
+              color: AppColors.textSecondary(context),
+              onTap: widget.busy ? null : () => widget.onDispute!(),
+            ),
+          ),
+      ];
+    }
+    if (_pickupAwaitingOwner) {
+      return [
+        InterText(
+          text: 'v565_ho_owner_confirm_pickup_desc'.tr,
+          fontSize: 13.sp,
+          color: AppColors.textSecondary(context),
+        ),
+        SizedBox(height: 4.h),
+        _hint(context, 'v565_ho_auto_confirm_hint'.tr),
+      ];
+    }
+    if (_pickedUp) return [_infoLine(context, 'service_card_owner_in_progress'.tr)];
+    return [_infoLine(context, 'service_card_owner_not_started'.tr)];
+  }
+
   Widget _hint(BuildContext context, String text) {
     return InterText(
       text: text,
@@ -770,9 +852,13 @@ class _Step {
   final String? note;
   final String? photoUrl;
   final bool hasGps;
+
+  /// 661 — texte tout fait à la place de [at] (jour seul).
+  final String? atLabel;
   const _Step({
     required this.label,
     required this.at,
+    this.atLabel,
     required this.done,
     required this.current,
     this.note,

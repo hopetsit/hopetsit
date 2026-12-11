@@ -23,6 +23,7 @@ import 'package:hopetsit/utils/units657.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/ui661.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -460,8 +461,12 @@ Widget Function(CandMapSpec655 spec) candMapEngine655 = (spec) =>
 CandMapSpec655? debugLastCandMapSpec655;
 
 class CandMap655 extends StatelessWidget {
-  const CandMap655({super.key, required this.spec});
+  const CandMap655({super.key, required this.spec, this.height = 180});
   final CandMapSpec655 spec;
+
+  /// 661 — hauteur de la carte (180 avant ; plus basse avec la carte
+  /// candidat 661, pour comparer au moins 2 candidats sans défiler).
+  final double height;
 
   @override
   Widget build(BuildContext context) {
@@ -481,37 +486,34 @@ class CandMap655 extends StatelessWidget {
           label: 'cand655_map_label'.tr,
           container: true,
           child: Container(
-            height: 180,
+            height: height,
             width: double.infinity,
             decoration: BoxDecoration(
               color: AppColors.mediaPlaceholder(context),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.divider(context)),
+              borderRadius: BorderRadius.circular(U661.rCard),
+              border: Border.all(color: U661.line(context)),
             ),
             clipBehavior: Clip.antiAlias,
             child: map,
           ),
         ),
-        SizedBox(height: 5.h),
+        const SizedBox(height: 4),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(
-              Icons.shield_rounded,
-              size: 13.sp,
-              color: AppColors.accentOn(context, const Color(0xFF15803D)),
+            // 661 (PAM, finition) — légende discrète, sans vert.
+            Padding(
+              padding: const EdgeInsets.only(top: 1),
+              child: Icon(Icons.shield_outlined, size: 14, color: U661.muted(context)),
             ),
-            SizedBox(width: 5.w),
+            const SizedBox(width: 6),
             Expanded(
-              child: InterText(
-                key: const Key('cand655_map_hint'),
-                text: 'cand655_map_hint'.tr,
-                fontSize: 11.sp,
-                fontWeight: FontWeight.w600,
-                height: 1.3,
-                color: AppColors.textSecondary(context),
+              child: KeyedSubtree(key: const Key('cand655_map_hint'), child: Text(
+                'cand655_map_hint'.tr,
                 maxLines: 2,
-              ),
+                overflow: TextOverflow.ellipsis,
+                style: T661.caption(context).copyWith(fontSize: 12),
+              )),
             ),
           ],
         ),
@@ -880,23 +882,28 @@ class CandRow655 extends StatelessWidget {
       button: true,
       label: 'cand655_open'.tr.replaceAll('{name}', first),
       excludeSemantics: false,
+      // 661 (PAM, 2e passe) — ligne du kit : carte blanche à filet chaud ;
+      // touchée = filet de la couleur du rôle, nouvelle = filet plus marqué
+      // (plus de bordure rouge de 2 px).
       child: Material(
-        color: AppColors.card(context),
-        borderRadius: BorderRadius.circular(18.r),
+        color: U661.surface(context),
+        borderRadius: BorderRadius.circular(U661.rCard),
         child: InkWell(
           key: Key('cand655_row_${app.id}'),
-          borderRadius: BorderRadius.circular(18.r),
+          borderRadius: BorderRadius.circular(U661.rCard),
           onTap: onTap,
           child: Container(
             constraints: const BoxConstraints(minHeight: 64),
-            padding: EdgeInsets.fromLTRB(12.w, 9.h, 2.w, 9.h),
+            padding: EdgeInsets.fromLTRB(12.w, 10.h, 2.w, 10.h),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18.r),
+              borderRadius: BorderRadius.circular(U661.rCard),
               border: Border.all(
                 color: selected
-                    ? role
-                    : (highlighted ? owner : AppColors.divider(context)),
-                width: (selected || highlighted) ? 2 : 1,
+                    ? U661.accentLine(context, role)
+                    : (highlighted
+                        ? U661.soft(context).withValues(alpha: 0.45)
+                        : U661.line(context)),
+                width: (selected || highlighted) ? 1.2 : 1,
               ),
             ),
             child: Row(
@@ -915,25 +922,14 @@ class CandRow655 extends StatelessWidget {
                     role: isWalker ? 'walker' : 'sitter',
                     providerId: app.sitter.id,
                   ),
-                  child: CircleAvatar(
-                    onBackgroundImageError: avatarUrl.isNotEmpty
-                        ? netImageOnError620
-                        : null,
-                    radius: 22.r,
-                    backgroundColor: role,
-                    backgroundImage: avatarUrl.isNotEmpty
+                  child: Avatar661(
+                    initial: first.isNotEmpty ? first.characters.first.toUpperCase() : '?',
+                    accent: role,
+                    size: 44.r,
+                    image: avatarUrl.isNotEmpty
                         ? CachedNetworkImageProvider(avatarUrl, maxWidth: 130)
                         : null,
-                    child: avatarUrl.isEmpty
-                        ? PoppinsText(
-                            text: first.isNotEmpty
-                                ? first.characters.first.toUpperCase()
-                                : '?',
-                            fontSize: 17.sp,
-                            fontWeight: FontWeight.w800,
-                            color: Colors.white,
-                          )
-                        : null,
+                    onImageError: avatarUrl.isNotEmpty ? netImageOnError620 : null,
                   ),
                 ),
                 SizedBox(width: 12.w),
@@ -942,13 +938,11 @@ class CandRow655 extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      PoppinsText(
-                        text: first,
-                        fontSize: 15.5.sp,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.textPrimary(context),
+                      Text(
+                        first,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
+                        style: T661.cardTitle(context).copyWith(fontSize: 16),
                       ),
                       SizedBox(height: 2.h),
                       Row(
@@ -1020,8 +1014,9 @@ class CandRow655 extends StatelessWidget {
                           key: Key('cand655_price_${app.id}'),
                           text: price,
                           fontSize: stale ? 11.5.sp : 15.5.sp,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.accentOn(context, owner),
+                          // 661 — montant anthracite (jamais rouge).
+                          fontWeight: FontWeight.w700,
+                          color: U661.ink(context),
                           maxLines: 2,
                           textAlign: TextAlign.right,
                         ),

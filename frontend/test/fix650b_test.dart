@@ -19,6 +19,7 @@ import 'package:hopetsit/views/guest/signup_wall_sheet.dart';
 import 'package:hopetsit/views/pet_sitter/widgets/pet_post_card.dart';
 
 import 'lotd_harness.dart';
+import 'package:hopetsit/views/pet_sitter/widgets/short_post_card655.dart' as apply661;
 
 const _langs = <String>['en', 'fr', 'es', 'de', 'it', 'pt', 'ko', 'ja', 'pl'];
 
@@ -52,6 +53,11 @@ bool _hasSameRange(WidgetTester t) => t
     .any((w) => _sameRange.hasMatch(w.data ?? w.textSpan?.toPlainText() ?? ''));
 
 void main() {
+  // 661 — ces tests décrivent la fiche prestataire d'AVANT (grille visible,
+  // « Proposer mes services ») ; la nouvelle (résumé, détails repliés, barre
+  // « Postuler ») est couverte par test/apply661_test.dart.
+  setUpAll(() => apply661.Apply661.on = false);
+  tearDownAll(apply661.Apply661.reset);
   group('D — feuille des rôles : libellé entier à côté de « Recommandé »', () {
     setUp(() async => lotdSetUp(role: 'owner'));
     tearDown(() async {

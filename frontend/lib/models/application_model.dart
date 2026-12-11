@@ -191,6 +191,12 @@ class PriceOffer2211View {
   final String currency;
   final double? currentTotal;
   final double? minAmount;
+
+  /// 661 — plafond de la proposition quand la hausse est permise (null = baisse seule).
+  final double? maxAmount;
+
+  /// 661 — le propriétaire peut proposer plus que le total actuel.
+  final bool canRaise;
   final bool negotiated;
 
   /// 655 — échéance de la proposition en attente (instant UTC), null si absente.
@@ -203,6 +209,8 @@ class PriceOffer2211View {
     this.currency = '',
     this.currentTotal,
     this.minAmount,
+    this.maxAmount,
+    this.canRaise = false,
     this.negotiated = false,
     this.expiresAt,
   });
@@ -216,6 +224,8 @@ class PriceOffer2211View {
       currency: (json['currency'] ?? '').toString().toUpperCase().trim(),
       currentTotal: _num644(json['currentTotal']),
       minAmount: _num644(json['minAmount']),
+      maxAmount: _num644(json['maxAmount']),
+      canRaise: json['canRaise'] == true,
       negotiated: json['negotiated'] == true,
       expiresAt: DateTime.tryParse((json['expiresAt'] ?? '').toString()),
     );
@@ -228,6 +238,8 @@ class PriceOffer2211View {
         currency: currency,
         currentTotal: currentTotal,
         minAmount: minAmount,
+        maxAmount: maxAmount,
+        canRaise: canRaise,
         negotiated: negotiated,
         expiresAt: expiresAt,
       );

@@ -38,7 +38,7 @@ class ApiClient {
   // depuis package_info_plus, sinon constante) et `X-App-Platform` : le
   // serveur s'en sert pour exiger la ville à l'inscription (build ≥ 565)
   // sans casser les anciennes apps.
-  static const String _fallbackAppVersion = '23.1.623+660';
+  static const String _fallbackAppVersion = '23.1.624+661';
   static String _appVersion = _fallbackAppVersion;
   static bool _versionLoading = false;
   static String get appVersion => _appVersion;
@@ -772,7 +772,11 @@ class ApiClient {
         final lowerKey = key.toString().toLowerCase();
         if (lowerKey.contains('password') ||
             lowerKey.contains('token') ||
-            lowerKey.contains('secret')) {
+            lowerKey.contains('secret') ||
+            // 661 — jamais un numéro de compte complet dans le journal.
+            lowerKey == 'iban' ||
+            lowerKey == 'ibannumber' ||
+            lowerKey == 'accountnumber') {
           return MapEntry(key, '***');
         }
         return MapEntry(key, value);

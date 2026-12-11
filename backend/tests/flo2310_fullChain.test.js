@@ -356,7 +356,12 @@ describe('4. Remise / rendu → libération vers le wallet → retrait IBAN', ()
     MAILS.length = 0;
     // la garde a commencé (démarrage par le gardien) : on avance la date de service à il y a 3 h
     const start = new Date(Date.now() - 3 * 3600000); const end = new Date(Date.now() - 3600000);
-    await Booking.updateOne({ _id: FR.booking._id }, { $set: { date: start, startDate: start, endDate: end } });
+    // 661 — réservation « jour seul » : sa journée se lit dans serviceDay / endDay (jour LOCAL), plus dans l'instant
+    // minuit UTC. Le test avance donc aussi le jour local à aujourd'hui (fuseau de la réservation), comme le ferait
+    // une vraie réservation dont le jour est arrivé.
+    const tz661 = (await Booking.findById(FR.booking._id).lean()).timeZone661 || 'Europe/Paris';
+    const today661 = new Intl.DateTimeFormat('en-CA', { timeZone: tz661 }).format(new Date());
+    await Booking.updateOne({ _id: FR.booking._id }, { $set: { date: start, startDate: start, endDate: end, serviceDay: today661, endDay: today661 } });
     const s = await request(app).post(`/bookings/${FR.booking._id}/service/start`).set(hdr(FR.sitter._id, 'sitter')).send({ handoverCode: (await Booking.findById(FR.booking._id).lean()).handoverCode });
     if (s.status !== 200) console.log('service/start →', s.status, JSON.stringify(s.body)); // eslint-disable-line no-console
     const c = await request(app).post(`/bookings/${FR.booking._id}/service/confirm`).set(hdr(FR.owner._id, 'owner')).send({});

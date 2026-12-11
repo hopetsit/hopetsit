@@ -16,6 +16,7 @@ import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 import 'package:hopetsit/widgets/paw_button_kit.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/services/app_log655.dart';
+import 'package:hopetsit/views/sitter_iban/bank_accounts661.dart';
 
 /// Pays dont le nom est déjà traduit dans le paquet need650 (14 pays) ; les
 /// autres pays de banque ont leur clé `bank0912_country_XX`.
@@ -43,8 +44,19 @@ String bankCountryName0912(String iso) {
 /// Corée, banque + agence + compte au Japon, sort code au Royaume-Uni, etc.
 /// Validation immédiate (utils/bank_account0912.dart), le serveur revalide.
 /// Même point d'entrée et même nom de classe qu'avant.
+///
+/// 10/12/2026 (build 661) — plusieurs comptes : si le serveur répond à
+/// GET /bank-accounts (interrupteur MULTI_IBAN_661 allumé), l'écran devient
+/// « Mes comptes bancaires » (liste, ajout, défaut, suppression,
+/// views/sitter_iban/bank_accounts661.dart). Sinon (404 MULTI_IBAN_OFF, ancien
+/// serveur, panne) : exactement l'écran à un seul compte d'avant.
+/// [addMode661] = le même formulaire, envoyé en POST /bank-accounts (ajout
+/// d'un compte à la liste, le compte actuel n'est jamais remplacé).
 class IbanSetupScreen extends StatefulWidget {
-  const IbanSetupScreen({super.key});
+  const IbanSetupScreen({super.key, this.addMode661 = false, this.api661});
+
+  final bool addMode661;
+  final BankAccounts661Api? api661;
 
   @override
   State<IbanSetupScreen> createState() => _IbanSetupScreenState();
@@ -77,6 +89,12 @@ class _IbanSetupScreenState extends State<IbanSetupScreen> {
   String _walletCurrency = '';
   String _category = '';
   Map<String, String> _serverErrors = <String, String>{};
+
+  // 661 — plusieurs comptes (null = écran à un seul compte, comme avant).
+  BankAccountsData661? _multi;
+  bool _makeDefault661 = false;
+  late final BankAccounts661Api _api661 = widget.api661 ?? BankAccounts661Api();
+  bool get _add661 => widget.addMode661;
 
   static const Color _green = Color(0xFF16A34A);
   static const Color _amber = Color(0xFFE8920A);
@@ -120,6 +138,21 @@ class _IbanSetupScreenState extends State<IbanSetupScreen> {
     });
     String country = '';
     Map<String, dynamic> prefill = const <String, dynamic>{};
+    // 661 — la liste des comptes d'abord ; 404 (interrupteur éteint) ou
+    // toute panne = écran d'avant, sans rien changer.
+    if (!_add661) {
+      final multi = await _api661.probe();
+      if (multi != null) {
+        if (mounted) {
+          setState(() {
+            _multi = multi;
+            _loading = false;
+          });
+        }
+        return;
+      }
+    }
+    if (!_add661) {
     try {
       final client = Get.find<ApiClient>();
       final response = await client.get(ApiEndpoints.sitterMeIban, requiresAuth: true);
@@ -146,6 +179,7 @@ class _IbanSetupScreenState extends State<IbanSetupScreen> {
     } catch (e, st) {
       AppLog655.warn('LOAD_FAILED', screen: 'iban_setup_screen', error: e, stack: st);
       _loadError = 'iban_load_error'.tr;
+    }
     }
     // Pays par défaut, devise du portefeuille et adresse pré-remplie (serveur
     // du 09/12). Un serveur plus ancien répond 404 : on garde la France.
@@ -407,6 +441,10 @@ class _IbanSetupScreenState extends State<IbanSetupScreen> {
               'postcode': _postcodeCtrl.text,
             },
     );
+    if (_add661) {
+      await _saveAdd661(body);
+      return;
+    }
     setState(() => _isLoading = true);
     try {
       final client = Get.find<ApiClient>();
@@ -455,6 +493,59 @@ class _IbanSetupScreenState extends State<IbanSetupScreen> {
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
+  }
+
+  /// 661 — ajout d'un compte à la liste (POST /bank-accounts). Le compte
+  /// actuel reste enregistré ; succès = retour à la liste.
+  Future<void> _saveAdd661(Map<String, dynamic> body) async {
+    setState(() => _isLoading = true);
+    try {
+      await _api661.add(body, makeDefault: _makeDefault661);
+      if (!mounted) return;
+      CustomSnackbar.showSuccess(title: 'common_success'.tr, message: 'iban661_added'.tr);
+      Navigator.of(context).pop(true);
+    } on ApiException catch (e) {
+      final details = e.details;
+      final errs = details is Map ? details['errors'] : null;
+      final code = bankAccountsErrorCode661(e);
+      if (e.statusCode == 400 && errs is Map && errs.isNotEmpty) {
+        setState(() {
+          _serverErrors = errs.map((k, v) => MapEntry(k.toString(), v.toString()));
+        });
+        _formKey.currentState?.validate();
+        CustomSnackbar.showError(title: 'common_error'.tr, message: 'bank0912_fix_errors'.tr);
+      } else if (code == 'PAYOUT_IN_PROGRESS') {
+        CustomSnackbar.showWarning(title: 'iban661_title'.tr, message: 'iban661_payout_in_progress'.tr);
+      } else {
+        final max = details is Map && details['maxAccounts'] is num ? (details['maxAccounts'] as num).toInt() : 10;
+        CustomSnackbar.showError(title: 'common_error'.tr, message: bankAccountsErrorText661(code, max: max));
+      }
+    } catch (_) {
+      CustomSnackbar.showError(title: 'common_error'.tr, message: 'iban661_error'.tr);
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Widget _makeDefaultCard661(Color accent) {
+    return ProfileFormCard(
+      children: [
+        SwitchListTile.adaptive(
+          key: const Key('iban661_make_default_switch'),
+          contentPadding: EdgeInsets.zero,
+          value: _makeDefault661,
+          activeTrackColor: accent,
+          onChanged: _isLoading ? null : (v) => setState(() => _makeDefault661 = v),
+          title: InterText(
+            text: 'iban661_make_default_label'.tr,
+            fontSize: 13.5.sp,
+            fontWeight: FontWeight.w600,
+            color: AppColors.textPrimary(context),
+            maxLines: 4,
+          ),
+        ),
+      ],
+    );
   }
 
   /// v23.1 part 44 — confirmation avant DELETE /iban (on ne supprime jamais
@@ -882,8 +973,32 @@ class _IbanSetupScreenState extends State<IbanSetupScreen> {
   Widget build(BuildContext context) {
     final accent = _accent;
     final scheme = _scheme;
+    final multi = _multi;
+    if (multi != null && !_add661) {
+      // 661 — « Mes comptes bancaires » (serveur allumé).
+      return ProfileSubPageScaffold(
+        title: 'iban661_title'.tr,
+        accent: accent,
+        refined661: true,
+        scroll: false,
+        padding: EdgeInsets.zero,
+        body: BankAccountsList661(
+          initial: multi,
+          accent: accent,
+          api: _api661,
+          onAdd: () async {
+            final added = await Navigator.of(context).push<bool>(
+              MaterialPageRoute<bool>(
+                builder: (_) => IbanSetupScreen(addMode661: true, api661: _api661),
+              ),
+            );
+            return added == true;
+          },
+        ),
+      );
+    }
     return ProfileSubPageScaffold(
-      title: 'bank0912_title'.tr,
+      title: _add661 ? 'iban661_add_title'.tr : 'bank0912_title'.tr,
       accent: accent,
       scroll: false,
       padding: EdgeInsets.zero,
@@ -917,13 +1032,14 @@ class _IbanSetupScreenState extends State<IbanSetupScreen> {
                             children: [
                               ProfileInfoBanner(
                                 icon: Icons.info_outline_rounded,
-                                text: 'bank0912_info'.tr,
+                                text: _add661 ? 'iban661_add_info'.tr : 'bank0912_info'.tr,
                                 accent: accent,
                               ),
-                              if (_isSaved) _statusCard(accent),
+                              if (_isSaved && !_add661) _statusCard(accent),
                               _countryCard(accent),
                               _accountCard(accent),
                               if (!scheme.usesIban && scheme.addressRequired) _addressCard(accent),
+                              if (_add661) _makeDefaultCard661(accent),
                             ],
                           ),
                         ),
@@ -939,14 +1055,16 @@ class _IbanSetupScreenState extends State<IbanSetupScreen> {
                         children: [
                           ProfileSaveBar(
                             key: const Key('bank0912_save'),
-                            label: _isSaved ? 'bank0912_update'.tr : 'bank0912_save'.tr,
+                            label: _add661
+                                ? 'iban661_add_save'.tr
+                                : (_isSaved ? 'bank0912_update'.tr : 'bank0912_save'.tr),
                             accent: accent,
                             loading: _isLoading,
                             icon: Icons.check_rounded,
                             note: 'bank0912_security'.tr,
                             onTap: _isLoading ? null : _save,
                           ),
-                          if (_isSaved) ...[
+                          if (_isSaved && !_add661) ...[
                             SizedBox(height: 8.h),
                             ProfileSecondaryButton(
                               label: 'bank0912_delete'.tr,

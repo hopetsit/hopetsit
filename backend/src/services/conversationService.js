@@ -205,7 +205,10 @@ const hasValidPaidBooking = async (ownerId, sitterId, walkerId) => {
   return !!validPaidBooking;
 };
 
-const sendMessage = async ({ conversationId, senderRole, senderId, body, attachments }) => {
+// 661 — `notify: false` : le message est écrit dans le fil (lisible, non lu compté) SANS la notification
+// « Nouveau message » (cloche + push + e-mail différé). Utilisé quand l'appelant envoie déjà SA notification pour
+// la même information (proposition de prix : services/priceOffer2211.js). Défaut : notifié, comme avant.
+const sendMessage = async ({ conversationId, senderRole, senderId, body, attachments, notify = true }) => {
   ensureNonEmpty(conversationId, 'Conversation id is required.');
   ensureNonEmpty(senderRole, 'senderRole is required.');
   ensureNonEmpty(senderId, 'senderId is required.');
@@ -359,7 +362,7 @@ const sendMessage = async ({ conversationId, senderRole, senderId, body, attachm
     ? (isWalkerConvo ? walkerIdForNotif : sitterIdForNotif)
     : ownerIdForNotif;
 
-  if (recipientId && recipientId !== senderId && !mySide.mine.has(String(recipientId))) {
+  if (notify !== false && recipientId && recipientId !== senderId && !mySide.mine.has(String(recipientId))) {
     // v23.1 part 45 — guarantee non-empty senderName + preview so the FCM
     // notification title and body are never empty (Android drops empty
     // notifications). senderName falls back to a localized role label,

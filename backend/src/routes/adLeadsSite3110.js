@@ -294,6 +294,8 @@ router.post('/site', async (req, res) => {
       ...(toBool(b.foodProvided) === null ? {} : { foodProvided: toBool(b.foodProvided) }),
       ...(() => { const r = require('../utils/postPet612').cleanBreed(b.breed); return r ? { breed: r } : {}; })(),
       ...(Number.isFinite(budgetN) && budgetN > 0 ? { budget: Math.round(Math.min(budgetN, 100000) * 100) / 100 } : {}),
+      // 661 — « Prix de la prestation » du site (montant > 0 seulement) : suivra la demande (adLeads2210.postInputFor).
+      ...(Number.isFinite(budgetN) && budgetN > 0 && toBool(b.ownerPriceFixed) === true ? { ownerPriceFixed: true } : {}),
     };
     const Post = require('../models/Post');
     // 3110 — plus aucun jeton de session renvoyé par cette route : la session s'ouvre par le lien de l'e-mail.

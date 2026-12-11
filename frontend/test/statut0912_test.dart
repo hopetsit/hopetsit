@@ -5,6 +5,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hopetsit/localization/v565/v565_i18n.dart';
 import 'package:get/get.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
@@ -62,7 +63,9 @@ Map<String, dynamic> _paid(String id, DateTime start,
       'updatedAt': DateTime.now().toUtc().toIso8601String(),
     };
 
-String _fr(String k) => statut0912I18n['fr']![k]!;
+// 661 — ce que l'app AFFICHE (paquets fusionnés : le paquet rdv661, dernier,
+// aligne le vocabulaire du rendez-vous sur tout l'app).
+String _fr(String k) => v565For('fr')[k] ?? statut0912I18n['fr']![k]!;
 
 Future<void> openBar(WidgetTester t, String role, List<Map<String, dynamic>> bookings) async {
   lotdResponder = (dynamic req) {
@@ -159,7 +162,9 @@ void main() {
         expect(m.values.where((v) => v.trim().isEmpty), isEmpty, reason: l);
       }
       expect(_fr('st0912_paid'), 'Paiement confirmé');
-      expect(_fr('st0912_cta_see_code'), 'Voir mon code');
+      // 661 (Daniel 11/12) — un seul vocabulaire : « Montrer mon code ».
+      expect(_fr('st0912_cta_see_code'), 'Montrer mon code');
+      expect(_fr('st0912_paid_title'), 'Réservation confirmée');
       expect(_fr('st0912_cta_enter_code'), 'Saisir le code');
       expect(_fr('st0912_amount_paid'), 'Montant payé');
     });
@@ -270,7 +275,7 @@ void main() {
       expect(find.byKey(const ValueKey<String>('st0912_notif_n1')), findsOneWidget);
     });
 
-    testWidgets('Accueil propriétaire → « Paiement confirmé » + « Voir mon code » → LA réservation, panneau du code',
+    testWidgets('Accueil propriétaire → « Réservation confirmée » + « Montrer mon code » → LA réservation, panneau du code',
         timeout: const Timeout(Duration(minutes: 2)), (t) async {
       final opened = <String>[];
       StatusNav0912.opener = (r) async => opened.add(r);
@@ -299,7 +304,9 @@ void main() {
       ]);
       expect(find.text(_fr('st0912_paid_title')), findsOneWidget);
       expect(find.text(_fr('st0912_cta_see_booking')), findsOneWidget);
-      expect(find.textContaining(_fr('st0912_code_when_owner')), findsOneWidget);
+      // 661 — l'heure réelle du code (« Code disponible jeudi dès 12 h »),
+      // plus « 2 h avant le rendez-vous ».
+      expect(find.textContaining('Code disponible'), findsOneWidget);
       await t.tap(find.byKey(const Key('st0912_home_cta')));
       await lotdSettle(t);
       expect(opened, <String>['/bookings/$_id1?panel=code']);
@@ -424,7 +431,7 @@ void main() {
       Get.reset();
     });
 
-    testWidgets('Accueil promeneur : « Paiement confirmé » + « Saisir le code » dans la fenêtre de remise',
+    testWidgets('Accueil promeneur : « Réservation confirmée » + « Saisir le code » dans la fenêtre de remise',
         timeout: const Timeout(Duration(minutes: 2)), (t) async {
       final opened = <String>[];
       StatusNav0912.opener = (r) async => opened.add(r);

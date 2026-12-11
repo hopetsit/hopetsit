@@ -650,6 +650,10 @@ void main() {
       final previous = openBookingPayment628;
       openBookingPayment628 = (String id) async => opened.add(id);
       addTearDown(() => openBookingPayment628 = previous);
+      // 661 — « Payer » du récapitulatif : paiement direct de la réservation.
+      final previous661 = openBookingPay661;
+      openBookingPay661 = (String id, double total) async => opened.add(id);
+      addTearDown(() => openBookingPay661 = previous661);
       // Le rechargement de la liste ne renvoie PAS encore la réservation :
       // c'est la réponse du choix qui ouvre le paiement.
       await openSheet(tester, [_app('a1', 'Jordan Lee', currency: 'USD', role: 'walker')], respond: {
@@ -661,6 +665,11 @@ void main() {
       expect(find.textContaining('Choisir Jordan et payer'), findsOneWidget);
       expect(find.textContaining(r'$'), findsWidgets, reason: 'prix en dollars');
       await tester.tap(find.byKey(const Key('cand627_fast_cta')));
+      await lotdSettle(tester, frames: 8);
+      // 661 — récapitulatif (montant en dollars), puis « Payer ».
+      expect(find.byKey(const Key('pay661_recap')), findsOneWidget);
+      expect(find.textContaining(r'$'), findsWidgets);
+      await tester.tap(find.byKey(const Key('pay661_pay')));
       await lotdSettle(tester, frames: 12);
       expect(lotdRequests.where((r) => r.path.endsWith('/respond')), hasLength(1));
       expect(find.byKey(const Key('cand2610_sheet')), findsNothing);
@@ -677,13 +686,22 @@ void main() {
       final previous = openBookingPayment628;
       openBookingPayment628 = (String id) async => opened.add(id);
       addTearDown(() => openBookingPayment628 = previous);
+      // 661 — « Payer » du récapitulatif : paiement direct de la réservation.
+      final previous661 = openBookingPay661;
+      openBookingPay661 = (String id, double total) async => opened.add(id);
+      addTearDown(() => openBookingPay661 = previous661);
       await openSheet(tester, [_app('a1', 'Imane Benali')], respond: {
         '__status': 500, 'error': 'Unable to update application. Please try again later.',
       });
       await tester.tap(find.byKey(const Key('cand627_fast_cta')));
       await lotdSettle(tester, frames: 6);
+      await tester.tap(find.byKey(const Key('pay661_pay')));
+      await lotdSettle(tester, frames: 6);
+      // 661 — le message s'affiche sur le récapitulatif ; retour = ses candidats.
       expect(find.text("Ça n'a pas marché. Réessaie dans un instant."), findsOneWidget);
       expect(find.textContaining('Unable to update'), findsNothing);
+      await tester.tap(find.byKey(const Key('pay661_back_btn')));
+      await lotdSettle(tester, frames: 6);
       expect(find.byKey(const Key('cand2610_sheet')), findsOneWidget, reason: 'il reste devant ses candidats');
       expect(find.byKey(const Key('cand627_fast_cta')), findsOneWidget, reason: 'le bouton est toujours là');
       expect(opened, isEmpty);

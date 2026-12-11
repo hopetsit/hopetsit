@@ -69,7 +69,7 @@ import { c3110 } from "@/lib/i18n/cand3110";
 import { markCandidatesViewed } from "@/lib/candidatesView2610";
 import { MagicLinkBox0611 } from "@/components/MagicLinkBox0611";
 import { trackSiteEvent } from "@/components/SiteAnalytics";
-import { offerErrPlan0512, type OfferErrAct0512 } from "@/lib/offerErr0512";
+import { offerErrPlan0512, offerBounds661, offerLocalCheck661, offerNet661, type OfferErrAct0512 } from "@/lib/offerErr0512";
 import { CandidatesMapBox0512 } from "@/components/CandidatesMapBox0512";
 import { FavHeart0512, PresentationVideo0512, VideoBadge0512, VideoDot0512 } from "@/components/V655";
 import { loadFavs0512, useFavs0512 } from "@/lib/favStore0512";
@@ -611,10 +611,14 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
     if (offerBusy) return;
     const amount = Number(offerText.replace(",", ".").replace(/[^0-9.]/g, ""));
     const currency = (a.pricing?.currency || post?.budgetCurrency || post?.currency || "EUR").toUpperCase();
-    const min = a.priceOffer2211View?.minAmount ?? null;
-    const max = a.priceOffer2211View?.currentTotal ?? totalOf3110(a);
+    // 661 — bornes du serveur : hausse ET baisse quand `canRaise` (sinon strictement sous le total, comme avant).
+    const bounds = offerBounds661(a.priceOffer2211View, totalOf3110(a));
+    const min = bounds.min;
+    const max = bounds.max;
     const lowMsg = min != null ? c3110(lang, "offer_err_low", { min: money(min, currency, lang) }) : c3110(lang, "offer_err");
     const highMsg = max != null ? c3110(lang, "offer_err_high", { max: money(max, currency, lang) }) : c3110(lang, "offer_err");
+    const tooHighMsg = max != null ? c3110(lang, "offer_err_too_high", { max: money(max, currency, lang) }) : c3110(lang, "offer_err");
+    const sameMsg = bounds.current != null ? c3110(lang, "offer_err_same", { price: money(bounds.current, currency, lang) }) : c3110(lang, "offer_err");
     // 05/12 (audit #32) — le bouton reste PLEIN même champ vide : un appui sans montant explique quoi écrire.
     if (!Number.isFinite(amount) || !(amount > 0)) {
       const ex = money(Math.max(1, Math.round(((min ?? 0) + (max ?? 0)) / 2) || 50), currency, lang);
@@ -622,8 +626,12 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
       setErrAct((m) => ({ ...m, [id]: "none" }));
       return;
     }
-    if (max != null && amount >= max) { setErrors((er) => ({ ...er, [id]: highMsg })); return; }
-    if (min != null && amount < min) { setErrors((er) => ({ ...er, [id]: lowMsg })); return; }
+    const local = offerLocalCheck661(amount, bounds);
+    if (local) {
+      const m = local === "OFFER_TOO_LOW" ? lowMsg : local === "OFFER_SAME" ? sameMsg : local === "OFFER_TOO_HIGH" ? tooHighMsg : highMsg;
+      setErrors((er) => ({ ...er, [id]: m }));
+      return;
+    }
     setOfferBusy(true);
     setErrors((er) => ({ ...er, [id]: "" }));
     setErrAct((m) => ({ ...m, [id]: "none" }));
@@ -649,6 +657,8 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
       const until = untilIso ? fmtWhen0512(untilIso) : "";
       const msg = plan.key === "offer_err_low" ? lowMsg
         : plan.key === "offer_err_high" ? highMsg
+        : plan.key === "offer_err_too_high" ? (typeof det?.maxAmount === "number" ? c3110(lang, "offer_err_too_high", { max: money(det.maxAmount, currency, lang) }) : tooHighMsg)
+        : plan.key === "offer_err_same" ? sameMsg
         : plan.key === "offer_err_wait" && !until ? c3110(lang, "offer_err_wait_nodate", { name: nameOf(a) })
         : c3110(lang, plan.key, {
           name: nameOf(a), date: until, n: Number(det?.max) > 0 ? Number(det?.max) : 2,
@@ -1117,6 +1127,11 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
               // 22/11 — « Proposer mon prix » : seulement sur une candidature en attente au total connu, si le serveur l'autorise.
               const offer = a.priceOffer2211View || null;
               const offerPrice = offer?.amount != null && offer.amount > 0 ? money(offer.amount, (offer.currency || currency).toUpperCase(), lang) : "";
+              // 661 — bornes et aperçu de « Proposer un autre prix » (hausse permise si le serveur le dit).
+              const offerB = offerBounds661(offer, total);
+              const offerTypedRaw = offerId === id ? Number(offerText.replace(",", ".").replace(/[^0-9.]/g, "")) : 0;
+              const offerTyped = Number.isFinite(offerTypedRaw) && offerTypedRaw > 0 ? Math.round(offerTypedRaw * 100) / 100 : 0;
+              const offerNetV = offerTyped > 0 ? offerNet661(a.pricing, offerTyped, currency) : null;
               const canOffer = offer?.canOffer === true && a.status === "pending" && !tbd && total != null && !stale && !(bk?.paid || chosenHere);
               const offerNote = !offer?.status || accepted || bk?.paid || chosenHere ? ""
                 : offer.status === "pending" ? (offerPrice ? c3110(lang, "offer_pending", { name: firstName, price: offerPrice }) : c3110(lang, "offer_sent", { name: firstName }))
@@ -1359,7 +1374,9 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
                       <div className="mt-2 rounded-xl p-3" style={{ background: tone.pale }} data-offer-2211="open">
                         <p className="text-[13px] font-extrabold leading-snug" style={{ color: tone.dark }}>{c3110(lang, "offer_title", { name: firstName })}</p>
                         <p className="mt-0.5 text-[11px] font-semibold leading-snug" style={{ color: "#6E4F48" }}>
-                          {c3110(lang, "offer_hint", { name: firstName, min: money(offer?.minAmount ?? 0, currency, lang), max: money(offer?.currentTotal ?? total ?? 0, currency, lang) })}
+                          {offerB.raise
+                            ? c3110(lang, "offer_hint_raise", { name: firstName, min: money(offerB.min ?? 0, currency, lang), max: money(offerB.max ?? 0, currency, lang) })
+                            : c3110(lang, "offer_hint", { name: firstName, min: money(offer?.minAmount ?? 0, currency, lang), max: money(offer?.currentTotal ?? total ?? 0, currency, lang) })}
                         </p>
                         <div className="mt-2 flex items-center gap-2 rounded-xl bg-white px-3" style={{ boxShadow: `inset 0 0 0 1px ${tone.dark}` }}>
                           <input ref={offerRef} value={offerText} onChange={(e) => setOfferText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void offerSend(a); } }}
@@ -1367,6 +1384,13 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
                             className="min-h-[44px] w-full min-w-0 flex-1 bg-transparent text-[16px] font-bold outline-none placeholder:font-semibold placeholder:text-[#8A6B64]" style={{ color: "#231715" }} data-offer-2211-input="" />
                           <span className="shrink-0 text-[13px] font-extrabold" style={{ color: tone.dark }}>{currency}</span>
                         </div>
+                        {/* 661 — avant l'envoi : le total payé (le montant saisi EST le total, frais compris) et ce que touche le prestataire. */}
+                        {offerB.raise && offerTyped > 0 && (
+                          <div className="mt-1.5" data-offer-661-preview="">
+                            <p className="text-[13px] font-extrabold leading-snug" style={{ color: "#9E1F0B" }} data-offer-661-total="">{c3110(lang, "offer_you_pay", { price: money(offerTyped, currency, lang) })}</p>
+                            {offerNetV != null && <p className="text-[12px] font-semibold leading-snug" style={{ color: "#6E4F48" }} data-offer-661-net="">{c3110(lang, "offer_net", { name: firstName, price: money(offerNetV, currency, lang) })}</p>}
+                          </div>
+                        )}
                         {/* 05/12 (audit #32) — bouton plein, sur toute la largeur (titre sur une ligne), « Fermer » dessous. */}
                         <div className="mt-2 flex flex-col items-stretch gap-1">
                           <div className="min-w-0">

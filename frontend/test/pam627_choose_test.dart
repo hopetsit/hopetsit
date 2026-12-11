@@ -184,6 +184,8 @@ void main() {
   });
 
   group('feuille des candidats', () {
+    final paid661 = <String>[];
+    late Future<void> Function(String, double) saved661;
     setUp(() async {
       await lotdSetUp(role: 'owner');
       // Retour haptique : le canal plateforme n'existe pas en test.
@@ -193,8 +195,12 @@ void main() {
         'fr_FR': {...dates620I18n['fr']!, ...cand2610I18n['fr']!, ...pay627I18n['fr']!},
       });
       Get.locale = const Locale('fr', 'FR');
+      paid661.clear();
+      saved661 = openBookingPay661;
+      openBookingPay661 = (id, total) async => paid661.add(id);
     });
     tearDown(() async {
+      openBookingPay661 = saved661;
       await Get.deleteAll(force: true);
       Get.reset();
     });
@@ -206,7 +212,11 @@ void main() {
           return <String, dynamic>{'applications': apps};
         }
         if (req.url.path.endsWith('/respond')) {
-          return respond ?? <String, dynamic>{'application': {'id': 'a1', 'status': 'accepted'}};
+          return respond ??
+              <String, dynamic>{
+                'application': {'id': 'a1', 'status': 'accepted'},
+                'booking': {'id': '6a1f0c2b9d8e7f6a5b4c3d2e'},
+              };
         }
         if (req.url.path.contains('/posts/by-id/')) {
           return <String, dynamic>{
@@ -242,7 +252,7 @@ void main() {
       await lotdSettle(tester, frames: 14);
     }
 
-    testWidgets('choose=1 : « Réserver Imane ? » puis UN geste = choix envoyé sans dialogue, feuille fermée',
+    testWidgets('choose=1 : « Réserver Imane ? » → récapitulatif → « Payer » = choix envoyé, feuille fermée, paiement',
         timeout: const Timeout(Duration(minutes: 2)), (tester) async {
       await open(tester, [
         _app('a2', 'Tom Petit', _priced),
@@ -256,12 +266,18 @@ void main() {
       final h = tester.view.physicalSize.height / tester.view.devicePixelRatio;
       expect(tester.getBottomLeft(find.byKey(const Key('cand627_fast_cta'))).dy, lessThan(h));
       await tester.tap(find.byKey(const Key('cand627_fast_cta')));
+      await lotdSettle(tester, frames: 8);
+      // 661 — l'encart mène au MÊME récapitulatif ; rien d'envoyé avant « Payer ».
+      expect(find.byKey(const Key('pay661_recap')), findsOneWidget);
+      expect(lotdRequests.where((r) => r.path.endsWith('/respond')), isEmpty);
+      await tester.tap(find.byKey(const Key('pay661_pay')));
       await lotdSettle(tester, frames: 12);
       final sent = lotdRequests.where((r) => r.path.endsWith('/respond')).toList();
       expect(sent, hasLength(1));
       expect(sent.single.path, contains('/a1/'));
       expect(sent.single.body, {'action': 'accept'});
       expect(find.byKey(const Key('cand2610_sheet')), findsNothing, reason: 'feuille fermée → paiement');
+      expect(paid661, ['6a1f0c2b9d8e7f6a5b4c3d2e']);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
     });
@@ -301,8 +317,15 @@ void main() {
           });
       final loadsBefore = lotdRequests.where((r) => r.path.endsWith('/applications/my')).length;
       await tester.tap(find.byKey(const Key('cand627_fast_cta')));
+      await lotdSettle(tester, frames: 8);
+      await tester.tap(find.byKey(const Key('pay661_pay')));
       await lotdSettle(tester, frames: 12);
       expect(lotdRequests.where((r) => r.path.endsWith('/respond')), hasLength(1));
+      // 661 — le refus s'affiche SUR le récapitulatif ; retour = ses candidats.
+      expect(find.byKey(const Key('pay661_error')), findsOneWidget);
+      expect(paid661, isEmpty);
+      await tester.tap(find.byKey(const Key('pay661_back_btn')));
+      await lotdSettle(tester, frames: 6);
       expect(find.byKey(const Key('cand2610_sheet')), findsOneWidget, reason: 'pas fermée : rien n\'est payé');
       expect(lotdRequests.where((r) => r.path.endsWith('/applications/my')).length, greaterThan(loadsBefore),
           reason: 'liste rechargée (le candidat passera en « Tarif à venir »)');

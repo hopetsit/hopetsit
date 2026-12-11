@@ -191,7 +191,8 @@ void main() {
       ], highlight: 'a2');
       expect(find.text('Tes candidats (2)'), findsOneWidget);
       // 644 — « Écrire à (prénom) » s'appelle désormais « Lui parler avant de réserver » (site du 22/11).
-      expect(find.text('Lui parler'), findsNWidgets(2));
+      // 661 — « Écrire » partout (carte repliée comme dépliée, consigne de Daniel).
+      expect(find.text('Écrire'), findsNWidgets(2));
       expect(find.textContaining('72,00'), findsWidgets);
       expect(find.text('tarif semaine appliqué'), findsWidgets);
       // Le candidat de la notification (Tom) est posé en premier.

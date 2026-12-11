@@ -275,7 +275,7 @@ const createApplication = async (req, res) => {
     if (typeof postId === 'string' && /^[a-fA-F0-9]{24}$/.test(postId.trim())) {
       try {
         post620 = await require('../models/Post').findById(postId.trim())
-          .select('dateMode startDate endDate startDay endDay dayOnly visitsPerDay houseSittingVenue serviceLocation serviceTypes walkDurationMinutes') // 650 : + jours locaux (prix)
+          .select('dateMode startDate endDate startDay endDay dayOnly visitsPerDay houseSittingVenue serviceLocation serviceTypes walkDurationMinutes budget budgetCurrency ownerPriceFixed661') // 650 : + jours locaux (prix)
           .lean();
       } catch (_) { post620 = null; }
     }
@@ -293,14 +293,17 @@ const createApplication = async (req, res) => {
     let unit2511b = '';
     try { unit2511b = post620 ? String(engine620.quantityFor(post620, engine620.mainService(post620)).unit || '') : ''; } catch (_) { unit2511b = ''; }
     const rateRequiredText2511 = () => refusal2511.refusalText(provider, refusal2511.rateRequiredKey({ providerRole, unit: unit2511b }));
-    if (noRate2511 && !(dayService2511 && confirmOn2511)) {
+    // 661 — demande au prix FIXÉ par le propriétaire : le tarif de profil du prestataire ne sert pas au calcul,
+    // donc son absence ne bloque plus la candidature (gardien). La devise est contrôlée plus bas (fixedBase).
+    const ownerFixed661 = !!post620 && !tbd620 && require('../utils/ownerPrice661').fixedBase(post620) != null;
+    if (noRate2511 && !ownerFixed661 && !(dayService2511 && confirmOn2511)) {
       return res.status(400).json({
         error: refusal2511.refusalText(provider, 'noRate'), // 2511b — langue du gardien (avant : anglais)
         details: 'Update your profile with a non-zero rate and try again.',
         code: 'NO_RATE', // 0712 — le journal de l'app reconnaît ce refus voulu (avant : 400 sans code = « défaut »)
       });
     }
-    if (visit620 && !(Number(provider.visitRate) > 0)) {
+    if (visit620 && !ownerFixed661 && !(Number(provider.visitRate) > 0)) {
       return res.status(400).json({
         error: refusal2511.refusalText(provider, 'visitRate'), // 2511b — langue du gardien (avant : anglais)
         code: 'VISIT_RATE_REQUIRED',
@@ -527,7 +530,8 @@ const createApplication = async (req, res) => {
       }
       tierPricing = { basePrice: null, pricingTier: 'indicative', appliedRate: pricing620.appliedRate, totalHours: 0, totalDays: 0 };
       pricingBreakdown = { basePrice: null, addOns: pricing620.addOns, addOnsTotal: pricing620.addOnsTotal, totalPrice: null, commission: null, netPayout: null, commissionRate: pricing620.commissionRate, currency: bookingCurrency };
-    } else if (post620 && !visit620) {
+    } else if (post620 && (!visit620 || require('../utils/ownerPrice661').fixedBase(post620, bookingCurrency) != null)) {
+      // 661 — une visite à domicile dont le prix est FIXÉ par le propriétaire passe aussi par ici (priceApplication).
       // 2610 (ZOE, ordre de Daniel du 26/10 « corrige le bug et les prix de toutes les
       // candidatures ») — CAUSE RACINE des prix faux : sur une demande DATÉE, le prix venait
       // encore de l'ancien calcul horaire (tierPricing) avec les dates envoyées par l'app :
@@ -564,7 +568,7 @@ const createApplication = async (req, res) => {
       } else {
         pricingBreakdown = { basePrice: priced.basePrice, addOns: priced.addOns, addOnsTotal: priced.addOnsTotal, totalPrice: priced.totalPrice, commission: priced.commission, netPayout: priced.netPayout, commissionRate: priced.commissionRate, currency: priced.currency };
         tierPricing = { basePrice: priced.basePrice, pricingTier: priced.pricingTier, appliedRate: priced.appliedRate, totalHours: 0, totalDays: priced.totalDays };
-        pricing620 = { quantity: priced.quantity, unit: priced.unit, indicative: false, weeklyApplied: priced.weeklyApplied === true, weeklyRate: priced.weeklyRate, weeks: priced.weeks };
+        pricing620 = { quantity: priced.quantity, unit: priced.unit, indicative: false, weeklyApplied: priced.weeklyApplied === true, weeklyRate: priced.weeklyRate, weeks: priced.weeks, ownerPrice661: priced.ownerPrice661 === true };
       }
     } else if (visit620) {
       const r = engine620.rateFor(provider, 'home_visit');
@@ -783,6 +787,7 @@ const createApplication = async (req, res) => {
         ...(pricing620 ? { quantity: pricing620.quantity, unit: pricing620.unit, indicative: pricing620.indicative === true } : {}),
         ...(pricing620 && pricing620.stale === true ? { stale: true } : {}), // 2511 — « tarif à venir » (gardien sans tarif à la journée)
         ...(pricing620 && pricing620.weeklyApplied ? { weeklyApplied: true, weeklyRate: pricing620.weeklyRate, weeks: pricing620.weeks } : {}),
+        ...(pricing620 && pricing620.ownerPrice661 === true ? { ownerPrice661: true } : {}), // 661 — prix fixé par le propriétaire
       },
     });
     await application.populate(['ownerId', 'sitterId', 'walkerId']);
@@ -1324,6 +1329,16 @@ const respondToApplication = async (req, res) => {
           serviceDay: application.serviceDay || '',
           endDay: application.endDay || '',
           dayOnly: typeof application.dayOnly === 'boolean' ? application.dayOnly : null,
+          // 661 — fuseau du lieu du service, pour un rendez-vous « dans la journée » (7 h – 22 h heure locale).
+          timeZone661: await (async () => {
+            try {
+              if (application.dayOnly !== true) return '';
+              const Post661 = require('../models/Post');
+              const post661 = application.postId ? await Post661.findById(application.postId).select('location').lean() : null;
+              const tz = require('../services/applicationReminder615').ownerTimeZone(post661, application.ownerId);
+              return require('../utils/rdvDay661').validTz(tz);
+            } catch (_) { return ''; }
+          })(),
           serviceType: application.serviceType,
           houseSittingVenue: application.houseSittingVenue || null,
           // v587 (point 8) — lieu du service recopié de la candidature.

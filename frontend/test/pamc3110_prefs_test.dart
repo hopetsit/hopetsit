@@ -6,6 +6,7 @@
 //   · les 9 langues ont les mêmes clés.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:hopetsit/localization/v565/pamc3110_i18n.dart';
 import 'package:hopetsit/services/open_on_prefs_3110.dart';
@@ -64,8 +65,9 @@ void main() {
     });
     test('codes enregistrés : relecture tolérante', () {
       expect(OpenOnChoice3110.fromCode('chat'), OpenOnChoice3110.chat);
-      expect(OpenOnChoice3110.fromCode('n’importe quoi'), OpenOnChoice3110.home);
-      expect(OpenOnChoice3110.fromCode(null), OpenOnChoice3110.home);
+      expect(OpenOnChoice3110.fromCode('n’importe quoi'), OpenOnChoice3110.auto); // 661
+      expect(OpenOnChoice3110.fromCode('home'), OpenOnChoice3110.home); // choix explicite gardé
+      expect(OpenOnChoice3110.fromCode(null), OpenOnChoice3110.auto); // 661 — nouveau défaut
       expect(QuickWalkSide3110.fromCode('left'), QuickWalkSide3110.left);
       // 634 — sans choix enregistré : UN rond, à droite ; « les deux » reste possible.
       expect(QuickWalkSide3110.fromCode(null), QuickWalkSide3110.right);
@@ -115,9 +117,9 @@ void main() {
         for (final c in OpenOnChoice3110.values) {
           expect(find.byKey(ValueKey<String>('pamc3110_open_${c.code}')), findsOneWidget, reason: c.code);
         }
-        // Accueil est le défaut, et l'étiquette le dit.
-        expect(find.textContaining(v['pamc3110_default']!), findsOneWidget);
-        expect(OpenOnPrefs3110.openOn.value, OpenOnChoice3110.home);
+        // 661 — « Automatique » est le défaut, et l'étiquette dit « recommandé ».
+        expect(find.textContaining('open661_recommended'.tr), findsOneWidget);
+        expect(OpenOnPrefs3110.openOn.value, OpenOnChoice3110.auto);
 
         // Choisir PawMap → réglage + téléphone.
         await t.tap(find.byKey(const ValueKey<String>('pamc3110_open_pawmap')));

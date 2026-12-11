@@ -167,6 +167,9 @@ const postSchema = new mongoose.Schema(
     // saisi par le propriétaire dans sa devise (utils/postBudget587.js).
     budget: { type: Number, min: 0, default: null },
     budgetCurrency: { type: String, trim: true, uppercase: true, default: '' },
+    // 661 — le budget est le PRIX FIXÉ par le propriétaire (prix de la prestation) : il fait foi pour les
+    // candidatures (utils/ownerPrice661.js). Faux / absent = budget indicatif d'avant le 661.
+    ownerPriceFixed661: { type: Boolean, default: false },
     // 1011 (BOB) — précisions facultatives (utils/postExtras1011.js) : heures « HH:MM »
     // et « je n'ai pas de voiture » (le gardien vient chercher l'animal).
     timeFrom: { type: String, trim: true, maxlength: 5, default: '' },

@@ -78,7 +78,12 @@ class PricingEstimate620 {
     this.basedOn = 0,
     this.market = false,
     this.commissionRate,
+    this.median,
   });
+
+  /// 661 — tarif MÉDIAN des prestataires du rayon (réponse « market » du
+  /// serveur 2410b), par unité, hors frais ; null si le serveur ne le dit pas.
+  final double? median;
 
   /// 655 (audit 12) — taux de commission que le serveur a appliqué (0,2 = 20 %),
   /// s'il le renvoie : sert à dire au propriétaire le tarif FRAIS COMPRIS.
@@ -148,6 +153,7 @@ class PricingEstimate620 {
       indicative: indicative,
       market: market,
       fromRate: d(m['fromRate']),
+      median: d(m['median']), // 661
       ownerTotalFrom: d(m['ownerTotalFrom']),
       basedOn: market ? basedOn : 0,
       quantity: i(m['quantity']),

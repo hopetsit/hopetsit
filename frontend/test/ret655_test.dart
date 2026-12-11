@@ -73,7 +73,7 @@ void main() {
     test('9 langues, mêmes clés, jamais vides, variables gardées, paquet branché', () {
       final fr = ret655I18n['fr']!;
       expect(ret655I18n.keys.toSet(), _langs.toSet());
-      expect(fr.length, 17);
+      expect(fr.length, 24); // 17 (655) + 7 (661 : retirer de « Vus récemment »)
       for (final l in _langs) {
         final m = ret655I18n[l]!;
         expect(m.keys.toSet(), fr.keys.toSet(), reason: l);
@@ -363,6 +363,9 @@ void main() {
 
     testWidgets('déplier une ligne = « vu » envoyé avec la candidature', (tester) async {
       await open(tester);
+      // 661 — cartes plus hautes : la ligne de Léa peut être sous le bord.
+      await tester.ensureVisible(k('cand655_row_c4'));
+      await tester.pump(const Duration(milliseconds: 100));
       await tester.tap(k('cand655_row_c4'));
       await lotdSettle(tester, frames: 6);
       final v = lotdRequests.where((r) => r.method == 'POST' && r.path.endsWith('/users/me/viewed-providers')).toList();

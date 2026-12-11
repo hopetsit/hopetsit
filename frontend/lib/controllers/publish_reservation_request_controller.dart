@@ -21,6 +21,11 @@ import 'package:hopetsit/services/meta_events_636.dart';
 import 'package:hopetsit/controllers/quick_request649.dart' show Published649;
 import 'package:hopetsit/services/push_notification_service.dart';
 import 'package:hopetsit/views/guest/published649_screen.dart';
+import 'package:hopetsit/views/profile/widgets/contact_info_gate.dart'
+    show contactAfterPublishOwner661;
+import 'package:hopetsit/widgets/cand_banner655.dart'
+    show OwnerReach655, OwnerReachSummary655, ownerReach655, ownerReachLoaded655, ownerReachSummary655;
+import 'package:hopetsit/widgets/notif_nudge654.dart' show NotifNudge654;
 import 'package:hopetsit/utils/conclure1011.dart';
 import 'package:hopetsit/utils/currency_helper.dart';
 import 'package:hopetsit/utils/logger.dart';
@@ -200,6 +205,71 @@ class PublishReservationRequestController extends GetxController {
   }
   final addressController = TextEditingController();
 
+  // ── 661 (B, décisions de Daniel du 10/12) — demande en 4 choses ──────────
+  /// « Ajouter des précisions (facultatif) » : bloc replié par défaut.
+  final RxBool moreOpen661 = false.obs;
+  /// « Préciser l'heure » : sans appui, la demande part « dans la journée ».
+  final RxBool hoursOpen661 = false.obs;
+  /// Le choix du lieu (tuiles) est déplié ; sinon une ligne « Lieu · Changer ».
+  final RxBool placeOpen661 = false.obs;
+  /// Le bloc ville / code postal est déplié ; sinon une ligne « Paris · Changer ».
+  final RxBool cityOpen661 = false.obs;
+  /// Les modes « dates flexibles / à prévoir » sont visibles.
+  final RxBool flexOpen661 = false.obs;
+  /// Un appui sur « Publier » a eu lieu : tous les oublis sont marqués.
+  final RxBool triedSubmit661 = false.obs;
+
+  /// Coupe-circuit : le prix de la prestation est exigé pour publier
+  /// (décision de Daniel). Jamais en « Modifier » (anciennes demandes sans
+  /// prix) ni pour une demande adressée à un prestataire de la PawMap (son
+  /// tarif fait le prix, voir [knownRate]).
+  static bool priceRequired661 =
+      const bool.fromEnvironment('DEM661_PRICE_REQUIRED', defaultValue: true);
+
+  bool get priceIsRequired661 =>
+      priceRequired661 && !isEditMode && targetProvider == null;
+
+  /// Précisions dépliées dès l'ouverture (tests des blocs facultatifs).
+  static bool moreOpenDefault661 = false;
+
+  /// Durée de promenade déjà choisie à l'ouverture (modifiable en un appui).
+  static const String kDefaultWalkMinutes661 = '60';
+
+  /// Lieu de garde par défaut quand la personne n'a encore jamais choisi.
+  static const String kDefaultSittingPlace661 = 'at_sitter';
+
+  /// Dernier lieu de garde choisi (mémorisé sur l'appareil).
+  static const String kLastSittingPlaceKey661 = 'dem661_last_sitting_place';
+
+  /// Lieu par défaut d'un service : promenade → on vient chercher l'animal
+  /// (puis dehors) ; garde → le dernier choix de la personne, sinon
+  /// [kDefaultSittingPlace661] ; visite → chez moi (fixé). Pure hors stockage.
+  static String? defaultPlace661(String? serviceType, {String? last}) {
+    switch (serviceLocationFamily(serviceType)) {
+      case ServiceLocationFamily.walk:
+        return 'pickup';
+      case ServiceLocationFamily.visit:
+        return 'at_owner';
+      case ServiceLocationFamily.sitting:
+        final l = (last ?? '').trim();
+        return serviceLocationFits(serviceType, l) && l != 'both' ? l : kDefaultSittingPlace661;
+      case null:
+        return null;
+    }
+  }
+
+  String? _lastSittingPlace661() {
+    try {
+      final v = GetStorage().read(kLastSittingPlaceKey661);
+      return v is String ? v : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// La demande part « dans la journée » : aucune heure n'a été précisée.
+  bool get anytime661 => startTime.value == null && endTime.value == null;
+
   final Rxn<DateTime> startDate = Rxn<DateTime>();
   final Rxn<DateTime> endDate = Rxn<DateTime>();
   final Rxn<TimeOfDay> startTime = Rxn<TimeOfDay>();
@@ -230,10 +300,9 @@ class PublishReservationRequestController extends GetxController {
   /// heures par défaut si elles manquent.
   void selectDateMode(DateMode620 m) {
     dateMode.value = m;
-    if (m != DateMode620.tbd && !isEditMode && selectedServiceType.value != 'dog_walking') {
-      startTime.value ??= const TimeOfDay(hour: kDefaultStartHour600, minute: 0);
-      endTime.value ??= const TimeOfDay(hour: kDefaultEndHour600, minute: 0);
-    }
+    // 661 — plus d'heures posées d'office : sans heure, la demande part
+    // « dans la journée » (période approximative : heures par défaut à
+    // l'envoi, comme avant).
   }
 
   void selectVisitsPerDay(int n) => visitsPerDay.value = clampVisitsPerDay620(n);
@@ -477,6 +546,13 @@ class PublishReservationRequestController extends GetxController {
 
   void selectServiceLocation(String value) {
     serviceLocation.value = value;
+    // 661 — le choix d'une garde est retenu pour la prochaine demande.
+    if (serviceLocationFamily(selectedServiceType.value) == ServiceLocationFamily.sitting &&
+        value != 'both') {
+      try {
+        GetStorage().write(kLastSittingPlaceKey661, value);
+      } catch (_) {/* mémoire locale indisponible : le défaut s'appliquera */}
+    }
   }
 
   void setMeetingPoint(String value) {
@@ -574,8 +650,12 @@ class PublishReservationRequestController extends GetxController {
     // chargement des animaux (pas besoin d'attendre le réseau pour les dates /
     // service / localisation). La sélection des animaux est rétablie une fois
     // myPets chargé (cf loadMyPets).
+    if (moreOpenDefault661) moreOpen661.value = true;
     if (isEditMode) {
       _prefillFromEditPost();
+      // 661 — en « Modifier », les précisions déjà saisies restent visibles.
+      moreOpen661.value = true;
+      hoursOpen661.value = !anytime661;
     } else {
       // v600 NEO — la ville du profil est pré-remplie (elle était vide alors
       // que le profil la connaît : une friction mesurée le 29/09). Le
@@ -585,6 +665,18 @@ class PublishReservationRequestController extends GetxController {
         cityController.text = c;
         // v610 — ville du profil = ville déjà validée.
         markCityPicked610(cityController, c);
+        // 661 (ZOE, phase 3 n°2) — la ville du profil était « validée » mais
+        // SANS position : `needsPostal` (sans GPS précis) exigeait alors le
+        // code postal à chaque demande, et la barre disait « Il manque : la
+        // ville ». Position déjà connue pour CETTE ville (profil, ou « Utiliser
+        // ma position » d'une demande précédente) → acceptée sans geste.
+        final pos = knownCityPosition661(c);
+        if (pos != null) {
+          userLat.value = pos.lat;
+          userLng.value = pos.lng;
+          _coordsCity = c.trim().toLowerCase();
+          gpsPrecise.value = true;
+        }
       }
       // v600 NEO — brouillon d'une demande interrompue (retour arrière,
       // fermeture de l'app) : proposé par l'écran (« Reprendre ma demande ? »).
@@ -768,6 +860,10 @@ class PublishReservationRequestController extends GetxController {
     }
     final sac = d['showAnimalCharacter'];
     if (sac is bool) showAnimalCharacter.value = sac;
+    // 661 — un brouillon qui portait des précisions les montre dépliées.
+    if (notesController.text.trim().isNotEmpty || practicalDone639 || extrasDone1011) {
+      moreOpen661.value = true;
+    }
   }
 
   /// v441 — pré-remplit tous les champs du formulaire à partir de l'annonce en
@@ -791,6 +887,14 @@ class PublishReservationRequestController extends GetxController {
     dateMode.value = dateMode620Parse(p.dateMode, start: p.startDate, end: p.endDate);
     if (p.visitsPerDay != null) visitsPerDay.value = clampVisitsPerDay620(p.visitsPerDay);
 
+    // 661 — demande « dans la journée » (jour seul, minuit UTC) : les jours,
+    // sans heure (sinon « 00:00 » ou la veille au soir s'affichaient).
+    if (p.dayOnly == true && p.startDate != null) {
+      final s = p.startDate!.toUtc();
+      final e = (p.endDate ?? p.startDate!).toUtc();
+      startDate.value = DateTime(s.year, s.month, s.day);
+      endDate.value = DateTime(e.year, e.month, e.day);
+    } else
     // Dates + heures (start/end). On extrait le TimeOfDay de chaque DateTime.
     if (p.startDate != null) {
       final s = p.startDate!;
@@ -916,6 +1020,10 @@ class PublishReservationRequestController extends GetxController {
         final keep = _draftPetIds.where(existing.contains).toList();
         if (keep.isNotEmpty) selectedPetIds.assignAll(keep);
       }
+      // 661 (B) — un seul animal enregistré : déjà coché.
+      if (!isEditMode && myPets.length == 1 && selectedPetIds.isEmpty) {
+        selectedPetIds.add(myPets.first.id);
+      }
     } catch (e) {
       AppLogger.logError('Failed to load owner pets', error: e);
       myPets.clear();
@@ -950,17 +1058,23 @@ class PublishReservationRequestController extends GetxController {
     // always clear the legacy venue field when the type changes.
     houseSittingVenue.value = null;
 
-    // v600 NEO — garde / garderie : heures 8 h – 20 h par défaut, modifiables
-    // en un appui (4 sélecteurs date+heure obligatoires = friction mesurée).
-    // Promenade : l'heure compte, aucune valeur par défaut ; si les heures
-    // sont encore celles posées par défaut, on les retire.
+    // 661 (B, décision de Daniel du 10/12) — l'heure est FACULTATIVE pour
+    // tous les services : « dans la journée » par défaut, précisable en un
+    // appui. Plus d'heures 8 h – 20 h posées d'office (v600). Promenade : une
+    // durée déjà choisie ; lieu : une valeur par défaut selon le service.
     if (!isEditMode) {
-      if (value == 'pet_sitting' || value == 'day_care' || value == 'home_visit') {
-        startTime.value ??= const TimeOfDay(hour: kDefaultStartHour600, minute: 0);
-        endTime.value ??= const TimeOfDay(hour: kDefaultEndHour600, minute: 0);
-      } else if (value == 'dog_walking' && hasDefaultHours) {
+      if (hasDefaultHours) {
         startTime.value = null;
         endTime.value = null;
+      }
+      if (value == 'dog_walking') {
+        selectedDuration.value ??= kDefaultWalkMinutes661;
+      }
+      if (serviceLocation.value == null) {
+        final d = defaultPlace661(value, last: _lastSittingPlace661());
+        if (d != null && serviceLocationFamily(value) != ServiceLocationFamily.visit) {
+          serviceLocation.value = d;
+        }
       }
     }
 
@@ -1027,7 +1141,8 @@ class PublishReservationRequestController extends GetxController {
         endDate.value = DateTime(endDt.year, endDt.month, endDt.day);
         endTime.value = TimeOfDay(hour: endDt.hour, minute: endDt.minute);
       } else {
-        endDate.value = null;
+        // 661 — promenade « dans la journée » : un seul jour, sans heure.
+        endDate.value = s;
         endTime.value = null;
       }
       return;
@@ -1061,6 +1176,10 @@ class PublishReservationRequestController extends GetxController {
       }
       // 619 — « Ma position » = GPS précis : le code postal n'est pas demandé.
       gpsPrecise.value = userLat.value != null && userLng.value != null;
+      // 661 — gardée pour la prochaine demande (même ville : aucun geste).
+      if (city.isNotEmpty && gpsPrecise.value) {
+        rememberCityPosition661(city, userLat.value!, userLng.value!);
+      }
       if (city.isNotEmpty) {
         // v610 — « Ma position » = ville validée (posée AVANT le texte, pour
         // que la barre « Il manque » se mette à jour dans la même image).
@@ -1154,13 +1273,11 @@ class PublishReservationRequestController extends GetxController {
   }
   bool get stepDatesDone {
     // 620 — « à prévoir » : l'étape est faite sans date ; « approximative » :
-    // les deux dates suffisent (les heures sont posées par défaut).
+    // les deux dates suffisent.
+    // 661 — dates précises : le JOUR suffit (la fin suit le début, l'heure
+    // est facultative : « dans la journée »).
     if (isDatesTbd) return true;
-    if (isDatesApprox) return startDate.value != null && endDate.value != null;
-    return startDate.value != null &&
-        endDate.value != null &&
-        startTime.value != null &&
-        endTime.value != null;
+    return startDate.value != null && endDate.value != null;
   }
   /// Miroir réactif du champ ville (TextEditingController n'est pas Rx).
   final RxString cityText = ''.obs;
@@ -1208,61 +1325,116 @@ class PublishReservationRequestController extends GetxController {
   /// pouvoir afficher un message clair au user au lieu du générique
   /// "Veuillez remplir les champs requis". Returns null si tout est OK.
   String? _firstMissingField() {
+    final all = missingAll661;
+    return all.isEmpty ? null : all.first;
+  }
+
+  /// 661 (B) — TOUS les oublis, dans l'ordre de l'écran (animal, service,
+  /// jour, prix, ville) : un appui sur « Publier » les marque d'un coup, la
+  /// barre du bas les annonce (« Encore 2 choses : le jour, le prix »).
+  /// Codes inchangés depuis v22.1 (les écrans et les tests les lisent).
+  List<String> get missingAll661 {
+    final out = <String>[];
+    // Lectures réactives (barre collante, Obx).
+    cityText.value;
+    postalText.value;
+    budgetText.value;
     if (selectedPetIds.isEmpty) {
       // v600 NEO — sans fiche animal, l'espèce suffit ; avec des fiches, on
-      // en coche au moins une (comportement conservé).
-      if (!usesSpeciesPills) return 'pet';
-      if (animalTypes.isEmpty) return 'species';
-    }
-    // 620 — « dates à prévoir » : aucune date exigée ; « approximative » :
-    // les deux dates, sans heure.
-    if (!isDatesTbd) {
-      if (startDate.value == null) {
-        // 613 §9 (ZOE) — « la date de début de la garde » pour une promenade.
-        return selectedServiceType.value == 'dog_walking' ? 'walkDate' : 'startDate';
-      }
-      // 613 §9 (ZOE, émulateur Android) — promenade : la fin se CALCULE
-      // (début + durée), il n'y a aucun champ « date de fin » à l'écran. La
-      // barre collante disait pourtant « Choisis la date de fin de la garde »
-      // tant que l'heure ou la durée manquait : on nomme le vrai champ.
-      if (selectedServiceType.value == 'dog_walking' && !isDatesApprox) {
-        if (startTime.value == null) return 'startTime';
-        final d = selectedDuration.value;
-        if (d == null || d.trim().isEmpty) return 'duration';
-      }
-      if (endDate.value == null) return 'endDate';
-      if (!isDatesApprox) {
-        if (startTime.value == null) return 'startTime';
-        if (endTime.value == null) return 'endTime';
+      // en coche au moins une.
+      if (!usesSpeciesPills) {
+        out.add('pet');
+      } else if (animalTypes.isEmpty) {
+        out.add('species');
       }
     }
     final st = selectedServiceType.value;
-    if (st == null || st.trim().isEmpty) return 'serviceType';
-    if (st == 'dog_walking') {
-      final d = selectedDuration.value;
-      if (d == null || d.trim().isEmpty) return 'duration';
+    if (st == null || st.trim().isEmpty) {
+      out.add('serviceType');
+    } else {
+      if (st == 'dog_walking') {
+        final d = selectedDuration.value;
+        if (d == null || d.trim().isEmpty) out.add('duration');
+      }
+      if (st == 'house_sitting') {
+        final venue = houseSittingVenue.value;
+        if (venue == null || venue.trim().isEmpty) out.add('venue');
+      }
+      if (!serviceLocationDone) {
+        out.add(serviceLocation.value == 'meeting_point' ? 'meetingPoint' : 'serviceLocation');
+      }
     }
-    if (st == 'house_sitting') {
-      final venue = houseSittingVenue.value;
-      if (venue == null || venue.trim().isEmpty) return 'venue';
+    // 620 — « dates à prévoir » : aucune date exigée ; « approximative » :
+    // les deux dates. 661 — dates précises : le jour seul (heure facultative).
+    if (!isDatesTbd) {
+      if (startDate.value == null) {
+        // 613 §9 (ZOE) — « la date de la promenade » pour une promenade.
+        out.add(st == 'dog_walking' ? 'walkDate' : 'startDate');
+      } else if (endDate.value == null) {
+        out.add('endDate');
+      }
     }
-    if (!serviceLocationDone) {
-      return serviceLocation.value == 'meeting_point'
-          ? 'meetingPoint'
-          : 'serviceLocation';
-    }
+    if (priceIsRequired661 && budgetAmount == null) out.add('price');
     final city = cityController.text.trim();
-    if (city.isEmpty) return 'city';
-    // v610 (Daniel, 04/10 : « on peut écrire n'importe quoi ») — texte tapé
-    // sans choisir une ville de la liste : refusé.
-    cityText.value; // lecture réactive (barre collante)
-    if (!cityPickedFromList610(cityController)) return 'cityPick';
-    // 619 — sans GPS précis, le code postal place la demande dans le quartier.
-    postalText.value; // lecture réactive
-    if (needsPostal && !isPostalCodeValid2310(postalCodeController.text)) {
-      return 'postal';
+    if (city.isEmpty) {
+      out.add('city');
+    } else if (!cityPickedFromList610(cityController)) {
+      // v610 (Daniel, 04/10 : « on peut écrire n'importe quoi ») — texte tapé
+      // sans choisir une ville de la liste : refusé.
+      out.add('cityPick');
+    } else if (needsPostal && !isPostalCodeValid2310(postalCodeController.text)) {
+      // 619 — sans GPS précis, le code postal place la demande dans le quartier.
+      out.add('postal');
     }
-    return null;
+    return out;
+  }
+
+  /// 661 — mot court d'un oubli (« le jour », « le prix »…), pour la barre.
+  String missingWhat661(String field) {
+    switch (field) {
+      case 'pet':
+      case 'species':
+        return 'dem661_what_animal'.tr;
+      case 'serviceType':
+      case 'duration':
+      case 'venue':
+      case 'serviceLocation':
+        return 'dem661_what_service'.tr;
+      case 'meetingPoint':
+        return 'dem661_what_meeting'.tr;
+      case 'startDate':
+      case 'walkDate':
+      case 'startTime':
+      case 'endTime':
+      case 'dateMode':
+        return 'dem661_what_day'.tr;
+      case 'endDate':
+        return 'dem661_what_end'.tr;
+      case 'price':
+        return 'dem661_what_price'.tr;
+      case 'postal':
+        // 661 — ville connue mais sans position : on dit QUOI faire (un appui
+        // sur « Utiliser ma position »), plus « la ville » (déjà remplie).
+        return 'fix661_what_position'.tr;
+      default:
+        return 'dem661_what_place'.tr;
+    }
+  }
+
+  /// 661 — « Encore 1 chose : le jour » / « Encore 2 choses : le jour, le
+  /// prix » ; '' si rien ne manque. Les doublons de mot sont fusionnés.
+  String get missingHint661 {
+    final words = <String>[];
+    for (final f in missingAll661) {
+      final w = missingWhat661(f);
+      if (!words.contains(w)) words.add(w);
+    }
+    if (words.isEmpty) return '';
+    if (words.length == 1) return 'dem661_left_one'.tr.replaceAll('{what}', words.first);
+    return 'dem661_left_n'
+        .tr
+        .replaceAll('{n}', '${words.length}')
+        .replaceAll('{what}', words.join(', '));
   }
 
   String _missingFieldLabel(String field) {
@@ -1296,9 +1468,11 @@ class PublishReservationRequestController extends GetxController {
       case 'cityPick':
         return 'city610_missing_label'.tr;
       case 'postal':
-        return 'postal2310_required'.tr; // 619
+        return 'fix661_position_required'.tr; // 619 → 661 : quoi faire, en un appui
       case 'dateMode':
         return 'dates620_mode_required'.tr; // 620
+      case 'price':
+        return 'dem661_price_required'.tr; // 661
       default:
         return 'publish_request_fill_required'.tr;
     }
@@ -1312,13 +1486,26 @@ class PublishReservationRequestController extends GetxController {
     // so the user sees a red border instead of just a generic snackbar.
     if (missing == 'pet' || missing == 'species') petSelectionError.value = true;
     if (!isValid || missing != null) {
-      // v22.1 — Bug 13c : message clair indiquant LE champ manquant exact.
-      CustomSnackbar.showWarning(
-        title: 'send_request_validation_error_title'.tr,
-        message: missing != null
-            ? _missingFieldLabel(missing)
-            : 'publish_request_fill_required'.tr,
-      );
+      // 661 (B) — TOUS les oublis d'un coup (comme le 652) : chaque bloc
+      // concerné se marque, les blocs repliés qui en cachent un s'ouvrent, et
+      // le message les nomme tous (« Encore 2 choses : le jour, le prix »).
+      triedSubmit661.value = true;
+      final all = missingAll661;
+      if (all.contains('meetingPoint')) placeOpen661.value = true;
+      if (all.any((f) => f == 'city' || f == 'cityPick' || f == 'postal')) {
+        cityOpen661.value = true;
+      }
+      // Pas de bandeau par-dessus l'écran (il cachait le bloc de l'animal) :
+      // la barre du bas passe en rouge et nomme tous les oublis, chaque bloc
+      // oublié est encadré en rouge, l'écran défile jusqu'au premier.
+      // Seul un champ du formulaire refusé (sans oubli nommé) garde le
+      // message d'avant.
+      if (missing == null) {
+        CustomSnackbar.showWarning(
+          title: 'dem661_missing_title'.tr,
+          message: 'publish_request_fill_required'.tr,
+        );
+      }
       return;
     }
 
@@ -1335,14 +1522,31 @@ class PublishReservationRequestController extends GetxController {
 
     // 620 — « à prévoir » : aucune date ne part ; « approximative » : les deux
     // dates avec les heures par défaut si elles manquent.
-    final DateTime? start = isDatesTbd
-        ? null
-        : combine(startDate.value!,
-            startTime.value ?? const TimeOfDay(hour: kDefaultStartHour600, minute: 0));
-    final DateTime? end = isDatesTbd
-        ? null
-        : combine(endDate.value!,
-            endTime.value ?? const TimeOfDay(hour: kDefaultEndHour600, minute: 0));
+    // 661 (B) — dates précises SANS heure : « dans la journée ». La demande
+    // part en « jour seul » (minuit UTC + jours locaux + dayOnly), la forme
+    // que le serveur et toutes les apps savent déjà lire depuis le 650 : le
+    // blocage « demande passée » lit alors la fin du jour, jamais minuit.
+    final bool dayOnly661 = !isDatesTbd && !isDatesApprox && anytime661;
+    DateTime? start;
+    DateTime? end;
+    if (isDatesTbd) {
+      start = null;
+      end = null;
+    } else if (dayOnly661) {
+      final s0 = startDate.value!;
+      final e0 = endDate.value ?? s0;
+      start = DateTime.utc(s0.year, s0.month, s0.day);
+      end = DateTime.utc(e0.year, e0.month, e0.day);
+      if (end.isBefore(start)) end = start;
+    } else {
+      start = combine(startDate.value!,
+          startTime.value ?? const TimeOfDay(hour: kDefaultStartHour600, minute: 0));
+      end = combine(endDate.value ?? startDate.value!,
+          endTime.value ?? const TimeOfDay(hour: kDefaultEndHour600, minute: 0));
+      // Heure de début seule, après 20 h le même jour : la fin ne passe
+      // jamais avant le début (le serveur refuserait la demande).
+      if (!end.isAfter(start)) end = start;
+    }
     final String dateModeWire = dateMode620Wire(dateMode.value);
     final int? visitsToSend = isHomeVisit ? visitsPerDay.value : null;
     final int? visitMinutesToSend = isHomeVisit ? targetProvider?.visitDurationMinutes : null;
@@ -1410,6 +1614,7 @@ class PublishReservationRequestController extends GetxController {
           meetingPoint: meetingPoint,
           showAnimalCharacter: showAnimalCharacter.value,
           walkDurationMinutes: walkMinutes,
+          dayOnly: isDatesTbd ? null : dayOnly661, // 661 — « dans la journée »
           // v587 — 0 = budget effacé.
           budget: budgetAmount ?? 0,
           budgetCurrency: budgetCurrency,
@@ -1485,6 +1690,7 @@ class PublishReservationRequestController extends GetxController {
           timeTo: timeToWire, // 1011
           ownerNoCar: ownerNoCar.value, // 1011
           foodProvided: foodProvidedWire, // 639 — seulement si touché
+          dayOnly: dayOnly661, // 661
           animalTypes: speciesToSend,
           animalCount: countToSend,
         );
@@ -1518,6 +1724,7 @@ class PublishReservationRequestController extends GetxController {
           timeTo: timeToWire, // 1011
           ownerNoCar: ownerNoCar.value, // 1011
           foodProvided: foodProvidedWire, // 639 — seulement si touché
+          dayOnly: dayOnly661, // 661
           imageFiles: imageFiles.toList(),
           animalTypes: speciesToSend,
           animalCount: countToSend,
@@ -1548,14 +1755,28 @@ class PublishReservationRequestController extends GetxController {
       // already visible. Used to require a full logout/login to show up.
       await _refreshFeedsAfterPublish();
 
-      // 649 — des gardiens sont prévenus : l'écran « Demande publiée » le dit
-      // et pose la question des notifications à ce moment-là. Personne de
-      // prévenu : message + feuille de partage du 617, comme avant.
+      // 661 (B, décision de Daniel du 10/12) — plus d'écran « Demande
+      // publiée » : retour DIRECT à l'accueil, dont la carte principale
+      // (« Ta demande est en ligne · N gardiens prévenus ») est mise à jour
+      // tout de suite avec le chiffre RÉEL du serveur ; un court message
+      // « Demande publiée » ; la question des notifications est reposée par
+      // le rappel de l'accueil ; téléphone et adresse sont proposés APRÈS,
+      // sans bloquer.
       final bool nobody617 = nobodyNotified617(created);
-      // 652 (accord de Daniel du 02/12) — 0 personne prévenue : l'écran
-      // « Demande publiée » le dit honnêtement (« Pas encore de gardien près
-      // de chez toi… ») ET garde la question des notifications ; la feuille
-      // « partager » du 617 ne reste que là où cet écran n'existe pas.
+      if (direct661) {
+        markPublishedForHome661(created,
+            walking: selectedServiceType.value == 'dog_walking');
+        NotifNudge654.forceNextOwner661 = true;
+        CustomSnackbar.showSuccess(
+          title: 'dem661_done_title'.tr,
+          message: notifiedLine649(notifiedCount636(created), selectedServiceType.value ?? ''),
+        );
+        Get.back(result: kPublishedResult600);
+        unawaited(contactAfterPublish661());
+        return;
+      }
+      // Avant 661 (coupe-circuit DEM661_DIRECT=false) : écran « Demande
+      // publiée » (649) ou message + partage (617).
       final bool doneScreen649 = publishedScreenEnabled649() &&
           (!nobody617 || doneScreenWhenNobody652);
       if (!doneScreen649) {
@@ -1576,6 +1797,7 @@ class PublishReservationRequestController extends GetxController {
                 notified: notifiedCount636(created),
                 service: selectedServiceType.value ?? '',
                 accountCreated: false,
+                priceFixed: budgetAmount != null,
               ),
             )));
       }
@@ -1601,6 +1823,58 @@ class PublishReservationRequestController extends GetxController {
   /// rend le comportement d'avant (0 prévenu → feuille « partager »).
   static const bool doneScreenWhenNobody652 =
       bool.fromEnvironment('DONE_ZERO_652', defaultValue: true);
+
+  /// 661 (B) — coupe-circuit de compilation : `--dart-define=DEM661_DIRECT=false`
+  /// rend l'écran « Demande publiée » d'avant. Forçable en test.
+  static bool direct661 = const bool.fromEnvironment('DEM661_DIRECT', defaultValue: true);
+
+  /// 661 (B) — l'accueil montre la demande tout juste publiée SANS attendre
+  /// GET /posts/my : elle entre dans la liste des demandes connues avec le
+  /// nombre de prévenus renvoyé par le serveur (jamais un chiffre inventé ;
+  /// absent = rien d'affiché), puis la vraie liste est relue par l'accueil.
+  static void markPublishedForHome661(Map<String, dynamic> created, {required bool walking}) {
+    final id = createdPostId617(created);
+    if (id.isEmpty) return;
+    final n = notifiedCount636(created);
+    ownerReach655[id] = OwnerReach655(
+      postId: id,
+      notified: n,
+      candidates: 0,
+      pending: 0,
+      walking: walking,
+    );
+    final prev = ownerReachSummary655.value;
+    if (prev != null) {
+      // Résumé du serveur déjà là : une demande ouverte de plus ; les
+      // prévenus ne sont pas additionnés (le serveur les compte sans double),
+      // on garde le plus grand des deux chiffres réels.
+      ownerReachSummary655.value = OwnerReachSummary655(
+        requests: prev.requests + 1,
+        notified: (n != null && n > prev.notified) ? n : prev.notified,
+        candidates: prev.candidates,
+        pending: prev.pending,
+        latestPostId: id,
+      );
+    } else if (n != null) {
+      ownerReachSummary655.value = OwnerReachSummary655(
+        requests: 1,
+        notified: n,
+        candidates: 0,
+        pending: 0,
+        latestPostId: id,
+      );
+    }
+    ownerReachLoaded655.value = true;
+  }
+
+  /// 661 (B) — remplaçable en test : propose téléphone + adresse après la
+  /// publication (jamais bloquant).
+  static Future<void> Function() contactAfterPublish661 = () async {
+    await Future<void>.delayed(const Duration(milliseconds: 900));
+    final ctx = Get.context;
+    if (ctx == null || !ctx.mounted) return;
+    await contactAfterPublishOwner661(ctx);
+  };
 
   /// v600 NEO — valeur rendue par `Get.back` après une publication réussie.
   static const String kPublishedResult600 = 'published600';
@@ -1753,4 +2027,70 @@ class PublishReservationRequestController extends GetxController {
       AppLogger.logError('refresh feeds after publish failed', error: e);
     }
   }
+}
+
+// ── 661 (ZOE, phase 3 n°2) — position déjà connue d'une ville ───────────────
+/// Clé du stockage local : dernière position « Utiliser ma position » de la
+/// page de publication, avec sa ville.
+const String kPublishPosKey661 = 'dem661_last_position';
+
+String _normCity661(String s) => s.trim().toLowerCase();
+
+double? _num661(Object? v) => v is num ? v.toDouble() : double.tryParse('${v ?? ''}');
+
+({double lat, double lng})? _valid661(double? lat, double? lng) {
+  if (lat == null || lng == null) return null;
+  if (lat == 0 && lng == 0) return null; // « 0,0 » = pas de position
+  if (lat.abs() > 90 || lng.abs() > 180) return null;
+  return (lat: lat, lng: lng);
+}
+
+/// Position déjà connue pour [city], sinon null. Lue, dans l'ordre :
+/// 1. le profil local (`location.lat/lng`, `location.coordinates` = [lng, lat]
+///    ou `latitude/longitude`), seulement si la ville du profil est [city] ;
+/// 2. le dernier « Utiliser ma position » de la publication, pour [city].
+/// Jamais la position d'une AUTRE ville. Pure (stockage injectable), testée.
+({double lat, double lng})? knownCityPosition661(String city, {GetStorage? storage}) {
+  final want = _normCity661(city);
+  if (want.isEmpty) return null;
+  try {
+    final box = storage ?? GetStorage();
+    final p = box.read(StorageKeys.userProfile);
+    if (p is Map) {
+      final loc = p['location'];
+      final locCity = loc is Map ? _normCity661('${loc['city'] ?? ''}') : '';
+      final flatCity = _normCity661('${p['city'] ?? ''}');
+      final sameCity = locCity.isNotEmpty ? locCity == want : flatCity == want;
+      if (sameCity) {
+        ({double lat, double lng})? pos;
+        if (loc is Map) {
+          pos = _valid661(_num661(loc['lat']), _num661(loc['lng']));
+          final c = loc['coordinates'];
+          if (pos == null && c is List && c.length >= 2) {
+            pos = _valid661(_num661(c[1]), _num661(c[0]));
+          }
+        }
+        pos ??= _valid661(_num661(p['latitude']), _num661(p['longitude']));
+        if (pos != null) return pos;
+      }
+    }
+    final last = box.read(kPublishPosKey661);
+    if (last is Map && _normCity661('${last['city'] ?? ''}') == want) {
+      return _valid661(_num661(last['lat']), _num661(last['lng']));
+    }
+  } catch (_) {/* stockage illisible : la personne choisit sa position */}
+  return null;
+}
+
+/// Garde la position « Utiliser ma position » de [city] pour la prochaine
+/// demande. Jamais bloquant.
+void rememberCityPosition661(String city, double lat, double lng, {GetStorage? storage}) {
+  if (_normCity661(city).isEmpty || _valid661(lat, lng) == null) return;
+  try {
+    (storage ?? GetStorage()).write(kPublishPosKey661, <String, dynamic>{
+      'city': city.trim(),
+      'lat': lat,
+      'lng': lng,
+    });
+  } catch (_) {/* stockage indisponible : on redemandera */}
 }

@@ -80,6 +80,8 @@ function postInputFor(lead, lieu) {
   // 639 — race FACULTATIVE : écrite dans la fiche animal créée avec la demande (postPet612), jamais dans la demande.
   { const race = require('../utils/postPet612').cleanBreed(lead.breed); if (race) input.breed = race; }
   if (Number.isFinite(lead.budget) && lead.budget > 0) input.budget = lead.budget;
+  // 661 — prix fixé par le propriétaire sur le site : createPost → ownerPrice661.resolveFlag (interrupteur OWNER_PRICE_661).
+  if (input.budget && lead.ownerPriceFixed === true) input.ownerPriceFixed = true;
   // 620 (ZOE) — sans dates lisibles, la demande est « dates à prévoir » (tbd) : les
   // gardiens candidatent au tarif unitaire, le propriétaire pose ses dates ensuite.
   if (!input.startDate) input.dateMode = 'tbd';
@@ -438,6 +440,7 @@ async function publishLead(lead, lieu, { proven = false } = {}) {
   // 2. Demande : une seule par contact (2e appel = la même).
   let postId = lead.postId;
   let notified;
+  let ownerPriceFixed = false;
   if (!postId) {
     const { createPost } = require('../controllers/postController');
     const out = await callController(createPost, {
@@ -446,6 +449,7 @@ async function publishLead(lead, lieu, { proven = false } = {}) {
     if (out.status === 201) {
       postId = out.body.post && (out.body.post.id || out.body.post._id);
       notified = out.body.notified;
+      ownerPriceFixed = !!(out.body.post && out.body.post.ownerPriceFixed === true); // 661 — marqueur RÉELLEMENT posé
     } else if (out.status === 409) {
       postId = out.body.existingPostId || out.body.postId || null;
     } else {
@@ -459,7 +463,7 @@ async function publishLead(lead, lieu, { proven = false } = {}) {
     await lead.save();
   }
   const dates = require('../utils/adLeadDates2310').datesFor(lead);
-  return { owner, postId: postId ? String(postId) : null, notified, status: 200, dates: dates ? dates.source : null };
+  return { owner, postId: postId ? String(postId) : null, notified, status: 200, dates: dates ? dates.source : null, ownerPriceFixed };
 }
 
 router.post('/:id/confirm', async (req, res) => {

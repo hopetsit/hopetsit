@@ -7,6 +7,9 @@ import { trackSiteEvent } from "@/components/SiteAnalytics";
 import { ParisHeroForm, type HeroLeadResult0811, type ProofRefusal1711 } from "@/components/ParisHeroForm";
 import { ApiError, checkDemandeCode0811, emailFirstCheck1711, emailFirstSend1711, saveDemandeSmsConsent1011, sendDemandeCode0811 } from "@/lib/api";
 import { dm } from "@/lib/i18n/demande0811";
+// 661 — « ils postulent à ton prix » quand le serveur a posé le prix fixé.
+import { x661 } from "@/lib/i18n/prix661";
+import { money661 } from "@/lib/ownerPrice661";
 // 652 (LEO, 02/12/2026) — « N prévenus » selon la réponse réelle du serveur (0 / 1-9 / 10+), jamais inventé.
 import { notified652 } from "@/lib/i18n/lot652";
 
@@ -54,7 +57,7 @@ export default function DemandeFlow0811({ lang, defaultCity }: { lang: Lang; def
   const [err, setErr] = useState("");
   const [info, setInfo] = useState("");
   const [wait, setWait] = useState(0);
-  const [done, setDone] = useState<{ postId: string | null; notified?: number; link: string; published: boolean; sms: boolean; walk?: boolean } | null>(null);
+  const [done, setDone] = useState<{ postId: string | null; notified?: number; link: string; published: boolean; sms: boolean; walk?: boolean; fixed661?: { amount: number; currency: string } | null } | null>(null);
   const [leadId, setLeadId] = useState(""); // 1711 — identifiant du contact pour l'accord SMS (les deux parcours)
   // 1011 — accord SMS facultatif (affiché seulement si le serveur renvoie smsConsent: true ; case DÉCOCHÉE par défaut).
   const [smsPhone, setSmsPhone] = useState("");
@@ -195,7 +198,7 @@ export default function DemandeFlow0811({ lang, defaultCity }: { lang: Lang; def
       if (r.accountCreated) trackSiteEvent("cta_click", { label: "signup_compte_cree" });
       setLeadId(r.id);
       setPend(null);
-      setDone({ postId: r.postId, notified: r.notified, link: r.link || "/posts", published: r.published === true, sms: r.smsConsent === true, walk: r.walk === true });
+      setDone({ postId: r.postId, notified: r.notified, link: r.link || "/posts", published: r.published === true, sms: r.smsConsent === true, walk: r.walk === true, fixed661: r.fixed661 || null });
       if (r.smsConsent === true) trackSiteEvent("cta_click", { label: "demande_sms_vu" });
       return;
     }
@@ -233,7 +236,7 @@ export default function DemandeFlow0811({ lang, defaultCity }: { lang: Lang; def
       const r = await checkDemandeCode0811(lead.id, c);
       trackSiteEvent("cta_click", { label: "demande_code_ok" });
       if (r.published) trackSiteEvent("cta_click", { label: "demande_publiee", eventId: lead.id });
-      setDone({ postId: r.postId, notified: r.notified, link: r.link || "/posts", published: r.published, sms: r.smsConsent === true, walk: lead.walk === true });
+      setDone({ postId: r.postId, notified: r.notified, link: r.link || "/posts", published: r.published, sms: r.smsConsent === true, walk: lead.walk === true, fixed661: r.ownerPriceFixed === true && lead.sent661 ? lead.sent661 : null });
       if (r.smsConsent === true) trackSiteEvent("cta_click", { label: "demande_sms_vu" });
     } catch (e) {
       const d = e instanceof ApiError && e.details && typeof e.details === "object" ? (e.details as { code?: string; left?: number }) : {};
@@ -280,6 +283,12 @@ export default function DemandeFlow0811({ lang, defaultCity }: { lang: Lang; def
               « … souvent en quelques heures ». `notified` absent ou demande non publiée : texte d'avant. */}
           {(done.published ? notified652(lang, done.notified, done.walk === true) : null) ?? (done.notified && done.notified > 0 ? t("done_notified", { n: done.notified }) : t("done_body"))}
         </p>
+        {/* 661 — prix fixé CONFIRMÉ par le serveur : les gardiens postulent à ce prix (jamais affiché sans sa réponse). */}
+        {done.fixed661 && (
+          <p className="mt-2 text-center text-[15px] font-semibold leading-snug text-ink" data-testid="demande-done-fixed-661">
+            {x661(lang, "conf_fixed").replace("{price}", money661(done.fixed661.amount, done.fixed661.currency, lang))}
+          </p>
+        )}
         <p className="mt-3 text-center text-[15px] leading-snug text-ink">{t("done_app")}</p>
         {/* Badges App Store / Google Play (liens de /download) ; chaque clic = demande_store_clic en plus du store_click. */}
         <div className="mt-3" onClickCapture={() => trackSiteEvent("cta_click", { label: "demande_store_clic" })} data-testid="demande-stores-0811">

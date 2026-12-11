@@ -4,7 +4,7 @@
 
 const Map<String, Map<String, String>> money0912I18n = {
   'fr': {
-    'm0912_wallet_owner': 'Mon portefeuille',
+    'm0912_wallet_owner': 'Mon wallet', // ZOE 10/12 : « wallet » reste en anglais (décision de Daniel du 30/09) ; tenait sur 2 lignes
     'm0912_wallet_provider': 'Mon wallet',
     'm0912_invoices': 'Mes factures',
     'm0912_money_title': 'Argent et factures',

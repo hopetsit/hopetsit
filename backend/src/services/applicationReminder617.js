@@ -76,6 +76,10 @@ const isTestDoc = (doc) => !!doc && TEST_EMAIL_RE.test(plainEmail(doc.email));
 
 /** Instant d'expiration d'une demande : fin, sinon début (règle openRequestFilter), heure murale → instant. */
 const expiryInstant = (post, tz) => {
+  // 661 (11/12) — demande « jour seul » : ouverte jusqu'à 22 h heure locale du dernier jour (avant : minuit local, donc
+  // close dès le début du jour du rendez-vous).
+  const w661 = require('../utils/rdvDay661').postWindow(post, tz);
+  if (w661 && w661.end) return w661.end;
   const wall = post.endDate || post.startDate;
   if (!wall) return null;
   return r615.wallToInstant(wall, tz);
@@ -183,7 +187,7 @@ const runProviderReminders = async ({ now, send, report }) => {
       const tz = r615.ownerTimeZone(null, provider);
       // eslint-disable-next-line no-await-in-loop
       const post = await Post.findById(app.postId)
-        .select('ownerId postType status hidden reservedBy startDate endDate closedAt').lean();
+        .select('ownerId postType status hidden reservedBy startDate endDate closedAt dayOnly startDay endDay').lean(); // 661 : + jour seul
       const closed = postClosedReason(post, now, tz);
       if (closed) { skip(closed); continue; }
       // eslint-disable-next-line no-await-in-loop
@@ -248,7 +252,7 @@ const runOwnerExpiryReminders = async ({ now, send, report }) => {
     try {
       // eslint-disable-next-line no-await-in-loop
       const post = await Post.findById(postId)
-        .select('ownerId postType status hidden reservedBy startDate endDate serviceTypes location closedAt').lean();
+        .select('ownerId postType status hidden reservedBy startDate endDate serviceTypes location closedAt dayOnly startDay endDay').lean(); // 661 : + jour seul
       if (!post) { skip('no_post'); continue; }
       // eslint-disable-next-line no-await-in-loop
       const owner = await Owner.findById(post.ownerId).select('email status isStaff location country name firstName').lean();

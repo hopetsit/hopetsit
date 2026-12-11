@@ -6,12 +6,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
-import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/utils/currency_helper.dart';
 import 'package:hopetsit/views/payment/money0812.dart';
-import 'package:hopetsit/widgets/app_text.dart';
-import 'package:hopetsit/widgets/paw_button_kit.dart';
+import 'package:hopetsit/widgets/ui661.dart';
 
 /// Texte de l'écart budget → prix convenu (même devise seulement), ou '' .
 String budgetGapText0812(PriceRecap0812 r, String providerFirstName) {
@@ -34,7 +32,18 @@ class PriceRecapCard0812 extends StatelessWidget {
     this.providerFirstName = '',
     this.totalLabel,
     this.showNote = true,
+    this.fixedPrice661 = false,
+    this.agreedWith661 = '',
   });
+
+  /// 661 (ZOE, simulateur) — demande au PRIX FIXÉ par le propriétaire : pas de
+  /// « Budget indiqué », ni d'écart au budget, ni « budget indicatif » (faux et
+  /// contradictoire) ; « Prix de la prestation · Frais · Total à payer ».
+  final bool fixedPrice661;
+
+  /// 661 — prénom du prestataire quand un prix proposé a été accepté :
+  /// « Prix convenu avec {prénom} » (vide = « Prix de la prestation »).
+  final String agreedWith661;
 
   final PriceRecap0812 recap;
   final Color accent;
@@ -46,78 +55,50 @@ class PriceRecapCard0812 extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // 661 (PAM, finition) — carte blanche à filet fin, montants en chiffres
+    // alignés, total anthracite gras (plus d'aplat teinté ni de total coloré).
     final r = recap;
-    Widget row(String label, String value, {bool strong = false, bool muted = false, Key? key}) => Padding(
-          key: key,
-          padding: EdgeInsets.symmetric(vertical: 4.h),
-          child: Row(
-            children: [
-              Expanded(
-                child: InterText(
-                  text: label,
-                  fontSize: strong ? 14.sp : 13.sp,
-                  fontWeight: strong ? FontWeight.w700 : FontWeight.w500,
-                  color: strong ? AppColors.textPrimary(context) : AppColors.textSecondary(context),
-                  maxLines: 2,
-                ),
-              ),
-              SizedBox(width: 8.w),
-              InterText(
-                text: value,
-                fontSize: strong ? 15.sp : 13.sp,
-                fontWeight: strong ? FontWeight.w800 : FontWeight.w600,
-                color: muted ? AppColors.textSecondary(context) : AppColors.textPrimary(context),
-              ),
-            ],
-          ),
-        );
-    final gapText = budgetGapText0812(r, providerFirstName);
-    return Container(
+    final bool fixed = fixedPrice661;
+    final gapText = fixed ? '' : budgetGapText0812(r, providerFirstName);
+    return Card661u(
       key: const Key('m0812_price_recap'),
-      width: double.infinity,
-      padding: EdgeInsets.fromLTRB(14.w, 10.h, 14.w, 12.h),
-      decoration: BoxDecoration(
-        color: accent.withValues(alpha: 0.07),
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: accent.withValues(alpha: 0.22)),
-      ),
+      padding: const EdgeInsets.fromLTRB(U661.s2, 10, U661.s2, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (r.budget != null)
-            row(
-              'm0812_budget'.tr,
-              CurrencyHelper.format(r.budgetCurrency.isEmpty ? r.currency : r.budgetCurrency, r.budget!),
-              muted: true,
+          if (r.budget != null && !fixed)
+            AmountRow661(
               key: const Key('m0812_budget_row'),
+              label: 'm0812_budget'.tr,
+              value: CurrencyHelper.format(r.budgetCurrency.isEmpty ? r.currency : r.budgetCurrency, r.budget!),
             ),
-          row('m0812_agreed'.tr, CurrencyHelper.format(r.currency, r.agreed), key: const Key('m0812_agreed_row')),
-          row(
-            r.pct != null ? 'm0812_fee'.tr.replaceAll('{pct}', '${r.pct}') : 'm0812_fee_plain'.tr,
-            CurrencyHelper.format(r.currency, r.fee),
+          AmountRow661(
+            key: const Key('m0812_agreed_row'),
+            label: fixed
+                ? (agreedWith661.trim().isNotEmpty
+                    ? 'pay661_price_agreed'.tr.replaceAll('{name}', agreedWith661.trim())
+                    : 'pay661_price'.tr)
+                : 'm0812_agreed'.tr,
+            value: CurrencyHelper.format(r.currency, r.agreed),
           ),
-          Divider(height: 10.h, color: accent.withValues(alpha: 0.25)),
-          row(totalLabel ?? 'm0812_total'.tr, CurrencyHelper.format(r.currency, r.total), strong: true),
+          AmountRow661(
+            label: r.pct != null ? 'm0812_fee'.tr.replaceAll('{pct}', '${r.pct}') : 'm0812_fee_plain'.tr,
+            value: CurrencyHelper.format(r.currency, r.fee),
+          ),
+          const Divider661(vertical: 6),
+          AmountRow661(
+            label: totalLabel ?? (fixed ? 'pay661_total'.tr : 'm0812_total'.tr),
+            value: CurrencyHelper.format(r.currency, r.total),
+            total: true,
+          ),
           if (gapText.isNotEmpty) ...[
-            SizedBox(height: 6.h),
-            InterText(
-              text: gapText,
-              fontSize: 11.5.sp,
-              color: AppColors.textSecondary(context),
-              height: 1.4,
-              maxLines: 4,
-            ),
+            const SizedBox(height: U661.s1),
+            Text(gapText, style: T661.caption(context)),
           ],
-          if (showNote) ...[
-            SizedBox(height: 6.h),
-            InterText(
-              text: 'm0812_budget_note'.tr,
-              fontSize: 11.5.sp,
-              color: AppColors.textSecondary(context),
-              height: 1.4,
-              maxLines: 4,
-            ),
+          if (showNote && !fixed) ...[
+            const SizedBox(height: U661.s1),
+            Text('m0812_budget_note'.tr, style: T661.caption(context)),
           ],
         ],
       ),
@@ -146,8 +127,8 @@ Future<bool> showTotalChangedSheet0812(
       final newT = CurrencyHelper.format(change.currency, change.next);
       return Container(
         decoration: BoxDecoration(
-          color: AppColors.scaffold(ctx),
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
+          color: U661.bg(ctx),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
         ),
         padding: EdgeInsets.fromLTRB(20.w, 18.h, 20.w, 16.h + pad),
         child: Column(
@@ -155,58 +136,35 @@ Future<bool> showTotalChangedSheet0812(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Icon(Icons.info_outline_rounded, color: accent, size: 22.sp),
-                SizedBox(width: 10.w),
-                Expanded(
-                  child: PoppinsText(
-                    text: 'm0812_changed_title'.tr,
-                    fontSize: 17.sp,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary(ctx),
-                    maxLines: 2,
-                  ),
-                ),
-              ],
-            ),
-            SizedBox(height: 10.h),
-            InterText(
-              text: 'm0812_changed_body'.tr.replaceAll('{new}', newT).replaceAll('{old}', oldT),
-              fontSize: 13.5.sp,
-              color: AppColors.textSecondary(ctx),
-              height: 1.45,
-              maxLines: 6,
+            Text('m0812_changed_title'.tr, style: T661.cardTitle(ctx)),
+            const SizedBox(height: U661.s1),
+            Text(
+              'm0812_changed_body'.tr.replaceAll('{new}', newT).replaceAll('{old}', oldT),
+              style: T661.secondary(ctx),
             ),
             if (change.loyaltyDiscount != null) ...[
-              SizedBox(height: 8.h),
-              InterText(
-                text: 'm0812_changed_loyalty'
+              const SizedBox(height: U661.s1),
+              Text(
+                'm0812_changed_loyalty'
                     .tr
                     .replaceAll('{amount}', CurrencyHelper.format(change.currency, change.loyaltyDiscount!)),
-                fontSize: 13.sp,
-                fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary(ctx),
-                maxLines: 3,
+                style: T661.bodyStrong(ctx),
               ),
             ],
-            SizedBox(height: 18.h),
-            PawButton(
+            const SizedBox(height: U661.s3),
+            Primary661(
               key: const Key('m0812_changed_accept'),
               label: 'm0812_pay_cta'.tr.replaceAll('{amount}', newT),
-              color: accent,
-              height: 50.h,
-              singleLine: true,
-              action: PawButtonAction.pay,
+              accent: accent,
               onTap: () => Navigator.of(ctx).pop(true),
             ),
-            SizedBox(height: 8.h),
-            PawButton(
-              key: const Key('m0812_changed_refuse'),
-              label: 'm0812_changed_refuse'.tr,
-              kind: PawButtonKind.link,
-              color: AppColors.textSecondary(ctx),
-              onTap: () => Navigator.of(ctx).pop(false),
+            const SizedBox(height: U661.s1),
+            Center(
+              child: Link661(
+                key: const Key('m0812_changed_refuse'),
+                label: 'm0812_changed_refuse'.tr,
+                onTap: () => Navigator.of(ctx).pop(false),
+              ),
             ),
           ],
         ),

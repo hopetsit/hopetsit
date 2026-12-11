@@ -12,9 +12,26 @@ import 'package:hopetsit/widgets/app_text.dart';
 
 /// Renvoie `true` si l'utilisateur confirme l'annulation (seulement possible
 /// quand [canFree] est vrai).
-Future<bool> showCancel72hSheet({required bool canFree}) async {
+///
+/// 661 — [title] / [message] / [confirmLabel] / [keepLabel] facultatifs : la
+/// fiche « Mon rendez-vous » parle à la personne (tutoiement, « Tu seras
+/// remboursé ») et le 2e bouton dit « Garder le rendez-vous » (jamais deux
+/// boutons « Annuler »). Sans eux : les textes d'avant.
+Future<bool> showCancel72hSheet({
+  required bool canFree,
+  String? title,
+  String? message,
+  String? confirmLabel,
+  String? keepLabel,
+}) async {
   final res = await Get.bottomSheet<bool>(
-    _Cancel72hSheet(canFree: canFree),
+    _Cancel72hSheet(
+      canFree: canFree,
+      title: title,
+      message: message,
+      confirmLabel: confirmLabel,
+      keepLabel: keepLabel,
+    ),
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
   );
@@ -22,9 +39,19 @@ Future<bool> showCancel72hSheet({required bool canFree}) async {
 }
 
 class _Cancel72hSheet extends StatelessWidget {
-  const _Cancel72hSheet({required this.canFree});
+  const _Cancel72hSheet({
+    required this.canFree,
+    this.title,
+    this.message,
+    this.confirmLabel,
+    this.keepLabel,
+  });
 
   final bool canFree;
+  final String? title;
+  final String? message;
+  final String? confirmLabel;
+  final String? keepLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -67,7 +94,7 @@ class _Cancel72hSheet extends StatelessWidget {
           ),
           SizedBox(height: 14.h),
           PoppinsText(
-            text: 'cancel_72h_dialog_title'.tr,
+            text: title ?? 'cancel_72h_dialog_title'.tr,
             fontSize: 18.sp,
             fontWeight: FontWeight.w800,
             color: AppColors.textPrimary(context),
@@ -75,9 +102,10 @@ class _Cancel72hSheet extends StatelessWidget {
           ),
           SizedBox(height: 8.h),
           InterText(
-            text: canFree
-                ? 'cancel_72h_dialog_message'.tr
-                : 'cancel_72h_closed_message'.tr,
+            text: message ??
+                (canFree
+                    ? 'cancel_72h_dialog_message'.tr
+                    : 'cancel_72h_closed_message'.tr),
             fontSize: 14.sp,
             fontWeight: FontWeight.w400,
             color: AppColors.textSecondary(context),
@@ -86,7 +114,7 @@ class _Cancel72hSheet extends StatelessWidget {
           SizedBox(height: 22.h),
           if (canFree) ...[
             _SheetButton(
-              label: 'cancel_72h_dialog_confirm'.tr,
+              label: confirmLabel ?? 'cancel_72h_dialog_confirm'.tr,
               background: red,
               foreground: Colors.white,
               onTap: () {
@@ -97,7 +125,7 @@ class _Cancel72hSheet extends StatelessWidget {
             SizedBox(height: 10.h),
           ],
           _SheetButton(
-            label: canFree ? 'common_cancel'.tr : 'common_ok'.tr,
+            label: keepLabel ?? (canFree ? 'common_cancel'.tr : 'common_ok'.tr),
             background: AppColors.textPrimary(context).withValues(alpha: 0.06),
             foreground: AppColors.textPrimary(context),
             onTap: () => Get.back(result: false),

@@ -240,7 +240,12 @@ void main() {
     });
   });
 
-  testWidgets('accueil propriétaire complet : bandeau payé + accès + ligne « 5 candidats sur tes 2 demandes » qui ouvre la feuille',
+  // 661 (point 4 d) — l'accueil n'empile plus « Paiement effectué ! » +
+  // accès + ligne du haut : UNE carte principale. Le sens de 657 est gardé :
+  // une demande déjà payée ne masque JAMAIS les candidats d'une AUTRE demande
+  // — la carte « À faire » les montre et ouvre la feuille de CETTE demande.
+  testWidgets('accueil propriétaire complet : demande payée + 3 candidats ailleurs → carte « À faire » '
+      'qui ouvre la feuille de l\'autre demande',
       timeout: const Timeout(Duration(minutes: 2)), (t) async {
     _respond(apps: _apps());
     lotdPhone(t);
@@ -248,16 +253,16 @@ void main() {
     await t.pump(const Duration(seconds: 7)); // délai GPS (sans plugin)
     await lotdSettle(t, frames: 10);
     expect(t.takeException(), isNull);
-    expect(find.text('st0912_paid_title'.tr), findsOneWidget);
-    expect(_k('home657_cand_access'), findsOneWidget);
-    final line = _k('home657_reach_line');
-    expect(line, findsOneWidget, reason: 'la ligne du haut est un bouton');
-    expect(find.descendant(of: line, matching: find.textContaining('sur tes 2 demandes')), findsOneWidget);
+    expect(_k('home661_main_todo'), findsOneWidget);
+    expect(find.text('3 candidats t\'attendent'), findsOneWidget);
+    // La bande d'action n'affiche plus rien (aucun 2e bloc prioritaire).
+    expect(find.text('st0912_paid_title'.tr), findsNothing);
 
-    await t.tap(line);
+    await t.tap(_k('todo661_button'));
     await lotdSettle(t, frames: 14);
     expect(t.takeException(), isNull);
     expect(_k('cand2610_sheet'), findsOneWidget);
-    expect(_askedPost('p2'), isTrue);
+    expect(_askedPost('p2'), isTrue, reason: 'la feuille de l\'AUTRE demande (p2)');
+    expect(_askedPost('p1'), isFalse);
   });
 }

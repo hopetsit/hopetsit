@@ -100,6 +100,7 @@ void main() {
     ['sos_pet_nearby', 'sitter', {'reportId': r}, '/alert/$r'],
     ['lost_pet_sighting', 'owner', {'reportId': r}, '/alert/$r'],
     ['good_samaritan_premium', 'owner', {'reportId': r}, '/alert/$r'], // 610
+    ['app_update_0912', 'owner', <String, dynamic>{}, '/wallet'], // 661
   ];
 
   group('table type → route (données du serveur)', () {

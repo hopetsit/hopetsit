@@ -63,6 +63,14 @@ Future<void> _open(WidgetTester t, {double w = 393, double h = 852, double scale
     await t.tap(find.text('home_segment_sitters'.tr).first);
     await lotdSettle(t, frames: 4);
   }
+  // 661 — la carte principale et l'accès PawMap passent AVANT la liste des
+  // gardiens : on amène les onglets de la liste en haut de l'écran, comme le
+  // ferait l'utilisateur, puis les contrôles de la bande restent les mêmes.
+  final Finder tabs = find.text('home_segment_sitters'.tr, skipOffstage: false);
+  if (tabs.evaluate().isNotEmpty) {
+    await t.ensureVisible(tabs.first);
+    await lotdSettle(t, frames: 4);
+  }
 }
 
 /// Aucun bouton de carte VISIBLE (partie dans la fenêtre de la liste) ne

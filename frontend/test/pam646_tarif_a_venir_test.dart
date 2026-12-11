@@ -46,6 +46,7 @@ import 'package:hopetsit/views/pet_sitter/widgets/short_post_card655.dart';
 
 import 'home640_harness.dart';
 import 'lotd_harness.dart';
+import 'package:hopetsit/views/pet_sitter/widgets/short_post_card655.dart' as apply661;
 
 const List<String> kLangs = <String>['en', 'fr', 'es', 'de', 'it', 'pt', 'ko', 'ja', 'pl'];
 const Map<String, Locale> kLocaleOf = <String, Locale>{
@@ -239,6 +240,11 @@ void _expectTextsFit(WidgetTester tester, Finder root, double width, String why)
 }
 
 void main() {
+  // 661 — ces tests décrivent la fiche prestataire d'AVANT (grille visible,
+  // « Proposer mes services ») ; la nouvelle (résumé, détails repliés, barre
+  // « Postuler ») est couverte par test/apply661_test.dart.
+  setUpAll(() => apply661.Apply661.on = false);
+  tearDownAll(apply661.Apply661.reset);
   // 655 — ces tests couvrent la fiche COMPLÈTE de l'accueil (coupe-circuit
   // SHORT_POSTS_655=false) ; la carte courte est couverte par short_posts655_test.
   setUp(() => ShortPosts655.on = false);

@@ -242,9 +242,13 @@ void main() {
     setUp(() {
       paid.clear();
       openBookingPayment628 = (id) async => paid.add(id);
+      // 661 — « Payer » du récapitulatif : paiement direct de la réservation.
+      openBookingPay661 = (id, total) async => paid.add(id);
     });
     tearDown(() async {
       openBookingPayment628 = (id) => DeepLinkService.instance.openBookingPayment628(id);
+      openBookingPay661 = (id, total) =>
+          DeepLinkService.instance.openBookingPayment628(id, autoPayTotal661: total);
       await Get.deleteAll(force: true);
       Get.reset();
     });
@@ -343,16 +347,14 @@ void main() {
       await pickDatesAndSave(tester);
       expect(find.byKey(const Key('dates2610_sheet')), findsNothing);
       expect(lotdRequests.where((r) => r.method == 'PATCH' && r.path.contains('/posts/')), hasLength(1));
-      // Dates posées → encart pour le candidat retenu, prix du serveur, garanties.
-      expect(find.byKey(const Key('cand627_fast')), findsOneWidget);
-      expect(find.text('Réserver Imane ?'), findsOneWidget);
-      expect(find.textContaining('Choisir Imane et payer · 120,00'), findsOneWidget);
-      expect(find.byKey(const Key('cand628_g_escrow')), findsOneWidget);
-      expect(find.text('Ton argent n\'est versé qu\'une fois le service terminé'), findsOneWidget);
-      expect(find.byKey(const Key('cand628_g_cancel')), findsNothing, reason: 'début aujourd\'hui : pas 72 h');
-      expect(find.byKey(const Key('dates620_set_dates_banner')), findsNothing);
+      // 661 — dates posées → le récapitulatif « Payer » du candidat retenu,
+      // au prix du serveur ; rien n'est envoyé avant « Payer ».
+      expect(find.byKey(const Key('pay661_recap')), findsOneWidget);
+      expect(find.text('Imane'), findsOneWidget);
+      expect(find.textContaining('120,00'), findsWidgets);
+      expect(lotdRequests.where((r) => r.path.endsWith('/respond')), isEmpty);
       // Un geste → choix envoyé, feuille fermée.
-      await tester.tap(find.byKey(const Key('cand627_fast_cta')));
+      await tester.tap(find.byKey(const Key('pay661_pay')));
       await lotdSettle(tester, frames: 12);
       expect(lotdRequests.where((r) => r.path.endsWith('/respond')), hasLength(1));
       expect(find.byKey(const Key('cand2610_sheet')), findsNothing);
@@ -360,16 +362,18 @@ void main() {
       expect(paid, [_bookingId]);
     });
 
-    testWidgets('depuis le bandeau d\'accueil (sans ?choose=1) : « Choisir » → confirmation → paiement ouvert',
+    testWidgets('depuis le bandeau d\'accueil (sans ?choose=1) : « Choisir » → récapitulatif → « Payer » → paiement ouvert',
         timeout: const Timeout(Duration(minutes: 2)), (tester) async {
       await open(tester, dateMode: 'exact', appsBefore: [_app('a1', 'Imane Benali', _priced)]);
       expect(find.byKey(const Key('cand627_fast')), findsNothing);
       await tester.ensureVisible(find.byKey(const Key('dates620_choose_a1')));
       await tester.tap(find.byKey(const Key('dates620_choose_a1')));
       await lotdSettle(tester, frames: 6);
-      // dialogue de confirmation « Choisir » (libellé fr.dart via lotdApp)
-      final confirm = find.text('candidates_choose_confirm'.tr);
-      expect(confirm, findsOneWidget, reason: 'bouton de confirmation du choix');
+      // 661 — plus de boîte « Choisir ? » : le récapitulatif, puis « Payer ».
+      expect(find.text('candidates_choose_confirm'.tr), findsNothing);
+      expect(lotdRequests.where((r) => r.path.endsWith('/respond')), isEmpty);
+      final confirm = find.byKey(const Key('pay661_pay'));
+      expect(confirm, findsOneWidget, reason: 'bouton « Payer » du récapitulatif');
       await tester.tap(confirm);
       await lotdSettle(tester, frames: 12);
       expect(lotdRequests.where((r) => r.path.endsWith('/respond')), hasLength(1));

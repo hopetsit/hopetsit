@@ -1,13 +1,17 @@
 
+import 'package:hopetsit/utils/owner_price661.dart';
 import 'package:hopetsit/utils/duration_label656.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:hopetsit/widgets/net_image620.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/ui661.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter/services.dart';
 import 'package:hopetsit/widgets/paw_icons.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:intl/intl.dart';
 import 'package:hopetsit/controllers/publish_reservation_request_controller.dart';
 import 'package:hopetsit/models/pet_model.dart';
 import 'package:hopetsit/models/post_model.dart';
@@ -21,16 +25,12 @@ import 'package:hopetsit/widgets/city_location_picker.dart';
 import 'package:hopetsit/utils/postal_code2310.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 import 'package:hopetsit/widgets/custom_text_field.dart';
-import 'package:hopetsit/widgets/rounded_text_button.dart';
 import 'package:hopetsit/views/profile/my_pets_screen.dart';
 import 'package:hopetsit/views/profile/widgets/contact_info_gate.dart';
-import 'package:hopetsit/views/pet_owner/pet_profile/pet_profile_screen.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/utils/publish_draft600.dart';
 import 'package:hopetsit/utils/service_location587.dart';
 import 'package:hopetsit/widgets/app_dialog_kit.dart';
-import 'package:hopetsit/widgets/paw_button_kit.dart';
-import 'package:hopetsit/widgets/paw_pattern_background.dart';
 
 class PublishReservationRequestScreen extends StatefulWidget {
   const PublishReservationRequestScreen({
@@ -67,7 +67,7 @@ class _PublishReservationRequestScreenState
   /// v610 NEO — ancres des 4 étapes obligatoires : un appui sur « Il manque :
   /// … » fait défiler jusqu'à l'étape concernée.
   final List<GlobalKey> _stepKeys =
-      List<GlobalKey>.generate(4, (int i) => GlobalKey(debugLabel: 'step${i + 1}'));
+      List<GlobalKey>.generate(5, (int i) => GlobalKey(debugLabel: 'step${i + 1}'));
 
   int? _stepForMissing(String field) {
     switch (field) {
@@ -87,9 +87,12 @@ class _PublishReservationRequestScreenState
       case 'endTime':
       case 'dateMode': // 620
         return 2;
+      case 'price': // 661
+        return 3;
       case 'city':
       case 'cityPick':
-        return 3;
+      case 'postal':
+        return 4;
       default:
         return null;
     }
@@ -114,6 +117,9 @@ class _PublishReservationRequestScreenState
         targetProvider: widget.targetProvider,
       ),
     );
+    _priceFocus661.addListener(() {
+      if (mounted) setState(() {});
+    });
     final preset = widget.initialServiceType;
     if (preset != null && widget.editPost == null) {
       controller.selectServiceType(preset);
@@ -145,265 +151,935 @@ class _PublishReservationRequestScreenState
     }
   }
 
+  /// 661 (ZOE, phase 3 n°3) — champ du prix : « OK » au-dessus du clavier
+  /// (iOS : le pavé numérique n'a pas de touche Entrée), fermeture au toucher
+  /// hors du champ, et barre « Publier » remontée au-dessus du clavier.
+  final FocusNode _priceFocus661 = FocusNode();
+
   @override
   void dispose() {
+    _priceFocus661.dispose();
     if (Get.isRegistered<PublishReservationRequestController>()) {
       Get.delete<PublishReservationRequestController>();
     }
     super.dispose();
   }
 
+  // ── 661 (B) — palette sobre : ivoire, blanc, anthracite, UNE couleur
+  // d'accent (l'orange de la marque) pour ce qui est choisi ; le vert ne sert
+  // qu'à dire « c'est rempli ». Mode sombre : couleurs du thème.
+  // 661 (PAM, finition) — mêmes jetons que le kit commun `ui661.dart`
+  // (Payer, candidats, accueil, Mes candidatures, comptes bancaires).
+  Color get _bg => U661.bg(context);
+  Color get _surface => U661.surface(context);
+  Color get _line => U661.line(context);
+  Color get _ink => U661.ink(context);
+  Color get _muted => U661.soft(context);
+  Color get _field => U661.quiet(context);
+  static const Color _accent = Color(0xFFC92A12);
+  static const Color _ok = Color(0xFF16A34A);
+
   @override
   Widget build(BuildContext context) {
-    // v565 (Daniel, 18/09) — page « Publier ma demande » en ÉTAPES numérotées
-    // (1 Animaux · 2 Service · 3 Dates · 4 Lieu · 5 Détails · 6 Photos),
-    // résumé avant publication et bouton « Publier » collant en bas avec
-    // l'avancement et le champ manquant. Aucune section retirée.
+    // 661 (B, décisions de Daniel du 10/12, refonte « repensée » de 22 h 40) :
+    // quatre questions courtes sur UN écran — Pour qui ? · Quel service ? ·
+    // Quand ? · Ton prix — puis la ville (une ligne), le facultatif replié
+    // sous « Ajouter des précisions », et la barre fixe « Il manque… / Tout
+    // est prêt » + « Publier ma demande ». Fond ivoire, sans motif.
     return Scaffold(
-      backgroundColor: AppColors.scaffold(context),
+      backgroundColor: _bg,
       appBar: AppBar(
-        backgroundColor: AppColors.appBar(context),
+        backgroundColor: _bg,
         elevation: 0,
-        scrolledUnderElevation: 0.5,
+        scrolledUnderElevation: 0,
         surfaceTintColor: Colors.transparent,
-        iconTheme: IconThemeData(color: AppColors.primaryColor),
+        iconTheme: IconThemeData(color: _ink),
         centerTitle: true,
+        toolbarHeight: 48,
         title: PoppinsText(
           // v441 — titre adapté au mode (création vs « Modifier »).
           text: controller.isEditMode
               ? 'edit_post_title'.tr
               : 'publish_request_title'.tr,
-          fontSize: 18.sp,
+          fontSize: 16.sp,
           fontWeight: FontWeight.w700,
-          color: AppColors.textPrimary(context),
+          color: _ink,
         ),
       ),
-      body: PawPatternBackground(
-          color: AppColors.activeRoleAccent(),
-          child: SafeArea(
+      body: Backdrop661(accent: _accent, child: SafeArea(
         bottom: false,
         child: SingleChildScrollView(
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 24.h),
+          padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 20.h),
           child: Form(
             key: controller.formKey,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _buildIntro(),
                 // 620 — prestataire visé depuis la PawMap.
                 if (widget.targetProvider != null) ...[
-                  SizedBox(height: 14.h),
                   TargetProviderBanner620(provider: widget.targetProvider!),
+                  SizedBox(height: 8.h),
                 ],
-                SizedBox(height: 14.h),
-                // ── 1. Animaux (+ caractère) ─────────────────────────────
-                KeyedSubtree(key: _stepKeys[0], child: Obx(() => _buildSectionCard(
-                      step: 1,
+                // ── Pour qui ? ───────────────────────────────────────────
+                KeyedSubtree(key: _stepKeys[0], child: Obx(() => _card661(
+                      key: const Key('dem661_animal'),
+                      title: 'dem661_t_animal'.tr,
                       done: controller.stepPetsDone,
-                      icon: Icons.pets,
-                      title: 'label_pets'.tr,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _buildPetsSection(),
-                          // v600 NEO — le caractère vient des fiches animal :
-                          // sans fiche, ce bloc n'a rien à montrer.
-                          if (controller.myPets.isNotEmpty) ...[
-                            SizedBox(height: 14.h),
-                            _buildCharacterBlock(),
-                          ],
-                        ],
-                      ),
+                      error: _err661(const <String>['pet', 'species']),
+                      trailing: controller.usesSpeciesPills ? _countStepper661() : null,
+                      child: _buildPets661(),
                     ))),
-                SizedBox(height: 14.h),
-                // ── 2. Service (+ durée, lieu de garde) ──────────────────
-                // v18.8 — ordre demandé : Animaux / Type de service / Dates.
-                KeyedSubtree(key: _stepKeys[1], child: Obx(() => _buildSectionCard(
-                      step: 2,
-                      done: controller.stepServiceDone,
-                      icon: Icons.room_service_rounded,
-                      title: 'send_request_service_type_label'.tr,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _buildServiceTypeSection(),
-                          if (controller.shouldShowDuration) ...[
-                            SizedBox(height: 16.h),
-                            _buildDurationSection(),
-                          ],
-                          // 620 — visite à domicile : 1 | 2 visites par jour.
-                          if (controller.isHomeVisit) ...[
-                            SizedBox(height: 16.h),
-                            VisitsPerDayPicker620(
-                              value: controller.visitsPerDay.value,
-                              accent: _sitterAccent,
-                              onChanged: controller.selectVisitsPerDay,
-                            ),
-                          ],
-                          if (controller.shouldShowServiceLocation) ...[
-                            SizedBox(height: 16.h),
-                            _buildServiceLocationSection(),
-                          ],
-                        ],
-                      ),
-                    ))),
-                SizedBox(height: 14.h),
-                // ── 3. Dates & horaires ──────────────────────────────────
-                KeyedSubtree(key: _stepKeys[2], child: Obx(() => _buildSectionCard(
-                      step: 3,
-                      done: controller.stepDatesDone,
-                      icon: Icons.calendar_today_rounded,
-                      // 639 — « Dates et horaires » : les heures de début et de
-                      // fin (facultatives) viennent juste sous les dates.
-                      title: 'f639_dates_hours_title'.tr,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _buildDatesSection(),
-                          if (!controller.hoursComeFromDates1011) ...[
-                            SizedBox(height: 16.h),
-                            _buildHours639(),
-                          ],
-                        ],
-                      ),
-                    ))),
-                SizedBox(height: 14.h),
-                // ── 4. Lieu (ville obligatoire) ──────────────────────────
-                KeyedSubtree(key: _stepKeys[3], child: Obx(() => _buildSectionCard(
-                      step: 4,
-                      done: controller.stepCityDone && controller.postalDone, // 619
-                      icon: Icons.location_on_rounded,
-                      title: 'publish_request_city_label'.tr,
-                      child: _buildLocationSection(),
-                    ))),
-                SizedBox(height: 14.h),
-                // ── Mon budget (facultatif) — v587, option A de Daniel ──
-                Obx(() => _buildSectionCard(
-                      key: const Key('budget587_section'),
-                      optional: true,
-                      done: controller.budgetAmount != null,
-                      icon: Icons.payments_rounded,
-                      title: 'budget587_title'.tr,
-                      child: _buildBudgetSection(),
-                    )),
-                SizedBox(height: 14.h),
-                // ── Infos pratiques (facultatif) — 639 : « Je fournis la
-                // nourriture » puis « Je n'ai pas de voiture » (1011). Les
-                // heures sont remontées sous les dates (étape 3).
-                Obx(() => _buildSectionCard(
-                      key: const Key('c1011_section'),
-                      optional: true,
-                      done: controller.practicalDone639,
-                      icon: Icons.tune_rounded,
-                      title: 'f639_practical_title'.tr,
-                      child: _buildPractical639(),
-                    )),
-                SizedBox(height: 14.h),
-                // ── 5. Détails (facultatif) ──────────────────────────────
-                _buildSectionCard(
-                  step: 5,
-                  optional: true,
-                  icon: Icons.edit_note_rounded,
-                  // v435 — Daniel : titre unifié sur post_field_details.
-                  title: 'post_field_details'.tr,
-                  child: CustomTextField(
-                    labelText: '',
-                    hintText: 'publish_request_notes_hint'.tr,
-                    controller: controller.notesController,
-                    maxLines: 4,
-                    radius: 16,
-                  ),
-                ),
-                SizedBox(height: 14.h),
-                // ── 6. Photos (facultatif) ───────────────────────────────
-                // v449 — Daniel : « modifier l'annonce MÊME les photos ».
-                Obx(() => _buildSectionCard(
-                      step: 6,
-                      optional: true,
-                      done: controller.imageFiles.isNotEmpty,
-                      icon: Icons.photo_library_rounded,
-                      title: 'publish_request_images_label'.tr,
-                      child: _buildImagesSection(),
-                    )),
-                SizedBox(height: 14.h),
-                // ── Résumé avant publication ─────────────────────────────
-                _buildSummaryCard(),
                 SizedBox(height: 8.h),
+                // ── Quel service ? (durée et lieu par défaut) ────────────
+                KeyedSubtree(key: _stepKeys[1], child: Obx(() => _card661(
+                      key: const Key('dem661_service'),
+                      title: 'dem661_t_service'.tr,
+                      done: controller.stepServiceDone,
+                      error: _err661(const <String>[
+                        'serviceType', 'duration', 'venue', 'serviceLocation', 'meetingPoint',
+                      ]),
+                      child: _buildService661(),
+                    ))),
+                SizedBox(height: 8.h),
+                // ── Quand ? (la date ; l'heure est facultative) ──────────
+                KeyedSubtree(key: _stepKeys[2], child: Obx(() => _card661(
+                      key: const Key('dem661_when'),
+                      title: 'dem661_t_when'.tr,
+                      done: controller.stepDatesDone,
+                      error: _err661(const <String>['startDate', 'walkDate', 'endDate', 'dateMode']),
+                      child: _buildWhen661(),
+                    ))),
+                SizedBox(height: 8.h),
+                // ── Ton prix (bloc 661 : Prix / Frais / Total) ───────────
+                KeyedSubtree(key: _stepKeys[3], child: Obx(() => _card661(
+                      key: const Key('budget587_section'),
+                      title: 'dem661_t_price'.tr,
+                      done: controller.budgetAmount != null,
+                      error: _err661(const <String>['price']),
+                      optional: !controller.priceIsRequired661,
+                      child: _buildBudgetSection(),
+                    ))),
+                SizedBox(height: 8.h),
+                // ── Ville (préremplie depuis le profil : une ligne) ──────
+                KeyedSubtree(key: _stepKeys[4], child: Obx(() => _buildCity661())),
+                SizedBox(height: 6.h),
+                // ── Facultatif, replié ───────────────────────────────────
+                Obx(() => _buildMore661()),
               ],
             ),
           ),
         ),
-      ),
-        ),
+      )),
       bottomNavigationBar: _buildStickyBar(),
     );
   }
 
-  /// Bandeau d'introduction : avancement des 4 étapes obligatoires.
-  Widget _buildIntro() {
-    return Obx(() {
-      final done = controller.requiredStepsDone;
-      const total = PublishReservationRequestController.requiredStepsTotal;
-      return Container(
-        padding: EdgeInsets.all(14.w),
-        decoration: BoxDecoration(
-          color: AppColors.primaryColor.withValues(alpha: 0.07),
-          borderRadius: BorderRadius.circular(18.r),
+  /// 661 — le bloc a un oubli marqué (après un appui sur « Publier »).
+  bool _err661(List<String> fields) {
+    if (!controller.triedSubmit661.value) return false;
+    final all = controller.missingAll661;
+    return fields.any(all.contains);
+  }
+
+  /// 661 — carte blanche, filet fin, pas d'ombre : la question en titre, une
+  /// coche verte quand c'est rempli, un filet rouge quand c'est oublié.
+  Widget _card661({
+    Key? key,
+    required String title,
+    required Widget child,
+    bool done = false,
+    bool error = false,
+    bool optional = false,
+    Widget? trailing,
+  }) {
+    return Container(
+      key: key,
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+      decoration: BoxDecoration(
+        color: _surface,
+        borderRadius: BorderRadius.circular(U661.rCard),
+        border: Border.all(
+          color: error ? AppColors.errorColor : _line,
+          width: error ? 1.5 : 1,
         ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(title, style: T661.cardTitle(context).copyWith(fontSize: 16)),
+              ),
+              if (optional)
+                Padding(
+                  padding: EdgeInsets.only(left: 6.w),
+                  child: InterText(
+                    text: 'v565_pub_optional'.tr,
+                    fontSize: 11.sp,
+                    fontWeight: FontWeight.w600,
+                    color: _muted,
+                  ),
+                ),
+              if (done)
+                Padding(
+                  padding: EdgeInsets.only(left: 6.w, right: trailing == null ? 0 : 8.w),
+                  child: Icon(Icons.check_circle_rounded, size: 18.sp, color: _ok),
+                ),
+              if (trailing != null) trailing,
+            ],
+          ),
+          const SizedBox(height: 10),
+          child,
+        ],
+      ),
+    );
+  }
+
+  /// 661 — puce de choix sobre : blanche à filet fin, accent quand choisie.
+  Widget _chip661({
+    required Key key,
+    required String label,
+    required bool selected,
+    required VoidCallback? onTap,
+    Widget? leading,
+  }) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      excludeSemantics: true,
+      child: GestureDetector(
+        key: key,
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 140),
+          // 661 (PAM, finition) — puce du kit : rayon 12, ≥ 44, neutre au
+          // repos ; choisie = teinte légère + filet + texte de l'accent.
+          constraints: const BoxConstraints(minHeight: U661.hTap),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: BoxDecoration(
+            color: selected ? U661.accentTint(context, _accent) : _surface,
+            borderRadius: BorderRadius.circular(U661.rChip),
+            border: Border.all(color: selected ? U661.accentLine(context, _accent) : _line),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (leading != null) ...[leading, const SizedBox(width: 6)],
+              Text(
+                label,
+                maxLines: 1,
+                style: T661.bodyStrong(context,
+                        color: selected ? U661.accentText(context, _accent) : _ink)
+                    .copyWith(fontSize: 14, fontWeight: selected ? FontWeight.w600 : FontWeight.w500),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// 661 — « − » / « + » sans cercle (zone d'appui 44 × 40), dans une
+  /// capsule crème discrète (PAM, finition : le compteur était lourd).
+  Widget _roundBtn661({required Key key, required IconData icon, required VoidCallback? onTap, required String tip}) {
+    return Semantics(
+      button: true,
+      label: tip,
+      child: GestureDetector(
+        key: key,
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: SizedBox(
+          width: 44,
+          height: 40,
+          child: Icon(icon, size: 18, color: onTap == null ? _line : _muted),
+        ),
+      ),
+    );
+  }
+
+  /// 661 — « − 1 + » à droite du titre (sans fiche animal).
+  Widget _countStepper661() {
+    final count = controller.animalCount.value;
+    return Container(
+      height: 40,
+      decoration: BoxDecoration(color: _field, borderRadius: BorderRadius.circular(999)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _roundBtn661(
+            key: const Key('neo600_count_minus'),
+            icon: Icons.remove_rounded,
+            tip: '-',
+            onTap: count > 1 ? () => controller.setAnimalCount(count - 1) : null,
+          ),
+          SizedBox(
+            width: 18,
+            child: Center(
+              child: PoppinsText(
+                key: const Key('neo600_count_value'),
+                text: '$count',
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                color: _ink,
+              ),
+            ),
+          ),
+          _roundBtn661(
+            key: const Key('neo600_count_plus'),
+            icon: Icons.add_rounded,
+            tip: '+',
+            onTap: count < PublishReservationRequestController.maxAnimalCount
+                ? () => controller.setAnimalCount(count + 1)
+                : null,
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 661 — « Pour qui ? » : ses animaux (photo + prénom, déjà coché s'il n'y
+  /// en a qu'un), sinon l'espèce, sur une ligne qui défile.
+  Widget _buildPets661() {
+    if (controller.isPetsLoading.value) {
+      return SizedBox(
+        height: 40.h,
+        child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+      );
+    }
+    final List<Widget> pills;
+    if (controller.myPets.isEmpty) {
+      final selected = controller.animalTypes;
+      pills = <Widget>[
+        for (final s in kAnimalSpecies600)
+          _chip661(
+            key: Key('neo600_species_$s'),
+            label: animalSpeciesI18nKey600(s).tr,
+            selected: selected.contains(s),
+            onTap: () => controller.toggleSpecies(s),
+          ),
+      ];
+    } else {
+      pills = <Widget>[
+        for (final p in controller.myPets)
+          _chip661(
+            key: Key('dem661_pet_${p.id}'),
+            label: p.petName.trim().isEmpty ? animalSpeciesI18nKey600(p.category).tr : p.petName,
+            selected: controller.selectedPetIds.contains(p.id),
+            onTap: () => controller.selectPet(p.id),
+            leading: CircleAvatar(
+              radius: 13.r,
+              backgroundColor: _field,
+              backgroundImage: p.avatar.url.isNotEmpty
+                  ? CachedNetworkImageProvider(p.avatar.url, maxWidth: 120) as ImageProvider
+                  : null,
+              onBackgroundImageError: p.avatar.url.isNotEmpty ? netImageOnError620 : null,
+              child: p.avatar.url.isEmpty
+                  ? PawIconWidget(petSpeciesPawIcon(p.category), size: 14.sp, color: _muted)
+                  : null,
+            ),
+          ),
+      ];
+    }
+    return Column(
+      key: controller.myPets.isEmpty ? const Key('neo600_species_section') : null,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // 661 (PAM, finition) — toutes les espèces visibles, sur deux lignes
+        // si besoin (plus de « Reptil… » coupé au bord).
+        Wrap(
+          spacing: U661.s1,
+          runSpacing: U661.s1,
+          children: pills,
+        ),
+        if (controller.petSelectionError.value && !controller.stepPetsDone) ...[
+          SizedBox(height: 6.h),
+          InterText(
+            key: const Key('neo600_species_error'),
+            text: controller.myPets.isEmpty
+                ? 'neo600_species_required'.tr
+                : 'publish_request_select_pet_required'.tr,
+            fontSize: 11.5.sp,
+            fontWeight: FontWeight.w600,
+            color: AppColors.errorColor,
+          ),
+        ],
+      ],
+    );
+  }
+
+  /// 661 — « Quel service ? » : tuiles basses, 2 par ligne, une seule couleur
+  /// de sélection ; durée de promenade et lieu déjà choisis (modifiables).
+  Widget _buildService661() {
+    final types = controller.serviceTypes;
+    final st = controller.selectedServiceType.value;
+    Widget tile(Map<String, String> t) {
+      final value = t['value']!;
+      final selected = st == value;
+      final offered = controller.serviceOffered(value);
+      return Opacity(
+        opacity: offered ? 1 : 0.45,
+        child: Semantics(
+          button: true,
+          selected: selected,
+          label: t['label'],
+          excludeSemantics: true,
+          child: GestureDetector(
+            key: Key('dates620_service_$value'),
+            behavior: HitTestBehavior.opaque,
+            onTap: offered ? () => controller.selectServiceType(value) : null,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 140),
+              // 661 (PAM, finition) — même hauteur pour toutes les tuiles,
+              // libellé sur UNE ligne (réduit au besoin, jamais coupé), même
+              // graisse choisie ou non (sinon « multi-jours » passait à la ligne).
+              height: 48,
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              decoration: BoxDecoration(
+                color: selected ? U661.accentTint(context, _accent) : _surface,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: selected ? U661.accentLine(context, _accent) : _line),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  PoppinsText(
-                    text: 'v565_pub_intro_title'.tr,
-                    fontSize: 14.sp,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary(context),
-                  ),
-                  SizedBox(height: 4.h),
-                  InterText(
-                    text: 'v565_pub_intro_hint'.tr,
-                    fontSize: 12.sp,
-                    color: AppColors.textSecondary(context),
-                  ),
-                  SizedBox(height: 10.h),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(999),
-                    child: LinearProgressIndicator(
-                      value: done / total,
-                      minHeight: 6.h,
-                      backgroundColor:
-                          AppColors.primaryColor.withValues(alpha: 0.15),
-                      valueColor: AlwaysStoppedAnimation<Color>(
-                          AppColors.primaryColor),
+                  PawIconWidget(_serviceIcon(value), size: 19,
+                      color: selected ? U661.accentText(context, _accent) : U661.muted(context)),
+                  const SizedBox(width: 10),
+                  Flexible(
+                    child: OneLine657(
+                      child: Text(
+                        t['label']!,
+                        maxLines: 1,
+                        style: T661.bodyStrong(context,
+                                color: selected ? U661.accentText(context, _accent) : _ink)
+                            .copyWith(fontSize: 14),
+                      ),
                     ),
                   ),
                 ],
               ),
             ),
-            SizedBox(width: 12.w),
-            Container(
-              width: 44.w,
-              height: 44.w,
-              decoration: BoxDecoration(
-                color: AppColors.card(context),
-                shape: BoxShape.circle,
+          ),
+        ),
+      );
+    }
+
+    // 661 (PAM, finition) — tuiles à leur largeur naturelle, même hauteur,
+    // libellé sur une ligne ; elles passent à la ligne entières.
+    final rows = <Widget>[
+      Wrap(
+        spacing: U661.s1,
+        runSpacing: U661.s1,
+        children: [for (final t in types) tile(t)],
+      ),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ...rows,
+        if (controller.shouldShowDuration) ...[
+          SizedBox(height: 8.h),
+          _buildDuration661(),
+        ],
+        // 620 — visite à domicile : 1 | 2 visites par jour.
+        if (controller.isHomeVisit) ...[
+          SizedBox(height: 8.h),
+          VisitsPerDayPicker620(
+            value: controller.visitsPerDay.value,
+            accent: _accent,
+            onChanged: controller.selectVisitsPerDay,
+          ),
+        ],
+        if (controller.shouldShowServiceLocation) ...[
+          SizedBox(height: 4.h),
+          _buildPlace661(),
+        ],
+      ],
+    );
+  }
+
+  /// 661 — durée de la promenade en une rangée de puces (une déjà choisie).
+  Widget _buildDuration661() {
+    final all = <String>[
+      ...PublishReservationRequestController.promenadeMinutes,
+      ...PublishReservationRequestController.longOutingMinutes,
+    ];
+    return SingleChildScrollView(
+      key: const Key('dem661_duration'),
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          for (int i = 0; i < all.length; i++) ...[
+            if (i > 0) const SizedBox(width: U661.s1),
+            _chip661(
+              key: Key('dem661_walk_${all[i]}'),
+              label: _formatMinutes(all[i]),
+              selected: controller.selectedDuration.value == all[i],
+              onTap: () => controller.selectDuration(all[i]),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// 661 — « Chez le gardien · Changer » ; le choix complet (tuiles v587)
+  /// s'ouvre en un appui, ou tout seul s'il manque quelque chose.
+  Widget _buildPlace661() {
+    final st = controller.selectedServiceType.value;
+    final open = controller.placeOpen661.value ||
+        (controller.serviceLocation.value == 'meeting_point' &&
+            controller.meetingPointText.value.trim().isEmpty) ||
+        (!controller.serviceLocationDone && controller.triedSubmit661.value);
+    if (open && serviceLocationFamily(st) != ServiceLocationFamily.visit) {
+      return Padding(
+        padding: EdgeInsets.only(top: 6.h),
+        child: _buildServiceLocationSection(),
+      );
+    }
+    final label = controller.serviceLocationDone
+        ? serviceLocationDisplay(controller.serviceLocationToSend,
+            meetingPoint: controller.meetingPointText.value)
+        : '';
+    final canChange = serviceLocationFamily(st) != ServiceLocationFamily.visit;
+    return _lineRow661(
+      key: const Key('dem661_place_line'),
+      icon: Icons.home_outlined,
+      text: label.isEmpty ? serviceLocationTitleKey(st).tr : label,
+      actionKey: const Key('dem661_place_change'),
+      action: canChange ? 'dem661_place_change'.tr : null,
+      onAction: canChange ? () => controller.placeOpen661.value = true : null,
+    );
+  }
+
+  /// Ligne discrète « icône · texte · action » (lieu, ville, dans la journée).
+  Widget _lineRow661({
+    Key? key,
+    required IconData icon,
+    required String text,
+    String? action,
+    Key? actionKey,
+    VoidCallback? onAction,
+  }) {
+    return Row(
+      key: key,
+      children: [
+        Icon(icon, size: 17, color: U661.muted(context)),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(text, maxLines: 3, style: T661.body(context).copyWith(fontSize: 14)),
+        ),
+        // 661 (PAM, finition) — « Changer », « Préciser l'heure » : lien
+        // discret du kit (gris chaud, souligné fin), plus de rouge vif.
+        if (action != null)
+          GestureDetector(
+            key: actionKey,
+            behavior: HitTestBehavior.opaque,
+            onTap: onAction,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: U661.hTap, minWidth: U661.hTap),
+              child: Padding(
+                padding: const EdgeInsets.only(left: 10),
+                child: Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  widthFactor: 1,
+                  heightFactor: 1,
+                  child: Text(
+                    action,
+                    style: T661.bodyStrong(context, color: _muted).copyWith(
+                      fontSize: 14,
+                      decoration: TextDecoration.underline,
+                      decorationColor: U661.line(context),
+                    ),
+                  ),
+                ),
               ),
-              alignment: Alignment.center,
-              child: InterText(
-                text: '$done/$total',
-                fontSize: 13.sp,
-                fontWeight: FontWeight.w800,
-                color: AppColors.primaryColor,
+            ),
+          ),
+      ],
+    );
+  }
+
+  /// 661 — « Quand ? » : la date (ou Du / Au pour plusieurs jours), « Dans la
+  /// journée · Préciser l'heure », les dates flexibles en un appui.
+  Widget _buildWhen661() {
+    final svc = controller.selectedServiceType.value;
+    final mode = controller.dateMode.value;
+    controller.startDate.value;
+    controller.endDate.value;
+    controller.startTime.value;
+    controller.endTime.value;
+    controller.estimate.value;
+    controller.estimateLoading.value;
+    final flex = controller.flexOpen661.value || mode != DateMode620.exact;
+    final twoDays = svc == 'pet_sitting' || svc == 'home_visit';
+    final children = <Widget>[];
+    if (flex) {
+      children.add(DateModeCards620(
+        value: mode,
+        accent: _accent,
+        onChanged: controller.selectDateMode,
+      ));
+      children.add(SizedBox(height: 8.h));
+    }
+    if (mode == DateMode620.tbd) {
+      children.add(TbdHint620(accent: _accent));
+    } else if (mode == DateMode620.approx) {
+      children.add(Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: _dateOnlyRow(
+              key: const Key('dates620_approx_start'),
+              dateText: controller.formattedStartDate.isEmpty
+                  ? 'dates620_approx_from'.tr
+                  : _short661(controller.startDate.value),
+              onTap: () => _pickDate(isStart: true),
+              placeholder: controller.formattedStartDate.isEmpty,
+            ),
+          ),
+          SizedBox(width: 6.w),
+          Expanded(
+            child: _dateOnlyRow(
+              key: const Key('dates620_approx_end'),
+              dateText: controller.formattedEndDate.isEmpty
+                  ? 'dates620_approx_to'.tr
+                  : _short661(controller.endDate.value),
+              onTap: () => _pickDate(isStart: false),
+              placeholder: controller.formattedEndDate.isEmpty,
+            ),
+          ),
+        ],
+      ));
+    } else {
+      final startTxt = twoDays ? _short661(controller.startDate.value) : controller.formattedStartDate;
+      final endTxt = twoDays ? _short661(controller.endDate.value) : controller.formattedEndDate;
+      if (twoDays) {
+        children.add(Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: _dateOnlyRow(
+                key: const Key('dem661_day_start'),
+                dateText: startTxt.isEmpty ? '${'dem661_from'.tr} …' : '${'dem661_from'.tr} $startTxt',
+                onTap: () => _pickDate(isStart: true),
+                placeholder: startTxt.isEmpty,
+              ),
+            ),
+            SizedBox(width: 6.w),
+            Expanded(
+              child: _dateOnlyRow(
+                key: const Key('dem661_day_end'),
+                dateText: endTxt.isEmpty ? '${'dem661_to'.tr} …' : '${'dem661_to'.tr} $endTxt',
+                onTap: () => _pickDate(isStart: false),
+                placeholder: endTxt.isEmpty,
               ),
             ),
           ],
+        ));
+      } else {
+        children.add(_dateOnlyRow(
+          key: const Key('dem661_day_start'),
+          dateText: startTxt.isEmpty ? 'dem661_day'.tr : startTxt,
+          onTap: () => _pickDate(isStart: true),
+          placeholder: startTxt.isEmpty,
+        ));
+      }
+      children.add(SizedBox(height: 2.h));
+      children.add(_buildHours661(svc));
+    }
+    // Estimation avec le tarif d'un prestataire visé (PawMap) ; sans lui,
+    // l'indication de prix est sous « Ton prix ».
+    if (widget.targetProvider != null &&
+        (controller.estimate.value != null || controller.estimateLoading.value)) {
+      children.add(SizedBox(height: 6.h));
+      children.add(EstimateLine620(
+        estimate: controller.estimate.value,
+        loading: controller.estimateLoading.value,
+        tbd: controller.isDatesTbd,
+        accent: _accent,
+      ));
+    }
+    if (!flex) {
+      children.add(GestureDetector(
+        key: const Key('dem661_flex'),
+        behavior: HitTestBehavior.opaque,
+        onTap: () => controller.flexOpen661.value = true,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: 30.h),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.event_repeat_rounded, size: 15.sp, color: _muted),
+              SizedBox(width: 8.w),
+              Flexible(
+                child: InterText(
+                  text: 'dem661_flex'.tr,
+                  fontSize: 12.5.sp,
+                  fontWeight: FontWeight.w500,
+                  color: _muted,
+                  maxLines: 2,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ));
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: children,
+    );
+  }
+
+  /// 661 — date courte (« sam. 19 déc. ») pour les cases « Du / Au ».
+  String _short661(DateTime? d) {
+    if (d == null) return '';
+    final lang = Get.locale?.languageCode ?? 'fr';
+    try {
+      return DateFormat('EEE d MMM', lang).format(d);
+    } catch (_) {
+      return '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}';
+    }
+  }
+
+  /// 661 — heure FACULTATIVE : « Dans la journée · Préciser l'heure » ;
+  /// une fois précisée, la (les) case(s) d'heure et une croix pour revenir à
+  /// « dans la journée ».
+  Widget _buildHours661(String? svc) {
+    final open = controller.hoursOpen661.value || !controller.anytime661;
+    if (!open) {
+      return _lineRow661(
+        key: const Key('dem661_anytime'),
+        icon: Icons.schedule_rounded,
+        text: 'dem661_anytime'.tr,
+        actionKey: const Key('dem661_set_hour'),
+        action: 'dem661_set_hour'.tr,
+        onAction: () => controller.hoursOpen661.value = true,
+      );
+    }
+    final walk = svc == 'dog_walking';
+    Widget cell({required Key key, required String label, required String value, required VoidCallback onTap}) {
+      final filled = value.isNotEmpty;
+      return GestureDetector(
+        key: key,
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: U661.hTap + 4),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          decoration: BoxDecoration(
+            color: _surface,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: filled ? U661.accentLine(context, _accent) : _line),
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.access_time_rounded, size: 16, color: U661.muted(context)),
+              SizedBox(width: 6.w),
+              Expanded(
+                child: InterText(
+                  text: filled ? '$label $value' : label,
+                  fontSize: 13.sp,
+                  fontWeight: filled ? FontWeight.w700 : FontWeight.w500,
+                  color: filled ? _ink : _muted,
+                  maxLines: 2,
+                ),
+              ),
+            ],
+          ),
         ),
       );
-    });
+    }
+
+    return Padding(
+      padding: EdgeInsets.only(top: 6.h),
+      child: Row(
+        key: const Key('dem661_hours'),
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Expanded(
+            child: cell(
+              key: const Key('neo610_start_time'),
+              label: walk ? 'dem661_hour_walk'.tr : 'dem661_hour_start'.tr,
+              value: controller.formattedStartTime,
+              onTap: () => _pickTime(isStart: true),
+            ),
+          ),
+          if (!walk) ...[
+            SizedBox(width: 6.w),
+            Expanded(
+              child: cell(
+                key: const Key('neo610_end_time'),
+                label: 'dem661_hour_end'.tr,
+                value: controller.formattedEndTime,
+                onTap: () => _pickTime(isStart: false),
+              ),
+            ),
+          ],
+          IconButton(
+            key: const Key('dem661_hours_clear'),
+            tooltip: 'dem661_anytime'.tr,
+            constraints: BoxConstraints(minWidth: 44.w, minHeight: 44.w),
+            icon: Icon(Icons.close_rounded, size: 18.sp, color: _muted),
+            onPressed: () {
+              controller.startTime.value = null;
+              controller.endTime.value = null;
+              controller.hoursOpen661.value = false;
+              controller.onDatesChanged();
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 661 — ville : une ligne « Paris · 75011 · Changer » quand elle est
+  /// connue ; le bloc complet (inchangé : liste, position, code postal)
+  /// quand elle manque ou sur « Changer ». Les règles 610 / 619 ne changent
+  /// pas.
+  Widget _buildCity661() {
+    final cityOk = controller.stepCityDone && controller.postalDone;
+    final open = controller.cityOpen661.value || !cityOk;
+    final err = _err661(const <String>['city', 'cityPick', 'postal']);
+    if (!open) {
+      final postal = controller.needsPostal ? controller.postalText.value.trim() : '';
+      final city = controller.cityText.value.trim();
+      return Padding(
+        key: const Key('dem661_city_line'),
+        padding: EdgeInsets.symmetric(horizontal: 4.w),
+        child: _lineRow661(
+          icon: Icons.location_on_outlined,
+          text: postal.isEmpty ? city : '$city · $postal',
+          actionKey: const Key('dem661_city_change'),
+          action: 'dem661_place_change'.tr,
+          onAction: () => controller.cityOpen661.value = true,
+        ),
+      );
+    }
+    return _card661(
+      key: const Key('dem661_city'),
+      title: 'publish_request_city_label'.tr,
+      done: cityOk,
+      error: err,
+      child: _buildLocationSection(),
+    );
+  }
+
+  /// 661 — « Ajouter des précisions (facultatif) » : lieu précis (dans le
+  /// service), infos pratiques, horaires de chaque jour, détails, photos,
+  /// caractère des animaux, récapitulatif. Replié par défaut (ouvert en
+  /// « Modifier »).
+  Widget _buildMore661() {
+    final open = controller.moreOpen661.value;
+    final toggle = Material(
+      color: Colors.transparent,
+      child: InkWell(
+        key: const Key('dem661_more'),
+        borderRadius: BorderRadius.circular(14.r),
+        onTap: () => controller.moreOpen661.toggle(),
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 8.h),
+          child: Row(
+            children: [
+              Icon(open ? Icons.remove_rounded : Icons.add_rounded, size: 18, color: U661.muted(context)),
+              SizedBox(width: 8.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    InterText(
+                      text: open ? 'dem661_less'.tr : 'dem661_more'.tr,
+                      fontSize: 13.5.sp,
+                      fontWeight: FontWeight.w700,
+                      color: _ink,
+                      maxLines: 2,
+                    ),
+                    if (!open)
+                      InterText(
+                        text: 'dem661_more_sub'.tr,
+                        fontSize: 12.sp,
+                        color: _muted,
+                        maxLines: 2,
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (!open) return toggle;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        toggle,
+        SizedBox(height: 4.h),
+        if (controller.myPets.isNotEmpty) ...[
+          _buildSectionCard(
+            optional: true,
+            icon: Icons.visibility_outlined,
+            title: 'label_pets'.tr,
+            child: _buildCharacterBlock(),
+          ),
+          SizedBox(height: 8.h),
+        ],
+        _buildSectionCard(
+          key: const Key('c1011_section'),
+          optional: true,
+          done: controller.practicalDone639,
+          icon: Icons.tune_rounded,
+          title: 'f639_practical_title'.tr,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildPractical639(),
+              if (!controller.hoursComeFromDates1011) ...[
+                SizedBox(height: 16.h),
+                _buildHours639(),
+              ],
+            ],
+          ),
+        ),
+        SizedBox(height: 8.h),
+        _buildSectionCard(
+          optional: true,
+          icon: Icons.edit_note_rounded,
+          title: 'post_field_details'.tr,
+          child: CustomTextField(
+            labelText: '',
+            hintText: 'publish_request_notes_hint'.tr,
+            controller: controller.notesController,
+            maxLines: 4,
+            radius: 14,
+          ),
+        ),
+        SizedBox(height: 8.h),
+        _buildSectionCard(
+          optional: true,
+          done: controller.imageFiles.isNotEmpty,
+          icon: Icons.photo_library_outlined,
+          title: 'publish_request_images_label'.tr,
+          child: _buildImagesSection(),
+        ),
+        SizedBox(height: 8.h),
+        _addAnimalButton(),
+        SizedBox(height: 8.h),
+        _buildSummaryCard(),
+      ],
+    );
   }
 
   /// Bloc « Afficher le caractère des animaux » (v411 / v420), désormais
@@ -544,11 +1220,19 @@ class _PublishReservationRequestScreenState
             // v587 — budget (facultatif) : « 35 € » ou « Aucun ».
             _summaryRow(
                 Icons.payments_rounded,
-                'budget587_title'.tr,
+                'price661_title'.tr,
                 controller.budgetAmount != null
                     ? CurrencyHelper.formatCompact(
                         controller.budgetCurrency, controller.budgetAmount!)
                     : 'budget587_none'.tr),
+            // 661 — total à payer (prix + frais), visible avant de publier.
+            if (OwnerPrice661.of(controller.budgetAmount, controller.budgetCurrency) != null)
+              _summaryRow(
+                  Icons.receipt_long_rounded,
+                  'price661_row_total'.tr,
+                  CurrencyHelper.formatCompact(
+                      controller.budgetCurrency,
+                      OwnerPrice661.of(controller.budgetAmount, controller.budgetCurrency)!.total)),
             // 639 — infos pratiques : nourriture (si précisée) puis
             // « sans voiture » (1011), seulement si remplis.
             if (food639 != null)
@@ -610,21 +1294,30 @@ class _PublishReservationRequestScreenState
     );
   }
 
-  /// Barre collante : champ manquant (ou « Tout est prêt ») + bouton Publier.
+  /// Barre collante : ce qui manque encore (« Encore 2 choses : le jour, le
+  /// prix ») ou « Tout est prêt », puis LE bouton « Publier ma demande »,
+  /// toujours visible (iPhone SE, texte ×1,5).
   Widget _buildStickyBar() {
     return Obx(() {
       final missing = controller.firstMissingField;
       final ready = missing == null;
+      final hint = ready ? 'dem661_ready'.tr : controller.missingHint661;
       final submitting = controller.isSubmitting.value;
-      return Container(
+      final bool tried = controller.triedSubmit661.value;
+      // 661 (ZOE n°3) — clavier ouvert : la barre (et « Publier ») passe
+      // AU-DESSUS du clavier, plus d'appui perdu pour le fermer.
+      final double kb = MediaQuery.viewInsetsOf(context).bottom;
+      final bool okBar = kb > 0 &&
+          _priceFocus661.hasFocus &&
+          defaultTargetPlatform == TargetPlatform.iOS;
+      return Padding(
+        padding: EdgeInsets.only(bottom: kb),
+        child: Container(
         padding: EdgeInsets.fromLTRB(
-            16.w, 10.h, 16.w, 10.h + appBottomInset(context)),
+            U661.gutter, 10, U661.gutter, okBar ? 0 : (kb > 0 ? 8 : 8 + appBottomInset(context))),
         decoration: BoxDecoration(
-          color: AppColors.card(context),
-          border: Border(
-            top: BorderSide(
-                color: AppColors.textSecondary(context).withValues(alpha: 0.12)),
-          ),
+          color: _bg,
+          border: Border(top: BorderSide(color: _line)),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -634,86 +1327,93 @@ class _PublishReservationRequestScreenState
               behavior: HitTestBehavior.opaque,
               onTap: missing == null ? null : () => _goToMissing(missing),
               child: Row(
-              children: [
-                Icon(
-                  ready ? Icons.check_circle_rounded : Icons.info_outline_rounded,
-                  size: 15.sp,
-                  color: ready
-                      ? const Color(0xFF16A34A)
-                      : AppColors.textSecondary(context),
-                ),
-                SizedBox(width: 6.w),
-                Expanded(
-                  child: OneLine657(child: InterText(
-                    text: ready
-                        ? 'v565_pub_ready'.tr
-                        : 'v565_pub_missing'.trParams({
-                            'field': controller.missingFieldLabel(missing),
-                          }),
-                    fontSize: 11.5.sp,
-                    fontWeight: FontWeight.w600,
+                children: [
+                  Icon(
+                    ready ? Icons.check_circle_rounded : Icons.info_outline_rounded,
+                    size: 15.sp,
                     color: ready
-                        ? const Color(0xFF16A34A)
-                        : AppColors.textSecondary(context),
-                    maxLines: 1,
-                  )),
+                        ? _ok
+                        : (tried ? AppColors.errorColor : _ink),
+                  ),
+                  SizedBox(width: 6.w),
+                  Expanded(
+                    child: OneLine657(child: InterText(
+                      key: const Key('dem661_hint'),
+                      text: hint,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: tried && !ready ? AppColors.errorColor : _ink,
+                      maxLines: 1,
+                    )),
+                  ),
+                  if (!ready)
+                    Icon(Icons.chevron_right_rounded, size: 18.sp, color: _muted),
+                ],
+              ),
+            ),
+            // 661 (B) — le rappel rassurant, au plus près du bouton.
+            if (!controller.isEditMode)
+              Padding(
+                padding: EdgeInsets.only(top: 2.h),
+                child: Row(
+                  children: [
+                    Icon(Icons.lock_outline_rounded, size: 13.sp, color: _muted),
+                    SizedBox(width: 6.w),
+                    Expanded(
+                      child: OneLine657(child: InterText(
+                        key: const Key('dem661_pay_later'),
+                        text: 'price661_note'.tr,
+                        fontSize: 12.5,
+                        color: _muted,
+                        maxLines: 1,
+                      )),
+                    ),
+                  ],
                 ),
-                if (!ready)
-                  Icon(Icons.chevron_right_rounded,
-                      size: 18.sp, color: AppColors.primaryColor),
-              ],
-            ),
-            ),
-            SizedBox(height: 8.h),
-            CustomButton(
-              // v441 — libellé adapté au mode : « Enregistrer » en édition,
-              // « Publier la demande » en création.
-              title: submitting
-                  ? null
+              ),
+            const SizedBox(height: 10),
+            // 661 (PAM, finition) — bouton principal du kit : plein, à plat,
+            // sans dégradé ni ombre ; « Publication… » garde le libellé.
+            Primary661(
+              key: const Key('dem661_publish'),
+              label: submitting
+                  ? 'post_button_posting'.tr
                   : (controller.isEditMode
                       ? 'edit_post_save_button'.tr
-                      : 'publish_request_publish_button'.tr),
+                      : 'dem661_publish'.tr),
+              accent: _accent,
+              loading: submitting,
               onTap: submitting
                   ? null
                   : () async {
-                      // v565 (point 25) — coordonnées obligatoires avant de
-                      // publier une demande de réservation.
-                      if (!await ensureContactInfo(context, role: 'owner')) {
+                      // 661 (B) — la demande part au premier appui ;
+                      // téléphone et adresse sont proposés APRÈS
+                      // (contactAfterPublishOwner661). Coupe-circuit
+                      // kPublishFirst661 = false : feuille avant, comme avant.
+                      if (!kPublishFirst661 &&
+                          !await ensureContactInfo(context, role: 'owner')) {
                         return;
                       }
-                      controller.submit();
+                      final before = controller.firstMissingField;
+                      await controller.submit();
+                      if (before != null && mounted) _goToMissing(before);
                     },
-              isGradient: true,
-              textColor: AppColors.whiteColor,
-              height: 52.h,
-              radius: 16.r,
-              child: submitting
-                  ? Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        SizedBox(
-                          width: 20.w,
-                          height: 20.h,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation<Color>(
-                              AppColors.whiteColor,
-                            ),
-                          ),
-                        ),
-                        SizedBox(width: 10.w),
-                        InterText(
-                          text: 'post_button_posting'.tr,
-                          fontSize: 14.sp,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.whiteColor,
-                        ),
-                      ],
-                    )
-                  : null,
             ),
+            if (okBar)
+              Align(
+                alignment: Alignment.centerRight,
+                // 661 (PAM) — lien discret du kit (même clé, même action) : le
+                // garde-fou des boutons Material bruts reste vert.
+                child: Link661(
+                  key: const Key('dem661_kb_ok'),
+                  label: 'common_ok'.tr,
+                  color: U661.accentText(context, _accent),
+                  onTap: () => _priceFocus661.unfocus(),
+                ),
+              ),
           ],
         ),
+      ),
       );
     });
   }
@@ -724,39 +1424,40 @@ class _PublishReservationRequestScreenState
   /// de la PawMap (« 35 € »), sur la carte d'annonce et la fiche. Vide = rien
   /// (la bulle montre l'icône du service, jamais « 0 € »).
   Widget _buildBudgetSection() {
-    final accent = AppColors.primaryColor;
     final cur = controller.budgetCurrency;
+    final hint = _priceHint661(cur);
+    OutlineInputBorder b(Color c, [double w = 1]) => OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: c, width: w),
+        );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
       children: [
-        InterText(
-          text: 'budget587_sub'.tr,
-          fontSize: 12.sp,
-          color: AppColors.textSecondary(context),
-          maxLines: 3,
-        ),
-        SizedBox(height: 10.h),
         TextField(
           key: const Key('budget587_field'),
           controller: controller.budgetController,
           onChanged: controller.onBudgetChanged,
+          focusNode: _priceFocus661,
+          // 661 — touche « OK » (Android) ; iOS : barre « OK » de la barre du bas.
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => _priceFocus661.unfocus(),
+          onTapOutside: (_) => _priceFocus661.unfocus(),
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           inputFormatters: <TextInputFormatter>[
             FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
             LengthLimitingTextInputFormatter(8),
           ],
-          style: TextStyle(
-            fontSize: 16.sp,
-            fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary(context),
-          ),
+          // 661 (PAM, finition) — au focus, la page remonte assez pour
+          // montrer la phrase d'aide ET le bloc Prix / Frais / Total au-dessus
+          // de la barre du bas (avant : il fallait défiler à la main).
+          scrollPadding: const EdgeInsets.only(bottom: 240),
+          style: T661.amount(context, total: true).copyWith(fontSize: 18),
+          cursorColor: _accent,
           decoration: InputDecoration(
-            hintText: 'budget587_hint'.tr,
-            hintStyle: TextStyle(
-              fontSize: 13.sp,
-              fontWeight: FontWeight.w400,
-              color: AppColors.textSecondary(context),
-            ),
+            isDense: true,
+            hintText: 'price661_hint'.tr,
+            hintStyle: T661.body(context, color: U661.muted(context)).copyWith(fontSize: 14),
             suffixIcon: Padding(
               padding: EdgeInsets.symmetric(horizontal: 14.w),
               child: Center(
@@ -764,31 +1465,96 @@ class _PublishReservationRequestScreenState
                 child: InterText(
                   text: CurrencyHelper.symbol(cur),
                   fontSize: 15.sp,
-                  fontWeight: FontWeight.w800,
-                  color: accent,
+                  fontWeight: FontWeight.w700,
+                  color: _muted,
                 ),
               ),
             ),
             filled: true,
-            fillColor: AppColors.inputFill(context),
-            contentPadding:
-                EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14.r),
-              borderSide: BorderSide(color: AppColors.divider(context)),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14.r),
-              borderSide: BorderSide(color: AppColors.divider(context)),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14.r),
-              borderSide: BorderSide(color: accent, width: 1.5),
-            ),
+            fillColor: _surface,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+            border: b(_line),
+            enabledBorder: b(_line),
+            focusedBorder: b(U661.accentLine(context, _accent), 1.5),
           ),
         ),
+        // 661 (B) — avant saisie : une phrase courte ; après : Prix / Frais /
+        // Total. L'indication « près de chez toi » vient des tarifs RÉELS
+        // des prestataires du rayon (POST /pricing/estimate) ; sans donnée,
+        // rien.
+        // 661 (PAM, finition) — la phrase reste visible après la saisie.
+        const SizedBox(height: 4),
+        Text('dem661_price_sub'.tr, maxLines: 3, style: T661.caption(context)),
+        if (hint.isNotEmpty) ...[
+          SizedBox(height: 4.h),
+          Row(
+            key: const Key('dem661_price_hint'),
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: EdgeInsets.only(top: 1.h),
+                child: Icon(Icons.insights_rounded, size: 14.sp, color: _muted),
+              ),
+              SizedBox(width: 6.w),
+              Expanded(
+                child: InterText(text: hint, fontSize: 12.sp, color: _muted, maxLines: 3),
+              ),
+            ],
+          ),
+        ],
+        ..._priceRecap661(cur),
       ],
     );
+  }
+
+  /// 661 — indication de prix, seulement si le serveur a des tarifs réels de
+  /// prestataires proches pour ce service et ces dates (même devise) :
+  /// « Près de chez toi : souvent autour de 36 € (dès 24 €). » Montants hors
+  /// frais (ce que touche le prestataire), pour toute la demande. '' sinon.
+  String _priceHint661(String cur) {
+    if (widget.targetProvider != null) return '';
+    final e = controller.estimate.value;
+    if (e == null || !e.hasFromRate || !e.hasQuantity) return '';
+    if (e.currency.isNotEmpty && e.currency.toUpperCase() != cur.toUpperCase()) return '';
+    final q = e.quantity!;
+    String money(double v) => CurrencyHelper.format(cur, v.ceilToDouble(), decimals: 0);
+    final from = money(e.fromRate! * q);
+    final med = e.median;
+    if (med != null && med > e.fromRate! && e.basedOn >= 3) {
+      return 'dem661_price_hint_median'.tr.replaceAll('{median}', money(med * q)).replaceAll('{price}', from);
+    }
+    return 'dem661_price_hint_from'.tr.replaceAll('{price}', from);
+  }
+
+  /// 661 — « Prix de la prestation · Frais de service · Total à payer », visibles dès la saisie
+  /// (même calcul que le serveur : utils/owner_price661.dart). Rien tant que le prix est vide.
+  /// « Tu ne paies qu'après avoir choisi quelqu'un » est dans la barre du bas.
+  List<Widget> _priceRecap661(String cur) {
+    final p = OwnerPrice661.of(controller.budgetAmount, cur);
+    if (p == null) return const <Widget>[];
+    String money(double amount) => CurrencyHelper.format(cur, amount,
+        decimals: amount == amount.roundToDouble() && (cur == 'KRW' || cur == 'JPY') ? 0 : 2);
+    // 661 (PAM, finition) — même ligne de montant que le récapitulatif
+    // « Payer » : chiffres alignés, total anthracite gras.
+    return <Widget>[
+      const SizedBox(height: 8),
+      Container(
+        key: const Key('price661_recap'),
+        padding: const EdgeInsets.fromLTRB(14, 2, 14, 4),
+        decoration: BoxDecoration(
+          color: _field,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Column(
+          children: [
+            AmountRow661(label: 'price661_title'.tr, value: money(p.price)),
+            AmountRow661(label: 'price661_row_fee'.tr, value: money(p.fee)),
+            const Divider661(vertical: 4),
+            AmountRow661(label: 'price661_row_total'.tr, value: money(p.total), total: true),
+          ],
+        ),
+      ),
+    ];
   }
 
   /// 639 — horaires souhaités CHAQUE JOUR, FACULTATIFS, juste sous les dates.
@@ -1014,341 +1780,46 @@ class _PublishReservationRequestScreenState
     bool done = false,
     bool optional = false,
   }) {
-    final accent = AppColors.primaryColor;
+    // 661 (B) — même habit sobre que les 4 questions : blanc, filet fin,
+    // icône anthracite, coche verte seulement quand c'est rempli.
     return Container(
       key: key,
       width: double.infinity,
-      padding: EdgeInsets.all(16.w),
+      padding: EdgeInsets.fromLTRB(14.w, 12.h, 14.w, 14.h),
       decoration: BoxDecoration(
-        color: AppColors.card(context),
-        borderRadius: BorderRadius.circular(20.r),
-        border: Border.all(
-          color: done
-              ? const Color(0xFF16A34A).withValues(alpha: 0.35)
-              : accent.withValues(alpha: 0.10),
-        ),
-        boxShadow: AppColors.cardShadow(context),
+        color: _surface,
+        borderRadius: BorderRadius.circular(16.r),
+        border: Border.all(color: _line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Container(
-                width: 32.w,
-                height: 32.w,
-                decoration: BoxDecoration(
-                  color: done
-                      ? const Color(0xFF16A34A)
-                      : accent.withValues(alpha: 0.10),
-                  borderRadius: BorderRadius.circular(10.r),
-                ),
-                alignment: Alignment.center,
-                child: done
-                    ? Icon(Icons.check_rounded, size: 18.sp, color: Colors.white)
-                    : step > 0
-                        ? InterText(
-                            text: '$step',
-                            fontSize: 14.sp,
-                            fontWeight: FontWeight.w800,
-                            color: accent,
-                          )
-                        : Icon(icon, size: 18.sp, color: accent),
-              ),
-              SizedBox(width: 10.w),
+              Icon(icon, size: 18.sp, color: _muted),
+              SizedBox(width: 8.w),
               Expanded(
                 child: PoppinsText(
                   text: title,
-                  fontSize: 15.sp,
+                  fontSize: 14.5.sp,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary(context),
+                  color: _ink,
                 ),
               ),
-              if (optional)
-                Container(
-                  padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
-                  decoration: BoxDecoration(
-                    color: AppColors.textSecondary(context).withValues(alpha: 0.10),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: InterText(
-                    text: 'v565_pub_optional'.tr,
-                    fontSize: 10.sp,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textSecondary(context),
-                  ),
+              if (done)
+                Icon(Icons.check_circle_rounded, size: 18.sp, color: _ok)
+              else if (optional)
+                InterText(
+                  text: 'v565_pub_optional'.tr,
+                  fontSize: 11.sp,
+                  fontWeight: FontWeight.w600,
+                  color: _muted,
                 ),
             ],
           ),
-          SizedBox(height: 14.h),
+          SizedBox(height: 10.h),
           child,
         ],
-      ),
-    );
-  }
-
-  Widget _buildPetsSection() {
-    return Obx(() {
-      if (controller.isPetsLoading.value) {
-        return _labeled(
-          label: 'label_pets'.tr,
-          child: Container(
-            height: 50.h,
-            decoration: BoxDecoration(
-              color: AppColors.inputFill(context),
-              borderRadius: BorderRadius.circular(30.r),
-              border: Border.all(color: AppColors.divider(context), width: 1),
-            ),
-            child: const Center(child: CircularProgressIndicator()),
-          ),
-        );
-      }
-
-      // v600 NEO — sans fiche animal : ESPÈCE (puces, mêmes clés que le site)
-      // + NOMBRE. Avant, ce bloc renvoyait vers « Mes animaux » et 17
-      // propriétaires sur 20 s'arrêtaient là. Créer la fiche reste possible,
-      // en option, sous les puces.
-      if (controller.myPets.isEmpty) {
-        return _buildSpeciesSection();
-      }
-
-      // v425 — maquette 222 : cartes premium (photo ronde + nom + race +
-      // flèche profil) à la place des FilterChips. Tap = sélectionne
-      // (bordure orange), la flèche ouvre la fiche animal. Multi-sélection
-      // 100% préservée (controller.selectPet / selectedPetIds).
-      final selectedCount = controller.selectedPetIds.length;
-      final countLabel = selectedCount == 0
-          ? 'common_select'.tr
-          : 'publish_request_selected_pets'.trParams({'count': '$selectedCount'});
-
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          InterText(
-            text: countLabel,
-            fontSize: 12.sp,
-            fontWeight: FontWeight.w600,
-            color: selectedCount > 0
-                ? AppColors.primaryColor
-                : AppColors.greyColor,
-          ),
-          if (controller.petSelectionError.value) ...[
-            SizedBox(height: 4.h),
-            InterText(
-              text: 'publish_request_select_pet_required'.tr,
-              fontSize: 11.sp,
-              color: AppColors.errorColor,
-            ),
-          ],
-          SizedBox(height: 10.h),
-          ...controller.myPets.map(_petSelectableCard),
-          SizedBox(height: 2.h),
-          _addAnimalButton(),
-        ],
-      );
-    });
-  }
-
-  /// v600 NEO — espèce(s) + nombre quand aucune fiche animal n'existe.
-  Widget _buildSpeciesSection() {
-    final accent = AppColors.primaryColor;
-    final selected = controller.animalTypes;
-    final count = controller.animalCount.value;
-    final error = controller.petSelectionError.value && selected.isEmpty;
-    return Column(
-      key: const Key('neo600_species_section'),
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        InterText(
-          text: 'neo600_species_title'.tr,
-          fontSize: 13.sp,
-          fontWeight: FontWeight.w700,
-          color: AppColors.textPrimary(context),
-        ),
-        SizedBox(height: 4.h),
-        InterText(
-          text: 'neo600_species_hint'.tr,
-          fontSize: 11.5.sp,
-          color: AppColors.textSecondary(context),
-        ),
-        if (error) ...[
-          SizedBox(height: 4.h),
-          InterText(
-            key: const Key('neo600_species_error'),
-            text: 'neo600_species_required'.tr,
-            fontSize: 11.sp,
-            fontWeight: FontWeight.w600,
-            color: AppColors.errorColor,
-          ),
-        ],
-        SizedBox(height: 10.h),
-        Wrap(
-          spacing: 8.w,
-          runSpacing: 8.h,
-          children: [
-            for (final s in kAnimalSpecies600)
-              PawChoicePill(
-                key: Key('neo600_species_$s'),
-                label: animalSpeciesI18nKey600(s).tr,
-                selected: selected.contains(s),
-                color: accent,
-                icon: petSpeciesPawIcon(s),
-                onTap: () => controller.toggleSpecies(s),
-              ),
-          ],
-        ),
-        SizedBox(height: 14.h),
-        Row(
-          children: [
-            Expanded(
-              child: InterText(
-                text: 'neo600_count_label'.tr,
-                fontSize: 13.sp,
-                fontWeight: FontWeight.w600,
-                color: AppColors.textSecondaryStrong(context),
-              ),
-            ),
-            PawRoundButton(
-              key: const Key('neo600_count_minus'),
-              icon: Icons.remove_rounded,
-              tooltip: '-',
-              color: accent,
-              size: 36,
-              onTap: count > 1 ? () => controller.setAnimalCount(count - 1) : null,
-            ),
-            SizedBox(
-              width: 44.w,
-              child: Center(
-                child: PoppinsText(
-                  key: const Key('neo600_count_value'),
-                  text: '$count',
-                  fontSize: 18.sp,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.textPrimary(context),
-                ),
-              ),
-            ),
-            PawRoundButton(
-              key: const Key('neo600_count_plus'),
-              icon: Icons.add_rounded,
-              tooltip: '+',
-              color: accent,
-              size: 36,
-              onTap: count < PublishReservationRequestController.maxAnimalCount
-                  ? () => controller.setAnimalCount(count + 1)
-                  : null,
-            ),
-          ],
-        ),
-        SizedBox(height: 12.h),
-        _addAnimalButton(),
-      ],
-    );
-  }
-
-  /// v425 — carte animal sélectionnable (maquette 222).
-  Widget _petSelectableCard(PetModel p) {
-    final isSel = controller.selectedPetIds.contains(p.id);
-    final avatarUrl = p.avatar.url;
-    return Container(
-      margin: EdgeInsets.only(bottom: 10.h),
-      decoration: BoxDecoration(
-        color: isSel
-            ? AppColors.primaryColor.withValues(alpha: 0.06)
-            : AppColors.inputFill(context),
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(
-          color: isSel
-              ? AppColors.primaryColor
-              : AppColors.divider(context),
-          width: isSel ? 1.6 : 1,
-        ),
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16.r),
-          onTap: () => controller.selectPet(p.id),
-          child: Padding(
-            padding: EdgeInsets.all(12.w),
-            child: Row(
-              children: [
-                Icon(
-                  isSel
-                      ? Icons.check_circle_rounded
-                      : Icons.radio_button_unchecked_rounded,
-                  size: 22.sp,
-                  color: isSel
-                      ? AppColors.primaryColor
-                      : AppColors.greyColor.withValues(alpha: 0.6),
-                ),
-                SizedBox(width: 10.w),
-                CircleAvatar(onBackgroundImageError: (avatarUrl.isNotEmpty) ? netImageOnError620 : null, 
-                  radius: 22.r,
-                  backgroundColor:
-                      AppColors.primaryColor.withValues(alpha: 0.12),
-                  backgroundImage: avatarUrl.isNotEmpty
-                      ? CachedNetworkImageProvider(avatarUrl, maxWidth: 150)
-                          as ImageProvider
-                      : null,
-                  child: avatarUrl.isEmpty
-                      ? Icon(Icons.pets,
-                          size: 20.sp, color: AppColors.primaryColor)
-                      : null,
-                ),
-                SizedBox(width: 12.w),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Row(
-                        children: [
-                          PawIconWidget(petSpeciesPawIcon(p.category),
-                              size: 16.sp, color: AppColors.primaryColor),
-                          SizedBox(width: 5.w),
-                          Flexible(
-                            child: InterText(
-                              text: p.petName,
-                              fontSize: 14.sp,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.textPrimary(context),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ],
-                      ),
-                      if (p.breed.isNotEmpty) ...[
-                        SizedBox(height: 2.h),
-                        InterText(
-                          text: p.breed,
-                          fontSize: 12.sp,
-                          color: AppColors.textSecondary(context),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                // Flèche → ouvre la fiche animal (caractère géré là-bas).
-                GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => Get.to(() => PetProfileScreen(
-                        pet: p,
-                        accent: AppColors.primaryColor,
-                      )),
-                  child: Padding(
-                    padding: EdgeInsets.all(4.w),
-                    child: Icon(Icons.chevron_right_rounded,
-                        size: 22.sp, color: AppColors.greyColor),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
       ),
     );
   }
@@ -1457,213 +1928,6 @@ class _PublishReservationRequestScreenState
     );
   }
 
-  Widget _buildDatesSection() {
-    return Obx(() {
-      controller.startDate.value;
-      controller.endDate.value;
-      controller.startTime.value;
-      controller.endTime.value;
-      controller.selectedServiceType.value;
-      controller.selectedDuration.value;
-
-      // Session v3.3 — service-aware date/time layout:
-      //   * dog_walking  → only "Début" (date + time). End is computed from
-      //                    the selected duration chip below.
-      //   * day_care     → date + start time + end time on the same day (no
-      //                    second date — implicit).
-      //   * pet_sitting  → full start (date+time) + full end (date+time).
-      //   * null         → same as pet_sitting (all fields visible).
-      final svc = controller.selectedServiceType.value;
-      final isWalking = svc == 'dog_walking';
-      final isDayCare = svc == 'day_care';
-      // 620 — mode de dates : 3 cartes, puis le contenu selon le mode.
-      final mode = controller.dateMode.value;
-      controller.estimate.value;
-      controller.estimateLoading.value;
-      controller.visitsPerDay.value;
-      final Widget modeCards = DateModeCards620(
-        value: mode,
-        accent: AppColors.primaryColor,
-        onChanged: controller.selectDateMode,
-      );
-      final Widget estimateLine = EstimateLine620(
-        estimate: controller.estimate.value,
-        loading: controller.estimateLoading.value,
-        tbd: controller.isDatesTbd,
-        accent: _accentForService(svc ?? ''),
-      );
-      if (mode == DateMode620.tbd) {
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            modeCards,
-            SizedBox(height: 12.h),
-            TbdHint620(accent: AppColors.primaryColor),
-            SizedBox(height: 10.h),
-            estimateLine,
-          ],
-        );
-      }
-      if (mode == DateMode620.approx) {
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            modeCards,
-            SizedBox(height: 12.h),
-            InterText(
-              text: 'dates620_approx_from'.tr,
-              fontSize: 13.sp,
-              fontWeight: FontWeight.w600,
-              color: AppColors.textSecondaryStrong(context),
-            ),
-            SizedBox(height: 8.h),
-            _dateOnlyRow(
-              key: const Key('dates620_approx_start'),
-              dateText: controller.formattedStartDate.isEmpty
-                  ? 'send_request_select_date'.tr
-                  : controller.formattedStartDate,
-              onTap: () => _pickDate(isStart: true),
-              placeholder: controller.formattedStartDate.isEmpty,
-            ),
-            SizedBox(height: 12.h),
-            InterText(
-              text: 'dates620_approx_to'.tr,
-              fontSize: 13.sp,
-              fontWeight: FontWeight.w600,
-              color: AppColors.textSecondaryStrong(context),
-            ),
-            SizedBox(height: 8.h),
-            _dateOnlyRow(
-              key: const Key('dates620_approx_end'),
-              dateText: controller.formattedEndDate.isEmpty
-                  ? 'send_request_select_date'.tr
-                  : controller.formattedEndDate,
-              onTap: () => _pickDate(isStart: false),
-              placeholder: controller.formattedEndDate.isEmpty,
-            ),
-            SizedBox(height: 10.h),
-            estimateLine,
-          ],
-        );
-      }
-
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          modeCards,
-          SizedBox(height: 12.h),
-          // Start
-          InterText(
-            text: isWalking
-                ? 'send_request_walk_datetime_label'.tr
-                : 'send_request_start_label'.tr,
-            fontSize: 13.sp,
-            fontWeight: FontWeight.w600,
-            color: AppColors.textSecondaryStrong(context),
-          ),
-          SizedBox(height: 8.h),
-          _dateTimeRow(
-            dateText: controller.formattedStartDate.isEmpty
-                ? 'send_request_select_date'.tr
-                : controller.formattedStartDate,
-            timeText: controller.formattedStartTime.isEmpty
-                ? 'send_request_select_time'.tr
-                : controller.formattedStartTime,
-            onDateTap: () => _pickDate(isStart: true),
-            timeKey: const Key('neo610_start_time'),
-            onTimeTap: () => _pickTime(isStart: true),
-            isDatePlaceholder: controller.formattedStartDate.isEmpty,
-            isTimePlaceholder: controller.formattedStartTime.isEmpty,
-          ),
-
-          // dog_walking → helper text instead of the redundant end fields.
-          if (isWalking) ...[
-            SizedBox(height: 10.h),
-            Container(
-              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
-              decoration: BoxDecoration(
-                color: AppColors.greenColor.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(10.r),
-                border: Border.all(
-                  color: AppColors.greenColor.withValues(alpha: 0.3),
-                  width: 1,
-                ),
-              ),
-              child: Row(
-                children: [
-                  Icon(Icons.info_outline,
-                      size: 16.sp, color: AppColors.greenColor),
-                  SizedBox(width: 8.w),
-                  Expanded(
-                    child: InterText(
-                      text: controller.selectedDuration.value == null
-                          ? 'send_request_end_auto_hint'.tr
-                          : 'send_request_end_auto_value'.tr.replaceAll('{time}', controller.formattedEndTime.isEmpty ? '…' : controller.formattedEndTime).replaceAll('{min}', '${controller.selectedDuration.value}'),
-                      fontSize: 12.sp,
-                      color: AppColors.greenColor,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ]
-          // v600 NEO — garde multi-jours ET garderie : deux lignes compactes
-          // « Début » / « Fin » (date + heure), heures 8 h – 20 h posées par
-          // défaut et changeables en un appui. La garderie garde sa règle
-          // « même jour » (la date de fin suit la date de début) ; la garde
-          // propose le lendemain. Fini le cercle-flèche et les 4 sélecteurs
-          // vides obligatoires.
-          else ...[
-            SizedBox(height: 12.h),
-            InterText(
-              text: isDayCare
-                  ? 'publish_end_time_same_day'.tr
-                  : 'send_request_end_label'.tr,
-              fontSize: 13.sp,
-              fontWeight: FontWeight.w600,
-              color: AppColors.textSecondaryStrong(context),
-            ),
-            SizedBox(height: 8.h),
-            _dateTimeRow(
-              dateText: controller.formattedEndDate.isEmpty
-                  ? 'send_request_select_date'.tr
-                  : controller.formattedEndDate,
-              timeText: controller.formattedEndTime.isEmpty
-                  ? 'send_request_select_time'.tr
-                  : controller.formattedEndTime,
-              onDateTap: () => _pickDate(isStart: false),
-              timeKey: const Key('neo610_end_time'),
-              onTimeTap: () => _pickTime(isStart: false),
-              isDatePlaceholder: controller.formattedEndDate.isEmpty,
-              isTimePlaceholder: controller.formattedEndTime.isEmpty,
-            ),
-            if (controller.hasDefaultHours) ...[
-              SizedBox(height: 8.h),
-              Row(
-                key: const Key('neo600_hours_hint'),
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(Icons.schedule_rounded,
-                      size: 14.sp, color: AppColors.primaryColor),
-                  SizedBox(width: 6.w),
-                  Expanded(
-                    child: InterText(
-                      text: 'neo600_hours_hint'.tr,
-                      fontSize: 11.5.sp,
-                      color: AppColors.textSecondary(context),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ],
-          SizedBox(height: 10.h),
-          estimateLine,
-        ],
-      );
-    });
-  }
-
   /// 620 — ligne « date seule » (période approximative : pas d'heure).
   Widget _dateOnlyRow({
     Key? key,
@@ -1676,125 +1940,30 @@ class _PublishReservationRequestScreenState
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
       child: Container(
-        height: 48.h,
-        padding: EdgeInsets.symmetric(horizontal: 14.w),
+        // 661 (PAM, finition) — case blanche à filet fin ; remplie = filet de
+        // l'accent, texte anthracite (plus d'aplat crème + bord rouge).
+        constraints: const BoxConstraints(minHeight: U661.hTap + 4),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
-          color: AppColors.inputFill(context),
-          borderRadius: BorderRadius.circular(12.r),
-          border: Border.all(
-            color: AppColors.primaryColor.withValues(alpha: placeholder ? 0.18 : 0.45),
-          ),
+          color: _surface,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: placeholder ? _line : U661.accentLine(context, _accent)),
         ),
         child: Row(
           children: [
-            Icon(Icons.calendar_today_rounded,
-                size: 16.sp, color: AppColors.primaryColor),
-            SizedBox(width: 10.w),
+            Icon(Icons.calendar_today_outlined, size: 16, color: U661.muted(context)),
+            const SizedBox(width: 8),
             Expanded(
-              child: OneLine657(child: InterText(
-                text: dateText,
-                fontSize: 13.5.sp,
-                fontWeight: placeholder ? FontWeight.w500 : FontWeight.w700,
-                color: placeholder
-                    ? AppColors.textSecondary(context)
-                    : AppColors.textPrimary(context),
+              child: OneLine657(child: Text(
+                dateText,
                 maxLines: 1,
+                style: T661.bodyStrong(context, color: placeholder ? _muted : _ink)
+                    .copyWith(fontSize: 14, fontWeight: placeholder ? FontWeight.w500 : FontWeight.w600),
               )),
             ),
-            Icon(Icons.expand_more_rounded,
-                size: 18.sp, color: AppColors.textSecondary(context)),
           ],
         ),
       ),
-    );
-  }
-
-  Widget _dateTimeRow({
-    Key? timeKey,
-    required String dateText,
-    required String timeText,
-    required VoidCallback onDateTap,
-    required VoidCallback onTimeTap,
-    required bool isDatePlaceholder,
-    required bool isTimePlaceholder,
-  }) {
-    return Row(
-      children: [
-        Expanded(
-          child: GestureDetector(
-            onTap: onDateTap,
-            behavior: HitTestBehavior.opaque,
-            child: Container(
-              height: 48.h,
-              padding: EdgeInsets.symmetric(horizontal: 14.w),
-              decoration: BoxDecoration(
-                color: AppColors.inputFill(context),
-                borderRadius: BorderRadius.circular(12.r),
-                border: Border.all(
-                  color: isDatePlaceholder ? AppColors.divider(context) : AppColors.primaryColor.withValues(alpha: 0.3),
-                  width: 1,
-                ),
-              ),
-              child: Row(
-                children: [
-                  Icon(Icons.calendar_today_rounded, size: 16.sp,
-                    color: isDatePlaceholder ? AppColors.greyColor : AppColors.primaryColor),
-                  SizedBox(width: 8.w),
-                  Expanded(
-                    child: InterText(
-                      text: dateText,
-                      fontSize: 13.sp,
-                      fontWeight: FontWeight.w500,
-                      color: isDatePlaceholder ? AppColors.greyColor : AppColors.textPrimary(context),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-        SizedBox(width: 10.w),
-        Expanded(
-          child: GestureDetector(
-            key: timeKey,
-            onTap: onTimeTap,
-            behavior: HitTestBehavior.opaque,
-            child: Container(
-              height: 48.h,
-              padding: EdgeInsets.symmetric(horizontal: 14.w),
-              decoration: BoxDecoration(
-                // v610 NEO (Daniel, 04/10 : « l'heure reste surlignée en blanc,
-                // elle ne s'affiche pas ») — le fond était TOUJOURS l'orange
-                // pâle du mode clair (`inputFillLightForRole()`), alors que le
-                // texte suit le thème : en mode sombre, heure blanc cassé
-                // #F5EFEE sur rose pâle #FCE4DC = invisible. Même fond que la
-                // case date : orange pâle le jour, brun chaud la nuit.
-                color: AppColors.inputFill(context),
-                borderRadius: BorderRadius.circular(12.r),
-                border: Border.all(
-                  color: isTimePlaceholder ? AppColors.grey300Color : AppColors.primaryColor.withValues(alpha: 0.3),
-                  width: 1,
-                ),
-              ),
-              child: Row(
-                children: [
-                  Icon(Icons.access_time_rounded, size: 16.sp,
-                    color: isTimePlaceholder ? AppColors.greyColor : AppColors.primaryColor),
-                  SizedBox(width: 8.w),
-                  Expanded(
-                    child: InterText(
-                      text: timeText,
-                      fontSize: 13.sp,
-                      fontWeight: FontWeight.w500,
-                      color: isTimePlaceholder ? AppColors.greyColor : AppColors.textPrimary(context),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ],
     );
   }
 
@@ -1819,15 +1988,10 @@ class _PublishReservationRequestScreenState
         // Audit mode sombre — le TimePicker était déjà thémé (v442) mais le
         // DatePicker restait figé en ColorScheme.light : calendrier blanc
         // aveuglant en thème sombre.
+        // 661 (PAM, 2e passe) — calendrier du kit : surface claire, plus de
+        // voile rose, l'accent seulement sur le jour choisi.
         return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: Theme.of(context).colorScheme.copyWith(
-              primary: AppColors.primaryColor,
-              onPrimary: AppColors.whiteColor,
-              surface: AppColors.card(context),
-              onSurface: AppColors.textPrimary(context),
-            ),
-          ),
+          data: U661.pickerTheme(context, _accent),
           child: child!,
         );
       },
@@ -1948,213 +2112,10 @@ class _PublishReservationRequestScreenState
   // Session avril 2026 — service-type palette. Promenade is walker-exclusive
   // and gets the walker green accent; the two sitter services share the
   // blue accent so owners visually group them as "sitter services".
-  static const Color _walkerAccent = AppColors.greenColor;
-  static const Color _sitterAccent = Color(0xFF1A73E8);
 
-  Color _accentForService(String value) {
-    return value == 'dog_walking' ? _walkerAccent : _sitterAccent;
-  }
-
-  Widget _buildServiceTypeSection() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        InterText(
-          text: 'send_request_service_type_label'.tr,
-          fontSize: 14.sp,
-          fontWeight: FontWeight.w500,
-          color: AppColors.textSecondary(context),
-        ),
-        SizedBox(height: 12.h),
-        Obx(() {
-          final types = controller.serviceTypes;
-          return Column(
-            children: List.generate(types.length, (i) {
-              final t = types[i];
-              final value = t['value']!;
-              final label = t['label']!;
-              final description = t['description'] ?? '';
-              final icon = _serviceIcon(value);
-              final selected =
-                  controller.selectedServiceType.value == value;
-              final accent = _accentForService(value);
-              // 620 — prestataire visé sans tarif pour ce service : carte
-              // grisée (opacité), non sélectionnable, « non proposé ».
-              final offered = controller.serviceOffered(value);
-              final String description620 = offered
-                  ? description
-                  : 'dates620_target_no_rate'.tr.replaceAll(
-                      '@name', widget.targetProvider?.firstName ?? '');
-
-              return Padding(
-                padding: EdgeInsets.only(bottom: i == types.length - 1 ? 0 : 10.h),
-                child: Opacity(
-                  opacity: offered ? 1 : 0.45,
-                  child: GestureDetector(
-                  key: Key('dates620_service_$value'),
-                  onTap: offered ? () => controller.selectServiceType(value) : null,
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 180),
-                    padding: EdgeInsets.symmetric(
-                      horizontal: 14.w,
-                      vertical: 14.h,
-                    ),
-                    decoration: BoxDecoration(
-                      color: selected
-                          ? accent.withValues(alpha: 0.08)
-                          : AppColors.inputFill(context),
-                      borderRadius: BorderRadius.circular(14.r),
-                      border: Border.all(
-                        color: selected
-                            ? accent
-                            : AppColors.greyColor.withValues(alpha: 0.25),
-                        width: selected ? 1.8 : 1,
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 42.w,
-                          height: 42.w,
-                          decoration: BoxDecoration(
-                            color: accent.withValues(alpha: 0.14),
-                            borderRadius: BorderRadius.circular(12.r),
-                          ),
-                          alignment: Alignment.center,
-                          child: PawIconWidget(icon, size: 24.sp, color: selected ? Colors.white : accent, fill: selected ? Colors.white.withValues(alpha: 0.3) : null),
-                        ),
-                        SizedBox(width: 12.w),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              InterText(
-                                text: label,
-                                fontSize: 15.sp,
-                                fontWeight: FontWeight.w700,
-                                color: selected
-                                    ? accent
-                                    : AppColors.textPrimary(context),
-                              ),
-                              if (description620.isNotEmpty) ...[
-                                SizedBox(height: 2.h),
-                                InterText(
-                                  text: description620,
-                                  fontSize: 11.sp,
-                                  color: AppColors.textSecondary(context),
-                                  maxLines: 2,
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                        // Selected indicator — checkmark in a tinted circle.
-                        AnimatedOpacity(
-                          duration: const Duration(milliseconds: 180),
-                          opacity: selected ? 1 : 0,
-                          child: Container(
-                            width: 22.w,
-                            height: 22.w,
-                            decoration: BoxDecoration(
-                              color: accent,
-                              shape: BoxShape.circle,
-                            ),
-                            alignment: Alignment.center,
-                            child: Icon(
-                              Icons.check_rounded,
-                              size: 14.sp,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                ),
-              );
-            }),
-          );
-        }),
-      ],
-    );
-  }
-
-  /// Duration section for Promenade — split in two groups so owners visually
-  /// understand that a 30-min walk and a 5-hour outing are different products.
-  /// Group 1 = short walks (30/60/90/120 min). Group 2 = long outings (3/4/5 h).
-  Widget _buildDurationSection() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _durationGroup(
-          sectionLabel: 'publish_request_duration_walk_label'.tr,
-          minutesList: PublishReservationRequestController.promenadeMinutes,
-        ),
-        SizedBox(height: 16.h),
-        _durationGroup(
-          sectionLabel: 'publish_request_duration_long_label'.tr,
-          minutesList: PublishReservationRequestController.longOutingMinutes,
-        ),
-      ],
-    );
-  }
-
-  Widget _durationGroup({
-    required String sectionLabel,
-    required List<String> minutesList,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        InterText(
-          text: sectionLabel,
-          fontSize: 12.sp,
-          fontWeight: FontWeight.w700,
-          color: AppColors.textSecondary(context),
-        ),
-        SizedBox(height: 8.h),
-        Obx(
-          () => Wrap(
-            spacing: 10.w,
-            runSpacing: 10.h,
-            children: minutesList.map((m) {
-              final selected = controller.selectedDuration.value == m;
-              return GestureDetector(
-                onTap: () => controller.selectDuration(m),
-                child: Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 18.w,
-                    vertical: 10.h,
-                  ),
-                  decoration: BoxDecoration(
-                    color: selected
-                        ? _walkerAccent
-                        : AppColors.inputFill(context),
-                    borderRadius: BorderRadius.circular(20.r),
-                    border: Border.all(
-                      color: selected
-                          ? _walkerAccent
-                          : AppColors.greyColor.withValues(alpha: 0.3),
-                      width: 1,
-                    ),
-                  ),
-                  child: InterText(
-                    text: _formatMinutes(m),
-                    fontSize: 12.sp,
-                    fontWeight: FontWeight.w600,
-                    color: selected
-                        ? AppColors.whiteColor
-                        : AppColors.greyColor,
-                  ),
-                ),
-              );
-            }).toList(),
-          ),
-        ),
-      ],
-    );
-  }
+  // 661 (B) — UNE couleur de sélection pour tous les services (avant :
+  // vert promenade, bleu garde, rouge ailleurs sur le même écran).
+  Color _accentForService(String value) => _accent;
 
   /// "30" → "30 min", "90" → "1 h 30", "180" → "3 h".
   String _formatMinutes(String m) {
@@ -2528,6 +2489,8 @@ class _PublishReservationRequestScreenState
             // v610 NEO — « Utiliser ma position » en grand : un appui remplit la
             // ville (Daniel, 04/10).
             prominentAuto: true,
+            // 661 (PAM, 2e passe) — habillage du kit (logique inchangée).
+            kit661: true,
             onLocationSelected: (city, lat, lng) {
               controller.cityController.text = city;
               controller.detectedCity.value = city;
@@ -2549,50 +2512,43 @@ class _PublishReservationRequestScreenState
               inputFormatters: [
                 FilteringTextInputFormatter.allow(RegExp(r'[0-9A-Za-z \-]')),
               ],
-              style: TextStyle(
-                fontSize: 14.sp,
-                color: AppColors.textPrimary(context),
-              ),
+              // 661 (PAM, 2e passe) — champ du kit : surface claire, filet
+              // fin, icône discrète (plus de fond rose ni d'épingle rouge).
+              style: T661.body(context),
               decoration: InputDecoration(
                 counterText: '',
                 labelText: 'postal2310_label'.tr,
+                labelStyle: T661.body(context, color: U661.soft(context)),
                 hintText: 'postal2310_hint'.tr,
-                hintStyle: TextStyle(
-                  fontSize: 13.sp,
-                  color: AppColors.textSecondary(context),
-                ),
+                hintStyle: T661.body(context, color: U661.muted(context)),
                 prefixIcon: Padding(
                   padding: EdgeInsets.all(12.w),
-                  child: PawIconWidget(PawIcon.pin, size: 18.sp, color: accent),
+                  child: PawIconWidget(PawIcon.pin, size: 18.sp, color: U661.muted(context)),
                 ),
                 filled: true,
-                fillColor: AppColors.inputFill(context),
+                fillColor: U661.surface(context),
                 contentPadding:
                     EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14.r),
-                  borderSide: BorderSide(color: AppColors.divider(context)),
+                  borderRadius: BorderRadius.circular(U661.rChip),
+                  borderSide: BorderSide(color: U661.line(context)),
                 ),
                 enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14.r),
+                  borderRadius: BorderRadius.circular(U661.rChip),
                   borderSide: BorderSide(
                     color: postalMissing
-                        ? accent.withValues(alpha: 0.55)
-                        : AppColors.divider(context),
+                        ? U661.accentLine(context, accent)
+                        : U661.line(context),
                   ),
                 ),
                 focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14.r),
-                  borderSide: BorderSide(color: accent, width: 1.6),
+                  borderRadius: BorderRadius.circular(U661.rChip),
+                  borderSide: BorderSide(color: accent, width: 1.4),
                 ),
               ),
             ),
             SizedBox(height: 6.h),
-            InterText(
-              text: 'postal2310_help_request'.tr,
-              fontSize: 12.sp,
-              color: AppColors.textSecondary(context),
-            ),
+            Text('postal2310_help_request'.tr, style: T661.caption(context)),
           ],
         ],
       );
@@ -2696,22 +2652,6 @@ class _PublishReservationRequestScreenState
           ),
         ],
       ),
-    );
-  }
-
-  Widget _labeled({required String label, required Widget child}) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        InterText(
-          text: label,
-          fontSize: 13.sp,
-          fontWeight: FontWeight.w600,
-          color: AppColors.textPrimary(context),
-        ),
-        SizedBox(height: 8.h),
-        child,
-      ],
     );
   }
 }

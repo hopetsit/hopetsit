@@ -92,11 +92,40 @@ function priceApplication({ application, post, provider, providerRole }) {
   // celui de la candidature ne sert qu'à défaut (index d'app ancienne parfois faux).
   const serviceType = engine.mainService(post) || engine.serviceKey(application.serviceType);
   const duration = Number(post.walkDurationMinutes || application.duration) || undefined;
-  const { r, pricingKey } = rateForApplication(provider, serviceType, { durationMinutes: duration });
-  if (!r) return null;
   const isTop = providerRole === 'walker' ? provider.isTopWalker === true : provider.isTopSitter === true;
   const commissionRate = Number(application.pricing && application.pricing.commissionRate) || commissionRateForProvider(isTop);
   const currency = (application.pricing && application.pricing.currency) || provider.currency || 'EUR';
+  // 661 — le PROPRIÉTAIRE a fixé le prix de sa demande : ce prix est la base (ce que touche le prestataire),
+  // quel que soit le tarif de profil du prestataire ou son rôle actif. Frais et total en découlent seuls.
+  const ownerBase = require('../utils/ownerPrice661').fixedBase(post, currency);
+  if (ownerBase != null && engine.effectiveDateMode(post) !== 'tbd') {
+    const b661 = calculateTotalWithAddOns(ownerBase, [], currency, commissionRate);
+    let q661 = { quantity: null, unit: '' };
+    try { q661 = engine.quantityFor(post, serviceType) || q661; } catch (_) { /* demande incomplète */ }
+    return {
+      basePrice: b661.basePrice,
+      pricingTier: tierForUnit(q661.unit),
+      weeklyApplied: false,
+      weeklyRate: null,
+      weeks: null,
+      appliedRate: ownerBase,
+      totalHours: 0,
+      totalDays: engine.dayCount(post) || 0,
+      quantity: q661.quantity == null ? null : q661.quantity,
+      unit: q661.unit || '',
+      indicative: false,
+      addOns: [], // prix global fixé par le propriétaire : aucun supplément ne s'y ajoute
+      addOnsTotal: 0,
+      totalPrice: b661.totalPrice,
+      commission: b661.commission,
+      netPayout: b661.netPayout,
+      commissionRate: b661.commissionRate,
+      currency: b661.currency,
+      ownerPrice661: true,
+    };
+  }
+  const { r, pricingKey } = rateForApplication(provider, serviceType, { durationMinutes: duration });
+  if (!r) return null;
   const est = engine.estimate({ serviceType: pricingKey, rate: r.rate, post, commissionRate, currency, weeklyRate: provider.weeklyRate });
   if (est.indicative) return null;
   const addOns = Array.isArray(application.pricing && application.pricing.addOns) ? application.pricing.addOns : [];

@@ -22,6 +22,10 @@ const bookingSchema = new mongoose.Schema(
     serviceDay: { type: String, default: '' },
     endDay: { type: String, default: '' },
     dayOnly: { type: Boolean, default: null },
+    // 661 (11/12) — fuseau IANA du lieu du service (« Europe/Paris », « America/Chicago »), posé à la création pour
+    // un rendez-vous « dans la journée » (utils/rdvDay661.js : sa journée va de 7 h à 22 h heure LOCALE). '' = inconnu
+    // (réservation plus ancienne : rempli à la première lecture, sinon repli propriétaire / devise / Paris).
+    timeZone661: { type: String, default: '' },
     status: {
       type: String,
       enum: ['pending', 'accepted', 'rejected', 'agreed', 'paid', 'completed', 'payment_failed', 'cancelled', 'refunded'],
@@ -279,6 +283,17 @@ const bookingSchema = new mongoose.Schema(
     // 0412 (B1) — intentions de paiement pour lesquelles le propriétaire a DÉJÀ été prévenu d'un échec
     // (« Le paiement n'est pas passé ») : une notification par intention, jamais deux.
     paymentFailedNotifiedIntents0412: { type: [String], default: undefined },
+    // 661 (FLO) — trace de la prise de main atomique du passage « payée » (utils/paymentClaim661.js) :
+    // quel chemin l'a faite (confirm | webhook) et pour quelle intention. Un seul gagnant par réservation.
+    paidClaim661: {
+      type: new mongoose.Schema({ source: String, intentId: String, at: Date }, { _id: false }),
+      default: undefined,
+    },
+    // 661 (FLO) — verrou court de création d'intention (double appui sur « Payer »).
+    paymentIntentLock661: {
+      type: new mongoose.Schema({ token: String, at: Date }, { _id: false }),
+      default: undefined,
+    },
     // 0412 (B2/B3) — marques anti-répétition des notifications d'annulation et de la demande d'avis.
     notified0412: { type: [String], default: undefined },
     // Cancellation tracking (for mutual agreement requirement)

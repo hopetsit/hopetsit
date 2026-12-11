@@ -256,6 +256,11 @@ const sitterSchema = new mongoose.Schema(
     // AU ; sort code GB ; ou IBAN saisi par le nouvel écran). Voir
     // models/bankAccountSchema0912.js. null / absent = ancien compte IBAN seul.
     bankAccount: { type: require('./bankAccountSchema0912'), default: undefined },
+    // 661 — plusieurs comptes (utils/bankAccounts661.js). Absent = ancien compte
+    // unique ; les champs ci-dessus restent la vérité du compte PAR DÉFAUT.
+    // select:false : jamais renvoyé par une requête existante (profils publics,
+    // admin) — seul utils/bankAccounts661.js le lit, avec '+bankAccounts'.
+    bankAccounts: { type: [require('./bankAccountListSchema661')], default: undefined, select: false },
     payoutMethod: { type: String, enum: ['stripe', 'paypal', 'iban'], default: 'stripe' },
     // 616 (FLO) — mandat de facturation accepté explicitement au premier retrait
     // (date + version des CGU). Sans date : retrait refusé (BILLING_MANDATE_REQUIRED).

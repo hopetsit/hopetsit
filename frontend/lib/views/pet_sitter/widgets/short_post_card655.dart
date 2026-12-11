@@ -6,6 +6,7 @@ import 'package:hopetsit/widgets/status0912.dart';
 import 'package:hopetsit/utils/units657.dart';
 import 'package:hopetsit/utils/km655.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/ui661.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -16,6 +17,7 @@ import 'package:hopetsit/utils/post_price_estimator.dart';
 import 'package:hopetsit/views/shared/pet_sheet655.dart';
 import 'package:hopetsit/widgets/action_banner_kit.dart';
 import 'package:hopetsit/widgets/app_text.dart';
+import 'package:hopetsit/utils/bottom_inset.dart';
 
 /// `--dart-define=SHORT_POSTS_655=false` : les cartes complètes d'avant.
 const bool kShortPosts655 = bool.fromEnvironment('SHORT_POSTS_655', defaultValue: true);
@@ -159,7 +161,14 @@ class ShortPostCard655 extends StatelessWidget {
     this.pets = const <PostPet>[],
     this.keptBy,
     this.otherChosen = false,
+    this.time = '',
+    this.duration = '',
   });
+
+  /// 661 — heure (« 14:00 → 15:00 ») ; '' = aucune heure réelle.
+  final String time;
+  /// 661 — durée lisible (« 45 min », « 3 jours ») ; '' = inconnue.
+  final String duration;
 
   /// ZOE P3 — ma candidature retenue (payée ou non) : prénom du propriétaire.
   final String? keptBy;
@@ -213,15 +222,10 @@ class ShortPostCard655 extends StatelessWidget {
           padding: EdgeInsets.only(top: 4.h),
           child: Row(
             children: [
-              Icon(icon, size: 14.sp, color: ink),
-              SizedBox(width: 6.w),
+              Icon(icon, size: 15.sp, color: U661.muted(context)),
+              SizedBox(width: 8.w),
               Expanded(
-                child: InterText(
-                  text: text,
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w500,
-                  color: AppColors.textSecondary(context),
-                ),
+                child: Text(text, style: T661.caption(context)),
               ),
             ],
           ),
@@ -230,32 +234,42 @@ class ShortPostCard655 extends StatelessWidget {
     // n'est plus jamais « Candidature envoyée » ; acceptée → « Candidature
     // acceptée » + « En attente du paiement du propriétaire », puis
     // « Réservation payée ».
-    final List<StatusLabel0912> status = providerPostStatus0912(
+    final List<StatusLabel0912> statusAll = providerPostStatus0912(
       chosenAwaitingPay: chosenBy != null,
       kept: keptBy != null,
       reserved: reserved,
       sent: sent,
       otherChosen: otherChosen,
     );
+    // 661 — une seule pastille partout, sauf « acceptée » + « en attente du
+    // paiement » : la 2e dit ce qui se passe ensuite, on la garde.
+    final List<StatusLabel0912> status = statusAll;
+    final bool a661 = Apply661.on;
+    final String when = a661
+        ? <String>[dates, time].where((x) => x.trim().isNotEmpty).join(' · ')
+        : dates;
+    final String note = a661 ? applyNote661(pets) : '';
+    final bool canApply = !sent && !reserved && chosenBy == null && keptBy == null;
     return Padding(
       padding: EdgeInsets.only(bottom: 12.h),
+      // 661 (PAM, 2e passe — ZOE r12) — carte du kit : surface claire, filet
+      // chaud (mise en avant = filet du rôle), aucune ombre.
       child: Material(
-        color: AppColors.card(context),
-        borderRadius: BorderRadius.circular(20.r),
+        color: U661.surface(context),
+        borderRadius: BorderRadius.circular(U661.rCard),
         elevation: 0,
         child: InkWell(
           key: ValueKey<String>('short655_$postId'),
-          borderRadius: BorderRadius.circular(20.r),
+          borderRadius: BorderRadius.circular(U661.rCard),
           onTap: onOpen,
           child: Container(
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20.r),
-              border: Border.all(color: accent.withValues(alpha: boosted ? 0.65 : 0.22), width: boosted ? 1.6 : 1),
-              boxShadow: dark
-                  ? const <BoxShadow>[]
-                  : [BoxShadow(color: AppColors.shadow(0.06), blurRadius: 10, offset: const Offset(0, 3))],
+              borderRadius: BorderRadius.circular(U661.rCard),
+              border: Border.all(
+                  color: boosted ? U661.accentLine(context, accent) : U661.line(context),
+                  width: boosted ? 1.4 : 1),
             ),
-            padding: EdgeInsets.fromLTRB(14.w, 12.h, 14.w, 12.h),
+            padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 14.h),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -271,12 +285,10 @@ class ShortPostCard655 extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           if (petLine655(pets).isNotEmpty) ...[
-                            PoppinsText(
+                            Text(
+                              petLine655(pets),
                               key: ValueKey<String>('short655_pet_$postId'),
-                              text: petLine655(pets),
-                              fontSize: 15.5,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.textPrimary(context),
+                              style: T661.cardTitle(context).copyWith(fontSize: 16),
                             ),
                             if (title.isNotEmpty)
                               OneLine657(child: InterText(
@@ -293,7 +305,8 @@ class ShortPostCard655 extends StatelessWidget {
                               fontWeight: FontWeight.w800,
                               color: AppColors.textPrimary(context),
                             ),
-                          if (dates.isNotEmpty) meta(Icons.calendar_today_rounded, dates),
+                          if (when.isNotEmpty) meta(Icons.calendar_today_rounded, when),
+                          if (a661 && duration.isNotEmpty) meta(Icons.timelapse_rounded, duration),
                           if (where.isNotEmpty) meta(Icons.place_rounded, where),
                         ],
                       ),
@@ -305,22 +318,14 @@ class ShortPostCard655 extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: gain.isNotEmpty
                             ? [
-                                InterText(
-                                  text: 'post_gain_you_get'.tr,
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.textSecondary(context),
-                                ),
+                                Text('post_gain_you_get'.tr, style: T661.caption(context)),
                                 FittedBox(
                                   key: ValueKey<String>('short655_gain_$postId'),
                                   fit: BoxFit.scaleDown,
-                                  child: PoppinsText(
-                                    text: gain,
-                                    fontSize: 24,
-                                    fontWeight: FontWeight.w800,
-                                    color: ink,
-                                    maxLines: 1,
-                                  ),
+                                  // 661 — montant anthracite (kit).
+                                  child: Text(gain,
+                                      maxLines: 1,
+                                      style: T661.amount(context, total: true).copyWith(fontSize: 22)),
                                 ),
                               ]
                             : [
@@ -337,6 +342,31 @@ class ShortPostCard655 extends StatelessWidget {
                     ),
                   ],
                 ),
+                if (note.isNotEmpty)
+                  Padding(
+                    key: ValueKey<String>('apply661_short_note_$postId'),
+                    padding: EdgeInsets.only(top: 2.h),
+                    child: Builder(builder: (context) {
+                      final Color amber = dark ? const Color(0xFFFBBF24) : const Color(0xFFB45309);
+                      return Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(Icons.info_rounded, size: 14.sp, color: amber),
+                          SizedBox(width: 6.w),
+                          Expanded(
+                            child: InterText(
+                              text: '${'apply661_to_know'.tr} : $note',
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                              color: amber,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      );
+                    }),
+                  ),
                 if (status.isNotEmpty) ...[
                   SizedBox(height: 8.h),
                   StatusChips0912(
@@ -349,17 +379,749 @@ class ShortPostCard655 extends StatelessWidget {
                 SizedBox(height: 10.h),
                 ActionPillButton(
                   key: ValueKey<String>('short655_open_$postId'),
-                  label: 'post655_see'.tr,
-                  icon: Icons.visibility_rounded,
+                  label: a661 && canApply ? 'apply661_see_apply'.tr : 'post655_see'.tr,
+                  icon: a661 && canApply ? Icons.arrow_forward_rounded : Icons.visibility_rounded,
                   tone: accent,
                   expand: true,
                   kind: sent || reserved ? ActionPillKind.outlined : ActionPillKind.filled,
+                  flat661: true,
                   onPressed: onOpen,
                 ),
               ],
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// 661 (Daniel, 09/12 — « 2 ter ») — côté gardien et promeneur : LIRE une
+// demande et POSTULER, beaucoup plus lisible. Rendu seulement : aucune logique
+// métier ni aucun appel réseau ici (le montant est celui que l'écran fournit).
+// `--dart-define=APPLY_661=false` : la fiche et la carte d'avant.
+// ════════════════════════════════════════════════════════════════════════════
+
+const bool kApply661 = bool.fromEnvironment('APPLY_661', defaultValue: true);
+
+/// Réglage effectif (les tests peuvent le forcer).
+class Apply661 {
+  Apply661._();
+  static bool on = kApply661;
+  static void reset() => on = kApply661;
+}
+
+/// Consigne qui compte AVANT de s'engager (comportement à connaître,
+/// particularités, allergies) — texte libre saisi par le propriétaire ;
+/// '' sinon. Plusieurs animaux : « Rex : … ». Pure.
+String applyNote661(List<PostPet> pets) {
+  for (final p in pets) {
+    final parts = <String>[
+      p.behavior.trim(),
+      ...p.particularities.map((e) => e.trim()),
+      p.medicationAllergies.trim(),
+    ].where((s) => s.isNotEmpty).toList();
+    if (parts.isEmpty) continue;
+    final txt = parts.join(' · ');
+    final name = p.petName.trim();
+    return pets.length > 1 && name.isNotEmpty ? '$name : $txt' : txt;
+  }
+  return '';
+}
+
+/// Durée lisible : promenade → « 45 min » ; garde → « 3 jours » (nuits pour
+/// une garde de nuit / longue). '' si inconnue. Pure (hors langue).
+String applyDuration661({
+  required String serviceType,
+  int? walkMinutes,
+  DateTime? start,
+  DateTime? end,
+}) {
+  final s = serviceType.trim().toLowerCase().replaceAll('-', '_').replaceAll(' ', '_');
+  if (s == 'dog_walking' || s == 'walking') {
+    if (walkMinutes == null || walkMinutes <= 0) return '';
+    return 'apply661_min'.tr.replaceAll('{n}', '$walkMinutes');
+  }
+  if (start == null || end == null) return '';
+  final a = DateTime(start.toLocal().year, start.toLocal().month, start.toLocal().day);
+  final b = DateTime(end.toLocal().year, end.toLocal().month, end.toLocal().day);
+  final diff = b.difference(a).inDays;
+  if (diff < 0) return '';
+  final bool nights = s == 'overnight_stay' || s == 'overnight' || s == 'long_stay' || s == 'longstay';
+  if (nights) {
+    if (diff <= 0) return '';
+    return diff == 1 ? 'apply661_night_one'.tr : 'apply661_nights'.tr.replaceAll('{n}', '$diff');
+  }
+  final days = diff + 1;
+  return days == 1 ? 'apply661_day_one'.tr : 'apply661_days'.tr.replaceAll('{n}', '$days');
+}
+
+/// Une ligne icône + texte (sans pastille ni encadré).
+/// 661 (PAM, finition) — icône discrète, texte anthracite.
+class _Fact661 extends StatelessWidget {
+  const _Fact661({required this.icon, required this.text, required this.ink});
+  final IconData icon;
+  final String text;
+  // ignore: unused_element_parameter
+  final Color ink;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Icon(icon, size: 18, color: U661.muted(context)),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(text, maxLines: 3, style: T661.bodyStrong(context).copyWith(fontWeight: FontWeight.w500)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// « Tu touches  45 € » en grand ; sans montant : la phrase qui dit quoi faire
+/// (un appui ouvre Mes tarifs si [onHintTap]).
+/// 661 (PAM, finition) — encart crème, montant ANTHRACITE (l'accent du profil
+/// reste réservé au bouton « Postuler »).
+class ApplyGainPanel661 extends StatelessWidget {
+  const ApplyGainPanel661({
+    super.key,
+    required this.accent,
+    required this.gain,
+    this.hint = '',
+    this.onHintTap,
+    this.gainNote = '',
+  });
+
+  final Color accent;
+  /// Montant net déjà formaté (« 45 € ») ; '' = inconnu.
+  final String gain;
+  final String hint;
+  final VoidCallback? onHintTap;
+  /// Sous-titre du montant ('' = « Montant net pour toi… ») ; 661 : « Prix
+  /// fixé par le propriétaire » quand la demande porte ce marqueur.
+  final String gainNote;
+
+  @override
+  Widget build(BuildContext context) {
+    if (gain.isEmpty && hint.isEmpty) return const SizedBox.shrink();
+    final Widget body = gain.isNotEmpty
+        ? Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: <Widget>[
+              Expanded(
+                flex: 3,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Text('apply661_you_get'.tr, maxLines: 1, style: T661.bodyStrong(context)),
+                    const SizedBox(height: 2),
+                    KeyedSubtree(
+                      key: const ValueKey<String>('apply661_gain_note'),
+                      child: Text(
+                        gainNote.trim().isNotEmpty ? gainNote.trim() : 'apply661_net_note'.tr,
+                        maxLines: 3,
+                        style: T661.caption(context).copyWith(fontSize: 12.5),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Flexible(
+                flex: 2,
+                child: FittedBox(
+                  key: const ValueKey<String>('apply661_gain'),
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: Text(
+                    gain,
+                    maxLines: 1,
+                    style: T661.amount(context, total: true).copyWith(fontSize: 26, letterSpacing: -0.4),
+                  ),
+                ),
+              ),
+            ],
+          )
+        : Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Icon(Icons.euro_rounded, size: 18, color: U661.muted(context)),
+              const SizedBox(width: 10),
+              Expanded(
+                child: KeyedSubtree(
+                  key: const ValueKey<String>('apply661_gain_hint'),
+                  child: Text(hint, maxLines: 4, style: T661.bodyStrong(context).copyWith(fontSize: 14)),
+                ),
+              ),
+              if (onHintTap != null) Icon(Icons.chevron_right_rounded, size: 20, color: U661.muted(context)),
+            ],
+          );
+    return Material(
+      color: U661.quiet(context),
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: gain.isEmpty ? onHintTap : null,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+          child: body,
+        ),
+      ),
+    );
+  }
+}
+
+/// « À savoir : … » — la consigne qui compte, toujours visible avant de
+/// s'engager. 661 (PAM, finition) : encart jaune doux (attention), texte
+/// anthracite, jamais la couleur seule : icône + mot.
+class ApplyNote661 extends StatelessWidget {
+  const ApplyNote661({super.key, required this.note});
+  final String note;
+
+  @override
+  Widget build(BuildContext context) {
+    if (note.trim().isEmpty) return const SizedBox.shrink();
+    final bool dark = U661.dark(context);
+    return Padding(
+      key: const ValueKey<String>('apply661_note'),
+      padding: const EdgeInsets.only(top: 12),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+        decoration: BoxDecoration(
+          color: dark ? U661.todoBgDark : U661.todoBgLight,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Padding(
+              padding: const EdgeInsets.only(top: 1),
+              child: Icon(Icons.info_outline_rounded, size: 18,
+                  color: dark ? U661.todoFgDark : U661.todoFgLight),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text.rich(
+                TextSpan(children: <InlineSpan>[
+                  TextSpan(
+                    text: '${'apply661_to_know'.tr} : ',
+                    style: T661.bodyStrong(context, color: dark ? U661.todoFgDark : U661.todoFgLight)
+                        .copyWith(fontSize: 14),
+                  ),
+                  TextSpan(text: note.trim(), style: T661.body(context).copyWith(fontSize: 14)),
+                ]),
+                maxLines: 4,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// LE résumé en haut de la fiche (prestataire) : animal (photo, prénom),
+/// service, date et heure, durée, zone et distance, « Tu touches », consigne.
+class ApplyFacts661 extends StatelessWidget {
+  const ApplyFacts661({
+    super.key,
+    required this.accent,
+    required this.pets,
+    required this.service,
+    this.date = '',
+    this.time = '',
+    this.duration = '',
+    this.where = '',
+    this.gain = '',
+    this.hint = '',
+    this.onHintTap,
+    this.onPetTap,
+    this.gainNote = '',
+  });
+
+  final Color accent;
+  final List<PostPet> pets;
+  final String service;
+  final String date;
+  final String time;
+  final String duration;
+  final String where;
+  final String gain;
+  final String hint;
+  final VoidCallback? onHintTap;
+  final VoidCallback? onPetTap;
+  final String gainNote;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color ink = U661.muted(context);
+    final String petText = petLine655(pets);
+    final String when = <String>[date, time].where((s) => s.trim().isNotEmpty).join(' · ');
+    final String note = applyNote661(pets);
+    return Column(
+      key: const ValueKey<String>('apply661_facts'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: <Widget>[
+            if (pets.isNotEmpty) ...<Widget>[
+              GestureDetector(
+                onTap: onPetTap,
+                child: PetThumbStack655(pets: pets, size: 60.w, color: accent),
+              ),
+              const SizedBox(width: 14),
+            ],
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  if (petText.isNotEmpty)
+                    KeyedSubtree(
+                      key: const ValueKey<String>('apply661_pet'),
+                      child: Text(petText, maxLines: 2, style: T661.cardTitle(context).copyWith(fontSize: 18)),
+                    ),
+                  if (service.trim().isNotEmpty) ...<Widget>[
+                    const SizedBox(height: 2),
+                    KeyedSubtree(
+                      key: const ValueKey<String>('apply661_service'),
+                      child: Text(
+                        service,
+                        maxLines: 2,
+                        style: petText.isNotEmpty
+                            ? T661.bodyStrong(context, color: U661.accentText(context, accent)).copyWith(fontSize: 14.5)
+                            : T661.cardTitle(context).copyWith(fontSize: 18),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        if (when.isNotEmpty) _Fact661(icon: Icons.event_outlined, text: when, ink: ink),
+        if (duration.isNotEmpty) _Fact661(icon: Icons.schedule_rounded, text: duration, ink: ink),
+        if (where.isNotEmpty) _Fact661(icon: Icons.place_outlined, text: where, ink: ink),
+        if (gain.isNotEmpty || hint.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 16),
+          ApplyGainPanel661(accent: accent, gain: gain, hint: hint, onHintTap: onHintTap, gainNote: gainNote),
+        ],
+        ApplyNote661(note: note),
+      ],
+    );
+  }
+}
+
+/// Section repliée (« Tous les détails », « Fiche de Rex ») : un appui ouvre.
+class Collapsible661 extends StatefulWidget {
+  const Collapsible661({
+    super.key,
+    required this.title,
+    required this.accent,
+    required this.child,
+    this.icon = Icons.expand_more_rounded,
+    this.openTitle,
+    this.initiallyOpen = false,
+  });
+
+  final String title;
+  final String? openTitle;
+  final Color accent;
+  final IconData icon;
+  final Widget child;
+  final bool initiallyOpen;
+
+  @override
+  State<Collapsible661> createState() => _Collapsible661State();
+}
+
+class _Collapsible661State extends State<Collapsible661> {
+  late bool _open = widget.initiallyOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    // 661 (PAM, finition) — rubrique repliée sobre : texte anthracite,
+    // icônes discrètes (plus de couleur du rôle).
+    final Color ink = U661.ink(context);
+    final Color icon = U661.muted(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Semantics(
+          button: true,
+          expanded: _open,
+          child: InkWell(
+            key: widget.key is ValueKey<String>
+                ? ValueKey<String>('${(widget.key! as ValueKey<String>).value}_toggle')
+                : null,
+            borderRadius: BorderRadius.circular(12.r),
+            onTap: () => setState(() => _open = !_open),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 2),
+              child: Row(
+                children: <Widget>[
+                  Icon(widget.icon, size: 18, color: icon),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      _open ? (widget.openTitle ?? widget.title) : widget.title,
+                      maxLines: 2,
+                      style: T661.bodyStrong(context, color: ink),
+                    ),
+                  ),
+                  Icon(
+                    _open ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
+                    size: 22,
+                    color: icon,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        if (_open) widget.child,
+      ],
+    );
+  }
+}
+
+/// État de la barre collante.
+enum ApplyBarState661 { apply, loading, sent }
+
+/// 661 — la barre « Postuler » TOUJOURS visible (hors défilement), au-dessus
+/// du menu : « Tu touches 45 € » + le bouton. Après l'envoi : « Candidature
+/// envoyée » + « Suivre ».
+class ApplyBar661 extends StatelessWidget {
+  const ApplyBar661({
+    super.key,
+    required this.accent,
+    required this.state,
+    required this.onApply,
+    this.gain = '',
+    this.title = '',
+    this.onTrack,
+  });
+
+  final Color accent;
+  final ApplyBarState661 state;
+  final String gain;
+  /// Service · animal, quand le montant n'est pas connu.
+  final String title;
+  final VoidCallback onApply;
+  final VoidCallback? onTrack;
+
+  @override
+  Widget build(BuildContext context) {
+    // 661 (PAM, finition) — barre blanche à filet fin, sans ombre colorée ;
+    // montant anthracite, « Postuler » plein et à plat.
+    final bool sent = state == ApplyBarState661.sent;
+    final Widget left = sent
+        ? Row(
+            children: <Widget>[
+              Icon(Icons.check_circle_rounded, size: 20, color: U661.accentText(context, accent)),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text('apply661_sent_title'.tr, maxLines: 2, style: T661.bodyStrong(context)),
+              ),
+            ],
+          )
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: gain.isNotEmpty
+                ? <Widget>[
+                    Text('apply661_you_get'.tr, maxLines: 1, style: T661.caption(context).copyWith(fontSize: 12)),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text(gain, maxLines: 1, style: T661.amount(context, total: true).copyWith(fontSize: 21)),
+                    ),
+                  ]
+                : <Widget>[
+                    Text(title, maxLines: 2, style: T661.bodyStrong(context).copyWith(fontSize: 14)),
+                  ],
+          );
+    return Material(
+      key: const ValueKey<String>('apply661_bar'),
+      color: U661.surface(context),
+      elevation: 0,
+      borderRadius: BorderRadius.circular(U661.rCard),
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(U661.rCard),
+          border: Border.all(color: U661.line(context)),
+          boxShadow: U661.dark(context)
+              ? const <BoxShadow>[]
+              : <BoxShadow>[
+                  BoxShadow(color: const Color(0xFF2B2522).withValues(alpha: 0.06), blurRadius: 14, offset: const Offset(0, 4)),
+                ],
+        ),
+        padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+        child: Row(
+          children: <Widget>[
+            Expanded(child: left),
+            const SizedBox(width: 10),
+            if (sent)
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: 160.w),
+                child: Secondary661(
+                  key: const ValueKey<String>('apply661_bar_track'),
+                  label: 'apply661_track_short'.tr,
+                  icon: Icons.event_note_outlined,
+                  onTap: onTrack,
+                ),
+              )
+            else
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: 170.w, minWidth: 120),
+                child: Primary661(
+                  key: const ValueKey<String>('apply661_bar_apply'),
+                  label: 'apply661_apply'.tr,
+                  accent: accent,
+                  height: 48,
+                  loading: state == ApplyBarState661.loading,
+                  onTap: state == ApplyBarState661.loading ? null : onApply,
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 661 — la feuille COURTE avant l'envoi : ce que je fais, ce que je touche,
+/// ce qui se passe ensuite. Un bouton « Envoyer ma candidature ». Rend `true`
+/// si la personne confirme. Aucun appel réseau ici : c'est l'écran qui envoie.
+Future<bool> showApplySheet661(
+  BuildContext context, {
+  required Color accent,
+  required List<PostPet> pets,
+  required String service,
+  String date = '',
+  String time = '',
+  String where = '',
+  String gain = '',
+  String hint = '',
+  String ownerFirst = '',
+  String duration = '',
+  String gainNote = '',
+}) async {
+  final bool? ok = await showModalBottomSheet<bool>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: U661.bg(context),
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+    builder: (ctx) => ApplySheet661(
+      accent: accent,
+      pets: pets,
+      service: service,
+      date: date,
+      time: time,
+      where: where,
+      gain: gain,
+      hint: hint,
+      ownerFirst: ownerFirst,
+      duration: duration,
+      gainNote: gainNote,
+    ),
+  );
+  return ok == true;
+}
+
+/// Contenu de la feuille (testable seul).
+class ApplySheet661 extends StatelessWidget {
+  const ApplySheet661({
+    super.key,
+    required this.accent,
+    required this.pets,
+    required this.service,
+    this.date = '',
+    this.time = '',
+    this.where = '',
+    this.gain = '',
+    this.hint = '',
+    this.ownerFirst = '',
+    this.duration = '',
+    this.gainNote = '',
+  });
+
+  final Color accent;
+  final List<PostPet> pets;
+  final String service;
+  final String date;
+  final String time;
+  final String where;
+  final String gain;
+  final String hint;
+  final String ownerFirst;
+  final String duration;
+  final String gainNote;
+
+  @override
+  Widget build(BuildContext context) {
+    final String info = ownerFirst.trim().isNotEmpty
+        ? 'apply661_sheet_info'.tr.replaceAll('{name}', ownerFirst.trim())
+        : 'apply661_sheet_info_anon'.tr;
+    return Column(
+      key: const ValueKey<String>('apply661_sheet'),
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Flexible(
+          child: SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(20.w, 10.h, 20.w, 4.h),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Center(
+                  child: Container(
+                    width: 40.w,
+                    height: 4.h,
+                    decoration: BoxDecoration(
+                      color: U661.line(context),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text('apply661_sheet_title'.tr, maxLines: 2, style: T661.screenTitle(context).copyWith(fontSize: 20)),
+                const SizedBox(height: 16),
+                ApplyFacts661(
+                  accent: accent,
+                  pets: pets,
+                  service: service,
+                  date: date,
+                  time: time,
+                  duration: duration,
+                  where: where,
+                  gain: gain,
+                  hint: hint,
+                  gainNote: gainNote,
+                ),
+                const SizedBox(height: 16),
+                Text(info, maxLines: 4, style: T661.secondary(context)),
+              ],
+            ),
+          ),
+        ),
+        Padding(
+          padding: EdgeInsets.fromLTRB(20.w, 10.h, 20.w, 6.h + appBottomInset(context)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Primary661(
+                key: const ValueKey<String>('apply661_sheet_send'),
+                label: 'apply661_send'.tr,
+                accent: accent,
+                onTap: () => Navigator.of(context).pop(true),
+              ),
+              const SizedBox(height: 4),
+              Center(
+                child: Link661(
+                  key: const ValueKey<String>('apply661_sheet_cancel'),
+                  label: 'apply661_cancel'.tr,
+                  onTap: () => Navigator.of(context).pop(false),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// 661 — après l'envoi, sur la fiche : « Candidature envoyée », le statut, la
+/// prochaine étape, puis « Suivre dans Réservations » et « Ajouter un message ».
+class ApplySent661 extends StatelessWidget {
+  const ApplySent661({
+    super.key,
+    required this.accent,
+    this.ownerFirst = '',
+    this.onTrack,
+    this.onMessage,
+  });
+
+  final Color accent;
+  final String ownerFirst;
+  final VoidCallback? onTrack;
+  final VoidCallback? onMessage;
+
+  @override
+  Widget build(BuildContext context) {
+    // 661 (PAM, finition) — carte blanche à filet fin : coche de l'accent,
+    // titre, statut et prochaine étape en deux lignes calmes, puis le bouton.
+    final String name = ownerFirst.trim();
+    Widget line(String label, String value) => Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text.rich(
+            TextSpan(children: <InlineSpan>[
+              TextSpan(text: '$label : ', style: T661.body(context, color: U661.soft(context)).copyWith(fontSize: 14)),
+              TextSpan(text: value, style: T661.body(context).copyWith(fontSize: 14)),
+            ]),
+            maxLines: 4,
+          ),
+        );
+    return Card661u(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Icon(Icons.check_circle_rounded, size: 22, color: U661.accentText(context, accent)),
+              const SizedBox(width: 10),
+              Expanded(
+                child: KeyedSubtree(
+                  key: const ValueKey<String>('apply661_sent_title'),
+                  child: Text('apply661_sent_title'.tr, maxLines: 2, style: T661.cardTitle(context)),
+                ),
+              ),
+            ],
+          ),
+          line(
+            'apply661_status_label'.tr,
+            name.isNotEmpty ? 'apply661_status'.tr.replaceAll('{name}', name) : 'apply661_status_anon'.tr,
+          ),
+          line(
+            'apply661_next_label'.tr,
+            'post655_next'.tr.replaceAll('{name}', name.isNotEmpty ? name : 'ux651_owner_fallback'.tr),
+          ),
+          if (onTrack != null) ...<Widget>[
+            const SizedBox(height: 16),
+            Primary661(
+              key: const ValueKey<String>('apply661_track'),
+              label: 'apply661_track'.tr,
+              accent: accent,
+              onTap: onTrack,
+            ),
+          ],
+          if (onMessage != null) ...<Widget>[
+            const SizedBox(height: 8),
+            Secondary661(
+              key: const ValueKey<String>('apply661_message'),
+              label: 'apply661_add_message'.tr,
+              icon: Icons.chat_bubble_outline_rounded,
+              onTap: onMessage,
+            ),
+          ],
+        ],
       ),
     );
   }

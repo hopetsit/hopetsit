@@ -13,6 +13,7 @@ import 'dart:async';
 import 'package:hopetsit/utils/units657.dart';
 import 'package:hopetsit/controllers/bookings_controller.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/ui661.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -248,7 +249,19 @@ String offerErrorText644(
   double? min,
   double? max,
   required String currency,
+  double? current,
 }) {
+  // 661 — hausse permise : deux refus de plus (même montant, au-dessus du plafond).
+  if (code == 'OFFER_SAME') {
+    return (current != null && current > 0)
+        ? 'cand661_offer_err_same'.tr.replaceAll('{price}', _money644(currency, current))
+        : 'cand661_offer_err_same_noprice'.tr;
+  }
+  if (code == 'OFFER_TOO_HIGH') {
+    return max != null
+        ? 'cand661_offer_err_too_high'.tr.replaceAll('{max}', _money644(currency, max))
+        : 'cand644_offer_err'.tr;
+  }
   final low = min != null
       ? 'cand644_offer_err_low'.tr.replaceAll('{min}', _money644(currency, min))
       : 'cand644_offer_err'.tr;
@@ -296,7 +309,9 @@ String offerErrorText655(
   switch (code) {
     case 'OFFER_TOO_LOW':
     case 'OFFER_NOT_LOWER':
-      return offerErrorText644(code, min: min, max: max, currency: currency);
+    case 'OFFER_SAME':
+    case 'OFFER_TOO_HIGH':
+      return offerErrorText644(code, min: min, max: max, currency: currency, current: price);
     case 'OFFER_INVALID':
       return t('cand655_oe_invalid');
     case 'OFFER_LIMIT':
@@ -342,11 +357,108 @@ String offerErrorText655(
 
 /// Contrôle local AVANT l'envoi (mêmes bornes que le serveur, qui tranche) :
 /// renvoie le code d'erreur, ou '' si le montant peut partir.
-String offerLocalCheck644(double? amount, {double? min, double? max}) {
+///
+/// 661 — `canRaise` (serveur) : la hausse est permise jusqu'à `max`
+/// (= `maxAmount`), le montant doit seulement différer du total actuel
+/// `current`. Sans `canRaise`, règle d'avant : strictement sous `max`.
+String offerLocalCheck644(
+  double? amount, {
+  double? min,
+  double? max,
+  bool canRaise = false,
+  double? current,
+}) {
   if (amount == null) return 'OFFER_TOO_LOW';
+  if (canRaise && max != null) {
+    if (current != null && (amount - current).abs() < 0.005) return 'OFFER_SAME';
+    if (amount > max + 0.0001) return 'OFFER_TOO_HIGH';
+    if (min != null && amount < min) return 'OFFER_TOO_LOW';
+    return '';
+  }
   if (max != null && amount >= max) return 'OFFER_NOT_LOWER';
   if (min != null && amount < min) return 'OFFER_TOO_LOW';
   return '';
+}
+
+/// 661 — bornes de « Proposer un autre prix » lues dans la vue du serveur.
+/// `raise` vrai : hausse ET baisse entre `min` et `max` ; sinon (ancien
+/// serveur, ou `canRaise` faux) : baisse seule, `max` = total actuel. Pure.
+({bool raise, double? min, double? max, double? current}) offerBounds661(
+  ApplicationModel a,
+) {
+  final o = a.priceOffer;
+  final double? current = o?.currentTotal ?? candidateTotalValue644(a);
+  final bool raise = o != null && o.canRaise && o.maxAmount != null && o.maxAmount! > 0;
+  return (
+    raise: raise,
+    min: o?.minAmount,
+    max: raise ? o.maxAmount : current,
+    current: current,
+  );
+}
+
+/// 661 — ce que toucherait le prestataire pour un TOTAL proposé `amount`.
+/// Même formule que le serveur (`negotiatedPricing`, priceOffer2211.js) :
+/// net = total ÷ (1 + taux), taux de commission INCHANGÉ, lu sur le prix
+/// actuel (total ÷ base − 1), sinon `platformFeePercentage`, sinon 20 %.
+/// Won et yen arrondis à l'unité. Pure ; null si le montant est vide.
+double? offerNet661(ApplicationModel a, double? amount) {
+  if (amount == null || !(amount > 0)) return null;
+  final p = a.pricing;
+  double rate = 0.20;
+  final double? t = p?.totalPrice, b = p?.basePrice;
+  if (t != null && b != null && b > 0 && t >= b) {
+    rate = t / b - 1;
+  } else if (p?.platformFeePercentage != null &&
+      p!.platformFeePercentage! >= 0 &&
+      p.platformFeePercentage! <= 100) {
+    rate = p.platformFeePercentage! / 100;
+  }
+  final double net = amount / (1 + rate);
+  final String cur = candidateCurrency644(a);
+  if (cur == 'KRW' || cur == 'JPY') return net.roundToDouble();
+  return (net * 100 + 1e-9).round() / 100;
+}
+
+/// 661 — ligne d'aide affichée DÈS la saisie : « Entre 2,40 € et 18,00 € »
+/// en mode hausse, l'ancienne phrase sinon. Pure (hors `.tr`).
+String offerHint661(ApplicationModel a, String name, String currency) {
+  final b = offerBounds661(a);
+  if (b.raise) {
+    return 'cand661_offer_range'.tr
+        .replaceAll('{min}', _money644(currency, b.min ?? 0))
+        .replaceAll('{max}', _money644(currency, b.max!))
+        .replaceAll('{name}', name);
+  }
+  return 'cand644_offer_hint'.tr
+      .replaceAll('{name}', name)
+      .replaceAll('{min}', _money644(currency, b.min ?? 0))
+      .replaceAll('{max}', _money644(currency, b.current ?? 0));
+}
+
+/// 661 (ZOE, phase 3 n°4) — phrase affichée SOUS LE CHAMP dès la saisie, ''
+/// si le montant peut partir. Hors limites (mode hausse) : « Choisis un
+/// montant entre 2,40 € et 18,00 € » ; même montant : « C'est déjà le prix
+/// actuel… ». Avant : bouton grisé et phrase sous la carte, hors de la vue.
+/// Pure (hors `.tr`), testée.
+String offerLiveError661(ApplicationModel a, String text) {
+  final double? amount = parseAmount644(text);
+  if (amount == null) return '';
+  final b = offerBounds661(a);
+  final String code = offerLocalCheck644(amount,
+      min: b.min, max: b.max, canRaise: b.raise, current: b.current);
+  if (code.isEmpty) return '';
+  final String cur = candidateCurrency644(a);
+  if (b.raise &&
+      b.min != null &&
+      b.max != null &&
+      (code == 'OFFER_TOO_HIGH' || code == 'OFFER_TOO_LOW')) {
+    return 'fix661_offer_between'.tr
+        .replaceAll('{min}', _money644(cur, b.min!))
+        .replaceAll('{max}', _money644(cur, b.max!));
+  }
+  return offerErrorText644(code,
+      min: b.min, max: b.max, currency: cur, current: b.current);
 }
 
 /// Message d'erreur de « Réserver, payer plus tard » selon le code du serveur.
@@ -479,31 +591,28 @@ Widget _note644(
   required bool good,
   Key? key,
 }) {
+  // 661 (PAM, finition) — message sobre : encart crème, texte anthracite ;
+  // seule l'icône garde la couleur (validé = vert, à revoir = propriétaire).
   final Color tone = good ? _green644 : AppColors.primaryColor;
   final Color on = AppColors.accentOn(context, tone);
   return Container(
     key: key,
     width: double.infinity,
-    padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
     decoration: BoxDecoration(
-      color: tone.withValues(alpha: 0.10),
-      borderRadius: BorderRadius.circular(12.r),
+      color: U661.quiet(context),
+      borderRadius: BorderRadius.circular(12),
     ),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (good) ...[
-          Icon(Icons.check_circle_rounded, size: 15.sp, color: on),
-          SizedBox(width: 6.w),
-        ],
+        Padding(
+          padding: const EdgeInsets.only(top: 1),
+          child: Icon(good ? Icons.check_circle_rounded : Icons.info_outline_rounded, size: 16, color: on),
+        ),
+        const SizedBox(width: 8),
         Expanded(
-          child: InterText(
-            text: text,
-            fontSize: 12.sp,
-            fontWeight: FontWeight.w700,
-            height: 1.3,
-            color: on,
-          ),
+          child: Text(text, style: T661.caption(context, color: U661.ink(context)).copyWith(fontWeight: FontWeight.w500)),
         ),
       ],
     ),
@@ -535,13 +644,11 @@ class _Link644 extends StatelessWidget {
             padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
             child: Center(
               widthFactor: 1,
-              child: InterText(
-                text: label,
-                fontSize: 12.5.sp,
-                fontWeight: FontWeight.w700,
-                color: color,
-                textDecoration: TextDecoration.underline,
+              // 661 (PAM, finition) — lien discret du kit (sans soulignement).
+              child: Text(
+                label,
                 textAlign: TextAlign.center,
+                style: T661.bodyStrong(context, color: color).copyWith(fontSize: 14),
               ),
             ),
           ),
@@ -616,7 +723,12 @@ class CandExtras644 extends StatefulWidget {
     required this.onReserveLater,
     required this.onProposePrice,
     this.onActive,
+    this.laterHere = true,
   });
+
+  /// 661 — faux : « Réserver, payer plus tard » n'est pas sur la carte (il
+  /// est proposé en lien discret sur le récapitulatif « Payer »).
+  final bool laterHere;
 
   final ApplicationModel app;
   final String firstName;
@@ -702,22 +814,32 @@ class _CandExtras644State extends State<CandExtras644> {
     });
   }
 
+  /// 661 — contrôle À LA SAISIE (mêmes bornes que l'envoi) : message, ou ''.
+  String _liveOfferError661(ApplicationModel a) => offerLiveError661(a, _amount.text);
+
   Future<void> _sendOffer() async {
     if (_sending || widget.busy.value) return;
     final a = widget.app;
     final cur = candidateCurrency644(a);
-    final double? min = a.priceOffer?.minAmount;
-    final double? max = a.priceOffer?.currentTotal ?? candidateTotalValue644(a);
+    final b = offerBounds661(a);
+    final double? min = b.min;
+    final double? max = b.max;
     final double? amount = parseAmount644(_amount.text);
-    final String local = offerLocalCheck644(amount, min: min, max: max);
+    final String local = offerLocalCheck644(amount,
+        min: min, max: max, canRaise: b.raise, current: b.current);
     if (local.isNotEmpty) {
+      // 661 — même phrase que pendant la saisie (« Choisis un montant entre… »).
+      final String live = offerLiveError661(a, _amount.text);
       setState(
-        () => _error = offerErrorText644(
-          local,
-          min: min,
-          max: max,
-          currency: cur,
-        ),
+        () => _error = live.isNotEmpty
+            ? live
+            : offerErrorText644(
+                local,
+                min: min,
+                max: max,
+                currency: cur,
+                current: b.current,
+              ),
       );
       return;
     }
@@ -785,6 +907,7 @@ class _CandExtras644State extends State<CandExtras644> {
     final bool priced =
         !widget.tbd && total != null && a.pricing?.stale != true;
     final bool canLater =
+        widget.laterHere &&
         Flags644.payLater &&
         pending &&
         priced &&
@@ -802,7 +925,6 @@ class _CandExtras644State extends State<CandExtras644> {
     final String name = widget.firstName;
     final String cur = candidateCurrency644(a);
     final Color owner = AppColors.primaryColor;
-    final Color roleOn = AppColors.accentOn(context, widget.roleColor);
 
     final children = <Widget>[
       if (canLater && _zone != 'later')
@@ -885,39 +1007,26 @@ class _CandExtras644State extends State<CandExtras644> {
           child: Container(
             key: Key('cand644_offer_box_${a.id}'),
             width: double.infinity,
-            padding: EdgeInsets.all(12.w),
+            // 661 (PAM, finition) — encart neutre (crème, filet fin) ; la
+            // proposition vient du PROPRIÉTAIRE : son accent, plus le bleu.
+            padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: widget.roleColor.withValues(alpha: 0.10),
-              borderRadius: BorderRadius.circular(12.r),
+              color: U661.quiet(context),
+              borderRadius: BorderRadius.circular(16),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                InterText(
-                  text: 'cand644_offer_title'.tr.replaceAll('{name}', name),
-                  fontSize: 13.sp,
-                  fontWeight: FontWeight.w800,
-                  height: 1.3,
-                  color: roleOn,
+                Text(
+                  'cand644_offer_title'.tr.replaceAll('{name}', name),
+                  style: T661.cardTitle(context).copyWith(fontSize: 16),
                 ),
-                SizedBox(height: 2.h),
-                InterText(
+                const SizedBox(height: 4),
+                KeyedSubtree(
                   key: Key('cand644_offer_hint_${a.id}'),
-                  text: 'cand644_offer_hint'.tr
-                      .replaceAll('{name}', name)
-                      .replaceAll(
-                        '{min}',
-                        _money644(cur, a.priceOffer?.minAmount ?? 0),
-                      )
-                      .replaceAll(
-                        '{max}',
-                        _money644(cur, a.priceOffer?.currentTotal ?? total),
-                      ),
-                  fontSize: 11.5.sp,
-                  height: 1.35,
-                  color: AppColors.textSecondary(context),
+                  child: Text(offerHint661(a, name, cur), style: T661.caption(context)),
                 ),
-                SizedBox(height: 8.h),
+                const SizedBox(height: 12),
                 TextField(
                   key: Key('cand644_offer_input_${a.id}'),
                   controller: _amount,
@@ -932,69 +1041,108 @@ class _CandExtras644State extends State<CandExtras644> {
                   ],
                   textInputAction: TextInputAction.send,
                   onSubmitted: (_) => _sendOffer(),
+                  // 661 — « Total que tu paieras » suit la saisie (mode hausse).
+                  // 661 (ZOE, simulateur : 20 € au-dessus d'un plafond de 18 €
+                  // affichait « Total que tu paieras : 20,00 € », bouton actif) :
+                  // hors bornes ou même montant → le message tout de suite.
+                  onChanged: (_) => setState(() => _error = _liveOfferError661(a)),
                   // ZOE P3 (06/12, iPhone SE) — le pavé numérique iOS n'a pas
                   // de touche OK : le défilement amène AUSSI le bouton d'envoi
                   // au-dessus du clavier, et toucher ailleurs le referme.
                   scrollPadding: EdgeInsets.only(bottom: 150.h),
                   onTapOutside: (_) => _amountFocus.unfocus(),
-                  style: TextStyle(
-                    fontSize: 16.sp,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary(context),
-                  ),
+                  style: T661.amount(context, total: true).copyWith(fontSize: 18),
+                  cursorColor: owner,
                   decoration: InputDecoration(
                     isDense: true,
                     filled: true,
-                    fillColor: AppColors.card(context),
+                    fillColor: U661.surface(context),
                     hintText: 'cand644_offer_label'.tr,
-                    hintStyle: TextStyle(
-                      fontSize: 14.sp,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textSecondary(context),
-                    ),
+                    hintStyle: T661.body(context, color: U661.muted(context)),
                     suffixText: cur,
-                    suffixStyle: TextStyle(
-                      fontSize: 13.sp,
-                      fontWeight: FontWeight.w800,
-                      color: roleOn,
-                    ),
-                    contentPadding: EdgeInsets.symmetric(
-                      horizontal: 12.w,
-                      vertical: 12.h,
-                    ),
+                    suffixStyle: T661.bodyStrong(context, color: U661.soft(context)).copyWith(fontSize: 14),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
                     border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12.r),
-                      borderSide: BorderSide(color: widget.roleColor),
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide(color: U661.line(context)),
                     ),
                     enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12.r),
-                      borderSide: BorderSide(color: widget.roleColor),
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide(color: U661.line(context)),
                     ),
                     focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12.r),
-                      borderSide: BorderSide(color: widget.roleColor, width: 2),
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide(color: U661.accentLine(context, owner), width: 1.5),
                     ),
                   ),
                 ),
-                SizedBox(height: 8.h),
-                ActionPillButton(
+                // 661 (ZOE n°4) — l'explication du bouton grisé, juste sous
+                // le champ (visible au-dessus du clavier).
+                if (_error.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  KeyedSubtree(
+                    key: Key('cand644_error_${a.id}'),
+                    child: Text(
+                      _error,
+                      style: T661.caption(context,
+                          color: U661.accentText(context, owner)),
+                    ),
+                  ),
+                ],
+                // 661 — avant l'envoi : le total que le propriétaire paiera
+                // (le montant saisi EST le total, frais compris).
+                if (offerBounds661(a).raise &&
+                    parseAmount644(_amount.text) != null &&
+                    _liveOfferError661(a).isEmpty) ...[
+                  const SizedBox(height: 10),
+                  KeyedSubtree(
+                    key: Key('cand661_offer_total_${a.id}'),
+                    child: Text(
+                      'cand661_offer_you_pay'.tr.replaceAll(
+                        '{price}',
+                        _money644(cur, parseAmount644(_amount.text)!),
+                      ),
+                      style: T661.bodyStrong(context),
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  // … et ce que touchera le prestataire (frais déduits).
+                  KeyedSubtree(
+                    key: Key('cand661_offer_net_${a.id}'),
+                    child: Text(
+                      'cand661_offer_net'.tr
+                          .replaceAll('{name}', name)
+                          .replaceAll(
+                            '{price}',
+                            _money644(cur,
+                                offerNet661(a, parseAmount644(_amount.text))!),
+                          ),
+                      style: T661.caption(context),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 12),
+                Primary661(
                   key: Key('cand644_offer_send_${a.id}'),
                   label:
                       (_sending
                               ? 'cand644_offer_sending'
                               : 'cand644_offer_send')
                           .tr,
-                  icon: Icons.account_balance_wallet_rounded,
-                  tone: widget.roleColor,
-                  expand: true,
-                  busy: _sending,
-                  onPressed: _sendOffer,
+                  accent: owner,
+                  loading: _sending,
+                  // 661 — désactivé tant que le montant est vide, hors bornes
+                  // ou identique au prix actuel.
+                  onTap: parseAmount644(_amount.text) != null &&
+                          _liveOfferError661(a).isEmpty
+                      ? _sendOffer
+                      : null,
                 ),
                 Center(
                   child: _Link644(
                     key: Key('cand644_offer_close_${a.id}'),
                     label: 'cand644_ask_close'.tr,
-                    color: AppColors.textSecondary(context),
+                    color: U661.soft(context),
                     onTap: _close,
                   ),
                 ),
@@ -1007,11 +1155,12 @@ class _CandExtras644State extends State<CandExtras644> {
           child: _Link644(
             key: Key('cand644_offer_btn_${a.id}'),
             label: 'cand644_offer_btn'.tr,
-            color: roleOn,
+            color: U661.ink(context),
             onTap: () => _open('offer'),
           ),
         ),
-      if (_error.isNotEmpty)
+      // 661 — zone « Proposer mon prix » ouverte : la phrase est déjà sous le champ.
+      if (_error.isNotEmpty && !(canOffer && _zone == 'offer'))
         _note644(
           context,
           _error,

@@ -2,6 +2,8 @@ import 'package:hopetsit/utils/pet_names656.dart';
 import 'package:hopetsit/models/application_model.dart' show PayLater2211View;
 import 'package:hopetsit/utils/service_day650.dart';
 import 'package:hopetsit/utils/json_safe655.dart';
+import 'package:hopetsit/models/meeting661.dart';
+export 'package:hopetsit/models/meeting661.dart' show Meeting661;
 
 /// Pet info within a booking (from API "pets" array).
 class BookingPet {
@@ -232,6 +234,18 @@ class BookingModel {
   final String endDay;
   final bool? dayOnly;
 
+  /// 661 — rendez-vous « dans la journée » (jour seul, sans heure : 7 h – 22 h
+  /// heure locale côté serveur). null = serveur d'avant 661.
+  final bool? dayOnly661;
+
+  /// 661 — instant (ISO) à partir duquel le serveur accepte le code de remise
+  /// (jour seul : 7 h locale le jour même ; avec heure : début − 2 h).
+  final String? handoverOpensAt661;
+
+  /// 661 — lieu, téléphones et prénoms du jour J (`GET /bookings/:id`
+  /// seulement, réservation payée). null = affichage d'avant.
+  final Meeting661? meeting661;
+
   BookingModel({
     required this.id,
     required this.petName,
@@ -279,6 +293,9 @@ class BookingModel {
     this.serviceDay = '',
     this.endDay = '',
     this.dayOnly,
+    this.dayOnly661,
+    this.handoverOpensAt661,
+    this.meeting661,
   })  : pets = pets ?? [],
         timeline = timeline ?? const <BookingTimelineStep>[];
 
@@ -438,7 +455,27 @@ class BookingModel {
       serviceDay: ServiceDay650.clean(json['serviceDay']),
       endDay: ServiceDay650.clean(json['endDay']),
       dayOnly: ServiceDay650.flag(json['dayOnly']),
+      dayOnly661: json['dayOnly661'] is bool ? json['dayOnly661'] as bool : null,
+      handoverOpensAt661: (json['handoverOpensAt661'] is String &&
+              (json['handoverOpensAt661'] as String).trim().isNotEmpty)
+          ? (json['handoverOpensAt661'] as String).trim()
+          : null,
+      meeting661: Meeting661.tryParse(json['meeting661']),
     );
+  }
+
+  /// 661 — ouverture du code de remise (heure locale), si le serveur la donne.
+  DateTime? get handoverOpensAt {
+    final s = handoverOpensAt661;
+    if (s == null) return null;
+    return DateTime.tryParse(s)?.toLocal();
+  }
+
+  /// 661 — rendez-vous sans heure (« dans la journée ») : le marqueur 661 du
+  /// serveur prime ; sinon `dayOnly` sans heure lisible dans le créneau.
+  bool get isDayOnly661 {
+    if (dayOnly661 != null) return dayOnly661!;
+    return dayOnly == true && slotTime0812(timeSlot) == null;
   }
 
   // ── v565 — aides remise / rendu ────────────────────────────────────────

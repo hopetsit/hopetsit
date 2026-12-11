@@ -5,6 +5,7 @@
 // Rendu et textes seulement : aucun prix n'est calculé pour être payé, le
 // total reste celui du serveur. Logique PURE testée par test/cand645_test.dart.
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/ui661.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -124,12 +125,14 @@ class CandBadge645 extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color bg = _closest ? const Color(0xFFEAF6EE) : const Color(0xFFFFF4D6);
-    final Color fg = _closest ? const Color(0xFF15803D) : const Color(0xFF7A4B00);
+    // 661 (PAM, finition) — repère de comparaison NEUTRE (fond crème, texte
+    // gris chaud) : plus de vert ni d'ambre à côté de l'accent du profil.
+    final Color bg = U661.quiet(context);
+    final Color fg = U661.soft(context);
     final String label =
         (_closest ? 'cand645_badge_closest' : 'cand645_badge_cheapest').tr;
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
+      padding: EdgeInsets.symmetric(horizontal: 9.w, vertical: 4.h),
       decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
       // ZOE 655 (06/12) — plus d'émoji (NORME_DESIGN) : icône de la couleur
       // de la pastille.
@@ -147,7 +150,7 @@ class CandBadge645 extends StatelessWidget {
             child: OneLine657(child: InterText(
               text: label,
               fontSize: 11.sp,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
               color: fg,
               maxLines: 1,
             )),

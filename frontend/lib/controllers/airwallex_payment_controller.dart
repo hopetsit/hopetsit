@@ -3,6 +3,7 @@ import 'dart:developer';
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:get/get.dart';
+import 'package:hopetsit/services/deep_link_service.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:hopetsit/utils/storage_keys.dart';
 import 'package:hopetsit/views/auth/otp_verification_screen.dart';
@@ -65,6 +66,10 @@ class AirwallexPaymentController extends GetxController {
   /// remplacé l'écran de paiement : celui-ci ne doit plus ni annuler
   /// l'intention ni faire `Get.back()` (il refermerait le résultat).
   bool resultShown654 = false;
+
+  /// 661 — paiement réussi : la fiche de la réservation (Réservations) avec un
+  /// court message, au lieu de l'écran « Paiement réussi · Continuer ».
+  bool toBooking661 = false;
 
   /// 08/12 (lot B) — total que le propriétaire a explicitement validé sur le
   /// récapitulatif (« Payer 18,00 € »). Null = `totalAmount` (comportement d'avant).
@@ -171,6 +176,11 @@ class AirwallexPaymentController extends GetxController {
       o(outcome, transactionId);
       return;
     }
+    if (toBooking661 && outcome == PayOutcome654.paid) {
+      final String first = booking.sitter.name.trim().split(RegExp(r'\s+')).first;
+      unawaited(openPaidBooking661(booking.id, first));
+      return;
+    }
     Get.off(
       () => PaymentResultScreen(
         isSuccess: outcome == PayOutcome654.paid,
@@ -215,7 +225,39 @@ class AirwallexPaymentController extends GetxController {
     String? selectedConsentId,
   }) async {
     if (isProcessing.value) return;
+    // 661 (ZOE, phase 3 n°1) — page carte fermée, carte refusée, total refusé,
+    // erreur serveur : la réservation reste « À payer », mais l'accueil et le
+    // badge Réservations lisaient la liste d'AVANT l'accord (« Ta demande est
+    // en ligne ») jusqu'à une visite de Réservations. Au retour, quel qu'il
+    // soit, on relit réservations + candidatures (le succès le fait déjà dans
+    // [_afterPaid654]).
+    try {
+      await _initiate661(
+        saveCard: saveCard,
+        selectedConsentId: selectedConsentId,
+      );
+    } finally {
+      if (!_listsFresh661 && !_emailFlow654) await _refreshLists661();
+    }
+  }
 
+  /// 661 — vrai quand [_afterPaid654] vient de relire les listes.
+  bool _listsFresh661 = false;
+
+  /// 661 — relecture des listes au retour de la page de paiement (abandon,
+  /// échec, « on finalise »). Jamais bloquant.
+  Future<void> _refreshLists661() async {
+    try {
+      await refreshOwnerLists661();
+    } catch (e) {
+      AppLogger.logDebug('661 refresh after pay skipped: $e');
+    }
+  }
+
+  Future<void> _initiate661({
+    bool saveCard = false,
+    String? selectedConsentId,
+  }) async {
     // Airwallex minimum amount = 0.50 EUR cents — same as Stripe ;
     // backend already enforces this server-side.
     const minAmount = 0.50;
@@ -586,16 +628,9 @@ class AirwallexPaymentController extends GetxController {
     // pour que le bandeau home owner reflète le nouveau status (le booking
     // passe de "à payer" à "payé"). Sinon le bandeau "X a accepté ! Payer"
     // restait visible jusqu'au prochain refresh périodique 30s.
+    _listsFresh661 = true;
     try {
-      if (Get.isRegistered<BookingsController>()) {
-        await Get.find<BookingsController>().loadBookings();
-      }
-      if (Get.isRegistered<ApplicationsController>()) {
-        await Get.find<ApplicationsController>().loadApplications();
-      }
-      if (Get.isRegistered<NotificationsController>()) {
-        Get.find<NotificationsController>().refreshUnreadCount();
-      }
+      await refreshOwnerLists661();
     } catch (e) {
       AppLogger.logDebug('Post-payment refresh skipped: $e');
     }
@@ -681,6 +716,27 @@ class AirwallexPaymentController extends GetxController {
     }
   }
 }
+
+/// 661 — ouverture de la réservation payée (Réservations › fiche). Remplaçable en test.
+Future<void> Function(String bookingId, String firstName) openPaidBooking661 =
+    (bookingId, firstName) => DeepLinkService.instance.openPaidBooking661(bookingId, firstName: firstName);
+
+/// 661 — relit réservations + candidatures (+ pastilles) du propriétaire :
+/// carte principale de l'accueil et badge Réservations à jour tout de suite.
+/// Appelée au retour de la page de paiement, payé ou non. Remplaçable en test.
+Future<void> Function() refreshOwnerLists661 = () async {
+  if (Get.isRegistered<BookingsController>()) {
+    // `force` : la garde anti-rafale (refresh657) ne doit pas sauter CE
+    // rechargement-là ; `silent` : pas de chargement plein écran.
+    await Get.find<BookingsController>().loadBookings(silent: true, force: true);
+  }
+  if (Get.isRegistered<ApplicationsController>()) {
+    await Get.find<ApplicationsController>().loadApplications();
+  }
+  if (Get.isRegistered<NotificationsController>()) {
+    Get.find<NotificationsController>().refreshUnreadCount();
+  }
+};
 
 /// 654 — issue affichée après la page de paiement.
 enum PayOutcome654 { paid, pending, failed }

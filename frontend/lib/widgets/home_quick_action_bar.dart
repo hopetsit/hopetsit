@@ -26,6 +26,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:hopetsit/views/booking/widgets/rdv661.dart' show rdvCodeOpensText661;
 import 'package:hopetsit/utils/ux651.dart';
 import 'package:hopetsit/widgets/banner_confirm3110.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -774,7 +775,8 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
           title: title,
           subtitle:
               '${CurrencyHelper.format(b.pricing?.currency ?? 'EUR', (b.pricing?.totalPrice ?? b.totalAmount ?? 0).toDouble())} → $providerName • ${_dateLabel(b)}'
-              '${codeNow ? '' : ' • ${'st0912_code_when_owner'.tr}'}',
+              // 661 — l'heure RÉELLE du code (« Code disponible jeudi dès 7 h »).
+              '${codeNow ? '' : ' • ${_codeWhen661(b, 'st0912_code_when_owner')}'}',
           ctaLabel: ctaKey.tr,
           booking: b,
           pulse: false,
@@ -1039,7 +1041,7 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
           'name': ownerName,
           'amount': CurrencyHelper.format(b.pricing?.currency ?? 'EUR',
               (b.pricing?.totalPrice ?? b.totalAmount ?? 0).toDouble()),
-        })} • ${_dateLabel(b)}${codeNow ? '' : ' • ${'st0912_code_when_provider'.tr}'}',
+        })} • ${_dateLabel(b)}${codeNow ? '' : ' • ${_codeWhen661(b, 'st0912_code_when_provider')}'}',
         ctaLabel: ctaKey.tr,
         booking: b,
         pulse: false,
@@ -1048,6 +1050,13 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
       );
     }
     return null;
+  }
+
+  /// 661 — « Code disponible jeudi dès 7 h » (jour seul : dès 7 h, jamais
+  /// « 2 h avant ») ; repli : la phrase d'avant.
+  String _codeWhen661(BookingModel b, String fallbackKey) {
+    final t = rdvCodeOpensText661(b);
+    return t.isNotEmpty ? t : fallbackKey.tr;
   }
 
   String _serviceLabel(String? raw) {

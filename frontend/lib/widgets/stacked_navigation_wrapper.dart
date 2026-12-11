@@ -32,6 +32,9 @@ import 'package:hopetsit/services/deep_link_service.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:hopetsit/services/app_log655.dart';
 import 'package:hopetsit/services/perf657.dart';
+// 661 (suivi prestataire) — propositions de prix en attente comptées dans le
+// badge Réservations (donc dans l'ouverture « Automatique »).
+import 'package:hopetsit/utils/suivi661.dart';
 
 /// v462 — NOUVEAU MENU (maquette Claude Design) appliqué AU VRAI wrapper de
 /// navigation (celui réellement monté). Barre flottante blanche arrondie +
@@ -72,7 +75,7 @@ class _StackedNavigationWrapperState extends State<StackedNavigationWrapper>
 
   /// 631 (PAM-C) — applique « L'app s'ouvre sur » si rien de plus prioritaire
   /// n'est en cours (lien, notification, écran poussé, carte demandée).
-  void _applyOpenOn3110() {
+  void _applyOpenOn3110({bool secondLook = false}) {
     if (!mounted) return;
     OpenOnPrefs3110.load();
     bool deepLinkPending = DeepLinkService.instance.hasPendingLink3110;
@@ -99,10 +102,46 @@ class _StackedNavigationWrapperState extends State<StackedNavigationWrapper>
       mapRequested: mapRequested,
       currentTab: _currentIndex,
       tabCount: widget.screens.length,
+      role: _role661(),
+      todoCount: _todo661(),
     );
     if (target != null) {
       pawMap603Log('OPEN_ON_3110 → onglet $target');
+      _autoTab661 = target;
       _onTap(target);
+    }
+    // 661 — « Automatique » : les réservations arrivent parfois après ce 1er
+    // passage. UN seul second regard, 2,5 s plus tard, et seulement si la
+    // personne n'a pas bougé entre-temps : une action en attente → Réservations.
+    if (!secondLook &&
+        OpenOnPrefs3110.openOn.value == OpenOnChoice3110.auto &&
+        _todo661() == 0) {
+      final int at = _currentIndex;
+      Future.delayed(const Duration(milliseconds: 2500), () {
+        if (!mounted || _currentIndex != at || _todo661() == 0) return;
+        _applyOpenOn3110(secondLook: true);
+      });
+    }
+  }
+
+  // ignore: unused_field
+  int? _autoTab661;
+
+  String _role661() {
+    try {
+      return Get.isRegistered<AuthController>()
+          ? (Get.find<AuthController>().userRole.value ?? 'owner').toLowerCase()
+          : 'owner';
+    } catch (_) {
+      return 'owner';
+    }
+  }
+
+  int _todo661() {
+    try {
+      return _bookingsBadgeCount();
+    } catch (_) {
+      return 0;
     }
   }
 
@@ -178,7 +217,13 @@ class _StackedNavigationWrapperState extends State<StackedNavigationWrapper>
     Perf657.ensureWatching();
     Perf657.markStartup();
     WidgetsBinding.instance.addObserver(this); // 631 (PAM-C)
-    if (!_openOnAppliedAtLaunch) {
+    // 661 (ZOE, phase 2) — juste après une CONNEXION (déconnexion puis
+    // reconnexion dans le même lancement), la règle d'ouverture s'applique
+    // aussi : avant, ce drapeau statique déjà levé au 1er lancement faisait
+    // arriver sur l'accueil même quand une action attendait. Un changement de
+    // profil, lui, ne compte toujours pas comme une ouverture.
+    final bool afterLogin661 = OpenOnPrefs3110.takeAfterLogin661();
+    if (!_openOnAppliedAtLaunch || afterLogin661) {
       _openOnAppliedAtLaunch = true;
       // 631 (PAM-C) — lancement à froid : après la 1re image de l'accueil, et
       // après le rejeu des liens en attente (splash → flushPending).
@@ -186,6 +231,17 @@ class _StackedNavigationWrapperState extends State<StackedNavigationWrapper>
         Future.delayed(const Duration(milliseconds: 450), _applyOpenOn3110);
       });
     }
+    // 661 — candidatures du prestataire : réserve vidée (autre compte ou
+    // autre profil), relue tout de suite, puis à chaque notification de
+    // candidature / prix et après chaque réponse à un prix.
+    // Écrit APRÈS l'image (piège 607 : écrire un Rx pendant le montage du
+    // nouveau menu marque les Obx de l'ancien → écran rouge).
+    ProviderApps661.ensureWorkers(_role661);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ProviderApps661.reset();
+      // ignore: discarded_futures
+      ProviderApps661.refresh(_role661());
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       // 606 (refus Apple 2.1) — arrivée sur l'accueil (connexion, inscription,
       // relance) : fenêtre de suivi publicitaire d'Apple, juste après la
@@ -287,12 +343,24 @@ class _StackedNavigationWrapperState extends State<StackedNavigationWrapper>
         ? (Get.find<AuthController>().userRole.value ?? 'owner').toLowerCase()
         : 'owner';
     try {
-      if (role == 'sitter' && Get.isRegistered<SitterBookingsController>()) {
-        // 08/12 (lot A) — badge = dossiers « À faire » du rôle actif.
-        return hubTodoCount0812(Get.find<SitterBookingsController>().bookings, isOwner: false);
+      // 08/12 (lot A) — badge = dossiers « À faire » du rôle actif.
+      // 661 — + les propositions de prix qui attendent la réponse du
+      // prestataire (avant : « Rien à faire » alors qu'un prix attendait).
+      if (role == 'sitter') {
+        return providerTodoCount661(
+          Get.isRegistered<SitterBookingsController>()
+              ? Get.find<SitterBookingsController>().bookings.toList()
+              : const [],
+          ProviderApps661.appsFor(role),
+        );
       }
-      if (role == 'walker' && Get.isRegistered<WalkerBookingsController>()) {
-        return hubTodoCount0812(Get.find<WalkerBookingsController>().bookings, isOwner: false);
+      if (role == 'walker') {
+        return providerTodoCount661(
+          Get.isRegistered<WalkerBookingsController>()
+              ? Get.find<WalkerBookingsController>().bookings.toList()
+              : const [],
+          ProviderApps661.appsFor(role),
+        );
       }
       if (Get.isRegistered<BookingsController>()) {
         return hubTodoCount0812(Get.find<BookingsController>().bookings, isOwner: true);
@@ -331,6 +399,9 @@ class _StackedNavigationWrapperState extends State<StackedNavigationWrapper>
           minGap: gap,
         );
       }
+      // 661 — les propositions de prix du prestataire, même cadence.
+      // ignore: discarded_futures
+      ProviderApps661.refresh(_role661(), minGap: gap);
     } catch (_) {
       /* rafraîchissement de confort : jamais bloquant */
     }

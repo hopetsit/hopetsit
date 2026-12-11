@@ -11,7 +11,7 @@ import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/views/booking/widgets/booking_hub_view0812.dart';
 import 'package:hopetsit/views/booking/widgets/booking_ui_kit.dart';
 import 'package:hopetsit/views/booking/widgets/hub_money0912.dart';
-import 'package:hopetsit/widgets/paw_pattern_background.dart';
+import 'package:hopetsit/widgets/ui661.dart';
 
 class BookingHubPage0812 extends StatelessWidget {
   final String role;
@@ -52,10 +52,11 @@ class BookingHubPage0812 extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // 661 (PAM, 2e passe) — fond ivoire du kit, sans motif de pattes.
     return Scaffold(
-      backgroundColor: AppColors.scaffold(context),
+      backgroundColor: U661.bg(context),
       appBar: AppBar(
-        backgroundColor: AppColors.scaffold(context),
+        backgroundColor: U661.bg(context),
         elevation: 0,
         scrolledUnderElevation: 0,
         surfaceTintColor: Colors.transparent,
@@ -79,8 +80,9 @@ class BookingHubPage0812 extends StatelessWidget {
           SizedBox(width: 6.w),
         ],
       ),
-      body: PawPatternBackground(
-        color: accent,
+      // 661 (Daniel 11/12) — fond du kit : base chaude + motif de pattes.
+      body: Backdrop661(
+        accent: accent,
         child: BookingHubView0812(
           role: role,
           accent: accent,

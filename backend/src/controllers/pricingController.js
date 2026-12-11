@@ -321,7 +321,7 @@ const estimatePricing620 = async (req, res) => {
     let post = body.post && typeof body.post === 'object' ? body.post : null;
     if (!post && typeof body.postId === 'string' && /^[0-9a-fA-F]{24}$/.test(body.postId)) {
       post = await require('../models/Post').findById(body.postId)
-        .select('dateMode startDate endDate startDay endDay dayOnly visitsPerDay houseSittingVenue serviceLocation serviceTypes walkDurationMinutes location').lean(); // 650 : + jours locaux
+        .select('dateMode startDate endDate startDay endDay dayOnly visitsPerDay houseSittingVenue serviceLocation serviceTypes walkDurationMinutes location budget budgetCurrency ownerPriceFixed661').lean(); // 650 : + jours locaux ; 661 : + prix fixé
       if (!post) return res.status(404).json({ error: 'Post not found.' });
     }
     post = post || {};
@@ -341,6 +341,29 @@ const estimatePricing620 = async (req, res) => {
     if (!providerId && !(rate > 0) && req.user && (req.user.role === 'sitter' || req.user.role === 'walker')) {
       providerId = String(req.user.id);
       providerRole = req.user.role;
+    }
+    // 661 — demande ENREGISTRÉE dont le prix est FIXÉ par le propriétaire : l'estimation (« tu touches », total du
+    // propriétaire) vient de CE prix, jamais du tarif de profil du prestataire. Même calcul que la candidature.
+    const ownerBase661 = (body.postId && post && post._id && engine.effectiveDateMode(post) !== 'tbd')
+      ? require('../utils/ownerPrice661').fixedBase(post) : null;
+    if (ownerBase661 != null) {
+      let top661 = false;
+      if (providerId) {
+        try {
+          const M661 = providerRole === 'walker' ? require('../models/Walker') : require('../models/Sitter');
+          const pv = await M661.findById(providerId).select('isTopSitter isTopWalker').lean();
+          top661 = !!pv && (providerRole === 'walker' ? pv.isTopWalker === true : pv.isTopSitter === true);
+        } catch (_) { top661 = false; }
+      }
+      const cur661 = String(post.budgetCurrency || currency || DEFAULT_CURRENCY).toUpperCase();
+      const b661 = require('../utils/pricing').calculateTotalWithAddOns(ownerBase661, [], cur661, commissionRateForProvider(top661));
+      const q661 = engine.quantityFor(post, serviceType) || {};
+      return res.json({
+        serviceType, dateMode: engine.effectiveDateMode(post), indicative: false,
+        quantity: q661.quantity == null ? null : q661.quantity, unit: unit || q661.unit || engine.unitFor(serviceType),
+        unitRate: ownerBase661, unitTotal: b661.basePrice, commission: b661.commission, ownerTotal: b661.totalPrice,
+        commissionRate: b661.commissionRate, currency: b661.currency, durationMinutes, rateSource: 'owner_price', ownerPriceFixed: true,
+      });
     }
     if (!(rate > 0) && providerId) {
       const Model = providerRole === 'walker' ? require('../models/Walker') : require('../models/Sitter');

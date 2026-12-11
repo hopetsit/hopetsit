@@ -17,6 +17,7 @@
 import 'package:hopetsit/utils/units657.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/ui661.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -92,7 +93,11 @@ String petLine655(List<PostPet> pets) {
     final p = named.first;
     return <String>[
       p.petName.trim(),
-      p.breed.trim().isNotEmpty ? p.breed.trim() : petSpeciesLabel655(p.category),
+      // 661 (PAM, 2e passe — ZOE r14/r27) : espèce inconnue = rien après le
+      // nom (« Rex », plus « Rex · Animal »).
+      p.breed.trim().isNotEmpty
+          ? p.breed.trim()
+          : (petSpecies655(p.category).isEmpty ? '' : petSpeciesLabel655(p.category)),
       petAge655(p.age),
     ].where((s) => s.isNotEmpty).join(' · ');
   }
@@ -131,25 +136,24 @@ class PetSpeciesArt655 extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final PawIcon icon = petSpecies655(category).isEmpty ? PawIcon.heart : petSpeciesPawIcon(category);
-    final Color light = Color.lerp(color, Colors.white, 0.55)!;
+    // 661 (PAM, 2e passe) — version sobre : le pictogramme de l'espèce en
+    // trait, gris chaud, sur une teinte neutre (plus de tuile cœur en
+    // dégradé). Espèce inconnue : une patte. Propre en sombre. [color] reste
+    // accepté (compatibilité) mais n'habille plus la vignette.
+    final bool known = petSpecies655(category).isNotEmpty;
+    final PawIcon icon = known ? petSpeciesPawIcon(category) : PawIcon.paw;
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(radius ?? size * 0.3),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: <Color>[light, color],
-        ),
+        color: U661.quiet(context),
       ),
       alignment: Alignment.center,
       child: PawIconWidget(
         icon,
-        size: size * 0.56,
-        color: Colors.white,
-        fill: Colors.white.withValues(alpha: 0.28),
+        size: size * 0.5,
+        color: U661.muted(context),
         semanticLabel: petSpeciesLabel655(category),
       ),
     );
@@ -193,12 +197,11 @@ class PetThumb655 extends StatelessWidget {
       key: ValueKey<String>('pet655_thumb_${pet.id}'),
       width: size,
       height: size,
-      decoration: BoxDecoration(
+      // 661 (PAM, 2e passe) — filet fin chaud, plus de cadre blanc ni
+      // d'ombre colorée.
+      foregroundDecoration: BoxDecoration(
         borderRadius: BorderRadius.circular(r),
-        border: border ? Border.all(color: Colors.white, width: 2) : null,
-        boxShadow: <BoxShadow>[
-          BoxShadow(color: color.withValues(alpha: 0.22), blurRadius: 10, offset: const Offset(0, 4)),
-        ],
+        border: border ? Border.all(color: U661.line(context)) : null,
       ),
       child: inner,
     );
@@ -240,12 +243,12 @@ class PetThumbStack655 extends StatelessWidget {
                 height: s,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: U661.surface(context),
                   borderRadius: BorderRadius.circular(s * 0.3),
-                  border: Border.all(color: color.withValues(alpha: 0.35), width: 1.4),
+                  border: Border.all(color: U661.line(context)),
                 ),
                 child: Text('+$extra',
-                    style: GoogleFonts.poppins(fontSize: s * 0.3, fontWeight: FontWeight.w800, color: color)),
+                    style: GoogleFonts.poppins(fontSize: s * 0.3, fontWeight: FontWeight.w600, color: U661.soft(context))),
               ),
             ),
         ],
@@ -455,26 +458,24 @@ class _PetSheet655State extends State<PetSheet655> {
           height: 150.h,
           child: Stack(
             children: <Widget>[
-              Positioned.fill(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: <Color>[Color.lerp(accent, Colors.white, 0.82)!, Color.lerp(accent, Colors.white, 0.62)!],
-                    ),
-                  ),
-                ),
+              // 661 (PAM, 2e passe) — sans photo : teinte neutre chaude et
+              // pictogramme sobre (plus de dégradé rose).
+              Positioned.fill(child: ColoredBox(color: U661.quiet(context))),
+              Align(
+                alignment: const Alignment(0, -0.45),
+                child: PetSpeciesArt655(category: p.category, size: 64.w, color: accent),
               ),
-              Center(child: PetSpeciesArt655(category: p.category, size: 96.w, color: accent)),
               if (widget.onAddPhoto != null)
                 Positioned(
                   left: 12.w,
                   right: 12.w,
                   bottom: 10.h,
                   child: Material(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(14.r),
+                    color: U661.surface(context),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(U661.rChip),
+                      side: BorderSide(color: U661.line(context)),
+                    ),
                     child: InkWell(
                       key: ValueKey<String>('pet655_add_photo_${p.id}'),
                       borderRadius: BorderRadius.circular(14.r),
@@ -483,15 +484,14 @@ class _PetSheet655State extends State<PetSheet655> {
                         padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 9.h),
                         child: Row(
                           children: <Widget>[
-                            PawIconWidget(PawIcon.camera, size: 18.sp, color: accent),
-                            SizedBox(width: 8.w),
+                            PawIconWidget(PawIcon.camera, size: 18.sp, color: U661.muted(context)),
+                            SizedBox(width: 10.w),
                             Expanded(
-                              child: InterText(
-                                text: 'lot10_add_photo'.tr.replaceAll('{name}', name),
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w700,
-                                color: accent,
+                              child: Text(
+                                'lot10_add_photo'.tr.replaceAll('{name}', name),
                                 maxLines: 2,
+                                style: T661.caption(context, color: U661.ink(context))
+                                    .copyWith(fontWeight: FontWeight.w600),
                               ),
                             ),
                           ],
@@ -520,7 +520,7 @@ class _PetSheet655State extends State<PetSheet655> {
                   fit: BoxFit.cover,
                   width: double.infinity,
                   height: h,
-                  placeholder: (_, __) => ColoredBox(color: Color.lerp(accent, Colors.white, 0.85)!),
+                  placeholder: (_, __) => ColoredBox(color: U661.quiet(context)),
                   errorWidget: (_, __, ___) => Center(
                     child: PetSpeciesArt655(category: p.category, size: 96.w),
                   ),
@@ -574,25 +574,19 @@ class _PetSheet655State extends State<PetSheet655> {
 
     Widget section(String title) => Padding(
           padding: EdgeInsets.only(top: 14.h, bottom: 8.h),
-          child: InterText(
-            text: title,
-            fontSize: 13,
-            fontWeight: FontWeight.w800,
-            color: AppColors.accentOn(context, accent),
-          ),
+          child: Text(title, style: T661.bodyStrong(context).copyWith(fontSize: 14)),
         );
 
     return Container(
       key: ValueKey<String>('pet655_sheet_${p.id}'),
       width: double.infinity,
       margin: EdgeInsets.only(bottom: 14.h),
+      // 661 (PAM, 2e passe) — carte du kit : surface, filet chaud, aucune
+      // ombre colorée.
       decoration: BoxDecoration(
-        color: AppColors.card(context),
-        borderRadius: BorderRadius.circular(24.r),
-        border: Border.all(color: accent.withValues(alpha: dark ? 0.35 : 0.14)),
-        boxShadow: <BoxShadow>[
-          BoxShadow(color: accent.withValues(alpha: 0.10), blurRadius: 22, offset: const Offset(0, 10)),
-        ],
+        color: U661.surface(context),
+        borderRadius: BorderRadius.circular(U661.rCard),
+        border: Border.all(color: U661.line(context)),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -604,12 +598,11 @@ class _PetSheet655State extends State<PetSheet655> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                InterText(
-                  text: 'lot10_sheet_title'.tr.replaceAll('{name}', name).toUpperCase(),
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.accentOn(context, accent),
-                  letterSpacing: 0.4,
+                // Petit sur-titre à la couleur du profil (le seul accent).
+                Text(
+                  'lot10_sheet_title'.tr.replaceAll('{name}', name).toUpperCase(),
+                  style: T661.caption(context, color: U661.accentText(context, accent))
+                      .copyWith(fontSize: 11.5, fontWeight: FontWeight.w600, letterSpacing: 0.6),
                 ),
                 SizedBox(height: 2.h),
                 Text(
@@ -618,20 +611,13 @@ class _PetSheet655State extends State<PetSheet655> {
                   maxLines: 1,
                   overflow: TextOverflow.fade,
                   softWrap: false,
-                  style: GoogleFonts.poppins(
-                    fontSize: 24.sp,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.textPrimary(context),
-                    height: 1.15,
-                  ),
+                  style: T661.screenTitle(context),
                 ),
-                InterText(
+                Text(
+                  speciesLine,
                   key: ValueKey<String>('pet655_species_${p.id}'),
-                  text: speciesLine,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.accentOn(context, accent),
                   maxLines: 2,
+                  style: T661.secondary(context),
                 ),
                 if (idChips.isNotEmpty) ...<Widget>[
                   SizedBox(height: 8.h),

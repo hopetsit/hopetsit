@@ -367,9 +367,10 @@ void main() {
       }
       expect(find.text('Réservation confirmée'), findsWidgets);
       expect(find.byKey(const ValueKey<String>('bh0812_message')), findsOneWidget);
-      await tester.scrollUntilVisible(
-          find.byKey(const ValueKey<String>('bh0812_code_tile')), 200);
-      expect(find.byKey(const ValueKey<String>('bh0812_code_tile')), findsOneWidget);
+      // 661 (Daniel 11/12) — 10 jours avant, le code n'est pas encore utile :
+      // la fiche dit QUAND il sera disponible au lieu de l'afficher.
+      expect(find.byKey(const ValueKey<String>('bh0812_code_tile')), findsNothing);
+      expect(find.textContaining('Code disponible'), findsOneWidget);
       await tester.scrollUntilVisible(
           find.byKey(const ValueKey<String>('bh0812_cancel')), 200);
       expect(find.byKey(const ValueKey<String>('bh0812_cancel_rule')), findsOneWidget);
@@ -393,7 +394,7 @@ void main() {
       expect(tester.takeException(), isNull);
     }
 
-    testWidgets('payée, 10 jours avant : « Animal récupéré » grisé (le serveur refuserait)', (tester) async {
+    testWidgets('payée, 10 jours avant : pas de bouton grisé, « Code disponible … » (le serveur refuserait)', (tester) async {
       final day = DateTime.now().add(const Duration(days: 10));
       final d = '${day.year}-${day.month.toString().padLeft(2, '0')}-'
           '${day.day.toString().padLeft(2, '0')}';
@@ -401,9 +402,12 @@ void main() {
           status: 'paid', pay: 'paid', day: d, canSelfCancel: true)))
           as Map<String, dynamic>;
       await openFiche(tester, raw);
-      final btn = find.widgetWithText(ElevatedButton, 'Animal récupéré');
-      await tester.scrollUntilVisible(btn, 200);
-      expect(tester.widget<ElevatedButton>(btn).onPressed, isNull);
+      // 661 (Daniel 11/12) — une seule action par étape : avant la fenêtre de
+      // remise, AUCUN bouton (ni grisé dans le suivi, ni en bas) ; la fiche
+      // dit quand le code s'ouvrira.
+      expect(find.widgetWithText(ElevatedButton, 'Animal récupéré'), findsNothing);
+      expect(find.byKey(const ValueKey<String>('bh0812_fiche_primary')), findsNothing);
+      expect(find.textContaining('Code disponible'), findsOneWidget);
       // Avant le début, l'annulation reste proposée.
       await tester.scrollUntilVisible(
           find.byKey(const ValueKey<String>('bh0812_cancel')), 200);

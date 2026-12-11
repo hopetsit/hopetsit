@@ -271,6 +271,7 @@ class PostRepository {
     ));
     if (budget != null) {
       payload['budget'] = budget > 0 ? budget : '';
+      payload['ownerPriceFixed'] = budget > 0; // 661 — prix fixé par le propriétaire
       if (budget > 0 && (budgetCurrency ?? '').isNotEmpty) {
         payload['budgetCurrency'] = budgetCurrency;
       }

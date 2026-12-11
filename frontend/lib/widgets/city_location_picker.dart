@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/ui661.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -104,6 +105,11 @@ class CityLocationPicker extends StatefulWidget {
   /// rouge propriétaire par défaut.
   final Color? accent;
 
+  /// 661 (PAM, 2e passe) — habillage du kit `ui661` (puces neutres à filet,
+  /// champ blanc, bouton secondaire). Logique identique ; faux par défaut
+  /// (écrans de profil et d'inscription inchangés).
+  final bool kit661;
+
   const CityLocationPicker({
     super.key,
     required this.cityController,
@@ -113,6 +119,7 @@ class CityLocationPicker extends StatefulWidget {
     this.onLocationSelected,
     this.prominentAuto = false,
     this.accent,
+    this.kit661 = false,
   });
 
   /// Client HTTP des suggestions (remplacé dans les tests, jamais en prod).
@@ -332,6 +339,41 @@ class _CityLocationPickerState extends State<CityLocationPicker> {
     bool busy = false,
   }) {
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    if (widget.kit661) {
+      final Color fg = U661.ink(context);
+      return Material(
+        key: key,
+        color: U661.surface(context),
+        borderRadius: BorderRadius.circular(U661.rChip),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 36),
+            padding: EdgeInsets.symmetric(horizontal: 11.w, vertical: 6.h),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(U661.rChip),
+              border: Border.all(color: U661.line(context)),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (busy)
+                  SizedBox(
+                    width: 13.w,
+                    height: 13.w,
+                    child: CircularProgressIndicator(strokeWidth: 1.8, color: U661.muted(context)),
+                  )
+                else
+                  Icon(icon, color: U661.muted(context), size: 15.sp),
+                SizedBox(width: 6.w),
+                Text(label, style: T661.caption(context, color: fg).copyWith(fontWeight: FontWeight.w600)),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     return Material(
       key: key,
       color: isDark
@@ -391,6 +433,16 @@ class _CityLocationPickerState extends State<CityLocationPicker> {
   /// kit signature, couleur du rôle).
   Widget _prominentAutoButton() {
     final busy = widget.isGettingLocation;
+    if (widget.kit661) {
+      return Secondary661(
+        key: const Key('city610_auto_button'),
+        label: busy ? 'location_getting'.tr : 'city610_use_my_position'.tr,
+        icon: Icons.my_location_rounded,
+        loading: busy,
+        height: U661.hTap + 4,
+        onTap: busy ? null : widget.onGetLocation,
+      );
+    }
     return PawButton(
       key: const Key('city610_auto_button'),
       label: busy ? 'location_getting'.tr : 'city610_use_my_position'.tr,
@@ -410,8 +462,10 @@ class _CityLocationPickerState extends State<CityLocationPicker> {
   @override
   Widget build(BuildContext context) {
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
-    final Color line =
-        isDark ? AppColors.dividerDark : const Color(0xFFECE2DF);
+    final bool kit = widget.kit661;
+    final Color line = kit
+        ? U661.line(context)
+        : (isDark ? AppColors.dividerDark : const Color(0xFFECE2DF));
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -509,10 +563,12 @@ class _CityLocationPickerState extends State<CityLocationPicker> {
             prefixIcon: Icon(
               Icons.location_city_rounded,
               size: 20.sp,
-              color: AppColors.textSecondary(context),
+              color: kit ? U661.muted(context) : AppColors.textSecondary(context),
             ),
             filled: true,
-            fillColor: isDark ? AppColors.inputFill(context) : Colors.white,
+            fillColor: kit
+                ? U661.surface(context)
+                : (isDark ? AppColors.inputFill(context) : Colors.white),
             border: _border(line, 1),
             enabledBorder: _border(line, 1),
             focusedBorder: _border(_accent655, 1.6),
@@ -619,13 +675,14 @@ class _CityLocationPickerState extends State<CityLocationPicker> {
                           width: 32.w,
                           height: 32.w,
                           decoration: BoxDecoration(
-                            color: _accent655
-                                .withValues(alpha: 0.10),
+                            color: kit
+                                ? U661.quiet(context)
+                                : _accent655.withValues(alpha: 0.10),
                             borderRadius: BorderRadius.circular(10.r),
                           ),
                           child: Icon(
                             Icons.place_outlined,
-                            color: _accent655,
+                            color: kit ? U661.muted(context) : _accent655,
                             size: 17.sp,
                           ),
                         ),
@@ -771,10 +828,10 @@ class _CityLocationPickerState extends State<CityLocationPicker> {
           Container(
             padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 9.h),
             decoration: BoxDecoration(
-              color: _accent655.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(14.r),
+              color: kit ? U661.quiet(context) : _accent655.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(kit ? U661.rChip : 14.r),
               border: Border.all(
-                color: _accent655.withValues(alpha: 0.24),
+                color: kit ? U661.line(context) : _accent655.withValues(alpha: 0.24),
                 width: 1,
               ),
             ),
@@ -783,7 +840,7 @@ class _CityLocationPickerState extends State<CityLocationPicker> {
               children: [
                 Icon(
                   Icons.info_outline,
-                  color: _accent655,
+                  color: kit ? U661.muted(context) : _accent655,
                   size: 16.sp,
                 ),
                 SizedBox(width: 8.w),
@@ -792,7 +849,7 @@ class _CityLocationPickerState extends State<CityLocationPicker> {
                     text: 'location_detected_message'.tr,
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
-                    color: _accent655,
+                    color: kit ? U661.soft(context) : _accent655,
                     // v21 — bumped from 2 → 4 maxLines + visible overflow so
                     // longer translations (FR/DE/IT especially) aren't cut
                     // mid-sentence with an ellipsis.

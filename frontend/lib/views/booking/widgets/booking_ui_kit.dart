@@ -30,6 +30,7 @@ import 'package:get/get.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/widgets/action_banner_kit.dart';
 import 'package:hopetsit/widgets/app_text.dart';
+import 'package:hopetsit/widgets/ui661.dart';
 
 bool _isDark(BuildContext context) =>
     Theme.of(context).brightness == Brightness.dark;
@@ -360,12 +361,13 @@ class _BookingSegmentedTabsState extends State<BookingSegmentedTabs> {
   Widget build(BuildContext context) {
     return Container(
       margin: widget.margin ?? EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 10.h),
-      padding: EdgeInsets.all(5.w),
+      padding: EdgeInsets.all(4.w),
+      // 661 (PAM, 2e passe) — sélecteur segmenté du kit : fond neutre chaud,
+      // filet fin, aucune ombre ; l'onglet actif garde la couleur du profil.
       decoration: BoxDecoration(
-        color: AppColors.card(context),
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: AppColors.divider(context), width: 1),
-        boxShadow: AppColors.cardShadow(context),
+        color: U661.quiet(context),
+        borderRadius: BorderRadius.circular(U661.rButton),
+        border: Border.all(color: U661.line(context), width: 1),
       ),
       child: Row(
         children: <Widget>[
@@ -383,7 +385,7 @@ class _BookingSegmentedTabsState extends State<BookingSegmentedTabs> {
     final bool selected = !isLink && widget.selected == value;
     final int? count = widget.counts?[value];
     final Color fg =
-        selected ? AppColors.whiteColor : AppColors.textSecondary(context);
+        selected ? AppColors.whiteColor : U661.soft(context);
 
     return GestureDetector(
       key: ValueKey<String>('booking_tab_$value'),
@@ -400,16 +402,7 @@ class _BookingSegmentedTabsState extends State<BookingSegmentedTabs> {
         padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 8.h),
         decoration: BoxDecoration(
           color: selected ? widget.accent : Colors.transparent,
-          borderRadius: BorderRadius.circular(12.r),
-          boxShadow: selected
-              ? <BoxShadow>[
-                  BoxShadow(
-                    color: widget.accent.withValues(alpha: 0.30),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
-                  ),
-                ]
-              : null,
+          borderRadius: BorderRadius.circular(U661.rChip),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -451,7 +444,7 @@ class _BookingSegmentedTabsState extends State<BookingSegmentedTabs> {
               child: InterText(
                 text: widget.label(value),
                 fontSize: 11.5.sp,
-                fontWeight: FontWeight.w700,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
                 color: fg,
                 maxLines: 1,
               ),
@@ -475,22 +468,10 @@ class BookingAppBarTitle extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        OneLine657(child: PoppinsText(
-          text: title,
-          fontSize: 18.sp,
-          fontWeight: FontWeight.w700,
-          color: AppColors.textPrimary(context),
-          maxLines: 1,
-        )),
+        OneLine657(child: Text(title, maxLines: 1, style: T661.screenTitle(context).copyWith(fontSize: 20))),
         if ((subtitle ?? '').trim().isNotEmpty) ...<Widget>[
           SizedBox(height: 1.h),
-          OneLine657(child: InterText(
-            text: subtitle!,
-            fontSize: 11.5.sp,
-            fontWeight: FontWeight.w500,
-            color: AppColors.textSecondary(context),
-            maxLines: 1,
-          )),
+          OneLine657(child: Text(subtitle!, maxLines: 1, style: T661.caption(context))),
         ],
       ],
     );
@@ -538,10 +519,10 @@ class BookingPartyHeader extends StatelessWidget {
     return Container(
       width: 44.w,
       height: 44.w,
-      color: accent.withValues(alpha: _isDark(context) ? 0.26 : 0.12),
+      color: U661.quiet(context),
       alignment: Alignment.center,
       child: Icon(Icons.person_rounded,
-          size: 24.sp, color: bookingToneForeground(context, accent)),
+          size: 24.sp, color: U661.muted(context)),
     );
   }
 
@@ -554,9 +535,9 @@ class BookingPartyHeader extends StatelessWidget {
         _tap(Container(
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            border: Border.all(color: accent.withValues(alpha: 0.30), width: 2),
+            border: Border.all(color: U661.line(context), width: 1),
           ),
-          padding: EdgeInsets.all(2.w),
+          padding: EdgeInsets.all(1.w),
           child: ClipOval(
             child: url.isNotEmpty
                 ? CachedNetworkImage(
@@ -658,8 +639,9 @@ class BookingMetaChip extends StatelessWidget {
         decoration: BoxDecoration(
           // Lot 10 (NORME : zéro gris) — fond teinté chaud (ou couleur
           // passée), plus le gris neutre du texte secondaire.
-          color: (tint ?? const Color(0xFF8A6C64))
-              .withValues(alpha: _isDark(context) ? 0.18 : 0.09),
+          color: tint == null
+              ? U661.quiet(context)
+              : tint!.withValues(alpha: _isDark(context) ? 0.18 : 0.09),
           borderRadius: BorderRadius.circular(10.r),
         ),
         child: Row(
@@ -703,7 +685,8 @@ class BookingPriceRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color fg = bookingToneForeground(context, accent);
+    // 661 (PAM, 2e passe) — montant en anthracite, icône discrète.
+    final Color fg = U661.ink(context);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: <Widget>[
@@ -711,10 +694,10 @@ class BookingPriceRow extends StatelessWidget {
           width: 34.w,
           height: 34.w,
           decoration: BoxDecoration(
-            color: accent.withValues(alpha: _isDark(context) ? 0.24 : 0.10),
+            color: U661.quiet(context),
             borderRadius: BorderRadius.circular(11.r),
           ),
-          child: Icon(icon, size: 17.sp, color: fg),
+          child: Icon(icon, size: 17.sp, color: U661.muted(context)),
         ),
         SizedBox(width: 10.w),
         Expanded(
@@ -755,7 +738,7 @@ class BookingCardDivider extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: EdgeInsets.symmetric(vertical: vertical.h),
-      child: Container(height: 1, color: AppColors.divider(context)),
+      child: Container(height: 1, color: U661.line(context)),
     );
   }
 }
@@ -783,15 +766,12 @@ class BookingCard extends StatelessWidget {
     final card = Container(
       margin: margin ?? EdgeInsets.only(bottom: 14.h),
       padding: padding ?? EdgeInsets.all(16.w),
+      // 661 (PAM, 2e passe) — carte du kit `ui661` : surface claire, filet
+      // 1 px chaud, coins 20, aucune ombre ni liseré teinté.
       decoration: BoxDecoration(
-        color: AppColors.card(context),
-        borderRadius: BorderRadius.circular(20.r),
-        border: Border.all(
-          color: accent.withValues(alpha: _isDark(context) ? 0.26 : 0.14),
-        ),
-        // v571 — l'ombre noire en dur disparaissait en sombre ; le helper du
-        // thème ne rend rien en sombre et une ombre douce en clair.
-        boxShadow: AppColors.cardShadow(context),
+        color: U661.surface(context),
+        borderRadius: BorderRadius.circular(U661.rCard),
+        border: Border.all(color: U661.line(context)),
       ),
       clipBehavior: Clip.antiAlias,
       child: child,
@@ -817,37 +797,27 @@ class BookingInfoRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = accent ?? AppColors.textSecondary(context);
+    // 661 (PAM, 2e passe) — ligne du kit : petite icône discrète (plus de
+    // pastille teintée), libellé gris chaud, valeur anthracite.
     return Padding(
-      padding: EdgeInsets.only(bottom: 8.h),
+      padding: EdgeInsets.only(bottom: 10.h),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 26.w,
-            height: 26.w,
-            decoration: BoxDecoration(
-              color: c.withValues(alpha: 0.10),
-              borderRadius: BorderRadius.circular(8.r),
-            ),
-            child: Icon(icon, size: 14.sp, color: c),
+          Padding(
+            padding: EdgeInsets.only(top: 1.h),
+            child: Icon(icon, size: 17.sp, color: U661.muted(context)),
           ),
-          SizedBox(width: 10.w),
+          SizedBox(width: 12.w),
           SizedBox(
-            width: 86.w,
-            child: InterText(
-              text: label,
-              fontSize: 12.sp,
-              color: AppColors.textSecondary(context),
-            ),
+            width: 92.w,
+            child: Text(label, style: T661.caption(context)),
           ),
           SizedBox(width: 6.w),
           Expanded(
-            child: InterText(
-              text: value.trim().isNotEmpty ? value : '—',
-              fontSize: 12.5.sp,
-              fontWeight: FontWeight.w600,
-              color: AppColors.textPrimary(context),
+            child: Text(
+              value.trim().isNotEmpty ? value : '—',
+              style: T661.bodyStrong(context).copyWith(fontSize: 14),
             ),
           ),
         ],

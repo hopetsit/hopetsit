@@ -3,6 +3,8 @@ import 'package:hopetsit/views/pet_owner/pet_profile/open_pet_gallery655.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:hopetsit/views/booking/widgets/rdv661.dart' show rdvRecentlyDone661;
+import 'package:hopetsit/widgets/ui661.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
@@ -30,8 +32,6 @@ import 'package:hopetsit/views/pet_sitter/widgets/pet_post_card.dart';
 import 'package:hopetsit/views/pet_owner/home/widgets/owner_home_kit.dart';
 import 'package:hopetsit/views/pet_owner/home/widgets/owner_home3110.dart';
 import 'package:hopetsit/views/shared/widgets/home_hero3110.dart';
-import 'package:hopetsit/views/shared/widgets/home640_kit.dart';
-import 'package:hopetsit/views/shared/widgets/home0812_kit.dart';
 import 'package:hopetsit/views/boost/coin_shop_screen.dart';
 import 'package:hopetsit/utils/publish_draft600.dart' show profileCity600;
 import 'package:hopetsit/services/supply_city600.dart' show fetchSupplyTotal600;
@@ -59,8 +59,19 @@ import 'package:hopetsit/views/shared/widgets/city_picker_sheet.dart';
 import 'package:hopetsit/views/guest/password_card650.dart';
 import 'package:hopetsit/views/shared/widgets/status_bar_veil650.dart'; // 650f
 import 'package:share_plus/share_plus.dart';
-import 'package:hopetsit/views/pet_owner/posts/widgets/cand644.dart';
 import 'package:hopetsit/widgets/cand_banner655.dart';
+// 661 — carte principale unique + carte « À faire ».
+import 'package:hopetsit/controllers/applications_controller.dart';
+import 'package:hopetsit/controllers/bookings_controller.dart';
+import 'package:hopetsit/models/application_model.dart';
+import 'package:hopetsit/models/booking_model.dart';
+import 'package:hopetsit/utils/map_ui_state.dart' show openMainTab, openPawMap, kPawMapTabIndex;
+import 'package:hopetsit/utils/profile_completion.dart';
+import 'package:hopetsit/views/pet_owner/home/widgets/owner_main_card661.dart';
+import 'package:hopetsit/views/pet_owner/posts/my_posts_screen.dart';
+import 'package:hopetsit/views/profile/widgets/contact_info_gate.dart' show showContactInfoSheet;
+import 'package:hopetsit/widgets/todo_card661.dart' show Todo661, pickTodo661;
+import 'package:hopetsit/views/shared/widgets/home0812_kit.dart' show showProfilesSheet0812;
 
 enum HomeMyPostsSortOrder { newestFirst, oldestFirst }
 
@@ -204,6 +215,13 @@ class _HomeScreenState extends State<HomeScreen> {
         ? Get.find<MyPetsController>()
         : Get.put(MyPetsController());
 
+    // 661 — la carte principale lit réservations et candidatures dès la 1re
+    // image (Obx) : les mêmes contrôleurs que la bande d'action et que
+    // Réservations, enregistrés ici s'ils ne le sont pas encore (leur onInit
+    // fait le chargement habituel, aucun nouvel appel).
+    if (!Get.isRegistered<BookingsController>()) Get.put(BookingsController());
+    if (!Get.isRegistered<ApplicationsController>()) Get.put(ApplicationsController());
+
     _storage = Get.find<GetStorage>();
 
     final userProfile =
@@ -240,16 +258,6 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
-  String _availableText3110() {
-    final int? n = _supplyTotal3110;
-    if (n != null && n > 0 && _city3110.isNotEmpty) {
-      return 'neo600_home_first_sub_count'.tr
-          .replaceAll('{n}', '$n')
-          .replaceAll('{city}', _city3110);
-    }
-    return 'neo600_home_first_sub'.tr;
-  }
-
   /// Hero : en-tête (avatar, nom, rôle, fusée, cloche) + champ de demande +
   /// ligne « disponibles ». Mêmes actions qu'avant : fusée → boutique, cloche →
   /// notifications, champ → « Publier ma demande ». À appeler DANS l'Obx.
@@ -268,33 +276,109 @@ class _HomeScreenState extends State<HomeScreen> {
           _notificationsController.refreshUnreadCount();
         });
       },
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          HeroRequestField3110(onTap: () => _openPublishRequest()),
-          // 655 (audit ZOE P1 n°5) — demande en ligne : « 12 gardiens
-          // prévenus · 6 candidats » (rien si le serveur ne le dit pas),
-          // plus jamais « … seront prévenus » à côté d'une demande publiée.
-          Obx(() {
-            final String? reach = Flags644.homeBanner
-                ? heroReachLine655(ownerReach655,
-                    loaded: ownerReachLoaded655.value,
-                    summary: ownerReachSummary655.value)
-                : null;
-            if (reach == null) return HeroAvailableLine3110(text: _availableText3110());
-            if (reach.isEmpty) return const SizedBox.shrink();
-            // 657 (raccord 10, ZOE) — la ligne « N candidats sur tes M
-            // demandes » ouvre la feuille des candidats.
-            final bool tap = heroReachHasCandidates657(ownerReach655,
-                summary: ownerReachSummary655.value);
-            return HeroAvailableLine3110(
-              text: reach,
-              onTap: tap ? () => openOwnerCandidates657(context) : null,
-            );
-          }),
-        ],
-      ),
+      // 661 (point 4 d) — le champ « Écris ta demande » et la ligne « N
+      // prévenus · N candidats » faisaient doublon avec la carte principale
+      // juste dessous (même destination, même chiffre) : l'en-tête ne garde
+      // que nom, rôle, fusée et cloche.
+      bottomPadding: 18,
+      // 661 (§1 du prompt) — le changement de profil reste sur l'accueil :
+      // « Propriétaire ⌄ » ouvre « Mes profils » (même feuille, même
+      // `AuthController.switchRole` que l'ancien bouton « Changer » 0812).
+      onRoleTap: () => showProfilesSheet0812(context),
+      child: const SizedBox.shrink(),
+    );
+  }
+
+  // ==========================================================================
+  // 661 (Daniel, 09/12 — point 4, règles b, d, e) — UNE carte principale.
+  // ==========================================================================
+  OwnerMain661 _mainKind661 = OwnerMain661.publish;
+
+  void _onSetup661(ProfileFixItem step) async {
+    if (step.target == ProfileFixTarget.pets) {
+      await Get.to(() => const EditPetScreen());
+      await _petsController.refreshPets();
+      return;
+    }
+    await showContactInfoSheet(context,
+        role: 'owner', profile: _profileController.profile.value);
+    if (mounted) setState(() {}); // la ville vient d'être relue
+  }
+
+  void _openMyRequest661() {
+    Get.to(() => const MyPostsScreen())?.then((_) {
+      if (!mounted) return;
+      _postsController.refreshPosts();
+      loadOwnerReach655();
+    });
+  }
+
+  void _openPawMap661() {
+    if (!openMainTab(kPawMapTabIndex)) openPawMap();
+  }
+
+  /// La carte principale. À appeler DANS l'Obx de [build] : tous les
+  /// observables sont lus ici, directement (règle d'or GetX).
+  Widget _buildMain661(BuildContext context) {
+    final List<BookingModel> bookings = Get.isRegistered<BookingsController>()
+        ? Get.find<BookingsController>().bookings.toList()
+        : const <BookingModel>[];
+    final List<ApplicationModel> apps = Get.isRegistered<ApplicationsController>()
+        ? Get.find<ApplicationsController>().applications.toList()
+        : const <ApplicationModel>[];
+    final bool petsLoading = _petsController.isLoading.value;
+    final bool petsFailed = _petsController.errorMessage.value.isNotEmpty;
+    final int petsCount = _petsController.pets.length;
+    final profile = _profileController.profile.value;
+    final String storedCity = profileCity600();
+    final String city = storedCity.isNotEmpty ? storedCity : (profile?.city ?? '').trim();
+    final bool reachLoaded = ownerReachLoaded655.value;
+    final summary = ownerReachSummary655.value;
+    final Map<String, OwnerReach655> reach = Map<String, OwnerReach655>.of(ownerReach655);
+
+    final Todo661? todo = pickTodo661(isOwner: true, bookings: bookings, applications: apps);
+    final ProfileFixItem? step = ownerSetupStep661(
+      cityKnown: storedCity.isNotEmpty || profile != null,
+      city: city,
+      // Jamais de faux « Terminer mon profil » pendant le chargement ni
+      // après une erreur (le contrôleur charge dès sa création : onInit).
+      petsKnown: !petsLoading && !petsFailed,
+      petsCount: petsCount,
+    );
+    final BookingModel? follow = ownerFollowBooking661(bookings);
+    // 661 (ZOE, phase 4) — une demande RÉSERVÉE ou passée n'est plus « en
+    // ligne » : dès que le serveur a donné son résumé (demandes ouvertes
+    // seulement), c'est lui qui fait foi. Le compte brut des annonces ne
+    // sert que de repli tant que le résumé n'est pas arrivé (ancien serveur,
+    // chargement) — sinon « Ta demande est en ligne » restait affiché après
+    // une promenade terminée, à la place de « Laisser un avis ».
+    final bool openRequest = ownerHasOpenRequest661(
+      summaryRequests: summary?.requests,
+      anyReachOpen: reach.values.any((r) => r.open),
+      myPostsCount: _myPostsCount(),
+    );
+    final OwnerMain661 kind = ownerMainPick661(
+      hasTodo: todo != null,
+      needsSetup: step != null,
+      hasFollow: follow != null,
+      hasOpenRequest: openRequest,
+      followIsDone: follow != null && rdvRecentlyDone661(follow, isOwner: true),
+    );
+    _mainKind661 = kind;
+    final String reachLine =
+        heroReachLine655(reach, loaded: reachLoaded, summary: summary) ?? '';
+    return OwnerMainCard661(
+      key: ValueKey<String>('home661_main_${kind.name}'),
+      kind: kind,
+      todo: todo,
+      setupStep: step,
+      follow: follow,
+      reachLine: reachLine,
+      onPublish: () => _openPublishRequest(),
+      onOpenRequest: _openMyRequest661,
+      onSetup: _onSetup661,
+      onPublishAnother: () => _openPublishRequest(),
+      publishAnchorKey: kind == OwnerMain661.publish ? _firstCtaAnchor642 : null,
     );
   }
 
@@ -398,12 +482,13 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  /// 642 — la carte « Publie ta première annonce » est affichée (onglet « Mes
-  /// annonces », aucune annonce, chargement terminé). À lire DANS l'Obx.
+  /// 642 → 661 — le bouton « Publier une demande » de la carte principale est
+  /// affiché (état « publier »). L'accueil vérifie après la mise en page qu'il
+  /// est visible au-dessus du menu, sinon il épingle son double. Seulement
+  /// au repos : après 260 px de défilement, la bande 655 (« Publier pour tous
+  /// les gardiens / promeneurs ») prend le relais, comme avant.
   bool get _firstPostCardShown642 =>
-      _selectedTabIndex == 0 &&
-      _myPostsCount() == 0 &&
-      !_postsController.isLoading.value;
+      _mainKind661 == OwnerMain661.publish && !_showFab;
 
   /// 642 — haut du menu flottant, PATTE centrale comprise (elle dépasse de la
   /// pilule et recouvrirait le milieu du bouton), en coordonnées de la fenêtre.
@@ -469,17 +554,11 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
           DecoratedBox(
+            // 661 (PAM, 2e passe) — bande fixe de la teinte du fond, filet
+            // fin au lieu d'une ombre grise.
             decoration: BoxDecoration(
               color: bg,
-              boxShadow: docked
-                  ? <BoxShadow>[
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.10),
-                        blurRadius: 10,
-                        offset: const Offset(0, -3),
-                      ),
-                    ]
-                  : null,
+              border: docked ? Border(top: BorderSide(color: U661.line(context))) : null,
             ),
             child: Padding(
               // Même marge que le bouton de la carte (20 + 18).
@@ -492,9 +571,9 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               child: PrimaryPill3110(
                 key: ValueKey<String>(keyName),
-                label: label ?? 'ownerhome571_first_cta'.tr,
+                label: label ?? 'home661_publish_cta'.tr, // 661 — même libellé que la carte
                 color: HomeTokens3110.owner.primary,
-                shadow: HomeTokens3110.owner.shadowColor,
+                shadow: Colors.transparent, // 661 — bouton plein à plat
                 onTap: _openPublishRequest,
               ),
             ),
@@ -504,16 +583,10 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  /// 641 — vrai quand la carte « Ajoute ton animal » doit passer sous la
-  /// carte « Publie ta première annonce » (onglet « Mes annonces », aucune
-  /// annonce) pour laisser le bouton « Publier » au-dessus du menu.
-  bool get _addPetBelowFirstPost641 =>
-      _selectedTabIndex == 0 && _myPostsCount() == 0;
-
   /// v571 — carte « Ajoute ton animal » (aucun animal enregistré).
   /// Lecture réactive DIRECTE des observables ; tant que la liste n'est pas
-  /// chargée (ou en erreur) on n'affiche RIEN, pour ne jamais montrer un faux
-  /// positif.
+  /// chargée (ou en erreur) on n'affiche RIEN (jamais de faux positif).
+  /// 661 — secondaire : sous la carte principale et l'accès PawMap.
   Widget _buildAddPetCard() {
     return Obx(() {
       final bool loading = _petsController.isLoading.value;
@@ -535,33 +608,6 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       );
     });
-  }
-
-  /// Les deux grandes cartes d'action. Version basse dès qu'une annonce existe.
-  Widget _buildActionCards(BuildContext context) {
-    // PAM-B 3110 — cartes « Garde » / « Promenade » des maquettes ; mêmes
-    // actions, même règle « compacte dès qu'une annonce existe ».
-    // BUILD 640 — mêmes actions, mêmes clés, même règle compact / grand ;
-    // seul le dessin change (maquette de Daniel). `kOwnerHomeCards640` à
-    // `false` → cartes du 31/10.
-    if (kOwnerHomeCards640) {
-      return OwnerServiceCards640(
-        compact: _myPostsCount() > 0,
-        sittingTitle: 'pamb3110_card_sitting'.tr,
-        walkingTitle: 'pamb3110_card_walking'.tr,
-        sittingSubtitle: 'ownerhome571_action_sitting'.tr,
-        walkingSubtitle: 'ownerhome571_action_walking'.tr,
-        onSitting: () => _openPublishRequest(serviceType: kServiceSitting),
-        onWalking: () => _openPublishRequest(serviceType: kServiceWalking),
-      );
-    }
-    return ServiceCards3110(
-      compact: _myPostsCount() > 0,
-      sittingSubtitle: 'ownerhome571_action_sitting'.tr,
-      walkingSubtitle: 'ownerhome571_action_walking'.tr,
-      onSitting: () => _openPublishRequest(serviceType: kServiceSitting),
-      onWalking: () => _openPublishRequest(serviceType: kServiceWalking),
-    );
   }
 
   /// État vide commun aux onglets Gardiens / Promeneurs.
@@ -1441,19 +1487,22 @@ class _HomeScreenState extends State<HomeScreen> {
         // 635 (Daniel 03/11) — hauteur NATURELLE : la hauteur minimale
         // calculée sur `remainingPaintExtent` grandissait à chaque défilement
         // (carte blanche étirée, grand vide entre les étapes et le bouton).
+        // 661 — la carte principale en haut porte déjà « Publier une
+        // demande » : ici une ligne discrète, plus de second gros bouton —
+        // et rien du tout quand une demande est en cours (jamais « Publie
+        // ta première annonce » à côté d'une demande en ligne).
+        if (_mainKind661 != OwnerMain661.publish) {
+          return const SliverToBoxAdapter(child: SizedBox.shrink());
+        }
         return SliverToBoxAdapter(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
-            child: FirstPostCard3110(
-              title: 'ownerhome571_first_title'.tr,
-              steps: <String>[
-                'ownerhome571_first_step1'.tr,
-                'ownerhome571_first_step2'.tr,
-                'ownerhome571_first_step3'.tr,
-              ],
-              ctaLabel: 'ownerhome571_first_cta'.tr,
-              onCta: _openPublishRequest,
-              ctaAnchorKey: _firstCtaAnchor642,
+            key: const ValueKey<String>('home661_myposts_empty'),
+            padding: const EdgeInsets.fromLTRB(28, 6, 28, 12),
+            child: InterText(
+              text: 'ownerhome571_first_title'.tr,
+              fontSize: 13.5,
+              textAlign: TextAlign.center,
+              color: AppColors.textSecondary(context),
             ),
           ),
         );
@@ -1752,19 +1801,9 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
-  /// 635 — le « + » flottant n'apparaît qu'après défilement, et jamais quand
-  /// la carte « Publie ta première annonce » est à l'écran : elle porte déjà
-  /// le même bouton, et le rond la chevauchait.
-  bool _fabVisible635() {
-    if (!_showFab) return false;
-    if (_selectedTabIndex != 0 || _userId == null) return true;
-    final bool mineEmpty = _filterAndSortMyPosts(
-      media: _postsController.posts,
-      withoutMedia: _postsController.postsWithoutMedia,
-      userId: _userId!,
-    ).isEmpty;
-    return !mineEmpty;
-  }
+  /// 635 → 661 — la bande « Publier » n'apparaît qu'après défilement (la
+  /// carte principale, en haut, est alors hors de l'écran).
+  bool _fabVisible635() => _showFab;
 
   @override
   Widget build(BuildContext context) {
@@ -1781,7 +1820,7 @@ class _HomeScreenState extends State<HomeScreen> {
         backgroundColor: HomeTokens3110.owner.pageBackground(context),
         extendBody: false,
         extendBodyBehindAppBar: false,
-        body: Stack(
+        body: Backdrop661(accent: HomeTokens3110.owner.primary, child: Stack(
           // Lot 9 — tous les enfants sont positionnés : la pile prend tout
           // le corps (sinon elle mesurait 0 et la liste disparaissait).
           fit: StackFit.expand,
@@ -1810,35 +1849,60 @@ class _HomeScreenState extends State<HomeScreen> {
               // ── Hero (statut + champ de demande fusionnés) ──
               SliverToBoxAdapter(child: _buildHero3110(context)),
 
-              // ── Bandeaux d'action urgents (payer, candidats, amis…) ──
-              // L'état neutre vit dans le hero : la bande ne rend alors rien.
+              // ── 661 : moteur des bandeaux, SANS rendu ──
+              // La bande d'action (payer, candidats, amis…) empilait ses
+              // bandeaux au-dessus de la carte « profil actif » et des cartes
+              // Garde / Promenade. Son contenu est désormais dit par UNE carte
+              // principale (`_buildMain661`). On la garde montée hors écran
+              // (Offstage : ni place, ni peinture, ni animation) parce qu'elle
+              // enregistre et rafraîchit les contrôleurs que la carte lit
+              // (réservations, candidatures, portée des demandes, amis) —
+              // aucun nouvel appel serveur.
               const SliverToBoxAdapter(
-                child: HomeQuickActionBar(role: 'owner', hideNeutral: true),
-              ),
-
-              // ── 08/12 (lot D, cahier §2) : profil actif écrit + « Changer »,
-              // puis mon animal · prochain rendez-vous · réponses reçues. Les
-              // urgences restent au bandeau du dessus (aucun doublon).
-              // Absent pour un propriétaire sans rien en cours (règle 641 :
-              // « Publie ta demande » reste au-dessus du menu au repos).
-              SliverToBoxAdapter(
-                child: OwnerGlanceCard0812(
-                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-                  hasOpenRequest: _myPostsCount() > 0,
-                  onPublish: () => _openPublishRequest(),
+                child: Offstage(
+                  child: HomeQuickActionBar(role: 'owner', hideNeutral: true),
                 ),
               ),
 
-              // ── 654 : rappel doux « Active les notifications » ──
-              // Propriétaire avec une demande en cours et sans autorisation,
-              // au plus une fois par 24 h ; ne rend rien sinon.
+              // ── 661 (point 4 d / e, règle b) : UNE carte principale ──
+              // Action à faire > terminer le profil > dossier en cours >
+              // demande en ligne > « Publier une demande ».
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
+                  child: _buildMain661(context),
+                ),
+              ),
+
+              // ── 661 : prestataires proches + accès PawMap ──
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                  child: OwnerNearby661(
+                    count: _supplyTotal3110,
+                    city: _city3110,
+                    onPawMap: _openPawMap661,
+                  ),
+                ),
+              ),
+
+              // ── Sous la ligne de flottaison : le secondaire ──
+              // 654 : rappel doux « Active les notifications » (demande en
+              // cours, sans autorisation, une fois par 24 h ; sinon rien).
               SliverToBoxAdapter(
                 child: NotifNudge654(
                   surface: 'accueil',
-                  hasOpenRequest: _myPostsCount() > 0,
+                  // 661 (B) — la demande tout juste publiée compte tout de
+                  // suite (ownerReach655 est mis à jour à la publication).
+                  hasOpenRequest: _myPostsCount() > 0 ||
+                      ownerReach655.values.any((OwnerReach655 r) => r.open),
                   padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
                 ),
               ),
+              // 650 — compte né du parcours court : « Crée ton mot de passe ».
+              const SliverToBoxAdapter(child: CreatePasswordCard650()),
+              // v571 — « Ajoute ton animal » (aucun animal enregistré).
+              SliverToBoxAdapter(child: _buildAddPetCard()),
 
               // ── 655 (lot 4) : « Tes profils » (préférés + vus récemment) ──
               // Absent tant que les deux listes sont vides (aucun espace).
@@ -1847,26 +1911,13 @@ class _HomeScreenState extends State<HomeScreen> {
                   padding: EdgeInsets.fromLTRB(20, 16, 20, 0),
                 ),
               ),
-
-              // ── Cartes services « Garde » / « Promenade » ──
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
-                  child: _buildActionCards(context),
-                ),
-              ),
-
-              // ── v571 : « Ajoute ton animal » (aucun animal enregistré) ──
-              // 641 — sans annonce, sur « Mes annonces », cette carte passe
-              // SOUS la carte « Publie ta première annonce » : sur un petit
-              // téléphone elle poussait le bouton « Publier » sous le menu.
-              // 650 — compte né du parcours court : « Crée ton mot de passe ».
-              const SliverToBoxAdapter(child: CreatePasswordCard650()),
-              if (!_addPetBelowFirstPost641)
-                SliverToBoxAdapter(child: _buildAddPetCard()),
-              // PAM-B 3110 — le composer « Publication » est fusionné dans le
-              // champ du hero (même destination : « Publier ma demande »).
-              const SliverToBoxAdapter(child: SizedBox(height: 14)),
+              // 661 — retirés de l'accueil : la carte « Profil actif · mon
+              // animal · prochain rendez-vous · réponses reçues » (0812, en
+              // double avec la carte principale et Réservations), les deux
+              // grandes cartes Garde / Promenade (même geste que « Publier une
+              // demande ») ; « Ajoute ton animal » descend ici, sous la ligne
+              // de flottaison.
+              const SliverToBoxAdapter(child: SizedBox(height: 22)),
 
               // ── Chips (Mes annonces / Pet-sitters / Promeneurs) ──
               SliverToBoxAdapter(
@@ -1920,10 +1971,6 @@ class _HomeScreenState extends State<HomeScreen> {
               else
                 _buildWalkersTab(),
 
-              // 641 — « Ajoute ton animal » sous la première annonce à publier.
-              if (_addPetBelowFirstPost641)
-                SliverToBoxAdapter(child: _buildAddPetCard()),
-
               // Bottom padding pour eviter que le dernier item soit cache
               // par la pill flottante du bottom nav.
               // v468 — dégage le bas au-dessus du menu pleine largeur
@@ -1956,7 +2003,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   keyName: 'owner_publish_docked655',
                   docked: true),
           ],
-        ),
+        )),
       );
     });
   }

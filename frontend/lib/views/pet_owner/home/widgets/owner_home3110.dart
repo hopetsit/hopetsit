@@ -3,6 +3,7 @@
 // callback que l'écran branchait déjà (« Faire garder », « Faire promener »,
 // onglets, « Publier mon annonce »).
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/ui661.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/views/shared/widgets/home_hero3110.dart';
@@ -358,12 +359,15 @@ class _Chip3110 extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool dark = HomeTokens3110.isDark(context);
-    final Color bg = active
-        ? (dark ? Colors.white : HomeTokens3110.ink)
-        : HomeTokens3110.card(context);
+    // 661 (PAM, 2e passe) — onglets du kit : actif = anthracite plein,
+    // inactif = surface à filet, compteur discret (plus de pastille rouge).
+    final Color bg = active ? U661.ink(context) : U661.surface(context);
+    // Texte de l'onglet actif : ivoire du kit, sans la teinte du profil
+    // (U661.bg lit le stockage à chaque construction — minuteur GetStorage
+    // laissé en suspens, test chips657 ; écart de teinte invisible à 3,5 %).
     final Color fg = active
-        ? (dark ? HomeTokens3110.ink : Colors.white)
-        : (dark ? HomeTokens3110.text(context) : HomeTokens3110.chipInk);
+        ? (dark ? U661.ivoryDark : U661.ivory)
+        : U661.soft(context);
     return Material(
       color: bg,
       borderRadius: BorderRadius.circular(999),
@@ -375,10 +379,10 @@ class _Chip3110 extends StatelessWidget {
           padding: EdgeInsets.symmetric(horizontal: hPad),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(999),
-            boxShadow: active || dark
+            boxShadow: active
                 ? null
-                : const <BoxShadow>[
-                    BoxShadow(color: Color(0x0F1C1917), spreadRadius: 1),
+                : <BoxShadow>[
+                    BoxShadow(color: U661.line(context), spreadRadius: 1),
                   ],
           ),
           child: Row(
@@ -401,7 +405,9 @@ class _Chip3110 extends StatelessWidget {
                   height: 18,
                   padding: const EdgeInsets.symmetric(horizontal: 5),
                   decoration: BoxDecoration(
-                    color: HomeTokens3110.owner.primary,
+                    color: active
+                        ? fg.withValues(alpha: dark ? 0.22 : 0.20)
+                        : U661.quiet(context),
                     borderRadius: BorderRadius.circular(999),
                   ),
                   alignment: Alignment.center,
@@ -410,7 +416,7 @@ class _Chip3110 extends StatelessWidget {
                     style: pop3110(
                       fontSize: 10.5,
                       fontWeight: FontWeight.w700,
-                      color: Colors.white,
+                      color: active ? fg : U661.ink(context),
                       height: 1,
                     ),
                   ),

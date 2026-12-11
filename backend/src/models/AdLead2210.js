@@ -58,6 +58,9 @@ const adLeadSchema = new mongoose.Schema(
     foodProvided: { type: Boolean, default: null },
     breed: { type: String, default: '', trim: true, maxlength: 60 },
     budget: { type: Number, default: null },
+    // 661 (prompt de Daniel du 09/12, §5) — le site envoie le montant comme « Prix de la prestation » : il est recopié
+    // sur la demande avec `ownerPriceFixed` (le serveur ne pose le marqueur que si OWNER_PRICE_661 est allumé).
+    ownerPriceFixed: { type: Boolean, default: false },
     confirmedAt: { type: Date }, // demande publiée (par le clic OU par le suivi automatique) — n'est PAS une preuve
     clickedAt: { type: Date }, // 27/10 (SAM) — 1er VRAI clic (navigateur ou app) sur le lien de l'e-mail
     ownerId: { type: mongoose.Schema.Types.ObjectId, ref: 'Owner' },

@@ -37,6 +37,18 @@ const BATCH_LIMIT = 300;
 let timer = null;
 let running = false;
 
+/**
+ * 661 (B, décision de Daniel du 10/12) — réservation « dans la journée » : la demande porte un JOUR sans heure
+ * (`dayOnly: true`, minuit UTC, créneau « All Day »). Son « début » calculé est donc minuit : sans ce garde-fou,
+ * « l'animal est récupéré dans 30 min » partait à 23 h 30 la veille, « en retard » à 1 h du matin et « rendu dans
+ * 30 min » avant même le début. Pour ces réservations, « remise dans 30 min » et « rendu dans 30 min » sont posés SANS
+ * notification (jamais deux fois, comme avant) ; 11/12 (rdv 661) : la journée va de 7 h à 22 h heure LOCALE du lieu
+ * (utils/rdvDay661) et « remise non validée » part à 21 h locale le jour même (fin de journée, jamais la nuit).
+ * Les gestes réels (« récupéré », « rendu ») et leurs confirmations ne changent pas.
+ * Une heure donnée (timeSlot « 14:00 », « 9h ») garde le comportement d'avant. Pure.
+ */
+const dayOnlyNoHour661 = (b) => require('../utils/rdvDay661').isDayOnly(b); // même règle, un seul endroit (utils/rdvDay661)
+
 const _ctrl = () => require('../controllers/bookingController');
 
 const _providerOf = (booking) => {
@@ -61,17 +73,20 @@ async function notifyBoth(booking, type, extra = {}) {
   };
   const ownerId = booking.ownerId ? String(booking.ownerId._id || booking.ownerId) : null;
   const prov = _providerOf(booking);
+  // 661 — rendez-vous sans heure : texte « jour seul » (`<type>_day661`), même type, mêmes destinataires.
+  const tt661 = require('../utils/rdvText661').dayTemplate661(booking, type);
+  const tpl = tt661 ? { templateType: tt661 } : {};
   const jobs = [];
   if (ownerId) {
     jobs.push(sendNotification({
-      userId: ownerId, role: 'owner', type,
+      userId: ownerId, role: 'owner', type, ...tpl,
       data: { ...data, recipientRole: 'owner' },
       actor: { role: 'system', id: null },
     }));
   }
   if (prov.id) {
     jobs.push(sendNotification({
-      userId: prov.id, role: prov.role, type,
+      userId: prov.id, role: prov.role, type, ...tpl,
       data: { ...data, recipientRole: prov.role, providerRole: prov.role },
       actor: { role: 'system', id: null },
     }));
@@ -126,22 +141,27 @@ async function processHandoverMilestones() {
     }).limit(BATCH_LIMIT);
     for (const b of candidates) {
       try {
-        const startAt = resolveBookingStartDate(b);
+        // 661 (11/12) — jour seul : fuseau du lieu, début = 7 h locale, « en retard » à 21 h locale (fin de journée).
+        await require('../utils/rdvDay661').ensureTimeZone(b);
+        const w661 = require('../utils/rdvDay661').dayWindow(b);
+        const startAt = w661 ? w661.opensAt : resolveBookingStartDate(b);
         if (!startAt) continue;
         const s = startAt.getTime();
+        const overdueAt = w661 ? w661.overdueAt.getTime() : s + PICKUP_OVERDUE_MS;
         const h = b.handover || {};
         // Rappel T-30 min (les DEUX parties), fenêtre [début-30 min ; début].
         if (!h.pickupReminderAt && t >= s - REMINDER_LEAD_MS) {
           if (await claim(Booking, b._id, 'pickupReminderAt')) {
             // Début déjà passé → pas de rappel « dans 30 min » (jalon posé quand même).
-            if (t <= s) {
+            // 661 — jour sans heure : jalon posé, aucune notification.
+            if (t <= s && !dayOnlyNoHour661(b)) {
               await notifyBoth(b, 'handover_pickup_soon');
               counts.pickupSoon += 1;
             }
           }
         }
-        // Retard : 1 h après le début sans « récupéré ».
-        if (!h.pickupOverdueAt && t >= s + PICKUP_OVERDUE_MS) {
+        // Retard : 1 h après le début sans « récupéré ». 661 — jour seul : à 21 h heure locale du jour (notifié).
+        if (!h.pickupOverdueAt && t >= overdueAt) {
           if (await claim(Booking, b._id, 'pickupOverdueAt')) {
             if (t - s <= LEGACY_MAX_AGE_MS) {
               await notifyBoth(b, 'handover_pickup_overdue');
@@ -195,12 +215,15 @@ async function processHandoverMilestones() {
     }).limit(BATCH_LIMIT);
     for (const b of candidates) {
       try {
-        const endAt = resolveBookingEndDate(b);
+        // 661 — jour seul : fin = 22 h heure locale du dernier jour (jalon posé sans notification, comme avant).
+        await require('../utils/rdvDay661').ensureTimeZone(b);
+        const w661 = require('../utils/rdvDay661').dayWindow(b);
+        const endAt = w661 ? w661.closesAt : resolveBookingEndDate(b);
         if (!endAt) continue;
         const e = endAt.getTime();
         if (t < e - REMINDER_LEAD_MS) continue;
         if (await claim(Booking, b._id, 'returnReminderAt')) {
-          if (t - e <= LEGACY_MAX_AGE_MS) {
+          if (t - e <= LEGACY_MAX_AGE_MS && !dayOnlyNoHour661(b)) {
             await notifyBoth(b, 'handover_return_soon');
             counts.returnSoon += 1;
           }
@@ -287,6 +310,7 @@ function stopHandoverScheduler() {
 }
 
 module.exports = {
+  dayOnlyNoHour661,
   startHandoverScheduler,
   stopHandoverScheduler,
   processHandoverMilestones,

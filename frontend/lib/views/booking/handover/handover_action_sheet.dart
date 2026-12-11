@@ -25,6 +25,9 @@ import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/paw_button_kit.dart';
+import 'package:hopetsit/widgets/ui661.dart';
+import 'package:hopetsit/views/booking/widgets/rdv661.dart'
+    show rdvCall661, rdvCodeOpensDayPhrase661, rdvCodeOpensPhrase661, rdvDialable661;
 
 class HandoverActionResult {
   final File? photo;
@@ -36,33 +39,62 @@ class HandoverActionResult {
 
 /// 08/12 — essai réel : l'erreur s'affichait brute (« ApiException(statusCode:
 /// 422… ») ou en anglais. Message clair et traduit selon le code serveur.
-String handoverErrorText0812(Object e) {
+String handoverErrorText0812(Object e, {String name = ''}) {
+  final String who = name.trim();
   if (e is NetworkUnreachableException ||
       e is TimeoutException ||
       e is SocketException) {
     return 'e0812_network'.tr;
   }
   if (e is ApiException) {
-    final d = e.details;
+    final dynamic d = e.details;
     final code = d is Map ? '${d['code'] ?? ''}' : '';
     switch (code) {
       case 'HANDOVER_CODE_INVALID':
         final left = d is Map ? d['attemptsLeft'] : null;
+        // 661 — « appelle Camille » : le bouton « Appeler » suit (feuille).
+        if (who.isNotEmpty) {
+          final base = 'rdv661_code_wrong'.tr.replaceAll('{name}', who);
+          return left is num && left > 0
+              ? '$base ${'rdv661_attempts_left'.tr.replaceAll('{n}', '${left.toInt()}')}'
+              : base;
+        }
         return left is num && left > 0
             ? 'e0812_code_wrong_n'.trParams({'n': '${left.toInt()}'})
             : 'e0812_code_wrong'.tr;
       case 'HANDOVER_CODE_LOCKED':
+        if (who.isNotEmpty) {
+          return 'rdv661_code_locked'.tr.replaceAll('{name}', who);
+        }
         return 'e0812_code_locked'.tr;
       case 'HANDOVER_CODE_REQUIRED':
         return 'e0812_code_required'.tr;
       case 'HANDOVER_PHOTO_REQUIRED':
         return 'e0812_photo_required'.tr;
       case 'SERVICE_NOT_STARTED_YET':
+        // 661 — l'heure exacte renvoyée par le serveur (`handoverOpensAt661`) :
+        // « C'est encore trop tôt. Code disponible jeudi dès 7 h. »
+        final raw = d is Map ? d['handoverOpensAt661'] : null;
+        final opens = raw is String ? DateTime.tryParse(raw)?.toLocal() : null;
+        if (opens != null) {
+          // 11/12 — rendez-vous sans heure : on annonce le jour, sans heure.
+          final bool dayOnly = d is Map && d['dayOnly661'] == true;
+          final String when = dayOnly
+              ? rdvCodeOpensDayPhrase661(opens)
+              : rdvCodeOpensPhrase661(opens);
+          return when.isEmpty
+              ? 'rdv661_too_early'.tr
+              : '${'rdv661_too_early'.tr} $when.';
+        }
         return 'e0812_too_early'.tr;
       case 'BOOKING_NOT_PAID':
         return 'e0812_not_paid'.tr;
     }
-    if (e.statusCode == 429) return 'e0812_code_locked'.tr;
+    if (e.statusCode == 429) {
+      return who.isNotEmpty
+          ? 'rdv661_code_locked'.tr.replaceAll('{name}', who)
+          : 'e0812_code_locked'.tr;
+    }
     if (e.statusCode != null && e.statusCode! >= 500) {
       return 'e0812_server'.tr;
     }
@@ -110,23 +142,40 @@ class HandoverActionSheet extends StatefulWidget {
   /// le bouton), erreur affichée sous le champ, la feuille ne se ferme
   /// qu'après l'accord du serveur. Une erreur lève une exception.
   final Future<void> Function(HandoverActionResult proof)? onSubmit;
+
+  /// 661 — prénom de l'animal (titre « J'ai rendu Rex »), '' = inconnu.
+  final String petName;
+
+  /// 661 — prénom et téléphone du propriétaire : code faux ou bloqué →
+  /// « appelle Camille » + bouton « Appeler » (seulement si le numéro existe).
+  final String callName;
+  final String callPhone;
   const HandoverActionSheet({
     super.key,
     required this.isPickup,
     required this.accent,
     this.onSubmit,
+    this.petName = '',
+    this.callName = '',
+    this.callPhone = '',
   });
 
   static Future<HandoverActionResult?> show({
     required bool isPickup,
     Color accent = AppColors.primaryColor,
     Future<void> Function(HandoverActionResult proof)? onSubmit,
+    String petName = '',
+    String callName = '',
+    String callPhone = '',
   }) async {
     final r = await Get.bottomSheet<HandoverActionResult>(
       HandoverActionSheet(
         isPickup: isPickup,
         accent: accent,
         onSubmit: onSubmit,
+        petName: petName,
+        callName: callName,
+        callPhone: callPhone,
       ),
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -149,6 +198,10 @@ class _HandoverActionSheetState extends State<HandoverActionSheet> {
   final FocusNode _codeFocus = FocusNode();
   bool _sending = false;
   String? _error;
+
+  /// 661 — le dernier refus portait sur le code (faux / bloqué) : on propose
+  /// d'appeler le propriétaire.
+  bool _codeTrouble = false;
   File? _photo;
   bool _picking = false;
   // GPS : null tant que la recherche tourne ; `_gpsDone` = recherche finie.
@@ -228,9 +281,15 @@ class _HandoverActionSheetState extends State<HandoverActionSheet> {
       Navigator.of(context).pop(proof);
     } catch (e) {
       if (!mounted) return;
+      final String code = e is ApiException && e.details is Map
+          ? '${(e.details as Map)['code'] ?? ''}'
+          : '';
       setState(() {
         _sending = false;
-        _error = handoverErrorText0812(e);
+        _error = handoverErrorText0812(e, name: widget.callName);
+        _codeTrouble = code == 'HANDOVER_CODE_INVALID' ||
+            code == 'HANDOVER_CODE_LOCKED' ||
+            (e is ApiException && e.statusCode == 429);
       });
       // Code refusé : les 4 chiffres sont sélectionnés, on retape par-dessus.
       if (widget.isPickup &&
@@ -337,9 +396,15 @@ class _HandoverActionSheetState extends State<HandoverActionSheet> {
                               SizedBox(width: 12.w),
                               Expanded(
                                 child: PoppinsText(
+                                  // 661 — un seul vocabulaire : « Saisir le
+                                  // code » / « J'ai rendu Rex ».
                                   text: widget.isPickup
-                                      ? 'v565_ho_btn_picked_up'.tr
-                                      : 'v565_ho_btn_returned'.tr,
+                                      ? 'bh0812_a_enter_code'.tr
+                                      : 'rdv661_p_returned'.tr.replaceAll(
+                                          '{pet}',
+                                          widget.petName.trim().isNotEmpty
+                                              ? widget.petName.trim()
+                                              : 'bh0812_pet_fallback'.tr),
                                   fontSize: 18.sp,
                                   fontWeight: FontWeight.w700,
                                   color: AppColors.textPrimary(context),
@@ -384,7 +449,10 @@ class _HandoverActionSheetState extends State<HandoverActionSheet> {
                                 FilteringTextInputFormatter.digitsOnly,
                               ],
                               onChanged: (v) {
-                                setState(() => _error = null);
+                                setState(() {
+                                  _error = null;
+                                  _codeTrouble = false;
+                                });
                                 // 4 chiffres saisis : on range le clavier, le bouton
                                 // « Confirmer » est alors entièrement visible.
                                 if (v.trim().length == 4) _codeFocus.unfocus();
@@ -426,6 +494,20 @@ class _HandoverActionSheetState extends State<HandoverActionSheet> {
                               fontSize: 11.sp,
                               color: sub,
                             ),
+                            if (_codeTrouble &&
+                                rdvDialable661(widget.callPhone).isNotEmpty) ...[
+                              SizedBox(height: 10.h),
+                              Secondary661(
+                                key: const ValueKey<String>('rdv661_sheet_call'),
+                                label: 'rdv661_call_name'.tr.replaceAll(
+                                    '{name}',
+                                    widget.callName.trim().isNotEmpty
+                                        ? widget.callName.trim()
+                                        : 'role_owner'.tr),
+                                icon: Icons.call_rounded,
+                                onTap: () => rdvCall661(widget.callPhone),
+                              ),
+                            ],
                             SizedBox(height: 14.h),
                           ],
 
@@ -537,8 +619,8 @@ class _HandoverActionSheetState extends State<HandoverActionSheet> {
                   label: widget.isPickup
                       ? (_codeCtrl.text.trim().isNotEmpty
                           ? 'st0912_validate_code'.tr
-                          : 'handover_confirm_pickup'.tr)
-                      : 'handover_confirm_return'.tr,
+                          : 'rdv661_validate'.tr)
+                      : 'rdv661_validate'.tr,
                   color: accent,
                   height: 52.h,
                   singleLine: true,

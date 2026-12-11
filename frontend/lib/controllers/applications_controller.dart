@@ -288,22 +288,38 @@ class ApplicationsController extends GetxController {
   /// Returns the raw backend response on success (so the caller can inspect the
   /// `booking` + `payment` fields to open Stripe PaymentSheet directly) or
   /// null on failure.
+  ///
+  /// 661 — [onError661] : le message du refus est rendu à l'appelant (affiché
+  /// SUR le récapitulatif « Payer ») au lieu d'un bandeau ; [quiet661] : pas de
+  /// bandeau « candidat choisi » (la page de paiement s'ouvre aussitôt).
   Future<Map<String, dynamic>?> respondToApplicationFull({
     required String applicationId,
     required String action, // 'accept' or 'reject'
+    void Function(String title, String message)? onError661,
+    bool quiet661 = false,
   }) async {
+    void warn(String title, String message) {
+      if (onError661 != null) {
+        onError661(title, message);
+      } else {
+        CustomSnackbar.showWarning(title: title, message: message);
+      }
+    }
+
     try {
       final response = await _ownerRepository.respondToApplication(
         applicationId: applicationId,
         action: action,
       );
 
-      CustomSnackbar.showSuccess(
-        title: 'common_success'.tr,
-        message: action == 'accept'
-            ? 'application_accept_success'.tr
-            : 'application_reject_success'.tr,
-      );
+      if (!quiet661) {
+        CustomSnackbar.showSuccess(
+          title: 'common_success'.tr,
+          message: action == 'accept'
+              ? 'application_accept_success'.tr
+              : 'application_reject_success'.tr,
+        );
+      }
 
       if (action == 'accept') track654(kEvCandChosen654); // 654 — mesure
 
@@ -320,10 +336,7 @@ class ApplicationsController extends GetxController {
       if (error.statusCode == 409 &&
           (error.message.contains('DATES_REQUIRED') ||
               error.details.toString().contains('DATES_REQUIRED'))) {
-        CustomSnackbar.showWarning(
-          title: 'dates620_set_dates_banner'.tr,
-          message: 'dates620_dates_required_error'.tr,
-        );
+        warn('dates620_set_dates_banner'.tr, 'dates620_dates_required_error'.tr);
         return null;
       }
       // 627 — 409 RATE_PENDING (candidature « Tarif à venir ») : la phrase du
@@ -331,10 +344,7 @@ class ApplicationsController extends GetxController {
       // s'affiche « Tarif à venir », Choisir verrouillé).
       final String? ratePending = ratePendingMessage627(error);
       if (ratePending != null) {
-        CustomSnackbar.showWarning(
-          title: 'dates620_stale_label'.tr,
-          message: ratePending,
-        );
+        warn('dates620_stale_label'.tr, ratePending);
         try {
           await loadApplications();
         } catch (_) {}
@@ -344,10 +354,7 @@ class ApplicationsController extends GetxController {
       // qu'anglais ici), puis la liste rechargée.
       final String? alreadyPaid = alreadyPaidMessage1011(error);
       if (alreadyPaid != null) {
-        CustomSnackbar.showWarning(
-          title: 'c1011_already_paid_title'.tr,
-          message: alreadyPaid,
-        );
+        warn('c1011_already_paid_title'.tr, alreadyPaid);
         try {
           await loadApplications();
         } catch (_) {}
@@ -359,20 +366,21 @@ class ApplicationsController extends GetxController {
       final String? key = choiceErrorKey654(error);
       final d = error.details;
       final String server = (d is Map ? (d['error'] ?? d['message'] ?? '') : '').toString().trim();
-      CustomSnackbar.showWarning(
-        title: 'common_error'.tr,
-        message: key != null ? key.tr : server,
-      );
+      warn('common_error'.tr, key != null ? key.tr : server);
       try {
         await loadApplications();
       } catch (_) {}
       return null;
     } catch (error) {
       if (action == 'accept') track654(candErrorEvent654(''));
-      CustomSnackbar.showError(
-        title: 'common_error'.tr,
-        message: 'application_action_failed'.tr,
-      );
+      if (onError661 != null) {
+        onError661('common_error'.tr, 'application_action_failed'.tr);
+      } else {
+        CustomSnackbar.showError(
+          title: 'common_error'.tr,
+          message: 'application_action_failed'.tr,
+        );
+      }
       return null;
     }
   }

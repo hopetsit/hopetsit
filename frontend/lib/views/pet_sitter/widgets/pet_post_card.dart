@@ -3,6 +3,7 @@ import 'package:hopetsit/widgets/status0912.dart';
 import 'package:hopetsit/utils/nbsp655.dart';
 import 'package:hopetsit/widgets/net_image620.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/ui661.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:hopetsit/widgets/paw_icons.dart';
 import 'package:flutter/services.dart' show HapticFeedback;
@@ -15,6 +16,8 @@ import 'package:hopetsit/utils/app_images.dart';
 import 'package:hopetsit/utils/post_price_estimator.dart';
 import 'package:hopetsit/views/pet_sitter/widgets/post_card_kit.dart';
 import 'package:hopetsit/views/shared/pet_sheet655.dart';
+import 'package:hopetsit/views/pet_sitter/widgets/short_post_card655.dart'
+    show Apply661, ApplyFacts661, ApplySent661, Collapsible661;
 import 'package:hopetsit/views/shared/widgets/home640_kit.dart'
     show kProviderHome640;
 import 'package:hopetsit/widgets/app_text.dart';
@@ -245,7 +248,51 @@ class PetPostCard extends StatelessWidget {
     // ruban "🚀 Urgent" en haut de la card pour attirer l'œil.
     this.isOwnerBoosted = false,
     this.ownerBoostTier,
+    this.applyDuration661 = '',
+    this.applyGain661 = '',
+    this.applyGainNote661 = '',
+    this.applyBarShown661 = false,
+    this.onTrackApplication661,
+    this.confirmApply661,
   });
+
+  /// 661 — durée lisible (« 45 min », « 3 jours ») pour le résumé du haut.
+  final String applyDuration661;
+
+  /// 661 — montant « Tu touches » déjà formaté, fourni par l'écran (chiffre du
+  /// serveur quand il est connu). Vide ⇒ repli sur [priceEstimate].
+  final String applyGain661;
+
+  /// 661 — sous-titre du montant (« Prix fixé par le propriétaire… ») ; '' =
+  /// « Montant net pour toi ».
+  final String applyGainNote661;
+
+  /// 661 — l'écran affiche la barre fixe « Postuler » : un seul bouton par
+  /// étape, celui du pied de carte disparaît (favori et partage restent).
+  final bool applyBarShown661;
+
+  /// 661 — « Suivre dans Réservations » après l'envoi. Null ⇒ pas de bouton.
+  final VoidCallback? onTrackApplication661;
+
+  /// 661 — feuille courte de candidature AVANT l'envoi (montant, suite). Rend
+  /// true pour envoyer. Null ⇒ envoi direct (comportement d'avant).
+  final Future<bool> Function()? confirmApply661;
+
+  /// 661 — fiche prestataire lisible (résumé, détails repliés, « Postuler »).
+  bool get _apply661 => Apply661.on && _isProviderView;
+
+  /// 661 — « Tu touches » : l'écran d'abord, sinon l'estimation reçue.
+  String get _gain661 {
+    if (applyGain661.trim().isNotEmpty) return applyGain661.trim();
+    final e = priceEstimate;
+    if (e == null || e.isZero || e.net <= 0) return '';
+    return CurrencyHelper.formatCompact(e.currency, e.net);
+  }
+
+  /// 661 — « Paris · à 2 km » (zone et distance).
+  String get _where661 => <String>[(location ?? '').trim(), (distanceLabel ?? '').trim()]
+      .where((x) => x.isNotEmpty)
+      .join(' · ');
 
   /// v23.1 part 116 — owner boost annotation (du backend listPosts).
   final bool isOwnerBoosted;
@@ -288,8 +335,9 @@ class PetPostCard extends StatelessWidget {
     final loc = (location ?? '').trim();
     final dist = (distanceLabel ?? '').trim();
     final pub = (publishedLabel ?? '').trim();
-    if (loc.isNotEmpty) parts.add(loc);
-    if (dist.isNotEmpty) parts.add(dist);
+    // 661 — la zone et la distance vivent dans le résumé, une seule fois.
+    if (!_apply661 && loc.isNotEmpty) parts.add(loc);
+    if (!_apply661 && dist.isNotEmpty) parts.add(dist);
     if (pub.isNotEmpty) parts.add(pub);
     if (parts.isEmpty) return 'role_pet_owner'.tr;
     return parts.join(' · ');
@@ -352,8 +400,14 @@ class PetPostCard extends StatelessWidget {
   /// Retour haptique au moment où le prestataire propose son service. Le
   /// callback métier [onSendRequest] n'est ni remplacé ni enveloppé d'une
   /// condition : il est simplement appelé ensuite.
-  void _tapSendRequest() {
+  Future<void> _tapSendRequest() async {
     HapticFeedback.selectionClick();
+    // 661 — postuler : la feuille courte d'abord (montant, suite) ; retirer
+    // sa candidature reste direct, comme avant.
+    if (_apply661 && !isCancelRequest && confirmApply661 != null) {
+      final ok = await confirmApply661!();
+      if (!ok) return;
+    }
     onSendRequest?.call();
   }
 
@@ -427,6 +481,11 @@ class PetPostCard extends StatelessWidget {
         style: PostPillStyle.ghost,
       );
     }
+    // 661 — la barre fixe porte « Postuler » (et son « Envoi… ») : pas de
+    // second bouton dans le pied de carte. Retirer sa candidature reste ici.
+    if (_apply661 && applyBarShown661 && !isCancelRequest) {
+      return const SizedBox.shrink(key: ValueKey<String>('apply661_card_apply_hidden'));
+    }
     if (isRequestLoading) {
       return PostPill(
         label: isCancelRequest
@@ -468,7 +527,10 @@ class PetPostCard extends StatelessWidget {
       );
     }
     return PostPill(
-      label: _isProviderView
+      key: _apply661 ? const ValueKey<String>('apply661_card_apply') : null,
+      label: _apply661
+          ? 'apply661_apply'.tr
+          : _isProviderView
           ? 'post569_offer_service'.tr
           : (requestButtonText ?? 'send_request_button'.tr),
       color: _accent,
@@ -505,7 +567,16 @@ class PetPostCard extends StatelessWidget {
     // scrolle. Sur Oppo low-end : gros gain de fluidite scroll feed.
     return RepaintBoundary(
       child: Container(
-      decoration: BoxDecoration(
+      // 661 (PAM, finition) — fiche prestataire : carte blanche à filet fin,
+      // sans ombre (kit 661). Les autres vues sont inchangées.
+      // 661 (PAM, 2e passe) — « Mes annonces » du propriétaire aussi.
+      decoration: (_apply661 || ownerViewOfOwnPost) && !isOwnerBoosted
+          ? BoxDecoration(
+              color: U661.surface(context),
+              borderRadius: BorderRadius.circular(U661.rCard),
+              border: Border.all(color: U661.line(context)),
+            )
+          : BoxDecoration(
         color: AppColors.card(context),
         borderRadius: BorderRadius.circular(PostCardKit.cardRadius.r),
         border: boostBorder,
@@ -536,9 +607,12 @@ class PetPostCard extends StatelessWidget {
               // v569 — en-tête sobre : la bande grise disparaît. Seule « Ma
               // publication » (owner sur son propre post) garde un voile
               // orange pâle pour se distinguer du feed.
-              color: ownerViewOfOwnPost && !Get.isDarkMode
-                  ? AppColors.scaffoldOwnerLight
-                  : Colors.transparent,
+              // 661 (PAM, 2e passe) — plus de voile rose : en-tête sur la
+              // surface de la carte, séparé par un filet.
+              color: Colors.transparent,
+              border: ownerViewOfOwnPost
+                  ? Border(bottom: BorderSide(color: U661.line(context)))
+                  : null,
               borderRadius: BorderRadius.only(
                 topLeft: isOwnerBoosted
                     ? Radius.zero
@@ -569,7 +643,7 @@ class PetPostCard extends StatelessWidget {
                     // v569 — avatar 40 px (anneau fin à la couleur du rôle).
                     CircleAvatar(
                       radius: 20.r,
-                      backgroundColor: _accent.withValues(alpha: 0.22),
+                      backgroundColor: _apply661 ? U661.line(context) : _accent.withValues(alpha: 0.22),
                       child: CircleAvatar(
                         onBackgroundImageError: netImageOnError620, // 620
                         radius: 18.r,
@@ -656,7 +730,7 @@ class PetPostCard extends StatelessWidget {
                 // visite) remplace les icônes d'action dans l'en-tête ;
                 // « Modifier » et « Supprimer » descendent dans la rangée
                 // basse, au même langage que le bouton principal.
-                if (typeChip != null) ...[
+                if (typeChip != null && !_apply661) ...[
                   SizedBox(width: 8.w),
                   typeChip,
                 ],
@@ -705,14 +779,53 @@ class PetPostCard extends StatelessWidget {
           // v442 — masquée pour le détail prestataire (maquettes walker/sitter)
           // où les photos vivent dans la bande animaux ; conservée pour
           // owner / feed.
+          // 661 — dès le premier écran : animal, service, date et heure,
+          // durée, zone, « Tu touches », consigne à connaître.
+          if (_apply661)
+            Padding(
+              padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 4.h),
+              child: ApplyFacts661(
+                accent: _accent,
+                pets: pets ?? const <PostPet>[],
+                service: (serviceTypes ?? '').trim(),
+                date: (dateRange ?? '').trim(),
+                time: (serviceTime ?? '').trim(),
+                duration: applyDuration661,
+                where: _where661,
+                gain: _gain661,
+                hint: _gain661.isEmpty ? (priceHint ?? '').trim() : '',
+                gainNote: applyGainNote661,
+                onHintTap: onPriceHintTap,
+                onPetTap: (pets ?? const <PostPet>[]).isNotEmpty && onPetTap != null
+                    ? () => onPetTap!(pets!.first.id)
+                    : onViewPetDetails,
+              ),
+            ),
           if (_petSheets655) ...[
             Padding(
-              padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 0),
-              child: PetSheets655(
-                pets: pets!,
-                accent: ownerViewOfOwnPost ? kPetOwnerRed655 : _accent,
-                onAddPhoto: ownerViewOfOwnPost ? onAddPetPhoto : null,
-              ),
+              padding: EdgeInsets.fromLTRB(16.w, _apply661 ? 0 : 12.h, 16.w, 0),
+              child: _apply661
+                  // 661 — la fiche de l'animal en UN appui (repliée).
+                  ? Collapsible661(
+                      key: const ValueKey<String>('apply661_pet_sheets'),
+                      title: 'apply661_pet_sheet'.tr.replaceAll(
+                          '{pet}',
+                          pets!.map((p) => p.petName.trim()).where((n) => n.isNotEmpty).join(', ').isNotEmpty
+                              ? pets!.map((p) => p.petName.trim()).where((n) => n.isNotEmpty).join(', ')
+                              : 'bh0812_pet_fallback'.tr),
+                      icon: Icons.pets_rounded,
+                      accent: _accent,
+                      child: PetSheets655(
+                        pets: pets!,
+                        accent: _accent,
+                        onAddPhoto: null,
+                      ),
+                    )
+                  : PetSheets655(
+                      pets: pets!,
+                      accent: ownerViewOfOwnPost ? kPetOwnerRed655 : _accent,
+                      onAddPhoto: ownerViewOfOwnPost ? onAddPetPhoto : null,
+                    ),
             ),
             // Seulement quand le LIEU est le point de rendez-vous masqué (pas
             // une garde chez le propriétaire, que le serveur marque aussi).
@@ -768,65 +881,107 @@ class PetPostCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // v569 — « L'essentiel » : 2-3 puces à icônes (dates,
-                  // animaux, service…) au lieu d'une grille 3 colonnes qui
-                  // débordait en allemand et en polonais. Mêmes données,
-                  // mêmes libellés, lecture d'un coup d'œil.
-                  PostBlock(
-                    accent: _accent,
-                    title: 'post569_essentials'.tr,
-                    titleIcon: Icons.checklist_rounded,
-                    trailing: _buildRequestStatusBadge(context),
-                    borderColor: _accent.withValues(alpha: 0.28),
-                    child: _buildReservationGrid(context),
-                  ),
-                  // v569 — la description de l'annonce quitte la grille pour
-                  // un bloc propre, clampé à 3 lignes avec « Voir plus ».
-                  // Côté prestataire elle reste dans « Informations
-                  // importantes » (mise en page à puces existante).
-                  if (!_isProviderView && _descriptionText.isNotEmpty) ...[
-                    SizedBox(height: 10.h),
-                    PostBlock(
+                  // 661 — fiche prestataire : la consigne du propriétaire reste
+                  // visible ; tout le reste (grille, caractère, à propos,
+                  // détail du prix) en UN appui, « Tous les détails ».
+                  if (_apply661) ...[
+                    if (_hasImportantInfo) ...[
+                      _buildImportantInfoCard(context),
+                      SizedBox(height: 4.h),
+                    ],
+                    Collapsible661(
+                      key: const ValueKey<String>('apply661_details'),
+                      title: 'apply661_details'.tr,
+                      openTitle: 'apply661_hide_details'.tr,
+                      icon: Icons.list_alt_rounded,
                       accent: _accent,
-                      title: 'post569_description'.tr,
-                      titleIcon: Icons.notes_rounded,
-                      background: AppColors.inputFill(context),
-                      borderColor:
-                          AppColors.divider(context).withValues(alpha: 0.35),
-                      child: PostExpandableText(
-                        text: _descriptionText,
-                        moreLabel: 'post569_see_more'.tr,
-                        lessLabel: 'post569_see_less'.tr,
-                        accent: _accent,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          PostBlock(
+                            accent: _accent,
+                            title: 'post569_essentials'.tr,
+                            titleIcon: Icons.checklist_rounded,
+                            trailing: _buildRequestStatusBadge(context),
+                            borderColor: _accent.withValues(alpha: 0.28),
+                            child: _buildReservationGrid(context),
+                          ),
+                          if (_hasCharacterData && !_petSheets655) ...[
+                            SizedBox(height: 10.h),
+                            _buildCharacterCard(context),
+                          ],
+                          if ((ownerBio ?? '').trim().isNotEmpty) ...[
+                            SizedBox(height: 10.h),
+                            _buildAboutOwner(context),
+                          ],
+                          if (priceEstimate != null && !priceEstimate!.isZero) ...[
+                            SizedBox(height: 10.h),
+                            _buildPriceBlock(context, priceEstimate!),
+                          ],
+                        ],
                       ),
                     ),
-                  ],
-                  // v442 — détail prestataire (maquettes) : la carte caractère
-                  // (« À propos de la promenade » walker / « Caractère de vos
-                  // animaux » sitter) vient APRÈS la grille, puis « 📋
-                  // Informations importantes ».
-                  // Lot 10 — déjà dans la « Fiche de Rex » en tête : pas en double.
-                  if (_isProviderView && _hasCharacterData && !_petSheets655) ...[
-                    SizedBox(height: 10.h),
-                    _buildCharacterCard(context),
-                  ],
-                  if (_hasImportantInfo) ...[
-                    SizedBox(height: 10.h),
-                    _buildImportantInfoCard(context),
-                  ],
-                  // v420 — "À propos de moi" du propriétaire (maquette).
-                  if ((ownerBio ?? '').trim().isNotEmpty) ...[
-                    SizedBox(height: 10.h),
-                    _buildAboutOwner(context),
-                  ],
-                  if (priceEstimate != null && !priceEstimate!.isZero) ...[
-                    SizedBox(height: 10.h),
-                    _buildPriceBlock(context, priceEstimate!),
-                  ] else if ((priceHint ?? '').trim().isNotEmpty) ...[
-                    // 646 — pas de tarif pour ce service : la phrase qui dit
-                    // quoi faire, à la place du gain.
-                    SizedBox(height: 10.h),
-                    _buildPriceHint646(context),
+                  ] else ...[
+                    // v569 — « L'essentiel » : 2-3 puces à icônes (dates,
+                    // animaux, service…) au lieu d'une grille 3 colonnes qui
+                    // débordait en allemand et en polonais. Mêmes données,
+                    // mêmes libellés, lecture d'un coup d'œil.
+                    PostBlock(
+                      accent: _accent,
+                      title: 'post569_essentials'.tr,
+                      titleIcon: Icons.checklist_rounded,
+                      trailing: _buildRequestStatusBadge(context),
+                      borderColor: _accent.withValues(alpha: 0.28),
+                      child: _buildReservationGrid(context),
+                    ),
+                    // v569 — la description de l'annonce quitte la grille pour
+                    // un bloc propre, clampé à 3 lignes avec « Voir plus ».
+                    // Côté prestataire elle reste dans « Informations
+                    // importantes » (mise en page à puces existante).
+                    if (!_isProviderView && _descriptionText.isNotEmpty) ...[
+                      SizedBox(height: 10.h),
+                      PostBlock(
+                        accent: _accent,
+                        title: 'post569_description'.tr,
+                        titleIcon: Icons.notes_rounded,
+                        background: AppColors.inputFill(context),
+                        borderColor:
+                            AppColors.divider(context).withValues(alpha: 0.35),
+                        child: PostExpandableText(
+                          text: _descriptionText,
+                          moreLabel: 'post569_see_more'.tr,
+                          lessLabel: 'post569_see_less'.tr,
+                          accent: _accent,
+                        ),
+                      ),
+                    ],
+                    // v442 — détail prestataire (maquettes) : la carte caractère
+                    // (« À propos de la promenade » walker / « Caractère de vos
+                    // animaux » sitter) vient APRÈS la grille, puis « 📋
+                    // Informations importantes ».
+                    // Lot 10 — déjà dans la « Fiche de Rex » en tête : pas en double.
+                    if (_isProviderView && _hasCharacterData && !_petSheets655) ...[
+                      SizedBox(height: 10.h),
+                      _buildCharacterCard(context),
+                    ],
+                    if (_hasImportantInfo) ...[
+                      SizedBox(height: 10.h),
+                      _buildImportantInfoCard(context),
+                    ],
+                    // v420 — "À propos de moi" du propriétaire (maquette).
+                    if ((ownerBio ?? '').trim().isNotEmpty) ...[
+                      SizedBox(height: 10.h),
+                      _buildAboutOwner(context),
+                    ],
+                    if (priceEstimate != null && !priceEstimate!.isZero) ...[
+                      SizedBox(height: 10.h),
+                      _buildPriceBlock(context, priceEstimate!),
+                    ] else if ((priceHint ?? '').trim().isNotEmpty) ...[
+                      // 646 — pas de tarif pour ce service : la phrase qui dit
+                      // quoi faire, à la place du gain.
+                      SizedBox(height: 10.h),
+                      _buildPriceHint646(context),
+                    ],
                   ],
                   // v569 — « Voir les animaux » devient un secondaire pleine
                   // largeur ; LE bouton principal du prestataire vit
@@ -919,7 +1074,24 @@ class PetPostCard extends StatelessWidget {
                 // État « Demande envoyée ✓ » : le prestataire sait que sa
                 // candidature est partie ; la pilule à droite reste l'action
                 // (annuler), exactement comme avant.
-                if (onSendRequest != null &&
+                // 661 — « Candidature envoyée », statut, prochaine étape et
+                // « Suivre dans Réservations ».
+                if (_apply661 &&
+                    onSendRequest != null &&
+                    isCancelRequest &&
+                    !isRequestLoading &&
+                    !isReserved &&
+                    chosenMe655 == null)
+                  Padding(
+                    key: const ValueKey<String>('apply661_card_sent'),
+                    padding: EdgeInsets.only(left: 6.w, top: 8.h, bottom: 2.h),
+                    child: ApplySent661(
+                      accent: _accent,
+                      ownerFirst: _ownerFirst655,
+                      onTrack: onTrackApplication661,
+                    ),
+                  )
+                else if (onSendRequest != null &&
                     isCancelRequest &&
                     !isRequestLoading &&
                     !isReserved &&
@@ -989,7 +1161,9 @@ class PetPostCard extends StatelessWidget {
                           : (isLiked
                               ? Icons.favorite_rounded
                               : Icons.favorite_border_rounded),
-                      color: _isProviderView
+                      color: _apply661
+                          ? U661.soft(context)
+                          : _isProviderView
                           ? _accent
                           : const Color(0xFFEF4444),
                       tooltip: _isProviderView
@@ -1673,6 +1847,64 @@ class PetPostCard extends StatelessWidget {
       !isDefaultPostBody655(postBody);
 
   Widget _buildImportantInfoCard(BuildContext context) {
+    if (_apply661) return _importantInfo661(context);
+    return _buildImportantInfoCardLegacy(context);
+  }
+
+  /// 661 (PAM, finition) — « Informations importantes » sobre : encart crème,
+  /// titre anthracite, puces discrètes, texte lisible (plus de teinte du rôle).
+  Widget _importantInfo661(BuildContext context) {
+    final raw = _localizePostBody((postBody ?? '').trim());
+    final lines = raw
+        .split(RegExp(r'[\n•]'))
+        .map((s) => s.trim())
+        .where((s) => s.isNotEmpty)
+        .toList();
+    final items = lines.isEmpty ? [raw] : lines;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+      decoration: BoxDecoration(
+        color: U661.quiet(context),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.assignment_outlined, size: 17, color: U661.muted(context)),
+              const SizedBox(width: 10),
+              Flexible(child: Text('post_important_info_section'.tr, style: T661.bodyStrong(context).copyWith(fontSize: 14))),
+            ],
+          ),
+          const SizedBox(height: 8),
+          for (final it in items)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8, right: 10, left: 4),
+                    child: Container(
+                      width: 4,
+                      height: 4,
+                      decoration: BoxDecoration(color: U661.muted(context), shape: BoxShape.circle),
+                    ),
+                  ),
+                  Expanded(
+                    child: Text(nbsp655(it), maxLines: 4, style: T661.body(context).copyWith(fontSize: 14)),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildImportantInfoCardLegacy(BuildContext context) {
     final raw = _localizePostBody((postBody ?? '').trim());
     // Découpe en lignes (retours à la ligne ou puces), nettoyées.
     final lines = raw

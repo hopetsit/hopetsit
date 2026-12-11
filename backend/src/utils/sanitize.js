@@ -600,6 +600,10 @@ const sanitizePost = (postDoc, opts) => {
     const n = Number(postDoc.budget);
     post.budget = Number.isFinite(n) && n > 0 ? n : 0;
     post.budgetCurrency = post.budget > 0 ? String(postDoc.budgetCurrency || '').toUpperCase() : '';
+    // 661 (contrôle ZOE sur simulateur, 10/12) — GET /posts et /posts/requests ne renvoyaient pas `ownerPriceFixed`
+    // (seule la liste « nearby » passait par publicBudget) : le promeneur lisait « Tu touches 15 € » (son tarif)
+    // sur une demande au prix fixé à 5 €, jusqu'à l'envoi de sa candidature. Même règle partout.
+    if (post.budget > 0 && require('./ownerPrice661').fixedBase(postDoc) != null) post.ownerPriceFixed = true;
   }
   // 639 — « nourriture fournie » : toujours true / false / null (null = non
   // précisé, ancienne demande, ou coupe-circuit POST_FOOD_PROVIDED=off).

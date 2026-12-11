@@ -23,6 +23,7 @@
 import 'package:hopetsit/views/payment/money_open0812.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/ui661.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:hopetsit/utils/time_phrase656.dart';
@@ -184,7 +185,10 @@ String visitWhenLabel0812(HomeVisit0812 v, DateTime now, {String? locale}) {
   String day;
   // ZOE 658 — même heure que la carte et la fiche de réservation
   // (« 22 h 39 » en français, « 8:00 PM » en anglais, « 20:00 Uhr »…).
-  time = TimePhrase656.clock(s.hour, s.minute, loc);
+  // ZOE 661 (phase 4) — rendez-vous sans heure : « dans la journée », jamais « 0 h » (minuit).
+  time = v.booking.isDayOnly661
+      ? 'rdv661_in_the_day'.tr
+      : TimePhrase656.clock(s.hour, s.minute, loc);
   try {
     day = DateFormat('EEE d MMM', loc).format(s);
   } catch (_) {
@@ -298,17 +302,18 @@ class ActiveRoleHeader0812 extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accent = roleAccentColor(role);
-    final ink = AppColors.accentOn(context, accent);
     return Row(
       children: <Widget>[
+        // 661 (PAM, 2e passe) — icône du rôle sur une teinte légère (plus
+        // d'aplat saturé), nom du rôle en anthracite.
         Container(
-          width: 34,
-          height: 34,
+          width: 36,
+          height: 36,
           decoration: BoxDecoration(
-            color: accent,
-            borderRadius: BorderRadius.circular(11),
+            color: U661.accentTint(context, accent),
+            borderRadius: BorderRadius.circular(12),
           ),
-          child: Icon(roleIconData(role), size: 18, color: Colors.white),
+          child: Icon(roleIconData(role), size: 18, color: U661.accentText(context, accent)),
         ),
         const SizedBox(width: 10),
         Expanded(
@@ -316,19 +321,8 @@ class ActiveRoleHeader0812 extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              InterText(
-                text: 'h0812_active_role'.tr,
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: AppColors.textSecondary(context),
-                maxLines: 1,
-              ),
-              PoppinsText(
-                text: roleLabelKey(role).tr,
-                fontSize: 15,
-                fontWeight: FontWeight.w800,
-                color: ink,
-              ),
+              Text('h0812_active_role'.tr, maxLines: 1, style: T661.caption(context)),
+              Text(roleLabelKey(role).tr, style: T661.cardTitle(context).copyWith(fontSize: 16)),
             ],
           ),
         ),
@@ -337,8 +331,8 @@ class ActiveRoleHeader0812 extends StatelessWidget {
           button: true,
           label: 'h0812_switch_a11y'.tr,
           child: Material(
-            color: accent.withValues(alpha: 0.10),
-            borderRadius: BorderRadius.circular(999),
+            color: U661.surface(context),
+            shape: StadiumBorder(side: BorderSide(color: U661.line(context))),
             child: InkWell(
               key: const ValueKey<String>('home0812_switch'),
               borderRadius: BorderRadius.circular(999),
@@ -348,15 +342,12 @@ class ActiveRoleHeader0812 extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
-                    Icon(Icons.swap_horiz_rounded, size: 16, color: ink),
+                    Icon(Icons.swap_horiz_rounded, size: 16, color: U661.muted(context)),
                     const SizedBox(width: 4),
-                    InterText(
-                      text: 'h0812_switch'.tr,
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                      color: ink,
-                      maxLines: 1,
-                    ),
+                    Text('h0812_switch'.tr,
+                        maxLines: 1,
+                        style: T661.caption(context, color: U661.ink(context))
+                            .copyWith(fontWeight: FontWeight.w600)),
                   ],
                 ),
               ),
@@ -377,11 +368,12 @@ class _Shell0812 extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+      // 661 (PAM, 2e passe) — carte du kit : filet chaud, aucune ombre.
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
       decoration: BoxDecoration(
-        color: AppColors.card(context),
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: AppColors.cardShadow(context),
+        color: U661.surface(context),
+        borderRadius: BorderRadius.circular(U661.rCard),
+        border: Border.all(color: U661.line(context)),
       ),
       child: child,
     );
@@ -820,13 +812,17 @@ class _Pill0812 extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ink = AppColors.accentOn(context, accent);
+    // 661 (PAM, 2e passe) — puce neutre du kit (filet, texte anthracite).
+    final ink = U661.ink(context);
     return Semantics(
       button: true,
       label: a11y ?? label,
       child: Material(
-        color: accent.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(12),
+        color: U661.surface(context),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(U661.rChip),
+          side: BorderSide(color: U661.line(context)),
+        ),
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
           onTap: onTap,
@@ -837,15 +833,11 @@ class _Pill0812 extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  Icon(icon, size: 17, color: ink),
+                  Icon(icon, size: 17, color: U661.muted(context)),
                   const SizedBox(width: 6),
                   Flexible(
-                    child: InterText(
-                      text: label,
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                      color: ink,
-                    ),
+                    child: Text(label,
+                        style: T661.caption(context, color: ink).copyWith(fontWeight: FontWeight.w600)),
                   ),
                 ],
               ),
@@ -971,14 +963,19 @@ class _PrimaryButton0812 extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // 661 (PAM, 2e passe) — bouton secondaire du kit (contour fin, texte
+    // anthracite) : le bouton plein de l'écran reste celui des demandes.
     return Semantics(
       button: true,
       label: label,
       child: Material(
-        color: accent,
-        borderRadius: BorderRadius.circular(14),
+        color: U661.surface(context),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(U661.rButton),
+          side: BorderSide(color: U661.dark(context) ? U661.lineDark : const Color(0xFFDCD3CA)),
+        ),
         child: InkWell(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(U661.rButton),
           onTap: onTap,
           child: SizedBox(
             height: 48,
@@ -988,18 +985,12 @@ class _PrimaryButton0812 extends StatelessWidget {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: <Widget>[
-                  Icon(icon, color: Colors.white, size: 20),
+                  Icon(icon, color: U661.ink(context), size: 19),
                   const SizedBox(width: 8),
                   Flexible(
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
-                      child: PoppinsText(
-                        text: label,
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
-                        maxLines: 1,
-                      ),
+                      child: Text(label, maxLines: 1, style: T661.button(U661.ink(context)).copyWith(fontSize: 15)),
                     ),
                   ),
                 ],

@@ -19,6 +19,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/ui661.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
@@ -26,7 +27,6 @@ import 'package:permission_handler/permission_handler.dart' show openAppSettings
 
 import '../services/funnel654.dart';
 import '../services/push_notification_service.dart';
-import 'app_text.dart';
 import 'package:hopetsit/services/app_log655.dart';
 
 /// Clé locale : date (ms) du dernier affichage du rappel propriétaire.
@@ -86,6 +86,12 @@ class NotifNudge654 extends StatefulWidget {
   /// Tests : ouverture des Réglages.
   final Future<void> Function()? settingsOverride;
 
+  /// 661 (B) — une demande vient d'être publiée et l'écran « Demande
+  /// publiée » (qui posait la question des notifications) n'existe plus :
+  /// le rappel de l'accueil s'affiche alors UNE fois même s'il a été vu
+  /// dans les dernières 24 h (le reste des règles ne change pas).
+  static bool forceNextOwner661 = false;
+
   @override
   State<NotifNudge654> createState() => _NotifNudge654State();
 }
@@ -116,7 +122,8 @@ class _NotifNudge654State extends State<NotifNudge654> with WidgetsBindingObserv
   @override
   void didUpdateWidget(covariant NotifNudge654 oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.hasOpenRequest != widget.hasOpenRequest || oldWidget.role != widget.role) {
+    if (oldWidget.hasOpenRequest != widget.hasOpenRequest || oldWidget.role != widget.role ||
+        (NotifNudge654.forceNextOwner661 && !_show)) {
       unawaited(_refresh());
     }
   }
@@ -156,6 +163,9 @@ class _NotifNudge654State extends State<NotifNudge654> with WidgetsBindingObserv
   }
 
   Future<void> _refresh({bool fromResume = false}) async {
+    // 661 — une nouvelle demande publiée rouvre la question, même après un
+    // « Plus tard » donné plus tôt sur cet écran.
+    if (NotifNudge654.forceNextOwner661 && widget.surface == 'accueil') _dismissed = false;
     if (_dismissed) return;
     bool needs = false;
     try {
@@ -181,13 +191,15 @@ class _NotifNudge654State extends State<NotifNudge654> with WidgetsBindingObserv
       }
       return;
     }
+    final bool forced661 = NotifNudge654.forceNextOwner661 && widget.surface == 'accueil';
     final bool show = notifNudgeVisible654(
       role: widget.role,
       needsPermission: needs,
       hasOpenRequest: widget.hasOpenRequest,
-      lastShownMs: _lastShown(),
+      lastShownMs: forced661 ? null : _lastShown(),
     );
     if (!show) return;
+    if (forced661) NotifNudge654.forceNextOwner661 = false;
     _markShown();
     track654('app_notif_encart_${widget.surface}', path: kFunnelPathNotif654);
     setState(() => _show = true);
@@ -228,29 +240,29 @@ class _NotifNudge654State extends State<NotifNudge654> with WidgetsBindingObserv
   @override
   Widget build(BuildContext context) {
     if (!_show) return const SizedBox.shrink();
-    // Rouge du propriétaire, en plein (jamais de gris).
-    const Color a = Color(0xFFD83C28);
-    const Color b = Color(0xFFB92425);
+    // 661 (PAM, 2e passe — ZOE r10 : bannière rouge en dégradé au milieu de
+    // l'accueil) — carte du kit : surface claire à filet, cloche discrète,
+    // texte anthracite, « Activer » plein à plat, « Plus tard » discret.
+    const Color a = Color(0xFFC92A12);
     final Widget card = Container(
       key: const ValueKey<String>('notif_nudge_654'),
-      padding: EdgeInsets.fromLTRB(14.w, 12.h, 10.w, 12.h),
+      padding: EdgeInsets.fromLTRB(16.w, 14.h, 12.w, 12.h),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18.r),
-        gradient: const LinearGradient(colors: <Color>[a, b]),
-        boxShadow: <BoxShadow>[
-          BoxShadow(color: a.withValues(alpha: 0.28), blurRadius: 14, offset: const Offset(0, 6)),
-        ],
+        color: U661.surface(context),
+        borderRadius: BorderRadius.circular(U661.rCard),
+        border: Border.all(color: U661.line(context)),
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Container(
-            width: 40.r,
-            height: 40.r,
+            width: 36.r,
+            height: 36.r,
             decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12.r),
+              color: U661.quiet(context),
+              shape: BoxShape.circle,
             ),
-            child: Icon(Icons.notifications_active_rounded, color: a, size: 22.r),
+            child: Icon(Icons.notifications_none_rounded, color: U661.soft(context), size: 20.r),
           ),
           SizedBox(width: 12.w),
           Expanded(
@@ -258,22 +270,10 @@ class _NotifNudge654State extends State<NotifNudge654> with WidgetsBindingObserv
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                InterText(
-                  text: 'notif654_title'.tr,
-                  fontSize: 14.sp,
-                  fontWeight: FontWeight.w800,
-                  color: Colors.white,
-                  maxLines: 2,
-                ),
+                Text('notif654_title'.tr, maxLines: 2, style: T661.bodyStrong(context)),
                 SizedBox(height: 2.h),
-                InterText(
-                  text: 'notif654_body'.tr,
-                  fontSize: 12.sp,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.white,
-                  maxLines: 4,
-                ),
-                SizedBox(height: 8.h),
+                Text('notif654_body'.tr, maxLines: 4, style: T661.caption(context)),
+                SizedBox(height: 10.h),
                 Row(
                   children: <Widget>[
                     GestureDetector(
@@ -285,20 +285,16 @@ class _NotifNudge654State extends State<NotifNudge654> with WidgetsBindingObserv
                         alignment: Alignment.center,
                         padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
                         decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(12.r),
+                          color: a,
+                          borderRadius: BorderRadius.circular(U661.rChip),
                         ),
                         child: _busy
                             ? SizedBox(
                                 width: 14.r,
                                 height: 14.r,
-                                child: const CircularProgressIndicator(strokeWidth: 2, color: a))
-                            : InterText(
-                                text: 'notif654_cta'.tr,
-                                fontSize: 12.5.sp,
-                                fontWeight: FontWeight.w800,
-                                color: b,
-                              ),
+                                child: const CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                            : Text('notif654_cta'.tr,
+                                style: T661.button(Colors.white).copyWith(fontSize: 13.5)),
                       ),
                     ),
                     SizedBox(width: 10.w),
@@ -308,12 +304,9 @@ class _NotifNudge654State extends State<NotifNudge654> with WidgetsBindingObserv
                       onTap: _later,
                       child: Padding(
                         padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 9.h),
-                        child: InterText(
-                          text: 'notif654_later'.tr,
-                          fontSize: 12.5.sp,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
-                        ),
+                        child: Text('notif654_later'.tr,
+                            style: T661.caption(context, color: U661.soft(context))
+                                .copyWith(fontSize: 13.5, fontWeight: FontWeight.w600)),
                       ),
                     ),
                   ],

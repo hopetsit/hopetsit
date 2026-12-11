@@ -20,6 +20,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/widgets/app_text.dart';
+import 'package:hopetsit/widgets/ui661.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Barre du haut
@@ -35,6 +36,10 @@ class PaySecureAppBar extends StatelessWidget implements PreferredSizeWidget {
   final IconData backIcon;
   final String? backTooltip;
 
+  /// 661 (PAM, finition) — barre sobre : fond ivoire du kit 661, flèche et
+  /// cadenas anthracite. Faux = rendu d'avant, inchangé.
+  final bool refined661;
+
   const PaySecureAppBar({
     super.key,
     required this.accent,
@@ -43,6 +48,7 @@ class PaySecureAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.onBack,
     this.backIcon = Icons.arrow_back_ios_new_rounded,
     this.backTooltip,
+    this.refined661 = false,
   });
 
   @override
@@ -50,17 +56,18 @@ class PaySecureAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
+    final Color backColor = refined661 ? U661.ink(context) : accent;
     return AppBar(
-      backgroundColor: AppColors.scaffold(context),
+      backgroundColor: refined661 ? U661.bg(context) : AppColors.scaffold(context),
       elevation: 0,
       scrolledUnderElevation: 0,
       surfaceTintColor: Colors.transparent,
       centerTitle: true,
-      iconTheme: IconThemeData(color: accent),
+      iconTheme: IconThemeData(color: backColor),
       leading: onBack == null
           ? null
           : IconButton(
-              icon: Icon(backIcon, size: 20.sp, color: accent),
+              icon: Icon(backIcon, size: 20.sp, color: backColor),
               tooltip: backTooltip,
               onPressed: onBack,
             ),
@@ -71,14 +78,15 @@ class PaySecureAppBar extends StatelessWidget implements PreferredSizeWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(Icons.lock_rounded,
-                  size: 14.sp, color: AppColors.textSecondary(context)),
+                  size: 14.sp,
+                  color: refined661 ? U661.muted(context) : AppColors.textSecondary(context)),
               SizedBox(width: 6.w),
               Flexible(
                 child: OneLine657(child: PoppinsText(
                   text: title,
                   fontSize: 16.sp,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary(context),
+                  fontWeight: refined661 ? FontWeight.w600 : FontWeight.w700,
+                  color: refined661 ? U661.ink(context) : AppColors.textPrimary(context),
                   maxLines: 1,
                 )),
               ),

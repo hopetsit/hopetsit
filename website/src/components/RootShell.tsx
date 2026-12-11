@@ -24,6 +24,11 @@ import MetaPixel from "@/components/MetaPixel";
 import { RoleWallpaper } from "@/components/RoleWallpaper";
 // 17/11 (LEO) — variante du fond du site (A sobre / B animal) : une seule constante, lue ici.
 import { SITE_BG_1711 } from "@/lib/siteBg1711";
+// 11/12 (LEO) — fond « premium chill » du site (feu vert de Daniel) : feuille importée après globals.css,
+// toutes ses règles sous html[data-chill]. Attribut posé par défaut ; NEXT_PUBLIC_SITE_CHILL=0 le retire
+// (coupe-circuit : ancien rendu). Étalé : aucune clé dans le HTML quand il est coupé.
+import "@/styles/chill1112.css";
+import { SITE_CHILL_1112 } from "@/lib/siteChill1112";
 
 const inter = Inter({ subsets: ["latin"], display: "swap" });
 
@@ -129,7 +134,7 @@ export function RootShell({
   children: ReactNode;
 }) {
   return (
-    <html lang={lang} data-lang-lock={locked ? "1" : undefined} data-bg={SITE_BG_1711 === "old" ? undefined : SITE_BG_1711} className={inter.className}>
+    <html lang={lang} data-lang-lock={locked ? "1" : undefined} data-bg={SITE_BG_1711 === "old" ? undefined : SITE_BG_1711} className={inter.className} {...(SITE_CHILL_1112 ? { "data-chill": "1" } : {})}>
       <body className="min-h-screen bg-white text-ink antialiased">
         {/* v23.1.267 — SEO/AEO : données structurées Organization + WebSite. */}
         <script

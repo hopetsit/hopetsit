@@ -44,7 +44,7 @@ const Map<String, Map<String, String>> cand655I18n = <String, Map<String, String
     'cand655_choose_pay': "Tu paies à l'écran suivant ({price}).",
     'cand655_choose_pay_noprice': "Tu paies à l'écran suivant.",
     'cand655_choose_nodebit': "Tant que tu n'as pas payé, rien n'est débité.",
-    'cand655_choose_current': "Choisir au prix actuel",
+    'cand655_choose_current': "Choisir",
     'cand655_bn_one': "{name} a répondu",
     'cand655_bn_sitters': "{n} gardiens ont répondu",
     'cand655_bn_walkers': "{n} promeneurs ont répondu",
@@ -89,6 +89,26 @@ const Map<String, Map<String, String>> cand655I18n = <String, Map<String, String
     'lot9_filter_walks': "Balades", // lot 9
     'lot9_filter_dates': "Dates", // lot 9
     'mp655_after_booking': "Lieu de rendez-vous communiqué après la réservation", // BOB 06/12 — meetingPointHidden655
+    'cand661_no_pitch': "{name} n'a pas encore écrit de présentation. Écris-lui pour faire connaissance.", // 661
+    'cand661_total_all_in': "total, frais compris", // 661
+    'cand661_write': "Écrire", // 661
+    'cand661_more': "Plus de détails", // 661
+    'event661_new_request': "Nouvelle demande", // 661
+    'event661_application': "Candidature", // 661
+    'event661_price_offer': "Proposition de prix", // 661
+    'event661_payment': "Paiement", // 661
+    'event661_meeting': "Rendez-vous et code", // 661
+    'event661_pet_return': "Retour de l'animal", // 661
+    'event661_message': "Message", // 661
+    'event661_done': "Terminé", // 661
+    'event661_state_action': "À faire", // 661
+    'event661_state_confirmed': "Confirmé", // 661
+    'cand661_offer_err_same': "C'est déjà le prix actuel ({price}) : propose un autre montant.", // 661
+    'cand661_offer_err_same_noprice': "C'est déjà le prix actuel : propose un autre montant.", // 661
+    'cand661_offer_err_too_high': "Ce prix est trop élevé : propose au plus {max}.", // 661
+    'cand661_offer_range': "Entre {min} et {max}, frais compris. Tu peux proposer plus ou moins. {name} accepte ou refuse, et on te le dit tout de suite.", // 661
+    'cand661_offer_you_pay': "Total que tu paieras : {price}", // 661
+    'cand661_offer_net': "{name} touchera : {price} (frais de service déduits)", // 661
   },
   'en': <String, String>{
     'pawmap655_you_get': "You get {price}",
@@ -133,7 +153,7 @@ const Map<String, Map<String, String>> cand655I18n = <String, Map<String, String
     'cand655_choose_pay': "You pay on the next screen ({price}).",
     'cand655_choose_pay_noprice': "You pay on the next screen.",
     'cand655_choose_nodebit': "Nothing is charged until you pay.",
-    'cand655_choose_current': "Choose at current price",
+    'cand655_choose_current': "Choose",
     'cand655_bn_one': "{name} replied",
     'cand655_bn_sitters': "{n} sitters replied",
     'cand655_bn_walkers': "{n} walkers replied",
@@ -178,6 +198,26 @@ const Map<String, Map<String, String>> cand655I18n = <String, Map<String, String
     'lot9_filter_walks': "Walks", // lot 9
     'lot9_filter_dates': "Dates", // lot 9
     'mp655_after_booking': "Meeting point shared after booking", // BOB 06/12 — meetingPointHidden655
+    'cand661_no_pitch': "{name} hasn't written an introduction yet. Send a message to get to know them.", // 661
+    'cand661_total_all_in': "total, fees included", // 661
+    'cand661_write': "Message", // 661
+    'cand661_more': "More details", // 661
+    'event661_new_request': "New request", // 661
+    'event661_application': "Application", // 661
+    'event661_price_offer': "Price offer", // 661
+    'event661_payment': "Payment", // 661
+    'event661_meeting': "Meeting & code", // 661
+    'event661_pet_return': "Pet return", // 661
+    'event661_message': "Message", // 661
+    'event661_done': "Completed", // 661
+    'event661_state_action': "To do", // 661
+    'event661_state_confirmed': "Confirmed", // 661
+    'cand661_offer_err_same': "That's already the current price ({price}): suggest a different amount.", // 661
+    'cand661_offer_err_same_noprice': "That's already the current price: suggest a different amount.", // 661
+    'cand661_offer_err_too_high': "That price is too high: suggest {max} at most.", // 661
+    'cand661_offer_range': "Between {min} and {max}, fees included. You can offer more or less. {name} accepts or declines: you'll be notified.", // 661
+    'cand661_offer_you_pay': "Total you'll pay: {price}", // 661
+    'cand661_offer_net': "{name} will receive: {price} (after the service fee)", // 661
   },
   'es': <String, String>{
     'pawmap655_you_get': "Recibes {price}",
@@ -222,7 +262,7 @@ const Map<String, Map<String, String>> cand655I18n = <String, Map<String, String
     'cand655_choose_pay': "Pagas en la pantalla siguiente ({price}).",
     'cand655_choose_pay_noprice': "Pagas en la pantalla siguiente.",
     'cand655_choose_nodebit': "Mientras no pagues, no se cobra nada.",
-    'cand655_choose_current': "Elegir al precio actual",
+    'cand655_choose_current': "Elegir",
     'cand655_bn_one': "{name} ha respondido",
     'cand655_bn_sitters': "{n} cuidadores han respondido",
     'cand655_bn_walkers': "{n} paseadores han respondido",
@@ -267,6 +307,26 @@ const Map<String, Map<String, String>> cand655I18n = <String, Map<String, String
     'lot9_filter_walks': "Paseos", // lot 9
     'lot9_filter_dates': "Fechas", // lot 9
     'mp655_after_booking': "Punto de encuentro comunicado tras la reserva", // BOB 06/12 — meetingPointHidden655
+    'cand661_no_pitch': "{name} aún no ha escrito su presentación. Escríbele para conoceros.", // 661
+    'cand661_total_all_in': "total, gastos incluidos", // 661
+    'cand661_write': "Escribir", // 661
+    'cand661_more': "Más detalles", // 661
+    'event661_new_request': "Nueva solicitud", // 661
+    'event661_application': "Candidatura", // 661
+    'event661_price_offer': "Propuesta de precio", // 661
+    'event661_payment': "Pago", // 661
+    'event661_meeting': "Cita y código", // 661
+    'event661_pet_return': "Regreso del animal", // 661
+    'event661_message': "Mensaje", // 661
+    'event661_done': "Terminado", // 661
+    'event661_state_action': "Pendiente", // 661
+    'event661_state_confirmed': "Confirmado", // 661
+    'cand661_offer_err_same': "Ya es el precio actual ({price}): propón otro importe.", // 661
+    'cand661_offer_err_same_noprice': "Ya es el precio actual: propón otro importe.", // 661
+    'cand661_offer_err_too_high': "Ese precio es demasiado alto: propón como máximo {max}.", // 661
+    'cand661_offer_range': "Entre {min} y {max}, gastos incluidos. Puedes proponer más o menos. {name} acepta o rechaza: te avisamos.", // 661
+    'cand661_offer_you_pay': "Total que pagarás: {price}", // 661
+    'cand661_offer_net': "{name} recibirá: {price} (sin los gastos de servicio)", // 661
   },
   'de': <String, String>{
     'pawmap655_you_get': "Du erhältst {price}",
@@ -311,7 +371,7 @@ const Map<String, Map<String, String>> cand655I18n = <String, Map<String, String
     'cand655_choose_pay': "Du zahlst auf dem nächsten Bildschirm ({price}).",
     'cand655_choose_pay_noprice': "Du zahlst auf dem nächsten Bildschirm.",
     'cand655_choose_nodebit': "Solange du nicht bezahlt hast, wird nichts abgebucht.",
-    'cand655_choose_current': "Zum aktuellen Preis wählen",
+    'cand655_choose_current': "Auswählen",
     'cand655_bn_one': "{name} hat geantwortet",
     'cand655_bn_sitters': "{n} Betreuer haben geantwortet",
     'cand655_bn_walkers': "{n} Gassigeher haben geantwortet",
@@ -356,6 +416,26 @@ const Map<String, Map<String, String>> cand655I18n = <String, Map<String, String
     'lot9_filter_walks': "Gassi", // lot 9
     'lot9_filter_dates': "Termine", // lot 9
     'mp655_after_booking': "Treffpunkt wird nach der Buchung mitgeteilt", // BOB 06/12 — meetingPointHidden655
+    'cand661_no_pitch': "{name} hat noch keine Vorstellung geschrieben. Schreib eine Nachricht, um sich kennenzulernen.", // 661
+    'cand661_total_all_in': "gesamt, inkl. Gebühren", // 661
+    'cand661_write': "Schreiben", // 661
+    'cand661_more': "Mehr Details", // 661
+    'event661_new_request': "Neue Anfrage", // 661
+    'event661_application': "Bewerbung", // 661
+    'event661_price_offer': "Preisvorschlag", // 661
+    'event661_payment': "Zahlung", // 661
+    'event661_meeting': "Treffen & Code", // 661
+    'event661_pet_return': "Rückgabe des Tieres", // 661
+    'event661_message': "Nachricht", // 661
+    'event661_done': "Abgeschlossen", // 661
+    'event661_state_action': "Zu erledigen", // 661
+    'event661_state_confirmed': "Bestätigt", // 661
+    'cand661_offer_err_same': "Das ist bereits der aktuelle Preis ({price}): schlage einen anderen Betrag vor.", // 661
+    'cand661_offer_err_same_noprice': "Das ist bereits der aktuelle Preis: schlage einen anderen Betrag vor.", // 661
+    'cand661_offer_err_too_high': "Dieser Preis ist zu hoch: schlage höchstens {max} vor.", // 661
+    'cand661_offer_range': "Zwischen {min} und {max}, inklusive Gebühren. Du kannst mehr oder weniger anbieten. {name} nimmt an oder lehnt ab: du wirst benachrichtigt.", // 661
+    'cand661_offer_you_pay': "Gesamtbetrag, den du zahlst: {price}", // 661
+    'cand661_offer_net': "{name} erhält: {price} (nach Abzug der Servicegebühr)", // 661
   },
   'it': <String, String>{
     'pawmap655_you_get': "Ricevi {price}",
@@ -400,7 +480,7 @@ const Map<String, Map<String, String>> cand655I18n = <String, Map<String, String
     'cand655_choose_pay': "Paghi nella schermata successiva ({price}).",
     'cand655_choose_pay_noprice': "Paghi nella schermata successiva.",
     'cand655_choose_nodebit': "Finché non paghi, non viene addebitato nulla.",
-    'cand655_choose_current': "Scegli al prezzo attuale",
+    'cand655_choose_current': "Scegli",
     'cand655_bn_one': "{name} ha risposto",
     'cand655_bn_sitters': "{n} pet sitter hanno risposto",
     'cand655_bn_walkers': "{n} dog walker hanno risposto",
@@ -445,6 +525,26 @@ const Map<String, Map<String, String>> cand655I18n = <String, Map<String, String
     'lot9_filter_walks': "Uscite", // lot 9
     'lot9_filter_dates': "Date", // lot 9
     'mp655_after_booking': "Punto d'incontro comunicato dopo la prenotazione", // BOB 06/12 — meetingPointHidden655
+    'cand661_no_pitch': "{name} non ha ancora scritto una presentazione. Scrivigli per conoscervi.", // 661
+    'cand661_total_all_in': "totale, costi inclusi", // 661
+    'cand661_write': "Scrivi", // 661
+    'cand661_more': "Più dettagli", // 661
+    'event661_new_request': "Nuova richiesta", // 661
+    'event661_application': "Candidatura", // 661
+    'event661_price_offer': "Proposta di prezzo", // 661
+    'event661_payment': "Pagamento", // 661
+    'event661_meeting': "Appuntamento e codice", // 661
+    'event661_pet_return': "Ritorno dell'animale", // 661
+    'event661_message': "Messaggio", // 661
+    'event661_done': "Concluso", // 661
+    'event661_state_action': "Da fare", // 661
+    'event661_state_confirmed': "Confermato", // 661
+    'cand661_offer_err_same': "È già il prezzo attuale ({price}): proponi un altro importo.", // 661
+    'cand661_offer_err_same_noprice': "È già il prezzo attuale: proponi un altro importo.", // 661
+    'cand661_offer_err_too_high': "Questo prezzo è troppo alto: proponi al massimo {max}.", // 661
+    'cand661_offer_range': "Tra {min} e {max}, costi inclusi. Puoi proporre di più o di meno. {name} accetta o rifiuta: ti avvisiamo.", // 661
+    'cand661_offer_you_pay': "Totale che pagherai: {price}", // 661
+    'cand661_offer_net': "{name} riceverà: {price} (al netto dei costi di servizio)", // 661
   },
   'pt': <String, String>{
     'pawmap655_you_get': "Recebes {price}",
@@ -489,7 +589,7 @@ const Map<String, Map<String, String>> cand655I18n = <String, Map<String, String
     'cand655_choose_pay': "Pagas no ecrã seguinte ({price}).",
     'cand655_choose_pay_noprice': "Pagas no ecrã seguinte.",
     'cand655_choose_nodebit': "Enquanto não pagares, nada é cobrado.",
-    'cand655_choose_current': "Escolher ao preço atual",
+    'cand655_choose_current': "Escolher",
     'cand655_bn_one': "{name} respondeu",
     'cand655_bn_sitters': "{n} cuidadores responderam",
     'cand655_bn_walkers': "{n} passeadores responderam",
@@ -534,6 +634,26 @@ const Map<String, Map<String, String>> cand655I18n = <String, Map<String, String
     'lot9_filter_walks': "Passeios", // lot 9
     'lot9_filter_dates': "Datas", // lot 9
     'mp655_after_booking': "Ponto de encontro comunicado após a reserva", // BOB 06/12 — meetingPointHidden655
+    'cand661_no_pitch': "{name} ainda não escreveu uma apresentação. Escreve-lhe para se conhecerem.", // 661
+    'cand661_total_all_in': "total, taxas incluídas", // 661
+    'cand661_write': "Escrever", // 661
+    'cand661_more': "Mais detalhes", // 661
+    'event661_new_request': "Novo pedido", // 661
+    'event661_application': "Candidatura", // 661
+    'event661_price_offer': "Proposta de preço", // 661
+    'event661_payment': "Pagamento", // 661
+    'event661_meeting': "Encontro e código", // 661
+    'event661_pet_return': "Regresso do animal", // 661
+    'event661_message': "Mensagem", // 661
+    'event661_done': "Concluído", // 661
+    'event661_state_action': "A fazer", // 661
+    'event661_state_confirmed': "Confirmado", // 661
+    'cand661_offer_err_same': "Já é o preço atual ({price}): propõe outro valor.", // 661
+    'cand661_offer_err_same_noprice': "Já é o preço atual: propõe outro valor.", // 661
+    'cand661_offer_err_too_high': "Esse preço é demasiado alto: propõe no máximo {max}.", // 661
+    'cand661_offer_range': "Entre {min} e {max}, taxas incluídas. Podes propor mais ou menos. {name} aceita ou recusa e recebes um aviso.", // 661
+    'cand661_offer_you_pay': "Total que vais pagar: {price}", // 661
+    'cand661_offer_net': "{name} vai receber: {price} (sem a taxa de serviço)", // 661
   },
   'pl': <String, String>{
     'pawmap655_you_get': "Otrzymasz {price}",
@@ -578,7 +698,7 @@ const Map<String, Map<String, String>> cand655I18n = <String, Map<String, String
     'cand655_choose_pay': "Płacisz na następnym ekranie ({price}).",
     'cand655_choose_pay_noprice': "Płacisz na następnym ekranie.",
     'cand655_choose_nodebit': "Dopóki nie zapłacisz, nic nie zostanie pobrane.",
-    'cand655_choose_current': "Wybierz po obecnej cenie",
+    'cand655_choose_current': "Wybierz",
     'cand655_bn_one': "{name} odpowiada",
     'cand655_bn_sitters': "Odpowiedzi opiekunów: {n}",
     'cand655_bn_walkers': "Odpowiedzi wyprowadzaczy: {n}",
@@ -623,6 +743,26 @@ const Map<String, Map<String, String>> cand655I18n = <String, Map<String, String
     'lot9_filter_walks': "Spacery", // lot 9
     'lot9_filter_dates': "Daty", // lot 9
     'mp655_after_booking': "Miejsce spotkania podamy po rezerwacji", // BOB 06/12 — meetingPointHidden655
+    'cand661_no_pitch': "{name} nie ma jeszcze prezentacji. Napisz, aby się poznać.", // 661
+    'cand661_total_all_in': "łącznie z opłatami", // 661
+    'cand661_write': "Napisz", // 661
+    'cand661_more': "Więcej szczegółów", // 661
+    'event661_new_request': "Nowe zlecenie", // 661
+    'event661_application': "Zgłoszenie", // 661
+    'event661_price_offer': "Propozycja ceny", // 661
+    'event661_payment': "Płatność", // 661
+    'event661_meeting': "Spotkanie i kod", // 661
+    'event661_pet_return': "Powrót zwierzęcia", // 661
+    'event661_message': "Wiadomość", // 661
+    'event661_done': "Zakończone", // 661
+    'event661_state_action': "Do zrobienia", // 661
+    'event661_state_confirmed': "Potwierdzone", // 661
+    'cand661_offer_err_same': "To już jest obecna cena ({price}): zaproponuj inną kwotę.", // 661
+    'cand661_offer_err_same_noprice': "To już jest obecna cena: zaproponuj inną kwotę.", // 661
+    'cand661_offer_err_too_high': "Ta cena jest za wysoka: zaproponuj najwyżej {max}.", // 661
+    'cand661_offer_range': "Od {min} do {max}, z opłatami. Możesz zaproponować więcej lub mniej. {name} akceptuje lub odrzuca: dostaniesz powiadomienie.", // 661
+    'cand661_offer_you_pay': "Łącznie zapłacisz: {price}", // 661
+    'cand661_offer_net': "{name} otrzyma: {price} (po odjęciu opłaty serwisowej)", // 661
   },
   'ko': <String, String>{
     'pawmap655_you_get': "받는 금액 {price}",
@@ -667,7 +807,7 @@ const Map<String, Map<String, String>> cand655I18n = <String, Map<String, String
     'cand655_choose_pay': "다음 화면에서 결제해요 ({price}).",
     'cand655_choose_pay_noprice': "다음 화면에서 결제해요.",
     'cand655_choose_nodebit': "결제하기 전에는 아무것도 청구되지 않아요.",
-    'cand655_choose_current': "현재 가격으로 선택",
+    'cand655_choose_current': "선택",
     'cand655_bn_one': "{name}님이 답변했어요",
     'cand655_bn_sitters': "시터 {n}명이 답변했어요",
     'cand655_bn_walkers': "산책 도우미 {n}명이 답변했어요",
@@ -712,6 +852,26 @@ const Map<String, Map<String, String>> cand655I18n = <String, Map<String, String
     'lot9_filter_walks': "산책", // lot 9
     'lot9_filter_dates': "날짜", // lot 9
     'mp655_after_booking': "만남 장소는 예약 후 안내됩니다", // BOB 06/12 — meetingPointHidden655
+    'cand661_no_pitch': "{name}님은 아직 자기소개를 쓰지 않았어요. 메시지를 보내 알아가 보세요.", // 661
+    'cand661_total_all_in': "총액, 수수료 포함", // 661
+    'cand661_write': "메시지", // 661
+    'cand661_more': "자세히 보기", // 661
+    'event661_new_request': "새 요청", // 661
+    'event661_application': "지원", // 661
+    'event661_price_offer': "가격 제안", // 661
+    'event661_payment': "결제", // 661
+    'event661_meeting': "만남 및 코드", // 661
+    'event661_pet_return': "반려동물 귀가", // 661
+    'event661_message': "메시지", // 661
+    'event661_done': "완료", // 661
+    'event661_state_action': "할 일", // 661
+    'event661_state_confirmed': "확인됨", // 661
+    'cand661_offer_err_same': "이미 현재 가격({price})이에요. 다른 금액을 제안해 주세요.", // 661
+    'cand661_offer_err_same_noprice': "이미 현재 가격이에요. 다른 금액을 제안해 주세요.", // 661
+    'cand661_offer_err_too_high': "가격이 너무 높아요. 최대 {max}까지 제안할 수 있어요.", // 661
+    'cand661_offer_range': "수수료 포함 {min}~{max}. 더 높게도, 더 낮게도 제안할 수 있어요. {name}님이 수락하거나 거절하면 알려 드려요.", // 661
+    'cand661_offer_you_pay': "결제할 총액: {price}", // 661
+    'cand661_offer_net': "{name} 님이 받는 금액: {price} (서비스 수수료 제외)", // 661
   },
   'ja': <String, String>{
     'pawmap655_you_get': "受取額 {price}",
@@ -756,7 +916,7 @@ const Map<String, Map<String, String>> cand655I18n = <String, Map<String, String
     'cand655_choose_pay': "次の画面でお支払いください（{price}）。",
     'cand655_choose_pay_noprice': "次の画面でお支払いください。",
     'cand655_choose_nodebit': "お支払いが済むまで、何も請求されません。",
-    'cand655_choose_current': "現在の価格で選ぶ",
+    'cand655_choose_current': "選ぶ",
     'cand655_bn_one': "{name}さんが応募しました",
     'cand655_bn_sitters': "シッター{n}人が応募しました",
     'cand655_bn_walkers': "散歩代行{n}人が応募しました",
@@ -801,5 +961,25 @@ const Map<String, Map<String, String>> cand655I18n = <String, Map<String, String
     'lot9_filter_walks': "散歩", // lot 9
     'lot9_filter_dates': "日付", // lot 9
     'mp655_after_booking': "待ち合わせ場所は予約後にお知らせします", // BOB 06/12 — meetingPointHidden655
+    'cand661_no_pitch': "{name}さんはまだ自己紹介を書いていません。メッセージを送って知り合いましょう。", // 661
+    'cand661_total_all_in': "合計・手数料込み", // 661
+    'cand661_write': "メッセージ", // 661
+    'cand661_more': "詳細を見る", // 661
+    'event661_new_request': "新しい依頼", // 661
+    'event661_application': "応募", // 661
+    'event661_price_offer': "価格の提案", // 661
+    'event661_payment': "お支払い", // 661
+    'event661_meeting': "待ち合わせとコード", // 661
+    'event661_pet_return': "ペットのお迎え", // 661
+    'event661_message': "メッセージ", // 661
+    'event661_done': "完了", // 661
+    'event661_state_action': "要対応", // 661
+    'event661_state_confirmed': "確定", // 661
+    'cand661_offer_err_same': "すでに現在の価格（{price}）です。別の金額を提案してください。", // 661
+    'cand661_offer_err_same_noprice': "すでに現在の価格です。別の金額を提案してください。", // 661
+    'cand661_offer_err_too_high': "価格が高すぎます。{max}以下で提案してください。", // 661
+    'cand661_offer_range': "手数料込みで{min}〜{max}。高くも低くも提案できます。{name}さんが承諾または辞退するとお知らせします。", // 661
+    'cand661_offer_you_pay': "お支払い合計：{price}", // 661
+    'cand661_offer_net': "{name}さんの受取額：{price}（サービス料を差し引いた額）", // 661
   },
 };

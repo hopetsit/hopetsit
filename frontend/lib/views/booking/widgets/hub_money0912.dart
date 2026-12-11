@@ -15,16 +15,14 @@
 //   bancaire) ; « Mes factures » → `InvoicesScreen` (le serveur ne renvoie que
 //   les factures du compte et du rôle connectés).
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/ui661.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
-import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/views/booking/widgets/booking_hub_view0812.dart';
 import 'package:hopetsit/views/invoices/invoices_screen.dart';
 import 'package:hopetsit/views/payment/money_open0812.dart';
-import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
-import 'package:hopetsit/widgets/paw_button_kit.dart';
 
 bool _isProvider0912(String role) {
   final r = role.trim().toLowerCase();
@@ -70,15 +68,34 @@ class HubMoneyHeaderButton0912 extends StatelessWidget {
     return Center(
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: maxW),
-        child: PawButton(
+        // 661 (PAM, 2e passe) — pastille discrète du kit (contour fin,
+        // texte anthracite) au lieu du bouton cerclé à la couleur du rôle.
+        child: Material(
           key: ValueKey<String>('m0912_header_${link.keyName}'),
-          label: link.label,
-          icon: link.icon,
-          kind: PawButtonKind.secondary,
-          color: accent,
-          compact: true,
-          expand: false,
-          onTap: link.onTap,
+          color: U661.surface(context),
+          shape: StadiumBorder(side: BorderSide(color: U661.line(context))),
+          child: InkWell(
+            customBorder: const StadiumBorder(),
+            onTap: link.onTap,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: U661.hTap),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Icon(link.icon, size: 17, color: U661.muted(context)),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(link.label,
+                          style: T661.caption(context, color: U661.ink(context))
+                              .copyWith(fontSize: 14, fontWeight: FontWeight.w600)),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -98,12 +115,12 @@ class HubMoneyButtons0912 extends StatelessWidget {
   final Hub0812Link invoices;
   final Color accent;
 
-  Widget _button(Hub0812Link l) => PawButton(
+  // 661 (PAM, 2e passe) — boutons secondaires du kit (contour fin, texte
+  // anthracite), plus de contour rouge.
+  Widget _button(Hub0812Link l) => Secondary661(
         key: ValueKey<String>('m0912_footer_${l.keyName}'),
         label: l.label,
         icon: l.icon,
-        kind: PawButtonKind.secondary,
-        color: accent,
         onTap: l.onTap,
       );
 
@@ -120,13 +137,8 @@ class HubMoneyButtons0912 extends StatelessWidget {
           Semantics(
             header: true,
             child: OneLine657(
-              child: PoppinsText(
-                text: 'm0912_money_title'.tr,
-                fontSize: 14.sp,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary(context),
-                maxLines: 1,
-              ),
+              child: Text('m0912_money_title'.tr,
+                  maxLines: 1, style: T661.cardTitle(context).copyWith(fontSize: 16)),
             ),
           ),
           SizedBox(height: 8.h),

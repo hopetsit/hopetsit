@@ -40,26 +40,28 @@ void _serverRate(Object? rate) {
 void main() {
   setUp(() async => lotdSetUp(role: 'owner'));
 
-  testWidgets('prestataire normal : 100 € → 120 € payés, commission (20%)', (tester) async {
+  testWidgets('prestataire normal : 100 € → 120 € payés, frais de service (20 %)', (tester) async {
     _serverRate(0.2);
     await _openFor(tester, 'aaaaaaaaaaaaaaaaaaaaaa01');
     final call = lotdRequests.where((r) => r.path.endsWith('/pricing/commission-rate')).toList();
     expect(call, hasLength(1));
     expect(call.first.query, {'providerId': 'aaaaaaaaaaaaaaaaaaaaaa01', 'role': 'sitter'});
     expect(find.text(CurrencyHelper.format('EUR', 120)), findsWidgets);
-    expect(find.text('Commission HoPetSit (20%)'), findsOneWidget);
-    expect(find.textContaining('(20%)'), findsWidgets);
-    expect(find.textContaining('(15%)'), findsNothing);
+    // 661 — un seul nom dans toute l'app : « Frais de service » (décision du
+    // 11/12) ; le montant et le taux restent affichés.
+    expect(find.text('Frais de service (20 %)'), findsOneWidget);
+    expect(find.textContaining('(20 %)'), findsWidgets);
+    expect(find.textContaining('(15 %)'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('prestataire Top : 100 € → 115 € payés, commission (15%)', (tester) async {
+  testWidgets('prestataire Top : 100 € → 115 € payés, frais de service (15 %)', (tester) async {
     _serverRate(0.15);
     await _openFor(tester, 'aaaaaaaaaaaaaaaaaaaaaa02');
     expect(find.text(CurrencyHelper.format('EUR', 115)), findsWidgets);
     expect(find.text(CurrencyHelper.format('EUR', 120)), findsNothing);
-    expect(find.text('Commission HoPetSit (15%)'), findsOneWidget);
-    expect(find.textContaining('(20%)'), findsNothing);
+    expect(find.text('Frais de service (15 %)'), findsOneWidget);
+    expect(find.textContaining('(20 %)'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

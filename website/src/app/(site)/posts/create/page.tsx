@@ -18,6 +18,10 @@ import { f2 } from "@/lib/i18n/formulaire2etapes1110";
 import { locationComplete, locationOptions, locationToSend, p587, type ServiceLocation } from "@/lib/i18n/publish587";
 // 1617 (LEO, 16/10) — « N gardiens prévenus » / « aucun : partage » + refus de doublon.
 import PublishedConfirmation1617, { type PublishedInfo } from "@/components/PublishedConfirmation1617";
+// 661 (prompt de Daniel du 09/12, §5) — « Prix de la prestation » : même calcul et mêmes mots que l'app.
+import { fixedPriceFields661 } from "@/lib/ownerPrice661";
+import { x661 } from "@/lib/i18n/prix661";
+import { OwnerPriceSummary661 } from "@/components/OwnerPrice661";
 import { p1617 } from "@/lib/i18n/publier1617";
 // 620 (LEO, 24/10, ordre de Daniel) — 4 services depuis le catalogue serveur, « Quand ? »
 // en 3 cartes (précises / approximative / à prévoir), visites par jour, estimation.
@@ -577,9 +581,11 @@ export default function CreatePostPage() {
       location: loc,
       // 23/10 (BOB, ordre de Daniel) — code postal : le serveur place la demande là, pas au centre de la ville.
       postalCode: postalCode.trim() || undefined,
-      // v587 — budget facultatif (rien envoyé sans montant).
+      // v587 — budget facultatif (rien envoyé sans montant). 661 — c'est le « Prix de la prestation » :
+      // il part avec `ownerPriceFixed: true` (JSON et multipart) ; le serveur décide de poser le marqueur.
       budget: budgetAmount > 0 ? budgetAmount : undefined,
       budgetCurrency: budgetAmount > 0 ? budgetCur : undefined,
+      ownerPriceFixed: fixedPriceFields661(budget, budgetCur).ownerPriceFixed,
       // 1011 — horaires et « sans voiture » (rien envoyé si vide ; valeur invalide jamais envoyée).
       timeFrom: HHMM_1011.test(timeFrom) ? timeFrom : undefined,
       timeTo: HHMM_1011.test(timeTo) ? timeTo : undefined,
@@ -606,6 +612,9 @@ export default function CreatePostPage() {
       alertRadiusKm: meta.alertRadiusKm ?? 100,
       walk,
       city: loc.city,
+      // 661 — « ils postulent à ton prix » SEULEMENT si la réponse du serveur porte le marqueur.
+      fixed661: meta.post?.ownerPriceFixed === true && Number(meta.post?.budget) > 0
+        ? { amount: Number(meta.post.budget), currency: String(meta.post.budgetCurrency || budgetCur) } : null,
     });
     try { window.scrollTo({ top: 0 }); } catch { /* ignore */ }
   }
@@ -1229,8 +1238,9 @@ export default function CreatePostPage() {
 
         {/* v587 (option A de Daniel) — « Mon budget », facultatif. */}
         <div data-testid="budget587">
-          <label htmlFor="budget587" className="block text-sm font-medium text-ink">{t("b587_title")}</label>
-          <p className="mt-0.5 text-xs leading-snug text-[#6E4F48]">{t("b587_sub")}</p>
+          {/* 661 — « Prix de la prestation » (ce que touche le prestataire) ; facultatif, récapitulatif dès la saisie. */}
+          <label htmlFor="budget587" className="block text-sm font-medium text-ink">{x661(lang, "title")}</label>
+          <p className="mt-0.5 text-xs leading-snug text-[#6E4F48]">{x661(lang, "sub")} {x661(lang, "empty")}</p>
           <div className="relative mt-1.5">
             <input
               id="budget587"
@@ -1239,11 +1249,12 @@ export default function CreatePostPage() {
               maxLength={8}
               value={budget}
               onChange={(e) => setBudget(e.target.value.replace(/[^0-9.,]/g, ""))}
-              placeholder={t("b587_hint")}
+              placeholder={x661(lang, "hint")}
               className="w-full rounded-xl border border-ink/15 bg-bg-soft py-2.5 pl-3.5 pr-14 text-sm font-semibold text-ink focus:border-owner focus:outline-none"
             />
             <span className="pointer-events-none absolute inset-y-0 right-3.5 flex items-center text-sm font-extrabold text-[#C92A12]">{({ EUR: "€", USD: "$", GBP: "£", CHF: "CHF", KRW: "₩", JPY: "¥" } as Record<string, string>)[budgetCur] || budgetCur}</span>
           </div>
+          <OwnerPriceSummary661 raw={budget} currency={budgetCur} lang={lang} />
         </div>
 
         {/* 639 (contrat §2) — « Infos pratiques » : deux interrupteurs facultatifs.

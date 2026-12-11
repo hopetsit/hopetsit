@@ -40,7 +40,9 @@ function publicBudget(post, ownerCurrency) {
   const n = Number(post && post.budget);
   if (!Number.isFinite(n) || n <= 0) return { budget: 0, budgetCurrency: '' };
   const cur = String((post && post.budgetCurrency) || ownerCurrency || 'EUR').toUpperCase();
-  return { budget: n, budgetCurrency: cur };
+  // 661 — ce budget est-il le PRIX FIXÉ par le propriétaire (il fait foi) ? Champ ajouté seulement quand c'est vrai.
+  const fixed = require('./ownerPrice661').fixedBase(post) != null;
+  return { budget: n, budgetCurrency: cur, ...(fixed ? { ownerPriceFixed: true } : {}) };
 }
 
 module.exports = { resolveBudget, publicBudget, BUDGET_MAX };

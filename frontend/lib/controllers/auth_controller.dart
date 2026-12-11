@@ -1,3 +1,4 @@
+import 'package:hopetsit/services/open_on_prefs_3110.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:developer';
@@ -181,6 +182,18 @@ class AuthController extends GetxController with WidgetsBindingObserver {
     if (_refreshingRoles) return;
     // Pas de session (écran de connexion) : rien à demander.
     if ((userRole.value ?? '').isEmpty) return;
+    // 661 (BOB, 10/12) — pendant l'inscription le rôle est déjà posé mais pas
+    // encore le jeton : l'appel partait et le journal notait « jeton
+    // manquant ». Pas de jeton → on sort, comme pour le rôle.
+    String? token = SecureTokenStore.currentToken();
+    if (token == null || token.isEmpty) {
+      try {
+        token = await SecureTokenStore.instance.readToken();
+      } catch (_) {
+        token = null;
+      }
+    }
+    if (token == null || token.isEmpty || _refreshingRoles) return;
     _refreshingRoles = true;
     try {
       final repo = _userRepository ??
@@ -312,6 +325,23 @@ class AuthController extends GetxController with WidgetsBindingObserver {
   /// 656 — la dernière connexion a été refusée pour identifiants invalides.
   bool _loginBadCredentials656 = false;
 
+  /// 661 — e-mail de la session (pour retenir le profil actif au changement
+  /// de profil) ; repli : e-mail du profil enregistré, puis « se souvenir ».
+  String _email661 = '';
+
+  String _sessionEmail661() {
+    if (_email661.isNotEmpty) return _email661;
+    try {
+      final p = _storage.read(StorageKeys.userProfile);
+      if (p is Map && (p['email'] ?? '').toString().contains('@')) {
+        return p['email'].toString();
+      }
+      final r = _storage.read('remembered_email');
+      if (r is String && r.contains('@')) return r;
+    } catch (_) {/* rien */}
+    return '';
+  }
+
   Future<bool> login({String? preferredRole, bool skipFormValidation = false}) async {
     _authProvider = 'email';
     if (!skipFormValidation &&
@@ -323,13 +353,19 @@ class AuthController extends GetxController with WidgetsBindingObserver {
     errorMessage.value = null;
     _loginBadCredentials656 = false;
 
+    // 661 (ZOE) — sans rôle précisé, on rouvre le DERNIER profil actif de ce
+    // compte sur ce téléphone (sinon le serveur prend gardien avant promeneur).
+    final String email661 = emailController.text.trim();
+    final String? role661 =
+        preferredRole ?? OpenOnPrefs3110.lastRoleFor(email661);
+
     try {
       final response = await _authRepository.login(
-        email: emailController.text.trim(),
+        email: email661,
         password: passwordController.text,
         // v425 — après une inscription, on connecte sur le rôle choisi
         // (sinon un email déjà sitter ouvrirait sitter au lieu de walker).
-        role: preferredRole,
+        role: role661,
       );
 
       final token = _extractToken(response);
@@ -372,6 +408,9 @@ class AuthController extends GetxController with WidgetsBindingObserver {
       // v23.1 part 43 — defensive : if the response role and JWT role
       // disagree (shouldn't happen but defends against race), JWT wins.
       _syncRoleFromJwt();
+      // 661 — profil actif retenu pour la prochaine connexion.
+      _email661 = email661;
+      OpenOnPrefs3110.rememberRoleFor(email661, userRole.value);
       // v23.1 part 43 — re-register FCM token under new auth so phone push
       // notifications fire (sitter/walker/owner all need this each login).
       unawaited(_registerFcmTokenWithBackend());
@@ -812,6 +851,7 @@ class AuthController extends GetxController with WidgetsBindingObserver {
             title: 'auth_google_signin_title',
             message: 'auth_google_signin_success',
           );
+          OpenOnPrefs3110.markAfterLogin661(); // 661 — ouverture après connexion
           _navigateToHome();
         }
       } else {
@@ -1272,6 +1312,7 @@ class AuthController extends GetxController with WidgetsBindingObserver {
             title: 'common_success',
             message: 'auth_apple_signin_success',
           );
+          OpenOnPrefs3110.markAfterLogin661(); // 661 — ouverture après connexion
           _navigateToHome();
         }
       } else {
@@ -1523,6 +1564,10 @@ class AuthController extends GetxController with WidgetsBindingObserver {
     final success = await login();
 
     if (success) {
+      // 661 (ZOE) — connexion depuis l'écran de connexion : la page
+      // d'ouverture (« Automatique » : action en attente → Réservations)
+      // s'applique au menu qui va se monter. Pas après une inscription.
+      OpenOnPrefs3110.markAfterLogin661();
       // Navigate based on user role
       _navigateToHome();
 
@@ -1671,6 +1716,9 @@ class AuthController extends GetxController with WidgetsBindingObserver {
         userRole.value = newRole;
         debugPrint('[HOPETSIT] ✅ Role switched to: $newRole');
       }
+      // 661 — « mémorise le dernier mode utilisé » : ce profil sera rouvert à
+      // la prochaine connexion avec cet e-mail.
+      OpenOnPrefs3110.rememberRoleFor(_sessionEmail661(), userRole.value);
 
       // Build a user-facing role label for the 3 possible roles.
       String roleLabel(String r) {

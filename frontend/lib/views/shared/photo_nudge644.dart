@@ -10,6 +10,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/ui661.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
@@ -22,7 +23,6 @@ import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/utils/logger.dart';
 import 'package:hopetsit/utils/storage_keys.dart';
 import 'package:hopetsit/widgets/action_banner_kit.dart';
-import 'package:hopetsit/widgets/app_text.dart';
 
 const bool kPhotoNudge644 = bool.fromEnvironment('PHOTO_NUDGE_644', defaultValue: true);
 
@@ -216,9 +216,11 @@ class PhotoNudge644 {
         return Container(
           key: const Key('photo644_sheet'),
           constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.86),
+          // 661 (PAM, 2e passe) — feuille du kit : fond ivoire, pictogramme
+          // discret, titre anthracite, bouton plein à plat, lien discret.
           decoration: BoxDecoration(
-            color: AppColors.scaffold(ctx),
-            borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
+            color: U661.bg(ctx),
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
           ),
           padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 16.h + appBottomInset(ctx)),
           child: SingleChildScrollView(
@@ -230,7 +232,7 @@ class PhotoNudge644 {
                   height: 4.h,
                   margin: EdgeInsets.only(bottom: 14.h),
                   decoration: BoxDecoration(
-                    color: AppColors.divider(ctx),
+                    color: U661.line(ctx),
                     borderRadius: BorderRadius.circular(2.r),
                   ),
                 ),
@@ -239,35 +241,28 @@ class PhotoNudge644 {
                   height: 60.w,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: tone.withValues(alpha: 0.12),
+                    color: U661.surface(ctx),
                     shape: BoxShape.circle,
+                    border: Border.all(color: U661.line(ctx)),
                   ),
-                  child: Icon(Icons.add_a_photo_rounded,
-                      size: 28.sp, color: AppColors.accentOn(ctx, tone)),
+                  child: Icon(Icons.add_a_photo_outlined,
+                      size: 26.sp, color: U661.muted(ctx)),
                 ),
-                SizedBox(height: 12.h),
-                PoppinsText(
-                  text: 'cand644_photo_title'.tr,
-                  fontSize: 18.sp,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.textPrimary(ctx),
-                  textAlign: TextAlign.center,
-                ),
+                SizedBox(height: 14.h),
+                Text('cand644_photo_title'.tr,
+                    textAlign: TextAlign.center,
+                    style: T661.screenTitle(ctx).copyWith(fontSize: 20)),
                 SizedBox(height: 6.h),
-                InterText(
-                  text: 'cand644_photo_body'.tr,
-                  fontSize: 14.sp,
-                  height: 1.4,
-                  color: AppColors.textSecondary(ctx),
-                  textAlign: TextAlign.center,
-                ),
-                SizedBox(height: 18.h),
+                Text('cand644_photo_body'.tr,
+                    textAlign: TextAlign.center, style: T661.secondary(ctx)),
+                SizedBox(height: 20.h),
                 ActionPillButton(
                   key: const Key('photo644_add'),
                   label: 'cand644_photo_add'.tr,
                   icon: Icons.add_a_photo_rounded,
                   tone: tone,
                   expand: true,
+                  flat661: true,
                   onPressed: () => Navigator.of(ctx).pop(true),
                 ),
                 SizedBox(height: 4.h),
@@ -283,14 +278,10 @@ class PhotoNudge644 {
                         widthFactor: 1,
                         child: Padding(
                           padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 6.h),
-                          child: InterText(
-                            text: 'cand644_photo_later'.tr,
-                            fontSize: 13.5.sp,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.textSecondary(ctx),
-                            textDecoration: TextDecoration.underline,
-                            textAlign: TextAlign.center,
-                          ),
+                          child: Text('cand644_photo_later'.tr,
+                              textAlign: TextAlign.center,
+                              style: T661.caption(ctx, color: U661.soft(ctx))
+                                  .copyWith(fontSize: 14, fontWeight: FontWeight.w600)),
                         ),
                       ),
                     ),

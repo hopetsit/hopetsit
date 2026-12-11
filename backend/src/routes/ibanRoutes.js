@@ -29,6 +29,23 @@ const getProviderModel = (role) => (role === 'walker' ? Walker : Sitter);
 
 const requireProviderRole = requireRole('sitter', 'walker');
 
+// 661 (FLO, contrôle ZOE) — garde « versement en cours » sur les ANCIENNES routes de l'app 660.
+// Un retrait IBAN en attente ou en traitement part vers le compte par défaut : tant qu'il est en cours, ce
+// compte ne peut être ni supprimé (DELETE /iban) ni remplacé (PUT /iban). Même règle et même réponse que
+// les nouvelles routes /bank-accounts (utils/bankAccounts661.js : 409 PAYOUT_IN_PROGRESS), pour la personne
+// entière (profil gardien + profil promeneur, même e-mail). Vaut que MULTI_IBAN_661 soit allumé ou non.
+async function payoutInProgressFor661(role, doc) {
+  const { payoutInProgress } = require('../utils/bankAccounts661');
+  const ids = [doc._id];
+  if (doc.email) {
+    const Other = role === 'walker' ? Sitter : Walker;
+    const sib = await Other.findOne({ email: doc.email }).select('_id').lean();
+    if (sib) ids.push(sib._id);
+  }
+  return payoutInProgress(ids);
+}
+const PAYOUT_IN_PROGRESS_661 = { error: 'PAYOUT_IN_PROGRESS', code: 'PAYOUT_IN_PROGRESS' };
+
 // ─── 09/12 — comptes bancaires internationaux ───────────────────────────────
 // Daniel : « vérifie que l'ajout d'IBAN étranger est compatible : USA, Corée,
 // Japon, Pologne, Suisse, etc. ». Avant : IBAN seul (mod 97) → un compte US /
@@ -126,6 +143,10 @@ router.put('/iban', requireAuth, requireProviderRole, async (req, res) => {
 
     const walletCurrency = providerPayoutCurrency(current);
     const { ok, errors, account } = bank.validateBankAccount(req.body || {}, { walletCurrency });
+    // 661 — remplacer le compte vers lequel un versement est en cours : refusé (409), comme /bank-accounts.
+    if (ok && bank.hasBankAccount(current) && await payoutInProgressFor661(req.user.role, current)) {
+      return res.status(409).json(PAYOUT_IN_PROGRESS_661);
+    }
     if (!ok) {
       // Ancien format de réponse conservé pour les anciennes apps (reason / country).
       let reason;
@@ -299,6 +320,10 @@ router.delete('/iban', requireAuth, requireProviderRole, async (req, res) => {
     const provider = await Model.findById(req.user.id)
       .select('airwallexBeneficiaryId payoutMethod email');
     if (!provider) return res.status(404).json({ error: 'Provider not found.' });
+    // 661 — supprimer le compte d'un versement en cours : refusé (avant : 200, compte effacé en plein virement).
+    if (await payoutInProgressFor661(req.user.role, provider)) {
+      return res.status(409).json(PAYOUT_IN_PROGRESS_661);
+    }
 
     if (provider.airwallexBeneficiaryId) {
       try {

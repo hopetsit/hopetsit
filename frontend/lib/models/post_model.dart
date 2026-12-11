@@ -36,6 +36,9 @@ class PostModel {
   /// propriétaire (0 = aucun) et sa devise.
   final double budget;
   final String budgetCurrency;
+  /// 661 — le serveur marque `ownerPriceFixed: true` quand ce budget est le PRIX
+  /// FIXÉ par le propriétaire : c'est alors ce que touche le prestataire.
+  final bool ownerPriceFixed;
   /// Lot 9 (BOB B) — distance PUBLIQUE demande ↔ profil du prestataire qui
   /// lit (posée par le serveur, la même que chez le propriétaire) ; null si
   /// absente (lecteur propriétaire, ancien serveur).
@@ -129,6 +132,7 @@ class PostModel {
     this.meetingPointHidden655 = false,
     this.budget = 0,
     this.budgetCurrency = '',
+    this.ownerPriceFixed = false,
     this.distanceKm655,
     this.timeFrom = '',
     this.timeTo = '',
@@ -246,6 +250,7 @@ class PostModel {
       budget: (json['budget'] as num?)?.toDouble() ?? 0,
       distanceKm655: serverKm655(json['distanceKm655']),
       budgetCurrency: (json['budgetCurrency'] ?? '').toString(),
+      ownerPriceFixed: json['ownerPriceFixed'] == true || json['ownerPriceFixed661'] == true, // 661 (les deux noms)
       timeFrom: cleanHm1011(json['timeFrom']),
       timeTo: cleanHm1011(json['timeTo']),
       ownerNoCar: parseBool1011(json['ownerNoCar']),
@@ -357,6 +362,7 @@ class PostModel {
       meetingPointHidden655: meetingPointHidden655,
       budget: budget,
       budgetCurrency: budgetCurrency,
+      ownerPriceFixed: ownerPriceFixed,
       distanceKm655: distanceKm655,
       timeFrom: timeFrom,
       timeTo: timeTo,

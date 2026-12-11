@@ -62,6 +62,7 @@ class PrefsOpenOnTab3110 extends StatelessWidget {
 
   Widget _openOnCard(BuildContext context) {
     const options = <(OpenOnChoice3110, PawIcon, String)>[
+      (OpenOnChoice3110.auto, PawIcon.home, 'open661_auto'), // 661 — défaut
       (OpenOnChoice3110.home, PawIcon.home, 'pamc3110_open_home'),
       (OpenOnChoice3110.pawmap, PawIcon.pin, 'pamc3110_open_pawmap'),
       (OpenOnChoice3110.chat, PawIcon.chat, 'pamc3110_open_chat'),
@@ -91,8 +92,8 @@ class PrefsOpenOnTab3110 extends StatelessWidget {
                 for (final o in options)
                   PawChoicePill(
                     key: ValueKey<String>('pamc3110_open_${o.$1.code}'),
-                    label: o.$1 == OpenOnChoice3110.home
-                        ? '${o.$3.tr} · ${'pamc3110_default'.tr}'
+                    label: o.$1 == OpenOnChoice3110.auto
+                        ? '${o.$3.tr} · ${'open661_recommended'.tr}'
                         : o.$3.tr,
                     icon: o.$2,
                     color: accent,
@@ -103,6 +104,16 @@ class PrefsOpenOnTab3110 extends StatelessWidget {
                   ),
               ],
             ),
+            if (current == OpenOnChoice3110.auto) ...[
+              SizedBox(height: 10.h),
+              InterText(
+                key: const ValueKey<String>('open661_auto_sub'),
+                text: 'open661_auto_sub'.tr,
+                fontSize: 11.sp,
+                color: AppColors.textSecondary(context),
+                maxLines: 4,
+              ),
+            ],
             if (current == OpenOnChoice3110.last) ...[
               SizedBox(height: 10.h),
               InterText(

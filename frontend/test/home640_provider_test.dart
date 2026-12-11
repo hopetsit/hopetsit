@@ -33,6 +33,7 @@ import 'package:hopetsit/views/pet_sitter/widgets/short_post_card655.dart';
 
 import 'home640_harness.dart';
 import 'lotd_harness.dart';
+import 'package:hopetsit/views/pet_sitter/widgets/short_post_card655.dart' as apply661;
 
 const double kLat = -35.2;
 const double kLng = -30.4;
@@ -145,6 +146,11 @@ LinearGradient? _shareGradient(WidgetTester tester) {
 }
 
 void main() {
+  // 661 — ces tests décrivent la fiche prestataire d'AVANT (grille visible,
+  // « Proposer mes services ») ; la nouvelle (résumé, détails repliés, barre
+  // « Postuler ») est couverte par test/apply661_test.dart.
+  setUpAll(() => apply661.Apply661.on = false);
+  tearDownAll(apply661.Apply661.reset);
   // 655 — ces tests couvrent la fiche COMPLÈTE de l'accueil (coupe-circuit
   // SHORT_POSTS_655=false) ; la carte courte est couverte par short_posts655_test.
   setUp(() => ShortPosts655.on = false);
@@ -207,17 +213,11 @@ void main() {
           tester.widget<HomeSilhouette640>(_k('home640_status_deco')).deco,
           walker ? HomeDeco640.dogOnLeash : HomeDeco640.dogAndCat,
         );
-        expect(_k('home640_hero_paw'), walker ? findsOneWidget : findsNothing);
-        if (walker) {
-          // La patte n'est jamais tactile : la fusée et la cloche reçoivent
-          // bien le tap (aucun décor au-dessus d'elles pour le test de tap).
-          expect(
-            find.ancestor(of: _k('home640_hero_paw'), matching: find.byType(IgnorePointer)),
-            findsWidgets,
-          );
-          expect(_k('home_hero_rocket').hitTestable(), findsOneWidget);
-          expect(_k('home_hero_bell').hitTestable(), findsOneWidget);
-        }
+        // 661 (PAM, 2e passe — en-tête allégé) : plus de patte en filigrane,
+        // pour aucun rôle ; la fusée et la cloche reçoivent toujours le tap.
+        expect(_k('home640_hero_paw'), findsNothing);
+        expect(_k('home_hero_rocket').hitTestable(), findsOneWidget);
+        expect(_k('home_hero_bell').hitTestable(), findsOneWidget);
 
         // 2. « Ramène tes clients » : mêmes deux boutons ; « Partager » en
         //    dégradé du rôle, « Affiche QR » clair.

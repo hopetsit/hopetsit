@@ -113,8 +113,9 @@ function isBookingEligible(booking) {
 
 function _dates(booking) {
   try {
-    const { resolveBookingStartDate, resolveBookingEndDate } = require('../controllers/bookingController');
-    return { start: resolveBookingStartDate(booking), end: resolveBookingEndDate(booking) };
+    // 661 — jour seul : 7 h – 22 h heure locale (avant : minuit UTC → « en cours » seulement autour de minuit).
+    const { serviceStartAt661, serviceEndAt661 } = require('../controllers/bookingController');
+    return { start: serviceStartAt661(booking), end: serviceEndAt661(booking) };
   } catch (e) {
     return { start: null, end: null };
   }

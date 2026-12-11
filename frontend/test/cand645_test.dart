@@ -8,6 +8,8 @@
 //   4. notification « … a regardé ta proposition » (type application_new reçu
 //      par un PRESTATAIRE) → la demande, pas la page des candidats.
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/status0912.dart' show contrastRatio0912;
+import 'package:hopetsit/widgets/ui661.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -267,15 +269,18 @@ void main() {
       expect(find.text('Le moins cher'), findsOneWidget);
       expect(find.byKey(const Key('cand645_icon_closest')), findsOneWidget, reason: 'icône, plus d\'émoji');
       expect(find.byKey(const Key('cand645_icon_cheapest')), findsOneWidget);
-      // mêmes couleurs que le site
+      // 661 (PAM, finition — kit ui661 : une seule couleur d'accent, les
+      // autres états neutres) : les deux pastilles sont des puces NEUTRES
+      // chaudes (fond « quiet », texte gris chaud lisible), jamais grises.
       Color bg(String key) =>
           ((tester.widget<Container>(find.descendant(of: k(key), matching: find.byType(Container)).first).decoration)
                   as BoxDecoration)
               .color!;
-      expect(bg('cand645_closest_pres'), const Color(0xFFEAF6EE));
-      expect(bg('cand645_cheapest_eco'), const Color(0xFFFFF4D6));
-      expect(tester.widget<Text>(find.text('Le plus proche')).style?.color, const Color(0xFF15803D));
-      expect(tester.widget<Text>(find.text('Le moins cher')).style?.color, const Color(0xFF7A4B00));
+      expect(bg('cand645_closest_pres'), U661.quietLight);
+      expect(bg('cand645_cheapest_eco'), U661.quietLight);
+      expect(tester.widget<Text>(find.text('Le plus proche')).style?.color, U661.softLight);
+      expect(tester.widget<Text>(find.text('Le moins cher')).style?.color, U661.softLight);
+      expect(contrastRatio0912(U661.softLight, U661.quietLight), greaterThanOrEqualTo(4.5));
       // détail sous le total
       expect(tester.widget<Text>(find.descendant(of: k('cand645_detail_pres'), matching: find.byType(Text))).data,
           '11 jours × ${_eur(16.8)}');

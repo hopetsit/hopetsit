@@ -121,7 +121,7 @@
   },
   "booking_paid": {
     "title": "Pagamento confermato",
-    "body": "Il proprietario ha pagato la prenotazione. La chat è aperta per concordare i dettagli. Il giorno del servizio, tocca «Animale ritirato».",
+    "body": "Il proprietario ha pagato la prenotazione. La chat è aperta per concordare i dettagli. Il giorno del servizio, tocca «Inserisci il codice».",
     "emailSubject": "Pagamento ricevuto — HoPetSit",
     "emailBody": "<p>Ottime notizie! Il pagamento della prenotazione è appena stato confermato. Ora puoi chattare con il proprietario per concordare il luogo e l'ora del servizio.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Vedi prenotazione</a></p><p style=\"color:#666;font-size:12px;\">Se il pulsante non funziona, copia questo link nel tuo browser: {{emailLink}}</p>"
   },
@@ -313,15 +313,27 @@
   },
   "service_start_due": {
     "title": "Codice di consegna da inserire",
-    "body": "Il tuo servizio inizia. Inserisci il codice di consegna del proprietario nelle tue prenotazioni per confermare l'inizio del servizio.",
+    "body": "Il tuo servizio inizia. Tocca «Inserisci il codice» e digita le 4 cifre che ti mostra il proprietario.",
     "emailSubject": "Conferma l'inizio del servizio — HoPetSit",
-    "emailBody": "<p>Il tuo servizio inizia. Inserisci il codice di consegna del proprietario nelle tue prenotazioni per confermare l'inizio del servizio.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Vedi prenotazione</a></p><p style=\"color:#666;font-size:12px;\">Se il pulsante non funziona, copia questo link: {{emailLink}}</p>"
+    "emailBody": "<p>Il tuo servizio inizia. Tocca «Inserisci il codice» nelle tue prenotazioni e digita le 4 cifre che ti mostra il proprietario.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Vedi prenotazione</a></p><p style=\"color:#666;font-size:12px;\">Se il pulsante non funziona, copia questo link: {{emailLink}}</p>"
+  },
+  "service_start_due_day661": {
+    "title": "È oggi 🐾",
+    "body": "È oggi: l'animale ti viene affidato in giornata. Al momento della consegna, tocca «Inserisci il codice».",
+    "emailSubject": "È oggi: il tuo appuntamento in giornata — HoPetSit",
+    "emailBody": "<p>È oggi: l'animale ti viene affidato in giornata, all'ora concordata con il proprietario in chat. Al momento della consegna, tocca «Inserisci il codice» e digita le 4 cifre che ti mostra il proprietario.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Vedi prenotazione</a></p><p style=\"color:#666;font-size:12px;\">Se il pulsante non funziona, copia questo link: {{emailLink}}</p>"
   },
   "service_end_soon": {
     "title": "Il servizio termina presto 🏁",
-    "body": "Il tuo servizio termina tra 5 minuti. Tocca «✅ Ho restituito l'animale» per confermare la fine del servizio.",
+    "body": "Il tuo servizio termina tra 5 minuti. Tocca «Ho riportato l'animale» per confermare la fine del servizio.",
     "emailSubject": "Conferma la fine del servizio — HoPetSit",
-    "emailBody": "<p>Il tuo servizio termina tra circa 5 minuti! Apri l'app HoPetSit e tocca <b>✅ Ho restituito l'animale</b> per confermare la fine del servizio (il pagamento viene sbloccato dopo la conferma del proprietario).</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Vedi la prenotazione</a></p><p style=\"color:#666;font-size:12px;\">Se il pulsante non funziona, copia e incolla questo link: {{emailLink}}</p>"
+    "emailBody": "<p>Il tuo servizio termina tra circa 5 minuti! Apri l'app HoPetSit e tocca <b>Ho riportato l'animale</b> per confermare la fine del servizio (il pagamento viene sbloccato dopo la conferma del proprietario).</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Vedi la prenotazione</a></p><p style=\"color:#666;font-size:12px;\">Se il pulsante non funziona, copia e incolla questo link: {{emailLink}}</p>"
+  },
+  "service_end_soon_day661": {
+    "title": "Fine della giornata 🏁",
+    "body": "La giornata dell'appuntamento sta finendo. L'animale è tornato? Tocca «Ho riportato l'animale».",
+    "emailSubject": "Fine della giornata: hai riportato l'animale? — HoPetSit",
+    "emailBody": "<p>La giornata dell'appuntamento sta finendo. Se l'animale è tornato, apri l'app HoPetSit e tocca <b>Ho riportato l'animale</b> (il pagamento viene sbloccato dopo la conferma del proprietario).</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Vedi la prenotazione</a></p><p style=\"color:#666;font-size:12px;\">Se il pulsante non funziona, copia e incolla questo link: {{emailLink}}</p>"
   },
   "service_start_t72h": {
     "title": "Servizio tra 72h 🐾",
@@ -363,19 +375,25 @@
     "title": "Consegna tra 30 min 🐾",
     "body": "La consegna dell'animale è prevista tra 30 minuti. Tutto pronto?",
     "emailSubject": "Consegna dell'animale tra 30 minuti — HoPetSit",
-    "emailBody": "<p>La consegna dell'animale è prevista tra 30 minuti. Al momento della consegna il prestatore toccherà «Animale ritirato» e il proprietario dovrà solo confermare con un tocco.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Vedi la prenotazione</a></p><p style=\"color:#666;font-size:12px;\">Se il pulsante non funziona, copia e incolla questo link: {{emailLink}}</p>"
+    "emailBody": "<p>La consegna dell'animale è prevista tra 30 minuti. Al momento della consegna, il proprietario tocca «Mostra il mio codice» e il prestatore tocca «Inserisci il codice» per digitare le 4 cifre.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Vedi la prenotazione</a></p><p style=\"color:#666;font-size:12px;\">Se il pulsante non funziona, copia e incolla questo link: {{emailLink}}</p>"
   },
   "handover_return_soon": {
-    "title": "Riconsegna tra 30 min 🏁",
-    "body": "La riconsegna dell'animale è prevista tra 30 minuti.",
-    "emailSubject": "Riconsegna dell'animale tra 30 minuti — HoPetSit",
-    "emailBody": "<p>La riconsegna dell'animale è prevista tra 30 minuti. Al momento della riconsegna il prestatore toccherà «Animale riconsegnato»; la conferma del proprietario sblocca poi il pagamento.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Vedi la prenotazione</a></p><p style=\"color:#666;font-size:12px;\">Se il pulsante non funziona, copia e incolla questo link: {{emailLink}}</p>"
+    "title": "Ritorno tra 30 min 🏁",
+    "body": "Il ritorno dell'animale è previsto tra 30 minuti.",
+    "emailSubject": "Ritorno dell'animale tra 30 minuti — HoPetSit",
+    "emailBody": "<p>Il ritorno dell'animale è previsto tra 30 minuti. In quel momento il prestatore toccherà «Ho riportato l'animale»; poi il proprietario tocca «Conferma il ritorno», che sblocca il pagamento.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Vedi la prenotazione</a></p><p style=\"color:#666;font-size:12px;\">Se il pulsante non funziona, copia e incolla questo link: {{emailLink}}</p>"
   },
   "handover_pickup_overdue": {
     "title": "Consegna non convalidata ⏰",
-    "body": "Un'ora dopo l'orario previsto, il ritiro dell'animale non è ancora stato convalidato. Il prestatore deve toccare «Animale ritirato».",
+    "body": "Un'ora dopo l'orario previsto, la consegna dell'animale non è ancora convalidata. Il prestatore deve toccare «Inserisci il codice».",
     "emailSubject": "Consegna dell'animale non convalidata — HoPetSit",
-    "emailBody": "<p>Un'ora dopo l'orario previsto, il ritiro dell'animale non è ancora stato convalidato nell'app. Prestatore: tocca «Animale ritirato» appena l'animale è con te. Proprietario: in caso di dubbi contatta il prestatore in chat.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Vedi la prenotazione</a></p><p style=\"color:#666;font-size:12px;\">Se il pulsante non funziona, copia e incolla questo link: {{emailLink}}</p>"
+    "emailBody": "<p>Un'ora dopo l'orario previsto, la consegna dell'animale non è ancora convalidata nell'app. Prestatore: tocca «Inserisci il codice» e digita le 4 cifre appena l'animale è con te. Proprietario: tocca «Mostra il mio codice» o scrivi al prestatore in chat in caso di dubbi.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Vedi la prenotazione</a></p><p style=\"color:#666;font-size:12px;\">Se il pulsante non funziona, copia e incolla questo link: {{emailLink}}</p>"
+  },
+  "handover_pickup_overdue_day661": {
+    "title": "Consegna non ancora convalidata ⏰",
+    "body": "La giornata avanza e la consegna non è convalidata. Proprietario: «Mostra il mio codice». Prestatore: «Inserisci il codice».",
+    "emailSubject": "Consegna dell'animale non ancora convalidata oggi — HoPetSit",
+    "emailBody": "<p>L'appuntamento è oggi, in giornata, e la consegna dell'animale non è ancora convalidata nell'app. Al momento di affidare l'animale, il proprietario tocca «Mostra il mio codice» e il prestatore tocca «Inserisci il codice» per digitare le 4 cifre. Se qualcosa cambia, scrivi all'altra persona in chat.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Vedi la prenotazione</a></p><p style=\"color:#666;font-size:12px;\">Se il pulsante non funziona, copia e incolla questo link: {{emailLink}}</p>"
   },
   "handover_pickup_auto": {
     "title": "Consegna confermata automaticamente",
@@ -384,34 +402,34 @@
     "emailBody": "<p>Il proprietario non ha confermato la consegna entro 2 ore: il ritiro dell'animale è stato confermato automaticamente, con la foto o la posizione registrata come prova. La cronologia completa è visibile nella prenotazione.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Vedi la prenotazione</a></p><p style=\"color:#666;font-size:12px;\">Se il pulsante non funziona, copia e incolla questo link: {{emailLink}}</p>"
   },
   "handover_return_auto": {
-    "title": "Riconsegna confermata automaticamente ✅",
-    "body": "La riconsegna dell'animale è stata confermata automaticamente e il pagamento è stato sbloccato sul wallet del prestatore.",
-    "emailSubject": "Riconsegna confermata automaticamente — pagamento sbloccato",
-    "emailBody": "<p>Il proprietario non ha confermato la riconsegna in tempo: è stata confermata automaticamente, con la foto o la posizione registrata come prova, e il pagamento in deposito è stato sbloccato sul wallet del prestatore.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Vedi la prenotazione</a></p><p style=\"color:#666;font-size:12px;\">Se il pulsante non funziona, copia e incolla questo link: {{emailLink}}</p>"
+    "title": "Ritorno confermato automaticamente ✅",
+    "body": "Il ritorno dell'animale è stato confermato automaticamente e il pagamento è stato sbloccato sul wallet del prestatore.",
+    "emailSubject": "Ritorno confermato automaticamente — pagamento sbloccato",
+    "emailBody": "<p>Il proprietario non ha toccato «Conferma il ritorno» in tempo: il ritorno è stato confermato automaticamente, con la foto o la posizione registrata come prova, e il pagamento trattenuto è stato sbloccato sul wallet del prestatore.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Vedi la prenotazione</a></p><p style=\"color:#666;font-size:12px;\">Se il pulsante non funziona, copia e incolla questo link: {{emailLink}}</p>"
   },
   "handover_picked_up": {
     "title": "Consegna da confermare",
     "body": "Il tuo prestatore ha appena ritirato il tuo animale. Conferma la consegna con un tocco (conferma automatica tra 2 ore).",
     "emailSubject": "Il tuo animale è stato ritirato — conferma la consegna",
-    "emailBody": "<p>Il tuo prestatore ha appena toccato «Animale ritirato». Apri la prenotazione e conferma la consegna con un tocco. Senza una tua risposta, sarà confermata automaticamente tra 2 ore.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Vedi la prenotazione</a></p><p style=\"color:#666;font-size:12px;\">Se il pulsante non funziona, copia e incolla questo link: {{emailLink}}</p>"
+    "emailBody": "<p>Il tuo prestatore ha appena indicato di aver preso in carico il tuo animale. Apri la prenotazione e conferma la consegna con un tocco. Senza una tua risposta, sarà confermata automaticamente tra 2 ore.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Vedi la prenotazione</a></p><p style=\"color:#666;font-size:12px;\">Se il pulsante non funziona, copia e incolla questo link: {{emailLink}}</p>"
   },
   "handover_pickup_confirmed": {
     "title": "Consegna confermata ✅",
     "body": "Il proprietario ha confermato che hai ritirato l'animale. Buon servizio!",
     "emailSubject": "Consegna confermata dal proprietario — HoPetSit",
-    "emailBody": "<p>Il proprietario ha confermato che hai ritirato l'animale. Buon servizio! Ricorda di toccare «Animale riconsegnato» alla fine.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Vedi la prenotazione</a></p><p style=\"color:#666;font-size:12px;\">Se il pulsante non funziona, copia e incolla questo link: {{emailLink}}</p>"
+    "emailBody": "<p>Il proprietario ha confermato che hai preso in carico l'animale. Buon servizio! Alla fine, tocca «Ho riportato l'animale».</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Vedi la prenotazione</a></p><p style=\"color:#666;font-size:12px;\">Se il pulsante non funziona, copia e incolla questo link: {{emailLink}}</p>"
   },
   "handover_returned": {
-    "title": "Riconsegna da confermare",
-    "body": "Il tuo pet sitter indica di aver riconsegnato il tuo animale. Conferma per sbloccare il pagamento (automatico tra {{autoConfirmHours}} ore).",
-    "emailSubject": "Il tuo animale è stato riconsegnato — conferma la riconsegna",
-    "emailBody": "<p>Il tuo prestatore ha appena toccato «Animale riconsegnato». Conferma che è andato tutto bene: questo sblocca il pagamento sul suo wallet. Senza una tua risposta, la riconsegna sarà confermata automaticamente tra {{autoConfirmHours}} ore.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Vedi la prenotazione</a></p><p style=\"color:#666;font-size:12px;\">Se il pulsante non funziona, copia e incolla questo link: {{emailLink}}</p>"
+    "title": "Ritorno da confermare",
+    "body": "Il tuo prestatore indica che il tuo animale è tornato. «Conferma il ritorno» sblocca il pagamento (automatico tra {{autoConfirmHours}} ore).",
+    "emailSubject": "Il tuo animale è tornato — conferma il ritorno",
+    "emailBody": "<p>Il tuo prestatore ha appena toccato «Ho riportato l'animale». Se è andato tutto bene, tocca «Conferma il ritorno»: questo sblocca il pagamento sul suo wallet. Senza una tua risposta, il ritorno sarà confermato automaticamente tra {{autoConfirmHours}} ore.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Vedi la prenotazione</a></p><p style=\"color:#666;font-size:12px;\">Se il pulsante non funziona, copia e incolla questo link: {{emailLink}}</p>"
   },
   "handover_return_confirmed": {
-    "title": "Riconsegna confermata ✅",
-    "body": "Il proprietario ha confermato la riconsegna dell'animale. Il tuo pagamento è stato sbloccato sul tuo wallet.",
-    "emailSubject": "Riconsegna confermata — pagamento sbloccato",
-    "emailBody": "<p>Il proprietario ha confermato la riconsegna dell'animale. Il tuo pagamento è stato sbloccato sul tuo wallet: puoi usarlo nello shop o prelevarlo sul tuo IBAN.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Vedi la prenotazione</a></p><p style=\"color:#666;font-size:12px;\">Se il pulsante non funziona, copia e incolla questo link: {{emailLink}}</p>"
+    "title": "Ritorno confermato ✅",
+    "body": "Il proprietario ha confermato il ritorno dell'animale. Il tuo pagamento è stato sbloccato sul tuo wallet.",
+    "emailSubject": "Ritorno confermato — pagamento sbloccato",
+    "emailBody": "<p>Il proprietario ha confermato il ritorno dell'animale. Il tuo pagamento è stato sbloccato sul tuo wallet: puoi usarlo nello shop o prelevarlo sul tuo IBAN.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#16A34A;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Vedi la prenotazione</a></p><p style=\"color:#666;font-size:12px;\">Se il pulsante non funziona, copia e incolla questo link: {{emailLink}}</p>"
   },
   "live_session_ended": {
     "title": "Condivisione in diretta terminata",

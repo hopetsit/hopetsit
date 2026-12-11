@@ -242,3 +242,41 @@ List<RetProfile655> viewedWithoutFavs657(
   final Set<String> fav = favoriteIds.toSet();
   return viewed.where((RetProfile655 p) => !fav.contains(p.id)).toList();
 }
+
+// ───────────── 661 — « Vus récemment » : retirer, tout effacer, annuler ─────────────
+
+/// Lit `{ removed: [ {providerId, providerRole, applicationId, viewedAt}, … ] }`
+/// (réponse de DELETE /users/me/viewed-providers…). Toute autre forme (204
+/// vide, ancien serveur) → liste vide. Pure.
+List<Map<String, dynamic>> removedViewedEntries661(dynamic res) {
+  if (res is! Map) return const <Map<String, dynamic>>[];
+  final dynamic l = res['removed'];
+  if (l is! List) return const <Map<String, dynamic>>[];
+  final out = <Map<String, dynamic>>[];
+  for (final e in l) {
+    if (e is! Map) continue;
+    final id = (e['providerId'] ?? '').toString().trim();
+    if (id.isEmpty) continue;
+    out.add(<String, dynamic>{
+      'providerId': id,
+      'providerRole': (e['providerRole'] ?? '').toString() == 'walker' ? 'walker' : 'sitter',
+      if (e['applicationId'] != null) 'applicationId': e['applicationId'].toString(),
+      if (e['viewedAt'] != null) 'viewedAt': e['viewedAt'].toString(),
+    });
+  }
+  return out;
+}
+
+/// « Annuler » côté écran : remet les profils de [snapshot] qui manquent dans
+/// [current], chacun à SA place (ordre de [snapshot]) ; les profils apparus
+/// entre-temps (consultés à nouveau) restent en tête, sans doublon. Pure.
+List<RetProfile655> reinsertViewed661(
+    List<RetProfile655> current, List<RetProfile655> snapshot) {
+  final snapIds = snapshot.map((p) => p.id).toSet();
+  final fresh = current.where((p) => !snapIds.contains(p.id)).toList();
+  final curById = <String, RetProfile655>{for (final p in current) p.id: p};
+  return <RetProfile655>[
+    ...fresh,
+    for (final p in snapshot) curById[p.id] ?? p,
+  ];
+}

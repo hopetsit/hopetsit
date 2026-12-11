@@ -76,6 +76,9 @@ class OwnerRepository {
     // v600 NEO — sans fiche animal : espèce(s) + nombre (clés du site).
     List<String> animalTypes = const <String>[],
     int? animalCount,
+    // 661 (B) — « dans la journée » : dates = minuit UTC des jours choisis,
+    // sans heure (`dayOnly: true`, forme du 650 déjà lue partout).
+    bool dayOnly = false,
   }) async {
     final effectiveIds = petIds.isNotEmpty
         ? petIds
@@ -88,7 +91,7 @@ class OwnerRepository {
       if (endDate != null) 'endDate': endDate.toUtc().toIso8601String(),
       // 650c — ces dates portent une VRAIE heure (formulaire complet) : le
       // serveur le note, l'affichage n'a plus à deviner (voir PostDateLabel).
-      if (startDate != null || endDate != null) 'dayOnly': false,
+      if (startDate != null || endDate != null) 'dayOnly': dayOnly, // 661 : vrai = jour seul
       // 650f (30/11/2026) — JOURS du calendrier choisis par le propriétaire,
       // sur place (« AAAA-MM-JJ », sans fuseau) : à Dallas, une garde du 15 à
       // 19 h reste « le 15 » même si l'instant UTC est déjà le 16.
@@ -128,6 +131,8 @@ class OwnerRepository {
       if (walkDurationMinutes != null)
         'walkDurationMinutes': walkDurationMinutes,
       if (budget != null && budget > 0) 'budget': budget,
+      // 661 — ce montant est le PRIX FIXÉ par le propriétaire (il fait foi pour les candidatures).
+      if (budget != null && budget > 0) 'ownerPriceFixed': true,
       if (budget != null && budget > 0 && (budgetCurrency ?? '').isNotEmpty)
         'budgetCurrency': budgetCurrency,
       ...requestExtras1011(
@@ -198,6 +203,7 @@ class OwnerRepository {
     // le serveur relit le JSON et fait Number()).
     List<String> animalTypes = const <String>[],
     int? animalCount,
+    bool dayOnly = false, // 661 (B) — voir createReservationRequest
   }) async {
     final effectiveIds = petIds.isNotEmpty
         ? petIds
@@ -216,7 +222,7 @@ class OwnerRepository {
       'body': body,
       if (startDate != null) 'startDate': startDate.toUtc().toIso8601String(),
       if (endDate != null) 'endDate': endDate.toUtc().toIso8601String(),
-      if (startDate != null || endDate != null) 'dayOnly': 'false', // 650c
+      if (startDate != null || endDate != null) 'dayOnly': dayOnly ? 'true' : 'false', // 650c / 661
       if (startDate != null) 'startDay': ServiceDay650.dayOfPicked(startDate), // 650f
       if (endDate != null) 'endDay': ServiceDay650.dayOfPicked(endDate), // 650f
       // 620 — multipart : chaînes (targetProvider en JSON, comme le site).
@@ -246,6 +252,7 @@ class OwnerRepository {
       if (walkDurationMinutes != null)
         'walkDurationMinutes': walkDurationMinutes.toString(),
       if (budget != null && budget > 0) 'budget': budget.toString(),
+      if (budget != null && budget > 0) 'ownerPriceFixed': 'true', // 661
       if (budget != null && budget > 0 && (budgetCurrency ?? '').isNotEmpty)
         'budgetCurrency': budgetCurrency!,
       ...requestExtras1011(

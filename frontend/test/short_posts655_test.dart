@@ -18,6 +18,7 @@ import 'package:hopetsit/views/shared/photo_nudge644.dart';
 
 import 'home640_harness.dart';
 import 'lotd_harness.dart';
+import 'package:hopetsit/views/pet_sitter/widgets/short_post_card655.dart' as apply661;
 
 const double kLat = -35.0;
 const double kLng = -30.0;
@@ -86,6 +87,11 @@ Future<void> _open(WidgetTester t, {double width = 393, double height = 2400, do
 }
 
 void main() {
+  // 661 — ces tests décrivent la fiche prestataire d'AVANT (grille visible,
+  // « Proposer mes services ») ; la nouvelle (résumé, détails repliés, barre
+  // « Postuler ») est couverte par test/apply661_test.dart.
+  setUpAll(() => apply661.Apply661.on = false);
+  tearDownAll(apply661.Apply661.reset);
   setUpAll(() async {
     GoogleFonts.config.allowRuntimeFetching = false;
     await home640LoadIconFont();

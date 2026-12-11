@@ -490,7 +490,8 @@ function PostCard({
             {serviceLabels && <ResCell icon="paw" label={t("posts_field_service")} value={serviceLabels} />}
             {foodLabel && <ResCell icon="paw" label={k1011(lang, "f639_food_label")} value={foodLabel} />}
             {/* v587 — budget saisi par le propriétaire (absent sans budget, jamais « 0 € »). */}
-            {budgetLabel && <ResCell icon="coins" label={t("b587_field")} value={budgetLabel} />}
+            {/* 661 — prix FIXÉ par le propriétaire (demande publiée dans l'app) : « Prix de la prestation », comme l'app, pas « Budget prévu ». */}
+            {budgetLabel && <ResCell icon="coins" label={t(post.ownerPriceFixed ? "b661_price_fixed" : "b587_field")} value={budgetLabel} />}
             {post.notes && <ResCell icon="chat" label={t("posts_field_details")} value={post.notes} />}
           </div>
         </div>
@@ -498,7 +499,8 @@ function PostCard({
 
       {/* 620b — propriétaire, demande encore ouverte : « à partir de 12 €/visite · estimation ~86 € (d'après N gardiens
           près de chez toi) », calculé par le serveur (même source que l'app). Rien sans prestataire autour. */}
-      {isOwner && openForFromRate && (
+      {/* 661 — au prix fixé, l'estimation d'après les tarifs des gardiens contredirait le prix choisi : pas affichée. */}
+      {isOwner && openForFromRate && !post.ownerPriceFixed && (
         <FromRateLine620 lang={lang} postId={id} service={(post.serviceTypes || [])[0] || null} currency={post.budgetCurrency || post.currency || null} dateMode={mode620} />
       )}
 

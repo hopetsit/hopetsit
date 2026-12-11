@@ -44,6 +44,8 @@ import 'package:hopetsit/widgets/cancel_72h_sheet.dart';
 import 'package:hopetsit/widgets/chat_access_upsell_helper.dart';
 import 'package:hopetsit/widgets/custom_confirmation_dialog.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
+import 'package:hopetsit/views/booking/widgets/rdv661.dart'
+    show rdvOtherFirstName661, rdvOtherPhone661;
 
 /// Prénom (premier mot) d'un nom affiché, '—' si vide.
 String hubFirstName0812(String name) {
@@ -313,6 +315,9 @@ class BookingActions0812 {
     final proof = await HandoverActionSheet.show(
       isPickup: true,
       accent: accent,
+      // 661 — code faux : « appelle Camille » + « Appeler » (si le numéro existe).
+      callName: rdvOtherFirstName661(booking, isOwner: false),
+      callPhone: rdvOtherPhone661(booking, isOwner: false),
       onSubmit: (proof) => role == 'walker'
           ? Get.find<WalkerRepository>().startService(
               bookingId: booking.id,
@@ -356,6 +361,7 @@ class BookingActions0812 {
     final proof = await HandoverActionSheet.show(
       isPickup: false,
       accent: accent,
+      petName: hubPetName0812(booking),
       onSubmit: (proof) => role == 'walker'
           ? Get.find<WalkerRepository>().completeService(
               bookingId: booking.id,
@@ -476,7 +482,20 @@ class BookingActions0812 {
   static Future<bool> selfCancel(BookingModel booking,
       {required String role}) async {
     final canFree = booking.isSelfCancelEligible;
-    final confirmed = await showCancel72hSheet(canFree: canFree);
+    // 661 — feuille au tutoiement, qui parle à la personne qui annule.
+    final bool owner = role != 'sitter' && role != 'walker';
+    final String other = hubFirstName0812(owner ? booking.sitter.name : booking.owner.name);
+    final confirmed = await showCancel72hSheet(
+      canFree: canFree,
+      title: 'rdv661_cancel_title'.tr,
+      message: canFree
+          ? (owner
+              ? 'rdv661_cancel_free_owner'.tr
+              : 'rdv661_cancel_free_provider'.tr.replaceAll('{name}', other))
+          : 'rdv661_cancel_closed'.tr.replaceAll('{name}', other),
+      confirmLabel: 'rdv661_cancel_confirm'.tr,
+      keepLabel: canFree ? 'rdv661_cancel_keep'.tr : 'common_ok'.tr,
+    );
     if (confirmed != true || !canFree) return false;
     if (role == 'walker') {
       await (Get.isRegistered<WalkerBookingsController>()

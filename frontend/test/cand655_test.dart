@@ -19,6 +19,7 @@ import 'package:hopetsit/models/application_model.dart';
 import 'package:hopetsit/services/funnel654.dart';
 import 'package:hopetsit/views/pet_owner/posts/widgets/cand644.dart';
 import 'package:hopetsit/views/pet_owner/posts/widgets/cand655.dart';
+import 'package:hopetsit/views/pet_owner/posts/widgets/cand661.dart';
 import 'package:hopetsit/views/pet_owner/posts/widgets/post_candidates_sheet.dart';
 import 'package:hopetsit/views/service_provider/widgets/cand_profile_bar655.dart';
 import 'package:hopetsit/widgets/action_banner_kit.dart';
@@ -357,6 +358,10 @@ void main() {
 
     testWidgets('iPhone standard (393×852) : au moins 4 lignes visibles sans défiler, sous la carte',
         timeout: const Timeout(Duration(minutes: 2)), (tester) async {
+      // 661 — la ligne courte 655 est gardée derrière l'interrupteur ; la
+      // carte lisible 661 a son propre test (test/cand661_test.dart).
+      Cand661Flags.on = false;
+      addTearDown(Cand661Flags.reset);
       await open(tester, _six());
       final screen = tester.view.physicalSize.height / tester.view.devicePixelRatio;
       final mapBottom = tester.getRect(k('cand655_map')).bottom;
@@ -518,6 +523,11 @@ void main() {
 
     testWidgets('carte dépliée : « Voir le profil » + « Lui parler » côte à côte, en tête, une seule entrée chacun',
         timeout: const Timeout(Duration(minutes: 2)), (tester) async {
+      // 661 — disposition 655 gardée derrière le coupe-circuit de la carte 661
+      // (la nouvelle — « Choisir » / « Écrire » + lien profil — est testée
+      // dans test/pay661_test.dart).
+      Cand661Flags.on = false;
+      addTearDown(Cand661Flags.reset);
       final opened = <String>[];
       final saved = openCandidateProfile628;
       openCandidateProfile628 = (a) async => opened.add(a.id);
@@ -559,7 +569,8 @@ void main() {
       final top = tester.getTopLeft(card).dy;
       expect(top, greaterThanOrEqualTo(0));
       expect(top, lessThan(640 * 0.6), reason: 'la carte du candidat est à l\'écran');
-      expect(tester.getBottomLeft(k('cand655_actions_c5', off: true)).dy, lessThan(640), reason: 'profil / parler visibles');
+      // 661 — « Choisir » puis « Écrire » (deux boutons) : l'action de contact est à l'écran.
+      expect(tester.getBottomLeft(k('cand2610_write_c5', off: true)).dy, lessThan(640), reason: 'Choisir / Écrire visibles');
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
     });
@@ -588,7 +599,8 @@ void main() {
         for (final key in ['cand655_profile_a1', 'cand2610_write_a1']) {
           final btn = k(key, off: true);
           expect(btn, findsOneWidget);
-          final label = key.startsWith('cand655_profile') ? cand655I18n[lang]!['cand655_profile']! : cand655I18n[lang]!['cand655_talk']!;
+          // 661 — « Écrire » partout (carte repliée comme dépliée).
+          final label = key.startsWith('cand655_profile') ? cand655I18n[lang]!['cand655_profile']! : cand655I18n[lang]!['cand661_write']!;
           final t = find.descendant(of: btn, matching: find.text(label), skipOffstage: false);
           expect(t, findsOneWidget, reason: '$lang : libellé complet « $label »');
           final para = tester.renderObject<RenderParagraph>(
@@ -678,12 +690,15 @@ void main() {
       expect(c, isNotNull);
       expect(c!.providerId, 's-c2');
       expect(c.chooseLabel, 'Choisir Tom · ${candidateTotal2610(_m(_six()[1]))}');
-      // même action que « Choisir » de la feuille : le dialogue « Choisir Tom ? »
+      // même action que « Choisir » de la feuille : 661 — le récapitulatif
+      // « Payer » (plus de boîte « Choisir Tom ? »), rien d'envoyé au serveur.
       unawaited(c.onChoose());
       await lotdSettle(tester, frames: 8);
-      expect(find.text('Choisir Tom ?'), findsOneWidget);
-      expect(find.textContaining("rien n'est débité"), findsOneWidget);
+      expect(find.byKey(const Key('pay661_recap')), findsOneWidget);
+      expect(find.text('Tom'), findsOneWidget);
+      expect(find.text("Rien n'est débité tant que tu n'as pas payé."), findsOneWidget);
       expect(find.textContaining('informés'), findsNothing);
+      expect(lotdRequests.where((r) => r.path.endsWith('/respond')), isEmpty);
       await tester.pumpWidget(const SizedBox.shrink());
     });
 

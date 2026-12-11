@@ -996,9 +996,64 @@ Map<String, dynamic> autoContext655() {
 }
 
 /// Texte journalisé d'une bannière d'erreur : clés de traduction seulement,
-/// « texte » pour un texte libre (jamais son contenu). Pure.
-String snackLogText655(String title, String message) {
-  String k(String v) =>
-      RegExp(r'^[a-z][a-z0-9_.]{1,80}$').hasMatch(v.trim()) ? v.trim() : 'texte';
+/// « texte » pour un texte libre (jamais son contenu).
+///
+/// 661 (BOB, 10/12) — les écrans passent souvent un texte DÉJÀ traduit
+/// (`'common_error'.tr`) : on retrouve alors sa clé dans la langue courante
+/// (index inverse texte → clé). Un texte qui n'est la traduction d'aucune clé
+/// (message libre du serveur, texte complété par un prénom…) reste « texte ».
+/// [dict] (clé → texte) remplace la langue courante, pour les tests.
+String snackLogText655(String title, String message,
+    {Map<String, String>? dict}) {
+  final Map<String, String> rev = dict != null
+      ? reverseTranslations661(dict)
+      : _currentReverse661();
+  String k(String v) {
+    final t = v.trim();
+    if (RegExp(r'^[a-z][a-z0-9_.]{1,80}$').hasMatch(t)) return t;
+    final key = rev[t];
+    return key ?? 'texte';
+  }
   return '${k(title)} / ${k(message)}';
+}
+
+/// Index inverse texte traduit → clé (la première clé rencontrée gagne ;
+/// textes vides et textes à variable `{x}` / `@x` écartés). Pure.
+Map<String, String> reverseTranslations661(Map<String, String> dict) {
+  final out = <String, String>{};
+  dict.forEach((String key, String text) {
+    final t = text.trim();
+    if (t.isEmpty || t.contains('{') || t.contains('@')) return;
+    if (!RegExp(r'^[a-z][a-z0-9_.]{1,80}$').hasMatch(key)) return;
+    out.putIfAbsent(t, () => key);
+  });
+  return out;
+}
+
+String? _rev661Locale;
+Map<String, String> _rev661 = const <String, String>{};
+
+/// Index inverse de la langue courante, calculé une fois par langue.
+Map<String, String> _currentReverse661() {
+  try {
+    final loc = Get.locale;
+    if (loc == null) return const <String, String>{};
+    final String tag = loc.toString();
+    if (_rev661Locale == tag) return _rev661;
+    final all = Get.translations;
+    final Map<String, String>? dict = all[tag] ??
+        all[loc.languageCode] ??
+        () {
+          for (final e in all.entries) {
+            if (e.key.split('_').first == loc.languageCode) return e.value;
+          }
+          return null;
+        }();
+    if (dict == null || dict.isEmpty) return const <String, String>{};
+    _rev661 = reverseTranslations661(dict);
+    _rev661Locale = tag;
+    return _rev661;
+  } catch (_) {
+    return const <String, String>{};
+  }
 }

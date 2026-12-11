@@ -34,6 +34,7 @@ import 'package:hopetsit/widgets/net_image620.dart';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/ui661.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -523,6 +524,11 @@ class ActionPillButton extends StatefulWidget {
   /// lieu de déborder.
   final double? maxWidth;
 
+  /// 661 (PAM, 2e passe) — rendu du kit `ui661` (bouton plein À PLAT ou
+  /// contour fin, sans dégradé, sans pastille d'icône). Même callback, même
+  /// « en cours ». Faux par défaut : les autres écrans ne changent pas.
+  final bool flat661;
+
   const ActionPillButton({
     super.key,
     required this.label,
@@ -535,6 +541,7 @@ class ActionPillButton extends StatefulWidget {
     this.expand = false,
     this.haptic = false,
     this.maxWidth,
+    this.flat661 = false,
   });
 
   @override
@@ -571,6 +578,36 @@ class _ActionPillButtonState extends State<ActionPillButton> {
     // principal (dégradé + disque + reflet), contour = secondaire, danger =
     // rouge (supprimer / annuler), ghost = secondaire. Libellé JAMAIS coupé.
     // Même callback, même « en cours », même haptique qu'avant.
+    if (widget.flat661) {
+      final bool filled = widget.kind == ActionPillKind.filled;
+      Widget flat = filled
+          ? Primary661(
+              label: widget.label,
+              accent: widget.tone,
+              icon: widget.icon,
+              loading: _busy,
+              height: widget.compact ? U661.hTap : U661.hSecondary,
+              onTap: _enabled ? _handleTap : null,
+            )
+          : Secondary661(
+              label: widget.label,
+              icon: widget.icon,
+              loading: _busy,
+              height: widget.compact ? U661.hTap : U661.hSecondary,
+              color: widget.kind == ActionPillKind.danger ||
+                      widget.tone == ActionTone.danger
+                  ? U661.accentText(context, widget.tone)
+                  : null,
+              onTap: _enabled ? _handleTap : null,
+            );
+      if (widget.maxWidth != null) {
+        flat = ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: widget.maxWidth!),
+          child: flat,
+        );
+      }
+      return flat;
+    }
     final PawButtonKind kind;
     switch (widget.kind) {
       case ActionPillKind.filled:

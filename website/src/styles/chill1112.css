@@ -1,0 +1,159 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   11/12/2026 — FOND « PREMIUM CHILL » DU SITE (LEO ; consigne de Daniel :
+   « pas de fond blanc sur les pages, garde les mêmes motifs, améliore vers du
+   premium chill » — app ET site ; maquettes validées le 11/12). JUMEAU du kit
+   de l'app (frontend/lib/widgets/ui661.dart : U661.bg / Backdrop661 /
+   patternOpacity / surface / line). Importé par RootShell APRÈS globals.css.
+   Toutes les règles sont sous html[data-chill] (posé par défaut) :
+   NEXT_PUBLIC_SITE_CHILL=0 ou ?chill=0 → ancien rendu (src/lib/siteChill1112.ts).
+
+   La règle, en un endroit :
+     1. Base de page = sable chaud teinté du profil (jamais blanc) + une lumière
+        douce en haut ; le motif de pattes et de cœurs habituel par-dessus, à
+        l'opacité de l'app (6,5 %), couleur du profil.
+     2. Les bandes blanches pleine largeur deviennent transparentes : le fond
+        se voit partout, une seule matière d'un bout à l'autre de la page.
+     3. Les cartes restent nettes : blanc cassé #FFFCF8, filet #EAE3DB, ombre
+        chaude très douce. C'est elles qui portent le texte (lisibilité).
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+html[data-chill] {
+  --chill-bg: #F3E4DB;        /* = U661.bg propriétaire (ivoire F5EEE6 + 5 % orange) */
+  --chill-ink: #C92A12;       /* couleur du motif = couleur du profil */
+  --chill-glow: 255, 247, 240;/* lumière du haut de page */
+  --chill-surface: #FFFCF8;   /* = U661.surfaceLight */
+  --chill-line: #EAE3DB;      /* = U661.lineLight */
+  --chill-quiet: #F9EEE7;     /* panneau calme posé sur le fond (remplace les pêches écrits en dur) */
+  --chill-quiet-line: #EFDFD6;
+  --chill-alpha: 0.065;       /* = U661.patternOpacity (clair) */
+  --chill-tile: 220px;
+  --chill-head: 243, 228, 219; /* verre des barres (en-tête, barres collées en bas) */
+}
+/* Gardien / promeneur : la formule de l'app (ivoire + 5 % du rôle) donne #EBE7E6 et #EAEADE,
+   qui tirent sur le GRIS à l'écran (mesuré sur la maquette du 11/12). Sur le site : bleu et vert
+   pâles francs, même clarté. Signalé à PAM pour l'app. */
+html[data-chill][data-role="sitter"] { --chill-bg: #E8EEF8; --chill-ink: #2563EB; --chill-glow: 246, 249, 255; --chill-head: 232, 238, 248; --chill-quiet: #F1F5FC; --chill-quiet-line: #D9E3F3; }
+html[data-chill][data-role="walker"] { --chill-bg: #E6EFE2; --chill-ink: #16A34A; --chill-glow: 247, 252, 245; --chill-head: 230, 239, 226; --chill-quiet: #F0F6EC; --chill-quiet-line: #D5E6CD; }
+
+/* ── 1. Fond de page ──────────────────────────────────────────────────────── */
+html[data-chill], html[data-chill] body { background-color: var(--chill-bg); }
+html[data-chill] body,
+html[data-chill][data-bg] body {
+  background:
+    radial-gradient(min(1100px, 140vw) 520px at 50% -80px, rgba(var(--chill-glow), 0.95), rgba(var(--chill-glow), 0) 72%) no-repeat,
+    var(--chill-bg);
+}
+html[data-chill] body::before,
+html[data-chill][data-bg] body::before {
+  display: block;
+  background-color: var(--chill-ink);
+  opacity: var(--chill-alpha);
+  -webkit-mask-size: var(--chill-tile) var(--chill-tile);
+  mask-size: var(--chill-tile) var(--chill-tile);
+  /* le motif habituel (pattes + cœurs), ou les objets de MON animal (réglage « Mon fond ») */
+  -webkit-mask-image: var(--wp-mask, var(--wp-paws));
+  mask-image: var(--wp-mask, var(--wp-paws));
+}
+html[data-chill][data-wp="none"] body::before { display: none; }
+@media (max-width: 767px) {
+  html[data-chill] { --chill-tile: 176px; }
+}
+
+/* ── 2. Plus de bandes blanches pleine largeur ────────────────────────────── */
+/* Sections de page (accueil, PageHero de how-it-works / faq / contact, tarifs…) */
+/* (jamais une section arrondie : celle-là est une carte, elle reste pleine) */
+html[data-chill] main section.bg-white:not([class*="rounded"]),
+html[data-chill] main section.bg-bg-soft:not([class*="rounded"]),
+html[data-chill] main > div.bg-white,
+html[data-chill] main > div > div.min-h-screen.bg-white,
+html[data-chill] main div.min-h-screen.bg-white,
+html[data-chill] main div.min-h-screen.bg-bg-soft {
+  background-color: transparent;
+}
+/* Premier écran de l'accueil : la lumière remplace l'aplat pêche, les deux
+   grandes empreintes restent, ton sur ton. */
+html[data-chill] .hps-hero-1711 {
+  background:
+    radial-gradient(48% 60% at 12% 0%, rgba(var(--chill-glow), 0.9), rgba(var(--chill-glow), 0) 70%),
+    radial-gradient(40% 50% at 92% 8%, rgba(201, 42, 18, 0.07), rgba(201, 42, 18, 0) 72%) !important;
+}
+html[data-chill] .hps-hero-1711::before,
+html[data-chill] .hps-hero-1711::after { background-color: #EBCFC0; }
+
+/* Formulaire du premier écran : même cadre encre (repère de l'action principale),
+   mais le halo pêche (pensé pour l'ancien fond) devient une ombre chaude douce. */
+html[data-chill] [data-hero-card-lisse-3110] {
+  background-color: var(--chill-surface);
+  box-shadow: 0 0 0 2px #1C1917, 0 28px 60px -30px rgba(90, 40, 20, 0.45), 0 2px 0 rgba(255, 255, 255, 0.6) inset;
+}
+
+/* En-tête : verre sable (plus de bandeau blanc en haut de chaque page) */
+html[data-chill] header.sticky {
+  background-color: rgba(243, 228, 219, 0.78);
+  border-bottom-color: var(--chill-line);
+}
+html[data-chill][data-role="sitter"] header.sticky,
+html[data-chill][data-role="walker"] header.sticky { background-color: rgba(var(--chill-head), 0.8); }
+html[data-chill] header.sticky nav.bg-white { background-color: transparent; border-top-color: var(--chill-line); }
+/* Bandeau « Télécharger l'app » et bandeau du pixel : posés sur le fond */
+html[data-chill] [data-dl-bandeau-3110] { background-color: rgba(255, 252, 248, 0.55); border-bottom-color: var(--chill-line); }
+
+/* Bandeau du pixel Meta (consentement) : verre sable au lieu d'une barre blanche */
+html[data-chill] [data-consent-0611] { background-color: rgba(250, 241, 235, 0.94); border-bottom-color: var(--chill-line); box-shadow: 0 6px 18px -12px rgba(90, 40, 20, 0.3); }
+
+html[data-chill][data-role="sitter"] [data-consent-0611],
+html[data-chill][data-role="walker"] [data-consent-0611] { background-color: rgba(var(--chill-head), 0.94); }
+
+/* Barres d'action collées en bas de l'écran sur téléphone (pages villes, etc.) : verre sable, pas blanc. */
+html[data-chill] .fixed.bottom-0.bg-white\/95,
+html[data-chill] .fixed.bottom-0.bg-white\/90 { background-color: rgba(var(--chill-head), 0.95); border-top-color: var(--chill-line); }
+
+/* Pied de page : le fond continue, un simple filet le sépare */
+html[data-chill] footer { background-color: transparent; border-top-color: var(--chill-line); }
+
+/* ── 3. Cartes nettes posées sur le fond ──────────────────────────────────── */
+html[data-chill] .bg-white { background-color: var(--chill-surface); }
+html[data-chill] .bg-bg-soft:not(section):not(footer) { background-color: var(--chill-quiet); }
+html[data-chill] main [class*="rounded"].bg-white:not([class*="ring-"]),
+html[data-chill] footer [class*="rounded"].bg-white:not([class*="ring-"]) {
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.7) inset, 0 0 0 1px var(--chill-line), 0 10px 30px -18px rgba(90, 40, 20, 0.28);
+}
+/* les cartes qui ont déjà leur propre liseré coloré (pied de page) le gardent */
+html[data-chill] footer [class*="rounded"].bg-white[style*="inset"] {
+  box-shadow: 0 10px 30px -18px rgba(90, 40, 20, 0.28);
+}
+/* les petits boutons ronds/pilules blancs ne prennent pas l'ombre de carte */
+html[data-chill] main a.rounded-full.bg-white,
+html[data-chill] main button.rounded-full.bg-white,
+html[data-chill] footer a.rounded-full.bg-white {
+  box-shadow: 0 0 0 1px var(--chill-line);
+}
+
+/* Panneaux « calmes » écrits en dur en pêche (barre latérale du tableau de bord, « À faire »,
+   encadrés vides, accordéons…) : même teinte calme, mais celle du PROFIL (bleu chez le gardien,
+   vert chez le promeneur) au lieu d'un pêche fixe. Classes exactes : jamais les hover:bg-…. */
+html[data-chill] .bg-\[\#FAF1EC\],
+html[data-chill] .bg-\[\#FBF3EE\],
+html[data-chill] .bg-\[\#FDF8F7\],
+html[data-chill] .bg-\[\#FFF8F3\],
+html[data-chill] .bg-\[\#FFF6F2\],
+html[data-chill] .bg-\[\#FFF7F4\],
+html[data-chill] .bg-\[\#FFF7F3\] { background-color: var(--chill-quiet); }
+/* …sauf quand ce pêche est une BANDE pleine largeur (non arrondie : /download, /pricing, /demande,
+   /request, /posts/confirmer, /posts/merci, /app/demande) : là, c'est le fond du site qui doit se voir. */
+html[data-chill] main .bg-\[\#FAF1EC\]:not([class*="rounded"]),
+html[data-chill] main .bg-\[\#FFF7F3\]:not([class*="rounded"]),
+html[data-chill] main .bg-\[\#FFF7F4\]:not([class*="rounded"]) { background-color: transparent; }
+html[data-chill] .ring-\[\#F3E6E1\] { --tw-ring-color: var(--chill-quiet-line); }
+
+/* Grands numéros décoratifs (« 01 / 02 » de Comment ça marche) : encre à 10 % = beige grisé ;
+   teinte pleine chaude à la place (zéro gris). */
+html[data-chill] main .text-ink\/10 { color: #E7BBAB; }
+
+/* ── Typographie calme : un peu plus d'air sous les grands titres ─────────── */
+html[data-chill] main h1 { letter-spacing: -0.025em; }
+html[data-chill] main h2 { letter-spacing: -0.02em; }
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-chill] body::before { transition: none; }
+}

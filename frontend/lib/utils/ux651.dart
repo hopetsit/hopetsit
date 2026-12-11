@@ -164,7 +164,24 @@ class MyApplication651 {
     this.offer,
     this.distanceKm655,
     this.otherChosen655 = false,
+    this.bookingId = '',
+    this.bookingStatus = '',
+    this.bookingPaymentStatus = '',
+    this.lastOfferStatus = '',
+    this.negotiated = false,
   });
+
+  /// 661 (suivi prestataire) — réservation créée quand le propriétaire l'a
+  /// choisi(e) ('' sinon) et son état brut (repli quand la liste des
+  /// réservations n'est pas encore chargée).
+  final String bookingId;
+  final String bookingStatus;
+  final String bookingPaymentStatus;
+
+  /// 661 — état de la DERNIÈRE proposition de prix (pending | accepted |
+  /// declined | expired | cancelled | ''), et prix négocié en vigueur.
+  final String lastOfferStatus;
+  final bool negotiated;
 
   final String id;
   /// Lot 9 (BOB B) — distance PUBLIQUE demande ↔ mon profil (serveur), la
@@ -236,10 +253,36 @@ class MyApplication651 {
       currency: cur.isEmpty ? 'EUR' : cur,
       offer: PendingOffer651.fromRaw(j['priceOffer2211'], now: now),
       otherChosen655: j['otherChosen655'] == true,
+      bookingId: _bookingField651(j['bookingId'], 'id'),
+      bookingStatus: _bookingField651(j['bookingId'], 'status').toLowerCase(),
+      bookingPaymentStatus:
+          _bookingField651(j['bookingId'], 'paymentStatus').toLowerCase(),
+      lastOfferStatus: _lastOfferStatus651(j['priceOffer2211']),
+      negotiated: pricing['negotiated2211'] == true,
       distanceKm655: serverKm655(j['distanceKm655'] ??
           (j['postId'] is Map ? (j['postId'] as Map)['distanceKm655'] : null)),
     );
   }
+}
+
+/// 661 — champ de la réservation liée : `bookingId` est soit un identifiant,
+/// soit la réservation peuplée par le serveur (`_id` / `id`, `status`…).
+String _bookingField651(dynamic raw, String field) {
+  if (raw == null) return '';
+  if (raw is Map) {
+    if (field == 'id') return _str651(raw['id'] ?? raw['_id']);
+    return _str651(raw[field]);
+  }
+  return field == 'id' ? _str651(raw) : '';
+}
+
+/// 661 — état de la dernière proposition de prix ('' sans proposition).
+String _lastOfferStatus651(dynamic block) {
+  if (block is! Map) return '';
+  final offers = block['offers'];
+  if (offers is! List || offers.isEmpty) return '';
+  final o = offers.last;
+  return o is Map ? _str651(o['status']).toLowerCase() : '';
 }
 
 /// Liste triée : propositions de prix à traiter d'abord, puis en attente,

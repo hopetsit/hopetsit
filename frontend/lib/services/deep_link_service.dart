@@ -1372,6 +1372,11 @@ class DeepLinkService {
         t == 'good_samaritan_premium') {
       return reportId.isNotEmpty ? '/alert/$reportId' : '/map';
     }
+    // 661 — « Mets à jour l'app : paiements CB et IBAN à jour » (serveur du
+    // 09/12, catégorie paiements) : l'écran des paiements de la personne
+    // (/wallet = Portefeuille du prestataire, « Mes paiements » du
+    // propriétaire), jamais la simple liste ni la PawMap.
+    if (t == 'app_update_0912') return '/wallet';
     return '/notifications';
   }
 
@@ -1657,7 +1662,30 @@ class DeepLinkService {
   /// 628 (PAM) — paiement d'une réservation (écran Airwallex, ou la fiche si
   /// déjà payée) : appelé par la feuille des candidats dès que le choix est
   /// fait, quel que soit le chemin d'entrée (bandeau d'accueil, lien, chat).
-  Future<void> openBookingPayment628(String bookingId) => _openPayment(bookingId);
+  /// 661 — [autoPayTotal661] : le propriétaire vient d'appuyer sur « Payer
+  /// [total] » du récapitulatif (accord envoyé) : la page carte s'ouvre
+  /// directement, sans second récapitulatif ; ce total est celui qu'il a validé.
+  Future<void> openBookingPayment628(String bookingId, {double? autoPayTotal661}) =>
+      _openPayment(bookingId, autoPayTotal661: autoPayTotal661);
+
+  /// 661 — après un paiement réussi : plus d'écran « Continuer ». Onglet
+  /// Réservations, puis la fiche de CETTE réservation (« Réservation
+  /// confirmée »), avec un court message. Ouverture de fiche existante.
+  Future<void> openPaidBooking661(String bookingId, {String firstName = ''}) async {
+    try {
+      Get.until((route) => route.isFirst);
+    } catch (_) {/* pile déjà au départ */}
+    _goToTab(3);
+    try {
+      CustomSnackbar.showSuccess(
+        title: 'pay661_done_title'.tr,
+        message: 'pay661_done_body'.tr.replaceAll('{name}', firstName.trim().isEmpty ? '—' : firstName.trim()),
+      );
+    } catch (_) {/* message facultatif */}
+    if (_objectIdRegex.hasMatch(bookingId)) {
+      await _openOwnerBookingDetail(bookingId);
+    }
+  }
 
   /// 628 (PAM) — bandeau « Choisir (prénom) et payer » de la conversation :
   /// même parcours que le lien `?choose=1` (feuille des candidats, encart,
@@ -2013,7 +2041,7 @@ class DeepLinkService {
     }
   }
 
-  Future<void> _openPayment(String bookingId) async {
+  Future<void> _openPayment(String bookingId, {double? autoPayTotal661}) async {
     try {
       // v18.9.8 — ouverture quasi-instantanée depuis une notif. Avant :
       // on attendait `getMyBookings()` (1-2s réseau) AVANT d'ouvrir l'écran,
@@ -2118,6 +2146,7 @@ class DeepLinkService {
           totalAmount: base,
           currency: pricing?.currency ?? booking.sitter.currency,
           providerType: providerType,
+          autoPayTotal661: autoPayTotal661,
         ),
         // v18.9.8 — transition instantanée pour rester cohérent avec le
         // reste des flows critiques (payment, chat).

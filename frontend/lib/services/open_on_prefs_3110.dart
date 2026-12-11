@@ -27,6 +27,9 @@ import 'package:get_storage/get_storage.dart';
 
 /// Écran d'ouverture choisi. Les valeurs enregistrées sont les `code`.
 enum OpenOnChoice3110 {
+  /// 661 (Daniel, 09/12) — « Automatique (recommandé) », le nouveau défaut : on
+  /// ouvre sur ce qui rapproche d'une réservation payée (voir [openOnAuto661]).
+  auto('auto', -2),
   home('home', 0),
   pawmap('pawmap', 2),
   chat('chat', 1),
@@ -47,7 +50,9 @@ enum OpenOnChoice3110 {
     for (final c in OpenOnChoice3110.values) {
       if (c.code == s) return c;
     }
-    return OpenOnChoice3110.home;
+    // 661 — rien d'enregistré (ou valeur inconnue) = « Automatique ». Un choix
+    // EXPLICITE déjà fait (« Accueil » compris) est gardé tel quel.
+    return OpenOnChoice3110.auto;
   }
 }
 
@@ -82,6 +87,23 @@ enum QuickWalkSide3110 {
   bool shows(QuickWalkSide3110 side) => this == both || this == side;
 }
 
+/// 661 — règle « Automatique » (décision de Daniel du 09/12), pure :
+///   · une action attend la personne ([todoCount] > 0, les 3 profils) →
+///     Réservations (3), où la fiche « À faire » est en tête ;
+///   · sans action, les 3 profils → Accueil (0) (décision du 11/12 : jamais la
+///     PawMap en ouverture automatique).
+///
+/// 11/12/2026 (Daniel, après la vidéo du parcours) : « la PawMap est un plus pour
+/// les gens plus techniques » et, pour le rendez-vous, « pas d'ouverture sur la
+/// PawMap ». Le gardien / promeneur sans action s'ouvre donc lui aussi sur son
+/// ACCUEIL (demandes proches, « Postuler », carte « Réservation confirmée · Voir
+/// le rendez-vous ») ; la PawMap reste à un appui et reste un choix possible
+/// dans Profil › Ouverture. « Automatique » n'ouvre plus jamais la PawMap.
+int openOnAuto661({required String role, required int todoCount}) {
+  if (todoCount > 0) return 3;
+  return 0;
+}
+
 /// Décide quel onglet ouvrir, ou `null` pour ne rien changer. Pure.
 ///
 /// [choice] le réglage ; [lastTab] le dernier onglet visité (pour « dernière
@@ -99,9 +121,15 @@ int? openOnDecide3110({
   required bool mapRequested,
   int currentTab = 0,
   int tabCount = 5,
+  String role = 'owner',
+  int todoCount = 0,
 }) {
   if (deepLinkPending || routeOnTop || mapRequested) return null;
-  final int target = choice == OpenOnChoice3110.last ? (lastTab ?? 0) : choice.tabIndex;
+  final int target = choice == OpenOnChoice3110.auto
+      ? openOnAuto661(role: role, todoCount: todoCount)
+      : choice == OpenOnChoice3110.last
+          ? (lastTab ?? 0)
+          : choice.tabIndex;
   if (target < 0 || target >= tabCount) return null;
   // L'onglet Profil (4) n'est pas une page d'ouverture : jamais proposé, et
   // « dernière page » s'arrête à Réservations.
@@ -135,7 +163,7 @@ class OpenOnPrefs3110 {
   static GetStorage get _box => GetStorage();
 
   /// État réactif (la carte, le bouton et l'onglet des préférences lisent ici).
-  static final Rx<OpenOnChoice3110> openOn = OpenOnChoice3110.home.obs;
+  static final Rx<OpenOnChoice3110> openOn = OpenOnChoice3110.auto.obs;
   static final RxBool quickWalkVisible = true.obs;
   static final Rx<QuickWalkSide3110> quickWalkSide = QuickWalkSide3110.right.obs;
 
@@ -215,9 +243,74 @@ class OpenOnPrefs3110 {
     }
   }
 
+  // ── 661 (ZOE, phase 2) — reconnexion ─────────────────────────────────────
+  //
+  // (a) « Mémorise le dernier mode utilisé » (§1 de Daniel) : l'app rouvrait
+  //     toujours le profil Gardien alors que le dernier profil actif était
+  //     Promeneur. Cause : l'écran de connexion appelait `login()` SANS rôle ;
+  //     le serveur prend alors le premier compte trouvé dans l'ordre FIXE
+  //     propriétaire → gardien → promeneur (backend authController.js,
+  //     `login` → `findAccountByEmail`). Le dernier profil actif est retenu
+  //     ICI, sur le téléphone, par adresse e-mail, et renvoyé au serveur comme
+  //     `role` préféré (v425 : s'il n'existe pas pour ce compte, le serveur
+  //     retombe sur son ordre habituel). Gardé à la déconnexion.
+  // (b) La règle « Automatique » doit aussi s'appliquer juste après une
+  //     connexion (le menu ne l'appliquait qu'au tout premier montage du
+  //     lancement) : [markAfterLogin661] / [takeAfterLogin661].
+  static const String kLastRoleByEmail = 'last_role_by_email_661';
+
+  static String _emailKey(String email) => email.trim().toLowerCase();
+
+  static bool _isRole(String r) => r == 'owner' || r == 'sitter' || r == 'walker';
+
+  /// Retient [role] comme dernier profil actif du compte [email].
+  static void rememberRoleFor(String? email, String? role) {
+    final e = _emailKey(email ?? '');
+    final r = (role ?? '').trim().toLowerCase();
+    if (e.isEmpty || !e.contains('@') || !_isRole(r)) return;
+    try {
+      final raw = _box.read(kLastRoleByEmail);
+      final map = raw is Map ? Map<String, dynamic>.from(raw) : <String, dynamic>{};
+      if (map[e] == r) return;
+      map[e] = r;
+      // ignore: discarded_futures
+      _write(kLastRoleByEmail, map);
+    } catch (e2) {
+      debugPrint('[OpenOn3110] rôle non retenu : $e2');
+    }
+  }
+
+  /// Dernier profil actif connu pour [email], sinon null.
+  static String? lastRoleFor(String? email) {
+    final e = _emailKey(email ?? '');
+    if (e.isEmpty) return null;
+    try {
+      final raw = _box.read(kLastRoleByEmail);
+      if (raw is! Map) return null;
+      final r = (raw[e] ?? '').toString();
+      return _isRole(r) ? r : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static bool _afterLogin661 = false;
+
+  /// Une connexion vient de réussir : le prochain menu monté applique la page
+  /// d'ouverture (comme un lancement à froid).
+  static void markAfterLogin661() => _afterLogin661 = true;
+
+  /// Lu UNE fois par le menu qui se monte.
+  static bool takeAfterLogin661() {
+    final v = _afterLogin661;
+    _afterLogin661 = false;
+    return v;
+  }
+
   /// Tests seulement.
   @visibleForTesting
   static void resetForTest() {
+    _afterLogin661 = false;
     _loaded = false;
     openOn.value = OpenOnChoice3110.home;
     quickWalkVisible.value = true;

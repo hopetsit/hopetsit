@@ -9,11 +9,11 @@
 // l'e-mail. Ouvert depuis l'accueil (carte « Mes candidatures ») et depuis la
 // notification `price_offer_2211` (route `/my-applications`).
 import 'dart:async';
-import 'package:hopetsit/widgets/status0912.dart';
 import 'package:hopetsit/utils/km655.dart' show approxKm655;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/ui661.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -30,12 +30,24 @@ import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/utils/currency_helper.dart';
 import 'package:hopetsit/utils/ux651.dart';
-import 'package:hopetsit/widgets/action_banner_kit.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
-import 'package:hopetsit/widgets/paw_pattern_background.dart';
 import 'package:intl/intl.dart';
 import 'package:hopetsit/services/app_log655.dart';
+// 661 (suivi prestataire) — chaque état : statut · ce que tu touches ·
+// prochaine étape · qui agit · un bouton au plus ; la réserve partagée avec
+// l'onglet Réservations, le badge et la carte « À faire ».
+import 'package:hopetsit/controllers/sitter_bookings_controller.dart';
+import 'package:hopetsit/controllers/walker_bookings_controller.dart';
+import 'package:hopetsit/models/booking_model.dart';
+import 'package:hopetsit/utils/suivi661.dart';
+import 'package:hopetsit/views/booking/widgets/booking_hub0812.dart';
+import 'package:hopetsit/views/booking/widgets/booking_hub_view0812.dart'
+    show hubPrimaryAction0812;
+import 'package:hopetsit/views/booking/widgets/hub_money0912.dart'
+    show hubWalletLink0912;
+import 'package:hopetsit/utils/map_ui_state.dart' show openMainTab;
+import 'package:hopetsit/widgets/todo_card661.dart' show openTodoDetail661;
 
 typedef MyApplicationsLoader651 = Future<List<Map<String, dynamic>>> Function();
 typedef PriceOfferAnswerer651 = Future<Map<String, dynamic>> Function(
@@ -94,6 +106,8 @@ class _MyApplications651ScreenState extends State<MyApplications651Screen> {
   bool _failed = false;
   final Set<String> _busy = <String>{};
 
+  String get _role => (widget.role ?? viewerRoleNow()).toLowerCase();
+
   Color get _accent => widget.role != null
       ? AppColors.roleAccent(widget.role)
       : AppColors.activeRoleAccent();
@@ -134,9 +148,11 @@ class _MyApplications651ScreenState extends State<MyApplications651Screen> {
             route: '/applications/my');
       }
       if (!mounted) return;
+      final parsed = raw.map((m) => MyApplication651.fromJson(m)).toList();
+      // 661 — même liste pour l'onglet Réservations, le badge et « À faire ».
+      ProviderApps661.put(_role, parsed);
       setState(() {
-        _items = sortMyApplications651(
-            raw.map((m) => MyApplication651.fromJson(m)).toList());
+        _items = sortMyApplications651(parsed);
         _loading = false;
       });
     } catch (e, st) {
@@ -168,12 +184,17 @@ class _MyApplications651ScreenState extends State<MyApplications651Screen> {
       // rechargent tout de suite (nouveau prix visible au retour).
       priceOfferAnswered655.value++;
       myApplicationsPing651.value++;
-      final amount = CurrencyHelper.format(a.offer!.currency, a.offer!.amount);
+      // 661 — ce que la personne TOUCHE, et ce qui se passe ensuite.
+      final o = a.offer!;
+      final net = CurrencyHelper.format(o.currency, o.netFor(a.commissionRate));
       CustomSnackbar.showSuccess(
         title: 'ux651_my_apps_title'.tr,
         message: accept
-            ? 'ux651_offer_done_accepted'.tr.replaceAll('{amount}', amount)
-            : 'ux651_offer_done_declined'.tr,
+            ? 'suivi661_done_accepted'
+                .tr
+                .replaceAll('{amount}', net)
+                .replaceAll('{name}', candOwner661(a))
+            : 'suivi661_done_refused'.tr,
       );
     } catch (e) {
       CustomSnackbar.showError(
@@ -189,43 +210,36 @@ class _MyApplications651ScreenState extends State<MyApplications651Screen> {
   @override
   Widget build(BuildContext context) {
     final accent = _accent;
+    // 661 (PAM, finition) — fond ivoire (sans motif de pattes), titre
+    // anthracite, une seule couleur d'accent (celle du profil) réservée aux
+    // boutons principaux.
     return Scaffold(
-      backgroundColor: AppColors.scaffold(context),
+      backgroundColor: U661.bg(context),
       appBar: AppBar(
         elevation: 0,
-        scrolledUnderElevation: 0.5,
-        backgroundColor: AppColors.appBar(context),
+        scrolledUnderElevation: 0,
+        backgroundColor: U661.bg(context),
         surfaceTintColor: Colors.transparent,
-        iconTheme: IconThemeData(color: accent),
-        title: InterText(
-          text: 'ux651_my_apps_title'.tr,
-          fontSize: 18.sp,
-          fontWeight: FontWeight.w700,
-          color: AppColors.textPrimary(context),
-        ),
+        iconTheme: IconThemeData(color: U661.ink(context)),
+        title: Text('ux651_my_apps_title'.tr, style: T661.screenTitle(context).copyWith(fontSize: 20)),
       ),
-      body: PawPatternBackground(
+      body: Backdrop661(accent: accent, child: RefreshIndicator(
         color: accent,
-        child: RefreshIndicator(
-          color: accent,
-          onRefresh: _load,
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: EdgeInsets.fromLTRB(
-                16.w, 12.h, 16.w, 24.h + appBottomInset(context)),
-            children: <Widget>[
-              InterText(
-                key: const ValueKey<String>('ux651_my_apps_sub'),
-                text: 'ux651_my_apps_sub'.tr,
-                fontSize: 13.sp,
-                color: AppColors.textSecondary(context),
-              ),
-              SizedBox(height: 12.h),
-              ..._body(context, accent),
-            ],
-          ),
+        onRefresh: _load,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: EdgeInsets.fromLTRB(
+              U661.gutter, 4, U661.gutter, 24 + appBottomInset(context)),
+          children: <Widget>[
+            KeyedSubtree(
+              key: const ValueKey<String>('ux651_my_apps_sub'),
+              child: Text('ux651_my_apps_sub'.tr, style: T661.secondary(context)),
+            ),
+            const SizedBox(height: U661.s2),
+            ..._body(context, accent),
+          ],
         ),
-      ),
+      )),
     );
   }
 
@@ -242,12 +256,10 @@ class _MyApplications651ScreenState extends State<MyApplications651Screen> {
           context,
           key: const ValueKey<String>('ux651_load_error'),
           text: 'ux651_load_error'.tr,
-          action: ActionPillButton(
+          action: Secondary661(
             label: 'ux651_retry'.tr,
-            tone: accent,
-            kind: ActionPillKind.outlined,
-            compact: true,
-            onPressed: _load,
+            icon: Icons.refresh_rounded,
+            onTap: _load,
           ),
         ),
       ];
@@ -266,56 +278,55 @@ class _MyApplications651ScreenState extends State<MyApplications651Screen> {
 
   Widget _infoCard(BuildContext context,
       {Key? key, required String text, Widget? action}) {
-    return Container(
+    return Card661u(
       key: key,
-      padding: EdgeInsets.all(16.w),
-      decoration: BoxDecoration(
-        color: AppColors.card(context),
-        borderRadius: BorderRadius.circular(20.r),
-      ),
+      padding: const EdgeInsets.all(20),
       child: Column(
         children: <Widget>[
-          InterText(
-            text: text,
-            fontSize: 14.sp,
-            textAlign: TextAlign.center,
-            color: AppColors.textPrimary(context),
-          ),
-          if (action != null) ...<Widget>[SizedBox(height: 12.h), action],
+          Text(text, textAlign: TextAlign.center, style: T661.body(context)),
+          if (action != null) ...<Widget>[const SizedBox(height: U661.s2), action],
         ],
       ),
     );
   }
 
-  // 09/12 (lot E) — grammaire de statut commune : retenue = rose, envoyée /
-  // non retenue = neutre (le vert reste la couleur du promeneur).
-  ({Color bg, Color fg}) _pill(BuildContext context, String status) {
-    final c = statusColors0912(
-        context,
-        status == 'accepted'
-            ? StatusKind0912.accepted
-            : (status == 'rejected' ? StatusKind0912.refused : StatusKind0912.sent));
-    return (bg: c.bg, fg: c.fg);
+  // 09/12 (lot E) — grammaire de statut commune : depuis 661, la pastille
+  // suit l'étape (`provPill661`, suivi661.dart).
+
+  /// 661 — la réservation liée, dans la liste du contrôleur du rôle.
+  BookingModel? _bookingOf(MyApplication651 a) {
+    if (a.bookingId.isEmpty) return null;
+    List<BookingModel> list = const <BookingModel>[];
+    if (_role == 'walker' && Get.isRegistered<WalkerBookingsController>()) {
+      list = Get.find<WalkerBookingsController>().bookings.toList();
+    } else if (_role != 'walker' && Get.isRegistered<SitterBookingsController>()) {
+      list = Get.find<SitterBookingsController>().bookings.toList();
+    }
+    return bookingFor661(a, list);
   }
 
   Widget _tile(BuildContext context, MyApplication651 a, Color accent) {
     final svc = serviceLabel651(a.serviceType);
     final name =
         a.ownerFirstName.isNotEmpty ? a.ownerFirstName : 'ux651_owner_fallback'.tr;
-    final pill = _pill(context, a.status);
+    final booking = _bookingOf(a);
+    final view = providerCandStep661(a, booking: booking);
+    final pillSpec = provPill661(view.step);
+    // 661 (PAM, finition) — pastille sobre : « À faire » jaune doux, les
+    // autres étapes neutres (palette des événements pas encore validée).
+    final bool todoPill = pillSpec.key == 'home661_todo_chip';
     final highlighted = widget.highlightId != null && widget.highlightId == a.id;
+    final bool marked = a.hasPendingOffer || highlighted;
     return Container(
       key: ValueKey<String>('ux651_app_${a.id}'),
-      margin: EdgeInsets.only(bottom: 12.h),
-      padding: EdgeInsets.all(14.w),
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       decoration: BoxDecoration(
-        color: AppColors.card(context),
-        borderRadius: BorderRadius.circular(20.r),
+        color: U661.surface(context),
+        borderRadius: BorderRadius.circular(U661.rCard),
         border: Border.all(
-          color: a.hasPendingOffer || highlighted
-              ? accent
-              : accent.withValues(alpha: 0.18),
-          width: a.hasPendingOffer || highlighted ? 1.6 : 1,
+          color: marked ? U661.accentLine(context, accent) : U661.line(context),
+          width: marked ? 1.5 : 1,
         ),
       ),
       child: Column(
@@ -323,37 +334,31 @@ class _MyApplications651ScreenState extends State<MyApplications651Screen> {
         children: <Widget>[
           Row(
             children: <Widget>[
-              CircleAvatar(
-                radius: 20.r,
-                backgroundColor: _ownerRed651,
-                foregroundImage: a.ownerAvatarUrl.startsWith('http')
+              Avatar661(
+                initial: (name.isNotEmpty ? name[0] : '?').toUpperCase(),
+                accent: _ownerRed651,
+                size: 42,
+                image: a.ownerAvatarUrl.startsWith('http')
                     ? NetworkImage(a.ownerAvatarUrl)
                     : null,
-                child: Text(
-                  (name.isNotEmpty ? name[0] : '?').toUpperCase(),
-                  style: const TextStyle(
-                      color: Colors.white, fontWeight: FontWeight.w800),
-                ),
               ),
-              SizedBox(width: 12.w),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     // 657 — « Sarah · Garde à domi… » : le titre passe à la
                     // ligne au lieu d'être coupé (fr, es, de, it, pt).
-                    InterText(
+                    KeyedSubtree(
                       key: ValueKey<String>('ux651_app_title_${a.id}'),
-                      text: svc.isEmpty ? name : '$name · $svc',
-                      fontSize: 15.sp,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary(context),
+                      child: Text(svc.isEmpty ? name : '$name · $svc',
+                          style: T661.cardTitle(context).copyWith(fontSize: 16)),
                     ),
-                    SizedBox(height: 2.h),
-                    InterText(
+                    const SizedBox(height: 2),
+                    KeyedSubtree(
                       // Lot 9 (BOB B) — « à ~8 km », le chiffre du serveur.
                       key: ValueKey<String>('ux651_app_line_${a.id}'),
-                      text: <String>[
+                      child: Text(<String>[
                         a.petName,
                         a.dates,
                         if (a.distanceKm655 != null)
@@ -362,57 +367,38 @@ class _MyApplications651ScreenState extends State<MyApplications651Screen> {
                       ]
                           .where((s) => s.isNotEmpty)
                           .join(' · '),
-                      fontSize: 12.5.sp,
-                      color: AppColors.textSecondary(context),
+                          style: T661.caption(context)),
                     ),
                   ],
                 ),
               ),
-              SizedBox(width: 8.w),
-              Container(
-                padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
-                decoration: BoxDecoration(
-                  color: pill.bg,
-                  borderRadius: BorderRadius.circular(99),
+              const SizedBox(width: U661.s1),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 132),
+                child: KeyedSubtree(
+                  key: ValueKey<String>('suivi661_pill_${a.id}'),
+                  child: Pill661(
+                    label: pillSpec.key.tr,
+                    tone: todoPill ? Pill661Tone.todo : Pill661Tone.neutral,
+                  ),
                 ),
-                child: OneLine657(child: InterText(
-                  text: statusKey651(a.status).tr,
-                  fontSize: 11.sp,
-                  fontWeight: FontWeight.w800,
-                  color: pill.fg,
-                  maxLines: 1,
-                )),
               ),
             ],
           ),
-          // BOB 06/12 — un autre profil est retenu (sans paiement) : on le dit
-          // simplement ; « Écrire » et « Modifier mon prix » restent là.
-          if (a.otherChosen655 && a.status.toLowerCase() == 'pending') ...[
-            SizedBox(height: 8.h),
-            Row(
-              key: ValueKey<String>('ux651_app_other_${a.id}'),
-              children: <Widget>[
-                Icon(Icons.hourglass_top_rounded, size: 14.sp, color: AppColors.accentOn(context, accent)),
-                SizedBox(width: 6.w),
-                Expanded(
-                  child: InterText(
-                    text: 'lot10_other_line'.tr,
-                    fontSize: 12.5.sp,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.accentOn(context, accent),
-                    maxLines: 2,
-                  ),
-                ),
-              ],
-            ),
-          ],
+          // 661 — statut · ce que tu touches · prochaine étape (qui agit) ·
+          // un bouton au plus. Remplace la ligne « autre profil retenu »
+          // (BOB 06/12) : c'est l'étape `otherChosen`.
+          // La proposition en attente a son propre encadré (montant que tu
+          // toucherais, échéance, Accepter / Refuser) : pas de doublon.
+          if (view.step != ProvStep661.offerReceived)
+            _suiviBlock(context, a, name, accent, view, booking),
           if (a.hasPendingOffer) _offerBox(context, a, name, accent),
           // 655 (audit P3-30) — la demande et la conversation à un geste.
           if (a.postId.isNotEmpty || a.ownerId.isNotEmpty) ...[
-            SizedBox(height: 8.h),
+            const SizedBox(height: 12),
             Wrap(
-              spacing: 8.w,
-              runSpacing: 6.h,
+              spacing: U661.s1,
+              runSpacing: 6,
               children: <Widget>[
                 if (a.postId.isNotEmpty)
                   _linkChip(
@@ -440,33 +426,126 @@ class _MyApplications651ScreenState extends State<MyApplications651Screen> {
     );
   }
 
+  /// 661 — bloc de suivi d'une candidature.
+  Widget _suiviBlock(BuildContext context, MyApplication651 a, String name,
+      Color accent, ProvCandView661 v, BookingModel? booking) {
+    final who = v.whoLabel(name);
+    final String nextLabel = who.isEmpty
+        ? 'suivi661_next_label'.tr
+        : '${'suivi661_next_label'.tr} · $who';
+    final bool showButton = v.action != ProvAction661.none &&
+        v.action != ProvAction661.answer &&
+        v.actionLabel.isNotEmpty;
+    return Padding(
+      key: ValueKey<String>('suivi661_block_${a.id}'),
+      padding: const EdgeInsets.only(top: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          KeyedSubtree(
+            key: ValueKey<String>('suivi661_status_${a.id}'),
+            child: Text(v.status, style: T661.bodyStrong(context)),
+          ),
+          if (v.price.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 2),
+            KeyedSubtree(
+              key: ValueKey<String>('suivi661_price_${a.id}'),
+              child: Text(v.price,
+                  style: T661.amount(context).copyWith(fontWeight: FontWeight.w600, fontSize: 14.5)),
+            ),
+          ],
+          const SizedBox(height: 8),
+          KeyedSubtree(
+            key: ValueKey<String>('suivi661_next_label_${a.id}'),
+            child: Text(
+              nextLabel,
+              style: T661.caption(context,
+                      color: v.who == ProvWho661.you ? U661.ink(context) : U661.soft(context))
+                  .copyWith(fontWeight: FontWeight.w600, fontSize: 12.5),
+            ),
+          ),
+          const SizedBox(height: 2),
+          KeyedSubtree(
+            key: ValueKey<String>('suivi661_next_${a.id}'),
+            child: Text(v.next, style: T661.body(context).copyWith(fontSize: 14)),
+          ),
+          if (showButton) ...<Widget>[
+            const SizedBox(height: 12),
+            Primary661(
+              key: ValueKey<String>('suivi661_btn_${a.id}'),
+              label: v.actionLabel,
+              accent: accent,
+              height: 48,
+              onTap: () => _runAction(context, a, v, booking, accent),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  void _runAction(BuildContext context, MyApplication651 a, ProvCandView661 v,
+      BookingModel? booking, Color accent) {
+    switch (v.action) {
+      case ProvAction661.payout:
+        hubWalletLink0912(_role).onTap();
+        return;
+      case ProvAction661.enterCode:
+        if (booking != null) {
+          final s = classifyHub0812(booking, isOwner: false);
+          hubPrimaryAction0812(context, booking, s,
+                  role: _role,
+                  accent: accent,
+                  openDetail: (b) => openTodoDetail661(b, role: _role))
+              .run();
+          return;
+        }
+        break;
+      case ProvAction661.openBooking:
+        if (booking != null) {
+          openTodoDetail661(booking, role: _role);
+          return;
+        }
+        break;
+      case ProvAction661.none:
+      case ProvAction661.answer:
+        return;
+    }
+    // Réservation pas encore chargée ici : l'onglet Réservations la montre.
+    Get.until((r) => r.isFirst);
+    openMainTab(3);
+  }
+
   Widget _linkChip(BuildContext context,
       {required String key,
       required IconData icon,
       required String label,
       required Color color,
       required VoidCallback onTap}) {
+    // 661 (PAM, finition) — gestes secondaires neutres (contour fin, texte
+    // anthracite), plus de teinte du rôle.
+    final BorderRadius r = BorderRadius.circular(U661.rChip);
     return Material(
-      color: color.withValues(alpha: 0.08),
-      borderRadius: BorderRadius.circular(12.r),
+      color: U661.surface(context),
+      borderRadius: r,
       child: InkWell(
         key: ValueKey<String>(key),
-        borderRadius: BorderRadius.circular(12.r),
+        borderRadius: r,
         onTap: onTap,
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: U661.hTap),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(borderRadius: r, border: Border.all(color: U661.line(context))),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              Icon(icon, size: 16.sp, color: color),
-              SizedBox(width: 6.w),
+              Icon(icon, size: 16, color: U661.soft(context)),
+              const SizedBox(width: 6),
               Flexible(
-                child: OneLine657(child: InterText(
-                  text: label,
-                  fontSize: 12.5.sp,
-                  fontWeight: FontWeight.w700,
-                  color: color,
+                child: OneLine657(child: Text(
+                  label,
                   maxLines: 1,
+                  style: T661.bodyStrong(context).copyWith(fontSize: 13.5),
                 )),
               ),
             ],
@@ -531,73 +610,68 @@ class _MyApplications651ScreenState extends State<MyApplications651Screen> {
         : '${DateFormat.MMMd(Get.locale?.languageCode ?? 'fr').format(o.expiresAt!.toLocal())} '
             '${TimePhrase656.atDate(o.expiresAt!.toLocal())}';
     final busy = _busy.contains(a.id);
+    // 661 (PAM, finition) — proposition reçue : encart crème, montant
+    // anthracite, « Accepter » plein (couleur du profil), « Refuser » au
+    // contour fin.
     return Container(
       key: ValueKey<String>('ux651_offer_${a.id}'),
-      margin: EdgeInsets.only(top: 12.h),
-      padding: EdgeInsets.all(12.w),
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: accent.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(16.r),
+        color: U661.quiet(context),
+        borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Icon(Icons.local_offer_rounded,
-                  size: 18.sp, color: AppColors.accentOn(context, accent)),
-              SizedBox(width: 6.w),
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Icon(Icons.local_offer_outlined, size: 18, color: U661.muted(context)),
+              ),
+              const SizedBox(width: 8),
               Expanded(
-                child: InterText(
+                child: Text(
                   // 655 (audit 12) — le prestataire lit ce qu'IL recevrait,
                   // pas le total frais compris payé par le propriétaire.
-                  text: 'ux655_offer_title_net'
+                  'ux655_offer_title_net'
                       .tr
                       .replaceAll('{name}', name)
                       .replaceAll('{amount}', net),
-                  fontSize: 14.sp,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.textPrimary(context),
+                  style: T661.bodyStrong(context),
                 ),
               ),
             ],
           ),
           if (currentNet.isNotEmpty) ...<Widget>[
-            SizedBox(height: 4.h),
-            InterText(
-              text: 'ux655_offer_instead'.tr.replaceAll('{current}', currentNet),
-              fontSize: 13.sp,
-              color: AppColors.textPrimary(context),
-            ),
+            const SizedBox(height: 4),
+            Text('ux655_offer_instead'.tr.replaceAll('{current}', currentNet),
+                style: T661.body(context).copyWith(fontSize: 14)),
           ],
           if (until.isNotEmpty) ...<Widget>[
-            SizedBox(height: 2.h),
-            InterText(
-              text: 'ux651_offer_until'.tr.replaceAll('{date}', until),
-              fontSize: 12.sp,
-              color: AppColors.textSecondary(context),
-            ),
+            const SizedBox(height: 2),
+            Text('ux651_offer_until'.tr.replaceAll('{date}', until), style: T661.caption(context)),
           ],
-          SizedBox(height: 10.h),
-          ActionPillButton(
+          const SizedBox(height: 14),
+          Primary661(
             key: ValueKey<String>('ux651_accept_${a.id}'),
-            label: 'ux651_offer_accept'.tr,
-            icon: Icons.check_rounded,
-            tone: accent,
-            expand: true,
-            haptic: true,
-            busy: busy,
-            onPressed: busy ? null : () => _answer(a, true),
+            label: 'suivi661_accept'.tr,
+            accent: accent,
+            height: U661.hTap,
+            loading: busy,
+            onTap: busy ? null : () => _answer(a, true),
           ),
-          SizedBox(height: 8.h),
-          ActionPillButton(
+          const SizedBox(height: 8),
+          Secondary661(
             key: ValueKey<String>('ux651_decline_${a.id}'),
-            label: 'ux651_offer_decline'.tr,
-            tone: accent,
-            kind: ActionPillKind.outlined,
-            expand: true,
-            onPressed: busy ? null : () => _answer(a, false),
+            label: 'suivi661_refuse'.tr,
+            height: U661.hTap,
+            onTap: busy ? null : () => _answer(a, false),
           ),
+          const SizedBox(height: 8),
+          Text('suivi661_refuse_hint'.tr, style: T661.caption(context)),
         ],
       ),
     );
@@ -672,6 +746,7 @@ class _MyApplicationsEntry651State extends State<MyApplicationsEntry651>
           ? await widget.loader!()
           : await Get.find<SitterRepository>().getMyApplicationsRaw();
       final items = raw.map((m) => MyApplication651.fromJson(m)).toList();
+      ProviderApps661.put(widget.role, items); // 661 — réserve partagée
       if (!mounted) return;
       setState(() {
         _count = items.length;

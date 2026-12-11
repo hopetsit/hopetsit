@@ -27,7 +27,12 @@ Future<PublishReservationRequestController> _open(
     locale: locale,
   ));
   await lotdSettle(tester);
-  return Get.find<PublishReservationRequestController>();
+  // 661 (B) — le lieu a une valeur par défaut et se change en un appui
+  // (« Changer ») : on ouvre le choix complet, objet de ces tests.
+  final c = Get.find<PublishReservationRequestController>();
+  c.placeOpen661.value = true;
+  await lotdSettle(tester, frames: 2);
+  return c;
 }
 
 Future<void> _tap(WidgetTester tester, String key) async {
@@ -38,6 +43,18 @@ Future<void> _tap(WidgetTester tester, String key) async {
 }
 
 void main() {
+  // 661 (B) — ces tests visent d'autres règles que le prix obligatoire et le
+  // repli des précisions (prouvés par test/dem661_test.dart) : prix
+  // facultatif et précisions dépliées ici.
+  setUp(() {
+    PublishReservationRequestController.priceRequired661 = false;
+    PublishReservationRequestController.moreOpenDefault661 = true;
+  });
+  tearDown(() {
+    PublishReservationRequestController.priceRequired661 = true;
+    PublishReservationRequestController.moreOpenDefault661 = false;
+  });
+
   setUp(() async {
     await lotdSetUp(role: 'owner');
     lotdRequests.clear();
@@ -48,7 +65,7 @@ void main() {
   });
 
   for (final svc in <String>['pet_sitting', 'day_care']) {
-    testWidgets('$svc : « Chez moi » / « Chez le gardien », obligatoire', (tester) async {
+    testWidgets('$svc : « Chez moi » / « Chez le gardien », choisi par défaut (661), changé en un appui', (tester) async {
       final c = await _open(tester, svc);
       expect(_k('svc587_title'), findsOneWidget);
       expect(find.text('Où se passe la garde ?', skipOffstage: false), findsOneWidget);
@@ -56,9 +73,12 @@ void main() {
       expect(_k('svc587_opt_at_sitter'), findsOneWidget);
       expect(_k('svc587_opt_pickup'), findsNothing);
       expect(_k('svc587_opt_both'), findsNothing);
-      // Tant que le lieu n'est pas choisi, l'étape « Service » n'est pas faite.
-      expect(c.serviceLocationDone, isFalse);
-      expect(c.stepServiceDone, isFalse);
+      // 661 (B, Daniel) — plus de blocage « choisis le lieu » : une valeur par
+      // défaut (dernier choix, sinon « chez le gardien »), modifiable.
+      expect(c.serviceLocation.value, 'at_sitter');
+      expect(c.serviceLocationDone, isTrue);
+      await _tap(tester, 'svc587_opt_at_owner');
+      expect(c.serviceLocationToSend, 'at_owner');
       await _tap(tester, 'svc587_opt_at_sitter');
       expect(c.serviceLocation.value, 'at_sitter');
       expect(c.serviceLocationToSend, 'at_sitter');
@@ -93,7 +113,9 @@ void main() {
     c.selectServiceType('pet_sitting');
     expect(c.serviceLocation.value, 'at_owner', reason: 'garderie → garde : le choix tient');
     c.selectServiceType('dog_walking');
-    expect(c.serviceLocation.value, isNull);
+    // 661 (B) — le lieu de garde ne va plus : remplacé par le défaut de la
+    // promenade (on vient chercher l'animal), jamais vide.
+    expect(c.serviceLocation.value, 'pickup');
   });
 
   for (final lang in <String>['fr', 'en', 'es', 'de', 'it', 'pt', 'ko', 'ja', 'pl']) {
@@ -104,6 +126,8 @@ void main() {
         locale: Locale(lang),
       ));
       await lotdSettle(tester);
+      Get.find<PublishReservationRequestController>().placeOpen661.value = true; // 661
+      await lotdSettle(tester, frames: 2);
       expect(find.text(publish587I18n[lang]!['svc587_title_walk']!, skipOffstage: false), findsOneWidget);
       expect(find.text(publish587I18n[lang]!['svc587_opt_meeting']!, skipOffstage: false), findsOneWidget);
       expect(find.text(publish587I18n[lang]!['svc587_opt_pickup']!, skipOffstage: false), findsOneWidget);

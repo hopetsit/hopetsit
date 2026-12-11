@@ -174,6 +174,7 @@ async function publishProven(lead, req, lieu, proofSource) {
       postId: r.postId,
       published: !hadPost && !!r.postId,
       ...(r.notified === undefined || r.notified === null ? {} : { notified: r.notified }),
+      ...(r.ownerPriceFixed === true ? { ownerPriceFixed: true } : {}), // 661 — le site dit « ils postulent à ton prix »
       ...(link ? { link } : {}),
       // 1011 (BOB) — le site ne montre le bloc « recevoir un SMS » que si le serveur le propose (coupe-circuit).
       ...(require('./demandeSms1011').offeredFor(lead) ? { smsConsent: true } : {}),

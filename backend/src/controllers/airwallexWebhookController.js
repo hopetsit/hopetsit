@@ -20,6 +20,7 @@ const Sitter = require('../models/Sitter');
 const Walker = require('../models/Walker');
 const logger = require('../utils/logger');
 const { failedEventStatus } = require('../utils/webhookPaidGuard599'); // v599 FLO
+const { claimPaidSave661, webhookObject661 } = require('../utils/paymentClaim661'); // 661 FLO
 
 // 04/10/2026 (FLO) — achats hors réservation qui déclenchent l'e-mail interne.
 const SHOP_ALERT_TYPES = new Set([
@@ -151,7 +152,9 @@ const handleAirwallexWebhook = async (req, res) => {
   }
 
   const eventName = event?.name || event?.type || '';
-  const data      = event?.data || event;
+  // 661 (FLO) — l'objet (intention, versement, remboursement) peut être dans `event.data.object` (format de la
+  // documentation Airwallex) ou directement dans `event.data` (format lu depuis l'origine) : les deux sont lus.
+  const data      = webhookObject661(event);
 
   // v23.1.321 — Daniel (scale) : IDEMPOTENCE. Airwallex peut re-livrer le même
   // événement (retry réseau). On enregistre l'eventId AVANT de traiter ; si déjà
@@ -170,6 +173,7 @@ const handleAirwallexWebhook = async (req, res) => {
   const eventId = event?.id || event?.event_id || data?.event_id || null;
   const replayOn = replayEnabled0412();
   let markId = null; // _id de la marque posée / reprise par CETTE livraison
+  let replay661 = false; // 661 — relivraison d'un événement dont le traitement avait échoué
   if (eventId) {
     const ProcessedWebhook = require('../models/ProcessedWebhook');
     try {
@@ -201,6 +205,7 @@ const handleAirwallexWebhook = async (req, res) => {
         }
         if (reclaimed) {
           markId = reclaimed._id;
+          replay661 = true;
           logger.warn(`[airwallex.webhook] événement ${eventId} REJOUÉ (essai ${reclaimed.attempts}) après un traitement en échec`);
         } else if (existing && existing.status === 'processing'
           && existing.updatedAt && Date.now() - new Date(existing.updatedAt).getTime() < PROCESSING_STALE_MS_0412) {
@@ -419,7 +424,7 @@ const handleAirwallexWebhook = async (req, res) => {
 
         // 0412 (A10) — repli : si aucune réservation ne porte cet identifiant d'intention (intention recréée,
         // identifiant détaché entre-temps), on la retrouve par `metadata.bookingId`, posé à la création.
-        const booking = await findBookingForIntent0412(piId, piMetadata);
+        let booking = await findBookingForIntent0412(piId, piMetadata);
         if (!booking) {
           logger.info(`[airwallex.webhook] no booking found for PI ${piId} (purchaseType=${purchaseType || 'unknown'})`);
           // 0412 (A9) — un paiement RÉUSSI sans réservation : à voir dans l'admin (argent reçu, rien d'activé).
@@ -462,14 +467,28 @@ const handleAirwallexWebhook = async (req, res) => {
         // AVANT : si oui, ce webhook est un retard/retry → on NE renvoie PAS
         // les notifications « Paiement reçu/effectué » (sinon push+email en
         // double). Le crédit wallet reste, lui, idempotent (dédup bookingId).
-        const wasAlreadyPaid = booking.paymentStatus === 'paid';
-        booking.status = 'paid';
-        booking.paymentStatus = 'paid';
-        booking.paidAt = booking.paidAt || new Date();
-        // 04/10/2026 (FLO) — montant réellement débité, lu par l'e-mail
-        // interne « Paiement reçu » (crochet du modèle Booking).
-        booking.$locals.paymentAlertAmount = { amount: data?.amount, currency: data?.currency };
-        await booking.save();
+        // 661 (FLO, contrôle ZOE) — `wasAlreadyPaid` était lu sur le document chargé AVANT : si /confirm de
+        // l'app tournait au même moment, les deux lisaient « pas encore payée » et envoyaient tout en double
+        // (e-mails, push, chat, historique). La transition est maintenant une écriture CONDITIONNELLE
+        // (claimPaidSave661) : un seul gagnant lance les effets visibles.
+        let wasAlreadyPaid = booking.paymentStatus === 'paid';
+        if (!wasAlreadyPaid) {
+          booking.status = 'paid';
+          booking.paymentStatus = 'paid';
+          booking.paidAt = booking.paidAt || new Date();
+          // 04/10/2026 (FLO) — montant réellement débité, lu par l'e-mail
+          // interne « Paiement reçu » (crochet du modèle Booking).
+          booking.$locals.paymentAlertAmount = { amount: data?.amount, currency: data?.currency };
+          const won661 = await claimPaidSave661(booking, { source: 'webhook', intentId: piId });
+          if (!won661) {
+            wasAlreadyPaid = true;
+            logger.info(`[airwallex.webhook] booking ${booking._id} marquée payée par un autre appel (confirm) pendant ce traitement → aucun effet en double`);
+            booking = await Booking.findById(booking._id);
+            if (!booking) break;
+          }
+        } else if (booking.isModified()) {
+          await booking.save(); // ex. intention recopiée par le repli : rien d'autre ne change
+        }
         logger.info(
           `✅ [airwallex.webhook] booking ${booking._id} marked as paid (PI ${piId})` +
           (wasAlreadyPaid ? ' [already paid → notifs suppressed]' : ''),
@@ -511,7 +530,11 @@ const handleAirwallexWebhook = async (req, res) => {
             // (sa dédup ne vise que les crédits retirables) : un événement rejoué, ou un 2e événement pour la
             // même intention, ajoutait une 2e ligne « gain » identique dans l'historique du prestataire. On
             // n'écrit la ligne que si la réservation n'en a encore aucune.
-            const alreadyLogged0412 = await require('../models/WalletTransaction').exists({
+            // 661 (FLO) — la vérification « déjà une ligne ? » ne protège pas de /confirm qui écrit AU MÊME
+            // moment. La ligne n'est donc écrite que par le gagnant de la transition « payée », ou par la
+            // relivraison d'un événement dont le traitement avait échoué (rattrapage, plus de course alors).
+            const mayLog661 = !wasAlreadyPaid || replay661;
+            const alreadyLogged0412 = !mayLog661 || await require('../models/WalletTransaction').exists({
               userId: providerId, bookingId: booking._id.toString(), type: 'credit_booking',
             });
             if (!alreadyLogged0412) await creditWallet({
@@ -590,7 +613,8 @@ const handleAirwallexWebhook = async (req, res) => {
         // provider (walker/sitter) had to wait for the 30s polling tick
         // to see the green "Paiement reçu" banner. Now we emit to both
         // sides so the banner appears within ~1s for the provider too.
-        try {
+        // 661 — seulement par le gagnant de la transition (l'autre appel a déjà prévenu les deux apps).
+        if (!wasAlreadyPaid) try {
           const { emitToUser } = require('../sockets/emitter'); // 612 (ZOE) — '../sockets' n'exporte PAS emitToUser : l'émission échouait en silence depuis avril (mesuré : 0 événement reçu)
           if (booking.ownerId) {
             emitToUser('owner', booking.ownerId.toString(), 'booking:paid', {
@@ -618,7 +642,10 @@ const handleAirwallexWebhook = async (req, res) => {
         // webhook, pas par UI conditionnel).
         // v23.1 — body localisé selon la langue de l'owner (was: hardcoded FR
         // → emoji prefix could render as empty in some Flutter setups).
-        try {
+        // 661 (FLO) — seulement par le gagnant de la transition « payée », ou à la relivraison d'un événement
+        // dont le traitement avait échoué : la recherche « message déjà posté ? » ne protégeait pas de /confirm
+        // qui postait au même moment (les deux lisaient « aucun »).
+        if (!wasAlreadyPaid || replay661) try {
           const Conversation = require('../models/Conversation');
           const Message = require('../models/Message');
           const { emitToUser } = require('../sockets/emitter'); // 612 (ZOE) — '../sockets' n'exporte PAS emitToUser : l'émission échouait en silence depuis avril (mesuré : 0 événement reçu)

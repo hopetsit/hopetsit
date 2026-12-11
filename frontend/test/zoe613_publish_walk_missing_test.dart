@@ -12,6 +12,18 @@ import 'package:hopetsit/views/pet_owner/reservation_request/publish_reservation
 import 'lotd_harness.dart';
 
 void main() {
+  // 661 (B) — ces tests visent d'autres règles que le prix obligatoire et le
+  // repli des précisions (prouvés par test/dem661_test.dart) : prix
+  // facultatif et précisions dépliées ici.
+  setUp(() {
+    PublishReservationRequestController.priceRequired661 = false;
+    PublishReservationRequestController.moreOpenDefault661 = true;
+  });
+  tearDown(() {
+    PublishReservationRequestController.priceRequired661 = true;
+    PublishReservationRequestController.moreOpenDefault661 = false;
+  });
+
   setUp(() async => lotdSetUp(role: 'owner'));
   tearDown(() async {
     await Get.deleteAll(force: true);
@@ -37,14 +49,14 @@ void main() {
     c.startTime.value = null;
     c.selectDuration(null);
     c.onDatesChanged();
-    // Date seule : il manque l'HEURE (pas une date de fin).
-    expect(c.firstMissingField, 'startTime');
-    expect(c.missingFieldLabel(c.firstMissingField!), "Choisis l'heure de début.");
-    // Heure choisie, durée absente : il manque la DURÉE.
+    // 661 (B, Daniel) — l'heure est FACULTATIVE : date seule + durée retirée,
+    // il manque la DURÉE (jamais une date de fin ni l'heure).
+    expect(c.firstMissingField, 'duration');
+    expect(c.missingFieldLabel('duration'), 'Choisis la durée de la promenade.');
+    expect(c.endDate.value, c.startDate.value, reason: 'sans heure : un seul jour');
     c.startTime.value = const TimeOfDay(hour: 10, minute: 0);
     c.onDatesChanged();
     expect(c.firstMissingField, 'duration');
-    expect(c.missingFieldLabel('duration'), 'Choisis la durée de la promenade.');
     // Durée choisie : la fin se calcule toute seule (10 h + 60 min = 11 h).
     c.selectDuration('60');
     expect(c.endTime.value, const TimeOfDay(hour: 11, minute: 0));

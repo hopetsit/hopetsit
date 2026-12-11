@@ -204,6 +204,105 @@ async function viewedList(ownerId) {
     }));
 }
 
+/**
+ * 661 (Daniel, 09/12/2026) — « Vus récemment » : RETIRER un profil (ou tout effacer), et ANNULER.
+ * Un profil retiré ne revient que si le propriétaire le consulte à nouveau (POST ci-dessus) ou s'il
+ * touche « Annuler » (restoreViewed, qui remet les entrées à leur place, jamais en tête).
+ * Ne touche JAMAIS favoriteProviders (« Mes préférés »), ni candidatures, ni conversations.
+ * Renvoie les entrées retirées (pour « Annuler »).
+ */
+const entryOut661 = (v) => ({
+  providerId: String(v.providerId),
+  providerRole: v.providerRole,
+  applicationId: v.applicationId || null,
+  viewedAt: v.viewedAt ? new Date(v.viewedAt).toISOString() : null,
+});
+
+async function removeViewed(ownerId, { providerId, providerRole } = {}) {
+  const Owner = require('../models/Owner');
+  const match = { providerId: String(providerId) };
+  if (ROLES.includes(providerRole)) match.providerRole = providerRole;
+  const before = await Owner.findOneAndUpdate(
+    { _id: ownerId },
+    { $pull: { viewedProviders655: match } },
+    { new: false, projection: { viewedProviders655: 1 } },
+  ).lean();
+  return ((before && before.viewedProviders655) || [])
+    .filter((v) => v && String(v.providerId) === match.providerId && (!match.providerRole || v.providerRole === match.providerRole))
+    .map(entryOut661);
+}
+
+async function clearViewed(ownerId) {
+  const Owner = require('../models/Owner');
+  const before = await Owner.findOneAndUpdate(
+    { _id: ownerId },
+    { $set: { viewedProviders655: [] } },
+    { new: false, projection: { viewedProviders655: 1 } },
+  ).lean();
+  return ((before && before.viewedProviders655) || []).filter((v) => v && ROLES.includes(v.providerRole)).map(entryOut661);
+}
+
+/** « Annuler » : remet les entrées retirées à leur place (tri par date de consultation), sans doublon, 20 au plus. */
+async function restoreViewed(ownerId, entries, { selfIds } = {}) {
+  if (!Array.isArray(entries)) return 0;
+  const now = Date.now();
+  const clean = [];
+  const seen = new Set();
+  for (const e of entries.slice(0, MAX_VIEWED)) {
+    if (!e || typeof e !== 'object') continue;
+    const providerRole = String(e.providerRole || '').trim().toLowerCase();
+    const providerId = String(e.providerId || '').trim();
+    if (!ROLES.includes(providerRole) || !isOid(providerId)) continue;
+    if (selfIds && selfIds.has(providerId)) continue;
+    const k = keyOf(providerRole, providerId);
+    if (seen.has(k)) continue;
+    seen.add(k);
+    let t = e.viewedAt ? new Date(e.viewedAt).getTime() : NaN;
+    if (!Number.isFinite(t) || t > now) t = now;
+    clean.push({ providerId, providerRole, applicationId: null, viewedAt: new Date(t), rawApp: e.applicationId });
+  }
+  if (!clean.length) return 0;
+  // seulement des prestataires encore visibles
+  const ok = new Set();
+  for (const role of ROLES) {
+    const ids = clean.filter((c) => c.providerRole === role).map((c) => c.providerId);
+    if (!ids.length) continue;
+    // eslint-disable-next-line no-await-in-loop
+    const docs = await modelFor(role).find({ _id: { $in: ids }, status: { $nin: ['suspended', 'banned'] }, hiddenFromPublic: { $ne: true } }).select('_id').lean();
+    for (const d of docs) ok.add(keyOf(role, d._id));
+  }
+  // la candidature n'est reprise que si elle relie bien CE propriétaire et CE prestataire
+  const Application = require('../models/Application');
+  const keep = [];
+  for (const c of clean) {
+    if (!ok.has(keyOf(c.providerRole, c.providerId))) continue;
+    if (c.rawApp && isOid(String(c.rawApp))) {
+      // eslint-disable-next-line no-await-in-loop
+      const okApp = await Application.exists({
+        _id: String(c.rawApp), ownerId: String(ownerId), [c.providerRole === 'walker' ? 'walkerId' : 'sitterId']: c.providerId,
+      });
+      if (okApp) c.applicationId = String(c.rawApp);
+    }
+    delete c.rawApp;
+    keep.push(c);
+  }
+  if (!keep.length) return 0;
+  const Owner = require('../models/Owner');
+  const owner = await Owner.findById(ownerId).select('+viewedProviders655').lean();
+  if (!owner) return 0;
+  const current = (owner.viewedProviders655 || []).filter((v) => v && ROLES.includes(v.providerRole));
+  const have = new Set(current.map((v) => keyOf(v.providerRole, v.providerId)));
+  const added = keep.filter((c) => !have.has(keyOf(c.providerRole, c.providerId))); // reconsulté entre-temps : on garde le plus récent
+  if (!added.length) return 0;
+  const merged = current.concat(added)
+    .sort((a, b) => new Date(b.viewedAt || 0).getTime() - new Date(a.viewedAt || 0).getTime())
+    .slice(0, MAX_VIEWED)
+    .map((v) => ({ providerId: String(v.providerId), providerRole: v.providerRole, applicationId: v.applicationId || null, viewedAt: v.viewedAt || new Date() }));
+  await Owner.updateOne({ _id: ownerId }, { $set: { viewedProviders655: merged } });
+  const mk = new Set(merged.map((v) => keyOf(v.providerRole, v.providerId)));
+  return added.filter((c) => mk.has(keyOf(c.providerRole, c.providerId))).length;
+}
+
 module.exports = {
   MAX_VIEWED,
   viewedEnabled,
@@ -214,4 +313,7 @@ module.exports = {
   favoritesDetail,
   recordView,
   viewedList,
+  removeViewed,
+  clearViewed,
+  restoreViewed,
 };

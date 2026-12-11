@@ -30,6 +30,7 @@
 // ============================================================================
 import 'package:country_code_picker/country_code_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/ui661.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
@@ -125,6 +126,25 @@ Future<void> contactAfterApply655(BuildContext context, {required String role}) 
   }
 }
 
+/// 661 (B, décision de Daniel du 10/12) — même règle pour le PROPRIÉTAIRE :
+/// la demande part au premier appui sur « Publier » ; téléphone et adresse
+/// sont proposés APRÈS, sans jamais bloquer. Ils restent demandés avant le
+/// rendez-vous (carte « À faire » de la fiche de réservation, voir
+/// `OwnerContactTodo661`). Coupe-circuit : false = feuille avant
+/// « Publier », comme avant.
+bool kPublishFirst661 = true;
+
+/// 661 — après une demande publiée : propose de compléter les coordonnées
+/// si elles manquent (le résultat est ignoré, rien n'est bloqué).
+Future<void> contactAfterPublishOwner661(BuildContext context) async {
+  if (!kPublishFirst661 || !context.mounted) return;
+  try {
+    await ensureContactInfo(context, role: 'owner');
+  } catch (e) {
+    AppLogger.logError('contactAfterPublishOwner661', error: e);
+  }
+}
+
 /// Ouvre la feuille de complétion si téléphone/adresse manquent.
 /// Renvoie true quand les coordonnées sont complètes (déjà ou après saisie).
 Future<bool> ensureContactInfo(BuildContext context, {required String role}) async {
@@ -147,6 +167,7 @@ Future<bool?> showContactInfoSheet(
 }) {
   return showProfileSheet<bool>(
     context,
+    backgroundColor: U661.bg(context),
     builder: (ctx) => _ContactInfoSheet(role: role, profile: profile),
   );
 }
@@ -340,51 +361,44 @@ class _ContactInfoSheetState extends State<_ContactInfoSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const ProfileSheetHandle(),
-              Row(
-                children: [
-                  Container(
-                    width: 44.w,
-                    height: 44.w,
-                    decoration: BoxDecoration(
-                      color: accent.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(14.r),
-                    ),
-                    child: Icon(Icons.contact_phone_rounded, color: accent, size: 22.sp),
+              // 661 (PAM, 2e passe) — feuille du kit : fond ivoire, poignée
+              // discrète, titre anthracite, plus de pastille teintée.
+              Center(
+                child: Container(
+                  width: 36,
+                  height: 4,
+                  margin: EdgeInsets.only(top: 10.h, bottom: 14.h),
+                  decoration: BoxDecoration(
+                    color: U661.line(context),
+                    borderRadius: BorderRadius.circular(2),
                   ),
-                  SizedBox(width: 12.w),
+                ),
+              ),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        PoppinsText(
-                          text: 'contact_gate_title'.tr,
-                          fontSize: 17.sp,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary(context),
-                          // 650d — plus aucun texte coupé sur cette feuille.
-                        ),
-                        InterText(
-                          text: isProvider ? 'contact_gate_body_provider'.tr : 'contact_gate_body_owner'.tr,
-                          fontSize: 12.sp,
-                          color: AppColors.textSecondary(context),
+                        // 650d — plus aucun texte coupé sur cette feuille.
+                        Text('contact_gate_title'.tr, style: T661.screenTitle(context).copyWith(fontSize: 20)),
+                        SizedBox(height: 4.h),
+                        Text(
+                          isProvider ? 'contact_gate_body_provider'.tr : 'contact_gate_body_owner'.tr,
+                          style: T661.secondary(context),
                         ),
                       ],
                     ),
                   ),
                   IconButton(
                     onPressed: _saving ? null : () => Navigator.of(context).pop(false),
-                    icon: Icon(Icons.close_rounded, color: AppColors.textSecondary(context)),
+                    icon: Icon(Icons.close_rounded, color: U661.muted(context)),
                   ),
                 ],
               ),
-              SizedBox(height: 18.h),
-              InterText(
-                text: 'label_mobile_number'.tr,
-                fontSize: 12.5.sp,
-                fontWeight: FontWeight.w600,
-                color: AppColors.textSecondary(context),
-              ),
+              SizedBox(height: 20.h),
+              Text('label_mobile_number'.tr, style: T661.caption(context).copyWith(fontWeight: FontWeight.w600)),
               SizedBox(height: 6.h),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -392,9 +406,9 @@ class _ContactInfoSheetState extends State<_ContactInfoSheet> {
                   Container(
                     height: 50.h,
                     decoration: BoxDecoration(
-                      color: AppColors.card(context),
+                      color: U661.surface(context),
                       borderRadius: BorderRadius.circular(14.r),
-                      border: Border.all(color: AppColors.divider(context)),
+                      border: Border.all(color: U661.line(context)),
                     ),
                     child: CountryCodePicker(
                       onChanged: (cc) {
@@ -462,6 +476,7 @@ class _ContactInfoSheetState extends State<_ContactInfoSheet> {
               // (ou « Ma position » / carte), jamais du texte libre.
               CityLocationPicker(
                 accent: accent,
+                kit661: true,
                 cityController: _city,
                 onGetLocation: _detectCity,
                 isGettingLocation: _locating,
@@ -474,19 +489,15 @@ class _ContactInfoSheetState extends State<_ContactInfoSheet> {
                 },
               ),
               SizedBox(height: 8.h),
-              InterText(
-                text: 'contact_gate_privacy'.tr,
-                fontSize: 11.5.sp,
-                color: AppColors.textSecondary(context),
-                height: 1.35,
-              ),
-              SizedBox(height: 16.h),
-              ProfilePrimaryButton(
+              Text('contact_gate_privacy'.tr, style: T661.caption(context)),
+              SizedBox(height: 20.h),
+              // 661 (PAM, finition) — bouton principal à plat du kit.
+              Primary661(
                 label: 'contact_gate_save'.tr,
                 accent: accent,
+                icon: Icons.check_rounded,
                 loading: _saving,
                 onTap: _saving ? null : _save,
-                icon: Icons.check_rounded,
               ),
             ],
           ),

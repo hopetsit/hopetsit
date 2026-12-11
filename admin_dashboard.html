@@ -17,7 +17,7 @@
      → reload forcé (1 seule fois, garde-fou sessionStorage anti-boucle). -->
 <script>
 (function () {
-  var EMBEDDED = 'v660'; // ⚠️ garder synchro avec le badge "Build version" + ADMIN_BUILD backend
+  var EMBEDDED = 'v661'; // ⚠️ garder synchro avec le badge "Build version" + ADMIN_BUILD backend
   try {
     fetch('/__build?cb=' + Date.now(), { cache: 'no-store' })
       .then(function (r) { return r.text(); })
@@ -1854,7 +1854,7 @@ input[type="file"] { font-size: 13px; color: var(--ink-2); }
       <button class="nav-toggle" type="button" onclick="adaToggleNav()" aria-label="Menu">☰ Menu</button>
       <span class="header-logo">🐾 HoPetSit</span>
       <span class="header-badge">ADMIN</span>
-      <span class="header-badge" style="background:#10B981" title="Build version">v660</span>
+      <span class="header-badge" style="background:#10B981" title="Build version">v661</span>
     </div>
     <div class="header-right">
       <span id="api-url-display" style="font-size:12px;color:var(--text-muted)"></span>
@@ -2544,6 +2544,20 @@ input[type="file"] { font-size: 13px; color: var(--ink-2); }
         <div class="table-wrap">
           <div id="iban-table-body">
             <div class="loading"><div class="spinner"></div></div>
+          </div>
+        </div>
+
+        <!-- 661 (10/12) — plusieurs comptes par prestataire : TOUS les comptes,
+             compte par compte (GET /bank-accounts/admin/all, lecture seule,
+             aucun numéro). Section masquée tant que la route n'est pas en ligne. -->
+        <div id="iban-accounts661-section" style="display:none;margin-top:32px">
+          <div class="section-title">🗂️ Tous les comptes bancaires (compte par compte)</div>
+          <p style="color:var(--text-muted);font-size:14px;margin-bottom:12px">
+            Chaque prestataire peut enregistrer plusieurs comptes ; ses gains partent sur le compte « par défaut ». Lecture seule : 4 derniers chiffres seulement. Un même humain gardien + promeneur apparaît deux fois (un par profil).
+          </p>
+          <div id="iban-accounts661-totals" style="margin:0 0 12px"></div>
+          <div class="table-wrap">
+            <div id="iban-accounts661-body"></div>
           </div>
         </div>
       </div>
@@ -4784,7 +4798,7 @@ function showPage(name, el) {
   if (name === 'walkers') loadWalkers();
   if (name === 'payments') loadPayments();
   if (name === 'invoices') loadInvoices('owner'); // v23.1 — auto-invoices
-  if (name === 'iban') { loadIbanPending(); loadIbanSitters(); }
+  if (name === 'iban') { loadIbanPending(); loadIbanSitters(); loadIbanAccounts661(); }
   if (name === 'identity') loadIdentityVerifications();
   if (name === 'reviews') loadReviewsModeration('all');
   if (name === 'moderation') loadPlatformStats();
@@ -4939,7 +4953,7 @@ function refreshActivePageI18n() {
     else if (name === 'walkers') loadWalkers();
     else if (name === 'payments') { loadPayments(); loadProviderPayouts(); }
     else if (name === 'invoices') loadInvoices();
-    else if (name === 'iban') { loadIbanPending(); loadIbanSitters(); }
+    else if (name === 'iban') { loadIbanPending(); loadIbanSitters(); loadIbanAccounts661(); }
     else if (name === 'identity') loadIdentityVerifications();
     else if (name === 'reviews') loadReviewsModeration('all');
     else if (name === 'moderation') loadPlatformStats();
@@ -11628,6 +11642,68 @@ async function loadIbanSitters() {
       `).join('')}</tbody></table>
     `;
   } catch(e) { document.getElementById('iban-table-body').innerHTML = `<div class="empty-state">${t('error_prefix')}${e.message}</div>`; }
+}
+// 661 (10/12) — tous les comptes de chaque prestataire, groupés par prestataire,
+// du plus récemment modifié au plus ancien. Route absente (serveur < 661) :
+// la section reste cachée et la page garde son affichage actuel.
+async function loadIbanAccounts661() {
+  const section = document.getElementById('iban-accounts661-section');
+  const body = document.getElementById('iban-accounts661-body');
+  const totalsEl = document.getElementById('iban-accounts661-totals');
+  if (!section || !body || !totalsEl) return;
+  let d;
+  try {
+    d = await api('/bank-accounts/admin/all');
+  } catch (e) {
+    section.style.display = 'none';
+    return;
+  }
+  if (!d || !Array.isArray(d.providers)) { section.style.display = 'none'; return; }
+  section.style.display = '';
+  const T = d.totals || {};
+  const n = v => (typeof v === 'number' ? v : 0);
+  const fmtD = v => v ? new Date(v).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '—';
+  const fmtDT = v => v ? new Date(v).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
+  const TYPE = { iban: 'IBAN', us_aba: 'ABA (US)', ca_eft: 'EFT (CA)', kr_bank: 'Banque KR', jp_zengin: 'Zengin (JP)', au_bsb: 'BSB (AU)', gb_local: 'Sort code (GB)' };
+  const tile = (value, label, warn) => '<div class="panel" style="padding:10px 14px;min-width:120px">'
+    + '<div style="font-size:22px;font-weight:800;' + (warn ? 'color:#B45309' : '') + '">' + value + '</div>'
+    + '<div style="color:var(--text-muted);font-size:13px">' + label + '</div></div>';
+  totalsEl.innerHTML = '<div style="display:flex;gap:10px;flex-wrap:wrap">'
+    + tile(n(T.sitters), 'gardiens')
+    + tile(n(T.walkers), 'promeneurs')
+    + tile(n(T.accounts), 'comptes (' + n(T.active) + ' actifs · ' + n(T.deleted) + ' supprimés)')
+    + tile(n(T.defaultMissing), 'sans compte par défaut', n(T.defaultMissing) > 0)
+    + '</div>';
+  if (!d.providers.length) {
+    body.innerHTML = '<div class="empty-state"><div class="empty-icon">🏦</div><div>Aucun compte bancaire enregistré.</div></div>';
+    return;
+  }
+  const providers = d.providers.slice().sort((a, b) => new Date(b.lastModifiedAt || 0) - new Date(a.lastModifiedAt || 0));
+  const rows = [];
+  for (const p of providers) {
+    const accounts = Array.isArray(p.accounts) ? p.accounts : [];
+    rows.push('<tr style="background:#F7EFEA"><td colspan="7">'
+      + '<strong>' + escapeHtml(p.name || '-') + '</strong> · ' + (p.role === 'walker' ? '🐕 promeneur' : '🏠 gardien')
+      + ' · <span style="color:var(--text-muted)">' + escapeHtml(p.email || '-') + '</span>'
+      + ' · ' + accounts.length + ' compte(s) · modifié le ' + escapeHtml(fmtDT(p.lastModifiedAt))
+      + (p.defaultMissing ? ' <span class="badge badge-orange">Aucun compte par défaut</span>' : '')
+      + (p.listStored ? '' : ' <span style="color:var(--text-muted);font-size:12px">(compte unique d’origine)</span>')
+      + '</td></tr>');
+    for (const a of accounts) {
+      const deleted = !!a.deletedAt;
+      rows.push('<tr style="' + (deleted ? 'opacity:.55' : '') + '">'
+        + '<td>' + escapeHtml(a.country || '-') + '</td>'
+        + '<td>' + escapeHtml(TYPE[a.type] || a.typeLabel || a.type || '-') + '</td>'
+        + '<td style="font-family:monospace">' + (a.last4 ? '•••• ' + escapeHtml(a.last4) : '—') + '</td>'
+        + '<td>' + escapeHtml(a.currency || '—') + '</td>'
+        + '<td>' + (a.isDefault ? '<span class="badge badge-green">Par défaut</span>' : '') + '</td>'
+        + '<td style="white-space:nowrap">' + escapeHtml(fmtD(a.addedAt)) + '</td>'
+        + '<td style="white-space:nowrap">' + (deleted ? '<span class="badge badge-orange">' + escapeHtml(fmtD(a.deletedAt)) + '</span>' : '—') + '</td>'
+        + '</tr>');
+    }
+  }
+  body.innerHTML = '<table><thead><tr><th>Pays</th><th>Type</th><th>4 derniers chiffres</th><th>Devise</th><th>Par défaut</th><th>Ajouté le</th><th>Supprimé le</th></tr></thead><tbody>'
+    + rows.join('') + '</tbody></table>';
 }
 function maskIban(iban) {
   if (!iban) return '-';

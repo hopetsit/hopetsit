@@ -197,7 +197,9 @@ export function Footer() {
             </div>
             <div className="rounded-3xl bg-white p-5" style={{ boxShadow: "inset 0 0 0 1.5px #F6D9CF" }}>
               <h4 className="text-[13px] font-extrabold uppercase tracking-wider" style={{ color: "#231715" }}>{blocks.brand.title}</h4>
-              <ul className="mt-3 grid grid-cols-2 gap-x-3">
+              {/* 11/12 (LEO) — tablette (768-1023 px) : carte trop étroite pour 2 colonnes, « Remboursements » chevauchait
+                  « Supprimer mon compte » (relevé pendant la passe premium chill) → 1 colonne entre md et lg. */}
+              <ul className="mt-3 grid grid-cols-2 gap-x-3 md:grid-cols-1 lg:grid-cols-2">
                 {blocks.brand.links.map((l) => <li key={l.href}><Link href={l.href} className="flex min-h-[40px] items-center text-sm font-semibold text-ink hover:text-owner-dark">{l.label}</Link></li>)}
               </ul>
             </div>

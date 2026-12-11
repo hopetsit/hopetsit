@@ -21,6 +21,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:hopetsit/controllers/applications_controller.dart';
 import 'package:hopetsit/data/network/api_exception.dart';
 import 'package:hopetsit/localization/app_translations.dart';
+import 'package:hopetsit/localization/v565/suivi661_i18n.dart';
 import 'package:hopetsit/localization/v565/ux651_i18n.dart';
 import 'package:hopetsit/localization/v565/v565_i18n.dart';
 import 'package:hopetsit/models/app_notification_model.dart';
@@ -270,10 +271,14 @@ void main() {
       expect(tester.takeException(), isNull);
 
       expect(find.text('Mes candidatures'), findsOneWidget);
-      // Statuts du site : En attente / Choisi(e) / Pas retenue.
-      expect(find.text(ux651I18n['fr']!['ux651_status_pending']!), findsOneWidget);
-      expect(find.text(ux651I18n['fr']!['ux651_status_accepted']!), findsOneWidget);
-      expect(find.text(ux651I18n['fr']!['ux651_status_rejected']!), findsOneWidget);
+      // Statuts : 661 — la pastille suit l'ÉTAPE (proposition à traiter =
+      // « À faire », choisi(e) = « Retenue », refusée = « Pas retenue ») ;
+      // le statut détaillé + prix + prochaine étape sont dans la carte.
+      expect(find.text(v565For('fr')['home661_todo_chip']!), findsOneWidget);
+      // 661 (11/12) — même mot que Réservations : « Candidature acceptée ».
+      expect(find.text(v565For('fr')['st0912_accepted']!), findsOneWidget);
+      expect(find.text(suivi661I18n['fr']!['suivi661_pill_rejected']!), findsOneWidget);
+      expect(find.text(suivi661I18n['fr']!['suivi661_st_wait_pay']!), findsOneWidget);
       expect(find.textContaining('Camille ·'), findsNWidgets(3));
       // La proposition est en tête, avec ses deux boutons.
       const id = 'a1aaaaaaaaaaaaaaaaaaaaaa';
@@ -332,9 +337,13 @@ void main() {
       await tester.pumpWidget(lotdApp(const MyApplications651Screen(role: 'sitter')));
       await lotdSettle(tester);
       expect(tester.takeException(), isNull);
-      expect(find.byKey(const ValueKey('ux651_app_other_o1')), findsOneWidget);
-      expect(find.byKey(const ValueKey('ux651_app_other_o2')), findsNothing);
-      expect(find.text('Le propriétaire regarde un autre profil · ta candidature reste ouverte'), findsOneWidget);
+      // 661 — c'est l'étape « autre profil retenu » du suivi : statut +
+      // prochaine étape (« ta candidature reste ouverte »), pour o1 seulement.
+      expect(find.text('Camille a retenu un autre profil pour l\'instant'), findsOneWidget);
+      expect(find.text('Ta candidature reste ouverte si Camille change d\'avis.'), findsOneWidget);
+      expect(find.text('Candidature envoyée à Camille'), findsOneWidget); // o2
+      expect(find.byKey(const ValueKey('ux655_app_post_o1')), findsOneWidget);
+      expect(find.byKey(const ValueKey('ux655_app_chat_o1')), findsOneWidget);
     });
 
     testWidgets('liste vide et erreur de chargement', (tester) async {

@@ -379,45 +379,37 @@ void main() {
           .setMockMethodCallHandler(geo, (MethodCall c) async => throw MissingPluginException(c.method));
     });
 
-    testWidgets('sans annonce : grandes cartes ; tap → PublishReservationRequestScreen '
-        'avec pet_sitting puis dog_walking', (tester) async {
+    // 661 (Daniel, 09/12 — point 4 d) — les deux grandes cartes Garde /
+    // Promenade ont quitté l'accueil (même geste que « Publier une
+    // demande ») : l'accueil a UNE carte principale. Le composant reste testé
+    // ci-dessus (il peut resservir) ; le vrai écran vérifie la carte unique.
+    testWidgets('sans annonce : plus de cartes Garde / Promenade ; « Publier une demande » '
+        '→ PublishReservationRequestScreen', (tester) async {
       _serve();
       final GlobalKey shot = GlobalKey();
       await _openHome(tester, shot: shot);
       expect(tester.takeException(), isNull);
-      expect(find.byType(OwnerServiceCards640), findsOneWidget);
+      expect(find.byType(OwnerServiceCards640), findsNothing);
       expect(find.byType(ServiceCards3110), findsNothing);
-      expect(tester.widget<OwnerServiceCards640>(find.byType(OwnerServiceCards640)).compact, isFalse);
-      expect(tester.getRect(find.byKey(kSitting)).height, greaterThanOrEqualTo(124));
+      expect(find.byKey(const ValueKey<String>('home661_main_publish')), findsOneWidget);
       await home640Shot(tester, shot, 'owner_cartes');
 
-      await tester.tap(find.byKey(kSitting));
+      await tester.tap(find.byKey(const ValueKey<String>('owner_first_post_cta')));
       await lotdSettle(tester, frames: 6);
       expect(find.byType(PublishReservationRequestScreen), findsOneWidget);
       expect(
         tester.widget<PublishReservationRequestScreen>(find.byType(PublishReservationRequestScreen)).initialServiceType,
-        'pet_sitting',
-      );
-      Get.back<void>();
-      await lotdSettle(tester, frames: 6);
-      expect(find.byType(PublishReservationRequestScreen), findsNothing);
-
-      await tester.tap(find.byKey(kWalking));
-      await lotdSettle(tester, frames: 6);
-      expect(find.byType(PublishReservationRequestScreen), findsOneWidget);
-      expect(
-        tester.widget<PublishReservationRequestScreen>(find.byType(PublishReservationRequestScreen)).initialServiceType,
-        'dog_walking',
+        isNull,
+        reason: 'le service se choisit sur l\'écran de publication',
       );
       Get.back<void>();
       await lotdSettle(tester, frames: 6);
       tester.takeException(); // l'écran de publication n'est pas l'objet de ce test
     });
 
-    // 641 — retour testeur (captures du 10/11) : au repos, le bouton « Publier
-    // mon annonce » de la carte « première annonce » passait SOUS le menu
-    // flottant. Pire cas Android : barre d'état 32 dp, dégagement bas 48 dp,
-    // menu = 76 dp (marge 6 + barre 70) au-dessus du dégagement.
+    // 641 — retour testeur (captures du 10/11) : au repos, le bouton « Publier »
+    // passait SOUS le menu flottant. Pire cas Android : barre d'état 32 dp,
+    // dégagement bas 48 dp, menu = 76 dp (marge 6 + barre 70) au-dessus.
     for (final Size phone in const <Size>[Size(360, 740), Size(360, 800), Size(393, 852), Size(412, 915)]) {
       testWidgets('641 — sans annonce, Publier visible au repos au-dessus du menu '
           '(${phone.width.toInt()}×${phone.height.toInt()})', (tester) async {
@@ -429,31 +421,26 @@ void main() {
         await _openHome(tester, width: phone.width, height: phone.height);
         expect(tester.takeException(), isNull);
         final Rect cta = tester.getRect(find.byKey(const ValueKey<String>('owner_first_post_cta')));
-        final Rect card = tester.getRect(find.byKey(kSitting));
         final double menuTop = phone.height - 48 - 76;
-        // ignore: avoid_print
-        print('M641 ${phone.width.toInt()}x${phone.height.toInt()} carte=$card cta=$cta menuTop=$menuTop');
-        expect(card.height, lessThanOrEqualTo(134));
+        expect(cta.top, greaterThanOrEqualTo(32));
         expect(cta.bottom, lessThanOrEqualTo(menuTop),
             reason: 'le bouton Publier doit rester au-dessus du menu au repos');
       });
     }
 
-    testWidgets('avec une annonce à moi : cartes compactes, mêmes actions', (tester) async {
+    testWidgets('avec une annonce à moi : « Ta demande est en ligne » + « Publier une autre demande »',
+        (tester) async {
       _serve(posts: <Map<String, dynamic>>[_myPost('a1')]);
       final GlobalKey shot = GlobalKey();
       await _openHome(tester, shot: shot);
       expect(tester.takeException(), isNull);
-      expect(tester.widget<OwnerServiceCards640>(find.byType(OwnerServiceCards640)).compact, isTrue);
-      expect(tester.getRect(find.byKey(kSitting)).height, kOwnerCardCompactHeight640);
+      expect(find.byKey(const ValueKey<String>('home661_main_openRequest')), findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('owner_first_post_cta')), findsNothing);
       await home640Shot(tester, shot, 'owner_compact');
 
-      await tester.tap(find.byKey(kWalking));
+      await tester.tap(find.byKey(const ValueKey<String>('home661_publish_another')));
       await lotdSettle(tester, frames: 6);
-      expect(
-        tester.widget<PublishReservationRequestScreen>(find.byType(PublishReservationRequestScreen)).initialServiceType,
-        'dog_walking',
-      );
+      expect(find.byType(PublishReservationRequestScreen), findsOneWidget);
       Get.back<void>();
       await lotdSettle(tester, frames: 6);
       tester.takeException();
@@ -468,8 +455,17 @@ void main() {
       await tester.pump(const Duration(seconds: 7));
       await lotdSettle(tester, frames: 8);
       expect(tester.takeException(), isNull);
-      expect(find.byKey(kSitting), findsOneWidget);
-      _expectNoClippedText(tester, 'vrai écran 320 ×1,3');
+      final Finder card = find.byKey(const ValueKey<String>('home661_main_publish'));
+      expect(card, findsOneWidget);
+      final Rect box = tester.getRect(card);
+      for (final Element e in find.descendant(of: card, matching: find.byType(RichText)).evaluate()) {
+        final RenderParagraph p = e.renderObject! as RenderParagraph;
+        if (p.text.toPlainText().trim().isEmpty) continue;
+        expect(p.didExceedMaxLines, isFalse, reason: 'coupé : « ${p.text.toPlainText()} »');
+        final Rect r = MatrixUtils.transformRect(p.getTransformTo(null), Offset.zero & p.size);
+        expect(r.left, greaterThanOrEqualTo(box.left - 0.5));
+        expect(r.right, lessThanOrEqualTo(box.right + 0.5));
+      }
     });
   });
 }

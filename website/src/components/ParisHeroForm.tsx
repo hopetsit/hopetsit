@@ -5,6 +5,10 @@ import Link from "@/components/SiteLink";
 import { trackSiteEvent } from "@/components/SiteAnalytics";
 import { EstimateLine620 } from "@/components/DateMode620";
 import { ApiError, publishSiteLead } from "@/lib/api";
+// 661 (prompt de Daniel du 09/12, §5) — « Prix de la prestation » : même calcul et mêmes mots que l'app.
+import { fixedPriceFields661, money661 } from "@/lib/ownerPrice661";
+import { x661 } from "@/lib/i18n/prix661";
+import { OwnerPriceSummary661 } from "@/components/OwnerPrice661";
 import { ef } from "@/lib/i18n/emailFirst1711";
 import { PlaceMapConfirm3110, PlacePicker3110, type PlacePick } from "@/components/PlacePicker3110";
 // 06/11/2026 (NEO, ordre de Daniel « dates obligatoires ») — plus de « laisse vide » : dates de début et de fin
@@ -139,6 +143,11 @@ export type HeroLeadResult0811 = {
   proven?: boolean; published?: boolean; link?: string; smsConsent?: boolean; accountCreated?: boolean;
   /** 652 — demande de promenade : l'écran de fin parle de « promeneurs » au lieu de « gardiens ». */
   walk?: boolean;
+  /** 661 — le SERVEUR a posé le prix fixé (réponse `ownerPriceFixed`) : montant et devise envoyés. Absent = budget indicatif. */
+  fixed661?: { amount: number; currency: string } | null;
+  /** 661 — montant ENVOYÉ comme prix de la prestation (avant la réponse du serveur) : sert à l'écran de fin de /demande
+   *  quand la publication se confirme plus tard par le code (`/ad-leads/code/check`). */
+  sent661?: { amount: number; currency: string } | null;
 };
 /** 1711 (NEO) — refus de la page parente pendant la demande de preuve : annulation (retour au formulaire), faute de
  *  frappe du domaine à proposer, ou code d'erreur du serveur (TEST_ACCOUNT, TOO_MANY, EMAIL_INVALID…). */
@@ -276,7 +285,7 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
   const [busy, setBusy] = useState(false);
   const [started, setStarted] = useState(false);
   const [touched, setTouched] = useState(false);
-  const [done, setDone] = useState<{ notified?: number; existing: boolean; sessionOpened: boolean; pending?: boolean } | null>(null);
+  const [done, setDone] = useState<{ notified?: number; existing: boolean; sessionOpened: boolean; pending?: boolean; fixed661?: { amount: number; currency: string } | null } | null>(null);
   // 31/10 16 h 40 (ZOE, mesuré à 375 px) : après « Publier ma demande » (bouton en bas du formulaire), la carte
   // « Ta demande est en ligne » remplaçait un bloc plus haut et finissait HORS ÉCRAN (haut à −280 px) : la personne
   // ne voyait que les badges des stores. On la ramène sous l'en-tête.
@@ -333,11 +342,12 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
       }
     }
     // 1011 — précisions : envoyées seulement si elles sont remplies (un serveur d'avant 1011 ignore ces champs).
-    const budgetNum = Number(budget.replace(",", "."));
+    // 661 — un montant saisi = « Prix de la prestation » : il part avec `ownerPriceFixed: true` (rien sans montant).
+    const price661 = fixedPriceFields661(budget, money1011.code);
     const extra1011 = {
       ...(HHMM_1011.test(timeFrom) ? { timeFrom } : {}),
       ...(HHMM_1011.test(timeTo) ? { timeTo } : {}),
-      ...(Number.isFinite(budgetNum) && budgetNum > 0 ? { budget: Math.round(budgetNum * 100) / 100 } : {}),
+      ...price661,
       ...(noCar ? { noCar: true } : {}),
       ...(food !== null ? { foodProvided: food } : {}),
       ...(cleanBreed639(breed) ? { breed: cleanBreed639(breed) } : {}),
@@ -357,13 +367,15 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
         ...extra1011,
       });
       trackSiteEvent("cta_click", { label: r.pending ? "hero_form_a_confirmer" : r.existing ? "hero_form_deja" : "hero_form_envoye" });
+      // 661 — « ils postulent à ton prix » SEULEMENT si le serveur confirme le marqueur (interrupteur OWNER_PRICE_661).
+      const fixed661 = r.ownerPriceFixed === true && price661.budget ? { amount: price661.budget, currency: money1011.code } : null;
       if (onLead) {
         // 0811 — la page /demande affiche le champ « code reçu par e-mail » à la place des écrans ci-dessous.
-        onLead({ id: r.id, email: em, pending: !!r.pending, existing: r.existing, postId: r.postId ?? null, codeSent: (r as { code?: boolean }).code === true, sessionOpened: r.sessionOpened, notified: r.notified, walk: isWalk,
+        onLead({ id: r.id, email: em, pending: !!r.pending, existing: r.existing, postId: r.postId ?? null, codeSent: (r as { code?: boolean }).code === true, sessionOpened: r.sessionOpened, notified: r.notified, walk: isWalk, fixed661, sent661: price661.budget ? { amount: price661.budget, currency: money1011.code } : null,
           ...(emailProof && r.sessionOpened ? { proven: true, published: r.published === true, link: r.link, smsConsent: r.smsConsent === true, accountCreated: r.accountCreated === true } : {}) });
         return;
       }
-      setDone({ notified: r.notified, existing: r.existing, sessionOpened: r.sessionOpened, pending: !!r.pending });
+      setDone({ notified: r.notified, existing: r.existing, sessionOpened: r.sessionOpened, pending: !!r.pending, fixed661 });
     } catch (e) {
       const code = e instanceof ApiError && e.details && typeof e.details === "object" ? String((e.details as { code?: string }).code || "") : "";
       if (emailProof && onProofFail) onProofFail(code); // 1711 — la page parente réaffiche le formulaire (la preuve reste valable 60 min)
@@ -449,7 +461,7 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
       <div ref={doneRef} className="mt-3 scroll-mt-24 rounded-3xl bg-white p-5 text-center md:mx-auto md:max-w-md" style={{ boxShadow: "0 0 0 2px #15803D, 0 14px 30px -18px rgba(35,23,21,.5)" }} data-testid="hero-done" data-hero-done-3110="">
         <p className="text-[22px] font-extrabold leading-tight" style={{ color: "#15803D" }}>✓ {t.done_title}</p>
         <p className="mt-2 text-[15px] font-semibold leading-snug text-ink">{done.existing ? t.done_existing : (notified652(L, done.notified, isWalk) ?? t.done_notified(done.notified ?? 0))}</p>
-        <p className="mt-2 text-[14px] leading-snug text-ink">{t.done_body}</p>
+        <p className="mt-2 text-[14px] leading-snug text-ink" data-testid={done.fixed661 ? "hero-done-fixed-661" : undefined}>{done.fixed661 ? x661(L, "done_fixed").replace("{price}", money661(done.fixed661.amount, done.fixed661.currency, L)) : t.done_body}</p>
         {done.sessionOpened ? (
           <>
             <Link href="/posts" className={`mt-4 inline-block ${polish ? "rounded-[18px]" : "rounded-full"} bg-owner px-6 py-3.5 text-[16px] font-extrabold text-white shadow-card`} onClick={() => trackSiteEvent("cta_click", { label: "hero_form_voir" })}>
@@ -541,7 +553,8 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
       <p className="mt-1 text-[11px] font-semibold text-ink" data-testid="hero-dates-hint-0611">{dr(L, "hint")}</p>
       </div>
 
-      {svcId && (!steps || step >= 2) && (
+      {/* 661 — un prix de la prestation saisi remplace l'estimation « tarif de chaque candidat » (elle le contredirait). */}
+      {svcId && (!steps || step >= 2) && !fixedPriceFields661(budget, money1011.code).ownerPriceFixed && (
         <div className="mt-3">
           <EstimateLine620 lang={L} service={svcId} dateMode={startDate && (isWalk || endDate) ? "exact" : "tbd"} startDate={startDate} endDate={isWalk ? startDate : endDate}
             visitsPerDay={1} venue={svcId === "house_sitting" ? "owners_home" : null} currency={money1011.code} location={{ city: place ? place.city : (cityEditable ? cityValue : city), ...(place ? { lat: place.lat, lng: place.lng } : {}), ...(postalCode.trim().length >= 3 ? { postalCode: postalCode.trim() } : {}) }} />
@@ -594,7 +607,7 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
       <button type="button" onClick={() => { if (!more) once1011("hero_form_preciser"); setMore((v) => !v); }} aria-expanded={more} aria-controls="hero-more-1011" data-testid="hero-more-toggle"
         className="mt-2 flex min-h-[36px] w-full items-center gap-1.5 text-left text-[13px] font-bold text-owner-dark">
         <span aria-hidden className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white text-[14px] leading-none" style={{ boxShadow: "0 0 0 1.5px #C92A12" }}>{more ? "−" : "+"}</span>
-        <span className="underline decoration-1 underline-offset-2">{t.more}</span>
+        <span className="underline decoration-1 underline-offset-2">{x661(L, "more")}</span>
       </button>
       {more && (
         <div id="hero-more-1011" className="mt-1 rounded-2xl bg-white p-3" style={{ boxShadow: "0 0 0 1px #F3D2C8" }} data-testid="hero-more">
@@ -607,9 +620,10 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
             </label>
           </div>
           <div className="mt-2 grid grid-cols-2 items-end gap-2">
-            <label className="block text-xs font-semibold text-ink">{t.budget} <span style={{ color: "#6E4F48" }}>({t.optional})</span>
+            {/* 661 — « Prix de la prestation » (ce que touche le prestataire), facultatif ; récapitulatif juste dessous. */}
+            <label className="block text-xs font-semibold text-ink">{x661(L, "title")} <span style={{ color: "#6E4F48" }}>({t.optional})</span>
               <span className="relative block">
-                <input type="text" inputMode="decimal" maxLength={8} value={budget} onChange={(e) => setBudget(e.target.value.replace(/[^0-9.,]/g, ""))} placeholder={t.budget_ph} className={`${field} pr-9`} data-testid="hero-budget" />
+                <input type="text" inputMode="decimal" maxLength={8} value={budget} onChange={(e) => setBudget(e.target.value.replace(/[^0-9.,]/g, ""))} placeholder={x661(L, "hint")} className={`${field} pr-9`} data-testid="hero-budget" />
                 <span aria-hidden className="pointer-events-none absolute inset-y-0 right-3 mt-1 flex items-center text-sm font-extrabold" style={{ color: "#C92A12" }}>{money1011.sign}</span>
               </span>
             </label>
@@ -624,6 +638,9 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
               )}
             </label>
           </div>
+          {/* 661 — ce que représente ce prix + « Prix de la prestation · Frais de service · Total à payer » dès la saisie. */}
+          <p className="mt-1 text-[12px] leading-snug" style={{ color: "#6E4F48" }} data-testid="hero-price-sub-661">{x661(L, "sub")}</p>
+          <OwnerPriceSummary661 raw={budget} currency={money1011.code} lang={L} />
           {/* 639 (CONTRATS §2) — « Infos pratiques » : nourriture + voiture, côte à côte (une seule ligne repliée de plus). */}
           <div className="mt-2 grid grid-cols-2 gap-2" data-testid="hero-pratique-639">
             <label className={`flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border ${line} bg-white px-2.5 py-1.5 text-[12.5px] font-bold leading-tight text-ink`}>

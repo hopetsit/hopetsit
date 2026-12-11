@@ -3,6 +3,8 @@
 // Mêmes textes, mêmes appels qu'avant (anciennes classes privées de
 // `owner_bookings_screen.dart`), rendues publiques pour la fiche.
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:hopetsit/widgets/ui661.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -164,41 +166,41 @@ class HandoverCodeTile0812 extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color fg = bookingToneForeground(context, AppColors.primaryColor);
+    // 661 (PAM, 2e passe) — code de remise très lisible : carte du kit,
+    // titre + explication, puis les 4 chiffres en GRAND, anthracite, sur un
+    // fond neutre chaud (plus d'encadré rose). Pression longue = copie.
     return Container(
       key: const ValueKey<String>('bh0812_code_tile'),
-      padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
+      padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 16.h),
       decoration: BoxDecoration(
-        color: bookingToneSurface(context, AppColors.primaryColor),
-        borderRadius: BorderRadius.circular(14.r),
-        border: Border.all(
-          color: AppColors.primaryColor.withValues(alpha: 0.35),
-        ),
+        color: U661.surface(context),
+        borderRadius: BorderRadius.circular(U661.rCard),
+        border: Border.all(color: U661.line(context)),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Icon(Icons.vpn_key_rounded, color: fg, size: 22.sp),
-          SizedBox(width: 12.w),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                PoppinsText(
-                  text: 'handover_owner_code_title'.tr,
-                  fontSize: 13.sp,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary(context),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Padding(
+                padding: EdgeInsets.only(top: 1.h),
+                child: Icon(Icons.key_rounded, color: U661.muted(context), size: 19.sp),
+              ),
+              SizedBox(width: 10.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text('handover_owner_code_title'.tr, style: T661.bodyStrong(context)),
+                    SizedBox(height: 2.h),
+                    Text('handover_owner_code_desc'.tr, style: T661.caption(context)),
+                  ],
                 ),
-                SizedBox(height: 2.h),
-                InterText(
-                  text: 'handover_owner_code_desc'.tr,
-                  fontSize: 11.sp,
-                  color: AppColors.textSecondary(context),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
-          SizedBox(width: 10.w),
+          SizedBox(height: 14.h),
           GestureDetector(
             onLongPress: () {
               Clipboard.setData(ClipboardData(text: code));
@@ -207,13 +209,24 @@ class HandoverCodeTile0812 extends StatelessWidget {
                 message: '',
               );
             },
-            child: Text(
-              code,
-              style: TextStyle(
-                fontSize: 22.sp,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 4,
-                color: fg,
+            child: Container(
+              width: double.infinity,
+              padding: EdgeInsets.symmetric(vertical: 14.h),
+              decoration: BoxDecoration(
+                color: U661.quiet(context),
+                borderRadius: BorderRadius.circular(U661.rButton),
+              ),
+              alignment: Alignment.center,
+              child: Text(
+                code,
+                textAlign: TextAlign.center,
+                style: GoogleFonts.poppins(
+                  fontSize: 36,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 12,
+                  height: 1.1,
+                  color: U661.ink(context),
+                ).copyWith(fontFeatures: const <FontFeature>[FontFeature.tabularFigures()]),
               ),
             ),
           ),

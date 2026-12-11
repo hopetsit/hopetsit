@@ -31,6 +31,11 @@ const HOUR = 60 * 60 * 1000;
 const OFFER_TTL = 48 * HOUR;
 const LINK_TTL = 14 * 24 * HOUR;
 const MIN_RATIO = 0.4;
+// 661 (prompt de Daniel du 09/12, §5 — « 6 € → 8 € refusé : doit être inférieure ») — la proposition du
+// propriétaire peut aussi être à la HAUSSE, jusqu'à 3 fois le total actuel (et jamais au-delà du plafond des
+// budgets). Même interrupteur que le prix fixé par le propriétaire : OWNER_PRICE_661=on.
+const MAX_RATIO_UP = 3;
+const upEnabled = () => require('../utils/ownerPrice661').enabled();
 const MAX_OFFERS = 2;
 const TYPE_OFFER = 'price_offer_2211';
 const TEMPLATE_EMAIL = 'application_new_2610';
@@ -226,6 +231,10 @@ const expireDue = (appDoc, now = new Date()) => {
 };
 
 const minAmountFor = (total) => Math.ceil(Number(total) * MIN_RATIO * 100 - 1e-6) / 100;
+/** 661 — plafond d'une proposition : total × 3 si la hausse est ouverte, sinon juste sous le total actuel (null). */
+const maxAmountFor = (total) => (upEnabled()
+  ? Math.min(Math.floor(Number(total) * MAX_RATIO_UP * 100 + 1e-6) / 100, require('../utils/postBudget587').BUDGET_MAX)
+  : null);
 
 /**
  * Ce que le SITE doit savoir pour une candidature (côté propriétaire) : peut-il proposer, et où en est
@@ -250,6 +259,9 @@ function ownerView(app, now = Date.now()) {
     expiresAt: last && last.expiresAt ? new Date(last.expiresAt).toISOString() : null,
     currentTotal: priced ? total : null,
     minAmount: priced ? minAmountFor(total) : null,
+    // 661 — hausse autorisée : plafond de la proposition (null = baisse seulement, comme avant).
+    maxAmount: priced ? maxAmountFor(total) : null,
+    canRaise: upEnabled(),
     negotiated: p.negotiated2211 === true,
   };
 }
@@ -277,7 +289,9 @@ const sendChatDefault = async ({ ownerId, providerRole, providerId, body }) => {
   const conv = out.body && out.body.conversation;
   const conversationId = conv ? String(conv.id || conv._id || '') : '';
   if (!conversationId) return { sent: false, reason: `conversation_${out.status}` };
-  await require('./conversationService').sendMessage({ conversationId, senderRole: 'owner', senderId: String(ownerId), body });
+  // 661 (ZOE) — UNE notification par proposition : le push « proposition de prix » (notifyProvider) suffit ;
+  // le message reste dans le fil, sans la notification « Nouveau message » qui doublait la même information.
+  await require('./conversationService').sendMessage({ conversationId, senderRole: 'owner', senderId: String(ownerId), body, notify: false });
   return { sent: true, conversationId };
 };
 
@@ -417,8 +431,15 @@ async function createOffer({ applicationId, ownerId, amount, now = new Date(), d
   const offered = round2(value);
   const currency = String(p.currency || 'EUR').toUpperCase();
   const minAmount = minAmountFor(total);
-  if (cents(offered) >= cents(total)) return fail(400, 'OFFER_NOT_LOWER', 'The offer must be lower than the current total.', { currentTotal: total, minAmount, currency });
-  if (cents(offered) < cents(minAmount)) return fail(400, 'OFFER_TOO_LOW', 'The offer is too low.', { currentTotal: total, minAmount, currency });
+  const maxAmount = maxAmountFor(total);
+  if (maxAmount == null) {
+    if (cents(offered) >= cents(total)) return fail(400, 'OFFER_NOT_LOWER', 'The offer must be lower than the current total.', { currentTotal: total, minAmount, currency });
+  } else {
+    // 661 — hausse ET baisse : seul le même montant et le hors-limite sont refusés, avec les bornes dans la réponse.
+    if (cents(offered) === cents(total)) return fail(400, 'OFFER_SAME', 'The offer is the same as the current total.', { currentTotal: total, minAmount, maxAmount, currency });
+    if (cents(offered) > cents(maxAmount)) return fail(400, 'OFFER_TOO_HIGH', 'The offer is too high.', { currentTotal: total, minAmount, maxAmount, currency });
+  }
+  if (cents(offered) < cents(minAmount)) return fail(400, 'OFFER_TOO_LOW', 'The offer is too low.', { currentTotal: total, minAmount, ...(maxAmount != null ? { maxAmount } : {}), currency });
   const { role, id: providerId } = providerOf(app);
   try {
     if (await require('./blockService').isOwnerSitterInteractionBlocked(String(ownerId), providerId)) return fail(403, 'BLOCKED', 'Messaging is disabled because one user has been blocked.');
@@ -605,7 +626,8 @@ async function adminSummary({ now = new Date(), limit = 50 } = {}) {
 
 module.exports = {
   enabled, signOfferLink, verifyOfferLink, offerUrl, requestKey, negotiatedPricing, negotiatedState, isNegotiatedValid, dropNegotiated, guardNegotiated,
-  effectiveStatus, ownerView, offerView, minAmountFor, createOffer, loadForAnswer, respond, onRequestChanged, adminSummary,
+  effectiveStatus, ownerView, offerView, minAmountFor, maxAmountFor, createOffer, loadForAnswer, respond, onRequestChanged, adminSummary,
   effects: () => lastEffects,
-  TYPE_OFFER, MIN_RATIO, MAX_OFFERS, OFFER_TTL, LINK_TTL,
+  _sendChatDefault661: sendChatDefault, // 661 — tests : le message de la proposition part SANS « Nouveau message »
+  TYPE_OFFER, MIN_RATIO, MAX_RATIO_UP, MAX_OFFERS, OFFER_TTL, LINK_TTL,
 };

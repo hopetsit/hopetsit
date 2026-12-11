@@ -5691,6 +5691,35 @@ router.post('/sweep-platform-balance', requireAdmin, async (req, res) => {
 // v23.1.365 — Daniel : onglets admin PawFollow & PawSpot.
 // ════════════════════════════════════════════════════════════════════════════
 
+// 11/12/2026 (ADA, build 661) — nom + e-mail des abonnés en UNE requête par type de compte.
+// Avant : un findById par abonnement, l'un après l'autre → onglets PawFollow et PawSpot à ~70 s
+// (mesuré le 11/12 : 72 s et 70 s pour ~680 abonnements). Même résultat, même repli Owner.
+async function namesForSubs1112(subs, Models) {
+  const byModel = new Map();
+  for (const sub of subs) {
+    const key = Models[sub.userModel] ? sub.userModel : 'Owner';
+    if (!sub.userId) continue;
+    if (!byModel.has(key)) byModel.set(key, new Set());
+    byModel.get(key).add(String(sub.userId));
+  }
+  const out = new Map(); // `${model}:${id}` → { name, email }
+  for (const [key, ids] of byModel) {
+    let docs = [];
+    try {
+      docs = await Models[key].find({ _id: { $in: [...ids] } }).select('name email').lean();
+    } catch (_) { docs = []; }
+    for (const u of docs) {
+      let email = '';
+      try { email = decrypt(u.email || '') || ''; } catch (_) { email = ''; }
+      out.set(key + ':' + String(u._id), { name: u.name || '', email });
+    }
+  }
+  return (sub) => {
+    const key = Models[sub.userModel] ? sub.userModel : 'Owner';
+    return out.get(key + ':' + String(sub.userId)) || { name: '', email: '' };
+  };
+}
+
 // GET /admin/pawfollow-subscriptions — abos PawFollow (mensuel/annuel) et
 // PawFamily ACTIFS, par type de compte (owner/sitter/walker). Compteurs
 // rôle × plan + liste détaillée.
@@ -5719,16 +5748,10 @@ router.get('/pawfollow-subscriptions', requireAdmin, async (req, res) => {
       sitter: { monthly: 0, yearly: 0, family: 0, premium: 0 },
       walker: { monthly: 0, yearly: 0, family: 0, premium: 0 },
     };
+    const who1112 = await namesForSubs1112(subs, Models);
     for (const sub of subs) {
       const role = String(sub.userModel || 'Owner').toLowerCase();
-      const Model = Models[sub.userModel] || Models.Owner;
-      let name = '';
-      let email = '';
-      try {
-        const u = await Model.findById(sub.userId).select('name email').lean();
-        name = u?.name || '';
-        try { email = decrypt(u?.email || '') || ''; } catch (_) { email = ''; }
-      } catch (_) {/* */}
+      const { name, email } = who1112(sub);
 
       // v23.1.387 — un abonné Premium est listé UNE fois (ligne premium) :
       // son tracking individuel est inclus dans le bundle.
@@ -5911,6 +5934,7 @@ router.get('/pawspot-subscriptions', requireAdmin, async (req, res) => {
       sitter: { monthly: 0, yearly: 0, trial: 0 },
       walker: { monthly: 0, yearly: 0, trial: 0 },
     };
+    const who1112 = await namesForSubs1112(subs, Models);
     for (const sub of subs) {
       const role = String(sub.userModel || 'Owner').toLowerCase();
       const hist = Array.isArray(sub.pawspotHistory) ? sub.pawspotHistory : [];
@@ -5923,14 +5947,7 @@ router.get('/pawspot-subscriptions', requireAdmin, async (req, res) => {
             ? 'monthly'
             : 'trial';
       if (counts[role]) counts[role][plan] += 1;
-      let name = '';
-      let email = '';
-      try {
-        const Model = Models[sub.userModel] || Models.Owner;
-        const u = await Model.findById(sub.userId).select('name email').lean();
-        name = u?.name || '';
-        try { email = decrypt(u?.email || '') || ''; } catch (_) { email = ''; }
-      } catch (_) {/* */}
+      const { name, email } = who1112(sub);
       rows.push({ name, email, role, plan, expiry: sub.pawspotExpiry });
     }
     rows.sort((a, b) => new Date(b.expiry) - new Date(a.expiry));

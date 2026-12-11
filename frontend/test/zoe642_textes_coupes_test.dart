@@ -249,9 +249,14 @@ void main() {
               expect(hero, findsOneWidget, reason: why);
               expect(_expectNothingClipped(tester, hero, why), greaterThanOrEqualTo(3), reason: why);
               if (role == 'owner') {
-                final Finder card = find.byKey(const ValueKey<String>('owner_first_post_card'));
+                // 661 — la carte « première annonce » (titre, 3 étapes, bouton)
+                // est devenue la carte principale « Publier une demande »
+                // (titre, phrase, bouton) en haut de l'accueil.
+                final Finder card = find.byKey(const ValueKey<String>('home661_main_publish'));
                 expect(card, findsOneWidget, reason: why);
-                expect(_expectNothingClipped(tester, card, why), 9, reason: why);
+                expect(_expectNothingClipped(tester, card, why), 3, reason: why);
+                final Finder nearby = find.byKey(const ValueKey<String>('home661_nearby'));
+                expect(_expectNothingClipped(tester, nearby, why), greaterThanOrEqualTo(2), reason: why);
               } else {
                 final Finder status = find.byKey(const ValueKey<String>('home_hero_status'));
                 expect(_expectNothingClipped(tester, status, why), 2, reason: why);

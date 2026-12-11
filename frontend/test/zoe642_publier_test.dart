@@ -156,7 +156,7 @@ void main() {
         for (final Element e in find.descendant(of: btn, matching: find.byType(RichText)).evaluate()) {
           final RenderParagraph p = e.renderObject! as RenderParagraph;
           if (p.text.toPlainText().trim().length < 2) continue; // icône
-          expect(p.text.toPlainText(), 'ownerhome571_first_cta'.tr);
+          expect(p.text.toPlainText(), 'home661_publish_cta'.tr);
           expect(p.didExceedMaxLines, isFalse, reason: 'libellé coupé : ${p.text.toPlainText()}');
         }
       });
@@ -184,22 +184,37 @@ void main() {
     });
   }
 
-  testWidgets('642 — petit écran : en défilant, le bouton de la carte devient visible et le double s\'efface',
+  // 661 — le bouton « Publier une demande » est désormais dans la carte
+  // principale, EN HAUT : visible au repos même sur petit écran. Le double
+  // épinglé n'apparaît que lorsque la carte sort de l'écran en défilant, et
+  // s'efface quand elle revient (même règle 642, sens inverse).
+  testWidgets('642/661 — petit écran : bouton visible au repos ; en défilant, le double prend le relais',
       (tester) async {
     _serve();
     const Size phone = Size(360, 640);
     await _open(tester, phone, const Locale('fr', 'FR'));
-    expect(find.byKey(kPinned), findsOneWidget);
-    await tester.drag(find.byType(CustomScrollView), const Offset(0, -200));
-    await lotdSettle(tester, frames: 4);
     expect(find.byKey(kPinned), findsNothing);
     final Rect cta = tester.getRect(find.byKey(kCta));
     expect(cta.top, greaterThanOrEqualTo(kStatusBar));
     expect(cta.bottom, lessThanOrEqualTo(_menuTop(phone)));
-    // Retour en haut : le double revient.
-    await tester.drag(find.byType(CustomScrollView), const Offset(0, 300));
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -400));
     await lotdSettle(tester, frames: 4);
-    expect(find.byKey(kPinned), findsOneWidget);
+    final Rect moved = tester.getRect(find.byKey(kCta, skipOffstage: false));
+    // ignore: avoid_print
+    print('M661 cta après défilement : $moved');
+    final bool hidden = moved.bottom > _menuTop(phone) || moved.top < kStatusBar;
+    if (hidden) {
+      // Carte sortie de l'écran : un « Publier » reste visible au-dessus du
+      // menu (double épinglé 642, ou bande 655 après 260 px).
+      expect(
+          find.byKey(kPinned).evaluate().isNotEmpty ||
+              find.byKey(const ValueKey<String>('owner_publish_docked655')).evaluate().isNotEmpty,
+          isTrue);
+    }
+    // Retour en haut : le double s'efface.
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, 600));
+    await lotdSettle(tester, frames: 4);
+    expect(find.byKey(kPinned), findsNothing);
   });
 
   // Gros caractères sur petit écran : le bouton reste visible, entier, tapable.
@@ -217,7 +232,7 @@ void main() {
           expect(cta.height, greaterThanOrEqualTo(44));
           final Finder pinned = find.byKey(kPinned);
           final Finder btn = pinned.evaluate().isNotEmpty ? pinned : find.byKey(kCta);
-          final Finder label = find.descendant(of: btn, matching: find.text('ownerhome571_first_cta'.tr));
+          final Finder label = find.descendant(of: btn, matching: find.text('home661_publish_cta'.tr));
           expect(label, findsOneWidget);
           final Rect lr = tester.getRect(label);
           expect(lr.left, greaterThanOrEqualTo(cta.left));

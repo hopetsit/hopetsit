@@ -7,6 +7,7 @@
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/ui661.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -294,6 +295,10 @@ class ProfileSubPageScaffold extends StatelessWidget {
   final EdgeInsetsGeometry? padding;
   final Widget? floatingActionButton;
 
+  /// 661 (PAM, finition) — habillage du kit 661 : fond ivoire sans motif de
+  /// pattes, flèche et titre anthracite. Faux = rendu d'avant, inchangé.
+  final bool refined661;
+
   const ProfileSubPageScaffold({
     super.key,
     required this.title,
@@ -304,6 +309,7 @@ class ProfileSubPageScaffold extends StatelessWidget {
     this.scroll = true,
     this.padding,
     this.floatingActionButton,
+    this.refined661 = false,
   });
 
   @override
@@ -324,34 +330,9 @@ class ProfileSubPageScaffold extends StatelessWidget {
             child: body,
           )
         : Padding(padding: padding ?? EdgeInsets.zero, child: body);
-    return Scaffold(
-      backgroundColor: AppColors.scaffold(context),
-      floatingActionButton: floatingActionButton,
-      appBar: AppBar(
-        backgroundColor: AppColors.scaffold(context),
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        surfaceTintColor: Colors.transparent,
-        centerTitle: true,
-        iconTheme: IconThemeData(color: accent),
-        leading: Navigator.of(context).canPop()
-            ? IconButton(
-                icon: Icon(Icons.arrow_back_ios_new_rounded, size: 20.sp, color: accent),
-                onPressed: () => Navigator.of(context).maybePop(),
-              )
-            : null,
-        title: OneLine657(child: PoppinsText(
-          text: title,
-          fontSize: 17.sp,
-          fontWeight: FontWeight.w700,
-          color: AppColors.textPrimary(context),
-          maxLines: 1,
-        )),
-        actions: actions,
-      ),
-      body: PawPatternBackground(
-          color: AppColors.activeRoleAccent(),
-          child: SafeArea(
+    final Color bg = refined661 ? U661.bg(context) : AppColors.scaffold(context);
+    final Color back = refined661 ? U661.ink(context) : accent;
+    final Widget safe = SafeArea(
         top: false,
         child: bottom == null
             ? content
@@ -365,8 +346,37 @@ class ProfileSubPageScaffold extends StatelessWidget {
                   ),
                 ],
               ),
+      );
+    return Scaffold(
+      backgroundColor: bg,
+      floatingActionButton: floatingActionButton,
+      appBar: AppBar(
+        backgroundColor: bg,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        surfaceTintColor: Colors.transparent,
+        centerTitle: true,
+        iconTheme: IconThemeData(color: back),
+        leading: Navigator.of(context).canPop()
+            ? IconButton(
+                icon: Icon(Icons.arrow_back_ios_new_rounded, size: 20.sp, color: back),
+                onPressed: () => Navigator.of(context).maybePop(),
+              )
+            : null,
+        title: OneLine657(child: PoppinsText(
+          text: title,
+          fontSize: 17.sp,
+          fontWeight: refined661 ? FontWeight.w600 : FontWeight.w700,
+          color: refined661 ? U661.ink(context) : AppColors.textPrimary(context),
+          maxLines: 1,
+        )),
+        actions: actions,
       ),
-        ),
+      // 661 (Daniel 11/12) — le motif de pattes reste aussi en version
+      // « refined661 » (fond du kit : base chaude + motif discret).
+      body: refined661
+          ? Backdrop661(accent: accent, child: safe)
+          : PawPatternBackground(color: AppColors.activeRoleAccent(), child: safe),
     );
   }
 }
@@ -711,6 +721,9 @@ Future<T?> showProfileSheet<T>(
   BuildContext context, {
   required WidgetBuilder builder,
   bool isDismissible = true,
+  // 661 (PAM, 2e passe) — fond de la feuille (ivoire du kit `ui661`) ;
+  // défaut inchangé.
+  Color? backgroundColor,
 }) {
   return showModalBottomSheet<T>(
     context: context,
@@ -723,7 +736,7 @@ Future<T?> showProfileSheet<T>(
       padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
       child: Container(
         decoration: BoxDecoration(
-          color: AppColors.scaffold(ctx),
+          color: backgroundColor ?? AppColors.scaffold(ctx),
           borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
         ),
         // v567 — Samsung edge-to-edge : l'inset bas vaut 0 alors que la barre

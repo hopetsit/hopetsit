@@ -875,6 +875,50 @@ router.get('/me/viewed-providers', requireAuth, ownerProfileOr({ viewed: [] }), 
   }
 });
 
+// 661 — « Vus récemment » : retirer un profil, tout effacer, annuler (services/ownerProviders655).
+// Ne touche ni « Mes préférés », ni candidatures, ni conversations. Réponse : { removed: [...] } (pour « Annuler »).
+// Tout effacer exige `?all=1` (jamais d'effacement par une requête mal formée).
+router.delete('/me/viewed-providers/:providerId', requireAuth, ownerProfileOr({ removed: [] }), async (req, res) => {
+  try {
+    const svc = require('../services/ownerProviders655');
+    const providerId = String(req.params.providerId || '').trim();
+    const providerRole = String(req.query.providerRole || '').trim().toLowerCase();
+    if (!svc.isOid(providerId) || (providerRole && !['sitter', 'walker'].includes(providerRole))) {
+      return res.status(400).json({ error: 'providerId (and optional providerRole sitter|walker) are required.', code: 'VIEWED_INVALID' });
+    }
+    const removed = await svc.removeViewed(req.user.id, { providerId, providerRole });
+    return res.json({ removed });
+  } catch (e) {
+    require('../utils/logger').error('[viewed-providers 661] DELETE one', e);
+    return res.status(500).json({ error: 'Unable to remove. Please try again later.' });
+  }
+});
+router.delete('/me/viewed-providers', requireAuth, ownerProfileOr({ removed: [] }), async (req, res) => {
+  try {
+    if (String(req.query.all || '') !== '1') {
+      return res.status(400).json({ error: 'Use ?all=1 to clear the whole list.', code: 'VIEWED_INVALID' });
+    }
+    const removed = await require('../services/ownerProviders655').clearViewed(req.user.id);
+    return res.json({ removed });
+  } catch (e) {
+    require('../utils/logger').error('[viewed-providers 661] DELETE all', e);
+    return res.status(500).json({ error: 'Unable to clear. Please try again later.' });
+  }
+});
+router.post('/me/viewed-providers/restore', requireAuth, ownerProfileOr({ restored: 0 }), async (req, res) => {
+  try {
+    const entries = (req.body && req.body.entries) || [];
+    if (!Array.isArray(entries)) return res.status(400).json({ error: 'entries must be a list.', code: 'VIEWED_INVALID' });
+    let selfIds = null;
+    try { selfIds = (await identityGroup(req.user.id)).set; } catch (_) { selfIds = null; }
+    const restored = await require('../services/ownerProviders655').restoreViewed(req.user.id, entries, { selfIds });
+    return res.json({ restored });
+  } catch (e) {
+    require('../utils/logger').error('[viewed-providers 661] restore', e);
+    return res.status(500).json({ error: 'Unable to restore. Please try again later.' });
+  }
+});
+
 router.post('/me/favorites', requireAuth, asOwnerProfile, addFavoriteProvider);
 router.delete('/me/favorites/:providerId', requireAuth, asOwnerProfile, removeFavoriteProvider);
 

@@ -35,6 +35,8 @@
 //    événements socket `booking:paid` / `booking:accepted` / `booking:cancelled`
 //    avec un handler NOMMÉ (un `off(event)` global casserait les listeners de
 //    BookingsController / PostsController).
+import 'package:hopetsit/widgets/owner_contact_todo661.dart';
+import 'package:hopetsit/widgets/ui661.dart';
 import 'package:hopetsit/widgets/status0912.dart';
 import 'package:hopetsit/widgets/pay_due655.dart';
 import 'package:hopetsit/views/shared/pet_sheet655.dart';
@@ -72,7 +74,6 @@ import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 import 'package:hopetsit/widgets/promo_code_sheet.dart';
 import 'package:hopetsit/utils/ios_store_rules606.dart';
 import 'package:hopetsit/widgets/rounded_text_button.dart';
-import 'package:hopetsit/widgets/paw_pattern_background.dart';
 // 08/12 (lot A, §2/§3/§6) — progression, prochaine étape, Message, suivi et
 // actions secondaires dans la fiche (sortis de la carte de la liste).
 import 'package:hopetsit/views/booking/widgets/booking_hub0812.dart';
@@ -83,6 +84,9 @@ import 'package:hopetsit/widgets/service_confirmation_card.dart';
 import 'package:hopetsit/widgets/action_banner_kit.dart';
 import 'package:hopetsit/views/invoices/invoices_screen.dart';
 import 'package:hopetsit/views/payment/money_open0812.dart';
+// 661 (Daniel 11/12) — « Mon rendez-vous » : lieu + contacts, une action par
+// étape, code « dès 7 h », suivre en direct, fin du parcours.
+import 'package:hopetsit/views/booking/widgets/rdv661.dart';
 
 class BookingAgreementScreen extends StatefulWidget {
   final BookingModel booking;
@@ -474,9 +478,9 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
   String? get _statusBanner {
     if (_isCancelled) return 'agr569_banner_cancelled'.tr;
     if (_isRejected) return 'agr569_banner_rejected'.tr;
-    if (_isPaid && !_isInProgress && !_isCompleted) {
-      return 'agr569_banner_paid'.tr;
-    }
+    // 661 (ZOE, simulateur : « Paiement effectué » trois fois) — la pastille
+    // d'état le dit déjà : plus de bandeau « payé » en double.
+    if (_isPaid && !_isInProgress && !_isCompleted) return null;
     // 655 (audit P3-31) — un seul statut : la pastille dit déjà « À payer »
     // (« Paiement attendu » côté prestataire) ; plus de bandeau en double.
     // L'échéance (« avant le … ») attend que le serveur expose
@@ -734,32 +738,26 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
     final showSkeleton = _isLoading && !_hasAnyPrice;
     final showError = !_isLoading && _errorMessage.isNotEmpty && !_hasAnyPrice;
 
+    // 661 (PAM, 2e passe) — écran d'arrivée après le paiement : fond ivoire
+    // du kit, sans motif de pattes, en-tête à plat, texte anthracite.
     return Scaffold(
-      backgroundColor: AppColors.scaffold(context),
+      backgroundColor: U661.bg(context),
       appBar: AppBar(
-        backgroundColor: AppColors.appBar(context),
+        backgroundColor: U661.bg(context),
         elevation: 0,
-        scrolledUnderElevation: 0.5,
+        scrolledUnderElevation: 0,
         surfaceTintColor: Colors.transparent,
-        iconTheme: IconThemeData(color: accent),
+        iconTheme: IconThemeData(color: U661.ink(context)),
         leading: const BackButton(),
-        title: PoppinsText(
-          text: 'booking_agreement_title'.tr,
-          fontSize: 18.sp,
-          fontWeight: FontWeight.w700,
-          color: AppColors.textPrimary(context),
-        ),
-        actions: [
-          IconButton(
-            tooltip: 'agr569_refresh'.tr,
-            onPressed: _isLoading ? null : () => _refreshAll(),
-            icon: Icon(Icons.refresh_rounded,
-                size: 20.sp, color: AppColors.textSecondary(context)),
-          ),
-        ],
+        centerTitle: true,
+        // 661 — « Mon rendez-vous » (plus « Accord de réservation ») ; plus
+        // d'icône « Actualiser » : tirer la page suffit, et la fiche se relit
+        // seule (retour au premier plan, événements du serveur).
+        title: Text('rdv661_title'.tr,
+            style: T661.cardTitle(context).copyWith(fontSize: 17)),
       ),
-      body: PawPatternBackground(
-          color: AppColors.activeRoleAccent(),
+      // 661 (Daniel 11/12) — fond du kit : base chaude + motif de pattes.
+      body: Backdrop661(
           child: showSkeleton
           ? _AgreementSkeleton(accent: accent)
           : showError
@@ -772,7 +770,7 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
                   onRefresh: () => _refreshAll(),
                   child: ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
-                    padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 24.h),
+                    padding: EdgeInsets.fromLTRB(U661.gutter, 8.h, U661.gutter, 32.h),
                     children: [
                       // Lot 10 — l'animal d'abord : vignette + nom en tête de l'accord.
                       BookingPetHeader655(
@@ -784,16 +782,37 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
                                 ? const Color(0xFF2563EB)
                                 : kPetOwnerRed655,
                       ),
+                      // 661 — LE RENDEZ-VOUS d'abord (réservation payée) : où,
+                      // quand, avec qui, Appeler / Écrire / Itinéraire.
+                      if (_showRdv661) ...[
+                        RdvBlock661(
+                          booking: _booking,
+                          isOwner: _isOwnerView,
+                          accent: accent,
+                          durationLabel: _durationLabel,
+                          onWrite: () => BookingActions0812.openChat(context, _booking,
+                              role: _isOwnerView ? 'owner' : _viewerRole),
+                        ),
+                        SizedBox(height: 12.h),
+                      ],
                       // 08/12 — « Demande → Réservation → Promenade → Terminée »
                       // + ce qui se passe maintenant, pour la personne connectée.
                       _buildProgress0812(accent),
-                      SizedBox(height: 12.h),
+                      // 661 (PAM, 2e passe) — rappel téléphone + adresse DANS
+                      // la page, juste sous l'état (avant : collé en bas, il
+                      // mangeait un quart de l'écran). Rien quand ils sont là.
+                      if (_isOwnerView) OwnerContactTodo661(booking: _booking),
+                      SizedBox(height: 4.h),
                       if (_statusBanner != null) ...[
                         _buildStatusBanner(_statusBanner!),
                         SizedBox(height: 12.h),
                       ],
-                      _buildHeaderCard(accent),
-                      SizedBox(height: 12.h),
+                      // 661 — le bloc « Le rendez-vous » dit déjà qui et comment
+                      // le joindre : l'en-tête (nom + « Message ») ne se répète pas.
+                      if (!_showRdv661) ...[
+                        _buildHeaderCard(accent),
+                        SizedBox(height: 12.h),
+                      ],
                       _buildDatesCard(accent),
                       SizedBox(height: 12.h),
                       _buildServiceCard(accent),
@@ -830,10 +849,27 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
     // 09/12 (lot E) — grammaire de statut commune (couleur + icône + libellé).
     final st0912 = hubStatusLabels0912(hub.situation, isOwner: _isOwnerView).first;
     final c0912 = statusColors0912(context, st0912.kind);
+    // 661 (PAM, 2e passe) — encart d'état du kit : confirmé = rose très doux,
+    // à faire = jaune doux, le reste neutre ; texte anthracite.
+    final StatusTone0912 tone661 = statusTone0912(st0912.kind);
+    final bool d661 = U661.dark(context);
+    final Color bg661 = switch (tone661) {
+      StatusTone0912.pink => U661.confirmBg(context),
+      StatusTone0912.yellow => d661 ? U661.todoBgDark : U661.todoBgLight,
+      StatusTone0912.red => c0912.bg,
+      StatusTone0912.neutral => U661.quiet(context),
+    };
+    final Color fg661 = switch (tone661) {
+      StatusTone0912.pink => U661.confirmFg(context),
+      StatusTone0912.yellow => d661 ? U661.todoFgDark : U661.todoFgLight,
+      StatusTone0912.red => c0912.fg,
+      StatusTone0912.neutral => U661.soft(context),
+    };
     return BookingCard(
       key: const ValueKey<String>('bh0812_fiche_progress'),
       accent: accent,
-      padding: EdgeInsets.fromLTRB(14.w, 14.h, 14.w, 14.h),
+      margin: EdgeInsets.only(bottom: 12.h),
+      padding: EdgeInsets.fromLTRB(16.w, 18.h, 16.w, 16.h),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -845,35 +881,32 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
           ),
           SizedBox(height: 14.h),
           Container(
-            padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+            padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
             decoration: BoxDecoration(
-              color: c0912.bg,
-              borderRadius: BorderRadius.circular(12.r),
+              color: bg661,
+              borderRadius: BorderRadius.circular(U661.rButton),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(statusIcon0912(st0912.kind),
-                    size: 18.sp, color: c0912.fg),
+                Padding(
+                  padding: EdgeInsets.only(top: 1.h),
+                  child: Icon(statusIcon0912(st0912.kind), size: 18.sp, color: fg661),
+                ),
                 SizedBox(width: 10.w),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      InterText(
-                        text: hubStatusText0812(_booking, hub,
-                            isOwner: _isOwnerView),
-                        fontSize: 13.sp,
-                        fontWeight: FontWeight.w800,
-                        color: c0912.fg,
+                      Text(
+                        hubStatusText0812(_booking, hub, isOwner: _isOwnerView),
+                        style: T661.bodyStrong(context, color: fg661),
                       ),
                       SizedBox(height: 3.h),
-                      InterText(
+                      Text(
+                        _nextText661(hub),
                         key: const ValueKey<String>('bh0812_fiche_next'),
-                        text: hubNextText0812(_booking, hub,
-                            isOwner: _isOwnerView),
-                        fontSize: 12.sp,
-                        color: AppColors.textSecondary(context),
+                        style: T661.caption(context, color: U661.soft(context)),
                       ),
                     ],
                   ),
@@ -881,26 +914,42 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
               ],
             ),
           ),
-          SizedBox(height: 10.h),
+          if (!_showRdv661) ...[
+          SizedBox(height: 12.h),
           Row(
             children: [
               Icon(Icons.calendar_today_rounded,
-                  size: 14.sp, color: AppColors.textSecondary(context)),
-              SizedBox(width: 6.w),
+                  size: 16.sp, color: U661.muted(context)),
+              SizedBox(width: 10.w),
               Expanded(
-                child: InterText(
+                child: Text(
+                  hubWhenLabel0812(_booking),
                   key: const ValueKey<String>('bh0812_fiche_when'),
-                  text: hubWhenLabel0812(_booking),
-                  fontSize: 12.5.sp,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textPrimary(context),
+                  style: T661.bodyStrong(context).copyWith(fontSize: 14),
                 ),
               ),
             ],
           ),
+          ],
         ],
       ),
     );
+  }
+
+  /// 661 — le bloc « Le rendez-vous » s'affiche (réservation payée, bloc
+  /// `meeting661` reçu du serveur). Sinon : l'écran d'avant.
+  bool get _showRdv661 =>
+      _booking.meeting661 != null && rdvPaidLive661(_booking) &&
+      _hub0812.section != Hub0812Section.history;
+
+  /// Phrase sous l'état. Le moment du code (« Code disponible jeudi dès
+  /// 7 h ») est déjà dans le bloc du rendez-vous quand il s'affiche.
+  String _nextText661(Hub0812State hub) {
+    final String full = hubNextText0812(_booking, hub, isOwner: _isOwnerView);
+    if (!_showRdv661) return full;
+    final String opens = rdvCodeOpensText661(_booking);
+    if (opens.isEmpty) return full;
+    return full.replaceAll(' $opens.', '').trim();
   }
 
   Future<void> _svc0812(Future<dynamic> Function() run) async {
@@ -924,10 +973,13 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
     final paid = _isPaid;
     final dead = _isCancelled || _statusLower == 'refunded';
     final out = <Widget>[];
+    // 661 — le code s'affiche quand il sert (fenêtre de remise ouverte) ;
+    // avant, la fiche dit QUAND il sera disponible.
     if (_isOwnerView &&
         (b.handoverCode ?? '').isNotEmpty &&
         paid &&
         !dead &&
+        hub.situation == Hub0812Situation.handoverDue &&
         (b.confirmationStatus == 'none' ||
             b.confirmationStatus == 'awaiting_start')) {
       out.add(SizedBox(height: 12.h));
@@ -944,23 +996,10 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
         busy: _svcBusy0812,
         booking: b,
         accent: accent,
-        // ZOE 658 : avant la fenêtre de remise (2 h avant le début), le
-        // serveur refuse le démarrage (409 SERVICE_NOT_STARTED_YET) : bouton
-        // grisé, la « prochaine étape » au-dessus dit déjà quand il s'ouvre.
-        onStart: role == 'owner' || hub.situation == Hub0812Situation.confirmed
-            ? null
-            : () => _svc0812(() =>
-                BookingActions0812.providerStart(b, role: role, accent: accent)),
-        onComplete: role == 'owner'
-            ? null
-            : () => _svc0812(() => BookingActions0812.providerComplete(b,
-                role: role, accent: accent)),
-        onConfirmPickup: role == 'owner'
-            ? () => _svc0812(() => BookingActions0812.ownerConfirmPickup(b))
-            : null,
-        onConfirm: role == 'owner'
-            ? () => _svc0812(() => BookingActions0812.ownerConfirmReturn(b))
-            : null,
+        // 661 (Daniel 11/12) — UNE action par étape : le bouton de l'étape est
+        // dans la barre du bas (toujours visible) ; la carte n'est plus
+        // qu'une frise d'état, avec « Signaler un problème » en lien discret.
+        actionsInFooter: true,
         onDispute: role == 'owner'
             ? () => _svc0812(() => BookingActions0812.ownerDispute(b))
             : null,
@@ -1008,14 +1047,13 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(free ? Icons.event_available_rounded : Icons.lock_clock_rounded,
-              size: 16.sp, color: AppColors.textSecondary(context)),
-          SizedBox(width: 8.w),
+              size: 16.sp, color: U661.muted(context)),
+          SizedBox(width: 10.w),
           Expanded(
-            child: InterText(
+            child: Text(
+              free ? 'bh0812_cancel_free'.tr : 'bh0812_cancel_closed'.tr,
               key: const ValueKey<String>('bh0812_cancel_rule'),
-              text: free ? 'bh0812_cancel_free'.tr : 'bh0812_cancel_closed'.tr,
-              fontSize: 12.sp,
-              color: AppColors.textSecondary(context),
+              style: T661.caption(context),
             ),
           ),
         ],
@@ -1023,11 +1061,12 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
       rows.add(SizedBox(height: 10.h));
       rows.add(ActionPillButton(
         key: const ValueKey<String>('bh0812_cancel'),
-        label: 'cancel_72h_button'.tr,
+        label: 'rdv661_cancel_button'.tr,
         icon: Icons.event_busy_rounded,
         tone: ActionTone.danger,
         kind: ActionPillKind.outlined,
         expand: true,
+        flat661: true,
         onPressed: () async {
           final done = await BookingActions0812.selfCancel(b, role: role);
           if (done && mounted) await _refreshAll(silent: true);
@@ -1041,6 +1080,7 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
         tone: ActionTone.danger,
         kind: ActionPillKind.outlined,
         expand: true,
+        flat661: true,
         onPressed: () =>
             BookingActions0812.providerRequestCancellation(context, b, role: role),
       ));
@@ -1065,6 +1105,19 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
               Icons.receipt_long_rounded, () => Get.to(() => const InvoicesScreen())),
       ],
     ));
+    // 661 — la référence n'est plus dans la vue principale : rangée ici,
+    // pour un échange avec l'assistance.
+    final ref = _booking.id.length > 6
+        ? _booking.id.substring(_booking.id.length - 6).toUpperCase()
+        : _booking.id.toUpperCase();
+    if (ref.isNotEmpty) {
+      rows.add(SizedBox(height: 12.h));
+      rows.add(Text(
+        '${'agr569_booking_ref'.tr} · $ref',
+        key: const ValueKey<String>('rdv661_ref'),
+        style: T661.caption(context, color: U661.muted(context)),
+      ));
+    }
     return [
       SizedBox(height: 12.h),
       _section(accent, 'bh0812_more_title'.tr, rows),
@@ -1074,13 +1127,15 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
   Widget _quietLink0812(
       Color accent, String label, IconData icon, VoidCallback onTap,
       {Key? key}) {
-    final fg = AppColors.accentOn(context, accent);
+    // 661 (PAM, 2e passe) — lien discret du kit : contour fin, texte
+    // anthracite, icône grise chaude (plus de pastille teintée).
+    final fg = U661.ink(context);
     return Material(
       key: key,
-      color: accent.withValues(alpha: 0.08),
-      borderRadius: BorderRadius.circular(999),
+      color: U661.surface(context),
+      shape: StadiumBorder(side: BorderSide(color: U661.line(context))),
       child: InkWell(
-        borderRadius: BorderRadius.circular(999),
+        customBorder: const StadiumBorder(),
         onTap: onTap,
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 44),
@@ -1089,15 +1144,12 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(icon, size: 16.sp, color: fg),
-                SizedBox(width: 6.w),
+                Icon(icon, size: 16.sp, color: U661.muted(context)),
+                SizedBox(width: 8.w),
                 Flexible(
-                  child: InterText(
-                    text: label,
-                    fontSize: 12.5.sp,
-                    fontWeight: FontWeight.w700,
-                    color: fg,
-                  ),
+                  child: Text(label,
+                      style: T661.caption(context, color: fg)
+                          .copyWith(fontWeight: FontWeight.w600)),
                 ),
               ],
             ),
@@ -1111,24 +1163,20 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
   Widget _buildStatusBanner(String text) {
     final s = _statusStyle;
     return Container(
+      // 661 (PAM, 2e passe) — bandeau du kit : surface + filet, icône de la
+      // couleur d'état, texte anthracite.
       padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
       decoration: BoxDecoration(
-        color: s.color.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: s.color.withValues(alpha: 0.30)),
+        color: U661.surface(context),
+        borderRadius: BorderRadius.circular(U661.rButton),
+        border: Border.all(color: U661.line(context)),
       ),
       child: Row(
         children: [
           Icon(s.icon, size: 18.sp, color: s.color),
           SizedBox(width: 10.w),
           Expanded(
-            child: InterText(
-              text: text,
-              fontSize: 12.5.sp,
-              fontWeight: FontWeight.w600,
-              color: s.color,
-              maxLines: 3,
-            ),
+            child: Text(text, maxLines: 3, style: T661.body(context).copyWith(fontSize: 14)),
           ),
         ],
       ),
@@ -1145,55 +1193,34 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
         ? roleLabelKey((_booking.serviceType ?? '').toLowerCase().contains('walk') ? 'walker' : 'sitter').tr
         // v576 — libellé de rôle unifié (clé unique pour toute l'app).
         : roleLabelKey('owner').tr;
-    final ref = _booking.id.length > 6
-        ? _booking.id.substring(_booking.id.length - 6).toUpperCase()
-        : _booking.id.toUpperCase();
-
     return BookingCard(
       accent: accent,
+      margin: EdgeInsets.zero,
       padding: EdgeInsets.all(16.w),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Container(
-                width: 52.w,
-                height: 52.w,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: accent.withValues(alpha: 0.12),
-                  image: avatarUrl.isNotEmpty
-                      ? DecorationImage(onError: netImageOnError620, 
-                          image: CachedNetworkImageProvider(avatarUrl,
-                              maxWidth: 200),
-                          fit: BoxFit.cover,
-                        )
-                      : null,
-                ),
-                child: avatarUrl.isEmpty
-                    ? Icon(Icons.person_rounded, size: 26.sp, color: accent)
+              // 661 (PAM, 2e passe) — avatar du kit : photo, sinon initiale
+              // sur une teinte légère de l'accent.
+              Avatar661(
+                initial: other.trim().isNotEmpty ? other.trim().characters.first.toUpperCase() : '·',
+                accent: accent,
+                size: 52,
+                image: avatarUrl.isNotEmpty
+                    ? CachedNetworkImageProvider(avatarUrl, maxWidth: 200)
                     : null,
+                onImageError: netImageOnError620,
               ),
               SizedBox(width: 12.w),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    OneLine657(child: InterText(
-                      text: roleLabel,
-                      fontSize: 11.sp,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textSecondary(context),
-                      maxLines: 1,
-                    )),
+                    OneLine657(child: Text(roleLabel, maxLines: 1, style: T661.caption(context))),
                     SizedBox(height: 2.h),
-                    PoppinsText(
-                      text: other.trim().isNotEmpty ? other : '—',
-                      fontSize: 16.sp,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary(context),
-                    ),
+                    Text(other.trim().isNotEmpty ? other : '—', style: T661.cardTitle(context)),
                   ],
                 ),
               ),
@@ -1206,13 +1233,6 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               _statusPill(),
-              if (ref.isNotEmpty)
-                OneLine657(child: InterText(
-                  text: '${'agr569_booking_ref'.tr} · $ref',
-                  fontSize: 11.sp,
-                  color: AppColors.textSecondary(context),
-                  maxLines: 1,
-                )),
             ],
           ),
           // 08/12 (§3) — « Message » : le fil existant avec l'autre personne.
@@ -1225,6 +1245,7 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
               tone: accent,
               kind: ActionPillKind.outlined,
               expand: true,
+              flat661: true,
               onPressed: () => BookingActions0812.openChat(context, _booking,
                   role: _isOwnerView ? 'owner' : _viewerRole),
             ),
@@ -1236,10 +1257,12 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
 
   Widget _statusPill() {
     final s = _statusStyle;
+    // 661 (PAM, 2e passe) — pastille neutre du kit, le point garde la
+    // couleur de l'état.
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
       decoration: BoxDecoration(
-        color: s.color.withValues(alpha: 0.12),
+        color: U661.quiet(context),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
@@ -1251,12 +1274,13 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
             decoration: BoxDecoration(color: s.color, shape: BoxShape.circle),
           ),
           SizedBox(width: 6.w),
-          OneLine657(child: InterText(
-            text: s.label,
-            fontSize: 11.sp,
-            fontWeight: FontWeight.w700,
-            color: s.color,
+          OneLine657(child: Text(
+            // 661 — les MÊMES mots que Réservations et l'Accueil (grammaire
+            // de statut commune), plus le vocabulaire propre à cette fiche.
+            hubStatusLabels0912(_hub0812.situation, isOwner: _isOwnerView).first.label,
             maxLines: 1,
+            style: T661.caption(context, color: U661.ink(context))
+                .copyWith(fontSize: 12.5, fontWeight: FontWeight.w600),
           )),
         ],
       ),
@@ -1458,8 +1482,11 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
     // 655 (audit 12) — le propriétaire lit le tarif qu'il PAIE (total ÷
     // quantité, frais compris, comme la feuille « 4 jours × 39,60 € ») ;
     // le détail tarif + frais reste dessous.
-    if (_isOwnerView && qty != null && qty.count > 0 && total > 0) {
-      rateLabel = _formattedRate(p, overrideRate: (total / qty.count * 100).round() / 100);
+    // 661 (ZOE, simulateur : « Tarif appliqué 8,00 € / balade » à côté de
+    // « Prix de base 6,67 € ») — le tarif se lit sur le PRIX DE BASE (sans
+    // les frais), comme la ligne juste dessous ; le total payé reste en bas.
+    if (_isOwnerView && qty != null && qty.count > 0 && base > 0) {
+      rateLabel = _formattedRate(p, overrideRate: (base / qty.count * 100).round() / 100);
     }
     final qtyLabel = switch (qty?.unit) {
       'visit' => 'agr650_total_visits'.tr,
@@ -1476,17 +1503,13 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
 
     return BookingCard(
       accent: accent,
+      margin: EdgeInsets.zero,
       padding: EdgeInsets.all(16.w),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          PoppinsText(
-            text: 'agr569_section_price'.tr,
-            fontSize: 14.sp,
-            fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary(context),
-          ),
-          SizedBox(height: 14.h),
+          Text('agr569_section_price'.tr, style: T661.cardTitle(context).copyWith(fontSize: 16)),
+          SizedBox(height: 12.h),
           // 655 (lot 5) — gardien / promeneur : l'échéance du « payer plus tard ».
           if (!_isOwnerView)
             PayDue655(
@@ -1507,13 +1530,7 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
           if (showDays)
             _receiptRow(qtyLabel, '${qty.count}', muted: true),
           if (tierLabel != null || rateLabel != null || showHours || showDays)
-            Padding(
-              padding: EdgeInsets.symmetric(vertical: 6.h),
-              child: Divider(
-                height: 1,
-                color: AppColors.divider(context).withValues(alpha: 0.6),
-              ),
-            ),
+            const Divider661(),
           _receiptRow('booking_agreement_base_price_label'.tr,
               _formatPrice(base)),
           _receiptRow('booking_agreement_platform_fee_label'.tr,
@@ -1521,83 +1538,30 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
               muted: true),
           if (_netToProvider != null && _netToProvider! > 0)
             _receiptRow(netLabel, _formatPrice(_netToProvider!), muted: true),
-          SizedBox(height: 10.h),
-          Container(
-            padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 12.h),
-            decoration: BoxDecoration(
-              color: accent.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(14.r),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: InterText(
-                    text: totalLabel,
-                    fontSize: 13.sp,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary(context),
-                    maxLines: 2,
-                  ),
-                ),
-                SizedBox(width: 8.w),
-                PoppinsText(
-                  text: _formatPrice(total),
-                  fontSize: 19.sp,
-                  fontWeight: FontWeight.w800,
-                  color: accent,
-                ),
-              ],
-            ),
-          ),
+          // 661 (PAM, 2e passe) — total du kit : filet, libellé et montant
+          // anthracite gras (jamais rouge : le rouge se lit « erreur »).
+          const Divider661(vertical: 6),
+          AmountRow661(label: totalLabel, value: _formatPrice(total), total: true),
         ],
       ),
     );
   }
 
+  // 661 (PAM, 2e passe) — ligne de montant du kit (chiffres alignés).
   Widget _receiptRow(String label, String value, {bool muted = false}) {
-    return Padding(
-      padding: EdgeInsets.only(bottom: 9.h),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: InterText(
-              text: label,
-              fontSize: 12.5.sp,
-              fontWeight: muted ? FontWeight.w400 : FontWeight.w500,
-              color: muted
-                  ? AppColors.textSecondary(context)
-                  : AppColors.textPrimary(context),
-              maxLines: 2,
-            ),
-          ),
-          SizedBox(width: 10.w),
-          InterText(
-            text: value,
-            fontSize: 12.5.sp,
-            fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary(context),
-            maxLines: 2,
-          ),
-        ],
-      ),
-    );
+    return AmountRow661(label: label, value: value);
   }
 
   Widget _section(Color accent, String title, List<Widget> rows) {
     return BookingCard(
       accent: accent,
-      padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 10.h),
+      margin: EdgeInsets.zero,
+      padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 8.h),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          PoppinsText(
-            text: title,
-            fontSize: 14.sp,
-            fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary(context),
-          ),
-          SizedBox(height: 12.h),
+          Text(title, style: T661.cardTitle(context).copyWith(fontSize: 16)),
+          SizedBox(height: 14.h),
           ...rows,
         ],
       ),
@@ -1615,6 +1579,11 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
         _currency ?? _booking.pricing?.currency ?? _booking.sitter.currency;
 
     final children = <Widget>[];
+    // 661 (B) — téléphone + adresse du propriétaire : plus demandés avant
+    // « Publier », donc rappelés ici tant qu'ils manquent (le gardien en a
+    // besoin le jour J). Rien quand ils sont là.
+    // 661 (PAM, 2e passe) — la carte est désormais DANS la page (sous
+    // l'état) : la barre du bas ne garde que l'action du moment.
 
     if (_canPay) {
       // 655 — « réserver, payer plus tard » : l'échéance au-dessus du bouton.
@@ -1658,8 +1627,13 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
       children.add(
         Align(
           alignment: Alignment.centerRight,
-          child: TextButton.icon(
-            onPressed: () async {
+          child: Link661(
+            icon: Icons.confirmation_number_outlined,
+            label: 'v565_promo_have_code'.tr,
+            color: U661.accentText(context, accent),
+            onTap: () async {
+              // 606 — double garde au point d'appel (refus Apple 3.1.1).
+              if (!houseCodesAllowed()) return;
               final ok = await showPromoCodeSheet(context, accent: accent);
               if (ok && mounted) {
                 try {
@@ -1670,29 +1644,20 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
                 if (mounted) setState(() {});
               }
             },
-            icon: Icon(Icons.confirmation_number_outlined,
-                size: 18.sp, color: accent),
-            label: InterText(
-              text: 'v565_promo_have_code'.tr,
-              fontSize: 13.sp,
-              fontWeight: FontWeight.w700,
-              color: accent,
-            ),
           ),
         ),
       );
       }
       children.add(
-        CustomButton(
-          title: 'payment_pay_with_card'.tr.replaceAll(
+        // 661 (PAM, 2e passe) — bouton principal à plat du kit.
+        Primary661(
+          label: 'payment_pay_with_card'.tr.replaceAll(
                 '@amount',
                 CurrencyHelper.format(currency, total),
               ),
+          accent: accent,
+          loading: _isBusy,
           onTap: _isBusy ? null : () => _agreeAndPayWithStripe(total),
-          bgColor: accent,
-          textColor: AppColors.whiteColor,
-          height: 48.h,
-          radius: 48.r,
         ),
       );
       if (AppConstants.showPayPalOption) {
@@ -1719,7 +1684,13 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
       // Le paiement garde son propre chemin (`_canPay`, accord serveur).
       final payStep = hub.situation == Hub0812Situation.toPay ||
           hub.situation == Hub0812Situation.paymentFailed;
-      if (hub.needsAction && !payStep) {
+      // 661 (Daniel 11/12) — UNE action par étape, ici, toujours visible :
+      // propriétaire « Montrer mon code » → « Confirmer la récupération » →
+      // « Suivre Rex en direct » → « Confirmer le retour » ; prestataire
+      // « Répondre » → « Saisir le code » → « J'ai rendu Rex » (même avant la
+      // fin prévue : une promenade peut finir plus tôt). Terminée : l'avis et
+      // les reçus sont dans la page, pas de bouton ici.
+      if (!payStep && hub.situation != Hub0812Situation.done) {
         final act = hubPrimaryAction0812(context, _booking, hub,
             role: _isOwnerView ? 'owner' : _viewerRole,
             accent: accent,
@@ -1731,10 +1702,9 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
               key: const ValueKey<String>('bh0812_fiche_primary'),
               label: act.label,
               icon: act.icon,
-              tone: statusColors0912(context,
-                      hubStatusLabels0912(hub.situation, isOwner: _isOwnerView).first.kind)
-                  .button,
+              tone: accent,
               expand: true,
+              flat661: true,
               onPressed: () async {
                 await act.run();
                 if (mounted) await _refreshAll(silent: true);
@@ -1743,64 +1713,17 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
           ));
         }
       }
-      // Annulée / refusée / payée / en attente : bandeau d'état en haut de
-      // page + ligne neutre ici (plus de gros bouton grisé isolé).
-      final s = _statusStyle;
-      children.add(
-        Row(
-          children: [
-            Icon(s.icon, size: 18.sp, color: s.color),
-            SizedBox(width: 8.w),
-            Expanded(
-              child: InterText(
-                text: _isPaid
-                    ? 'booking_agreement_payment_completed'.tr
-                    : (_isCancelled || _isRejected)
-                        ? s.label
-                        : 'agr569_no_action'.tr,
-                fontSize: 12.5.sp,
-                fontWeight: FontWeight.w600,
-                color: AppColors.textSecondary(context),
-                maxLines: 2,
-              ),
-            ),
-            SizedBox(width: 8.w),
-            OutlinedButton(
-              onPressed: _isLoading ? null : () => _refreshAll(),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.textPrimary(context),
-                side: BorderSide(
-                  color: AppColors.textSecondary(context)
-                      .withValues(alpha: 0.35),
-                ),
-                padding:
-                    EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(999),
-                ),
-              ),
-              child: InterText(
-                text: 'agr569_refresh'.tr,
-                fontSize: 12.sp,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary(context),
-              ),
-            ),
-          ],
-        ),
-      );
+      // 661 (PAM, 2e passe — ZOE r27/r28) — plus de ligne « Aucune action à
+      // faire » ni de bouton « Actualiser » dans la barre : l'état est déjà en
+      // tête de page et « Actualiser » reste dans l'en-tête (et en tirant la
+      // liste). Sans action, la barre disparaît.
     }
+    if (children.isEmpty) return const SizedBox.shrink();
 
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.card(context),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.shadow(0.06),
-            blurRadius: 16,
-            offset: const Offset(0, -4),
-          ),
-        ],
+        color: U661.bg(context),
+        border: Border(top: BorderSide(color: U661.line(context))),
       ),
       // ⚠️ dégagement bas UNIQUE de l'app (utils/bottom_inset.dart) : la barre
       // n'est pas dans un SafeArea → appBottomInset, jamais doublé (le scroll

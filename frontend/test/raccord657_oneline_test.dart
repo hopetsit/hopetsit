@@ -33,6 +33,7 @@ import 'package:hopetsit/utils/storage_keys.dart';
 import 'package:hopetsit/views/boost/coin_shop_screen.dart';
 import 'package:hopetsit/views/pet_owner/booking/owner_bookings_screen.dart';
 import 'package:hopetsit/views/pet_owner/home/home_screen.dart';
+import 'package:hopetsit/views/pet_owner/home/widgets/owner_main_card661.dart';
 import 'package:hopetsit/views/pet_owner/home/widgets/owner_home3110.dart';
 import 'package:hopetsit/views/pet_owner/payments/owner_payments_screen.dart';
 import 'package:hopetsit/views/pet_sitter/applications/my_applications651_screen.dart';
@@ -1107,7 +1108,10 @@ void main() {
         });
 
         if (role == 'owner') {
-          testWidgets('Accueil $lang avec une annonce : cartes de service compactes', (t) async {
+          // 661 — les cartes Garde / Promenade ont quitté l'accueil : avec une
+          // annonce (et ici un paiement en attente), UNE carte principale. On
+          // garde l'audit « une ligne, rien de coupé » sur cet état.
+          testWidgets('Accueil $lang avec une annonce : une seule carte principale', (t) async {
             _mutePlatform(t);
             _serve(ownerPosts: true);
             _phone(t);
@@ -1115,12 +1119,10 @@ void main() {
             await t.pump(const Duration(seconds: 7));
             await lotdSettle(t, frames: 8);
             final String where = 'Accueil owner $lang avec annonce';
-            // Cartes en service : `OwnerServiceCards640` (drapeau
-            // `kOwnerHomeCards640`), sinon les cartes du 31/10.
-            final Finder compact = find.byWidgetPredicate((Widget w) =>
-                (w is OwnerServiceCards640 && w.compact) ||
-                (w is ServiceCards3110 && w.compact));
-            expect(compact, findsOneWidget, reason: '$where : cartes compactes absentes');
+            expect(find.byType(OwnerMainCard661), findsOneWidget,
+                reason: '$where : carte principale absente');
+            expect(find.byType(OwnerServiceCards640), findsNothing, reason: where);
+            expect(find.byType(ServiceCards3110), findsNothing, reason: where);
             _expectClean(where, _audit(t, where));
             await _close(t);
           });

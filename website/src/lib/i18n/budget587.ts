@@ -11,6 +11,8 @@ export const BUDGET587: Record<Lang, D> = {
     b587_hint: "Ex. 35",
     b587_none: "Aucun (à discuter)",
     b587_field: "Budget prévu",
+    // 661 — demande au prix FIXÉ par le propriétaire : même mot que l'app (price661_title).
+    b661_price_fixed: "Prix de la prestation",
   },
   en: {
     b587_title: "My budget",
@@ -18,6 +20,8 @@ export const BUDGET587: Record<Lang, D> = {
     b587_hint: "e.g. 35",
     b587_none: "None (to discuss)",
     b587_field: "Planned budget",
+    // 661 — demande au prix FIXÉ par le propriétaire : même mot que l'app (price661_title).
+    b661_price_fixed: "Price of the service",
   },
   es: {
     b587_title: "Mi presupuesto",
@@ -25,6 +29,8 @@ export const BUDGET587: Record<Lang, D> = {
     b587_hint: "Ej. 35",
     b587_none: "Ninguno (a convenir)",
     b587_field: "Presupuesto previsto",
+    // 661 — demande au prix FIXÉ par le propriétaire : même mot que l'app (price661_title).
+    b661_price_fixed: "Precio del servicio",
   },
   de: {
     b587_title: "Mein Budget",
@@ -32,6 +38,8 @@ export const BUDGET587: Record<Lang, D> = {
     b587_hint: "z. B. 35",
     b587_none: "Keins (nach Absprache)",
     b587_field: "Geplantes Budget",
+    // 661 — demande au prix FIXÉ par le propriétaire : même mot que l'app (price661_title).
+    b661_price_fixed: "Preis der Leistung",
   },
   it: {
     b587_title: "Il mio budget",
@@ -39,6 +47,8 @@ export const BUDGET587: Record<Lang, D> = {
     b587_hint: "Es. 35",
     b587_none: "Nessuno (da concordare)",
     b587_field: "Budget previsto",
+    // 661 — demande au prix FIXÉ par le propriétaire : même mot que l'app (price661_title).
+    b661_price_fixed: "Prezzo del servizio",
   },
   pt: {
     b587_title: "O meu orçamento",
@@ -46,6 +56,8 @@ export const BUDGET587: Record<Lang, D> = {
     b587_hint: "Ex. 35",
     b587_none: "Nenhum (a combinar)",
     b587_field: "Orçamento previsto",
+    // 661 — demande au prix FIXÉ par le propriétaire : même mot que l'app (price661_title).
+    b661_price_fixed: "Preço do serviço",
   },
   ko: {
     b587_title: "내 예산",
@@ -53,6 +65,8 @@ export const BUDGET587: Record<Lang, D> = {
     b587_hint: "예: 35",
     b587_none: "없음 (협의)",
     b587_field: "예상 예산",
+    // 661 — demande au prix FIXÉ par le propriétaire : même mot que l'app (price661_title).
+    b661_price_fixed: "서비스 가격",
   },
   ja: {
     b587_title: "予算",
@@ -60,6 +74,8 @@ export const BUDGET587: Record<Lang, D> = {
     b587_hint: "例：35",
     b587_none: "なし（相談）",
     b587_field: "予定の予算",
+    // 661 — demande au prix FIXÉ par le propriétaire : même mot que l'app (price661_title).
+    b661_price_fixed: "サービスの料金",
   },
   pl: {
     b587_title: "Mój budżet",
@@ -67,5 +83,7 @@ export const BUDGET587: Record<Lang, D> = {
     b587_hint: "np. 35",
     b587_none: "Brak (do ustalenia)",
     b587_field: "Planowany budżet",
+    // 661 — demande au prix FIXÉ par le propriétaire : même mot que l'app (price661_title).
+    b661_price_fixed: "Cena usługi",
   },
 };

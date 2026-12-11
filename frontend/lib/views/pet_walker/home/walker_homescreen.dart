@@ -5,7 +5,7 @@ import 'package:get/get.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/custom_app_bar.dart';
-import 'package:hopetsit/widgets/home_quick_action_bar.dart';
+import 'package:hopetsit/widgets/provider_todo661.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/widgets/paw_pattern_background.dart';
 
@@ -66,7 +66,9 @@ class WalkerHomescreen extends StatelessWidget {
             children: [
               // v21 — Quick action bar (renders only when urgent action
               // pending : new request, payment received…).
-              const HomeQuickActionBar(role: 'walker'),
+              // 661 — carte « À faire » unique (dossier ou prix à répondre),
+              // sinon le bandeau d'avant.
+              const ProviderHomeTodo661(role: 'walker'),
               SizedBox(height: 24.h),
               // Welcome card with green accent.
               Container(

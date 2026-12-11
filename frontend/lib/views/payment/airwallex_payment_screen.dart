@@ -2,6 +2,7 @@ import 'package:hopetsit/utils/duration_label656.dart';
 import 'package:hopetsit/services/funnel654.dart';
 import 'package:hopetsit/utils/service_day650.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/ui661.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/utils/time_phrase656.dart';
@@ -26,6 +27,10 @@ import 'package:hopetsit/data/network/api_client.dart';
 import 'package:hopetsit/views/payment/money0812.dart';
 import 'package:hopetsit/views/payment/widgets/price_recap0812.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
+import 'dart:async';
+import 'package:hopetsit/controllers/applications_controller.dart';
+import 'package:hopetsit/repositories/post_repository.dart';
+import 'package:hopetsit/views/pet_owner/posts/widgets/pay661.dart' show Pay661Flags;
 
 /// v23.1 part 64 — Écran de paiement de réservation, pure Airwallex.
 ///
@@ -46,12 +51,24 @@ class AirwallexPaymentScreen extends StatefulWidget {
   /// type is inferred from `booking.serviceType`.
   final String? providerType;
 
+  /// 661 — le propriétaire a déjà validé ce total sur le récapitulatif
+  /// « Choisir » (bouton « Payer [total] ») : la page carte s'ouvre TOUT DE
+  /// SUITE, sans second récapitulatif ni second « Payer ». Le montant réel est
+  /// recontrôlé comme avant (feuille « Le total a changé »). Null = écran
+  /// récapitulatif d'avant (Réservations, « Payer maintenant »…).
+  final double? autoPayTotal661;
+
+  /// 661 — demande au prix fixé par le propriétaire (null = à relire).
+  final bool? fixedPrice661;
+
   const AirwallexPaymentScreen({
     super.key,
     required this.booking,
     required this.totalAmount,
     this.currency,
     this.providerType,
+    this.autoPayTotal661,
+    this.fixedPrice661,
   });
 
   @override
@@ -100,7 +117,7 @@ class _AirwallexPaymentScreenState extends State<AirwallexPaymentScreen> {
     // montré AVANT la page sécurisée, avec un nouvel accord explicite.
     _controller.onTotalChanged0812 = (change) async {
       if (!mounted) return false;
-      final ok = await showTotalChangedSheet0812(context, change: change, accent: _accent());
+      final ok = await showTotalChangedSheet0812(context, change: change, accent: AppColors.primaryColor);
       if (ok && mounted) setState(() => _shownTotalOverride0812 = change.next);
       return ok;
     };
@@ -110,8 +127,71 @@ class _AirwallexPaymentScreenState extends State<AirwallexPaymentScreen> {
     // d'abord le récapitulatif (animal, personne, service, créneau, budget
     // indiqué, prix convenu, frais, total) relu sur le serveur, puis appuie
     // lui-même sur « Payer [total] ».
-    _loadSavedCards();
+    final Future<void> cards = _loadSavedCards();
     _loadSummary0812();
+    // 661 — après un paiement réussi : la fiche de la réservation, plus
+    // l'écran « Continuer ».
+    _controller.toBooking661 = Pay661Flags.on;
+    _fixed661 = widget.fixedPrice661 ?? false;
+    unawaited(_loadFixed661());
+    if (widget.autoPayTotal661 != null) {
+      _auto661 = true;
+      unawaited(cards.then((_) {
+        if (!mounted) return;
+        WidgetsBinding.instance.addPostFrameCallback((_) => _autoPay661());
+      }));
+    }
+  }
+
+  // ── 661 — accord + paiement en un seul geste ─────────────────────────────
+  /// Vrai pendant le lancement automatique : l'écran ne montre qu'un
+  /// chargement (aucun récapitulatif, aucun bouton « Payer »).
+  bool _auto661 = false;
+  bool _fixed661 = false;
+  String _agreedWith661 = '';
+
+  Future<void> _autoPay661() async {
+    if (!mounted) return;
+    await _onPayTap(agreed661: widget.autoPayTotal661);
+    if (!mounted) return;
+    if (_controller.gatewaySucceeded654 || _controller.resultShown654) return;
+    if (_controller.emailNeeded.value) {
+      // E-mail à confirmer (sécurité inchangée) : l'écran complet reste, avec
+      // « Confirmer mon e-mail » ; le paiement repart tout seul après le code.
+      setState(() => _auto661 = false);
+      return;
+    }
+    // Page carte fermée, carte refusée, nouveau total refusé : rien n'est
+    // débité (intention libérée par _onPayTap), la réservation reste « À
+    // payer » dans Réservations et sur l'accueil. Retour propre (sauf si le
+    // propriétaire est déjà revenu en arrière lui-même).
+    if (mounted && ModalRoute.of(context)?.isCurrent == true) Get.back();
+  }
+
+  /// 661 — prix fixé par le propriétaire / prix négocié accepté, lus sur la
+  /// candidature et la demande d'où vient la réservation (best-effort).
+  Future<void> _loadFixed661() async {
+    try {
+      if (!Get.isRegistered<ApplicationsController>()) return;
+      final app = Get.find<ApplicationsController>()
+          .applications
+          .firstWhereOrNull((a) => a.bookingId == widget.booking.id);
+      if (app == null) return;
+      final o = app.priceOffer;
+      final bool negotiated = o != null && (o.status == 'accepted' || o.negotiated);
+      final String first = app.sitter.name.trim().split(RegExp(r'\s+')).first;
+      bool fixed = widget.fixedPrice661 ?? false;
+      final String postId = app.postId ?? '';
+      if (widget.fixedPrice661 == null && postId.isNotEmpty && Get.isRegistered<PostRepository>()) {
+        final post = await Get.find<PostRepository>().getPostById(postId);
+        fixed = post?.ownerPriceFixed ?? false;
+      }
+      if (!mounted) return;
+      setState(() {
+        _fixed661 = fixed;
+        _agreedWith661 = negotiated ? first : '';
+      });
+    } catch (_) {/* lignes d'avant */}
   }
 
   // ── 08/12 (lot B) — prix relu sur le serveur ─────────────────────────────
@@ -210,6 +290,9 @@ class _AirwallexPaymentScreenState extends State<AirwallexPaymentScreen> {
     return s.contains('dog_walking') || s.contains('walking');
   }
 
+  // 661 — l'écran prend la couleur du payeur (propriétaire) ; gardé pour
+  // l'ancien récapitulatif manuel.
+  // ignore: unused_element
   bool get _isSitter {
     final explicit = widget.providerType?.toLowerCase();
     if (explicit == 'sitter') return true;
@@ -219,12 +302,6 @@ class _AirwallexPaymentScreenState extends State<AirwallexPaymentScreen> {
     return s.contains('sitting') ||
         s.contains('day_care') ||
         s.contains('boarding');
-  }
-
-  Color _accent() {
-    if (_isWalker) return AppColors.walkerAccent;
-    if (_isSitter) return AppColors.sitterAccent;
-    return AppColors.primaryColor;
   }
 
   String _providerName() {
@@ -337,7 +414,7 @@ class _AirwallexPaymentScreenState extends State<AirwallexPaymentScreen> {
   // Le flag local est SYNCHRONE → bloque immédiatement.
   bool _payTapInFlight = false;
 
-  Future<void> _onPayTap() async {
+  Future<void> _onPayTap({double? agreed661}) async {
     if (_payTapInFlight) return;
     _payTapInFlight = true;
     try {
@@ -347,7 +424,8 @@ class _AirwallexPaymentScreenState extends State<AirwallexPaymentScreen> {
       // v23.1 part 40 — fix Daniel : pass selectedConsentId si user a choisi
       // une carte saved → backend pre-fill la carte sur HPP.
       // 08/12 (lot B) — le montant demandé = le total affiché sur le bouton.
-      _controller.agreedTotal0812 = _shownTotal0812;
+      // 661 — lancement direct : le total validé sur le récapitulatif « Choisir ».
+      _controller.agreedTotal0812 = agreed661 ?? _shownTotal0812;
       await _controller.initiateAndConfirmPayment(
         saveCard: _saveCard.value,
         selectedConsentId: _selectedCardId.value,
@@ -412,12 +490,60 @@ class _AirwallexPaymentScreenState extends State<AirwallexPaymentScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final accent = _accent();
+    // 661 (PAM, finition) — c'est le PROPRIÉTAIRE qui paie : une seule couleur
+    // d'accent, la sienne (avant : la couleur du prestataire, vert/bleu).
+    const accent = AppColors.primaryColor;
     final currency = _currency0812;
     final recap = _recap0812;
     final total = _shownTotal0812;
     final changedFrom = _changedFrom0812;
     final first = _providerName().trim().split(' ').first;
+
+    // 661 — lancement direct de la page carte : un simple chargement (montant
+    // validé + « connexion sécurisée »), jamais un second récapitulatif.
+    if (_auto661) {
+      return PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) async {
+          if (didPop) return;
+          await _voidIntentIfNeeded();
+          if (mounted) Get.back();
+        },
+        child: Scaffold(
+          key: const Key('pay661_auto'),
+          backgroundColor: U661.bg(context),
+          appBar: PaySecureAppBar(
+            accent: accent,
+            refined661: true,
+            title: 'pay569_title'.tr,
+            onBack: () async {
+              await _voidIntentIfNeeded();
+              if (mounted) Get.back();
+            },
+          ),
+          body: Backdrop661(accent: accent, child: SafeArea(
+            child: Center(
+              child: SingleChildScrollView(
+                padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 16.h),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _hero661(context, 'pay569_amount_label'.tr,
+                        CurrencyHelper.format(currency, widget.autoPayTotal661 ?? total)),
+                    SizedBox(height: 16.h),
+                    PayLoadingCard(
+                      message: 'pay569_connecting'.tr,
+                      hint: 'pay569_dont_close'.tr,
+                      accent: accent,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          )),
+        ),
+      );
+    }
 
     // v23.1 part 58 — PopScope ensures that a back-gesture / system back /
     // AppBar back arrow ALSO voids the pending PaymentIntent on the backend
@@ -430,9 +556,10 @@ class _AirwallexPaymentScreenState extends State<AirwallexPaymentScreen> {
         if (mounted) Get.back();
       },
       child: Scaffold(
-      backgroundColor: AppColors.scaffold(context),
+      backgroundColor: U661.bg(context),
       appBar: PaySecureAppBar(
         accent: accent,
+        refined661: true,
         title: 'pay569_title'.tr,
         onBack: () async {
           await _voidIntentIfNeeded();
@@ -443,22 +570,18 @@ class _AirwallexPaymentScreenState extends State<AirwallexPaymentScreen> {
       // animal, personne choisie, service, créneau, budget indiqué / prix
       // convenu, frais, total, puis « Payer [total] » appuyé par le
       // propriétaire lui-même. Le total vient du serveur.
-      body: SafeArea(
+      body: Backdrop661(accent: accent, child: SafeArea(
         child: Column(
           children: [
             Expanded(
               child: SingleChildScrollView(
-                padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 12.h),
+                padding: const EdgeInsets.fromLTRB(U661.gutter, U661.s1, U661.gutter, U661.s2),
                 child: Column(
                   children: [
-                    SizedBox(height: 8.h),
-                    PayAmountHero(
-                      label: 'pay569_amount_label'.tr,
-                      amount: CurrencyHelper.format(currency, total),
-                      accent: accent,
-                    ),
+                    // 661 — plus de gros montant en tête : le total figure une
+                    // fois dans le détail et une fois sur le bouton « Payer ».
                     if (changedFrom != null && !_alreadyPaid0812) ...[
-                      SizedBox(height: 12.h),
+                      SizedBox(height: 4.h),
                       _notice0812(
                         context,
                         key: const Key('m0812_total_updated'),
@@ -471,7 +594,7 @@ class _AirwallexPaymentScreenState extends State<AirwallexPaymentScreen> {
                       ),
                     ],
                     if (_alreadyPaid0812) ...[
-                      SizedBox(height: 12.h),
+                      SizedBox(height: 4.h),
                       _notice0812(
                         context,
                         key: const Key('m0812_already_paid'),
@@ -480,9 +603,9 @@ class _AirwallexPaymentScreenState extends State<AirwallexPaymentScreen> {
                         text: 'm0812_already_paid'.tr,
                       ),
                     ],
-                    SizedBox(height: 14.h),
+                    SizedBox(height: (changedFrom != null || _alreadyPaid0812) ? 12.h : 4.h),
                     _facts0812(context, accent),
-                    SizedBox(height: 12.h),
+                    const SizedBox(height: 12),
                     if (_summaryLoading0812 && recap == null)
                       Padding(
                         padding: EdgeInsets.symmetric(vertical: 10.h),
@@ -508,6 +631,8 @@ class _AirwallexPaymentScreenState extends State<AirwallexPaymentScreen> {
                         recap: recap,
                         accent: accent,
                         providerFirstName: first,
+                        fixedPrice661: _fixed661,
+                        agreedWith661: _agreedWith661,
                       ),
                     // v568 — quand une carte est enregistrée, on l'annonce.
                     Obx(() => _savedCardLabel.value.isEmpty
@@ -553,30 +678,41 @@ class _AirwallexPaymentScreenState extends State<AirwallexPaymentScreen> {
                       );
                     }),
                     SizedBox(height: 14.h),
-                    PayTrustRow(
-                      accent: accent,
-                      assurances: [
-                        'pay569_trust_encrypted'.tr,
-                        'pay569_trust_escrow'.tr,
-                      ],
-                    ),
-                    SizedBox(height: 12.h),
-                    InterText(
-                      text: 'payment_secured_by_airwallex'.tr,
-                      fontSize: 11.sp,
-                      color: AppColors.textSecondary(context),
+                    // 661 — réassurance sobre : deux lignes discrètes, sans
+                    // pastilles colorées.
+                    for (final t in <String>['pay569_trust_encrypted'.tr, 'pay569_trust_escrow'.tr])
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 3),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.only(top: 1),
+                              child: Icon(Icons.lock_outline_rounded, size: 15, color: U661.muted(context)),
+                            ),
+                            const SizedBox(width: U661.s1),
+                            Expanded(child: Text(t, style: T661.caption(context))),
+                          ],
+                        ),
+                      ),
+                    const SizedBox(height: U661.s1),
+                    Text(
+                      'payment_secured_by_airwallex'.tr,
                       textAlign: TextAlign.center,
-                      height: 1.4,
-                      maxLines: 4,
+                      style: T661.caption(context, color: U661.muted(context)).copyWith(fontSize: 12),
                     ),
                   ],
                 ),
               ),
             ),
-            Padding(
+            Container(
               // Boutons du bas : complément du SafeArea (0 sur le Samsung de Daniel).
-              padding: EdgeInsets.fromLTRB(20.w, 6.h, 20.w,
-                  10.h + appBottomInsetInsideSafeArea(context)),
+              decoration: BoxDecoration(
+                color: U661.bg(context),
+                border: Border(top: BorderSide(color: U661.line(context))),
+              ),
+              padding: EdgeInsets.fromLTRB(U661.gutter, 12, U661.gutter,
+                  U661.s1 + appBottomInsetInsideSafeArea(context)),
               child: Obx(() {
                 // Règle GetX : les `.value` sont lus DIRECTEMENT ici.
                 final bool busy = _controller.isProcessing.value;
@@ -585,39 +721,25 @@ class _AirwallexPaymentScreenState extends State<AirwallexPaymentScreen> {
                 return Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (!_alreadyPaid0812)
-                      ProfilePrimaryButton(
+                    if (!_alreadyPaid0812) ...[
+                      Text(
+                        'm0812_pay_note'.tr,
+                        textAlign: TextAlign.center,
+                        style: T661.caption(context),
+                      ),
+                      const SizedBox(height: 10),
+                      Primary661(
                         key: const Key('m0812_pay_button'),
                         label: 'm0812_pay_cta'.tr.replaceAll('{amount}', CurrencyHelper.format(currency, total)),
                         accent: accent,
-                        icon: Icons.lock_rounded,
                         loading: busy,
                         onTap: canPay ? _onPayTap : null,
                       ),
-                    if (!_alreadyPaid0812) ...[
-                      SizedBox(height: 6.h),
-                      InterText(
-                        text: 'm0812_pay_note'.tr,
-                        fontSize: 11.sp,
-                        color: AppColors.textSecondary(context),
-                        textAlign: TextAlign.center,
-                        maxLines: 3,
-                      ),
                     ],
-                    TextButton(
-                      onPressed: busy ? null : () => _onCancelTap(),
-                      style: TextButton.styleFrom(
-                        foregroundColor: accent,
-                        minimumSize: Size(double.infinity, 44.h),
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16.r)),
-                      ),
-                      child: PoppinsText(
-                        text: _alreadyPaid0812 ? 'common_close'.tr : 'v565_pay_cancel_payment'.tr,
-                        fontSize: 14.sp,
-                        fontWeight: FontWeight.w700,
-                        color: busy ? AppColors.textSecondary(context) : accent,
-                      ),
+                    Link661(
+                      label: _alreadyPaid0812 ? 'common_close'.tr : 'v565_pay_cancel_payment'.tr,
+                      color: U661.ink(context),
+                      onTap: busy ? null : () => _onCancelTap(),
                     ),
                   ],
                 );
@@ -625,7 +747,7 @@ class _AirwallexPaymentScreenState extends State<AirwallexPaymentScreen> {
             ),
           ],
         ),
-      ),
+      )),
     ),
     );
   }
@@ -641,60 +763,65 @@ class _AirwallexPaymentScreenState extends State<AirwallexPaymentScreen> {
     final slot = _dateLabel();
     if (slot.isNotEmpty) rows.add((Icons.event_outlined, 'm0812_slot'.tr, slot));
     final petAvatar = widget.booking.pets.isNotEmpty ? widget.booking.pets.first.avatar.url : '';
-    return Container(
+    // 661 (PAM, finition) — carte blanche à filet, photo de l'animal en tête,
+    // libellés en gris chaud, valeurs anthracite, séparateurs fins.
+    return Card661u(
       key: const Key('m0812_facts'),
-      width: double.infinity,
-      padding: EdgeInsets.all(14.w),
-      decoration: BoxDecoration(
-        color: AppColors.card(context),
-        borderRadius: BorderRadius.circular(16.r),
-        boxShadow: AppColors.cardShadow(context),
-      ),
+      padding: const EdgeInsets.fromLTRB(U661.s2, 12, U661.s2, 12),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          CircleAvatar(
-            radius: 24.r,
-            backgroundColor: accent.withValues(alpha: 0.12),
-            backgroundImage: petAvatar.isNotEmpty ? NetworkImage(petAvatar) : null,
-            child: petAvatar.isNotEmpty ? null : Icon(Icons.pets, color: accent, size: 22.sp),
+          Avatar661(
+            initial: pet.isNotEmpty ? pet.characters.first.toUpperCase() : '?',
+            accent: accent,
+            size: 48,
+            image: petAvatar.isNotEmpty ? NetworkImage(petAvatar) : null,
           ),
-          SizedBox(width: 12.w),
+          const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                for (final r in rows)
+                for (int i = 0; i < rows.length; i++) ...[
+                  if (i > 0) const Divider661(vertical: 2),
                   Padding(
-                    padding: EdgeInsets.symmetric(vertical: 3.h),
+                    padding: const EdgeInsets.symmetric(vertical: 6),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(r.$1, size: 15.sp, color: AppColors.textSecondary(context)),
-                        SizedBox(width: 8.w),
                         SizedBox(
-                          width: 78.w,
-                          child: InterText(
-                            text: r.$2,
-                            fontSize: 12.sp,
-                            color: AppColors.textSecondary(context),
-                            maxLines: 2,
-                          ),
+                          width: 84,
+                          child: Text(rows[i].$2, style: T661.caption(context)),
                         ),
-                        Expanded(
-                          child: InterText(
-                            text: r.$3,
-                            fontSize: 13.sp,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textPrimary(context),
-                            maxLines: 3,
-                          ),
-                        ),
+                        const SizedBox(width: U661.s1),
+                        Expanded(child: Text(rows[i].$3, style: T661.bodyStrong(context).copyWith(fontSize: 14.5))),
                       ],
                     ),
                   ),
+                ],
               ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 661 — montant en tête, sobre : libellé discret + total en grand,
+  /// anthracite, chiffres alignés (plus de disque coloré au cadenas).
+  Widget _hero661(BuildContext context, String label, String amount) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: U661.s1),
+      child: Column(
+        children: [
+          Text(label, textAlign: TextAlign.center, style: T661.secondary(context)),
+          const SizedBox(height: 4),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              amount,
+              style: T661.amount(context, total: true).copyWith(fontSize: 36, letterSpacing: -0.6),
             ),
           ),
         ],
@@ -709,13 +836,14 @@ class _AirwallexPaymentScreenState extends State<AirwallexPaymentScreen> {
       width: double.infinity,
       padding: EdgeInsets.all(12.w),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(14.r),
+        color: U661.surface(context),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: U661.line(context)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: color, size: 18.sp),
+          Icon(icon, color: U661.accentText(context, color), size: 18.sp),
           SizedBox(width: 10.w),
           Expanded(
             child: InterText(

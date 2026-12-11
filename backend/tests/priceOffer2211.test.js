@@ -14,6 +14,9 @@ process.env.JWT_SECRET = 'test_jwt_secret_'.padEnd(64, 'x');
 process.env.PAYMENT_PROVIDER = 'airwallex';
 process.env.ENCRYPTION_KEY = process.env.ENCRYPTION_KEY || 'fa6e6fa345a9f83cb9f350828e1308f5cb9b7d7750202fb316dce12ed3702113';
 delete process.env.PRICE_OFFER_2211;
+// 661 (11/12) — ce fichier décrit le mode « baisse seule » du 22/11 : c'est désormais le mode du coupe-circuit
+// OWNER_PRICE_661=off (la hausse, allumée par défaut depuis le 661, est couverte par ownerPrice661.test.js).
+process.env.OWNER_PRICE_661 = 'off';
 delete process.env.PRICE_OFFER_EMAIL_UNVERIFIED;
 delete process.env.PUBLIC_API_URL;
 

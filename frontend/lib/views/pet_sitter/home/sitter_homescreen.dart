@@ -1,3 +1,4 @@
+import 'package:hopetsit/widgets/provider_todo661.dart';
 import 'package:hopetsit/utils/units657.dart';
 import 'package:hopetsit/utils/apply_pets655.dart';
 import 'package:hopetsit/widgets/notif_nudge622.dart';
@@ -6,6 +7,7 @@ import 'dart:async';
 import 'package:hopetsit/widgets/bring_clients607.dart';
 import 'package:hopetsit/models/pet_model.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/ui661.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -45,6 +47,10 @@ import 'package:hopetsit/views/shared/widgets/status_bar_veil650.dart';
 import 'package:hopetsit/views/pet_sitter/widgets/pet_detail_screen.dart';
 import 'package:hopetsit/views/pet_sitter/widgets/pet_post_card.dart';
 import 'package:hopetsit/views/pet_sitter/widgets/short_post_card655.dart';
+import 'package:hopetsit/utils/owner_price_estimate661.dart'; // 661
+import 'package:hopetsit/utils/map_ui_state.dart' show openMainTabOr; // 661
+import 'package:hopetsit/views/pet_sitter/booking/sitter_bookings_screen.dart'; // 661
+import 'package:hopetsit/views/pet_walker/booking/walker_bookings_screen.dart'; // 661
 import 'package:hopetsit/views/pet_sitter/widgets/reservation_request_filter_dialog.dart';
 import 'package:hopetsit/views/notifications/notifications_screen.dart';
 import 'package:hopetsit/views/service_provider/owner_profile_view_screen.dart';
@@ -636,24 +642,25 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
             onTap: () => setState(() => _radiusOpen655 = !_radiusOpen655),
             child: Container(
               padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
+              // 661 (PAM, 2e passe) — puce neutre du kit (plus de vert teinté).
               decoration: BoxDecoration(
-                color: _accent.withValues(alpha: 0.10),
+                color: U661.surface(context),
                 borderRadius: BorderRadius.circular(16.r),
-                border: Border.all(color: _accent.withValues(alpha: 0.35)),
+                border: Border.all(color: U661.line(context)),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.radar_rounded, size: 14.sp, color: AppColors.accentOn(context, _accent)),
+                  Icon(Icons.radar_rounded, size: 14.sp, color: U661.muted(context)),
                   SizedBox(width: 4.w),
                   InterText(
                     text: Units657.text('${_radiusKm.round()} km'),
                     fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.accentOn(context, _accent),
+                    fontWeight: FontWeight.w600,
+                    color: U661.ink(context),
                   ),
                   Icon(_radiusOpen655 ? Icons.expand_less_rounded : Icons.expand_more_rounded,
-                      size: 16.sp, color: AppColors.accentOn(context, _accent)),
+                      size: 16.sp, color: U661.muted(context)),
                 ],
               ),
             ),
@@ -912,6 +919,15 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
     }
   }
 
+  /// 661 — « Suivre dans Réservations » après une candidature.
+  void _track661() {
+    if (_isWalkerViewer) {
+      openMainTabOr(3, () => const WalkerBookingsScreen());
+    } else {
+      openMainTabOr(3, () => const SitterBookingsScreen());
+    }
+  }
+
   /// v16.3g — Build an earning estimate for [post] using the rates loaded by
   /// [_loadProviderRates] from the backend (walker /walkers/me/rates, sitter
   /// GET /sitters/:id). Returns null when no post dates, no usable rate, or
@@ -922,6 +938,10 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
           ? (Get.find<AuthController>().userRole.value ?? '').toLowerCase()
           : '';
       if (role != 'sitter' && role != 'walker') return null;
+      // 661 — prix FIXÉ par le propriétaire : c'est lui que je touche, jamais
+      // le tarif de mon profil (et même avant le chargement de mes tarifs).
+      final fixed661 = ownerFixedEstimate661(post);
+      if (fixed661 != null) return fixed661;
       // If rates haven't loaded yet, we simply skip — the block stays hidden.
       // 646 — l'estimateur décide seul (il connaît aussi le tarif par visite) ;
       // sans le bon tarif il rend null et la carte affiche la phrase
@@ -1139,7 +1159,7 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
         // 650f (30/11/2026 — ZOE, vu à l'écran) — le contenu défilait sous
         // l'heure et la batterie du téléphone : un voile de la couleur de la
         // page couvre la zone de la barre d'état dès que l'on défile.
-        body: NotificationListener<ScrollNotification>(
+        body: Backdrop661(child: NotificationListener<ScrollNotification>(
           onNotification: (n) {
             if (n.depth == 0 && n.metrics.axis == Axis.vertical) {
               _scroll650.value = n.metrics.pixels;
@@ -1180,8 +1200,10 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
                   // ── Hero : en-tête + bloc statut + ligne lieu ──
                   // 640 — patte en filigrane sur le hero du promeneur
                   // (peinte par-dessus, jamais tactile).
+                  // 661 (PAM, 2e passe) — en-tête allégé : plus de patte en
+                  // filigrane sur l'en-tête du promeneur.
                   HeroPawOverlay640(
-                    show: kProviderHome640 && _isWalkerViewer,
+                    show: false,
                     child: HomeHero3110(
                     role: viewerRole,
                     bottomPadding: 20,
@@ -1250,17 +1272,20 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
                   // utilisé par WalkerNavWrapper (feed partagé), donc on
                   // ne peut pas hardcoder 'sitter' sinon le walker charge
                   // les bookings du sitter (vides) et la barre reste muette.
-                  HomeQuickActionBar(
-                    hideNeutral: true,
-                    role: () {
-                      final r = (GetStorage().read(StorageKeys.userRole) ?? '')
-                          .toString()
-                          .toLowerCase();
-                      if (r == 'walker') return 'walker';
-                      if (r == 'owner') return 'owner';
-                      return 'sitter';
-                    }(),
-                  ),
+                  // 661 (ZOE) — UNE carte « À faire » (dossier ou prix à
+                  // répondre) à la place du bandeau quand une action attend ;
+                  // sinon le bandeau d'avant, état neutre masqué.
+                  () {
+                    final r = (GetStorage().read(StorageKeys.userRole) ?? '')
+                        .toString()
+                        .toLowerCase();
+                    if (r == 'owner') {
+                      return const HomeQuickActionBar(
+                          hideNeutral: true, role: 'owner');
+                    }
+                    return ProviderHomeTodo661(
+                        role: r == 'walker' ? 'walker' : 'sitter');
+                  }(),
                   // 08/12 (lot D, cahier §2) — profil actif écrit + « Changer »,
                   // rendez-vous en priorité s'il est imminent, disponibilités ·
                   // rayon · Mes gains, et « Voir les demandes proches ».
@@ -1413,7 +1438,7 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
             color: tokens3110.pageBackground(context),
           ),
           ]),
-        ),
+        )),
       );
     },
     );
@@ -1597,6 +1622,22 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
     final bool rateToCome = missingRate != null &&
         isCancelMode &&
         _rateToComePostIds.contains(post.id);
+    // 661 — durée lisible et « Tu touches » (prix du propriétaire quand il le
+    // fixe ; ma candidature sinon ; sinon l'estimation d'avant).
+    final String duration661 = applyDuration661(
+      serviceType: post.serviceTypes.isNotEmpty ? post.serviceTypes.first : '',
+      walkMinutes: post.serviceTypes.isNotEmpty
+          ? _durationForPostService(post, post.serviceTypes.first)
+          : null,
+      start: post.startDate,
+      end: post.endDate,
+    );
+    final String gain661 = (priceEstimate != null && !priceEstimate.isZero && priceEstimate.net > 0)
+        ? CurrencyHelper.formatCompact(priceEstimate.currency, priceEstimate.net)
+        : '';
+    final String gainNote661 = _myPrice655[post.id] == null && ownerFixedEstimate661(post) != null
+        ? 'apply661_owner_price_note'.tr
+        : '';
     final Widget card = Padding(
       padding: EdgeInsets.only(bottom: 16.h),
       child: PetPostCard(
@@ -1761,6 +1802,25 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
         isCancelRequest: isCancelMode,
         isRequestLoading:
             _loadingStates[post.id] ?? false,
+        // 661 — résumé du haut, feuille courte avant l'envoi, suivi.
+        applyDuration661: duration661,
+        applyGain661: gain661,
+        applyGainNote661: gainNote661,
+        confirmApply661: () => showApplySheet661(
+          context,
+          accent: _accent,
+          pets: post.pets,
+          service: serviceTypesLabel,
+          date: dateRangeLabel ?? '',
+          time: _postTimeLabel(post),
+          duration: duration661,
+          where: locationLabel ?? '',
+          gain: gain661,
+          gainNote: gainNote661,
+          hint: missingRate == null ? '' : gainHintKey646(missingRate).tr,
+          ownerFirst: post.owner.name.trim().split(RegExp(r'\s+')).first,
+        ),
+        onTrackApplication661: _track661,
         onLike: () {
           // Toggle like with optimistic update
           postsController.toggleLike(post.id);
@@ -1907,6 +1967,8 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
           km: distanceKm ?? d?.round(),
           kmExact: dp,
           kmServer: post.distanceKm655, // lot 9 (BOB B)
+          time: _postTimeLabel(post), // 661
+          duration: duration661, // 661
           city: locationLabel ?? '',
           gain: gain,
           hint: missingRate == null

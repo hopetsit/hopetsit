@@ -667,7 +667,12 @@ class Published649 {
     this.city = '',
     this.country = '',
     this.phoneCountry = '',
+    this.priceFixed = false,
   });
+
+  /// 661 — le propriétaire a fixé le prix : les gardiens postulent à SON
+  /// prix (« Chacun te propose son prix » serait faux).
+  final bool priceFixed;
 
   /// 650 — où la demande est placée ('' si le serveur ne le dit pas).
   final String city;

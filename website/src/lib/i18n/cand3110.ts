@@ -87,7 +87,7 @@ export const CAND3110: Record<Lang, D> = {
     // 22/11/2026 — « Proposer mon prix » : le propriétaire propose un total plus bas, le gardien accepte ou refuse par e-mail.
     offer_btn: "Proposer mon prix",
     offer_title: "Propose ton prix à {name}",
-    offer_hint: "Le total que tu paies, frais compris : entre {min} et moins de {max}. {name} accepte ou refuse, tu reçois sa réponse par e-mail.",
+    offer_hint: "Le total que tu paies, frais de service compris : entre {min} et moins de {max}. {name} accepte ou refuse, tu reçois sa réponse par e-mail.",
     offer_label: "Ton prix total",
     offer_send: "Envoyer ma proposition",
     offer_sending: "Envoi…",
@@ -99,6 +99,11 @@ export const CAND3110: Record<Lang, D> = {
     offer_cancelled: "Ta proposition n'est plus valable : la demande a changé",
     offer_err_low: "Ce prix est trop bas : propose au moins {min}.",
     offer_err_high: "Propose un prix inférieur à {max}.",
+    offer_err_same: "C'est déjà le prix actuel ({price}) : propose un autre montant.", // 661
+    offer_err_too_high: "Ce prix est trop élevé : propose au plus {max}.", // 661
+    offer_hint_raise: "Le total que tu paies, frais de service compris : entre {min} et {max}. Tu peux proposer plus ou moins. {name} accepte ou refuse, tu reçois sa réponse par e-mail.", // 661
+    offer_you_pay: "Total que tu paieras : {price}", // 661
+    offer_net: "{name} touchera : {price} (frais de service déduits)", // 661
     offer_err_limit: "Tu as déjà fait tes propositions pour ce candidat.",
     offer_err: "La proposition n'est pas partie. Réessaie dans un instant.",
     // 22/11/2026 (lot B) — « Réserver <prénom>, payer plus tard » : choisi sans carte, à payer avant l'échéance ({hours} h), sinon libéré.
@@ -144,8 +149,8 @@ export const CAND3110: Record<Lang, D> = {
     choose_now: "Choisir au prix actuel",
     prof_choose: "Choisir {name}",
     prof_back: "Mes candidats",
-    prof_note: "{name} a postulé à ta demande. Prix de sa candidature, frais compris.",
-    prof_fees: "Ce que tu paies, frais compris",
+    prof_note: "{name} a postulé à ta demande. Prix de sa candidature, frais de service compris.",
+    prof_fees: "Ce que tu paies, frais de service compris",
     prof_reviews: "Derniers avis",
     prof_km: "à ~{km} km de chez toi",
   },
@@ -227,7 +232,7 @@ export const CAND3110: Record<Lang, D> = {
     ask_error: "Your question didn't go through. Please try again in a moment.",
     offer_btn: "Offer my price",
     offer_title: "Offer {name} your price",
-    offer_hint: "The total you pay, fees included: between {min} and less than {max}. {name} accepts or declines, and you get the answer by email.",
+    offer_hint: "The total you pay, service fee included: between {min} and less than {max}. {name} accepts or declines, and you get the answer by email.",
     offer_label: "Your total price",
     offer_send: "Send my offer",
     offer_sending: "Sending…",
@@ -239,6 +244,11 @@ export const CAND3110: Record<Lang, D> = {
     offer_cancelled: "Your offer is no longer valid: the request has changed",
     offer_err_low: "That price is too low: offer at least {min}.",
     offer_err_high: "Offer a price below {max}.",
+    offer_err_same: "That is already the current price ({price}): offer a different amount.", // 661
+    offer_err_too_high: "That price is too high: offer at most {max}.", // 661
+    offer_hint_raise: "The total you pay, service fee included: between {min} and {max}. You can offer more or less. {name} accepts or declines, and you get the answer by email.", // 661
+    offer_you_pay: "Total you'll pay: {price}", // 661
+    offer_net: "{name} will receive: {price} (after the service fee)", // 661
     offer_err_limit: "You have already made your offers for this candidate.",
     offer_err: "The offer was not sent. Please try again in a moment.",
     later_btn: "Book {name}, pay later",
@@ -283,8 +293,8 @@ export const CAND3110: Record<Lang, D> = {
     choose_now: "Choose at current price",
     prof_choose: "Choose {name}",
     prof_back: "My candidates",
-    prof_note: "{name} applied to your request. Price of their application, fees included.",
-    prof_fees: "What you pay, fees included",
+    prof_note: "{name} applied to your request. Price of their application, service fee included.",
+    prof_fees: "What you pay, service fee included",
     prof_reviews: "Latest reviews",
     prof_km: "~{km} km from you",
   },
@@ -366,7 +376,7 @@ export const CAND3110: Record<Lang, D> = {
     ask_error: "La pregunta no se ha enviado. Inténtalo de nuevo en un momento.",
     offer_btn: "Proponer mi precio",
     offer_title: "Propón tu precio a {name}",
-    offer_hint: "El total que pagas, gastos incluidos: entre {min} y menos de {max}. {name} acepta o rechaza y recibes su respuesta por correo.",
+    offer_hint: "El total que pagas, gastos de servicio incluidos: entre {min} y menos de {max}. {name} acepta o rechaza y recibes su respuesta por correo.",
     offer_label: "Tu precio total",
     offer_send: "Enviar mi propuesta",
     offer_sending: "Enviando…",
@@ -378,6 +388,11 @@ export const CAND3110: Record<Lang, D> = {
     offer_cancelled: "Tu propuesta ya no es válida: la solicitud ha cambiado",
     offer_err_low: "Ese precio es demasiado bajo: propón al menos {min}.",
     offer_err_high: "Propón un precio inferior a {max}.",
+    offer_err_same: "Ya es el precio actual ({price}): propón otro importe.", // 661
+    offer_err_too_high: "Ese precio es demasiado alto: propón como máximo {max}.", // 661
+    offer_hint_raise: "El total que pagas, gastos de servicio incluidos: entre {min} y {max}. Puedes proponer más o menos. {name} acepta o rechaza y recibes su respuesta por correo.", // 661
+    offer_you_pay: "Total que pagarás: {price}", // 661
+    offer_net: "{name} recibirá: {price} (sin los gastos de servicio)", // 661
     offer_err_limit: "Ya has hecho tus propuestas para este candidato.",
     offer_err: "La propuesta no se ha enviado. Inténtalo de nuevo en un momento.",
     later_btn: "Reservar a {name}, pagar más tarde",
@@ -422,8 +437,8 @@ export const CAND3110: Record<Lang, D> = {
     choose_now: "Elegir al precio actual",
     prof_choose: "Elegir a {name}",
     prof_back: "Mis candidatos",
-    prof_note: "{name} se ha postulado a tu solicitud. Precio de su candidatura, gastos incluidos.",
-    prof_fees: "Lo que pagas, gastos incluidos",
+    prof_note: "{name} se ha postulado a tu solicitud. Precio de su candidatura, gastos de servicio incluidos.",
+    prof_fees: "Lo que pagas, gastos de servicio incluidos",
     prof_reviews: "Últimas opiniones",
     prof_km: "a ~{km} km de ti",
   },
@@ -505,7 +520,7 @@ export const CAND3110: Record<Lang, D> = {
     ask_error: "Die Frage wurde nicht gesendet. Versuch es gleich noch einmal.",
     offer_btn: "Meinen Preis vorschlagen",
     offer_title: "Schlage {name} deinen Preis vor",
-    offer_hint: "Der Gesamtbetrag, den du zahlst, inklusive Gebühren: zwischen {min} und weniger als {max}. {name} nimmt an oder lehnt ab, die Antwort kommt per E-Mail.",
+    offer_hint: "Der Gesamtbetrag, den du zahlst, inklusive Servicegebühr: zwischen {min} und weniger als {max}. {name} nimmt an oder lehnt ab, die Antwort kommt per E-Mail.",
     offer_label: "Dein Gesamtpreis",
     offer_send: "Vorschlag senden",
     offer_sending: "Wird gesendet…",
@@ -517,6 +532,11 @@ export const CAND3110: Record<Lang, D> = {
     offer_cancelled: "Dein Vorschlag gilt nicht mehr: Die Anfrage wurde geändert",
     offer_err_low: "Dieser Preis ist zu niedrig: Schlage mindestens {min} vor.",
     offer_err_high: "Schlage einen Preis unter {max} vor.",
+    offer_err_same: "Das ist bereits der aktuelle Preis ({price}): Schlage einen anderen Betrag vor.", // 661
+    offer_err_too_high: "Dieser Preis ist zu hoch: Schlage höchstens {max} vor.", // 661
+    offer_hint_raise: "Der Gesamtbetrag, den du zahlst, inklusive Servicegebühr: zwischen {min} und {max}. Du kannst mehr oder weniger vorschlagen. {name} nimmt an oder lehnt ab, die Antwort kommt per E-Mail.", // 661
+    offer_you_pay: "Gesamtbetrag, den du zahlst: {price}", // 661
+    offer_net: "{name} erhält: {price} (nach Abzug der Servicegebühr)", // 661
     offer_err_limit: "Du hast deine Vorschläge für diesen Kandidaten bereits gemacht.",
     offer_err: "Der Vorschlag wurde nicht gesendet. Versuche es gleich noch einmal.",
     later_btn: "{name} reservieren, später bezahlen",
@@ -561,8 +581,8 @@ export const CAND3110: Record<Lang, D> = {
     choose_now: "Zum aktuellen Preis wählen",
     prof_choose: "{name} wählen",
     prof_back: "Meine Kandidaten",
-    prof_note: "{name} hat sich auf deine Anfrage beworben. Preis der Bewerbung, inklusive Gebühren.",
-    prof_fees: "Was du zahlst, inklusive Gebühren",
+    prof_note: "{name} hat sich auf deine Anfrage beworben. Preis der Bewerbung, inklusive Servicegebühr.",
+    prof_fees: "Was du zahlst, inklusive Servicegebühr",
     prof_reviews: "Neueste Bewertungen",
     prof_km: "~{km} km von dir",
   },
@@ -644,7 +664,7 @@ export const CAND3110: Record<Lang, D> = {
     ask_error: "La domanda non è partita. Riprova tra un istante.",
     offer_btn: "Proponi il mio prezzo",
     offer_title: "Proponi il tuo prezzo a {name}",
-    offer_hint: "Il totale che paghi, spese incluse: tra {min} e meno di {max}. {name} accetta o rifiuta e ricevi la risposta via e-mail.",
+    offer_hint: "Il totale che paghi, costi di servizio inclusi: tra {min} e meno di {max}. {name} accetta o rifiuta e ricevi la risposta via e-mail.",
     offer_label: "Il tuo prezzo totale",
     offer_send: "Invia la mia proposta",
     offer_sending: "Invio…",
@@ -656,6 +676,11 @@ export const CAND3110: Record<Lang, D> = {
     offer_cancelled: "La tua proposta non è più valida: la richiesta è cambiata",
     offer_err_low: "Questo prezzo è troppo basso: proponi almeno {min}.",
     offer_err_high: "Proponi un prezzo inferiore a {max}.",
+    offer_err_same: "È già il prezzo attuale ({price}): proponi un altro importo.", // 661
+    offer_err_too_high: "Questo prezzo è troppo alto: proponi al massimo {max}.", // 661
+    offer_hint_raise: "Il totale che paghi, costi di servizio inclusi: tra {min} e {max}. Puoi proporre di più o di meno. {name} accetta o rifiuta e ricevi la risposta via e-mail.", // 661
+    offer_you_pay: "Totale che pagherai: {price}", // 661
+    offer_net: "{name} riceverà: {price} (al netto dei costi di servizio)", // 661
     offer_err_limit: "Hai già fatto le tue proposte per questo candidato.",
     offer_err: "La proposta non è partita. Riprova tra un attimo.",
     later_btn: "Prenota {name}, paga più tardi",
@@ -700,8 +725,8 @@ export const CAND3110: Record<Lang, D> = {
     choose_now: "Scegli al prezzo attuale",
     prof_choose: "Scegli {name}",
     prof_back: "I miei candidati",
-    prof_note: "{name} ha risposto alla tua richiesta. Prezzo della candidatura, commissioni incluse.",
-    prof_fees: "Quello che paghi, commissioni incluse",
+    prof_note: "{name} ha risposto alla tua richiesta. Prezzo della candidatura, costi di servizio inclusi.",
+    prof_fees: "Quello che paghi, costi di servizio inclusi",
     prof_reviews: "Ultime recensioni",
     prof_km: "a ~{km} km da te",
   },
@@ -783,7 +808,7 @@ export const CAND3110: Record<Lang, D> = {
     ask_error: "A pergunta não foi enviada. Tenta de novo daqui a um instante.",
     offer_btn: "Propor o meu preço",
     offer_title: "Propõe o teu preço a {name}",
-    offer_hint: "O total que pagas, taxas incluídas: entre {min} e menos de {max}. {name} aceita ou recusa e recebes a resposta por e-mail.",
+    offer_hint: "O total que pagas, taxa de serviço incluída: entre {min} e menos de {max}. {name} aceita ou recusa e recebes a resposta por e-mail.",
     offer_label: "O teu preço total",
     offer_send: "Enviar a minha proposta",
     offer_sending: "A enviar…",
@@ -795,6 +820,11 @@ export const CAND3110: Record<Lang, D> = {
     offer_cancelled: "A tua proposta já não é válida: o pedido mudou",
     offer_err_low: "Esse preço é demasiado baixo: propõe pelo menos {min}.",
     offer_err_high: "Propõe um preço inferior a {max}.",
+    offer_err_same: "Já é o preço atual ({price}): propõe outro valor.", // 661
+    offer_err_too_high: "Esse preço é demasiado alto: propõe no máximo {max}.", // 661
+    offer_hint_raise: "O total que pagas, taxa de serviço incluída: entre {min} e {max}. Podes propor mais ou menos. {name} aceita ou recusa e recebes a resposta por e-mail.", // 661
+    offer_you_pay: "Total que vais pagar: {price}", // 661
+    offer_net: "{name} vai receber: {price} (sem a taxa de serviço)", // 661
     offer_err_limit: "Já fizeste as tuas propostas para este candidato.",
     offer_err: "A proposta não foi enviada. Tenta de novo daqui a pouco.",
     later_btn: "Reservar {name}, pagar mais tarde",
@@ -839,8 +869,8 @@ export const CAND3110: Record<Lang, D> = {
     choose_now: "Escolher ao preço atual",
     prof_choose: "Escolher {name}",
     prof_back: "Os meus candidatos",
-    prof_note: "{name} candidatou-se ao teu pedido. Preço da candidatura, taxas incluídas.",
-    prof_fees: "O que pagas, taxas incluídas",
+    prof_note: "{name} candidatou-se ao teu pedido. Preço da candidatura, taxa de serviço incluída.",
+    prof_fees: "O que pagas, taxa de serviço incluída",
     prof_reviews: "Últimas avaliações",
     prof_km: "a ~{km} km de ti",
   },
@@ -922,7 +952,7 @@ export const CAND3110: Record<Lang, D> = {
     ask_error: "Pytanie nie zostało wysłane. Spróbuj ponownie za chwilę.",
     offer_btn: "Zaproponuj swoją cenę",
     offer_title: "Zaproponuj cenę — {name}",
-    offer_hint: "Łączna kwota, którą płacisz, z opłatami: od {min} do mniej niż {max}. {name} przyjmuje lub odrzuca, odpowiedź dostaniesz e-mailem.",
+    offer_hint: "Łączna kwota, którą płacisz, z opłatą serwisową: od {min} do mniej niż {max}. {name} przyjmuje lub odrzuca, odpowiedź dostaniesz e-mailem.",
     offer_label: "Twoja łączna cena",
     offer_send: "Wyślij propozycję",
     offer_sending: "Wysyłanie…",
@@ -934,6 +964,11 @@ export const CAND3110: Record<Lang, D> = {
     offer_cancelled: "Twoja propozycja nie jest już ważna: zgłoszenie się zmieniło",
     offer_err_low: "Ta cena jest za niska: zaproponuj co najmniej {min}.",
     offer_err_high: "Zaproponuj cenę niższą niż {max}.",
+    offer_err_same: "To już jest obecna cena ({price}): zaproponuj inną kwotę.", // 661
+    offer_err_too_high: "Ta cena jest za wysoka: zaproponuj najwyżej {max}.", // 661
+    offer_hint_raise: "Łączna kwota, którą płacisz, z opłatą serwisową: od {min} do {max}. Możesz zaproponować więcej lub mniej. {name} przyjmuje lub odrzuca, odpowiedź dostaniesz e-mailem.", // 661
+    offer_you_pay: "Łącznie zapłacisz: {price}", // 661
+    offer_net: "{name} otrzyma: {price} (po odjęciu opłaty serwisowej)", // 661
     offer_err_limit: "Propozycje dla tego kandydata zostały już wykorzystane.",
     offer_err: "Propozycja nie została wysłana. Spróbuj ponownie za chwilę.",
     later_btn: "Zarezerwuj: {name}, zapłać później",
@@ -978,8 +1013,8 @@ export const CAND3110: Record<Lang, D> = {
     choose_now: "Wybierz po obecnej cenie",
     prof_choose: "Wybierz: {name}",
     prof_back: "Moi kandydaci",
-    prof_note: "{name} zgłosił(a) się do Twojego zlecenia. Cena kandydatury z opłatami.",
-    prof_fees: "Ile płacisz, z opłatami",
+    prof_note: "{name} zgłosił(a) się do Twojego zlecenia. Cena kandydatury z opłatą serwisową.",
+    prof_fees: "Ile płacisz, z opłatą serwisową",
     prof_reviews: "Najnowsze opinie",
     prof_km: "~{km} km od Ciebie",
   },
@@ -1061,7 +1096,7 @@ export const CAND3110: Record<Lang, D> = {
     ask_error: "질문이 전송되지 않았습니다. 잠시 후 다시 시도해 주세요.",
     offer_btn: "내 가격 제안하기",
     offer_title: "{name}에게 가격 제안하기",
-    offer_hint: "수수료를 포함해 내가 결제하는 총액입니다: {min} 이상, {max} 미만. {name}이(가) 수락하거나 거절하면 이메일로 알려 드립니다.",
+    offer_hint: "서비스 수수료를 포함해 내가 결제하는 총액입니다: {min} 이상, {max} 미만. {name}이(가) 수락하거나 거절하면 이메일로 알려 드립니다.",
     offer_label: "제안할 총 가격",
     offer_send: "제안 보내기",
     offer_sending: "보내는 중…",
@@ -1073,6 +1108,11 @@ export const CAND3110: Record<Lang, D> = {
     offer_cancelled: "요청이 변경되어 제안이 더 이상 유효하지 않습니다",
     offer_err_low: "가격이 너무 낮습니다. {min} 이상으로 제안해 주세요.",
     offer_err_high: "{max}보다 낮은 가격을 제안해 주세요.",
+    offer_err_same: "이미 현재 가격({price})입니다. 다른 금액을 제안해 주세요.", // 661
+    offer_err_too_high: "가격이 너무 높습니다. 최대 {max}까지 제안할 수 있어요.", // 661
+    offer_hint_raise: "서비스 수수료를 포함해 내가 결제하는 총액입니다: {min}~{max}. 더 높게도, 더 낮게도 제안할 수 있어요. {name}이(가) 수락하거나 거절하면 이메일로 알려 드립니다.", // 661
+    offer_you_pay: "결제할 총액: {price}", // 661
+    offer_net: "{name} 님이 받는 금액: {price} (서비스 수수료 제외)", // 661
     offer_err_limit: "이 후보에게는 이미 제안을 모두 사용했습니다.",
     offer_err: "제안을 보내지 못했습니다. 잠시 후 다시 시도해 주세요.",
     later_btn: "{name} 예약하고 나중에 결제하기",
@@ -1117,8 +1157,8 @@ export const CAND3110: Record<Lang, D> = {
     choose_now: "현재 가격으로 선택",
     prof_choose: "{name}님 선택",
     prof_back: "내 지원자",
-    prof_note: "{name}님이 내 요청에 지원했어요. 수수료 포함 지원 가격이에요.",
-    prof_fees: "내가 내는 금액 (수수료 포함)",
+    prof_note: "{name}님이 내 요청에 지원했어요. 서비스 수수료 포함 지원 가격이에요.",
+    prof_fees: "내가 내는 금액 (서비스 수수료 포함)",
     prof_reviews: "최근 후기",
     prof_km: "내 위치에서 약 {km}km",
   },
@@ -1200,7 +1240,7 @@ export const CAND3110: Record<Lang, D> = {
     ask_error: "質問を送れませんでした。少し待ってからもう一度お試しください。",
     offer_btn: "希望の料金を提案する",
     offer_title: "{name}さんに料金を提案する",
-    offer_hint: "手数料込みのお支払い総額です：{min}以上、{max}未満。{name}さんが承諾またはお断りすると、メールでお知らせします。",
+    offer_hint: "サービス手数料込みのお支払い総額です：{min}以上、{max}未満。{name}さんが承諾またはお断りすると、メールでお知らせします。",
     offer_label: "ご希望の総額",
     offer_send: "提案を送る",
     offer_sending: "送信中…",
@@ -1212,6 +1252,11 @@ export const CAND3110: Record<Lang, D> = {
     offer_cancelled: "依頼内容が変更されたため、提案は無効になりました",
     offer_err_low: "料金が低すぎます。{min}以上でご提案ください。",
     offer_err_high: "{max}より低い料金をご提案ください。",
+    offer_err_same: "すでに現在の料金（{price}）です。別の金額をご提案ください。", // 661
+    offer_err_too_high: "料金が高すぎます。最大{max}までご提案いただけます。", // 661
+    offer_hint_raise: "サービス手数料込みのお支払い総額です：{min}〜{max}。高くも低くもご提案いただけます。{name}さんが承諾またはお断りすると、メールでお知らせします。", // 661
+    offer_you_pay: "お支払い合計：{price}", // 661
+    offer_net: "{name}さんの受取額：{price}（サービス料を差し引いた額）", // 661
     offer_err_limit: "この応募者への提案回数の上限に達しました。",
     offer_err: "提案を送れませんでした。少し待ってからもう一度お試しください。",
     later_btn: "{name}さんを予約して後で支払う",
@@ -1256,8 +1301,8 @@ export const CAND3110: Record<Lang, D> = {
     choose_now: "現在の価格で選ぶ",
     prof_choose: "{name}さんを選ぶ",
     prof_back: "私の応募者",
-    prof_note: "{name}さんがあなたの依頼に応募しました。手数料込みの応募価格です。",
-    prof_fees: "支払う金額（手数料込み）",
+    prof_note: "{name}さんがあなたの依頼に応募しました。サービス手数料込みの応募価格です。",
+    prof_fees: "支払う金額（サービス手数料込み）",
     prof_reviews: "最新のレビュー",
     prof_km: "あなたから約{km}km",
   },

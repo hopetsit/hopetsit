@@ -625,6 +625,8 @@ const createPost = async (req, res) => {
     }));
     // v587 — budget facultatif (devise du propriétaire par défaut).
     Object.assign(postPayload, resolveBudget(req.body, owner && owner.currency));
+    // 661 — « Prix de la prestation » confirmé par le propriétaire : il fera foi pour les candidatures.
+    Object.assign(postPayload, require('../utils/ownerPrice661').resolveFlag(req.body, postPayload.budget));
     // 1011 — heures et « sans voiture », facultatifs. 30/11/2026 (build 650) — + startDay / endDay, validés contre
     // les dates déjà posées sur postPayload.
     Object.assign(postPayload, resolveExtras(req.body, postPayload));
@@ -2175,6 +2177,7 @@ const createPostWithMedia = async (req, res) => {
       }));
       // v587 — budget facultatif, aussi avec photo.
       Object.assign(postPayload, resolveBudget(req.body, owner && owner.currency));
+      Object.assign(postPayload, require('../utils/ownerPrice661').resolveFlag(req.body, postPayload.budget)); // 661
       // 1011 — heures et « sans voiture », aussi avec photo (650 : + startDay / endDay).
       Object.assign(postPayload, resolveExtras(req.body, postPayload));
       // 28/09 (NEO) — prestataire ciblé (chaîne JSON en multipart).
@@ -2424,8 +2427,10 @@ const updatePost = async (req, res) => {
       if ('budget' in b) {
         post.budget = b.budget;
         post.budgetCurrency = b.budgetCurrency;
+        if (!(Number(b.budget) > 0)) post.ownerPriceFixed661 = false; // 661 — plus de prix : plus de prix fixé
       }
     }
+    Object.assign(post, require('../utils/ownerPrice661').resolveFlag(req.body, post.budget)); // 661 — envoyé = modifié
     // 1011 — heures et « sans voiture » : envoyé = modifié, absent = inchangé.
     // 30/11/2026 (build 650) — + startDay / endDay, validés contre les dates (nouvelles ou gardées) de la demande.
     Object.assign(post, resolveExtras(req.body, post));

@@ -17,6 +17,7 @@ import 'package:intl/date_symbol_data_local.dart';
 
 import 'package:hopetsit/controllers/posts_controller.dart';
 import 'package:hopetsit/controllers/publish_reservation_request_controller.dart';
+import 'package:hopetsit/localization/v565/dem661_i18n.dart';
 import 'package:hopetsit/localization/v565/neo600_i18n.dart';
 import 'package:hopetsit/models/post_model.dart';
 import 'package:hopetsit/services/supply_city600.dart';
@@ -48,6 +49,18 @@ Future<void> _tap(WidgetTester t, String key) async {
 }
 
 void main() {
+  // 661 (B) — ces tests visent d'autres règles que le prix obligatoire et le
+  // repli des précisions (prouvés par test/dem661_test.dart) : prix
+  // facultatif et précisions dépliées ici.
+  setUp(() {
+    PublishReservationRequestController.priceRequired661 = false;
+    PublishReservationRequestController.moreOpenDefault661 = true;
+  });
+  tearDown(() {
+    PublishReservationRequestController.priceRequired661 = true;
+    PublishReservationRequestController.moreOpenDefault661 = false;
+  });
+
   setUpAll(() async {
     // Comme main.dart : les 9 locales d'intl (dates et heures affichées).
     for (final l in <String>['fr', 'en', 'es', 'de', 'it', 'pt', 'ko', 'ja', 'pl']) {
@@ -71,7 +84,8 @@ void main() {
       expect(c.myPets, isEmpty, reason: 'aucune fiche animal (réponse vide)');
       expect(c.usesSpeciesPills, isTrue);
       expect(_k('neo600_species_section'), findsOneWidget);
-      expect(find.text('Quel animal ?', skipOffstage: false), findsOneWidget);
+      // 661 (B) — la question s'appelle désormais « Pour qui ? ».
+      expect(find.text('Pour qui ?', skipOffstage: false), findsOneWidget);
       expect(c.firstMissingField, isNot('pet'), reason: 'le mur « ajoute un animal » est tombé');
       expect(c.firstMissingField, 'species');
       expect(c.stepPetsDone, isFalse);
@@ -142,26 +156,26 @@ void main() {
   });
 
   group('2. formulaire court qui ne perd rien', () {
-    testWidgets('garde : heures 8 h / 20 h par défaut, ville du profil ; promenade : aucune heure', (t) async {
+    testWidgets('661 : plus d\'heure posée d\'office (« dans la journée »), ville du profil', (t) async {
+      // 661 (B, décision de Daniel du 10/12) — l'heure devient FACULTATIVE pour
+      // tous les services : les 8 h / 20 h par défaut de v600 disparaissent.
       final c = await _open(t);
-      expect(c.startTime.value, const TimeOfDay(hour: 8, minute: 0));
-      expect(c.endTime.value, const TimeOfDay(hour: 20, minute: 0));
-      expect(c.hasDefaultHours, isTrue);
-      expect(_k('neo600_hours_hint'), findsOneWidget);
+      expect(c.startTime.value, isNull);
+      expect(c.endTime.value, isNull);
+      expect(c.anytime661, isTrue);
+      expect(_k('dem661_anytime'), findsOneWidget);
       expect(c.cityController.text, 'Paris');
       expect(c.stepCityDone, isTrue);
-      // Garderie : mêmes heures par défaut, fin = même jour.
+      // Garderie : fin = même jour.
       c.selectServiceType('day_care');
-      expect(c.hasDefaultHours, isTrue);
       c.startDate.value = DateTime(2026, 12, 1);
       c.onDatesChanged();
       expect(c.endDate.value, DateTime(2026, 12, 1));
-      // Promenade : l'heure compte, les heures par défaut disparaissent.
+      expect(c.stepDatesDone, isTrue, reason: 'le jour suffit');
+      // Promenade : toujours sans heure ; un seul jour.
       c.selectServiceType('dog_walking');
       expect(c.startTime.value, isNull);
-      expect(c.endTime.value, isNull);
-      await lotdSettle(t);
-      expect(_k('neo600_hours_hint'), findsNothing);
+      expect(c.endDate.value, DateTime(2026, 12, 1));
     });
 
     testWidgets('brouillon écrit à chaque changement, proposé au retour : « Reprendre »', (t) async {
@@ -176,7 +190,7 @@ void main() {
       expect(d!['animalTypes'], <String>['dog']);
       expect(d['notes'], 'Rex est calme');
       expect(d['startDate'], startsWith('2026-12-01'));
-      expect(d['startTime'], '08:00');
+      expect(d['startTime'], isNull, reason: '661 : « dans la journée »');
 
       // Retour arrière : l'écran se ferme, le brouillon reste.
       Get.back();
@@ -195,9 +209,10 @@ void main() {
       expect(c2.notesController.text, 'Rex est calme');
       expect(c2.startDate.value, DateTime(2026, 12, 1));
       expect(c2.endDate.value, DateTime(2026, 12, 2));
-      expect(c2.startTime.value, const TimeOfDay(hour: 8, minute: 0));
+      expect(c2.startTime.value, isNull);
       expect(c2.stepPetsDone, isTrue);
-      expect(c2.firstMissingField, 'serviceLocation', reason: 'il ne manque que le lieu');
+      // 661 — le lieu a une valeur par défaut : plus rien ne manque.
+      expect(c2.firstMissingField, isNull, reason: 'lieu par défaut, prix facultatif ici');
     });
 
     testWidgets('« Recommencer » efface le brouillon ; un brouillon sans contenu n\'est pas proposé', (t) async {
@@ -315,7 +330,7 @@ void main() {
 
   group('9 langues (375 dp)', () {
     for (final lang in <String>['fr', 'en', 'es', 'de', 'it', 'pt', 'ko', 'ja', 'pl']) {
-      testWidgets('$lang : espèces, nombre, heures par défaut, sans débordement', (t) async {
+      testWidgets('$lang : espèces, nombre, « dans la journée », sans débordement', (t) async {
         lotdPhone(t, width: 375);
         await t.pumpWidget(lotdApp(
           const PublishReservationRequestScreen(initialServiceType: 'pet_sitting'),
@@ -324,11 +339,12 @@ void main() {
         await lotdSettle(t);
         expect(t.takeException(), isNull);
         final m = neo600I18n[lang]!;
-        expect(find.text(m['neo600_species_title']!, skipOffstage: false), findsOneWidget);
+        // 661 (B) — « Pour qui ? » + espèces + « − 1 + » ; « Dans la journée ».
+        expect(find.text(dem661I18n[lang]!['dem661_t_animal']!, skipOffstage: false), findsOneWidget);
         expect(find.text(m['neo600_animal_dog']!, skipOffstage: false), findsOneWidget);
         expect(find.text(m['neo600_animal_other']!, skipOffstage: false), findsOneWidget);
-        expect(find.text(m['neo600_count_label']!, skipOffstage: false), findsOneWidget);
-        expect(find.text(m['neo600_hours_hint']!, skipOffstage: false), findsOneWidget);
+        expect(find.byKey(const Key('neo600_count_value'), skipOffstage: false), findsOneWidget);
+        expect(find.text(dem661I18n[lang]!['dem661_anytime']!, skipOffstage: false), findsOneWidget);
         for (final k in m.keys) {
           expect(find.text(k, skipOffstage: false), findsNothing, reason: 'clé brute $k');
         }

@@ -42,6 +42,7 @@ import 'package:hopetsit/widgets/vehicle_badge1011.dart';
 
 import 'cand655_harness.dart';
 import 'lotd_harness.dart';
+import 'package:hopetsit/views/pet_sitter/widgets/short_post_card655.dart' as apply661;
 
 const _langs = <String>['fr', 'en', 'es', 'de', 'it', 'pt', 'ko', 'ja', 'pl'];
 
@@ -84,6 +85,23 @@ Map<String, dynamic> _app(String id, String name, {String role = 'sitter', Objec
 const Object _absent = Object();
 
 void main() {
+  // 661 (B) — ces tests visent d'autres règles que le prix obligatoire et le
+  // repli des précisions (prouvés par test/dem661_test.dart) : prix
+  // facultatif et précisions dépliées ici.
+  setUp(() {
+    PublishReservationRequestController.priceRequired661 = false;
+    PublishReservationRequestController.moreOpenDefault661 = true;
+  });
+  tearDown(() {
+    PublishReservationRequestController.priceRequired661 = true;
+    PublishReservationRequestController.moreOpenDefault661 = false;
+  });
+
+  // 661 — ces tests décrivent la fiche prestataire d'AVANT (grille visible,
+  // « Proposer mes services ») ; la nouvelle (résumé, détails repliés, barre
+  // « Postuler ») est couverte par test/apply661_test.dart.
+  setUpAll(() => apply661.Apply661.on = false);
+  tearDownAll(apply661.Apply661.reset);
   setUpAll(() {
     Get.testMode = true;
     Get.locale = const Locale('fr', 'FR');
@@ -451,7 +469,11 @@ void main() {
       final c = Get.find<PublishReservationRequestController>();
       expect(c.selectedServiceType.value, 'day_care');
       expect(find.text('Garde en journée', skipOffstage: false), findsWidgets);
-      expect(find.textContaining('rentre le soir', skipOffstage: false), findsWidgets);
+      // 661 (B, refonte) — tuiles basses sans texte d'aide à l'écran : la
+      // description reste dans le catalogue des services, le libellé suffit
+      // à l'écran.
+      final dayCare = c.serviceTypes.firstWhere((m) => m['value'] == 'day_care');
+      expect(dayCare['description'], contains('rentre le soir'));
     });
 
     testWidgets('garde en journée + dates précises : les heures de l\'étape 3 servent d\'horaires, pas de double saisie',

@@ -259,8 +259,11 @@ const runApplicationReminders = async (opts = {}) => {
 
       const tz = ownerTimeZone(post, owner);
       const kind = serviceKindOf(post.serviceTypes);
-      const start = post.startDate ? wallToInstant(post.startDate, tz) : null;
-      const end = post.endDate ? wallToInstant(post.endDate, tz) : null;
+      // 661 (11/12) — demande « jour seul » : la journée va de 7 h à 22 h heure locale (avant : minuit local, donc
+      // « trop tard » dès la veille au soir et r2 calé sur minuit).
+      const w661 = require('../utils/rdvDay661').postWindow(post, tz);
+      const start = w661 ? w661.start : (post.startDate ? wallToInstant(post.startDate, tz) : null);
+      const end = w661 ? w661.end : (post.endDate ? wallToInstant(post.endDate, tz) : null);
       // eslint-disable-next-line no-await-in-loop
       const sent = await Reminder.find({ postId }).select('slot createdAt').lean();
       const { slot, why } = decideSlot({ now, firstAppAt: new Date(valid[0].createdAt), start, end, kind, sent, tz });
