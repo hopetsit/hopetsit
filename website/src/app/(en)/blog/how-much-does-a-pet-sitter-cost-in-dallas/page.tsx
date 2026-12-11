@@ -75,7 +75,7 @@ export default function ArticlePetSitterCostDallas() {
         inLanguage: "en-US",
         mainEntityOfPage: URL,
         datePublished: "2026-10-04",
-        dateModified: "2026-11-14",
+        dateModified: "2026-12-11",
         image: { "@type": "ImageObject", url: COVER, width: 1200, height: 630 },
         author: { "@type": "Organization", name: "HoPetSit" },
         publisher: {
@@ -121,8 +121,11 @@ export default function ArticlePetSitterCostDallas() {
         what the service actually costs and what changes the price.
       </p>
 
+      {/* 11/12/2026 (GUS) — Search Console 28 j : 3 627 affichages, 3 clics ; « pet sitting rates » (125, 20e),
+          « dog sitting per day » (58, 32e), « drop in pet sitting rates » (28, 29e). Titre de section sur ces
+          requêtes, ligne « visite » sans chiffre nouveau, section visites/chats, lien vers le guide Seattle. */}
       <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">
-        Realistic Dallas rates
+        Dog and pet sitting rates in Dallas: per walk, per day, per night
       </h2>
       <div className="mt-5 overflow-x-auto rounded-2xl border border-line bg-white shadow-card">
         <table className="w-full text-left text-sm">
@@ -140,6 +143,10 @@ export default function ArticlePetSitterCostDallas() {
             <tr className="border-b border-line">
               <td className="p-4 font-semibold text-ink">Daytime sitting, no overnight</td>
               <td className="p-4">$30 – $40</td>
+            </tr>
+            <tr className="border-b border-line">
+              <td className="p-4 font-semibold text-ink">Drop-in visit (cat or quick check)</td>
+              <td className="p-4">Priced per visit, usually close to a single walk</td>
             </tr>
             <tr>
               <td className="p-4 font-semibold text-ink">Overnight sitting</td>
@@ -339,9 +346,30 @@ export default function ArticlePetSitterCostDallas() {
         attached.
       </p>
 
+      <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">
+        Drop-in visits and cat sitting rates
+      </h2>
+      <p className="mt-4 leading-relaxed text-ink-muted">
+        A drop-in visit is the short format: the sitter comes by, feeds your
+        pet, refreshes the water, cleans the litter box or lets the dog out,
+        and sends a note. It is priced per visit, not per day, so the total
+        depends mostly on how many visits you book. Most cats are fine with
+        one or two visits a day; a young dog usually needs more, or a
+        daytime sitter instead. When you compare drop-in quotes, check the
+        length of each visit and whether medication or a second visit on
+        hot days is included.
+      </p>
+
       {/* 31/10/2026 (GUS) — « cat sitting » 1 730 affichages US en 7 j, 20e place, 0 clic : lien contextuel vers le guide cat sitting */}
       <p className="mt-4 leading-relaxed text-ink-muted">
         For a cat, the visit format and what drives the price (visits a day, length, medication) are explained in our guide to <Link href="/blog/what-is-cat-sitting" className="font-semibold text-owner underline">cat sitting</Link>.
+      </p>
+      <p className="mt-4 leading-relaxed text-ink-muted">
+        Planning a trip to the Pacific Northwest? Our guide to{" "}
+        <Link href="/blog/finding-a-pet-sitter-in-seattle" className="font-semibold text-owner underline">
+          finding a pet sitter in Seattle
+        </Link>{" "}
+        covers dog sitting, cat visits and rainy-day walks there.
       </p>
 
       <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">
