@@ -18,6 +18,7 @@
 //   3. Le download avatar utilise http simple (pas CachedNetworkImage
 //      parce qu'on doit avoir les bytes bruts pour le canvas).
 
+import 'package:hopetsit/utils/app_colors.dart';
 import 'dart:async';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -50,7 +51,7 @@ class FriendMarkerService extends GetxService {
   static const _violetFamily = Color(0xFF8B5CF6);
   // v23.1.395 — anneau Paw Premium (or).
   static const _goldPremium = Color(0xFFE8A00A);
-  static const _silver = Color(0xFFC9BBB7);
+  static const _silver = Color(0xFFD7B3A9);
 
   String _cacheKey(String userId, String avatarUrl, String role, bool isFamily,
           bool isPremium) =>
@@ -172,7 +173,7 @@ class FriendMarkerService extends GetxService {
       const Offset(cx, cy + 2),
       size / 2 - 5,
       Paint()
-        ..color = Colors.black.withValues(alpha: 0.22)
+        ..color = AppColors.shadow(0.22)
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3.5),
     );
 

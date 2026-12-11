@@ -1,0 +1,623 @@
+// 662 — KIT « ZÉRO GRIS » de la page « Publier ma demande » et de ses voisines
+// (feuille « Complète tes coordonnées », « Demande publiée », « Mes annonces »).
+//
+// Retour de Daniel sur le build 661 (11/12/2026, 08 h 45) : « la page publier
+// demande : améliorer, là il y a du gris aussi » · « la règle de aucun gris
+// n'est pas respectée ». NORME_DESIGN : « Zéro gris, zéro emoji ».
+//
+// Règle de ce kit : AUCUN neutre. Tout ce qui était gris (fond de champ,
+// filet, pastille, icône discrète, texte d'aide) devient un ton TEINTÉ du
+// profil propriétaire (#C92A12) :
+//   · surfaces crème chaud (#FFFCF8), champs crème teinté + contour orange
+//     pâle (focus = orange plein) ;
+//   · puces non choisies = orange très pâle + texte orange foncé ; choisies =
+//     couleur pleine (Garde = bleu gardien #2563EB, Promenade = vert
+//     promeneur #16A34A, préférence validée par Daniel) ;
+//   · texte d'aide brun chaud, séparateurs teintés ;
+//   · mode sombre : bruns rougeâtres, jamais de blanc translucide (= gris).
+// Chaque couleur ci-dessous a une saturation HSL ≥ 25 % (contrôlé par
+// test/pub662_test.dart).
+//
+// Le kit commun `widgets/ui661.dart` reste intact (un autre chantier le
+// modifie) : ce fichier ne fait que définir des tons locaux.
+//
+// HABILLAGE SEULEMENT : aucun widget de ce fichier ne porte de logique.
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
+
+import 'package:hopetsit/widgets/app_text.dart' show cjkFontFallback;
+
+/// Jetons de couleur et de texte du lot 662.
+class P662 {
+  P662._();
+
+  // ── Couleurs de rôle (NORME_DESIGN, fixes) ─────────────────────────────
+  static const Color owner = Color(0xFFC92A12);
+  static const Color ownerDeep = Color(0xFF9A2E17);
+  static const Color sitter = Color(0xFF2563EB);
+  static const Color walker = Color(0xFF16A34A);
+  static const Color error = Color(0xFFD32F2F);
+
+  // ── Clair ───────────────────────────────────────────────────────────────
+  static const Color surfaceL = Color(0xFFFFF7F0); // crème chaud teinté (écart RVB 15)
+  static const Color fieldL = Color(0xFFFFF1E8); // champ crème teinté
+  static const Color lineL = Color(0xFFF2D6CB); // filet teinté
+  static const Color fieldLineL = Color(0xFFEDBBA8); // contour orange pâle
+  static const Color inkL = Color(0xFF2B1712); // texte principal (brun très foncé)
+  static const Color softL = Color(0xFF7A4434); // texte d'aide (brun chaud)
+  static const Color mutedL = Color(0xFFA9624C); // icônes discrètes
+  static const Color chipBgL = Color(0xFFFCEBE4); // puce au repos
+  static const Color chipFgL = Color(0xFF9A2E17); // texte de puce (orange foncé)
+
+  // ── Sombre ──────────────────────────────────────────────────────────────
+  static const Color surfaceD = Color(0xFF2A1D18);
+  static const Color fieldD = Color(0xFF33221B);
+  static const Color lineD = Color(0xFF4A2F25);
+  static const Color fieldLineD = Color(0xFF6E3B2A);
+  static const Color inkD = Color(0xFFF8E6DB);
+  static const Color softD = Color(0xFFE0BBAA);
+  static const Color mutedD = Color(0xFFC79580);
+  static const Color chipBgD = Color(0xFF3D241B);
+  static const Color chipFgD = Color(0xFFF4B9A6);
+  static const Color ownerOnDark = Color(0xFFF2967D);
+
+  static bool dark(BuildContext c) => Theme.of(c).brightness == Brightness.dark;
+
+  static Color surface(BuildContext c) => dark(c) ? surfaceD : surfaceL;
+  static Color field(BuildContext c) => dark(c) ? fieldD : fieldL;
+  static Color line(BuildContext c) => dark(c) ? lineD : lineL;
+  static Color fieldLine(BuildContext c) => dark(c) ? fieldLineD : fieldLineL;
+  static Color ink(BuildContext c) => dark(c) ? inkD : inkL;
+  static Color soft(BuildContext c) => dark(c) ? softD : softL;
+  static Color muted(BuildContext c) => dark(c) ? mutedD : mutedL;
+  static Color chipBg(BuildContext c) => dark(c) ? chipBgD : chipBgL;
+  static Color chipFg(BuildContext c) => dark(c) ? chipFgD : chipFgL;
+
+  /// L'orange du profil lisible en texte (éclairci en sombre).
+  static Color accentText(BuildContext c) => dark(c) ? ownerOnDark : owner;
+
+  /// Une couleur de rôle lisible en texte sur la surface.
+  static Color on(BuildContext c, Color a) => dark(c) ? Color.lerp(a, Colors.white, 0.38)! : a;
+
+  /// Fond pâle d'une couleur (tuile de service au repos, encart).
+  static Color pale(BuildContext c, Color a) =>
+      dark(c) ? Color.lerp(surfaceD, a, 0.22)! : Color.lerp(Colors.white, a, 0.11)!;
+
+  /// Contour pâle d'une couleur.
+  static Color paleLine(BuildContext c, Color a) =>
+      dark(c) ? Color.lerp(surfaceD, a, 0.50)! : Color.lerp(Colors.white, a, 0.32)!;
+
+  /// Bouton désactivé : orange pâle plein (jamais gris).
+  static Color disabledBg(BuildContext c) =>
+      dark(c) ? Color.lerp(surfaceD, owner, 0.30)! : const Color(0xFFF6D3C8);
+
+
+  /// Couleur d'un service : garde = bleu gardien, promenade = vert promeneur.
+  static Color service(String? value) => value == 'dog_walking' ? walker : sitter;
+
+  // ── Texte ───────────────────────────────────────────────────────────────
+  static TextStyle _inter(double size, FontWeight w, Color color, {double h = 1.35}) =>
+      GoogleFonts.inter(fontSize: size, fontWeight: w, color: color, height: h)
+          .copyWith(fontFamilyFallback: cjkFontFallback);
+
+  /// Titre de question (Poppins 18 / 600).
+  static TextStyle question(BuildContext c) => GoogleFonts.poppins(
+        fontSize: 18,
+        fontWeight: FontWeight.w600,
+        height: 1.25,
+        letterSpacing: -0.2,
+        color: ink(c),
+      ).copyWith(fontFamilyFallback: cjkFontFallback);
+
+  /// Titre d'écran / de feuille (Poppins 21 / 600).
+  static TextStyle title(BuildContext c) => GoogleFonts.poppins(
+        fontSize: 21,
+        fontWeight: FontWeight.w600,
+        height: 1.25,
+        letterSpacing: -0.3,
+        color: ink(c),
+      ).copyWith(fontFamilyFallback: cjkFontFallback);
+
+  /// Grand texte (jour choisi).
+  static TextStyle big(BuildContext c, {Color? color}) => GoogleFonts.poppins(
+        fontSize: 19,
+        fontWeight: FontWeight.w600,
+        height: 1.25,
+        letterSpacing: -0.2,
+        color: color ?? ink(c),
+      ).copyWith(fontFamilyFallback: cjkFontFallback);
+
+  static TextStyle help(BuildContext c) => _inter(13.5, FontWeight.w400, soft(c));
+  static TextStyle body(BuildContext c, {Color? color}) => _inter(15, FontWeight.w400, color ?? ink(c));
+  static TextStyle strong(BuildContext c, {Color? color, double size = 15}) =>
+      _inter(size, FontWeight.w600, color ?? ink(c));
+  static TextStyle caption(BuildContext c, {Color? color}) => _inter(13, FontWeight.w400, color ?? soft(c));
+  static TextStyle amount(BuildContext c, {bool total = false, Color? color}) =>
+      _inter(total ? 20 : 15, total ? FontWeight.w700 : FontWeight.w500, color ?? ink(c), h: 1.2).copyWith(
+        fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+        letterSpacing: total ? -0.2 : 0,
+      );
+
+  /// Décoration de champ : crème teinté, contour orange pâle, focus orange.
+  static InputDecoration fieldDecoration(
+    BuildContext c, {
+    String? hint,
+    String? label,
+    Widget? prefix,
+    Widget? suffix,
+    bool attention = false,
+    double radius = 14,
+    EdgeInsetsGeometry? padding,
+  }) {
+    OutlineInputBorder b(Color col, [double w = 1.2]) => OutlineInputBorder(
+          borderRadius: BorderRadius.circular(radius),
+          borderSide: BorderSide(color: col, width: w),
+        );
+    return InputDecoration(
+      isDense: true,
+      counterText: '',
+      hintText: hint,
+      labelText: label,
+      labelStyle: _inter(14.5, FontWeight.w500, soft(c)),
+      hintStyle: _inter(14.5, FontWeight.w400, muted(c)),
+      prefixIcon: prefix,
+      suffixIcon: suffix,
+      filled: true,
+      fillColor: field(c),
+      contentPadding: padding ?? const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      border: b(fieldLine(c)),
+      enabledBorder: b(attention ? accentText(c) : fieldLine(c)),
+      focusedBorder: b(accentText(c), 1.8),
+    );
+  }
+
+  /// Thème des sélecteurs Material (calendrier, heure) — tons teintés, le
+  /// jour choisi en orange plein.
+  static ThemeData pickerTheme(BuildContext c) {
+    final ThemeData base = Theme.of(c);
+    final bool d = dark(c);
+    final Color s = surface(c);
+    final Color a = owner;
+    return base.copyWith(
+      colorScheme: base.colorScheme.copyWith(
+        primary: a,
+        onPrimary: Colors.white,
+        surface: s,
+        onSurface: ink(c),
+        onSurfaceVariant: soft(c),
+        surfaceTint: Colors.transparent,
+        surfaceContainerHigh: s,
+        surfaceContainerHighest: chipBg(c),
+        outline: fieldLine(c),
+        outlineVariant: line(c),
+        secondaryContainer: pale(c, a),
+        onSecondaryContainer: accentText(c),
+      ),
+      dialogTheme: base.dialogTheme.copyWith(backgroundColor: s, surfaceTintColor: Colors.transparent),
+      datePickerTheme: DatePickerThemeData(
+        backgroundColor: s,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
+        headerBackgroundColor: pale(c, a),
+        headerForegroundColor: accentText(c),
+        headerHeadlineStyle: GoogleFonts.poppins(
+            fontSize: 26, fontWeight: FontWeight.w600, color: ink(c), letterSpacing: -0.3),
+        headerHelpStyle: _inter(14, FontWeight.w600, soft(c)),
+        dividerColor: line(c),
+        subHeaderForegroundColor: accentText(c),
+        weekdayStyle: _inter(12.5, FontWeight.w700, muted(c)),
+        dayStyle: _inter(15.5, FontWeight.w500, ink(c)),
+        yearStyle: _inter(15, FontWeight.w500, ink(c)),
+        dayForegroundColor: WidgetStateProperty.resolveWith((Set<WidgetState> st) {
+          if (st.contains(WidgetState.selected)) return Colors.white;
+          if (st.contains(WidgetState.disabled)) return d ? const Color(0xFF7D4E3E) : const Color(0xFFDDB3A4);
+          return ink(c);
+        }),
+        dayBackgroundColor: WidgetStateProperty.resolveWith(
+            (Set<WidgetState> st) => st.contains(WidgetState.selected) ? a : Colors.transparent),
+        dayOverlayColor: WidgetStatePropertyAll<Color>(pale(c, a)),
+        todayForegroundColor: WidgetStateProperty.resolveWith(
+            (Set<WidgetState> st) => st.contains(WidgetState.selected) ? Colors.white : accentText(c)),
+        todayBackgroundColor: WidgetStateProperty.resolveWith(
+            (Set<WidgetState> st) => st.contains(WidgetState.selected) ? a : Colors.transparent),
+        todayBorder: BorderSide(color: accentText(c), width: 1.4),
+        yearForegroundColor: WidgetStateProperty.resolveWith(
+            (Set<WidgetState> st) => st.contains(WidgetState.selected) ? Colors.white : ink(c)),
+        yearBackgroundColor: WidgetStateProperty.resolveWith(
+            (Set<WidgetState> st) => st.contains(WidgetState.selected) ? a : Colors.transparent),
+        cancelButtonStyle: TextButton.styleFrom(
+          foregroundColor: soft(c),
+          minimumSize: const Size(64, 48),
+          textStyle: _inter(15, FontWeight.w600, soft(c)),
+        ),
+        confirmButtonStyle: TextButton.styleFrom(
+          foregroundColor: accentText(c),
+          minimumSize: const Size(64, 48),
+          textStyle: _inter(15, FontWeight.w700, accentText(c)),
+        ),
+      ),
+      timePickerTheme: TimePickerThemeData(
+        backgroundColor: s,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
+        hourMinuteShape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        hourMinuteColor: WidgetStateColor.resolveWith(
+            (Set<WidgetState> st) => st.contains(WidgetState.selected) ? a : field(c)),
+        hourMinuteTextColor: WidgetStateColor.resolveWith(
+            (Set<WidgetState> st) => st.contains(WidgetState.selected) ? Colors.white : ink(c)),
+        dialHandColor: a,
+        dialBackgroundColor: field(c),
+        dialTextColor: WidgetStateColor.resolveWith(
+            (Set<WidgetState> st) => st.contains(WidgetState.selected) ? Colors.white : ink(c)),
+        entryModeIconColor: accentText(c),
+        helpTextStyle: _inter(14, FontWeight.w600, soft(c)),
+        cancelButtonStyle: TextButton.styleFrom(foregroundColor: soft(c), minimumSize: const Size(64, 48)),
+        confirmButtonStyle: TextButton.styleFrom(foregroundColor: accentText(c), minimumSize: const Size(64, 48)),
+      ),
+      iconButtonTheme: IconButtonThemeData(
+        style: IconButton.styleFrom(
+          foregroundColor: accentText(c),
+          disabledForegroundColor: paleLine(c, owner),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(foregroundColor: accentText(c)),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: field(c),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: fieldLine(c)),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: fieldLine(c)),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: accentText(c), width: 1.8),
+        ),
+      ),
+    );
+  }
+}
+
+/// Filet teinté (1 px).
+class Rule662 extends StatelessWidget {
+  const Rule662({super.key, this.vertical = 8});
+  final double vertical;
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: EdgeInsets.symmetric(vertical: vertical),
+        child: Container(height: 1, color: P662.line(context)),
+      );
+}
+
+/// Ligne de montant (libellé brun chaud à gauche, chiffres alignés à droite).
+class Amount662 extends StatelessWidget {
+  const Amount662({super.key, required this.label, required this.value, this.total = false});
+  final String label;
+  final String value;
+  final bool total;
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: EdgeInsets.symmetric(vertical: total ? 5 : 3),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: <Widget>[
+            Expanded(
+              child: Text(label,
+                  style: total ? P662.strong(context) : P662.body(context, color: P662.soft(context))),
+            ),
+            const SizedBox(width: 16),
+            Text(value, style: P662.amount(context, total: total)),
+          ],
+        ),
+      );
+}
+
+/// Puce de choix : orange très pâle + texte orange foncé au repos ; choisie
+/// = couleur pleine [selectedColor] (orange par défaut), texte blanc. ≥ 48 dp.
+class Chip662 extends StatelessWidget {
+  const Chip662({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.leading,
+    this.selectedColor = P662.owner,
+  });
+  final String label;
+  final bool selected;
+  final VoidCallback? onTap;
+  final Widget? leading;
+  final Color selectedColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color fg = selected ? Colors.white : P662.chipFg(context);
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap == null
+            ? null
+            : () {
+                HapticFeedback.selectionClick();
+                onTap!();
+              },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOutCubic,
+          constraints: const BoxConstraints(minHeight: 48),
+          padding: EdgeInsets.fromLTRB(leading == null ? 16 : 8, 8, 16, 8),
+          decoration: BoxDecoration(
+            color: selected ? selectedColor : P662.chipBg(context),
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: selected ? selectedColor : P662.paleLine(context, P662.owner)),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              if (leading != null) ...<Widget>[leading!, const SizedBox(width: 8)],
+              if (selected && leading == null) ...<Widget>[
+                const Icon(Icons.check_rounded, size: 17, color: Colors.white),
+                const SizedBox(width: 6),
+              ],
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 2,
+                  textAlign: TextAlign.center,
+                  style: P662.strong(context, color: fg, size: 15),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Carte d'une question : pastille numérotée (ou coche une fois remplie),
+/// titre fort, aide d'une ligne, contenu. Filet rouge si oubliée.
+class Step662 extends StatelessWidget {
+  const Step662({
+    super.key,
+    required this.number,
+    required this.title,
+    required this.child,
+    this.help,
+    this.done = false,
+    this.error = false,
+    this.optionalLabel,
+    this.trailing,
+  });
+  final int number;
+  final String title;
+  final String? help;
+  final Widget child;
+  final bool done;
+  final bool error;
+  final String? optionalLabel;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color badgeBg = done ? P662.owner : P662.chipBg(context);
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 250),
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+      decoration: BoxDecoration(
+        color: P662.surface(context),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: error ? P662.error : P662.line(context), width: error ? 1.6 : 1),
+        boxShadow: P662.dark(context)
+            ? null
+            : const <BoxShadow>[BoxShadow(color: Color(0x0FC92A12), blurRadius: 28, offset: Offset(0, 3))],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: <Widget>[
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 250),
+                width: 30,
+                height: 30,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: badgeBg, shape: BoxShape.circle),
+                child: done
+                    ? const Icon(Icons.check_rounded, size: 18, color: Colors.white)
+                    : Text('$number', style: P662.strong(context, color: P662.chipFg(context), size: 14)),
+              ),
+              const SizedBox(width: 12),
+              Expanded(child: Text(title, style: P662.question(context))),
+              if (optionalLabel != null)
+                Padding(
+                  padding: const EdgeInsets.only(left: 8),
+                  child: Text(optionalLabel!, style: P662.caption(context, color: P662.muted(context))),
+                ),
+              if (trailing != null) ...<Widget>[const SizedBox(width: 8), trailing!],
+            ],
+          ),
+          if (help != null && help!.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 4),
+            Padding(
+              padding: const EdgeInsetsDirectional.only(start: 42),
+              child: Text(help!, style: P662.help(context)),
+            ),
+          ],
+          const SizedBox(height: 14),
+          child,
+        ],
+      ),
+    );
+  }
+}
+
+/// Avancement discret : 4 segments à la couleur du profil.
+class Progress662 extends StatelessWidget {
+  const Progress662({super.key, required this.done, this.total = 4});
+  final List<bool> done;
+  final int total;
+  @override
+  Widget build(BuildContext context) {
+    final int n = done.where((bool b) => b).length;
+    return Semantics(
+      label: '$n / $total',
+      child: Row(
+        children: <Widget>[
+          for (int i = 0; i < done.length; i++) ...<Widget>[
+            if (i > 0) const SizedBox(width: 6),
+            Expanded(
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 300),
+                curve: Curves.easeOutCubic,
+                height: 5,
+                decoration: BoxDecoration(
+                  color: done[i] ? P662.owner : P662.paleLine(context, P662.owner),
+                  borderRadius: BorderRadius.circular(99),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Grande tuile de service : disque plein + icône, libellé ; au repos pâle
+/// de sa couleur (bleu gardien / vert promeneur), choisie = couleur pleine.
+class ServiceTile662 extends StatelessWidget {
+  const ServiceTile662({
+    super.key,
+    required this.label,
+    required this.icon,
+    required this.color,
+    required this.selected,
+    required this.onTap,
+  });
+  final String label;
+  final Widget Function(Color iconColor) icon;
+  final Color color;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color fg = selected ? Colors.white : P662.on(context, color);
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap == null
+            ? null
+            : () {
+                HapticFeedback.selectionClick();
+                onTap!();
+              },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          constraints: const BoxConstraints(minHeight: 118),
+          padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
+          decoration: BoxDecoration(
+            color: selected ? color : P662.pale(context, color),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: selected ? color : P662.paleLine(context, color), width: 1.2),
+            boxShadow: selected && !P662.dark(context)
+                ? <BoxShadow>[BoxShadow(color: color.withValues(alpha: 0.30), blurRadius: 16, offset: const Offset(0, 6))]
+                : null,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Row(
+                children: <Widget>[
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 220),
+                    width: 42,
+                    height: 42,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: selected ? Colors.white : color,
+                    ),
+                    child: icon(selected ? color : Colors.white),
+                  ),
+                  const Spacer(),
+                  AnimatedOpacity(
+                    duration: const Duration(milliseconds: 200),
+                    opacity: selected ? 1 : 0,
+                    child: const Icon(Icons.check_circle_rounded, size: 22, color: Colors.white),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(
+                label,
+                maxLines: 3,
+                style: P662.strong(context, color: fg, size: 15).copyWith(height: 1.2, fontWeight: FontWeight.w700),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Lien teinté (orange), zone d'appui ≥ 48.
+class Link662 extends StatelessWidget {
+  const Link662({super.key, required this.label, required this.onTap, this.icon, this.color});
+  final String label;
+  final VoidCallback? onTap;
+  final IconData? icon;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color fg = color ?? P662.accentText(context);
+    return Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        splashColor: P662.pale(context, P662.owner),
+        highlightColor: P662.pale(context, P662.owner),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                if (icon != null) ...<Widget>[Icon(icon, size: 18, color: fg), const SizedBox(width: 6)],
+                Flexible(child: Text(label, textAlign: TextAlign.center, style: P662.strong(context, color: fg, size: 14.5))),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

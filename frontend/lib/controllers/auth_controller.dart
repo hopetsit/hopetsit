@@ -1930,6 +1930,9 @@ class AuthController extends GetxController with WidgetsBindingObserver {
       final isSaving = false.obs;
 
       await Get.dialog(
+      // 662 — voile teinté du profil (GetX met Colors.black54 par défaut).
+      barrierColor: AppColors.modalBarrier(),
+
         Obx(
           () => PayPalEmailDialog(
             controller: textController,

@@ -31,6 +31,8 @@ import 'lotd_harness.dart';
 
 const _langs = <String>['fr', 'en', 'es', 'de', 'it', 'pt', 'ko', 'ja', 'pl'];
 const double _pLat = -35, _pLng = -30;
+/// 662 — largeur des captures (SHOT_W=360 pour le retour de Daniel).
+double get _shotW => double.tryParse(Platform.environment['SHOT_W'] ?? '') ?? 393;
 String get _shots => Platform.environment['EVENT661_SHOT'] ?? '';
 
 Map<String, dynamic> _app(
@@ -549,7 +551,7 @@ void main() {
             timeout: const Timeout(Duration(minutes: 2)), (tester) async {
           Cand661Flags.on = after;
           const bk = Key('shot');
-          await open(tester, _four(), brightness: b, boundary: bk);
+          await open(tester, _four(), brightness: b, boundary: bk, width: _shotW);
           expect(tester.takeException(), isNull);
           await _shotOf(tester, find.byKey(bk), 'cand661_${after ? 'apres' : 'avant'}_${b.name}');
           await tester.pumpWidget(const SizedBox.shrink());

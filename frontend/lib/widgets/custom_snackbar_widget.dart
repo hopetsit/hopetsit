@@ -448,7 +448,7 @@ class _BannerCardState extends State<_BannerCard>
     final bool dark = Theme.of(context).brightness == Brightness.dark;
     final Color surface = dark ? const Color(0xFF251A17) : Colors.white;
     final Color titleColor =
-        dark ? const Color(0xFFF8F5F4) : const Color(0xFF201613);
+        dark ? const Color(0xFFFAECE9) : const Color(0xFF201613);
     final Color messageColor =
         dark ? const Color(0xFFAF9B96) : const Color(0xFF82665E);
     // Lot D — liseré à l'encre du rôle (le noir à 8 % lisait « gris »).

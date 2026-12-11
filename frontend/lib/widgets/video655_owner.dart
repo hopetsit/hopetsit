@@ -74,7 +74,7 @@ class VideoAvatarPlay655 extends StatelessWidget {
                     border: Border.all(color: color ?? _green655, width: 1.6),
                     boxShadow: <BoxShadow>[
                       BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.14),
+                        color: AppColors.shadow(0.14),
                         blurRadius: 4,
                         offset: const Offset(0, 1),
                       ),

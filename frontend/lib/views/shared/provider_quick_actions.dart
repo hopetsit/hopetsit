@@ -9,6 +9,7 @@ import 'package:hopetsit/views/shared/availability_calendar_screen.dart';
 import 'package:hopetsit/views/wallet/wallet_screen.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/services/app_log655.dart';
+import 'package:hopetsit/widgets/status0912.dart';
 
 /// v565 (lot app-calendar-wallet) — rangée de 2 grandes cartes d'action sous
 /// l'en-tête des profils sitter et walker :
@@ -237,7 +238,7 @@ class _QuickActionCardState extends State<_QuickActionCard> {
           constraints: BoxConstraints(minHeight: 132.h),
           padding: EdgeInsets.fromLTRB(14.w, 12.h, 10.w, 12.h),
           decoration: BoxDecoration(
-            color: AppColors.card(context),
+            color: G662.surface(context),
             borderRadius: BorderRadius.circular(20.r),
             border: Border.all(
               color: accent.withValues(alpha: _pressed ? 0.45 : 0.16),
@@ -293,7 +294,7 @@ class _QuickActionCardState extends State<_QuickActionCard> {
                           : FontWeight.w500,
                       color: widget.highlight
                           ? amber
-                          : AppColors.textSecondary(context),
+                          : G662.soft(context),
                     ),
                   ],
                 ),

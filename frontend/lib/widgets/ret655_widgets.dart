@@ -80,7 +80,7 @@ class FavHeart655 extends StatelessWidget {
                 shape: BoxShape.circle,
                 boxShadow: <BoxShadow>[
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.14),
+                    color: AppColors.shadow(0.14),
                     blurRadius: 4,
                     offset: const Offset(0, 1),
                   ),
@@ -768,14 +768,19 @@ class _ProfileTile655 extends StatelessWidget {
                         ),
                         if (sub.isNotEmpty) ...<Widget>[
                           SizedBox(width: 3.w),
+                          // 662 (Daniel 11/12 : « fais gaffe que la ville ne
+                          // dépasse pas du petit cadre du profil ») — une
+                          // ligne, DANS le cadre, raccourcie par « … ».
                           Flexible(
-                            child: OneLine657(child: InterText(
+                            child: InterText(
+                              key: Key('ret662_sub_${keyName}_${p.id}'),
                               text: sub,
                               fontSize: 11.5.sp,
                               fontWeight: FontWeight.w700,
                               color: roleOn,
                               maxLines: 1,
-                            )),
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
                         ],
                       ],
@@ -886,7 +891,7 @@ class _RemoveX661 extends StatelessWidget {
                 border: Border.all(color: U661.line(context)),
                 boxShadow: <BoxShadow>[
                   BoxShadow(
-                    color: const Color(0xFF2B2522).withValues(alpha: 0.12),
+                    color: AppColors.shadow(0.12),
                     blurRadius: 3,
                     offset: const Offset(0, 1),
                   ),

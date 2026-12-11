@@ -353,7 +353,8 @@ Future<bool?> _showModernConfirm({
   return showDialog<bool>(
     context: context,
     barrierDismissible: true,
-    barrierColor: Colors.black.withValues(alpha: dark ? 0.62 : 0.38),
+    // 662 — voile teinté (encre du profil), jamais noir translucide (= gris).
+    barrierColor: AppColors.shadowInkForRole().withValues(alpha: dark ? 0.62 : 0.42),
     builder: (dialogCtx) => Dialog(
       backgroundColor: Colors.transparent,
       elevation: 0,
@@ -1929,11 +1930,11 @@ class _CandidateCard extends StatelessWidget {
           // lien discret.
           // Côte à côte, même largeur : la fiche dépliée reste compacte et
           // les deux gestes sont au même niveau.
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Obx(() => Opacity(
+          // 662 — « Choisir · 12,00 € » ne passe JAMAIS sur deux lignes : avec un
+          // montant, « Choisir » prend 3/5 de la largeur (« Écrire » 2/5) ; les
+          // deux restent côte à côte, visibles sans défiler sur un petit écran.
+          Builder(builder: (_) {
+            final Widget chooseBtn = Obx(() => Opacity(
                       opacity: chooseLocked ? 0.55 : 1,
                       child: Primary661(
                         key: Key('dates620_choose_${app.id}'),
@@ -1952,21 +1953,25 @@ class _CandidateCard extends StatelessWidget {
                         loading: busy.value,
                         onTap: onAccept,
                       ),
-                    )),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Obx(() => Secondary661(
+                    ));
+            final Widget writeBtn = Obx(() => Secondary661(
                       key: Key('cand2610_write_${app.id}'),
                       label: 'cand661_write'.tr,
                       icon: Icons.chat_bubble_outline_rounded,
                       height: 48,
                       loading: writing.value == app.id,
                       onTap: writing.value == app.id ? null : onWrite,
-                    )),
-              ),
-            ],
-          ),
+                    ));
+            final bool wide = total.isNotEmpty;
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Expanded(flex: wide ? 3 : 1, child: chooseBtn),
+                const SizedBox(width: 10),
+                Expanded(flex: wide ? 2 : 1, child: writeBtn),
+              ],
+            );
+          }),
             if (app.sitter.id.isNotEmpty)
               Center(
                 child: Link661(

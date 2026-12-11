@@ -47,9 +47,9 @@ class PawRole2610 {
   static const Color live = Color(0xFFE8452F);
   static const Color clusterDark = Color(0xFF262123);
   static const Color inkLight = Color(0xFF1D1719);
-  static const Color inkDark = Color(0xFFF6EFEC);
-  static const Color mutedLight = Color(0xFF7A6F71);
-  static const Color mutedDark = Color(0xFFA99C9E);
+  static const Color inkDark = Color(0xFFFAECE9);
+  static const Color mutedLight = Color(0xFF875245);
+  static const Color mutedDark = Color(0xFFCA9C92);
 
   static Color color(String role) {
     switch (role.trim().toLowerCase()) {

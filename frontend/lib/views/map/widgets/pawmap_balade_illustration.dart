@@ -34,7 +34,7 @@ class PawMapBaladeIllustration extends StatelessWidget {
   final bool dark;
   final String role;
 
-  static const Color _dayBg = Color(0xFFF6F1EE);
+  static const Color _dayBg = Color(0xFFFCEDE6);
   static const Color _nightBg = Color(0xFF1D1B18);
   static const double _pad = 10;
   static const double _gap = 12;
@@ -42,7 +42,7 @@ class PawMapBaladeIllustration extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Color roleColor = PawMapLegend.roleColor(role);
-    final Color line = dark ? const Color(0xFF3A2A25) : const Color(0xFFEADBD2);
+    final Color line = dark ? const Color(0xFF41271E) : const Color(0xFFEADBD2);
     return LayoutBuilder(builder: (context, c) {
       // Largeur utile = largeur donnée − marges intérieures (jamais plus large
       // que l'écran : vérifié à 320 et 360 dp par test).
@@ -201,7 +201,7 @@ class _BaladePanelPainter extends CustomPainter {
     final Color base = dark ? const Color(0xFF2A2019) : const Color(0xFFF0EBE1);
     canvas.drawRect(Offset.zero & size, Paint()..color = base);
     final Paint street = Paint()
-      ..color = dark ? const Color(0xFF3E2E28) : Colors.white
+      ..color = dark ? const Color(0xFF452B21) : Colors.white
       ..strokeWidth = 7
       ..strokeCap = StrokeCap.round
       ..style = PaintingStyle.stroke;

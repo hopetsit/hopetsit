@@ -16,6 +16,7 @@ import 'package:hopetsit/utils/video655.dart';
 import 'package:hopetsit/widgets/action_banner_kit.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/paw_button_kit.dart';
+import 'package:hopetsit/widgets/ui661.dart';
 import 'package:hopetsit/widgets/video655_player.dart';
 import 'package:hopetsit/services/app_log655.dart';
 
@@ -288,9 +289,13 @@ class MyVideo655BlockState extends State<MyVideo655Block> {
       key: const ValueKey<String>('video655_block'),
       width: double.infinity,
       padding: EdgeInsets.fromLTRB(16.w, 18.h, 16.w, 18.h),
+      // 662 (Daniel 11/12 : « aucun gris ») — carte crème TEINTÉE du profil
+      // (vert pâle promeneur, bleu pâle gardien ; encre foncée du profil en
+      // sombre), filet du profil : plus de blanc pur ni de brun.
       decoration: BoxDecoration(
-        color: AppColors.card(context),
+        color: _cardBg(context, a),
         borderRadius: BorderRadius.circular(24.r),
+        border: Border.all(color: U661.lineFor(context, a)),
         boxShadow: <BoxShadow>[
           BoxShadow(
             color: a.withValues(alpha: 0.10),
@@ -353,10 +358,10 @@ class MyVideo655BlockState extends State<MyVideo655Block> {
           width: 46.w,
           height: 46.w,
           decoration: BoxDecoration(
-            color: a.withValues(alpha: 0.10),
+            color: U661.quietFor(context, a),
             shape: BoxShape.circle,
           ),
-          child: Icon(Icons.play_arrow_outlined, color: onA, size: 26.w),
+          child: Icon(Icons.play_arrow_outlined, color: U661.accentDeep(context, a), size: 26.w),
         ),
         SizedBox(width: 12.w),
         Expanded(
@@ -437,21 +442,20 @@ class MyVideo655BlockState extends State<MyVideo655Block> {
           ),
           ..._msgs(),
           SizedBox(height: 14.h),
-          PawButton(
+          Primary661(
             key: const ValueKey<String>('video655_send'),
             label: 'vid655_my_send'.tr,
             icon: Icons.check_rounded,
-            color: a,
-            action: PawButtonAction.send,
+            accent: a,
             onTap: _send,
           ),
           SizedBox(height: 10.h),
-          PawButton(
+          Secondary661(
             key: const ValueKey<String>('video655_other'),
             label: 'vid655_my_other'.tr,
             icon: Icons.video_library_outlined,
-            color: a,
-            kind: PawButtonKind.secondary,
+            accent: a,
+            color: U661.accentDeep(context, a),
             onTap: () => _pick(ImageSource.gallery),
           ),
         ];
@@ -576,20 +580,20 @@ class MyVideo655BlockState extends State<MyVideo655Block> {
           ],
           ..._msgs(),
           SizedBox(height: 14.h),
-          PawButton(
+          Primary661(
             key: const ValueKey<String>('video655_replace'),
             label: 'vid655_my_replace'.tr,
             icon: Icons.video_library_outlined,
-            color: a,
+            accent: a,
             onTap: () => _pick(ImageSource.gallery),
           ),
           SizedBox(height: 10.h),
-          PawButton(
+          Secondary661(
             key: const ValueKey<String>('video655_film'),
             label: 'vid655_my_film'.tr,
             icon: Icons.videocam_outlined,
-            color: a,
-            kind: PawButtonKind.secondary,
+            accent: a,
+            color: U661.accentDeep(context, a),
             onTap: () => _pick(ImageSource.camera),
           ),
           SizedBox(height: 6.h),
@@ -607,6 +611,12 @@ class MyVideo655BlockState extends State<MyVideo655Block> {
         ];
     }
   }
+
+  /// 662 — fond de la carte : crème teintée du profil (clair) / encre foncée
+  /// du profil (sombre).
+  Color _cardBg(BuildContext context, Color a) => U661.dark(context)
+      ? Color.lerp(const Color(0xFF0E0A09), a, 0.20)!
+      : Color.lerp(Colors.white, a, 0.12)!;
 
   List<Widget> _empty(BuildContext context, Color a, Color onA) {
     Widget q(int n, String key) => Padding(
@@ -664,20 +674,20 @@ class MyVideo655BlockState extends State<MyVideo655Block> {
       ),
       ..._msgs(),
       SizedBox(height: 14.h),
-      PawButton(
+      Primary661(
         key: const ValueKey<String>('video655_pick'),
         label: 'vid655_my_pick'.tr,
         icon: Icons.video_library_outlined,
-        color: a,
+        accent: a,
         onTap: () => _pick(ImageSource.gallery),
       ),
       SizedBox(height: 10.h),
-      PawButton(
+      Secondary661(
         key: const ValueKey<String>('video655_film'),
         label: 'vid655_my_film'.tr,
         icon: Icons.videocam_outlined,
-        color: a,
-        kind: PawButtonKind.secondary,
+        accent: a,
+        color: U661.accentDeep(context, a),
         onTap: () => _pick(ImageSource.camera),
       ),
     ];

@@ -406,6 +406,9 @@ class _ServiceProviderCardState extends State<ServiceProviderCard> {
                           fontSize: 13.sp,
                           fontWeight: FontWeight.w400,
                           color: AppColors.textSecondary(context),
+                          // 662 — la ville reste dans la carte (une ligne, « … »).
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
                     ],

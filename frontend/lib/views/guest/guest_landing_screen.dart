@@ -468,9 +468,17 @@ class _TrustBadge extends StatelessWidget {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
       decoration: BoxDecoration(
-        color: green.withValues(alpha: 0.10),
+        // 662 (ZOE) — vert OPAQUE en clair : le vert translucide posé sur le
+        // fond orangé virait au beige (230,219,210).
+        color: Theme.of(context).brightness == Brightness.dark
+            ? green.withValues(alpha: 0.16)
+            : Color.alphaBlend(AppColors.walkerAccent.withValues(alpha: 0.16), Colors.white),
         borderRadius: BorderRadius.circular(999.r),
-        border: Border.all(color: green.withValues(alpha: 0.30), width: 1),
+        border: Border.all(
+            color: Theme.of(context).brightness == Brightness.dark
+                ? green.withValues(alpha: 0.40)
+                : Color.alphaBlend(AppColors.walkerAccent.withValues(alpha: 0.42), Colors.white),
+            width: 1),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

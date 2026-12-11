@@ -37,6 +37,7 @@ import 'package:hopetsit/views/booking/widgets/booking_actions0812.dart';
 import 'package:hopetsit/views/booking/widgets/booking_hub0812.dart';
 import 'package:hopetsit/views/booking/widgets/booking_hub_view0812.dart';
 import 'package:hopetsit/widgets/cand_banner655.dart';
+import 'package:hopetsit/views/pet_owner/posts/widgets/post_candidates_sheet.dart';
 import 'package:hopetsit/widgets/ui661.dart';
 // 661 (suivi prestataire) — proposition de prix en attente = « À faire ».
 import 'package:hopetsit/utils/currency_helper.dart';
@@ -159,12 +160,37 @@ void openOfferAnswer661(MyApplication651 a, {required String role}) {
 bool todoCardWanted661([OpenOnChoice3110? choice]) =>
     (choice ?? OpenOnPrefs3110.openOn.value) != OpenOnChoice3110.auto;
 
+/// 662 (Daniel 11/12 : « quand une action est finie elle reste affichée »)
+/// — relit ce qui décide de la carte « À faire » dès le retour d'un geste
+/// (payer, code, confirmer, choisir un candidat, répondre à un prix) : la
+/// carte disparaît aussitôt que l'action est faite, sans tirer pour
+/// rafraîchir. Aucune route nouvelle : les chargements habituels.
+Future<void> refreshTodo661(String role) async {
+  final bool owner = hubIsOwner0812(role);
+  final List<Future<void>> jobs = <Future<void>>[
+    BookingActions0812.reload(owner ? 'owner' : role),
+  ];
+  if (owner) {
+    if (Get.isRegistered<ApplicationsController>()) {
+      jobs.add(Get.find<ApplicationsController>().loadApplications());
+    }
+    jobs.add(loadOwnerReach655());
+  } else {
+    jobs.add(ProviderApps661.refresh(role));
+  }
+  for (final Future<void> j in jobs) {
+    try {
+      await j;
+    } catch (_) {/* chaque écran relit le serveur de son côté */}
+  }
+}
+
 /// Ouvre la fiche du dossier (même écran que Réservations, rôle compris).
 void openTodoDetail661(BookingModel b, {required String role}) {
   final bool owner = hubIsOwner0812(role);
   Get.to(
     () => BookingAgreementScreen(booking: b, viewerRole: owner ? null : role),
-  )?.then((_) => BookingActions0812.reload(role));
+  )?.then((_) => refreshTodo661(role));
 }
 
 /// Coquille commune des cartes principales 661 : carte blanche, rayon 20,
@@ -333,7 +359,10 @@ class TodoCard661 extends StatelessWidget {
     final Color roleAccent = AppColors.roleAccent(role);
     if (todo.kind == TodoKind661.offer) {
       final a = todo.offerApp!;
-      void answer() => openOfferAnswer661(a, role: role);
+      Future<void> answer() async {
+        await Get.to(() => MyApplications651Screen(role: role, highlightId: a.id));
+        await refreshTodo661(role);
+      }
       return Card661(
         key: ValueKey<String>('todo661_card_offer_${a.id}'),
         onTap: answer,
@@ -387,7 +416,17 @@ class TodoCard661 extends StatelessWidget {
               apps,
               Map<String, OwnerReach655>.of(ownerReach655),
             );
-      void go() => openOwnerCandidates657(context, target: todo.target);
+      // 662 — feuille des candidats de CETTE demande, puis relecture : la
+      // carte s'efface dès qu'un candidat est choisi.
+      Future<void> go() async {
+        final t = todo.target!;
+        await PostCandidatesSheet.show(
+          context: context,
+          postId: t.postId,
+          highlightApplicationId: t.highlightId,
+        );
+        await refreshTodo661(role);
+      }
       return Card661(
         key: ValueKey<String>('todo661_card_cand_${todo.target!.postId}'),
         onTap: go,
@@ -457,7 +496,10 @@ class TodoCard661 extends StatelessWidget {
             key: const ValueKey<String>('todo661_button'),
             label: action.label,
             color: roleAccent,
-            onTap: () => action.run(),
+            onTap: () async {
+              await action.run();
+              await refreshTodo661(role);
+            },
           ),
         ],
       ),

@@ -74,7 +74,7 @@ class CustomConfirmationDialog extends StatelessWidget {
     return Material(
       color: Colors.transparent,
       child: ColoredBox(
-        color: Colors.black.withValues(alpha: dark ? 0.62 : 0.38),
+        color: AppColors.modalBarrier(),
         child: Center(
           child: SingleChildScrollView(
             padding: EdgeInsets.symmetric(horizontal: 28.w, vertical: 24.h),

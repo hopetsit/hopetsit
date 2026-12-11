@@ -722,7 +722,7 @@ class _OwnerBookingDetailScreenState extends State<OwnerBookingDetailScreen> {
                         // devenait illisible) en thème sombre.
                         color: Theme.of(context).brightness == Brightness.dark
                             ? Colors.white.withValues(alpha: 0.08)
-                            : const Color(0xFFF5EFED),
+                            : AppColors.paleForRole(),
                         borderRadius: BorderRadius.circular(16.r),
                       ),
                       alignment: Alignment.center,

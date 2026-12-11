@@ -133,6 +133,9 @@ class PayoutStatusScreen extends StatelessWidget {
                       controller.emailController.text =
                           controller.paypalEmail.value;
                       Get.dialog(
+      // 662 — voile teinté du profil (GetX met Colors.black54 par défaut).
+      barrierColor: AppColors.modalBarrier(),
+
                         PayPalEmailDialog(
                           controller: controller.emailController,
                           initialEmail: controller.paypalEmail.value,

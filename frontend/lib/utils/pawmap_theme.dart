@@ -16,8 +16,8 @@ class PawMapTheme {
 
   // ── Maquette ────────────────────────────────────────────────────────────
   static const Color ink = Color(0xFF18100E);
-  static const Color sub = Color(0xFF877C71);
-  static const Color bg = Color(0xFFFAF7F2);
+  static const Color sub = Color(0xFFA97C4F);
+  static const Color bg = Color(0xFFFCF0E8);
   static const Color mapBg = Color(0xFFF0EBE1);
   static const Color border = Color(0x1218100E); // rgba(23,19,15,.07)
   static const Color accent = Color(0xFFC92A12); // v592 — Daniel : « l'orange foncé, pas clair » (ex-D83C28)
@@ -47,7 +47,7 @@ class PawMapTheme {
   }
 
   // ── Fonds pastel des puces (maquette) ───────────────────────────────────
-  static const Color pastelBlue = Color(0xFFEEF0FB);
+  static const Color pastelBlue = Color(0xFFE5ECFC);
   static const Color pastelPeach = Color(0xFFFCEDE4);
   static const Color pastelGreen = Color(0xFFE6F4EB);
   static const Color pastelRed = Color(0xFFFBEAE8);
@@ -60,10 +60,10 @@ class PawMapTheme {
   // Ce qui suit ne concerne QUE les surfaces posées par-dessus la carte
   // (panneau des filtres, cartes, bandeaux) et les feuilles/écrans annexes :
   // en sombre, un panneau crème avec du texte `ink` était illisible.
-  static const Color inkDark = Color(0xFFF5F0EF);
-  static const Color subDark = Color(0xFFBBA9A5);
+  static const Color inkDark = Color(0xFFFAECE9);
+  static const Color subDark = Color(0xFFCC9E94);
   static const Color bgDark = Color(0xFF1E1512); // fond de feuille / d'écran
-  static const Color panelDark = Color(0xFF2E201C); // panneau, carte, pilule
+  static const Color panelDark = Color(0xFF321E18); // panneau, carte, pilule
   static const Color borderDarkTone = Color(0x33FFFFFF);
 
   static bool isDark(BuildContext context) =>

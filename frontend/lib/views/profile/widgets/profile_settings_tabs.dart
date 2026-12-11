@@ -610,7 +610,7 @@ class ProfileTabBar extends StatelessWidget {
     return Container(
       padding: EdgeInsets.all(4.w),
       decoration: BoxDecoration(
-        color: dark ? const Color(0xFF2B1E1B) : const Color(0xFFF6F1EF),
+        color: dark ? AppColors.cardDarkForRole() : AppColors.paleForRole(),
         borderRadius: BorderRadius.circular(999.r),
       ),
       child: Row(

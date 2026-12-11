@@ -873,7 +873,7 @@ BoxDecoration _fieldBox(BuildContext context, {bool error = false}) {
     border: Border.all(
       color: error
           ? AppColors.errorColor
-          : (isDark ? AppColors.dividerDark : const Color(0xFFECE2DF)),
+          : (isDark ? AppColors.dividerDark : AppColors.lineLightForRole()),
       width: error ? 1.2 : 1,
     ),
     borderRadius: BorderRadius.circular(14.r),
@@ -914,7 +914,7 @@ Widget _signupSocialButton(
                 : Border.all(
                     color: isDark
                         ? AppColors.dividerDark
-                        : const Color(0xFFECE2DF),
+                        : AppColors.lineLightForRole(),
                     width: 1.2,
                   ),
           ),

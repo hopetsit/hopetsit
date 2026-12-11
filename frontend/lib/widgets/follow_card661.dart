@@ -51,8 +51,12 @@ BookingModel? recentDoneBooking661(
 
 /// Gardien / promeneur, rien à faire : le dossier à suivre sur l'accueil.
 /// « En cours » épinglé, puis le prochain « À venir », puis un retour signalé
-/// ou un problème (après paiement), puis une réservation terminée récente.
-/// Les demandes pas encore payées restent dans « Mes candidatures ». Pure.
+/// ou un problème (après paiement).
+/// 662 (Daniel 11/12 : « quand une action est finie elle reste affichée ») —
+/// une réservation TERMINÉE (ou annulée, refusée, expirée) ne revient plus sur
+/// l'accueil : sa fin (« Suivre mon versement ») vit dans Réservations,
+/// onglet Terminées. Les demandes pas encore payées restent dans « Mes
+/// candidatures ». Pure.
 BookingModel? providerFollowBooking661(
   Iterable<BookingModel> bookings, {
   DateTime? now,
@@ -67,7 +71,7 @@ BookingModel? providerFollowBooking661(
       return b;
     }
   }
-  return recentDoneBooking661(bookings, isOwner: false, now: now);
+  return null;
 }
 
 /// La carte. Toutes les données arrivent déjà lues : aucun observable ici.
@@ -108,21 +112,47 @@ class FollowCard661 extends StatelessWidget {
         ? rdvCodeOpensText661(b, now: now)
         : '';
     final bool done = s.situation == Hub0812Situation.done;
-    return Card661(
+    final Color accent = AppColors.roleAccent(role);
+    final String title = hubStatusText0812(b, s, isOwner: isOwner);
+    final String pill = labels.first.label;
+    // 662 (ZOE 11/12) — « En cours » / « Terminée » écrits deux fois
+    // (pastille + titre identiques) : la pastille disparaît quand le titre
+    // dit déjà la même chose.
+    final bool showPill = !samePrefix662(title, pill);
+    return Card662(
       // Même clé qu'avant côté propriétaire (tests 661 de l'accueil).
       key: ValueKey<String>(isOwner ? 'home661_card_follow' : 'rdv661_home_follow'),
       onTap: open,
+      accent: accent,
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          Pill661(label: labels.first.label),
-          const SizedBox(height: 12),
-          Card661Text(
-            title: hubStatusText0812(b, s, isOwner: isOwner),
-            subtitle: sub,
-            extra: code,
+          if (showPill) ...<Widget>[
+            Pill662(label: pill, accent: accent),
+            const SizedBox(height: 12),
+          ],
+          Text(
+            title,
+            key: const ValueKey<String>('card661_title'),
+            style: T661.cardTitle(context).copyWith(fontSize: 19, height: 1.25),
           ),
+          if (sub.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 6),
+            Text(
+              sub,
+              key: const ValueKey<String>('card661_subtitle'),
+              // 662 (PAM) — en sombre, le ton G662 ressortait beige-gris :
+              // encre nettement teintée du profil (contraste ≥ 4,5:1).
+              style: T661.body(context, color: U661.softFor(context, accent))
+                  .copyWith(fontSize: 14, fontWeight: FontWeight.w400),
+            ),
+          ],
+          if (code.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 4),
+            Text(code, style: T661.bodyStrong(context).copyWith(fontSize: 14)),
+          ],
           const SizedBox(height: 16),
           Button661(
             key: const ValueKey<String>('home661_follow_cta'),
@@ -132,11 +162,11 @@ class FollowCard661 extends StatelessWidget {
           ),
           if (done && isOwner)
             Center(
-              child: Link661(
+              child: Link662(
                 key: const ValueKey<String>('rdv661_home_receipt'),
                 label: 'rdv661_see_receipt'.tr,
                 icon: Icons.receipt_long_rounded,
-                color: U661.ink(context),
+                color: G662.deep(context, accent: accent),
                 onTap: () => openPaymentsAndReceipts(),
               ),
             ),
@@ -144,4 +174,14 @@ class FollowCard661 extends StatelessWidget {
       ),
     );
   }
+}
+
+/// 662 — vrai si [title] commence par le même mot que [pill] (« En cours »,
+/// « Terminée · … ») : la pastille ferait doublon. Pure.
+bool samePrefix662(String title, String pill) {
+  String n(String x) => x.toLowerCase().replaceAll(RegExp(r'[^\p{L}\p{N} ]', unicode: true), ' ')
+      .replaceAll(RegExp(r'\s+'), ' ').trim();
+  final t = n(title), p = n(pill);
+  if (p.isEmpty) return true;
+  return t == p || t.startsWith('$p ');
 }

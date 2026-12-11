@@ -493,7 +493,7 @@ class _PetGalleryScreenState extends State<PetGalleryScreen> {
             if (_busy)
               Positioned.fill(
                 child: ColoredBox(
-                  color: Colors.black.withValues(alpha: 0.28),
+                  color: AppColors.scrim(0.28),
                   child: Center(
                     child: Container(
                       padding: EdgeInsets.symmetric(

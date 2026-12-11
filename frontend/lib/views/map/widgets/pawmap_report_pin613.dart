@@ -12,6 +12,7 @@
 // on redessine avec une icône Material du même sens (police embarquée dans
 // l'app, toujours disponible). Jamais de rond vide.
 
+import 'package:hopetsit/utils/app_colors.dart';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -117,7 +118,7 @@ Future<ui.Image> pawPaintReportPin613({
         const Offset(size / 2, size / 2 + 1.5),
         rDisk,
         Paint()
-          ..color = Colors.black.withValues(alpha: 0.20)
+          ..color = AppColors.shadow(0.20)
           ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3));
   }
   canvas.drawCircle(c, rDisk, Paint()..color = Colors.white);

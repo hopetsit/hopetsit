@@ -30,12 +30,12 @@ class BoostProfileCard extends StatelessWidget {
     return Container(
       padding: EdgeInsets.all(6.w),
       decoration: BoxDecoration(
-        color: dark ? const Color(0xFF261A17) : const Color(0xFFF4EDE7),
+        color: dark ? AppColors.cardDarkForRole() : AppColors.paleForRole(),
         borderRadius: BorderRadius.circular(24.r),
         border: Border.all(
           color: dark
               ? Colors.white.withValues(alpha: 0.06)
-              : Colors.black.withValues(alpha: 0.04),
+              : AppColors.lineLightForRole(),
           width: 1,
         ),
         boxShadow: AppColors.cardShadow(context),

@@ -3,6 +3,7 @@
 
 const Map<String, Map<String, String>> money0812I18n = {
   'fr': {
+    'wallet662_earnings_link': "Voir mes gains par réservation",
     'm0812_add_iban': 'Ajouter mon IBAN',
     'm0812_agreed': 'Prix convenu',
     'm0812_all_invoices': 'Toutes mes factures',
@@ -85,6 +86,7 @@ const Map<String, Map<String, String>> money0812I18n = {
     'm0812_withdrawals': 'Mes retraits',
   },
   'en': {
+    'wallet662_earnings_link': "See my earnings per booking",
     'm0812_add_iban': 'Add my IBAN',
     'm0812_agreed': 'Agreed price',
     'm0812_all_invoices': 'All my invoices',
@@ -167,6 +169,7 @@ const Map<String, Map<String, String>> money0812I18n = {
     'm0812_withdrawals': 'My withdrawals',
   },
   'es': {
+    'wallet662_earnings_link': "Ver mis ganancias por reserva",
     'm0812_add_iban': 'Añadir mi IBAN',
     'm0812_agreed': 'Precio acordado',
     'm0812_all_invoices': 'Todas mis facturas',
@@ -249,6 +252,7 @@ const Map<String, Map<String, String>> money0812I18n = {
     'm0812_withdrawals': 'Mis retiros',
   },
   'de': {
+    'wallet662_earnings_link': "Meine Einnahmen pro Buchung ansehen",
     'm0812_add_iban': 'Meine IBAN hinzufügen',
     'm0812_agreed': 'Vereinbarter Preis',
     'm0812_all_invoices': 'Alle meine Rechnungen',
@@ -331,6 +335,7 @@ const Map<String, Map<String, String>> money0812I18n = {
     'm0812_withdrawals': 'Meine Auszahlungen',
   },
   'it': {
+    'wallet662_earnings_link': "Vedi i miei guadagni per prenotazione",
     'm0812_add_iban': 'Aggiungi il mio IBAN',
     'm0812_agreed': 'Prezzo concordato',
     'm0812_all_invoices': 'Tutte le mie fatture',
@@ -413,6 +418,7 @@ const Map<String, Map<String, String>> money0812I18n = {
     'm0812_withdrawals': 'I miei prelievi',
   },
   'pt': {
+    'wallet662_earnings_link': "Ver os meus ganhos por reserva",
     'm0812_add_iban': 'Adicionar o meu IBAN',
     'm0812_agreed': 'Preço acordado',
     'm0812_all_invoices': 'Todas as minhas faturas',
@@ -495,6 +501,7 @@ const Map<String, Map<String, String>> money0812I18n = {
     'm0812_withdrawals': 'Os meus levantamentos',
   },
   'ko': {
+    'wallet662_earnings_link': "예약별 수익 보기",
     'm0812_add_iban': 'IBAN 추가',
     'm0812_agreed': '합의된 가격',
     'm0812_all_invoices': '내 청구서 전체',
@@ -577,6 +584,7 @@ const Map<String, Map<String, String>> money0812I18n = {
     'm0812_withdrawals': '내 출금 내역',
   },
   'ja': {
+    'wallet662_earnings_link': "予約ごとの収益を見る",
     'm0812_add_iban': 'IBANを追加',
     'm0812_agreed': '合意した料金',
     'm0812_all_invoices': 'すべての請求書',
@@ -659,6 +667,7 @@ const Map<String, Map<String, String>> money0812I18n = {
     'm0812_withdrawals': '出金履歴',
   },
   'pl': {
+    'wallet662_earnings_link': "Zobacz moje zarobki z każdej rezerwacji",
     'm0812_add_iban': 'Dodaj mój IBAN',
     'm0812_agreed': 'Uzgodniona cena',
     'm0812_all_invoices': 'Wszystkie moje faktury',

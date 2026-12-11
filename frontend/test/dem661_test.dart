@@ -447,8 +447,15 @@ void main() {
     FocusManager.instance.primaryFocus?.unfocus();
     await lotdSettle(t, frames: 2);
     await _shotOf(t, find.byKey(_kShot), '${_shotName}_rempli');
-    expect(t.getRect(_k('price661_recap')).bottom, lessThanOrEqualTo(852 - 100),
-        reason: 'le total est visible sans défiler sur un iPhone standard');
+    // 662 (PAM) — la page est désormais aérée (une question par carte, aide
+    // d'une ligne, exemples de prix) : le total n'est plus forcé dans le
+    // premier écran, mais il se montre ENTIER au-dessus de la barre « Publier »
+    // dès qu'on y arrive (champ du prix : scrollPadding 240).
+    await t.ensureVisible(_k('price661_recap'));
+    await lotdSettle(t, frames: 2);
+    expect(t.getRect(_k('price661_recap')).bottom,
+        lessThanOrEqualTo(t.getRect(_k('neo610_missing_tap')).top),
+        reason: 'le total est visible au-dessus de la barre « Publier »');
   });
 }
 

@@ -8,6 +8,7 @@
 import 'package:firebase_messaging/firebase_messaging.dart'
     show AuthorizationStatus;
 import 'package:flutter/material.dart';
+import 'package:hopetsit/views/pet_owner/reservation_request/widgets/pub662_kit.dart';
 import 'package:hopetsit/widgets/ui661.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -17,7 +18,6 @@ import 'package:hopetsit/services/firebase_analytics_service.dart';
 import 'package:hopetsit/services/location_service.dart';
 import 'package:hopetsit/services/meta_events_service.dart';
 import 'package:hopetsit/services/push_notification_service.dart';
-import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/views/guest/need649_screen.dart' show countryName650;
 import 'package:hopetsit/widgets/app_text.dart';
@@ -169,16 +169,16 @@ class _Published649ScreenState extends State<Published649Screen> {
 
   @override
   Widget build(BuildContext context) {
-    final ink = AppColors.textPrimary(context);
-    final muted = AppColors.textSecondary(context);
-    final ok = AppColors.accentOn(context, const Color(0xFF16A34A));
-    final brand = AppColors.accentOn(context, AppColors.primaryColor);
+    final ink = P662.ink(context);
+    final muted = P662.soft(context);
+    final ok = P662.on(context, P662.walker);
+    final brand = P662.accentText(context);
     final mustAsk = _mustAsk == true;
     final place = placeLine650(widget.done);
     // 661 (PAM, finition) — fond ivoire du kit, sans motif de pattes.
     return Scaffold(
-      backgroundColor: U661.bg(context),
-      body: Backdrop661(child: KeyedSubtree(
+      backgroundColor: U661.bg(context, accent: P662.owner),
+      body: Backdrop661(accent: P662.owner, child: KeyedSubtree(
         child: SafeArea(
           child: Column(
             children: [
@@ -370,12 +370,12 @@ class _Published649ScreenState extends State<Published649Screen> {
                       Primary661(
                         key: const Key('need649_notif_cta'),
                         label: 'need649_done_notif_cta'.tr,
-                        accent: AppColors.primaryColor,
+                        accent: P662.owner,
                         loading: _asking,
                         onTap: _asking ? null : _allow,
                       ),
                       SizedBox(height: 4.h),
-                      Link661(
+                      Link662(
                         key: const Key('need649_done_later'),
                         label: 'need649_done_later'.tr,
                         color: muted,
@@ -385,7 +385,7 @@ class _Published649ScreenState extends State<Published649Screen> {
                       Primary661(
                         key: const Key('need649_done_see'),
                         label: 'need649_done_see'.tr,
-                        accent: AppColors.primaryColor,
+                        accent: P662.owner,
                         onTap: _seeRequest,
                       ),
                   ],
@@ -404,10 +404,10 @@ class _Published649ScreenState extends State<Published649Screen> {
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(
-          color: U661.surface(context),
+          color: P662.surface(context),
           borderRadius: BorderRadius.circular(U661.rCard),
           border: Border.all(
-            color: border ?? U661.line(context),
+            color: border ?? P662.line(context),
             width: border == null ? 1 : 1.5,
           ),
         ),

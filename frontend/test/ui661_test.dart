@@ -109,6 +109,44 @@ void main() {
   });
 
   group('composants', () {
+    // 662 (Daniel : « titres de boutons JAMAIS coupés ») — un libellé long à
+    // 150 dp reste sur UNE ligne, sans débordement ni « … », hauteur intacte.
+    testWidgets('libellé long à 150 dp : une seule ligne, aucun débordement (Primary / Secondary)', (tester) async {
+      lotdPhone(tester);
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpWidget(lotdApp(Scaffold(
+        body: Center(
+          child: SizedBox(
+            width: 150,
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Primary661(key: const Key('p'), label: 'Choisir · 12,00 €', accent: AppColors.ownerAccent, onTap: () {}),
+              const SizedBox(height: 8),
+              Secondary661(key: const Key('s'), label: 'Proposer un autre prix', onTap: () {}),
+            ]),
+          ),
+        ),
+      )));
+      await lotdSettle(tester);
+      expect(tester.takeException(), isNull);
+      for (final k in <String>['p', 's']) {
+        final f = find.byKey(Key(k));
+        expect(tester.getSize(f).width, lessThanOrEqualTo(150.5));
+        expect(tester.getSize(f).height, k == 'p' ? greaterThanOrEqualTo(52) : greaterThanOrEqualTo(48));
+        expect(tester.getSize(f).height, lessThan(k == 'p' ? 60 : 56), reason: 'hauteur inchangée $k');
+        final RenderParagraph para = tester.renderObject<RenderParagraph>(
+            find.descendant(of: f, matching: find.byType(RichText)).first);
+        expect(para.didExceedMaxLines, isFalse, reason: k);
+        final Text t = tester.widget<Text>(find.descendant(of: f, matching: find.byType(Text)).first);
+        expect(t.maxLines, 1, reason: 'une seule ligne ($k)');
+        expect(t.softWrap, isFalse, reason: k);
+        final Rect r = MatrixUtils.transformRect(para.getTransformTo(null), Offset.zero & para.size);
+        final Rect box = tester.getRect(f);
+        expect(r.left, greaterThanOrEqualTo(box.left - 0.5), reason: k);
+        expect(r.right, lessThanOrEqualTo(box.right + 0.5), reason: k);
+      }
+    });
+
     testWidgets('bouton principal : à plat, ≥ 52, appui → action ; désactivé / chargement → rien', (tester) async {
       lotdPhone(tester);
       var n = 0;

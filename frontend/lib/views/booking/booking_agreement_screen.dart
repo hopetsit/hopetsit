@@ -741,9 +741,9 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
     // 661 (PAM, 2e passe) — écran d'arrivée après le paiement : fond ivoire
     // du kit, sans motif de pattes, en-tête à plat, texte anthracite.
     return Scaffold(
-      backgroundColor: U661.bg(context),
+      backgroundColor: G662.bg(context),
       appBar: AppBar(
-        backgroundColor: U661.bg(context),
+        backgroundColor: G662.bg(context),
         elevation: 0,
         scrolledUnderElevation: 0,
         surfaceTintColor: Colors.transparent,
@@ -757,7 +757,7 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
             style: T661.cardTitle(context).copyWith(fontSize: 17)),
       ),
       // 661 (Daniel 11/12) — fond du kit : base chaude + motif de pattes.
-      body: Backdrop661(
+      body: Backdrop662(
           child: showSkeleton
           ? _AgreementSkeleton(accent: accent)
           : showError
@@ -854,16 +854,17 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
     final StatusTone0912 tone661 = statusTone0912(st0912.kind);
     final bool d661 = U661.dark(context);
     final Color bg661 = switch (tone661) {
-      StatusTone0912.pink => U661.confirmBg(context),
+      // 662 — « Réservation confirmée » : la couleur du profil (plus le rose).
+      StatusTone0912.pink => G662.quiet(context, accent: accent),
       StatusTone0912.yellow => d661 ? U661.todoBgDark : U661.todoBgLight,
       StatusTone0912.red => c0912.bg,
-      StatusTone0912.neutral => U661.quiet(context),
+      StatusTone0912.neutral => G662.quiet(context, accent: accent),
     };
     final Color fg661 = switch (tone661) {
-      StatusTone0912.pink => U661.confirmFg(context),
+      StatusTone0912.pink => G662.deep(context, accent: accent),
       StatusTone0912.yellow => d661 ? U661.todoFgDark : U661.todoFgLight,
       StatusTone0912.red => c0912.fg,
-      StatusTone0912.neutral => U661.soft(context),
+      StatusTone0912.neutral => G662.deep(context, accent: accent),
     };
     return BookingCard(
       key: const ValueKey<String>('bh0812_fiche_progress'),
@@ -906,7 +907,7 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
                       Text(
                         _nextText661(hub),
                         key: const ValueKey<String>('bh0812_fiche_next'),
-                        style: T661.caption(context, color: U661.soft(context)),
+                        style: T661.caption(context, color: G662.soft(context)),
                       ),
                     ],
                   ),
@@ -919,7 +920,7 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
           Row(
             children: [
               Icon(Icons.calendar_today_rounded,
-                  size: 16.sp, color: U661.muted(context)),
+                  size: 16.sp, color: G662.muted(context)),
               SizedBox(width: 10.w),
               Expanded(
                 child: Text(
@@ -1047,13 +1048,13 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(free ? Icons.event_available_rounded : Icons.lock_clock_rounded,
-              size: 16.sp, color: U661.muted(context)),
+              size: 16.sp, color: G662.muted(context)),
           SizedBox(width: 10.w),
           Expanded(
             child: Text(
               free ? 'bh0812_cancel_free'.tr : 'bh0812_cancel_closed'.tr,
               key: const ValueKey<String>('bh0812_cancel_rule'),
-              style: T661.caption(context),
+              style: G662.caption(context),
             ),
           ),
         ],
@@ -1115,7 +1116,7 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
       rows.add(Text(
         '${'agr569_booking_ref'.tr} · $ref',
         key: const ValueKey<String>('rdv661_ref'),
-        style: T661.caption(context, color: U661.muted(context)),
+        style: T661.caption(context, color: G662.muted(context)),
       ));
     }
     return [
@@ -1132,8 +1133,8 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
     final fg = U661.ink(context);
     return Material(
       key: key,
-      color: U661.surface(context),
-      shape: StadiumBorder(side: BorderSide(color: U661.line(context))),
+      color: G662.surface(context),
+      shape: StadiumBorder(side: BorderSide(color: G662.line(context))),
       child: InkWell(
         customBorder: const StadiumBorder(),
         onTap: onTap,
@@ -1144,7 +1145,7 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(icon, size: 16.sp, color: U661.muted(context)),
+                Icon(icon, size: 16.sp, color: G662.muted(context)),
                 SizedBox(width: 8.w),
                 Flexible(
                   child: Text(label,
@@ -1167,9 +1168,9 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
       // couleur d'état, texte anthracite.
       padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
       decoration: BoxDecoration(
-        color: U661.surface(context),
+        color: G662.surface(context),
         borderRadius: BorderRadius.circular(U661.rButton),
-        border: Border.all(color: U661.line(context)),
+        border: Border.all(color: G662.line(context)),
       ),
       child: Row(
         children: [
@@ -1204,7 +1205,7 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
             children: [
               // 661 (PAM, 2e passe) — avatar du kit : photo, sinon initiale
               // sur une teinte légère de l'accent.
-              Avatar661(
+              Avatar662(
                 initial: other.trim().isNotEmpty ? other.trim().characters.first.toUpperCase() : '·',
                 accent: accent,
                 size: 52,
@@ -1218,7 +1219,7 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    OneLine657(child: Text(roleLabel, maxLines: 1, style: T661.caption(context))),
+                    OneLine657(child: Text(roleLabel, maxLines: 1, style: G662.caption(context))),
                     SizedBox(height: 2.h),
                     Text(other.trim().isNotEmpty ? other : '—', style: T661.cardTitle(context)),
                   ],
@@ -1262,7 +1263,7 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
       decoration: BoxDecoration(
-        color: U661.quiet(context),
+        color: G662.quiet(context),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
@@ -1429,7 +1430,7 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
           InterText(
             text: 'bookings_detail_description_label'.tr,
             fontSize: 12.sp,
-            color: AppColors.textSecondary(context),
+            color: G662.soft(context),
           ),
           SizedBox(height: 4.h),
           InterText(
@@ -1530,7 +1531,7 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
           if (showDays)
             _receiptRow(qtyLabel, '${qty.count}', muted: true),
           if (tierLabel != null || rateLabel != null || showHours || showDays)
-            const Divider661(),
+            const Divider662(),
           _receiptRow('booking_agreement_base_price_label'.tr,
               _formatPrice(base)),
           _receiptRow('booking_agreement_platform_fee_label'.tr,
@@ -1540,8 +1541,8 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
             _receiptRow(netLabel, _formatPrice(_netToProvider!), muted: true),
           // 661 (PAM, 2e passe) — total du kit : filet, libellé et montant
           // anthracite gras (jamais rouge : le rouge se lit « erreur »).
-          const Divider661(vertical: 6),
-          AmountRow661(label: totalLabel, value: _formatPrice(total), total: true),
+          const Divider662(vertical: 6),
+          AmountRow662(label: totalLabel, value: _formatPrice(total), total: true),
         ],
       ),
     );
@@ -1549,7 +1550,7 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
 
   // 661 (PAM, 2e passe) — ligne de montant du kit (chiffres alignés).
   Widget _receiptRow(String label, String value, {bool muted = false}) {
-    return AmountRow661(label: label, value: value);
+    return AmountRow662(label: label, value: value);
   }
 
   Widget _section(Color accent, String title, List<Widget> rows) {
@@ -1627,7 +1628,7 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
       children.add(
         Align(
           alignment: Alignment.centerRight,
-          child: Link661(
+          child: Link662(
             icon: Icons.confirmation_number_outlined,
             label: 'v565_promo_have_code'.tr,
             color: U661.accentText(context, accent),
@@ -1669,9 +1670,9 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
                   CurrencyHelper.format(currency, total),
                 ),
             onTap: _isBusy ? null : () => _agreeAndPayWithPaypal(total),
-            bgColor: AppColors.whiteColor,
-            textColor: AppColors.grey700Color,
-            borderColor: AppColors.grey300Color,
+            bgColor: G662.surface(context),
+            textColor: G662.deep(context),
+            borderColor: G662.outline(context),
             height: 48.h,
             radius: 48.r,
           ),
@@ -1722,8 +1723,8 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
 
     return Container(
       decoration: BoxDecoration(
-        color: U661.bg(context),
-        border: Border(top: BorderSide(color: U661.line(context))),
+        color: G662.bg(context),
+        border: Border(top: BorderSide(color: G662.line(context))),
       ),
       // ⚠️ dégagement bas UNIQUE de l'app (utils/bottom_inset.dart) : la barre
       // n'est pas dans un SafeArea → appBottomInset, jamais doublé (le scroll
@@ -1766,7 +1767,7 @@ class _AgreementSkeletonState extends State<_AgreementSkeleton>
         width: w,
         height: h,
         decoration: BoxDecoration(
-          color: AppColors.textSecondary(context).withValues(alpha: 0.14),
+          color: G662.quiet(context),
           borderRadius: BorderRadius.circular(8.r),
         ),
       );
@@ -1797,7 +1798,7 @@ class _AgreementSkeletonState extends State<_AgreementSkeleton>
                       width: 52.w,
                       height: 52.w,
                       decoration: BoxDecoration(
-                        color: AppColors.textSecondary(context)
+                        color: G662.soft(context)
                             .withValues(alpha: 0.14),
                         shape: BoxShape.circle,
                       ),

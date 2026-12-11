@@ -255,8 +255,17 @@ void main() {
     expect(t.takeException(), isNull);
     expect(_k('home661_main_todo'), findsOneWidget);
     expect(find.text('3 candidats t\'attendent'), findsOneWidget);
-    // La bande d'action n'affiche plus rien (aucun 2e bloc prioritaire).
-    expect(find.text('st0912_paid_title'.tr), findsNothing);
+    // La bande d'action n'affiche plus rien (aucun 2e bloc prioritaire) :
+    // 662 — « Réservation confirmée » n'apparaît QUE dans la carte de suivi,
+    // SOUS les tuiles « De quoi as-tu besoin ? » (jamais au-dessus de la
+    // carte « À faire »).
+    final Finder follow = _k('home661_main_follow');
+    expect(follow, findsOneWidget);
+    expect(find.text('st0912_paid_title'.tr),
+        findsNWidgets(find.descendant(of: follow, matching: find.text('st0912_paid_title'.tr)).evaluate().length));
+    expect(find.descendant(of: follow, matching: find.text('st0912_paid_title'.tr)), findsOneWidget);
+    expect(t.getRect(follow).top, greaterThan(t.getRect(_k('home662_need_sitting')).bottom));
+    expect(t.getRect(_k('home661_main_todo')).bottom, lessThan(t.getRect(_k('home662_need_sitting')).top));
 
     await t.tap(_k('todo661_button'));
     await lotdSettle(t, frames: 14);

@@ -1969,7 +1969,7 @@ class DeepLinkService {
           ),
         ),
         barrierDismissible: false,
-        barrierColor: Colors.black.withValues(alpha: 0.25),
+        barrierColor: AppColors.modalBarrier(),
       );
     }
 
@@ -2086,7 +2086,7 @@ class DeepLinkService {
               ),
             ),
             barrierDismissible: false,
-            barrierColor: Colors.black.withValues(alpha: 0.25),
+            barrierColor: AppColors.modalBarrier(),
           ).whenComplete(() => loaderOpen650 = false);
         }
 

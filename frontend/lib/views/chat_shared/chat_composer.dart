@@ -187,7 +187,8 @@ class _ChatComposerState extends State<ChatComposer> {
     return Container(
       padding: EdgeInsets.fromLTRB(10.w, 8.h, 10.w, 8.h),
       decoration: BoxDecoration(
-        color: AppColors.card(context),
+        // 662 — barre de saisie au pâle du profil (plus de blanc à plat).
+        color: AppColors.appBar(context),
         boxShadow: [
           BoxShadow(
             color: AppColors.shadow(0.05),

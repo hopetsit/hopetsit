@@ -184,7 +184,7 @@ const PawRailSpec kPawFeedSpec = PawRailSpec(
   icon: Icons.notifications_active_rounded,
   svg: kRailSvgFeed,
   color: Color(0xFF28201B),
-  g1: Color(0xFF5A4E46),
+  g1: Color(0xFF6D4A33),
   g2: Color(0xFF28201B),
   labelKey: 'pawmap_view_reports_btn',
   helpKey: 'pawmap_rail_help_feed',

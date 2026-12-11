@@ -389,7 +389,7 @@ class _FeatureCard extends StatelessWidget {
         color: isDark ? const Color(0xFF261B18) : Colors.white,
         borderRadius: BorderRadius.circular(20.r),
         border: isDark
-            ? Border.all(color: const Color(0xFF352A25))
+            ? Border.all(color: const Color(0xFF3D271D))
             : null,
         boxShadow: isDark
             ? null
@@ -432,7 +432,7 @@ class _FeatureCard extends StatelessWidget {
                   fontSize: 10.5.sp,
                   fontWeight: FontWeight.w600,
                   color: isDark
-                      ? const Color(0xFF9B918B)
+                      ? const Color(0xFFBA896C)
                       : AppColors.grey700Color,
                 ),
               ],

@@ -1,4 +1,5 @@
 import 'package:hopetsit/widgets/paw_count_badge.dart';
+import 'package:hopetsit/utils/app_theme662.dart';
 import 'package:hopetsit/services/live_map_service.dart';
 import 'package:hopetsit/views/map/pawmap_friend_focus.dart';
 import 'package:hopetsit/views/map/pawmap_snapshot.dart';
@@ -217,6 +218,9 @@ class _StackedNavigationWrapperState extends State<StackedNavigationWrapper>
     Perf657.ensureWatching();
     Perf657.markStartup();
     WidgetsBinding.instance.addObserver(this); // 631 (PAM-C)
+    // 662 — changement de profil sans redémarrage : le thème Material reprend
+    // la teinte du nouveau profil (après la 1re image, jamais pendant un build).
+    WidgetsBinding.instance.addPostFrameCallback((_) => AppTheme662.syncWithRole());
     // 661 (ZOE, phase 2) — juste après une CONNEXION (déconnexion puis
     // reconnexion dans le même lancement), la règle d'ouverture s'applique
     // aussi : avant, ce drapeau statique déjà levé au 1er lancement faisait

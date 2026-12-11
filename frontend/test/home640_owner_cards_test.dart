@@ -394,17 +394,26 @@ void main() {
       expect(find.byKey(const ValueKey<String>('home661_main_publish')), findsOneWidget);
       await home640Shot(tester, shot, 'owner_cartes');
 
-      await tester.tap(find.byKey(const ValueKey<String>('owner_first_post_cta')));
-      await lotdSettle(tester, frames: 6);
-      expect(find.byType(PublishReservationRequestScreen), findsOneWidget);
-      expect(
-        tester.widget<PublishReservationRequestScreen>(find.byType(PublishReservationRequestScreen)).initialServiceType,
-        isNull,
-        reason: 'le service se choisit sur l\'écran de publication',
-      );
-      Get.back<void>();
-      await lotdSettle(tester, frames: 6);
-      tester.takeException(); // l'écran de publication n'est pas l'objet de ce test
+      // 662 (Daniel 11/12) — « Publier une demande » est devenu « De quoi
+      // as-tu besoin ? » : deux tuiles, chacune ouvre la publication avec
+      // SON service déjà choisi (garde → pet_sitting, promenade →
+      // dog_walking).
+      for (final (String key, String service) in <(String, String)>[
+        ('home662_need_sitting', 'pet_sitting'),
+        ('home662_need_walking', 'dog_walking'),
+      ]) {
+        await tester.tap(find.byKey(ValueKey<String>(key)));
+        await lotdSettle(tester, frames: 6);
+        expect(find.byType(PublishReservationRequestScreen), findsOneWidget, reason: key);
+        expect(
+          tester.widget<PublishReservationRequestScreen>(find.byType(PublishReservationRequestScreen)).initialServiceType,
+          service,
+          reason: '$key : le service est pré-choisi',
+        );
+        Get.back<void>();
+        await lotdSettle(tester, frames: 6);
+        tester.takeException(); // l'écran de publication n'est pas l'objet de ce test
+      }
     });
 
     // 641 — retour testeur (captures du 10/11) : au repos, le bouton « Publier »
@@ -420,15 +429,21 @@ void main() {
         addTearDown(tester.view.resetViewPadding);
         await _openHome(tester, width: phone.width, height: phone.height);
         expect(tester.takeException(), isNull);
-        final Rect cta = tester.getRect(find.byKey(const ValueKey<String>('owner_first_post_cta')));
+        // 662 — les deux tuiles « Faire garder » / « Faire promener » sont
+        // le bouton de publication : entières, au-dessus du menu, au repos.
         final double menuTop = phone.height - 48 - 76;
-        expect(cta.top, greaterThanOrEqualTo(32));
-        expect(cta.bottom, lessThanOrEqualTo(menuTop),
-            reason: 'le bouton Publier doit rester au-dessus du menu au repos');
+        for (final String key in <String>['home662_need_sitting', 'home662_need_walking']) {
+          final Rect cta = tester.getRect(find.byKey(ValueKey<String>(key)));
+          expect(cta.top, greaterThanOrEqualTo(32), reason: key);
+          expect(cta.bottom, lessThanOrEqualTo(menuTop),
+              reason: '$key : la tuile de publication doit rester au-dessus du menu au repos');
+        }
+        // Et le double épinglé ne s'affiche donc pas.
+        expect(find.byKey(const ValueKey<String>('owner_first_post_cta_pinned')), findsNothing);
       });
     }
 
-    testWidgets('avec une annonce à moi : « Ta demande est en ligne » + « Publier une autre demande »',
+    testWidgets('avec une annonce à moi : « Ta demande est en ligne » + tuiles pour une autre demande',
         (tester) async {
       _serve(posts: <Map<String, dynamic>>[_myPost('a1')]);
       final GlobalKey shot = GlobalKey();
@@ -438,9 +453,16 @@ void main() {
       expect(find.byKey(const ValueKey<String>('owner_first_post_cta')), findsNothing);
       await home640Shot(tester, shot, 'owner_compact');
 
-      await tester.tap(find.byKey(const ValueKey<String>('home661_publish_another')));
+      // 662 — plus de petit lien « Publier une autre demande » : les tuiles
+      // restent visibles et ouvrent une nouvelle demande.
+      expect(find.byKey(const ValueKey<String>('home661_publish_another')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey<String>('home662_need_walking')));
       await lotdSettle(tester, frames: 6);
       expect(find.byType(PublishReservationRequestScreen), findsOneWidget);
+      expect(
+        tester.widget<PublishReservationRequestScreen>(find.byType(PublishReservationRequestScreen)).initialServiceType,
+        'dog_walking',
+      );
       Get.back<void>();
       await lotdSettle(tester, frames: 6);
       tester.takeException();

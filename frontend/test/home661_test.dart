@@ -155,16 +155,17 @@ void main() {
       expect(ownerHasOpenRequest661(summaryRequests: null, anyReachOpen: false, myPostsCount: 1), isTrue);
       expect(ownerHasOpenRequest661(summaryRequests: null, anyReachOpen: true, myPostsCount: 0), isTrue);
       expect(ownerHasOpenRequest661(summaryRequests: null, anyReachOpen: false, myPostsCount: 0), isFalse);
-      // Promenade terminée + demande réservée : la carte « terminée » (avis, reçu) reste.
+      // 662 (Daniel 11/12) — une réservation terminée n'est plus une carte de
+      // l'accueil : sans dossier en cours ni demande ouverte → « publier »
+      // (les tuiles « De quoi as-tu besoin ? »).
       expect(
         ownerMainPick661(
           hasTodo: false,
           needsSetup: false,
-          hasFollow: true,
-          followIsDone: true,
+          hasFollow: false,
           hasOpenRequest: ownerHasOpenRequest661(summaryRequests: 0, anyReachOpen: true, myPostsCount: 1),
         ),
-        OwnerMain661.follow,
+        OwnerMain661.publish,
       );
     });
 
@@ -486,15 +487,16 @@ void main() {
         .widget<Button661>(find.descendant(of: find.byType(OwnerMainCard661), matching: find.byType(Button661)))
         .label;
 
-    testWidgets('rien en cours : « Publier une demande » ; tap → écran de publication', (tester) async {
+    testWidgets('rien en cours : « De quoi as-tu besoin ? » ; tuile → écran de publication', (tester) async {
       serve();
       await open(tester);
       expect(tester.takeException(), isNull);
-      expect(mainCards(), 1);
+      // 662 — plus de carte « Publier une demande » : les deux tuiles la
+      // remplacent (bloc gardé sous la clé home661_main_publish).
+      expect(mainCards(), 0);
       expect(find.byKey(const ValueKey<String>('home661_main_publish')), findsOneWidget);
-      expect(buttonLabel(tester), 'Publier une demande');
-      // Plus de doublon : une seule entrée « Publier » visible en haut.
-      expect(find.byKey(const ValueKey<String>('owner_first_post_cta')), findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('home662_need_sitting')), findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('home662_need_walking')), findsOneWidget);
       expect(find.byKey(const ValueKey<String>('owner_card_sitting')), findsNothing);
       expect(find.byKey(const ValueKey<String>('home0812_owner_card')), findsNothing);
       expect(find.text('27 gardiens et promeneurs à Zone test'), findsOneWidget);
@@ -509,7 +511,7 @@ void main() {
       expect(find.byType(MyProfilesCard), findsOneWidget);
       Navigator.of(tester.element(find.byType(MyProfilesCard))).pop();
       await lotdSettle(tester, frames: 4);
-      await tester.tap(find.byKey(const ValueKey<String>('owner_first_post_cta')));
+      await tester.tap(find.byKey(const ValueKey<String>('home662_need_sitting')));
       await lotdSettle(tester, frames: 6);
       expect(find.byType(PublishReservationRequestScreen), findsOneWidget);
     });
@@ -518,11 +520,11 @@ void main() {
       serve(withPet: false);
       await open(tester);
       expect(tester.takeException(), isNull);
-      expect(mainCards(), 1);
+      expect(mainCards(), 0);
       expect(find.byKey(const ValueKey<String>('home661_main_publish')), findsOneWidget);
       expect(find.text('ownerhome571_addpet_title'.tr, skipOffstage: false), findsOneWidget);
       final double addPet = tester.getRect(find.text('ownerhome571_addpet_title'.tr, skipOffstage: false)).top;
-      expect(addPet, greaterThan(tester.getRect(find.byType(OwnerMainCard661)).bottom));
+      expect(addPet, greaterThan(tester.getRect(find.byKey(const ValueKey<String>('home661_main_publish'))).bottom));
     });
 
     testWidgets('sans ville : le seul bouton « Terminer mon profil » + l\'étape', (tester) async {
@@ -540,7 +542,8 @@ void main() {
       expect(find.byKey(const ValueKey<String>('home661_main_setup')), findsOneWidget);
       expect(buttonLabel(tester), 'Terminer mon profil');
       expect(find.text('Étape à reprendre : Ville'), findsOneWidget);
-      expect(find.byKey(const ValueKey<String>('owner_first_post_cta')), findsNothing);
+      expect(find.byKey(const ValueKey<String>('home662_need_sitting')), findsOneWidget,
+          reason: '662 — « De quoi as-tu besoin ? » reste toujours visible');
     });
 
     testWidgets('demande en ligne sans candidat : « Ta demande est en ligne » + prévenus', (tester) async {
@@ -553,13 +556,21 @@ void main() {
       expect(find.textContaining('12 gardiens prévenus'), findsOneWidget);
     });
 
-    testWidgets('à payer : « Payer 8,00 € » prime sur les candidats ; un seul bloc en haut', (tester) async {
+    testWidgets('à payer : « Payer 8,00 € » prime sur les candidats ; « À faire » en haut', (tester) async {
       serve(apps: _threeApps(), bookings: <Map<String, dynamic>>[_booking('b1')], openRequest: true);
       await open(tester);
       expect(tester.takeException(), isNull);
-      expect(mainCards(), 1);
-      expect(find.byKey(const ValueKey<String>('home661_main_todo')), findsOneWidget);
-      expect(buttonLabel(tester).replaceAll(RegExp(r'[\s\u00A0\u202F]+'), ' '), 'Payer 8,00 €');
+      // 662 — « À faire » en haut, puis « De quoi as-tu besoin ? », puis la
+      // demande en ligne (carte « Ta demande ») : deux cartes, dans cet ordre.
+      expect(mainCards(), 2);
+      final Finder todo = find.byKey(const ValueKey<String>('home661_main_todo'));
+      expect(todo, findsOneWidget);
+      expect(tester.getRect(todo).bottom,
+          lessThan(tester.getRect(find.byKey(const ValueKey<String>('home662_need_sitting'))).top));
+      final String label = tester
+          .widget<Button661>(find.descendant(of: todo, matching: find.byType(Button661)))
+          .label;
+      expect(label.replaceAll(RegExp(r'[\s\u00A0\u202F]+'), ' '), 'Payer 8,00 €');
       expect(find.byType(TodoCard661), findsOneWidget);
     });
 
@@ -571,11 +582,12 @@ void main() {
       expect(mainCards(), 1);
       expect(find.text('3 candidats t\'attendent'), findsOneWidget);
       expect(buttonLabel(tester), 'Voir les candidats');
-      // Accès secondaire : publier une AUTRE demande (lien texte, sous la carte).
-      final Finder another = find.byKey(const ValueKey<String>('home661_publish_another'));
-      expect(another, findsOneWidget);
-      expect(tester.getRect(another).height, greaterThanOrEqualTo(44));
-      expect(tester.getRect(another).top, greaterThan(tester.getRect(find.byType(TodoCard661)).bottom));
+      // 662 — plus de petit lien « + Publier une autre demande » : les tuiles
+      // « De quoi as-tu besoin ? » sont juste sous la carte « À faire ».
+      expect(find.byKey(const ValueKey<String>('home661_publish_another')), findsNothing);
+      final Finder tiles = find.byKey(const ValueKey<String>('home662_need_sitting'));
+      expect(tiles, findsOneWidget);
+      expect(tester.getRect(tiles).top, greaterThan(tester.getRect(find.byType(TodoCard661)).bottom));
       // « Mes annonces » ne dit jamais « Publie ta première annonce » ici.
       expect(find.byKey(const ValueKey<String>('home661_myposts_empty'), skipOffstage: false), findsNothing);
       // La bande d'action reste montée (elle rafraîchit les données) mais

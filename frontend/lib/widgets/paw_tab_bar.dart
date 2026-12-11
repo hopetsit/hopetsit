@@ -180,7 +180,7 @@ const Color _kToePurpleLight = Color(0xFFB57FE6);
 const Color _kToePurpleDark = Color(0xFF7A3FB0);
 
 /// Noir du coussinet (`linear-gradient(135deg,#3A363F,#17151A)`).
-const Color kPawPadLight = Color(0xFF443531);
+const Color kPawPadLight = Color(0xFF502E25);
 const Color kPawPadDark = Color(0xFF1D1412);
 
 /// Patte de la BARRE (zone 84×84).

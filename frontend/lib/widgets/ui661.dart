@@ -58,22 +58,28 @@ class U661 {
   // motifs », « premium chill ») — base chaude, légèrement teintée du profil
   // (jamais blanche), le motif de pattes par-dessus ([Backdrop661]) ; cartes
   // en blanc cassé posées dessus.
+  //
+  // 662 (Daniel 11/12 : « la règle de aucun gris n'est pas respectée ») —
+  // plus AUCUN neutre gris-beige : chaque ton ci-dessous a une saturation
+  // HSL ≥ 25 % (teinte 10°–25°, brun chaud / pêche), clair comme sombre.
+  // Les variantes teintées du PROFIL sont dans [lineFor], [quietFor],
+  // [softFor] (couleur du profil à faible dose).
   static const Color ivory = Color(0xFFF5EEE6);
-  static const Color ivoryDark = Color(0xFF17110E);
+  static const Color ivoryDark = Color(0xFF1A100C);
   static const Color surfaceLight = Color(0xFFFFFCF8);
-  static const Color surfaceDark = Color(0xFF211B18);
-  static const Color lineLight = Color(0xFFEAE3DB);
-  static const Color lineDark = Color(0xFF3A302B);
-  static const Color inkLight = Color(0xFF23201E);
-  static const Color inkDark = Color(0xFFF4EFEA);
-  static const Color softLight = Color(0xFF6F645C);
-  static const Color softDark = Color(0xFFBBAFA6);
-  static const Color mutedLight = Color(0xFF8C8078);
-  static const Color mutedDark = Color(0xFF978A81);
+  static const Color surfaceDark = Color(0xFF261A16);
+  static const Color lineLight = Color(0xFFEFD9CC);
+  static const Color lineDark = Color(0xFF4A332B);
+  static const Color inkLight = Color(0xFF2A1B16);
+  static const Color inkDark = Color(0xFFFAECE9); // 662 — encre claire teintée (plus de sable)
+  static const Color softLight = Color(0xFF6B4636);
+  static const Color softDark = Color(0xFFE0BFAE);
+  static const Color mutedLight = Color(0xFF9A6656);
+  static const Color mutedDark = Color(0xFFC49A86);
 
-  /// Fond neutre d'une pastille / puce au repos.
-  static const Color quietLight = Color(0xFFF4EFE9);
-  static const Color quietDark = Color(0xFF2C2420);
+  /// Fond d'une pastille / puce au repos (pêche très pâle, jamais gris).
+  static const Color quietLight = Color(0xFFFBE9E2);
+  static const Color quietDark = Color(0xFF3A2622);
 
   /// « À faire » : jaune doux.
   static const Color todoBgLight = Color(0xFFFDF1D2);
@@ -83,33 +89,78 @@ class U661 {
 
   static bool dark(BuildContext c) => Theme.of(c).brightness == Brightness.dark;
 
-  /// Fond d'écran : sable chaud teinté de la couleur du profil actif (clair) /
-  /// brun très sombre teinté (sombre). Sert aussi aux barres du haut et du
-  /// bas et au fond des feuilles : jamais d'aplat blanc pleine page.
+  /// 662 — couleur du profil retenue par le dernier fond posé ([bg] /
+  /// [Backdrop661], construits AVANT leur contenu). Les neutres ci-dessous en
+  /// sont teintés sans relire le stockage à chaque appel. Défaut : propriétaire.
+  static Color _role = const Color(0xFFC92A12);
+
+  /// La couleur du profil courant telle que le kit la voit.
+  static Color get roleTint => _role;
+
+  /// Fond d'écran (Daniel 11/12 : « la couleur gris est interdite ») :
+  /// la couleur du profil NETTEMENT présente — orange très pâle, bleu très
+  /// pâle, vert très pâle ; jamais sable ni beige. Sert aussi aux barres du
+  /// haut et du bas et au fond des feuilles : jamais d'aplat blanc.
   static Color bg(BuildContext c, {Color? accent}) {
     final Color a = accent ?? AppColors.activeRoleAccent();
-    return dark(c) ? Color.lerp(ivoryDark, a, 0.07)! : Color.lerp(ivory, a, 0.035)!;
+    _role = a;
+    return dark(c)
+        ? Color.lerp(const Color(0xFF140E0C), a, 0.15)!
+        : Color.lerp(Colors.white, a, 0.11)!;
   }
 
   /// Opacité du motif de pattes : discret et régulier, jamais criard.
   static double patternOpacity(BuildContext c) => dark(c) ? 0.07 : 0.065;
 
-  /// Surface d'une carte / d'une feuille.
-  static Color surface(BuildContext c) => dark(c) ? surfaceDark : surfaceLight;
+  /// Surface d'une carte / d'une feuille : crème (clair), brun profond
+  /// (sombre) — posée sur le fond teinté du profil.
+  /// 662 (Daniel 11/12 : « aucun gris ») — teintée du PROFIL : crème bleu /
+  /// vert / orange très pâle en clair, encre foncée du profil en sombre (le
+  /// brun unique ressortait au milieu des écrans bleus et verts).
+  static Color surface(BuildContext c) => dark(c)
+      ? Color.lerp(const Color(0xFF140E0C), _role, 0.20)!
+      // ZOE phase 5 : la crème (jaune) + 6 % de bleu donnait un gris neutre
+      // (242,242,245) chez le gardien. On part du BLANC : blanc rosé / bleuté /
+      // vert d'eau, jamais neutre.
+      : Color.lerp(Colors.white, _role, 0.06)!;
 
-  /// Filet 1 px et séparateurs.
-  static Color line(BuildContext c) => dark(c) ? lineDark : lineLight;
+  /// Filet 1 px et séparateurs : la couleur du profil à faible dose.
+  static Color line(BuildContext c) => lineFor(c, _role);
 
-  /// Texte principal (anthracite chaud).
+  /// Texte principal (encre brun très foncé).
   static Color ink(BuildContext c) => dark(c) ? inkDark : inkLight;
 
-  /// Texte secondaire (gris chaud).
-  static Color soft(BuildContext c) => dark(c) ? softDark : softLight;
+  /// Texte secondaire : encre teintée du profil (bleu nuit, vert sapin,
+  /// bordeaux), jamais gris.
+  static Color soft(BuildContext c) => softFor(c, _role);
 
-  /// Légendes, icônes discrètes.
-  static Color muted(BuildContext c) => dark(c) ? mutedDark : mutedLight;
+  /// Légendes, icônes discrètes : la couleur du profil assourdie.
+  static Color muted(BuildContext c) => dark(c)
+      ? Color.lerp(_role, inkDark, 0.35)!
+      : Color.lerp(_role, inkLight, 0.35)!;
 
-  static Color quiet(BuildContext c) => dark(c) ? quietDark : quietLight;
+  /// Fond de pastille / puce au repos : la couleur du profil très pâle.
+  static Color quiet(BuildContext c) => quietFor(c, _role);
+
+  /// 662 — filet teinté de [accent].
+  static Color lineFor(BuildContext c, Color accent) => dark(c)
+      ? Color.lerp(surfaceDark, accent, 0.42)!
+      : Color.lerp(surfaceLight, accent, 0.30)!;
+
+  /// 662 — fond de pastille / encart teinté de [accent] (très pâle, opaque).
+  static Color quietFor(BuildContext c, Color accent) => dark(c)
+      ? Color.lerp(surfaceDark, accent, 0.28)!
+      : Color.lerp(surfaceLight, accent, 0.20)!;
+
+  /// 662 — texte secondaire teinté de [accent].
+  static Color softFor(BuildContext c, Color accent) => dark(c)
+      ? Color.lerp(accent, inkDark, 0.55)!
+      : Color.lerp(accent, inkLight, 0.60)!;
+
+  /// 662 — l'accent foncé (texte d'une pastille pâle, libellé secondaire).
+  static Color accentDeep(BuildContext c, Color accent) => dark(c)
+      ? Color.lerp(accent, Colors.white, 0.45)!
+      : Color.lerp(accent, Colors.black, 0.28)!;
 
   /// L'accent du profil lisible en texte sur la surface (éclairci en sombre).
   static Color accentText(BuildContext c, Color accent) =>
@@ -133,7 +184,7 @@ class U661 {
 
   /// 661 (2e passe) — encart « confirmé » : rose très doux, jamais saturé.
   static Color confirmBg(BuildContext c) =>
-      dark(c) ? const Color(0xFF33201F) : const Color(0xFFFBEFEA);
+      dark(c) ? const Color(0xFF3A1F1A) : const Color(0xFFFBEFEA);
   static Color confirmFg(BuildContext c) =>
       dark(c) ? const Color(0xFFF2B8A8) : const Color(0xFF9A2E17);
 
@@ -167,7 +218,7 @@ class U661 {
         backgroundColor: s,
         surfaceTintColor: Colors.transparent,
         elevation: d ? 0 : 6,
-        shadowColor: const Color(0x33231A14),
+        shadowColor: const Color(0x333C140A),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         headerBackgroundColor: s,
         headerForegroundColor: ink(c),
@@ -408,11 +459,19 @@ class _Primary661State extends State<Primary661> {
                   Icon(widget.icon, size: 19, color: fg),
                   const SizedBox(width: 8),
                 ],
+                // 662 (Daniel : « titres de boutons JAMAIS coupés ») — une
+                // seule ligne ; un libellé long rétrécit légèrement au lieu
+                // de passer à la ligne ou d'être coupé.
                 Flexible(
-                  child: Text(
-                    widget.label,
-                    textAlign: TextAlign.center,
-                    style: T661.button(fg),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      widget.label,
+                      maxLines: 1,
+                      softWrap: false,
+                      textAlign: TextAlign.center,
+                      style: T661.button(fg),
+                    ),
                   ),
                 ),
               ],
@@ -424,7 +483,9 @@ class _Primary661State extends State<Primary661> {
   }
 }
 
-/// Bouton secondaire : contour fin, texte anthracite, hauteur 48.
+/// Bouton secondaire : contour à la couleur du profil, texte dans le foncé
+/// du profil, hauteur 48 (NORME_DESIGN « Secondaire » ; 662 : plus jamais un
+/// contour gris).
 class Secondary661 extends StatelessWidget {
   const Secondary661({
     super.key,
@@ -434,7 +495,11 @@ class Secondary661 extends StatelessWidget {
     this.height = U661.hSecondary,
     this.color,
     this.loading = false,
+    this.accent,
   });
+
+  /// 662 — couleur du profil (contour, texte) ; défaut : le profil actif.
+  final Color? accent;
   final String label;
   final VoidCallback? onTap;
   final IconData? icon;
@@ -448,7 +513,8 @@ class Secondary661 extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color fg = color ?? U661.ink(context);
+    final Color a = accent ?? AppColors.activeRoleAccent();
+    final Color fg = color ?? U661.accentDeep(context, a);
     final BorderRadius r = BorderRadius.circular(U661.rButton);
     return Semantics(
       button: true,
@@ -466,7 +532,7 @@ class Secondary661 extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: U661.s2, vertical: 10),
             decoration: BoxDecoration(
               borderRadius: r,
-              border: Border.all(color: U661.dark(context) ? U661.lineDark : const Color(0xFFDCD3CA)),
+              border: Border.all(color: U661.accentLine(context, a), width: 1.5),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -482,11 +548,17 @@ class Secondary661 extends StatelessWidget {
                   Icon(icon, size: 18, color: fg),
                   const SizedBox(width: 8),
                 ],
+                // 662 — une seule ligne, rétrécie si besoin (jamais coupée).
                 Flexible(
-                  child: Text(
-                    label,
-                    textAlign: TextAlign.center,
-                    style: T661.button(fg).copyWith(fontSize: 15),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      softWrap: false,
+                      textAlign: TextAlign.center,
+                      style: T661.button(fg).copyWith(fontSize: 15),
+                    ),
                   ),
                 ),
               ],
@@ -689,7 +761,8 @@ class Pill661 extends StatelessWidget {
   final Pill661Tone tone;
   final IconData? icon;
 
-  /// Pour [Pill661Tone.accent] seulement.
+  /// Couleur du profil ([Pill661Tone.accent] et, depuis 662,
+  /// [Pill661Tone.neutral] ; défaut : le profil actif).
   final Color? accent;
 
   @override
@@ -708,8 +781,11 @@ class Pill661 extends StatelessWidget {
         fg = U661.accentText(context, a);
         break;
       case Pill661Tone.neutral:
-        bg = U661.quiet(context);
-        fg = U661.soft(context);
+        // 662 — « neutre » = la couleur du profil très pâle + son foncé
+        // (plus de pastille grise « Terminée »).
+        final Color a = accent ?? AppColors.activeRoleAccent();
+        bg = U661.quietFor(context, a);
+        fg = U661.accentDeep(context, a);
         break;
     }
     return Container(

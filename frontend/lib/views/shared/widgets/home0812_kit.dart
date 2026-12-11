@@ -51,6 +51,7 @@ import 'package:hopetsit/widgets/cand_banner655.dart'
     show openOwnerCandidates657;
 import 'package:hopetsit/widgets/role_chip.dart'
     show roleAccentColor, roleIconData, roleLabelKey;
+import 'package:hopetsit/widgets/status0912.dart';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Logique pure (testée : test/home0812_test.dart)
@@ -235,8 +236,8 @@ void openMyEarnings0812(String role) {
     hook(role);
     return;
   }
-  // 08/12 — écran « Mes gains » du lot B (net reçu, statuts, retraits).
-  openMyEarnings();
+  // 662 (Daniel 11/12) — « Mon wallet » du profil, via le routeur argent.
+  openMoneyForRole(role);
 }
 
 void _openBooking0812(BookingModel b) {
@@ -254,7 +255,7 @@ Future<void> showProfilesSheet0812(BuildContext context) {
     backgroundColor: Colors.transparent,
     builder: (ctx) => Container(
       decoration: BoxDecoration(
-        color: AppColors.scaffold(ctx),
+        color: G662.bg(ctx),
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       ),
       padding: EdgeInsets.fromLTRB(16, 10, 16, 16 + appBottomInset(ctx)),
@@ -268,7 +269,7 @@ Future<void> showProfilesSheet0812(BuildContext context) {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: AppColors.textSecondary(ctx).withValues(alpha: 0.3),
+                  color: G662.line(ctx),
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -310,10 +311,10 @@ class ActiveRoleHeader0812 extends StatelessWidget {
           width: 36,
           height: 36,
           decoration: BoxDecoration(
-            color: U661.accentTint(context, accent),
+            color: G662.quiet(context, accent: accent),
             borderRadius: BorderRadius.circular(12),
           ),
-          child: Icon(roleIconData(role), size: 18, color: U661.accentText(context, accent)),
+          child: Icon(roleIconData(role), size: 18, color: G662.deep(context, accent: accent)),
         ),
         const SizedBox(width: 10),
         Expanded(
@@ -321,7 +322,7 @@ class ActiveRoleHeader0812 extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              Text('h0812_active_role'.tr, maxLines: 1, style: T661.caption(context)),
+              Text('h0812_active_role'.tr, maxLines: 1, style: G662.caption(context, accent: accent)),
               Text(roleLabelKey(role).tr, style: T661.cardTitle(context).copyWith(fontSize: 16)),
             ],
           ),
@@ -331,8 +332,9 @@ class ActiveRoleHeader0812 extends StatelessWidget {
           button: true,
           label: 'h0812_switch_a11y'.tr,
           child: Material(
-            color: U661.surface(context),
-            shape: StadiumBorder(side: BorderSide(color: U661.line(context))),
+            // 662 — « Changer » : contour de la couleur du profil.
+            color: G662.surface(context, accent: accent),
+            shape: StadiumBorder(side: BorderSide(color: G662.outline(context, accent: accent), width: 1.5)),
             child: InkWell(
               key: const ValueKey<String>('home0812_switch'),
               borderRadius: BorderRadius.circular(999),
@@ -342,11 +344,11 @@ class ActiveRoleHeader0812 extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
-                    Icon(Icons.swap_horiz_rounded, size: 16, color: U661.muted(context)),
+                    Icon(Icons.swap_horiz_rounded, size: 16, color: G662.deep(context, accent: accent)),
                     const SizedBox(width: 4),
                     Text('h0812_switch'.tr,
                         maxLines: 1,
-                        style: T661.caption(context, color: U661.ink(context))
+                        style: T661.caption(context, color: G662.deep(context, accent: accent))
                             .copyWith(fontWeight: FontWeight.w600)),
                   ],
                 ),
@@ -371,9 +373,9 @@ class _Shell0812 extends StatelessWidget {
       // 661 (PAM, 2e passe) — carte du kit : filet chaud, aucune ombre.
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
       decoration: BoxDecoration(
-        color: U661.surface(context),
+        color: G662.surface(context),
         borderRadius: BorderRadius.circular(U661.rCard),
-        border: Border.all(color: U661.line(context)),
+        border: Border.all(color: G662.line(context)),
       ),
       child: child,
     );
@@ -480,7 +482,7 @@ class Glance0812Tile extends StatelessWidget {
                     text: label,
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.textSecondary(context),
+                    color: G662.soft(context),
                   ),
                   const SizedBox(height: 2),
                   // ZOE 658 (vu en allemand : « 3 Bewerbun / gen ») : un mot
@@ -500,7 +502,7 @@ class Glance0812Tile extends StatelessWidget {
                     InterText(
                       text: sub!,
                       fontSize: 11,
-                      color: AppColors.textSecondary(context),
+                      color: G662.soft(context),
                     ),
                   ],
                 ],
@@ -771,7 +773,9 @@ class ProviderGlanceCard0812 extends StatelessWidget {
                 key: const ValueKey<String>('home0812_tile_earnings'),
                 accent: accent,
                 icon: Icons.account_balance_wallet_rounded,
-                label: 'h0812_earnings'.tr,
+                // 662 (Daniel 11/12) — « Mon wallet » : ouvre le wallet du
+                // profil (openMoneyForRole), plus l'ancien écran « Mes gains ».
+                label: 'm0912_wallet_provider'.tr,
                 onTap: () => openMyEarnings0812(role),
               ),
               ],
@@ -812,16 +816,17 @@ class _Pill0812 extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // 661 (PAM, 2e passe) — puce neutre du kit (filet, texte anthracite).
-    final ink = U661.ink(context);
+    // 662 (Daniel 11/12 : pastilles blanches à contour gris) — pâle du
+    // profil, filet du profil, texte et icône foncés du profil.
+    final ink = G662.deep(context, accent: accent);
     return Semantics(
       button: true,
       label: a11y ?? label,
       child: Material(
-        color: U661.surface(context),
+        color: G662.quiet(context, accent: accent),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(U661.rChip),
-          side: BorderSide(color: U661.line(context)),
+          side: BorderSide(color: G662.line(context, accent: accent)),
         ),
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
@@ -833,7 +838,7 @@ class _Pill0812 extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  Icon(icon, size: 17, color: U661.muted(context)),
+                  Icon(icon, size: 17, color: ink),
                   const SizedBox(width: 6),
                   Flexible(
                     child: Text(label,
@@ -879,7 +884,7 @@ class _VisitRow0812 extends StatelessWidget {
       key: const ValueKey<String>('home0812_visit'),
       color: priority
           ? accent.withValues(alpha: 0.12)
-          : AppColors.textSecondary(context).withValues(alpha: 0.06),
+          : G662.quiet(context, accent: accent),
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
@@ -905,7 +910,7 @@ class _VisitRow0812 extends StatelessWidget {
                       text: 'h0812_next_visit'.tr,
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.textSecondary(context),
+                      color: G662.soft(context, accent: accent),
                       maxLines: 1,
                     ),
                     PoppinsText(
@@ -918,7 +923,7 @@ class _VisitRow0812 extends StatelessWidget {
                       InterText(
                         text: line,
                         fontSize: 12,
-                        color: AppColors.textSecondary(context),
+                        color: G662.soft(context, accent: accent),
                       ),
                     const SizedBox(height: 8),
                     Container(
@@ -969,10 +974,11 @@ class _PrimaryButton0812 extends StatelessWidget {
       button: true,
       label: label,
       child: Material(
-        color: U661.surface(context),
+        color: G662.surface(context),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(U661.rButton),
-          side: BorderSide(color: U661.dark(context) ? U661.lineDark : const Color(0xFFDCD3CA)),
+          // 662 — contour de la couleur du profil (plus de filet gris).
+          side: BorderSide(color: G662.outline(context, accent: accent), width: 1.5),
         ),
         child: InkWell(
           borderRadius: BorderRadius.circular(U661.rButton),
@@ -985,12 +991,12 @@ class _PrimaryButton0812 extends StatelessWidget {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: <Widget>[
-                  Icon(icon, color: U661.ink(context), size: 19),
+                  Icon(icon, color: G662.deep(context, accent: accent), size: 19),
                   const SizedBox(width: 8),
                   Flexible(
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
-                      child: Text(label, maxLines: 1, style: T661.button(U661.ink(context)).copyWith(fontSize: 15)),
+                      child: Text(label, maxLines: 1, style: T661.button(G662.deep(context, accent: accent)).copyWith(fontSize: 15)),
                     ),
                   ),
                 ],

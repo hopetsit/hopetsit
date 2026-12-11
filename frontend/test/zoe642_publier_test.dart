@@ -20,7 +20,14 @@ import 'package:hopetsit/widgets/paw_tab_bar.dart';
 import 'home640_harness.dart';
 import 'lotd_harness.dart';
 
-const ValueKey<String> kCta = ValueKey<String>('owner_first_post_cta');
+// 662 (Daniel 11/12) — le bouton « Publier une demande » de la carte est
+// devenu « De quoi as-tu besoin ? » : deux tuiles « Faire garder » /
+// « Faire promener ». Tous les contrôles 642 portent désormais sur ces
+// tuiles (ou, si elles sont cachées, sur le double épinglé « Publier une
+// demande » au-dessus du menu, inchangé).
+const ValueKey<String> kSit = ValueKey<String>('home662_need_sitting');
+const ValueKey<String> kWalk = ValueKey<String>('home662_need_walking');
+const ValueKey<String> kCta = kSit;
 const ValueKey<String> kPinned = ValueKey<String>('owner_first_post_cta_pinned');
 
 const List<Size> kPhones = <Size>[
@@ -97,11 +104,38 @@ Future<void> _open(WidgetTester tester, Size phone, Locale locale, {double textS
   await lotdSettle(tester, frames: 8);
 }
 
-/// Le bouton « Publier » que l'utilisateur voit au repos : celui de la carte,
-/// ou son double épinglé au-dessus du menu quand celui de la carte est caché.
-Rect _publier(WidgetTester tester) {
+/// Les boutons « Publier » que l'utilisateur voit au repos : les deux tuiles,
+/// ou leur double épinglé au-dessus du menu quand elles sont cachées.
+List<Finder> _publierFinders() {
   final Finder pinned = find.byKey(kPinned);
-  return tester.getRect(pinned.evaluate().isNotEmpty ? pinned : find.byKey(kCta));
+  return pinned.evaluate().isNotEmpty ? <Finder>[pinned] : <Finder>[find.byKey(kSit), find.byKey(kWalk)];
+}
+
+/// Rectangle englobant de ce que [_publierFinders] montre.
+Rect _publier(WidgetTester tester) {
+  Rect? r;
+  for (final Finder f in _publierFinders()) {
+    final Rect x = tester.getRect(f);
+    r = r == null ? x : r.expandToInclude(x);
+  }
+  return r!;
+}
+
+/// Libellé attendu dans [f] : « Publier une demande » sur le double, le
+/// titre de la tuile sinon.
+String _labelOf(Finder f) {
+  final Object? k = (f.evaluate().first.widget).key;
+  if (k == kSit) return 'home662_need_sitting'.tr;
+  if (k == kWalk) return 'home662_need_walking'.tr;
+  return 'home661_publish_cta'.tr;
+}
+
+/// Service pré-choisi attendu pour [f] (null pour le double épinglé).
+String? _serviceOf(Finder f) {
+  final Object? k = (f.evaluate().first.widget).key;
+  if (k == kSit) return 'pet_sitting';
+  if (k == kWalk) return 'dog_walking';
+  return null;
 }
 
 /// Haut du menu, patte centrale comprise (hauteur annoncée par le menu).
@@ -150,14 +184,16 @@ void main() {
         expect(cta.top, greaterThanOrEqualTo(kStatusBar));
         expect(cta.bottom, lessThanOrEqualTo(menuTop),
             reason: 'le bouton Publier doit rester entièrement au-dessus du menu au repos');
-        // Le libellé du bouton n'est pas coupé.
-        final Finder pinned = find.byKey(kPinned);
-        final Finder btn = pinned.evaluate().isNotEmpty ? pinned : find.byKey(kCta);
-        for (final Element e in find.descendant(of: btn, matching: find.byType(RichText)).evaluate()) {
-          final RenderParagraph p = e.renderObject! as RenderParagraph;
-          if (p.text.toPlainText().trim().length < 2) continue; // icône
-          expect(p.text.toPlainText(), 'home661_publish_cta'.tr);
-          expect(p.didExceedMaxLines, isFalse, reason: 'libellé coupé : ${p.text.toPlainText()}');
+        // Le libellé de chaque bouton est là, entier, jamais coupé.
+        for (final Finder btn in _publierFinders()) {
+          expect(tester.getRect(btn).height, greaterThanOrEqualTo(44), reason: 'cible tactile');
+          expect(find.descendant(of: btn, matching: find.text(_labelOf(btn))), findsOneWidget,
+              reason: 'libellé ${_labelOf(btn)}');
+          for (final Element e in find.descendant(of: btn, matching: find.byType(RichText)).evaluate()) {
+            final RenderParagraph p = e.renderObject! as RenderParagraph;
+            if (p.text.toPlainText().trim().length < 3) continue; // icône
+            expect(p.didExceedMaxLines, isFalse, reason: 'libellé coupé : ${p.text.toPlainText()}');
+          }
         }
       });
     }
@@ -165,21 +201,37 @@ void main() {
     testWidgets('642 — Publier tapable au repos sous le vrai menu ($name) : centre, bas, coins', (tester) async {
       _serve();
       await _open(tester, phone, const Locale('fr', 'FR'));
-      final Rect cta = _publier(tester);
-      expect(cta.bottom, lessThanOrEqualTo(_menuTop(phone)));
-      for (final Offset o in <Offset>[
-        cta.center, // sous la patte centrale si le bouton était trop bas
-        Offset(cta.center.dx, cta.bottom - 3),
-        Offset(cta.left + 24, cta.center.dy),
-        Offset(cta.right - 24, cta.center.dy),
-      ]) {
-        await tester.tapAt(o);
-        await lotdSettle(tester, frames: 6);
-        expect(menuTaps, isEmpty, reason: 'le tap $o est parti dans le menu');
-        expect(find.byType(PublishReservationRequestScreen), findsOneWidget, reason: 'tap $o');
-        Get.back<void>();
-        await lotdSettle(tester, frames: 6);
-        tester.takeException(); // l'écran de publication n'est pas l'objet de ce test
+      expect(_publier(tester).bottom, lessThanOrEqualTo(_menuTop(phone)));
+      // Chaque bouton visible (les deux tuiles, ou le double) : centre, bas,
+      // et ses deux côtés ouvrent la publication, avec le bon service.
+      final List<(Rect, String?)> targets = <(Rect, String?)>[
+        for (final Finder f in _publierFinders()) (tester.getRect(f), _serviceOf(f)),
+      ];
+      for (final (Rect cta, String? service) in targets) {
+        for (final Offset o in <Offset>[
+          cta.center, // sous la patte centrale si le bouton était trop bas
+          Offset(cta.center.dx, cta.bottom - 3),
+          Offset(cta.left + 24, cta.center.dy),
+          Offset(cta.right - 24, cta.center.dy),
+        ]) {
+          await tester.tapAt(o);
+          await lotdSettle(tester, frames: 6);
+          expect(menuTaps, isEmpty, reason: 'le tap $o est parti dans le menu');
+          expect(find.byType(PublishReservationRequestScreen), findsOneWidget, reason: 'tap $o');
+          expect(
+            tester.widget<PublishReservationRequestScreen>(find.byType(PublishReservationRequestScreen)).initialServiceType,
+            service,
+            reason: 'tap $o : service pré-choisi',
+          );
+          Navigator.of(tester.element(find.byType(PublishReservationRequestScreen)), rootNavigator: true)
+              .popUntil((Route<dynamic> r) => r.isFirst);
+          // Retour à l'accueil (racine) : l'écran de publication ouvre une
+          // feuille par-dessus, un simple « retour » ne fermait qu'elle et
+          // les taps suivants tombaient sur l'écran resté ouvert.
+          await tester.pump(const Duration(milliseconds: 700));
+          await lotdSettle(tester, frames: 6);
+          tester.takeException(); // l'écran de publication n'est pas l'objet de ce test
+        }
       }
     });
   }
@@ -194,7 +246,7 @@ void main() {
     const Size phone = Size(360, 640);
     await _open(tester, phone, const Locale('fr', 'FR'));
     expect(find.byKey(kPinned), findsNothing);
-    final Rect cta = tester.getRect(find.byKey(kCta));
+    final Rect cta = _publier(tester);
     expect(cta.top, greaterThanOrEqualTo(kStatusBar));
     expect(cta.bottom, lessThanOrEqualTo(_menuTop(phone)));
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -400));
@@ -226,18 +278,20 @@ void main() {
           _serve();
           await _open(tester, phone, loc, textScale: scale);
           expect(tester.takeException(), isNull);
-          final Rect cta = _publier(tester);
-          expect(cta.top, greaterThanOrEqualTo(kStatusBar));
-          expect(cta.bottom, lessThanOrEqualTo(_menuTop(phone)));
-          expect(cta.height, greaterThanOrEqualTo(44));
-          final Finder pinned = find.byKey(kPinned);
-          final Finder btn = pinned.evaluate().isNotEmpty ? pinned : find.byKey(kCta);
-          final Finder label = find.descendant(of: btn, matching: find.text('home661_publish_cta'.tr));
-          expect(label, findsOneWidget);
-          final Rect lr = tester.getRect(label);
-          expect(lr.left, greaterThanOrEqualTo(cta.left));
-          expect(lr.right, lessThanOrEqualTo(cta.right));
-          await tester.tapAt(cta.center);
+          final Rect all = _publier(tester);
+          expect(all.top, greaterThanOrEqualTo(kStatusBar));
+          expect(all.bottom, lessThanOrEqualTo(_menuTop(phone)));
+          for (final Finder btn in _publierFinders()) {
+            final Rect cta = tester.getRect(btn);
+            expect(cta.height, greaterThanOrEqualTo(44));
+            final Finder label = find.descendant(of: btn, matching: find.text(_labelOf(btn)));
+            expect(label, findsOneWidget);
+            final Rect lr = tester.getRect(label);
+            expect(lr.left, greaterThanOrEqualTo(cta.left));
+            expect(lr.right, lessThanOrEqualTo(cta.right));
+          }
+          final Finder first = _publierFinders().first;
+          await tester.tapAt(tester.getRect(first).center);
           await lotdSettle(tester, frames: 6);
           expect(menuTaps, isEmpty);
           expect(find.byType(PublishReservationRequestScreen), findsOneWidget);
@@ -249,10 +303,11 @@ void main() {
     }
   }
 
-  testWidgets('642 — grand écran : aucun double, le bouton de la carte suffit', (tester) async {
+  testWidgets('642 — grand écran : aucun double, les deux tuiles suffisent', (tester) async {
     _serve();
     await _open(tester, const Size(393, 852), const Locale('fr', 'FR'));
     expect(find.byKey(kPinned), findsNothing);
-    expect(find.byKey(kCta), findsOneWidget);
+    expect(find.byKey(kSit), findsOneWidget);
+    expect(find.byKey(kWalk), findsOneWidget);
   });
 }

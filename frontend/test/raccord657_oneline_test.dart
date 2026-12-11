@@ -1016,7 +1016,12 @@ void main() {
             if (role == 'owner' && data) {
               // Onglets « Gardiens » puis « Promeneurs » : les cartes de profil.
               for (final String tab in <String>['home_segment_sitters', 'home_segment_walkers']) {
-                final Finder label = find.text(tab.tr);
+                // 662 — l'onglet est cherché DANS la rangée d'onglets (plus
+                // bas qu'avant sur l'accueil) : on l'amène d'abord à l'écran.
+                await t.ensureVisible(find.byType(FilterChips3110, skipOffstage: false));
+                await lotdSettle(t, frames: 2);
+                final Finder label =
+                    find.descendant(of: find.byType(FilterChips3110), matching: find.text(tab.tr));
                 if (label.evaluate().isEmpty) {
                   // Rangée d'onglets défilante : le 3e est hors écran à 320 pt.
                   await t.dragUntilVisible(
@@ -1032,6 +1037,14 @@ void main() {
                 await t.tap(label.first);
                 await t.pump(const Duration(seconds: 7));
                 await lotdSettle(t, frames: 6);
+                // 662 — l'accueil est plus haut (« De quoi as-tu besoin ? »,
+                // « Près de chez toi », « Mes préférés ») : on descend
+                // jusqu'aux cartes de profils avant de les contrôler.
+                for (int i = 0; i < 24 && find.text('Maximilian Hohenberg').evaluate().isEmpty; i++) {
+                  await t.drag(find.byType(CustomScrollView).first, const Offset(0, -260));
+                  await lotdSettle(t, frames: 2);
+                }
+                await lotdSettle(t, frames: 4);
                 final _Seen s = _audit(t, '$where › ${tab.tr}');
                 _expectClean('$where › ${tab.tr}', s);
                 expect(find.text('Maximilian Hohenberg'), findsWidgets,
@@ -1111,7 +1124,7 @@ void main() {
           // 661 — les cartes Garde / Promenade ont quitté l'accueil : avec une
           // annonce (et ici un paiement en attente), UNE carte principale. On
           // garde l'audit « une ligne, rien de coupé » sur cet état.
-          testWidgets('Accueil $lang avec une annonce : une seule carte principale', (t) async {
+          testWidgets('Accueil $lang avec une annonce : « À faire » en haut, 3 cartes au plus', (t) async {
             _mutePlatform(t);
             _serve(ownerPosts: true);
             _phone(t);
@@ -1119,8 +1132,18 @@ void main() {
             await t.pump(const Duration(seconds: 7));
             await lotdSettle(t, frames: 8);
             final String where = 'Accueil owner $lang avec annonce';
-            expect(find.byType(OwnerMainCard661), findsOneWidget,
-                reason: '$where : carte principale absente');
+            // 662 — en haut : « À faire » (ou profil), puis « De quoi as-tu
+            // besoin ? », puis la demande en ligne et le suivi : de 1 à 3
+            // cartes, chacune une seule fois.
+            final List<String> cards = find
+                .byType(OwnerMainCard661, skipOffstage: false)
+                .evaluate()
+                .map((Element e) => (e.widget.key! as ValueKey<String>).value)
+                .toList();
+            expect(cards.length, inInclusiveRange(1, 3), reason: '$where : $cards');
+            expect(cards.toSet().length, cards.length, reason: '$where : carte en double $cards');
+            expect(find.byKey(const ValueKey<String>('home662_need_sitting')), findsOneWidget,
+                reason: '$where : « De quoi as-tu besoin ? » absent');
             expect(find.byType(OwnerServiceCards640), findsNothing, reason: where);
             expect(find.byType(ServiceCards3110), findsNothing, reason: where);
             _expectClean(where, _audit(t, where));

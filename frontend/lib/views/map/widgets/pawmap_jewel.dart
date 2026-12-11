@@ -10,6 +10,7 @@
 // Les palettes sont celles du tableau §3.2 (boutons) et §9 (rôles).
 // Rien ici ne décide d'une action : chaque bouton reçoit son `onTap`.
 
+import 'package:hopetsit/utils/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -47,7 +48,7 @@ const PawJewelPalette kJewelPawPoints =
 const PawJewelPalette kJewelTag =
     PawJewelPalette(Color(0xFF52D6C6), Color(0xFF1FA89A), Color(0xFF0F7F70));
 const PawJewelPalette kJewelFeed =
-    PawJewelPalette(Color(0xFF6A5C57), Color(0xFF3A2F2C), Color(0xFF1D1715));
+    PawJewelPalette(Color(0xFF83503E), Color(0xFF452921), Color(0xFF1D1715));
 const PawJewelPalette kJewelReport =
     PawJewelPalette(Color(0xFFFF806B), Color(0xFFE0402F), Color(0xFFB8261A));
 const PawJewelPalette kJewelFriends =
@@ -251,7 +252,7 @@ class _PawJewelState extends State<PawJewel> {
                           boxShadow: [
                             // Filet sombre 1 px.
                             BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.12),
+                              color: AppColors.shadow(0.12),
                               spreadRadius: 1,
                             ),
                             // Halo coloré sous le bouton.
@@ -276,7 +277,7 @@ class _PawJewelState extends State<PawJewel> {
                             colors: [
                               Colors.transparent,
                               Colors.transparent,
-                              Colors.black.withValues(alpha: 0.22),
+                              AppColors.scrim(0.22),
                             ],
                             stops: const [0.0, 0.72, 1.0],
                           ),
@@ -330,7 +331,7 @@ class _PawJewelState extends State<PawJewel> {
                             offset: const Offset(0, 1.5),
                             child: PawSymbol(widget.icon,
                                 size: glyph,
-                                color: Colors.black.withValues(alpha: 0.28)),
+                                color: AppColors.scrim(0.28)),
                           ),
                           ShaderMask(
                             blendMode: BlendMode.srcIn,

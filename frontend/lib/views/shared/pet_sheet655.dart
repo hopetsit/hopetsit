@@ -534,7 +534,7 @@ class _PetSheet655State extends State<PetSheet655> {
                 child: Container(
                   padding: EdgeInsets.symmetric(horizontal: 9.w, vertical: 4.h),
                   decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.45),
+                    color: AppColors.scrim(0.45),
                     borderRadius: BorderRadius.circular(20.r),
                   ),
                   child: InterText(

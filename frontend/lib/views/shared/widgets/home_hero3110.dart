@@ -14,7 +14,6 @@ import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:hopetsit/widgets/app_text.dart' show cjkFontFallback;
-import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/widgets/role_chip.dart'
     show roleIconData, roleLabelKey;
 
@@ -42,27 +41,27 @@ class HomeTokens3110 {
     primary: Color(0xFFC62817),
     heroStart: Color(0xFFD63A22),
     heroEnd: Color(0xFFB8220F),
-    pageBg: Color(0xFFFAF6F3),
+    pageBg: Color(0xFFFBEAE6),
     tint: Color(0xFFF6DED8),
-    tintDeco: Color(0xFFFBEAE6),
+    tintDeco: Color(0xFFFADFD8),
     shadowColor: Color(0x47C62817), // rgba(198,40,23,0.28)
   );
   static const HomeTokens3110 sitter = HomeTokens3110._(
     primary: Color(0xFF2457C5),
     heroStart: Color(0xFF3B6FE0),
     heroEnd: Color(0xFF2050B8),
-    pageBg: Color(0xFFF4F7FC),
-    tint: Color(0xFFE6EEFB),
-    tintDeco: Color(0xFFEEF3FC),
+    pageBg: Color(0xFFE9EFFD),
+    tint: Color(0xFFDCE7FA),
+    tintDeco: Color(0xFFE0EAFC),
     shadowColor: Color(0x402457C5), // 0.25
   );
   static const HomeTokens3110 walker = HomeTokens3110._(
     primary: Color(0xFF1F9A4B),
     heroStart: Color(0xFF2BB35E),
     heroEnd: Color(0xFF188A42),
-    pageBg: Color(0xFFF3F9F4),
-    tint: Color(0xFFE3F4E8),
-    tintDeco: Color(0xFFEAF6ED),
+    pageBg: Color(0xFFE8F6ED),
+    tint: Color(0xFFD8F0DF),
+    tintDeco: Color(0xFFD6F0DE),
     shadowColor: Color(0x401F9A4B),
   );
 
@@ -78,11 +77,13 @@ class HomeTokens3110 {
   }
 
   /// Couleurs communes (README « Couleurs communes »), adaptées au mode sombre.
-  static const Color ink = Color(0xFF1C1917);
-  static const Color muted = Color(0xFF8A7F7B);
-  static const Color tertiary = Color(0xFFA39791);
-  static const Color chevron = Color(0xFFB5A9A4);
-  static const Color chipInk = Color(0xFF6B615D);
+  // 662 (Daniel 11/12 : « aucun gris ») — encre et neutres BRUN CHAUD
+  // (saturation HSL ≥ 25 %), plus de gris taupe.
+  static const Color ink = Color(0xFF22140F);
+  static const Color muted = Color(0xFF9A6656);
+  static const Color tertiary = Color(0xFFB5887A);
+  static const Color chevron = Color(0xFFC79A8C);
+  static const Color chipInk = Color(0xFF6E4A3F);
   static const Color notifDot = Color(0xFFFFD166);
   static const Color availableDot = Color(0xFF7CE58A);
 
@@ -91,22 +92,22 @@ class HomeTokens3110 {
   // 661 (Daniel 11/12 : « pas de fond blanc ») — base chaude teintée du
   // rôle, la même que le kit (le motif de pattes est posé par l'écran).
   Color pageBackground(BuildContext c) => U661.bg(c, accent: primary);
-  static Color card(BuildContext c) =>
-      isDark(c) ? AppColors.card(c) : Colors.white;
+  // 662 — jamais de blanc à plat : la surface crème du kit.
+  static Color card(BuildContext c) => U661.surface(c);
   static Color text(BuildContext c) =>
-      isDark(c) ? AppColors.textPrimary(c) : ink;
+      isDark(c) ? U661.inkDark : ink;
   static Color text2(BuildContext c) =>
-      isDark(c) ? AppColors.textSecondary(c) : muted;
+      isDark(c) ? U661.softDark : muted;
   static Color text3(BuildContext c) =>
-      isDark(c) ? AppColors.textSecondary(c) : tertiary;
+      isDark(c) ? U661.mutedDark : tertiary;
 
   /// Teinte claire : en sombre, la couleur primaire très transparente lirait
   /// gris → on garde une teinte PLEINE sombre dérivée du primaire.
   Color tintOn(BuildContext c) => isDark(c)
-      ? Color.alphaBlend(primary.withValues(alpha: 0.22), AppColors.card(c))
+      ? Color.alphaBlend(primary.withValues(alpha: 0.22), U661.surfaceDark)
       : tint;
   Color tintDecoOn(BuildContext c) => isDark(c)
-      ? Color.alphaBlend(primary.withValues(alpha: 0.12), AppColors.card(c))
+      ? Color.alphaBlend(primary.withValues(alpha: 0.12), U661.surfaceDark)
       : tintDeco;
 
   /// Ombre de carte : `0 2px 12px rgba(…,0.05), 0 0 0 1px rgba(28,25,23,0.04)`.
@@ -118,7 +119,7 @@ class HomeTokens3110 {
             blurRadius: 12,
             offset: const Offset(0, 2),
           ),
-          const BoxShadow(color: Color(0x0A1C1917), spreadRadius: 1),
+          const BoxShadow(color: Color(0x0A3C140A), spreadRadius: 1),
         ];
 
   Color get _cardShadowInk {
@@ -218,7 +219,9 @@ class HomeHero3110 extends StatelessWidget {
                   Text(
                     name,
                     key: const ValueKey<String>('home_hero_name'),
-                    maxLines: 1,
+                    // 662 — le nom passe sur 2 lignes plutôt que d'être coupé
+                    // (« Camille Du… » à 320 dp).
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: pop3110(
                       fontSize: 20,

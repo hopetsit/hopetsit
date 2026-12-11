@@ -43,6 +43,8 @@ import 'lotd_harness.dart';
 
 const _langs = <String>['fr', 'en', 'es', 'de', 'it', 'pt', 'ko', 'ja', 'pl'];
 const String _booking = '6a1f0c2b9d8e7f6a5b4c3d2e';
+/// 662 — largeur des captures (SHOT_W=360 pour le retour de Daniel).
+double get _shotW => double.tryParse(Platform.environment['SHOT_W'] ?? '') ?? 375;
 String get _shots => Platform.environment['PAY661_SHOT'] ?? '';
 
 Map<String, dynamic> _app(String id, String name, {double total = 8, double? base = 6.67, double? fee = 1.33}) =>
@@ -430,7 +432,7 @@ void main() {
     testWidgets('capture du récapitulatif (iPhone 375 × 667)', timeout: const Timeout(Duration(minutes: 2)),
         (tester) async {
       const bk = Key('shot');
-      await open(tester, [_app('a1', 'Inès Petit'), _app('a2', 'Tom Roy')], boundary: bk);
+      await open(tester, [_app('a1', 'Inès Petit'), _app('a2', 'Tom Roy')], boundary: bk, width: _shotW);
       await choose(tester, 'a1');
       await lotdSettle(tester, frames: 4);
       expect(tester.takeException(), isNull);

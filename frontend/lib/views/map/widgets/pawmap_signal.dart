@@ -8,6 +8,7 @@
 // Même matière que la capsule (`pawSiteGlass`) et que le site
 // (`website/src/components/StatusToast.tsx`). Zéro gris, mode sombre.
 
+import 'package:hopetsit/utils/app_colors.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -29,7 +30,7 @@ class PawSignalStyle {
   static const Color warn = Color(0xFFC2410C); // orange « pas de GPS »
   static const Color error = Color(0xFFC92A12);
   static const Color plush = Color(0xFFDB2777); // 607 — framboise des peluches
-  static const Color textInk = Color(0xFF3B2A26); // encre chaude
+  static const Color textInk = Color(0xFF42261F); // encre chaude
   static const Color textInkDark = Color(0xFFFBEFE6);
 
   static Color colorOf(PawSignalKind k) => switch (k) {
@@ -107,7 +108,7 @@ class PawSignalHouse extends StatelessWidget {
                 // Reflet chaud (jamais un mélange au blanc qui grise l'encre).
                 colors: [
                   c == PawSignalStyle.ink
-                      ? const Color(0xFF3B2A26)
+                      ? const Color(0xFF42261F)
                       : Color.lerp(c, const Color(0xFFFFE4D6), 0.18)!,
                   c,
                 ],
@@ -354,7 +355,7 @@ Future<bool> showPawStopLiveSheet(BuildContext context) async {
   final r = await showModalBottomSheet<bool>(
     context: context,
     backgroundColor: Colors.transparent,
-    barrierColor: const Color(0x5217141F),
+    barrierColor: AppColors.modalBarrier(),
     builder: (ctx) => const PawStopLiveSheet(),
   );
   return r == true;
@@ -454,7 +455,7 @@ class _SignatureButton extends StatelessWidget {
             gradient: const LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [Color(0xFF3B2A26), Color(0xFF17141F)],
+              colors: [Color(0xFF42261F), Color(0xFF17141F)],
             ),
             borderRadius: BorderRadius.circular(999),
             border: Border.all(color: Colors.white.withValues(alpha: 0.9), width: 1.2),

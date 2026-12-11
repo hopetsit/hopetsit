@@ -571,7 +571,7 @@ class PawPlushHint extends StatelessWidget {
         ? 'plush607_hint_one'.tr
         : 'plush607_hint'.trParams(<String, String>{'count': '$count'});
     final bg = dark ? const Color(0xFF2E1F3D) : const Color(0xFFFFFCF8);
-    final ink = dark ? const Color(0xFFF6F1EE) : const Color(0xFF1C1430);
+    final ink = dark ? const Color(0xFFFAECE9) : const Color(0xFF1C1430);
     return ConstrainedBox(
       constraints: BoxConstraints(maxWidth: maxWidth),
       child: Material(
@@ -705,7 +705,7 @@ class PawNearestPlushPill extends StatelessWidget {
                 style: GoogleFonts.poppins(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w700,
-                  color: dark ? const Color(0xFFF6F1EE) : const Color(0xFF1C1430),
+                  color: dark ? const Color(0xFFFAECE9) : const Color(0xFF1C1430),
                 ),
               ),
               if (progress != null) ...[
@@ -770,7 +770,7 @@ class PawPlushDonePill extends StatelessWidget {
               style: GoogleFonts.poppins(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w700,
-                color: dark ? const Color(0xFFF6F1EE) : const Color(0xFF1C1430),
+                color: dark ? const Color(0xFFFAECE9) : const Color(0xFF1C1430),
               ),
             ),
           ),

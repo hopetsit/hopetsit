@@ -51,6 +51,9 @@ class SignupWallSheet extends StatelessWidget {
     FirebaseAnalyticsService.instance
         .logFunnel('signup_wall_shown', params: {'trigger': trigger});
     return Get.bottomSheet(
+      // 662 — voile teinté du profil (GetX met Colors.black54 par défaut).
+      barrierColor: AppColors.modalBarrier(),
+
       SignupWallSheet(
         trigger: trigger,
         name: name,

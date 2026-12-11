@@ -104,10 +104,10 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const ink = Color(0xFF1B222E);
+    const ink = Color(0xFF2A1712);
     final titleColor = isDark ? Colors.white : ink;
     final mutedColor =
-        isDark ? AppColors.textSecondaryDark : const Color(0xFF6B6259);
+        isDark ? AppColors.textSecondaryDark : const Color(0xFF764A40);
 
     return StatusBarLight656(
       // 656 — heure et icônes lisibles sur ce fond clair.
@@ -154,7 +154,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         icon: isDark
                             ? Icons.light_mode_rounded
                             : Icons.dark_mode_rounded,
-                        color: isDark ? Colors.amber : const Color(0xFF6B6259),
+                        color: isDark ? Colors.amber : const Color(0xFF764A40),
                         onTap: () => Get.changeThemeMode(
                           Get.isDarkMode ? ThemeMode.light : ThemeMode.dark,
                         ),
@@ -177,7 +177,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(22.r),
-                      border: Border.all(color: const Color(0xFFECE5DE)),
+                      border: Border.all(color: const Color(0xFFF3D3C8)),
                       boxShadow: [
                         BoxShadow(
                           color: const Color(0xFFC92A12).withValues(alpha: 0.10),
@@ -280,7 +280,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       border: Border.all(
                         color: isDark
                             ? AppColors.dividerDark
-                            : const Color(0xFFF1E8E0),
+                            : const Color(0xFFFBE3DA),
                       ),
                       boxShadow: isDark
                           ? null
@@ -358,7 +358,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                       side: BorderSide(
                                         color: isDark
                                             ? AppColors.dividerDark
-                                            : const Color(0xFFD8CFC6),
+                                            : const Color(0xFFE3B5A7),
                                         width: 1.6,
                                       ),
                                       materialTapTargetSize:
@@ -613,7 +613,7 @@ class _LoginScreenState extends State<LoginScreen> {
           color: isDark ? AppColors.surfaceDark : Colors.white,
           borderRadius: BorderRadius.circular(12.r),
           border: Border.all(
-            color: isDark ? AppColors.dividerDark : const Color(0xFFECE5DE),
+            color: isDark ? AppColors.dividerDark : const Color(0xFFF3D3C8),
           ),
         ),
         child: Icon(icon, size: 21.sp, color: color),
@@ -623,7 +623,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Widget _labelDivider(
       BuildContext context, String label, bool isDark, Color mutedColor) {
-    final line = isDark ? AppColors.dividerDark : const Color(0xFFE8DFD6);
+    final line = isDark ? AppColors.dividerDark : const Color(0xFFEFCFC4);
     return Row(
       children: [
         Expanded(child: Divider(color: line, thickness: 1)),
@@ -689,7 +689,7 @@ class _ResumeCard extends StatelessWidget {
         color: isDark ? AppColors.surfaceDark : Colors.white,
         borderRadius: BorderRadius.circular(20.r),
         border: Border.all(
-          color: isDark ? AppColors.dividerDark : const Color(0xFFECE5DE),
+          color: isDark ? AppColors.dividerDark : const Color(0xFFF3D3C8),
         ),
         boxShadow: [
           BoxShadow(
@@ -732,7 +732,7 @@ class _ResumeCard extends StatelessWidget {
                       : name,
                   fontSize: 14.5.sp,
                   fontWeight: FontWeight.w700,
-                  color: isDark ? Colors.white : const Color(0xFF1B222E),
+                  color: isDark ? Colors.white : const Color(0xFF2A1712),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -743,7 +743,7 @@ class _ResumeCard extends StatelessWidget {
                   fontWeight: FontWeight.w500,
                   color: isDark
                       ? AppColors.textSecondaryDark
-                      : const Color(0xFF6B6259),
+                      : const Color(0xFF764A40),
                   maxLines: 1,
                 )),
               ],
@@ -838,7 +838,7 @@ class _SocialLoginButton extends StatelessWidget {
                   : Border.all(
                       color: isDark
                           ? AppColors.dividerDark
-                          : const Color(0xFFE6DFD8),
+                          : const Color(0xFFF0CFC4),
                       width: 1.2,
                     ),
             ),

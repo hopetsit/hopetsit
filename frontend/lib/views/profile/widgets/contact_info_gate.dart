@@ -28,8 +28,11 @@
 // La feuille est autonome : elle charge le profil courant elle-même si aucun
 // contrôleur de profil n'est monté.
 // ============================================================================
+import 'package:hopetsit/utils/app_colors.dart';
 import 'package:country_code_picker/country_code_picker.dart';
+import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform;
 import 'package:flutter/material.dart';
+import 'package:hopetsit/views/pet_owner/reservation_request/widgets/pub662_kit.dart';
 import 'package:hopetsit/widgets/ui661.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -41,7 +44,6 @@ import 'package:hopetsit/controllers/sitter_profile_controller.dart';
 import 'package:hopetsit/data/network/api_client.dart';
 import 'package:hopetsit/data/network/api_exception.dart';
 import 'package:hopetsit/models/profile_model.dart';
-import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/logger.dart';
 import 'package:hopetsit/utils/storage_keys.dart';
 import 'package:hopetsit/views/profile/widgets/phone_prefix_helper.dart';
@@ -165,10 +167,35 @@ Future<bool?> showContactInfoSheet(
   required String role,
   ProfileModel? profile,
 }) {
-  return showProfileSheet<bool>(
-    context,
-    backgroundColor: U661.bg(context),
-    builder: (ctx) => _ContactInfoSheet(role: role, profile: profile),
+  // 662 (PAM) — même feuille que `showProfileSheet` (mêmes marges, 48 px
+  // réservés en bas sur Android edge-to-edge), avec un voile brun-rouge au
+  // lieu du noir à 54 % (qui se lit gris) et un fond crème teinté.
+  return showModalBottomSheet<bool>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: Colors.transparent,
+    barrierColor: AppColors.modalBarrier(),
+    builder: (ctx) => Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
+      child: Container(
+        decoration: BoxDecoration(
+          color: P662.surface(ctx),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
+        ),
+        child: SafeArea(
+          top: false,
+          minimum: EdgeInsets.only(
+            bottom: (!kIsWeb &&
+                    defaultTargetPlatform == TargetPlatform.android &&
+                    MediaQuery.of(ctx).viewInsets.bottom == 0)
+                ? 48
+                : 0,
+          ),
+          child: _ContactInfoSheet(role: role, profile: profile),
+        ),
+      ),
+    ),
   );
 }
 
@@ -348,6 +375,36 @@ class _ContactInfoSheetState extends State<_ContactInfoSheet> {
     }
   }
 
+  /// 662 — champ du kit « zéro gris » (crème teinté, contour orange pâle).
+  Widget _field662({
+    required TextEditingController controller,
+    String? label,
+    String? hint,
+    TextInputType? keyboardType,
+    TextInputAction? textInputAction,
+    int maxLines = 1,
+    TextCapitalization textCapitalization = TextCapitalization.none,
+    String? Function(String?)? validator,
+    ValueChanged<String>? onChanged,
+  }) {
+    return TextFormField(
+      controller: controller,
+      enabled: !_saving,
+      keyboardType: keyboardType,
+      textInputAction: textInputAction,
+      maxLines: maxLines,
+      minLines: 1,
+      textCapitalization: textCapitalization,
+      validator: validator,
+      onChanged: onChanged,
+      cursorColor: P662.owner,
+      style: P662.body(context),
+      decoration: P662.fieldDecoration(context, hint: hint, label: label).copyWith(
+        errorStyle: P662.caption(context, color: P662.error),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final accent = profileAccentFor(widget.role);
@@ -361,54 +418,65 @@ class _ContactInfoSheetState extends State<_ContactInfoSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // 661 (PAM, 2e passe) — feuille du kit : fond ivoire, poignée
-              // discrète, titre anthracite, plus de pastille teintée.
+              // 662 (PAM) — feuille « zéro gris » : poignée orange pâle,
+              // pastille illustrée, titre fort, aide brun chaud, champs crème
+              // teinté à contour orange pâle.
               Center(
                 child: Container(
-                  width: 36,
-                  height: 4,
-                  margin: EdgeInsets.only(top: 10.h, bottom: 14.h),
+                  width: 40,
+                  height: 5,
+                  margin: EdgeInsets.only(top: 10.h, bottom: 16.h),
                   decoration: BoxDecoration(
-                    color: U661.line(context),
-                    borderRadius: BorderRadius.circular(2),
+                    color: P662.paleLine(context, accent),
+                    borderRadius: BorderRadius.circular(3),
                   ),
                 ),
               ),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  Container(
+                    width: 46,
+                    height: 46,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
+                    child: const Icon(Icons.contact_phone_rounded, color: Colors.white, size: 23),
+                  ),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         // 650d — plus aucun texte coupé sur cette feuille.
-                        Text('contact_gate_title'.tr, style: T661.screenTitle(context).copyWith(fontSize: 20)),
-                        SizedBox(height: 4.h),
+                        Text('contact_gate_title'.tr, style: P662.title(context).copyWith(fontSize: 20)),
+                        const SizedBox(height: 4),
                         Text(
                           isProvider ? 'contact_gate_body_provider'.tr : 'contact_gate_body_owner'.tr,
-                          style: T661.secondary(context),
+                          style: P662.help(context),
                         ),
                       ],
                     ),
                   ),
                   IconButton(
+                    tooltip: 'common_cancel'.tr,
+                    constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                     onPressed: _saving ? null : () => Navigator.of(context).pop(false),
-                    icon: Icon(Icons.close_rounded, color: U661.muted(context)),
+                    icon: Icon(Icons.close_rounded, color: P662.accentText(context)),
                   ),
                 ],
               ),
               SizedBox(height: 20.h),
-              Text('label_mobile_number'.tr, style: T661.caption(context).copyWith(fontWeight: FontWeight.w600)),
-              SizedBox(height: 6.h),
+              Text('label_mobile_number'.tr, style: P662.strong(context, color: P662.soft(context), size: 13.5)),
+              const SizedBox(height: 6),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Container(
-                    height: 50.h,
+                    constraints: const BoxConstraints(minHeight: 50),
                     decoration: BoxDecoration(
-                      color: U661.surface(context),
-                      borderRadius: BorderRadius.circular(14.r),
-                      border: Border.all(color: U661.line(context)),
+                      color: P662.field(context),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: P662.fieldLine(context), width: 1.2),
                     ),
                     child: CountryCodePicker(
                       onChanged: (cc) {
@@ -421,26 +489,17 @@ class _ContactInfoSheetState extends State<_ContactInfoSheet> {
                       favorite: const ['FR', 'US', 'BE', 'CH', 'ES'],
                       showFlagDialog: true,
                       padding: EdgeInsets.symmetric(horizontal: 4.w),
-                      textStyle: TextStyle(
-                        fontSize: 14.sp,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textPrimary(context),
-                      ),
+                      textStyle: P662.strong(context, size: 14.5),
                     ),
                   ),
-                  SizedBox(width: 8.w),
+                  const SizedBox(width: 8),
                   Expanded(
-                    child: ProfileInput(
-                      label: '',
-                      // 650d — un exemple de numéro, pas une phrase : « Entrez
-                      // votre numéro de téléphone » sortait coupé dans ce champ
-                      // étroit (le titre « Numéro de mobile » est au-dessus).
+                    child: _field662(
+                      // 650d — un exemple de numéro, pas une phrase.
                       hint: (_iso == 'US' || _iso == 'CA') ? '201 555 0123' : '6 12 34 56 78',
                       controller: _phone,
-                      accent: accent,
                       keyboardType: TextInputType.phone,
                       textInputAction: TextInputAction.next,
-                      enabled: !_saving,
                       onChanged: (_) {
                         if (_phoneError != null) setState(() => _phoneError = null);
                       },
@@ -454,20 +513,19 @@ class _ContactInfoSheetState extends State<_ContactInfoSheet> {
                   child: InterText(
                     key: const Key('contact_gate_phone_error'),
                     text: _phoneError!,
-                    fontSize: 12.sp,
+                    fontSize: 12.5,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.errorColor,
+                    color: P662.error,
                   ),
                 ),
               SizedBox(height: 14.h),
-              ProfileInput(
-                label: 'label_address'.tr,
+              Text('label_address'.tr, style: P662.strong(context, color: P662.soft(context), size: 13.5)),
+              const SizedBox(height: 6),
+              _field662(
                 hint: 'hint_address'.tr,
                 controller: _address,
-                accent: accent,
                 maxLines: 2,
                 textInputAction: TextInputAction.next,
-                enabled: !_saving,
                 textCapitalization: TextCapitalization.sentences,
                 validator: (v) => (v ?? '').trim().length < 2 ? 'error_address_required'.tr : null,
               ),
@@ -488,13 +546,23 @@ class _ContactInfoSheetState extends State<_ContactInfoSheet> {
                   });
                 },
               ),
-              SizedBox(height: 8.h),
-              Text('contact_gate_privacy'.tr, style: T661.caption(context)),
+              const SizedBox(height: 10),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 1),
+                    child: Icon(Icons.lock_rounded, size: 15, color: P662.muted(context)),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(child: Text('contact_gate_privacy'.tr, style: P662.caption(context))),
+                ],
+              ),
               SizedBox(height: 20.h),
-              // 661 (PAM, finition) — bouton principal à plat du kit.
               Primary661(
                 label: 'contact_gate_save'.tr,
                 accent: accent,
+                height: 56,
                 icon: Icons.check_rounded,
                 loading: _saving,
                 onTap: _saving ? null : _save,

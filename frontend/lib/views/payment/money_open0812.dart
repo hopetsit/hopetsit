@@ -12,7 +12,9 @@ import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:hopetsit/utils/storage_keys.dart';
 import 'package:hopetsit/views/payment/payments_receipts_screen.dart';
+import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/views/wallet/my_earnings_screen.dart';
+import 'package:hopetsit/views/wallet/wallet_screen.dart';
 
 /// Propriétaire : paiements, frais, remboursements, reçus.
 Future<void> openPaymentsAndReceipts() async {
@@ -36,7 +38,18 @@ String _role0812(String? role) {
 /// Le bon écran selon le rôle (rôle courant si [role] est nul).
 Future<void> openMoneyForRole([String? role]) {
   final r = _role0812(role);
-  return (r == 'sitter' || r == 'walker') ? openMyEarnings() : openPaymentsAndReceipts();
+  // 662 (Daniel, 11/12 : « Mes gains n'envoie pas dans le wallet ») — pour un
+  // gardien / promeneur, l'entrée « argent » ouvre MON WALLET (solde, retirer) ;
+  // le détail des gains par réservation reste accessible depuis le wallet.
+  return (r == 'sitter' || r == 'walker') ? openMyWallet(r) : openPaymentsAndReceipts();
+}
+
+/// Gardien / promeneur : « Mon wallet » à la couleur du profil.
+Future<void> openMyWallet([String? role]) async {
+  final r = _role0812(role);
+  await Get.to(() => WalletScreen(
+        accent: r == 'walker' ? AppColors.walkerAccent : AppColors.sitterAccent,
+      ));
 }
 
 /// Libellé du bouton d'entrée selon le rôle (clé i18n traduite).

@@ -36,7 +36,7 @@ class ForgotPasswordOtpScreen extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         border: Border.all(
-          color: isDark ? AppColors.dividerDark : const Color(0xFFECE2DF),
+          color: isDark ? AppColors.dividerDark : AppColors.lineLightForRole(),
         ),
         borderRadius: BorderRadius.circular(14.r),
         color: isDark ? AppColors.inputFill(context) : Colors.white,

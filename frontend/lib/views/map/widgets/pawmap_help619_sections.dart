@@ -33,7 +33,7 @@ import 'pawmap_plush_month618.dart';
 
 // ── Palette locale (mêmes crèmes que l'écran d'aide) ───────────────────────
 const Color _inkWarm = Color(0xFF231715);
-const Color _cardDark = Color(0xFF2E201C);
+const Color _cardDark = Color(0xFF321E18);
 const Color _creamDeep = Color(0xFFFCEDE4);
 const Color _goldInk = Color(0xFF8A5A00);
 const Color _goldInkDark = Color(0xFFFFD98A);
@@ -41,7 +41,7 @@ const Color _goldInkDark = Color(0xFFFFD98A);
 Color _titleInk(BuildContext c) =>
     PawMapTheme.isDark(c) ? const Color(0xFFFBEFE6) : _inkWarm;
 Color _warmBody(BuildContext c) =>
-    PawMapTheme.isDark(c) ? const Color(0xFFEBDDD6) : const Color(0xFF3B2A26);
+    PawMapTheme.isDark(c) ? const Color(0xFFEBDDD6) : const Color(0xFF42261F);
 bool _reduceMotion(BuildContext c) =>
     MediaQuery.maybeDisableAnimationsOf(c) ?? false;
 

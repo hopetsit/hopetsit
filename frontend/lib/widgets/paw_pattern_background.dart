@@ -262,8 +262,10 @@ class PawPatternBackground extends StatelessWidget {
     final Color? base = !paintBase
         ? null
         : dark
-            ? Color.lerp(const Color(0xFF241916), color, 0.10)
-            : Color.lerp(color, Colors.white, 0.93);
+            // 662 — encre foncée DU PROFIL (l'ancien brun + 10 % donnait un
+            // kaki terne chez le promeneur, un gris-bleu chez le gardien).
+            ? Color.lerp(const Color(0xFF0E0A09), color, 0.18)
+            : Color.lerp(color, Colors.white, 0.885); // 662 — écart des canaux ≥ 14 (3 profils)
     // Motifs : teinte plus soutenue du rôle (clair) / plus claire (sombre).
     final Color ink = dark ? Color.lerp(color, Colors.white, 0.35)! : color;
     return Stack(

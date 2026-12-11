@@ -179,6 +179,9 @@ Future<void> showAppLanguagePicker(BuildContext context, Color accent) {
   final current = LocalizationService.getCurrentLanguageCode();
   final entries = LocalizationService.languageLabels.entries.toList();
   return Get.bottomSheet(
+      // 662 — voile teinté du profil (GetX met Colors.black54 par défaut).
+      barrierColor: AppColors.modalBarrier(),
+
     Container(
       decoration: BoxDecoration(
         color: AppColors.card(context),

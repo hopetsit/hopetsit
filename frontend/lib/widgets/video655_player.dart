@@ -5,6 +5,7 @@
 // de lecteur natif : WKWebView / WebView lisent le mp4 du serveur). Si le mp4
 // n'est pas encore prêt (vidéo > 40 Mo préparée en tâche de fond) ou ne se
 // charge pas : « La vidéo se prépare… » + « Réessayer », comme le site.
+import 'package:hopetsit/utils/app_colors.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -249,7 +250,7 @@ class _Video655PlayerState extends State<Video655Player> {
                   color: Colors.white.withValues(alpha: 0.92),
                   shape: BoxShape.circle,
                   boxShadow: <BoxShadow>[
-                    BoxShadow(color: Colors.black.withValues(alpha: 0.25), blurRadius: 16, offset: const Offset(0, 6)),
+                    BoxShadow(color: AppColors.shadow(0.25), blurRadius: 16, offset: const Offset(0, 6)),
                   ],
                 ),
                 child: Icon(Icons.play_arrow_rounded, size: 40.w, color: const Color(0xFF15803D)),
@@ -262,7 +263,7 @@ class _Video655PlayerState extends State<Video655Player> {
                 child: Container(
                   padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
                   decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.55),
+                    color: AppColors.scrim(0.55),
                     borderRadius: BorderRadius.circular(10.r),
                   ),
                   child: InterText(

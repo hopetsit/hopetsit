@@ -6,6 +6,7 @@
 // existante de l'app ; ✕ ferme et ramène la carte au cadrage d'avant.
 // Remplace l'étiquette « Prénom · Voir le profil » qui débordait au zoom.
 
+import 'package:hopetsit/utils/app_colors.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -81,8 +82,8 @@ class PawFocusCard extends StatelessWidget {
         ? const PawJewelPalette(
             Color(0xFFF47BB2), Color(0xFFE35A9A), Color(0xFFD6377F))
         : pawJewelForRole(info.role);
-    final Color ink = dark ? const Color(0xFFF6F1EE) : const Color(0xFF1B1616);
-    final Color sub = dark ? const Color(0xFFA39A97) : const Color(0xFF7A6F6C);
+    final Color ink = dark ? const Color(0xFFFAECE9) : const Color(0xFF231310);
+    final Color sub = dark ? const Color(0xFFCA9C92) : const Color(0xFF875245);
     return TweenAnimationBuilder<double>(
       key: ValueKey<String>('pawmap_focus_${info.key}'),
       tween: Tween<double>(begin: 0, end: 1),
@@ -108,8 +109,8 @@ class PawFocusCard extends StatelessWidget {
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: dark
-                    ? const [Color(0xEB2E2826), Color(0xE61A171D)]
-                    : const [Color(0xF2FFFFFF), Color(0xE0FCF4F0)],
+                    ? const [Color(0xEB33201A), Color(0xE61C0F0B)]
+                    : const [Color(0xF2FFFFFF), Color(0xE0FCEBE4)],
               ),
               borderRadius: BorderRadius.circular(22),
               border: Border.all(
@@ -119,7 +120,7 @@ class PawFocusCard extends StatelessWidget {
               ),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.45),
+                  color: AppColors.shadow(0.45),
                   blurRadius: 30,
                   spreadRadius: -14,
                   offset: const Offset(0, 14),
@@ -237,7 +238,7 @@ class PawFocusCard extends StatelessWidget {
                           width: 30,
                           height: 30,
                           decoration: BoxDecoration(
-                            color: dark ? const Color(0xFF2A2321) : Colors.white,
+                            color: dark ? const Color(0xFF33201A) : Colors.white,
                             shape: BoxShape.circle,
                             border: Border.all(
                               color: dark

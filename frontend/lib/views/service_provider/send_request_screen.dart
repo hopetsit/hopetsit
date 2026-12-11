@@ -354,7 +354,7 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
           BoxShadow(
             color: hasError
                 ? errorColor.withValues(alpha: 0.18)
-                : Colors.black.withValues(alpha: 0.04),
+                : AppColors.shadow(0.04),
             blurRadius: hasError ? 14 : 10,
             offset: const Offset(0, 2),
           ),
@@ -842,7 +842,7 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
         final Color onSurface =
             isDark ? AppColors.textPrimaryDark : AppColors.blackColor;
         final Color fieldFill =
-            isDark ? const Color(0xFF342420) : AppColors.lightGrey;
+            isDark ? const Color(0xFF39211B) : AppColors.lightGrey;
         return MediaQuery(
           data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
           child: Theme(

@@ -463,9 +463,23 @@ class _CityLocationPickerState extends State<CityLocationPicker> {
   Widget build(BuildContext context) {
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final bool kit = widget.kit661;
-    final Color line = kit
-        ? U661.line(context)
-        : (isDark ? AppColors.dividerDark : const Color(0xFFECE2DF));
+    // 662 (Daniel 11/12 : « aucun gris ») — le champ « Ville » prend les tons
+    // des autres champs : fond crème teinté du profil, contour au pâle du
+    // profil, indication en encre teintée lisible (≥ 4,5:1).
+    final Color a662 = _accent655;
+    final Color line = isDark
+        ? Color.lerp(const Color(0xFF0E0A09), a662, 0.45)!
+        : Color.lerp(Colors.white, a662, 0.32)!;
+    final Color fill662 = isDark
+        ? Color.lerp(const Color(0xFF0E0A09), a662, 0.20)!
+        // Propriétaire : le crème orangé des autres champs ; gardien /
+        // promeneur : bleu / vert très pâle.
+        : a662 == AppColors.ownerAccent
+            ? Color.lerp(const Color(0xFFFFF8F0), a662, 0.07)!
+            : Color.lerp(Colors.white, a662, 0.10)!;
+    final Color hint662 = isDark
+        ? Color.lerp(Colors.white, a662, 0.35)!
+        : Color.lerp(a662, Colors.black, 0.45)!;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -556,19 +570,15 @@ class _CityLocationPickerState extends State<CityLocationPicker> {
             hintStyle: TextStyle(
               fontSize: 14.sp,
               fontWeight: FontWeight.w400,
-              color: isDark
-                  ? AppColors.textSecondaryDark.withValues(alpha: 0.7)
-                  : AppColors.grey500Color.withValues(alpha: 0.75),
+              color: hint662,
             ),
             prefixIcon: Icon(
               Icons.location_city_rounded,
               size: 20.sp,
-              color: kit ? U661.muted(context) : AppColors.textSecondary(context),
+              color: hint662,
             ),
             filled: true,
-            fillColor: kit
-                ? U661.surface(context)
-                : (isDark ? AppColors.inputFill(context) : Colors.white),
+            fillColor: fill662,
             border: _border(line, 1),
             enabledBorder: _border(line, 1),
             focusedBorder: _border(_accent655, 1.6),

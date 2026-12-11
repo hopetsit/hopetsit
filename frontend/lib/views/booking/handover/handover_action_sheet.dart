@@ -24,10 +24,10 @@ import 'package:hopetsit/data/network/api_exception.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/widgets/app_text.dart';
-import 'package:hopetsit/widgets/paw_button_kit.dart';
-import 'package:hopetsit/widgets/ui661.dart';
 import 'package:hopetsit/views/booking/widgets/rdv661.dart'
     show rdvCall661, rdvCodeOpensDayPhrase661, rdvCodeOpensPhrase661, rdvDialable661;
+import 'package:hopetsit/widgets/status0912.dart';
+import 'package:hopetsit/widgets/ui661.dart';
 
 class HandoverActionResult {
   final File? photo;
@@ -318,7 +318,7 @@ class _HandoverActionSheetState extends State<HandoverActionSheet> {
   Widget build(BuildContext context) {
     final bottom = MediaQuery.of(context).viewInsets.bottom;
     final accent = widget.accent;
-    final sub = AppColors.textSecondary(context);
+    final sub = G662.soft(context);
     // Retour système pendant l'envoi : ignoré (une seule transition).
     // ZOE 658 (vu au simulateur) : `Get.bottomSheet` décale DÉJÀ la feuille
     // de la hauteur du clavier. La marge ajoutée ici la doublait : feuille
@@ -335,7 +335,7 @@ class _HandoverActionSheetState extends State<HandoverActionSheet> {
         ),
         child: Container(
           decoration: BoxDecoration(
-            color: Theme.of(context).scaffoldBackgroundColor,
+            color: G662.bg(context, accent: accent),
             borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
           ),
           // v569 — le bas d'une feuille modale n'est jamais protégé par Flutter :
@@ -368,9 +368,7 @@ class _HandoverActionSheetState extends State<HandoverActionSheet> {
                               width: 40.w,
                               height: 4.h,
                               decoration: BoxDecoration(
-                                color: AppColors.greyColor.withValues(
-                                  alpha: 0.35,
-                                ),
+                                color: G662.line(context),
                                 borderRadius: BorderRadius.circular(2.r),
                               ),
                             ),
@@ -471,9 +469,7 @@ class _HandoverActionSheetState extends State<HandoverActionSheet> {
                                 enabledBorder: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(14.r),
                                   borderSide: BorderSide(
-                                    color: AppColors.greyColor.withValues(
-                                      alpha: 0.45,
-                                    ),
+                                    color: G662.line(context),
                                   ),
                                 ),
                                 focusedBorder: OutlineInputBorder(
@@ -497,7 +493,7 @@ class _HandoverActionSheetState extends State<HandoverActionSheet> {
                             if (_codeTrouble &&
                                 rdvDialable661(widget.callPhone).isNotEmpty) ...[
                               SizedBox(height: 10.h),
-                              Secondary661(
+                              Secondary662(
                                 key: const ValueKey<String>('rdv661_sheet_call'),
                                 label: 'rdv661_call_name'.tr.replaceAll(
                                     '{name}',
@@ -531,16 +527,12 @@ class _HandoverActionSheetState extends State<HandoverActionSheet> {
                               height: 130.h,
                               width: double.infinity,
                               decoration: BoxDecoration(
-                                color: AppColors.greyColor.withValues(
-                                  alpha: 0.08,
-                                ),
+                                color: G662.quiet(context),
                                 borderRadius: BorderRadius.circular(16.r),
                                 border: Border.all(
                                   color: _photo != null
                                       ? accent
-                                      : AppColors.greyColor.withValues(
-                                          alpha: 0.30,
-                                        ),
+                                      : G662.line(context),
                                   width: 1.2,
                                 ),
                                 image: _photo != null
@@ -611,7 +603,9 @@ class _HandoverActionSheetState extends State<HandoverActionSheet> {
                   ),
                 ],
                 SizedBox(height: 12.h),
-                PawButton(
+                // 662 (ZOE 11/12) — le bouton plein du kit (couleur du profil,
+                // à plat), plus le dégradé vert : même bouton que la fiche.
+                Primary661(
                   key: const ValueKey<String>('st0912_handover_submit'),
                   // 09/12 (lot E, §6) — code saisi : « Valider le code ».
                   // Le bouton reste épinglé hors du défilement, au-dessus du
@@ -621,13 +615,9 @@ class _HandoverActionSheetState extends State<HandoverActionSheet> {
                           ? 'st0912_validate_code'.tr
                           : 'rdv661_validate'.tr)
                       : 'rdv661_validate'.tr,
-                  color: accent,
-                  height: 52.h,
-                  singleLine: true,
+                  accent: accent,
                   loading: _sending,
-                  enabled: _canSubmit && !_sending,
-                  action: PawButtonAction.success,
-                  onTap: _submit,
+                  onTap: _canSubmit && !_sending ? _submit : null,
                 ),
                 SizedBox(height: 4.h),
                 Center(
@@ -682,7 +672,7 @@ class _GpsChip extends StatelessWidget {
         ? 'v565_ho_gps_captured'.tr
         : 'v565_ho_gps_none'.tr;
     final color = !done
-        ? AppColors.textSecondary(context)
+        ? G662.soft(context)
         : ok
         ? const Color(0xFF16A34A)
         : const Color(0xFFE8920A);

@@ -20,6 +20,8 @@ import 'package:hopetsit/views/pet_sitter/payment/payment_management_screen.dart
 import 'package:intl/intl.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/views/wallet/billing_mandate_consent.dart';
+import 'package:hopetsit/views/wallet/my_earnings_screen.dart';
+import 'package:hopetsit/widgets/ui661.dart';
 import 'package:hopetsit/services/app_log655.dart';
 
 /// Mon portefeuille — v19.0.
@@ -183,6 +185,29 @@ class _WalletScreenState extends State<WalletScreen> {
                                   _TransactionTile(tx: tx as Map<String, dynamic>))
                               .toList(),
                         ),
+                      // 662 — « Mes gains » ouvre désormais le wallet ; le
+                      // détail par réservation reste à un geste d'ici.
+                      SizedBox(height: 14.h),
+                      Center(
+                        child: Link661(
+                          key: const ValueKey<String>('wallet662_earnings_link'),
+                          label: 'wallet662_earnings_link'.tr,
+                          icon: Icons.receipt_long_rounded,
+                          color: accent,
+                          onTap: () => Get.to(() => const MyEarningsScreen(fromWallet: true)),
+                        ),
+                      ),
+                      // 662 (ZOE) — une fois un compte enregistré, le wallet n'avait
+                      // plus d'entrée vers « Mes comptes bancaires ».
+                      Center(
+                        child: Link661(
+                          key: const ValueKey<String>('wallet662_bank_accounts_link'),
+                          label: 'iban661_title'.tr,
+                          icon: Icons.account_balance_rounded,
+                          color: accent,
+                          onTap: () => Get.to(() => const IbanSetupScreen())?.then((_) => _load()),
+                        ),
+                      ),
                     ],
                   ),
       ),
@@ -402,9 +427,11 @@ class _WalletScreenState extends State<WalletScreen> {
     return Container(
       padding: EdgeInsets.all(14.w),
       decoration: BoxDecoration(
-        color: amber.withValues(alpha: 0.10),
+        // 662 (ZOE) — ambre OPAQUE : l'ambre translucide posé sur un fond bleu
+        // ou vert virait au gris (230,228,229).
+        color: Color.alphaBlend(amber.withValues(alpha: 0.14), Colors.white),
         borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: amber.withValues(alpha: 0.35)),
+        border: Border.all(color: Color.alphaBlend(amber.withValues(alpha: 0.45), Colors.white)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -787,9 +814,10 @@ class _WithdrawSheetState extends State<_WithdrawSheet> {
             SizedBox(height: 16.h),
             _methodTile('iban', Icons.account_balance_rounded,
                 'wallet_method_iban'.tr, 'wallet_method_iban_desc'.tr),
-            SizedBox(height: 8.h),
-            _methodTile('paypal', Icons.mail_outline_rounded,
-                'wallet_method_paypal'.tr, 'wallet_method_paypal_desc'.tr),
+            // 662 (Daniel, 11/12 : « c'est quoi ce truc retrait par email ?
+            // ne donne nulle part ») — le « Virement email » (ancien retrait
+            // PayPal, refusé par le serveur sans adresse PayPal) n'est plus
+            // proposé : le retrait part sur le compte bancaire, point.
             SizedBox(height: 22.h),
             // 616 (FLO) — case du mandat de facturation (obligatoire au premier
             // retrait) + bouton ; rappel seul quand le mandat est déjà accepté.

@@ -5,7 +5,7 @@
 //   · UNE action par étape dans la fiche, pour chaque rôle et chaque état
 //     (la carte « Suivi du service » n'a plus aucun bouton) ;
 //   · le vocabulaire unique (9 langues) ;
-//   · « Code disponible jeudi dès 16 h » avec heure ; jour seul : « Code disponible jeudi » (le code marche tout le
+//   · « Code disponible jeudi dès 16 h » avec heure ; jour seul : « Code disponible jeudi » (le code marche tout le
 //     jour du rendez-vous, jamais la veille, jamais « 2 h avant ») ;
 //   · la fin du parcours (avis + reçu, versement) sur l'accueil et Réservations ;
 //   · l'ouverture de Réservations sur « À venir » ;
@@ -226,11 +226,11 @@ void main() {
 
     test('« Code disponible … dès … » : aujourd\'hui, demain, jour de la semaine, date', () {
       final now = DateTime(2026, 12, 14, 10); // lundi
-      expect(rdvCodeOpensPhrase661(DateTime(2026, 12, 14, 16), now: now), 'Code disponible dès 16 h');
-      expect(rdvCodeOpensPhrase661(DateTime(2026, 12, 15, 7), now: now), 'Code disponible demain dès 7 h');
-      expect(rdvCodeOpensPhrase661(DateTime(2026, 12, 17, 7), now: now), 'Code disponible jeudi dès 7 h');
+      expect(rdvCodeOpensPhrase661(DateTime(2026, 12, 14, 16), now: now), 'Code disponible dès 16 h');
+      expect(rdvCodeOpensPhrase661(DateTime(2026, 12, 15, 7), now: now), 'Code disponible demain dès 7 h');
+      expect(rdvCodeOpensPhrase661(DateTime(2026, 12, 17, 7), now: now), 'Code disponible jeudi dès 7 h');
       expect(rdvCodeOpensPhrase661(DateTime(2026, 12, 28, 9, 30), now: now),
-          'Code disponible le 28 décembre dès 9 h 30');
+          'Code disponible le 28 décembre dès 9 h 30');
     });
 
     test('jour seul SANS champ du serveur : le code s\'ouvre dès le début du jour même, jamais la veille', () {
@@ -268,7 +268,7 @@ void main() {
         'code': 'SERVICE_NOT_STARTED_YET',
         'handoverOpensAt661': _iso(at),
       });
-      expect(handoverErrorText0812(early), "C'est encore trop tôt. Code disponible demain dès 7 h.");
+      expect(handoverErrorText0812(early), "C'est encore trop tôt. Code disponible demain dès 7 h.");
       final wrong = ApiException('x', statusCode: 422, details: <String, dynamic>{
         'code': 'HANDOVER_CODE_INVALID',
         'attemptsLeft': 3,
@@ -295,16 +295,19 @@ void main() {
           Hub0812Section.todo);
     });
 
-    test('fin du parcours : la réservation terminée reste 5 jours sur l\'accueil', () {
+    test('fin du parcours : la réservation terminée ne reste plus sur l\'accueil (662)', () {
       final done = BookingModel.fromJson(_raw('f1', st: _St.done));
-      expect(ownerFollowBooking661(<BookingModel>[done]), same(done));
-      expect(providerFollowBooking661(<BookingModel>[done]), same(done));
+      // 662 — côté propriétaire aussi (owner_main_card661, autre lot du 11/12).
+      expect(ownerFollowBooking661(<BookingModel>[done]), isNull);
+      // 662 (Daniel 11/12 : « quand une action est finie elle reste
+      // affichée ») — côté gardien / promeneur, plus jamais sur l'accueil.
+      expect(providerFollowBooking661(<BookingModel>[done]), isNull);
       final later = DateTime.now().add(const Duration(days: 8));
       expect(ownerFollowBooking661(<BookingModel>[done], now: later), isNull);
-      // Une demande en ligne passe avant une réservation terminée.
+      // 662 — plus de « réservation terminée » à départager avec une demande
+      // en ligne : ownerFollowBooking661 ne la renvoie plus (hasFollow = false).
       expect(
-          ownerMainPick661(
-              hasTodo: false, needsSetup: false, hasFollow: true, hasOpenRequest: true, followIsDone: true),
+          ownerMainPick661(hasTodo: false, needsSetup: false, hasFollow: false, hasOpenRequest: true),
           OwnerMain661.openRequest);
     });
 
@@ -624,6 +627,9 @@ void main() {
       expect(find.text('Réservation confirmée'), findsWidgets);
       await _shot(t, 'rdv_accueil_prestataire_payee_clair');
       final done = BookingModel.fromJson(_raw('h5', st: _St.done));
+      // 662 (Daniel 11/12) — une réservation terminée ne revient plus sur
+      // l'accueil prestataire ; la carte reste possible ailleurs (Réservations).
+      expect(providerFollowBooking661(<BookingModel>[done]), isNull);
       await pump(t, FollowCard661(booking: done, role: 'walker'));
       expect(find.text('Suivre mon versement'), findsOneWidget);
       await _shot(t, 'rdv_accueil_prestataire_terminee_clair');

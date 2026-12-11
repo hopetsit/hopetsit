@@ -13,7 +13,7 @@ import 'package:hopetsit/views/payment/payments_receipts_screen.dart';
 import 'package:hopetsit/views/pet_owner/booking/owner_bookings_screen.dart';
 import 'package:hopetsit/views/pet_sitter/booking/sitter_bookings_screen.dart';
 import 'package:hopetsit/views/pet_walker/booking/walker_bookings_screen.dart';
-import 'package:hopetsit/views/wallet/my_earnings_screen.dart';
+import 'package:hopetsit/views/wallet/wallet_screen.dart';
 
 import 'lotd_harness.dart';
 
@@ -28,8 +28,8 @@ class _Case {
 const List<_Case> _cases = <_Case>[
   // 661 (ZOE) — le libellé est devenu « Mon wallet » pour les 3 rôles.
   _Case('owner', OwnerBookingsScreen(), 'Mon wallet', PaymentsReceiptsScreen),
-  _Case('sitter', SitterBookingsScreen(), 'Mon wallet', MyEarningsScreen),
-  _Case('walker', WalkerBookingsScreen(), 'Mon wallet', MyEarningsScreen),
+  _Case('sitter', SitterBookingsScreen(), 'Mon wallet', WalletScreen), // 662 : « Mon wallet »
+  _Case('walker', WalkerBookingsScreen(), 'Mon wallet', WalletScreen),
 ];
 
 const _header = ValueKey<String>('m0912_header_wallet');

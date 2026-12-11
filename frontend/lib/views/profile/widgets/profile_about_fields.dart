@@ -233,6 +233,9 @@ class ProfileLanguageField extends StatelessWidget {
 
   void _openPicker(BuildContext context) {
     Get.bottomSheet(
+      // 662 — voile teinté du profil (GetX met Colors.black54 par défaut).
+      barrierColor: AppColors.modalBarrier(),
+
       Container(
         decoration: BoxDecoration(
           color: AppColors.card(context),

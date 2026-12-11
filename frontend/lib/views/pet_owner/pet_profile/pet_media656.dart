@@ -133,7 +133,7 @@ Future<bool> confirmPetMediaDelete656(BuildContext context) async {
   final bool dark = Theme.of(context).brightness == Brightness.dark;
   final bool? ok = await showDialog<bool>(
     context: context,
-    barrierColor: Colors.black.withValues(alpha: dark ? 0.62 : 0.38),
+    barrierColor: AppColors.modalBarrier(),
     builder: (BuildContext ctx) => Dialog(
       backgroundColor: AppColors.card(ctx),
       insetPadding: EdgeInsets.symmetric(horizontal: 28.w, vertical: 24.h),
@@ -196,7 +196,7 @@ Future<bool> confirmPetMediaDelete656(BuildContext context) async {
               title: 'common_cancel'.tr,
               fontSize: 15.sp,
               fontWeight: FontWeight.w600,
-              bgColor: dark ? const Color(0xFF342420) : const Color(0xFFF6F1EF),
+              bgColor: dark ? AppColors.inputFillDarkForRole() : AppColors.paleForRole(),
               textColor: AppColors.textPrimary(ctx),
               onTap: () => Navigator.of(ctx).pop(false),
             ),

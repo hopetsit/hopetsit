@@ -258,7 +258,7 @@ class _PetDetailScreenState extends State<PetDetailScreen> {
                         end: Alignment.bottomCenter,
                         colors: <Color>[
                           Colors.transparent,
-                          Colors.black.withValues(alpha: 0.32),
+                          AppColors.scrim(0.32),
                         ],
                       ),
                     ),

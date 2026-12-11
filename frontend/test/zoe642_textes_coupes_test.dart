@@ -249,12 +249,27 @@ void main() {
               expect(hero, findsOneWidget, reason: why);
               expect(_expectNothingClipped(tester, hero, why), greaterThanOrEqualTo(3), reason: why);
               if (role == 'owner') {
-                // 661 — la carte « première annonce » (titre, 3 étapes, bouton)
-                // est devenue la carte principale « Publier une demande »
-                // (titre, phrase, bouton) en haut de l'accueil.
+                // 662 — le bloc de publication est devenu « De quoi as-tu
+                // besoin ? » : le titre + 2 tuiles (titre + phrase chacune).
+                // AUCUN de ces textes n'est coupé ni ne sort du bloc (le
+                // compte inclut les glyphes d'icônes hors plan de base).
                 final Finder card = find.byKey(const ValueKey<String>('home661_main_publish'));
                 expect(card, findsOneWidget, reason: why);
-                expect(_expectNothingClipped(tester, card, why), 3, reason: why);
+                expect(_expectNothingClipped(tester, card, why), greaterThanOrEqualTo(5), reason: why);
+                for (final String k in <String>[
+                  'home662_need_title',
+                  'home662_need_sitting',
+                  'home662_need_sitting_sub',
+                  'home662_need_walking',
+                  'home662_need_walking_sub',
+                ]) {
+                  expect(find.descendant(of: card, matching: find.text(k.tr)), findsOneWidget,
+                      reason: '$why — « ${k.tr} » absent du bloc');
+                }
+                // Chaque tuile : ses textes restent dans SA tuile.
+                for (final String k in <String>['home662_need_sitting', 'home662_need_walking']) {
+                  _expectNothingClipped(tester, find.byKey(ValueKey<String>(k)), '$why ($k)');
+                }
                 final Finder nearby = find.byKey(const ValueKey<String>('home661_nearby'));
                 expect(_expectNothingClipped(tester, nearby, why), greaterThanOrEqualTo(2), reason: why);
               } else {

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:hopetsit/widgets/net_image620.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/ui661.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -146,7 +147,7 @@ class SitterCard extends StatelessWidget {
         margin: EdgeInsets.only(bottom: 14.h),
         padding: EdgeInsets.all(16.w),
         decoration: BoxDecoration(
-          color: AppColors.card(context),
+          color: U661.surface(context),
           borderRadius: BorderRadius.circular(20.r),
           border: isBoosted ? Border.all(color: boostGold, width: 2.5) : null,
           boxShadow: [
@@ -223,7 +224,7 @@ class SitterCard extends StatelessWidget {
                     ? netImageOnError620
                     : null,
                 radius: 30.r,
-                backgroundColor: AppColors.grey300Color,
+                backgroundColor: const Color(0xFF7FA3EE),
                 backgroundImage: avatarUrl.isNotEmpty
                     ? CachedNetworkImageProvider(avatarUrl, maxWidth: 180)
                     : null,
@@ -243,7 +244,7 @@ class SitterCard extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: AppColors.greenColor,
                   shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.card(context), width: 2),
+                  border: Border.all(color: U661.surface(context), width: 2),
                 ),
               ),
             ),
@@ -349,7 +350,7 @@ class SitterCard extends StatelessWidget {
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12.r),
                     ),
-                    color: AppColors.card(context),
+                    color: U661.surface(context),
                     itemBuilder: (_) => [
                       PopupMenuItem<String>(
                         value: 'block',

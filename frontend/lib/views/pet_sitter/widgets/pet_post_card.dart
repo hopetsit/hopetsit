@@ -312,6 +312,13 @@ class PetPostCard extends StatelessWidget {
     }
   }
 
+  /// 662 — fond de la carte : crème teintée du profil (clair), encre foncée
+  /// du profil (sombre). Jamais blanc pur, jamais brun.
+  Color _cardTint662(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+          ? Color.lerp(const Color(0xFF0E0A09), _accent, 0.20)!
+          : Color.lerp(Colors.white, _accent, 0.11)!;
+
   /// v442 — true quand un prestataire (promeneur / pet-sitter) consulte le
   /// détail d'une annonce owner. Pilote les variantes maquettes (grille
   /// Durée/Fréquence vs Animaux/Service, titre caractère, gain « PawMap 10% »).
@@ -572,12 +579,14 @@ class PetPostCard extends StatelessWidget {
       // 661 (PAM, 2e passe) — « Mes annonces » du propriétaire aussi.
       decoration: (_apply661 || ownerViewOfOwnPost) && !isOwnerBoosted
           ? BoxDecoration(
-              color: U661.surface(context),
+              // 662 (Daniel 11/12 : « aucun gris ») — crème teintée du profil
+              // en clair, encre foncée du profil en sombre (plus de brun).
+              color: _cardTint662(context),
               borderRadius: BorderRadius.circular(U661.rCard),
               border: Border.all(color: U661.line(context)),
             )
           : BoxDecoration(
-        color: AppColors.card(context),
+        color: _cardTint662(context),
         borderRadius: BorderRadius.circular(PostCardKit.cardRadius.r),
         border: boostBorder,
         // v23.1 part 232 — perf : blurRadius 16 → 5 pour scroll fluide
@@ -1566,7 +1575,7 @@ class PetPostCard extends StatelessWidget {
                   padding:
                       EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
                   decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.55),
+                    color: AppColors.scrim(0.55),
                     borderRadius: BorderRadius.circular(20.r),
                   ),
                   child: Row(
@@ -2768,7 +2777,7 @@ class PetPostCard extends StatelessWidget {
                       Container(
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(12.r),
-                          color: Colors.black.withValues(alpha: 0.6),
+                          color: AppColors.scrim(0.6),
                         ),
                         child: Center(
                           child: Container(
@@ -2778,7 +2787,7 @@ class PetPostCard extends StatelessWidget {
                             ),
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              color: Colors.black.withValues(alpha: 0.3),
+                              color: AppColors.scrim(0.3),
                             ),
                             child: InterText(
                               text: '+${imageCount - 4}',

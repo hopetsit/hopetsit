@@ -1,3 +1,4 @@
+import 'package:hopetsit/utils/app_colors.dart';
 import 'package:flutter/material.dart';
 
 /// v441 — Daniel : « dans toute l'app les boutons on/off sont comme ça, on
@@ -32,9 +33,9 @@ class AppSwitch extends StatelessWidget {
     // le fond sombre des cartes en mode nuit).
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final Color offTrack =
-        isDark ? const Color(0xFF433431) : const Color(0xFFECE2DF);
+        isDark ? AppColors.dividerDarkForRole() : AppColors.lineLightForRole();
     final Color offOutline =
-        isDark ? const Color(0xFF584540) : const Color(0xFFD4C5C2);
+        isDark ? const Color(0xFF584540) : const Color(0xFFDEBFB8);
     final bool enabled = onChanged != null;
 
     return Opacity(

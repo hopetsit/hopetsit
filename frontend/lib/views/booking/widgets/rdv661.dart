@@ -37,6 +37,7 @@ import 'package:hopetsit/views/map/pawmap_friend_focus.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 import 'package:hopetsit/widgets/net_image620.dart';
 import 'package:hopetsit/widgets/ui661.dart';
+import 'package:hopetsit/widgets/status0912.dart';
 
 // ───────────────────────────── textes purs ─────────────────────────────
 
@@ -129,7 +130,8 @@ String rdvCodeOpensDayPhrase661(DateTime opensLocal, {DateTime? now}) {
 String rdvCodeOpensPhrase661(DateTime opensLocal, {DateTime? now}) {
   final t = now ?? DateTime.now();
   final o = opensLocal;
-  final time = TimePhrase656.clock(o.hour, o.minute);
+  // 662 — « 12 h » ne se coupe jamais en fin de ligne (« dès 12 / h »).
+  final time = TimePhrase656.clock(o.hour, o.minute).replaceAll(' ', '\u00A0');
   final int days = DateTime.utc(o.year, o.month, o.day)
       .difference(DateTime.utc(t.year, t.month, t.day))
       .inDays;
@@ -391,7 +393,7 @@ class RdvBlock661 extends StatelessWidget {
             () => rdvDirections661(m)),
     ];
 
-    return Card661u(
+    return Card662(
       key: const ValueKey<String>('rdv661_block'),
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
       child: Column(
@@ -424,13 +426,13 @@ class RdvBlock661 extends StatelessWidget {
               margin: const EdgeInsets.only(top: 4, bottom: 4),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               decoration: BoxDecoration(
-                color: U661.quiet(context),
+                color: G662.quiet(context),
                 borderRadius: BorderRadius.circular(U661.rButton),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Icon(Icons.key_rounded, size: 19, color: U661.muted(context)),
+                  Icon(Icons.key_rounded, size: 19, color: G662.muted(context)),
                   const SizedBox(width: 10),
                   Expanded(child: Text(code, style: T661.bodyStrong(context))),
                 ],
@@ -465,7 +467,7 @@ class RdvBlock661 extends StatelessWidget {
         children: <Widget>[
           Padding(
             padding: const EdgeInsets.only(top: 1),
-            child: Icon(icon, size: 20, color: U661.muted(context)),
+            child: Icon(icon, size: 20, color: G662.muted(context)),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -476,7 +478,7 @@ class RdvBlock661 extends StatelessWidget {
                 Text(title, style: T661.bodyStrong(context).copyWith(fontSize: 15.5)),
                 if (sub.trim().isNotEmpty) ...<Widget>[
                   const SizedBox(height: 2),
-                  Text(sub.trim(), style: T661.secondary(context)),
+                  Text(sub.trim(), style: G662.secondary(context)),
                 ],
               ],
             ),
@@ -493,7 +495,7 @@ class RdvBlock661 extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 8),
       child: Row(
         children: <Widget>[
-          Avatar661(
+          Avatar662(
             initial: n == '—' ? '·' : n.characters.first.toUpperCase(),
             accent: accent,
             size: 32,
@@ -552,7 +554,7 @@ class RdvBlock661 extends StatelessWidget {
       excludeSemantics: true,
       child: Material(
         key: ValueKey<String>(a.keyName),
-        color: U661.accentTint(context, accent),
+        color: G662.quiet(context, accent: accent),
         borderRadius: r,
         child: InkWell(
           borderRadius: r,
@@ -562,7 +564,7 @@ class RdvBlock661 extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
             decoration: BoxDecoration(
               borderRadius: r,
-              border: Border.all(color: U661.accentLine(context, accent)),
+              border: Border.all(color: G662.outline(context, accent: accent).withValues(alpha: 0.55)),
             ),
             child: vertical
                 ? Column(

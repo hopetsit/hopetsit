@@ -30,6 +30,7 @@ import 'package:hopetsit/widgets/net_image620.dart';
 import 'package:hopetsit/widgets/ret655_widgets.dart';
 import 'package:hopetsit/widgets/ui661.dart';
 import 'package:hopetsit/widgets/video655_owner.dart';
+import 'package:hopetsit/widgets/status0912.dart';
 
 /// `--dart-define=CAND_CARD_661=false` rend la ligne repliée de la 655.
 const bool kCandCard661 = bool.fromEnvironment(
@@ -163,7 +164,7 @@ class CandCard661 extends StatelessWidget {
                   role: isWalker ? 'walker' : 'sitter',
                   providerId: app.sitter.id,
                 ),
-                child: Avatar661(
+                child: Avatar662(
                   initial: first.isNotEmpty
                       ? first.characters.first.toUpperCase()
                       : '?',
@@ -217,7 +218,7 @@ class CandCard661 extends StatelessWidget {
                       key: Key('cand655_km_${app.id}'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: T661.caption(context),
+                      style: G662.caption(context),
                     ),
                   ],
                 ),
@@ -238,7 +239,7 @@ class CandCard661 extends StatelessWidget {
     final bool marked = selected || highlighted;
     return Material(
       key: Key('cand661_card_${app.id}'),
-      color: U661.surface(context),
+      color: G662.surface(context),
       borderRadius: BorderRadius.circular(U661.rCard),
       child: Container(
         decoration: BoxDecoration(
@@ -246,7 +247,7 @@ class CandCard661 extends StatelessWidget {
           border: Border.all(
             color: marked
                 ? U661.accentLine(context, owner)
-                : U661.line(context),
+                : G662.line(context),
             width: marked ? 1.5 : 1,
           ),
         ),
@@ -289,7 +290,7 @@ class CandCard661 extends StatelessWidget {
                               context,
                               color: app.priceOffer?.status == 'pending'
                                   ? U661.ink(context)
-                                  : U661.soft(context),
+                                  : G662.soft(context),
                             )
                             .copyWith(fontWeight: FontWeight.w600),
                       ),
@@ -311,7 +312,7 @@ class CandCard661 extends StatelessWidget {
                               price,
                               maxLines: 1,
                               style: stale
-                                  ? T661.caption(context)
+                                  ? G662.caption(context)
                                   : T661.amount(context, total: true).copyWith(fontSize: 18),
                             ),
                           ),
@@ -320,7 +321,7 @@ class CandCard661 extends StatelessWidget {
                             key: Key('cand661_total_label_${app.id}'),
                             child: Text(
                               'cand661_total_all_in'.tr,
-                              style: T661.caption(context).copyWith(fontSize: 12),
+                              style: G662.caption(context).copyWith(fontSize: 12),
                             ),
                           ),
                         if (badge != null) badge,
@@ -349,7 +350,7 @@ class CandCard661 extends StatelessWidget {
                       const SizedBox(width: 10),
                       Expanded(
                         child: Obx(
-                          () => Secondary661(
+                          () => Secondary662(
                             key: Key('cand661_write_${app.id}'),
                             label: 'cand661_write'.tr,
                             loading: writing.value == app.id,
@@ -367,7 +368,7 @@ class CandCard661 extends StatelessWidget {
                         label: 'cand661_more'.tr,
                         excludeSemantics: true,
                         child: Material(
-                          color: U661.quiet(context),
+                          color: G662.quiet(context),
                           borderRadius: BorderRadius.circular(14),
                           child: InkWell(
                             key: Key('cand661_more_${app.id}'),
@@ -379,7 +380,7 @@ class CandCard661 extends StatelessWidget {
                               child: Icon(
                                 Icons.expand_more_rounded,
                                 size: 24,
-                                color: U661.soft(context),
+                                color: G662.soft(context),
                               ),
                             ),
                           ),

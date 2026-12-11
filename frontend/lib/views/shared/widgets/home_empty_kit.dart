@@ -27,6 +27,7 @@ import 'package:hopetsit/widgets/paw_tab_bar.dart' show PawGlyph;
 import 'package:hopetsit/views/shared/widgets/home_hero3110.dart';
 import 'package:hopetsit/views/shared/widgets/home640_kit.dart';
 import 'package:hopetsit/views/shared/widgets/provider_home3110.dart';
+import 'package:hopetsit/widgets/status0912.dart';
 
 /// Illustration de l'état vide : le logo PawMap posé dans un halo teinté à
 /// l'accent du rôle, avec une douce animation de respiration.
@@ -171,7 +172,7 @@ class HomeEmptyActionCard extends StatelessWidget {
     return Padding(
       padding: EdgeInsets.only(bottom: 10.h),
       child: Material(
-        color: AppColors.card(context),
+        color: G662.surface(context),
         borderRadius: BorderRadius.circular(18.r),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -181,7 +182,7 @@ class HomeEmptyActionCard extends StatelessWidget {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(18.r),
               border: Border.all(
-                color: AppColors.divider(context).withValues(alpha: 0.8),
+                color: G662.line(context),
                 width: 1,
               ),
             ),
@@ -214,7 +215,7 @@ class HomeEmptyActionCard extends StatelessWidget {
                         text: subtitle,
                         fontSize: 11.5,
                         fontWeight: FontWeight.w400,
-                        color: AppColors.textSecondary(context),
+                        color: G662.soft(context),
                       ),
                     ],
                   ),
@@ -223,7 +224,7 @@ class HomeEmptyActionCard extends StatelessWidget {
                 Icon(
                   Icons.chevron_right_rounded,
                   size: 18.sp,
-                  color: AppColors.textSecondary(context),
+                  color: G662.soft(context),
                 ),
               ],
             ),
@@ -367,7 +368,7 @@ class HomeRadiusHintCard extends StatelessWidget {
                   text: 'home571_nothing_within_sub'.tr,
                   fontSize: 11.5,
                   fontWeight: FontWeight.w400,
-                  color: AppColors.textSecondary(context),
+                  color: G662.soft(context),
                   maxLines: 3,
                 ),
                 if (onExpand != null) ...<Widget>[
@@ -518,7 +519,7 @@ class HomeTooFarCard617 extends StatelessWidget {
                   text: 'bob617_nothing_within_max_sub'.tr,
                   fontSize: 11.5,
                   fontWeight: FontWeight.w400,
-                  color: AppColors.textSecondary(context),
+                  color: G662.soft(context),
                   maxLines: 4,
                 ),
               ],

@@ -1,4 +1,5 @@
 
+import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/owner_price661.dart';
 import 'package:hopetsit/utils/duration_label656.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -15,16 +16,15 @@ import 'package:intl/intl.dart';
 import 'package:hopetsit/controllers/publish_reservation_request_controller.dart';
 import 'package:hopetsit/models/pet_model.dart';
 import 'package:hopetsit/models/post_model.dart';
-import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/currency_helper.dart';
 import 'package:hopetsit/utils/dates620.dart';
 import 'package:hopetsit/views/pet_owner/reservation_request/widgets/dates620_widgets.dart';
+import 'package:hopetsit/views/pet_owner/reservation_request/widgets/pub662_kit.dart';
 import 'package:hopetsit/widgets/app_switch.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/city_location_picker.dart';
 import 'package:hopetsit/utils/postal_code2310.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
-import 'package:hopetsit/widgets/custom_text_field.dart';
 import 'package:hopetsit/views/profile/my_pets_screen.dart';
 import 'package:hopetsit/views/profile/widgets/contact_info_gate.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
@@ -140,7 +140,7 @@ class _PublishReservationRequestScreenState
       confirmLabel: 'neo600_draft_resume'.tr,
       cancelLabel: 'neo600_draft_restart'.tr,
       icon: Icons.history_rounded,
-      accent: AppColors.primaryColor,
+      accent: P662.owner,
       barrierDismissible: false,
     );
     if (!mounted) return;
@@ -165,27 +165,27 @@ class _PublishReservationRequestScreenState
     super.dispose();
   }
 
-  // ── 661 (B) — palette sobre : ivoire, blanc, anthracite, UNE couleur
-  // d'accent (l'orange de la marque) pour ce qui est choisi ; le vert ne sert
-  // qu'à dire « c'est rempli ». Mode sombre : couleurs du thème.
-  // 661 (PAM, finition) — mêmes jetons que le kit commun `ui661.dart`
-  // (Payer, candidats, accueil, Mes candidatures, comptes bancaires).
-  Color get _bg => U661.bg(context);
-  Color get _surface => U661.surface(context);
-  Color get _line => U661.line(context);
-  Color get _ink => U661.ink(context);
-  Color get _muted => U661.soft(context);
-  Color get _field => U661.quiet(context);
-  static const Color _accent = Color(0xFFC92A12);
+  // ── 662 (PAM, retour de Daniel du 11/12 : « là il y a du gris aussi ») —
+  // AUCUN neutre : tons teintés du profil propriétaire (kit `pub662_kit.dart`).
+  // Fond = motif de pattes habituel (Backdrop661) ; cartes crème chaud ;
+  // champs crème teinté à contour orange pâle ; aide en brun chaud.
+  Color get _bg => U661.bg(context, accent: _accent);
+  Color get _surface => P662.surface(context);
+  Color get _line => P662.line(context);
+  Color get _ink => P662.ink(context);
+  Color get _muted => P662.soft(context);
+  Color get _field => P662.chipBg(context);
+  static const Color _accent = P662.owner;
   static const Color _ok = Color(0xFF16A34A);
 
   @override
   Widget build(BuildContext context) {
-    // 661 (B, décisions de Daniel du 10/12, refonte « repensée » de 22 h 40) :
-    // quatre questions courtes sur UN écran — Pour qui ? · Quel service ? ·
-    // Quand ? · Ton prix — puis la ville (une ligne), le facultatif replié
-    // sous « Ajouter des précisions », et la barre fixe « Il manque… / Tout
-    // est prêt » + « Publier ma demande ». Fond ivoire, sans motif.
+    // 661 (B, décisions de Daniel du 10/12) : quatre questions sur UN écran —
+    // Pour qui ? · Quel service ? · Quand ? · Ton prix — puis la ville (une
+    // ligne), le facultatif replié, et la barre fixe « Il manque… / Tout est
+    // prêt » + « Publier ma demande ».
+    // 662 — une question par carte, numérotée, titre fort + aide d'une ligne,
+    // avancement discret sous le titre, récapitulatif au-dessus du bouton.
     return Scaffold(
       backgroundColor: _bg,
       appBar: AppBar(
@@ -195,22 +195,33 @@ class _PublishReservationRequestScreenState
         surfaceTintColor: Colors.transparent,
         iconTheme: IconThemeData(color: _ink),
         centerTitle: true,
-        toolbarHeight: 48,
-        title: PoppinsText(
+        toolbarHeight: 52,
+        title: Text(
           // v441 — titre adapté au mode (création vs « Modifier »).
-          text: controller.isEditMode
-              ? 'edit_post_title'.tr
-              : 'publish_request_title'.tr,
-          fontSize: 16.sp,
-          fontWeight: FontWeight.w700,
-          color: _ink,
+          controller.isEditMode ? 'edit_post_title'.tr : 'publish_request_title'.tr,
+          style: P662.question(context).copyWith(fontSize: 17),
+        ),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(13),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(U661.gutter, 0, U661.gutter, 8),
+            child: Obx(() => Progress662(
+                  key: const Key('pub662_progress'),
+                  done: <bool>[
+                    controller.stepPetsDone,
+                    controller.stepServiceDone,
+                    controller.stepDatesDone,
+                    controller.budgetText.value.isNotEmpty && controller.budgetAmount != null,
+                  ],
+                )),
+          ),
         ),
       ),
       body: Backdrop661(accent: _accent, child: SafeArea(
         bottom: false,
         child: SingleChildScrollView(
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 20.h),
+          padding: EdgeInsets.fromLTRB(16.w, 8, 16.w, 24),
           child: Form(
             key: controller.formKey,
             child: Column(
@@ -219,51 +230,59 @@ class _PublishReservationRequestScreenState
                 // 620 — prestataire visé depuis la PawMap.
                 if (widget.targetProvider != null) ...[
                   TargetProviderBanner620(provider: widget.targetProvider!),
-                  SizedBox(height: 8.h),
+                  const SizedBox(height: 12),
                 ],
-                // ── Pour qui ? ───────────────────────────────────────────
+                // ── 1 · Pour qui ? ───────────────────────────────────────
                 KeyedSubtree(key: _stepKeys[0], child: Obx(() => _card661(
                       key: const Key('dem661_animal'),
+                      number: 1,
                       title: 'dem661_t_animal'.tr,
+                      help: 'pub662_help_animal'.tr,
                       done: controller.stepPetsDone,
                       error: _err661(const <String>['pet', 'species']),
                       trailing: controller.usesSpeciesPills ? _countStepper661() : null,
                       child: _buildPets661(),
                     ))),
-                SizedBox(height: 8.h),
-                // ── Quel service ? (durée et lieu par défaut) ────────────
+                const SizedBox(height: 14),
+                // ── 2 · Quel service ? (durée et lieu par défaut) ────────
                 KeyedSubtree(key: _stepKeys[1], child: Obx(() => _card661(
                       key: const Key('dem661_service'),
+                      number: 2,
                       title: 'dem661_t_service'.tr,
+                      help: 'pub662_help_service'.tr,
                       done: controller.stepServiceDone,
                       error: _err661(const <String>[
                         'serviceType', 'duration', 'venue', 'serviceLocation', 'meetingPoint',
                       ]),
                       child: _buildService661(),
                     ))),
-                SizedBox(height: 8.h),
-                // ── Quand ? (la date ; l'heure est facultative) ──────────
+                const SizedBox(height: 14),
+                // ── 3 · Quand ? (la date ; l'heure est facultative) ──────
                 KeyedSubtree(key: _stepKeys[2], child: Obx(() => _card661(
                       key: const Key('dem661_when'),
+                      number: 3,
                       title: 'dem661_t_when'.tr,
+                      help: 'pub662_help_when'.tr,
                       done: controller.stepDatesDone,
                       error: _err661(const <String>['startDate', 'walkDate', 'endDate', 'dateMode']),
                       child: _buildWhen661(),
                     ))),
-                SizedBox(height: 8.h),
-                // ── Ton prix (bloc 661 : Prix / Frais / Total) ───────────
+                const SizedBox(height: 14),
+                // ── 4 · Ton prix (Prix / Frais / Total) ──────────────────
                 KeyedSubtree(key: _stepKeys[3], child: Obx(() => _card661(
                       key: const Key('budget587_section'),
+                      number: 4,
                       title: 'dem661_t_price'.tr,
+                      help: 'dem661_price_sub'.tr,
                       done: controller.budgetAmount != null,
                       error: _err661(const <String>['price']),
                       optional: !controller.priceIsRequired661,
                       child: _buildBudgetSection(),
                     ))),
-                SizedBox(height: 8.h),
+                const SizedBox(height: 12),
                 // ── Ville (préremplie depuis le profil : une ligne) ──────
                 KeyedSubtree(key: _stepKeys[4], child: Obx(() => _buildCity661())),
-                SizedBox(height: 6.h),
+                const SizedBox(height: 6),
                 // ── Facultatif, replié ───────────────────────────────────
                 Obx(() => _buildMore661()),
               ],
@@ -282,106 +301,49 @@ class _PublishReservationRequestScreenState
     return fields.any(all.contains);
   }
 
-  /// 661 — carte blanche, filet fin, pas d'ombre : la question en titre, une
-  /// coche verte quand c'est rempli, un filet rouge quand c'est oublié.
+  /// 662 — carte d'une question (kit 662) : pastille numérotée (coche une
+  /// fois remplie), titre fort, aide d'une ligne, filet rouge si oubliée.
   Widget _card661({
     Key? key,
     required String title,
     required Widget child,
+    int number = 0,
+    String? help,
     bool done = false,
     bool error = false,
     bool optional = false,
     Widget? trailing,
   }) {
-    return Container(
+    return Step662(
       key: key,
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-      decoration: BoxDecoration(
-        color: _surface,
-        borderRadius: BorderRadius.circular(U661.rCard),
-        border: Border.all(
-          color: error ? AppColors.errorColor : _line,
-          width: error ? 1.5 : 1,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(title, style: T661.cardTitle(context).copyWith(fontSize: 16)),
-              ),
-              if (optional)
-                Padding(
-                  padding: EdgeInsets.only(left: 6.w),
-                  child: InterText(
-                    text: 'v565_pub_optional'.tr,
-                    fontSize: 11.sp,
-                    fontWeight: FontWeight.w600,
-                    color: _muted,
-                  ),
-                ),
-              if (done)
-                Padding(
-                  padding: EdgeInsets.only(left: 6.w, right: trailing == null ? 0 : 8.w),
-                  child: Icon(Icons.check_circle_rounded, size: 18.sp, color: _ok),
-                ),
-              if (trailing != null) trailing,
-            ],
-          ),
-          const SizedBox(height: 10),
-          child,
-        ],
-      ),
+      number: number,
+      title: title,
+      help: help,
+      done: done,
+      error: error,
+      optionalLabel: optional && !done ? 'v565_pub_optional'.tr : null,
+      trailing: trailing,
+      child: child,
     );
   }
 
-  /// 661 — puce de choix sobre : blanche à filet fin, accent quand choisie.
+  /// 662 — puce de choix du kit : orange très pâle au repos, couleur pleine
+  /// une fois choisie (≥ 48 dp).
   Widget _chip661({
     required Key key,
     required String label,
     required bool selected,
     required VoidCallback? onTap,
     Widget? leading,
+    Color selectedColor = _accent,
   }) {
-    return Semantics(
-      button: true,
-      selected: selected,
+    return Chip662(
+      key: key,
       label: label,
-      excludeSemantics: true,
-      child: GestureDetector(
-        key: key,
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 140),
-          // 661 (PAM, finition) — puce du kit : rayon 12, ≥ 44, neutre au
-          // repos ; choisie = teinte légère + filet + texte de l'accent.
-          constraints: const BoxConstraints(minHeight: U661.hTap),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-          decoration: BoxDecoration(
-            color: selected ? U661.accentTint(context, _accent) : _surface,
-            borderRadius: BorderRadius.circular(U661.rChip),
-            border: Border.all(color: selected ? U661.accentLine(context, _accent) : _line),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (leading != null) ...[leading, const SizedBox(width: 6)],
-              Text(
-                label,
-                maxLines: 1,
-                style: T661.bodyStrong(context,
-                        color: selected ? U661.accentText(context, _accent) : _ink)
-                    .copyWith(fontSize: 14, fontWeight: selected ? FontWeight.w600 : FontWeight.w500),
-              ),
-            ],
-          ),
-        ),
-      ),
+      selected: selected,
+      onTap: onTap,
+      leading: leading,
+      selectedColor: selectedColor,
     );
   }
 
@@ -397,8 +359,9 @@ class _PublishReservationRequestScreenState
         onTap: onTap,
         child: SizedBox(
           width: 44,
-          height: 40,
-          child: Icon(icon, size: 18, color: onTap == null ? _line : _muted),
+          height: 44,
+          child: Icon(icon, size: 20,
+              color: onTap == null ? P662.paleLine(context, _accent) : P662.accentText(context)),
         ),
       ),
     );
@@ -408,8 +371,12 @@ class _PublishReservationRequestScreenState
   Widget _countStepper661() {
     final count = controller.animalCount.value;
     return Container(
-      height: 40,
-      decoration: BoxDecoration(color: _field, borderRadius: BorderRadius.circular(999)),
+      height: 44,
+      decoration: BoxDecoration(
+        color: _field,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: P662.paleLine(context, _accent)),
+      ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -426,8 +393,8 @@ class _PublishReservationRequestScreenState
                 key: const Key('neo600_count_value'),
                 text: '$count',
                 fontSize: 15,
-                fontWeight: FontWeight.w600,
-                color: _ink,
+                fontWeight: FontWeight.w700,
+                color: P662.chipFg(context),
               ),
             ),
           ),
@@ -474,14 +441,14 @@ class _PublishReservationRequestScreenState
             selected: controller.selectedPetIds.contains(p.id),
             onTap: () => controller.selectPet(p.id),
             leading: CircleAvatar(
-              radius: 13.r,
-              backgroundColor: _field,
+              radius: 16,
+              backgroundColor: controller.selectedPetIds.contains(p.id) ? Colors.white : P662.paleLine(context, _accent),
               backgroundImage: p.avatar.url.isNotEmpty
                   ? CachedNetworkImageProvider(p.avatar.url, maxWidth: 120) as ImageProvider
                   : null,
               onBackgroundImageError: p.avatar.url.isNotEmpty ? netImageOnError620 : null,
               child: p.avatar.url.isEmpty
-                  ? PawIconWidget(petSpeciesPawIcon(p.category), size: 14.sp, color: _muted)
+                  ? PawIconWidget(petSpeciesPawIcon(p.category), size: 16, color: P662.accentText(context))
                   : null,
             ),
           ),
@@ -495,8 +462,8 @@ class _PublishReservationRequestScreenState
         // 661 (PAM, finition) — toutes les espèces visibles, sur deux lignes
         // si besoin (plus de « Reptil… » coupé au bord).
         Wrap(
-          spacing: U661.s1,
-          runSpacing: U661.s1,
+          spacing: 8,
+          runSpacing: 10,
           children: pills,
         ),
         if (controller.petSelectionError.value && !controller.stepPetsDone) ...[
@@ -506,80 +473,55 @@ class _PublishReservationRequestScreenState
             text: controller.myPets.isEmpty
                 ? 'neo600_species_required'.tr
                 : 'publish_request_select_pet_required'.tr,
-            fontSize: 11.5.sp,
+            fontSize: 13,
             fontWeight: FontWeight.w600,
-            color: AppColors.errorColor,
+            color: P662.error,
           ),
         ],
       ],
     );
   }
 
-  /// 661 — « Quel service ? » : tuiles basses, 2 par ligne, une seule couleur
-  /// de sélection ; durée de promenade et lieu déjà choisis (modifiables).
+  /// 662 — « Quel service ? » : grandes tuiles illustrées, 2 par ligne,
+  /// chacune à SA couleur (garde = bleu gardien, promenade = vert promeneur,
+  /// préférence validée par Daniel) : pâle au repos, pleine une fois choisie.
+  /// Durée de promenade et lieu déjà choisis (modifiables).
   Widget _buildService661() {
     final types = controller.serviceTypes;
     final st = controller.selectedServiceType.value;
-    Widget tile(Map<String, String> t) {
+    Widget tile(Map<String, String> t, double w) {
       final value = t['value']!;
       final selected = st == value;
       final offered = controller.serviceOffered(value);
-      return Opacity(
-        opacity: offered ? 1 : 0.45,
-        child: Semantics(
-          button: true,
-          selected: selected,
-          label: t['label'],
-          excludeSemantics: true,
-          child: GestureDetector(
+      return SizedBox(
+        width: w,
+        child: Opacity(
+          opacity: offered ? 1 : 0.45,
+          child: ServiceTile662(
             key: Key('dates620_service_$value'),
-            behavior: HitTestBehavior.opaque,
+            label: t['label']!,
+            color: P662.service(value),
+            selected: selected,
+            icon: (Color c) => PawIconWidget(_serviceIcon(value), size: 22, color: c),
             onTap: offered ? () => controller.selectServiceType(value) : null,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 140),
-              // 661 (PAM, finition) — même hauteur pour toutes les tuiles,
-              // libellé sur UNE ligne (réduit au besoin, jamais coupé), même
-              // graisse choisie ou non (sinon « multi-jours » passait à la ligne).
-              height: 48,
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              decoration: BoxDecoration(
-                color: selected ? U661.accentTint(context, _accent) : _surface,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: selected ? U661.accentLine(context, _accent) : _line),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  PawIconWidget(_serviceIcon(value), size: 19,
-                      color: selected ? U661.accentText(context, _accent) : U661.muted(context)),
-                  const SizedBox(width: 10),
-                  Flexible(
-                    child: OneLine657(
-                      child: Text(
-                        t['label']!,
-                        maxLines: 1,
-                        style: T661.bodyStrong(context,
-                                color: selected ? U661.accentText(context, _accent) : _ink)
-                            .copyWith(fontSize: 14),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
           ),
         ),
       );
     }
 
-    // 661 (PAM, finition) — tuiles à leur largeur naturelle, même hauteur,
-    // libellé sur une ligne ; elles passent à la ligne entières.
     final rows = <Widget>[
-      Wrap(
-        spacing: U661.s1,
-        runSpacing: U661.s1,
-        children: [for (final t in types) tile(t)],
-      ),
+      LayoutBuilder(builder: (BuildContext ctx, BoxConstraints box) {
+        // Deux tuiles par ligne ; une seule si l'écran est très étroit et le
+        // texte très grand (jamais de libellé coupé).
+        final double scale = MediaQuery.textScalerOf(ctx).scale(1);
+        final bool one = box.maxWidth < 300 && scale > 1.2;
+        final double w = one ? box.maxWidth : (box.maxWidth - 10) / 2;
+        return Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: [for (final t in types) tile(t, w)],
+        );
+      }),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -613,22 +555,20 @@ class _PublishReservationRequestScreenState
       ...PublishReservationRequestController.promenadeMinutes,
       ...PublishReservationRequestController.longOutingMinutes,
     ];
-    return SingleChildScrollView(
+    return Wrap(
       key: const Key('dem661_duration'),
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: [
-          for (int i = 0; i < all.length; i++) ...[
-            if (i > 0) const SizedBox(width: U661.s1),
-            _chip661(
-              key: Key('dem661_walk_${all[i]}'),
-              label: _formatMinutes(all[i]),
-              selected: controller.selectedDuration.value == all[i],
-              onTap: () => controller.selectDuration(all[i]),
-            ),
-          ],
-        ],
-      ),
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (int i = 0; i < all.length; i++)
+          _chip661(
+            key: Key('dem661_walk_${all[i]}'),
+            label: _formatMinutes(all[i]),
+            selected: controller.selectedDuration.value == all[i],
+            onTap: () => controller.selectDuration(all[i]),
+            selectedColor: P662.walker,
+          ),
+      ],
     );
   }
 
@@ -661,7 +601,9 @@ class _PublishReservationRequestScreenState
     );
   }
 
-  /// Ligne discrète « icône · texte · action » (lieu, ville, dans la journée).
+  /// Ligne « icône · texte · action » (lieu, ville, dans la journée) :
+  /// encart crème teinté, icône dans un petit disque orange pâle, action en
+  /// lien orange (≥ 48 dp).
   Widget _lineRow661({
     Key? key,
     required IconData icon,
@@ -670,42 +612,71 @@ class _PublishReservationRequestScreenState
     Key? actionKey,
     VoidCallback? onAction,
   }) {
-    return Row(
-      key: key,
-      children: [
-        Icon(icon, size: 17, color: U661.muted(context)),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Text(text, maxLines: 3, style: T661.body(context).copyWith(fontSize: 14)),
-        ),
-        // 661 (PAM, finition) — « Changer », « Préciser l'heure » : lien
-        // discret du kit (gris chaud, souligné fin), plus de rouge vif.
-        if (action != null)
-          GestureDetector(
-            key: actionKey,
-            behavior: HitTestBehavior.opaque,
-            onTap: onAction,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: U661.hTap, minWidth: U661.hTap),
-              child: Padding(
-                padding: const EdgeInsets.only(left: 10),
-                child: Align(
-                  alignment: AlignmentDirectional.centerEnd,
-                  widthFactor: 1,
-                  heightFactor: 1,
-                  child: Text(
-                    action,
-                    style: T661.bodyStrong(context, color: _muted).copyWith(
-                      fontSize: 14,
-                      decoration: TextDecoration.underline,
-                      decorationColor: U661.line(context),
-                    ),
-                  ),
+    Widget actionW({required bool stacked}) => GestureDetector(
+          key: actionKey,
+          behavior: HitTestBehavior.opaque,
+          onTap: onAction,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: stacked ? 4 : 10),
+              child: Align(
+                alignment: AlignmentDirectional.centerEnd,
+                widthFactor: 1,
+                heightFactor: 1,
+                child: Text(
+                  action!,
+                  textAlign: TextAlign.end,
+                  style: P662.strong(context, color: P662.accentText(context), size: 14.5),
                 ),
               ),
             ),
           ),
-      ],
+        );
+    final Widget lead = Container(
+      width: 34,
+      height: 34,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: P662.chipBg(context), shape: BoxShape.circle),
+      child: Icon(icon, size: 18, color: P662.accentText(context)),
+    );
+    final Widget label = Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Text(text, maxLines: 3, style: P662.strong(context, size: 14.5).copyWith(fontWeight: FontWeight.w500)),
+    );
+    return Container(
+      key: key,
+      constraints: const BoxConstraints(minHeight: 52),
+      padding: const EdgeInsetsDirectional.fromSTEB(8, 2, 4, 2),
+      decoration: BoxDecoration(
+        color: P662.field(context),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: _line),
+      ),
+      // 662 — écran étroit ou gros caractères : l'action passe SOUS le texte
+      // (jamais un mot coupé en deux).
+      child: LayoutBuilder(builder: (BuildContext ctx, BoxConstraints box) {
+        final double scale = MediaQuery.textScalerOf(ctx).scale(1);
+        final bool stacked = action != null && box.maxWidth / scale < 250;
+        if (stacked) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(children: [lead, const SizedBox(width: 10), Expanded(child: label)]),
+              Align(alignment: AlignmentDirectional.centerEnd, child: actionW(stacked: true)),
+            ],
+          );
+        }
+        return Row(
+          children: [
+            lead,
+            const SizedBox(width: 10),
+            Expanded(child: label),
+            if (action != null) actionW(stacked: false),
+          ],
+        );
+      }),
     );
   }
 
@@ -787,14 +758,16 @@ class _PublishReservationRequestScreenState
           ],
         ));
       } else {
+        // 662 — le jour choisi en GRAND (« jeudi 17 décembre »).
         children.add(_dateOnlyRow(
           key: const Key('dem661_day_start'),
-          dateText: startTxt.isEmpty ? 'dem661_day'.tr : startTxt,
+          dateText: startTxt.isEmpty ? 'dem661_day'.tr : _long662(controller.startDate.value, startTxt),
           onTap: () => _pickDate(isStart: true),
           placeholder: startTxt.isEmpty,
+          big: true,
         ));
       }
-      children.add(SizedBox(height: 2.h));
+      children.add(const SizedBox(height: 8));
       children.add(_buildHours661(svc));
     }
     // Estimation avec le tarif d'un prestataire visé (PawMap) ; sans lui,
@@ -815,19 +788,17 @@ class _PublishReservationRequestScreenState
         behavior: HitTestBehavior.opaque,
         onTap: () => controller.flexOpen661.value = true,
         child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: 30.h),
+          constraints: const BoxConstraints(minHeight: 48),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.event_repeat_rounded, size: 15.sp, color: _muted),
-              SizedBox(width: 8.w),
+              Icon(Icons.event_repeat_rounded, size: 18, color: P662.accentText(context)),
+              const SizedBox(width: 8),
               Flexible(
-                child: InterText(
-                  text: 'dem661_flex'.tr,
-                  fontSize: 12.5.sp,
-                  fontWeight: FontWeight.w500,
-                  color: _muted,
+                child: Text(
+                  'dem661_flex'.tr,
                   maxLines: 2,
+                  style: P662.strong(context, color: P662.accentText(context), size: 14),
                 ),
               ),
             ],
@@ -840,6 +811,18 @@ class _PublishReservationRequestScreenState
       mainAxisSize: MainAxisSize.min,
       children: children,
     );
+  }
+
+  /// 662 — date longue (« jeudi 17 décembre ») pour le jour choisi.
+  String _long662(DateTime? d, String fallback) {
+    if (d == null) return fallback;
+    final lang = Get.locale?.languageCode ?? 'fr';
+    try {
+      final t = DateFormat('EEEE d MMMM', lang).format(d);
+      return t.isEmpty ? fallback : t[0].toUpperCase() + t.substring(1);
+    } catch (_) {
+      return fallback;
+    }
   }
 
   /// 661 — date courte (« sam. 19 déc. ») pour les cases « Du / Au ».
@@ -876,23 +859,24 @@ class _PublishReservationRequestScreenState
         onTap: onTap,
         behavior: HitTestBehavior.opaque,
         child: Container(
-          constraints: const BoxConstraints(minHeight: U661.hTap + 4),
+          constraints: const BoxConstraints(minHeight: 52),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           decoration: BoxDecoration(
-            color: _surface,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: filled ? U661.accentLine(context, _accent) : _line),
+            color: filled ? P662.pale(context, _accent) : P662.field(context),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+                color: filled ? P662.accentText(context) : P662.fieldLine(context), width: filled ? 1.5 : 1.2),
           ),
           child: Row(
             children: [
-              Icon(Icons.access_time_rounded, size: 16, color: U661.muted(context)),
+              Icon(Icons.access_time_rounded, size: 17, color: P662.accentText(context)),
               SizedBox(width: 6.w),
               Expanded(
                 child: InterText(
                   text: filled ? '$label $value' : label,
-                  fontSize: 13.sp,
-                  fontWeight: filled ? FontWeight.w700 : FontWeight.w500,
-                  color: filled ? _ink : _muted,
+                  fontSize: 14,
+                  fontWeight: filled ? FontWeight.w700 : FontWeight.w600,
+                  color: filled ? _ink : P662.chipFg(context),
                   maxLines: 2,
                 ),
               ),
@@ -930,8 +914,8 @@ class _PublishReservationRequestScreenState
           IconButton(
             key: const Key('dem661_hours_clear'),
             tooltip: 'dem661_anytime'.tr,
-            constraints: BoxConstraints(minWidth: 44.w, minHeight: 44.w),
-            icon: Icon(Icons.close_rounded, size: 18.sp, color: _muted),
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            icon: Icon(Icons.close_rounded, size: 20, color: P662.accentText(context)),
             onPressed: () {
               controller.startTime.value = null;
               controller.endTime.value = null;
@@ -983,17 +967,30 @@ class _PublishReservationRequestScreenState
   Widget _buildMore661() {
     final open = controller.moreOpen661.value;
     final toggle = Material(
-      color: Colors.transparent,
+      color: P662.surface(context).withValues(alpha: 0.92),
+      borderRadius: BorderRadius.circular(18),
       child: InkWell(
         key: const Key('dem661_more'),
-        borderRadius: BorderRadius.circular(14.r),
+        borderRadius: BorderRadius.circular(18),
+        splashColor: P662.pale(context, _accent),
         onTap: () => controller.moreOpen661.toggle(),
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 8.h),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 56),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: P662.paleLine(context, _accent)),
+          ),
           child: Row(
             children: [
-              Icon(open ? Icons.remove_rounded : Icons.add_rounded, size: 18, color: U661.muted(context)),
-              SizedBox(width: 8.w),
+              Container(
+                width: 32,
+                height: 32,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: P662.chipBg(context), shape: BoxShape.circle),
+                child: Icon(open ? Icons.remove_rounded : Icons.add_rounded, size: 19, color: P662.accentText(context)),
+              ),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1001,7 +998,7 @@ class _PublishReservationRequestScreenState
                   children: [
                     InterText(
                       text: open ? 'dem661_less'.tr : 'dem661_more'.tr,
-                      fontSize: 13.5.sp,
+                      fontSize: 14.5,
                       fontWeight: FontWeight.w700,
                       color: _ink,
                       maxLines: 2,
@@ -1009,7 +1006,7 @@ class _PublishReservationRequestScreenState
                     if (!open)
                       InterText(
                         text: 'dem661_more_sub'.tr,
-                        fontSize: 12.sp,
+                        fontSize: 13,
                         color: _muted,
                         maxLines: 2,
                       ),
@@ -1058,12 +1055,14 @@ class _PublishReservationRequestScreenState
           optional: true,
           icon: Icons.edit_note_rounded,
           title: 'post_field_details'.tr,
-          child: CustomTextField(
-            labelText: '',
-            hintText: 'publish_request_notes_hint'.tr,
+          child: TextField(
             controller: controller.notesController,
             maxLines: 4,
-            radius: 14,
+            minLines: 3,
+            textCapitalization: TextCapitalization.sentences,
+            style: P662.body(context),
+            cursorColor: _accent,
+            decoration: P662.fieldDecoration(context, hint: 'publish_request_notes_hint'.tr),
           ),
         ),
         SizedBox(height: 8.h),
@@ -1091,7 +1090,7 @@ class _PublishReservationRequestScreenState
     return Container(
       padding: EdgeInsets.all(12.w),
       decoration: BoxDecoration(
-        color: AppColors.textSecondary(context).withValues(alpha: 0.06),
+        color: P662.field(context),
         borderRadius: BorderRadius.circular(14.r),
       ),
       child: Column(
@@ -1100,7 +1099,7 @@ class _PublishReservationRequestScreenState
           Row(
             children: [
               Icon(Icons.visibility_rounded,
-                  size: 16.sp, color: AppColors.primaryColor),
+                  size: 16.sp, color: P662.owner),
               SizedBox(width: 8.w),
               Expanded(
                 child: Column(
@@ -1110,12 +1109,12 @@ class _PublishReservationRequestScreenState
                       text: 'publish_show_character'.tr,
                       fontSize: 13.sp,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary(context),
+                      color: P662.ink(context),
                     ),
                     InterText(
                       text: 'publish_show_character_hint'.tr,
                       fontSize: 11.5.sp,
-                      color: AppColors.textSecondary(context),
+                      color: P662.soft(context),
                     ),
                   ],
                 ),
@@ -1124,7 +1123,7 @@ class _PublishReservationRequestScreenState
               AppSwitch(
                 value: controller.showAnimalCharacter.value,
                 onChanged: (v) => controller.showAnimalCharacter.value = v,
-                accent: AppColors.primaryColor,
+                accent: P662.owner,
               ),
             ],
           ),
@@ -1134,7 +1133,7 @@ class _PublishReservationRequestScreenState
               width: double.infinity,
               padding: EdgeInsets.all(12.w),
               decoration: BoxDecoration(
-                color: AppColors.primaryColor.withValues(alpha: 0.06),
+                color: P662.owner.withValues(alpha: 0.06),
                 borderRadius: BorderRadius.circular(12.r),
               ),
               child: Column(
@@ -1144,14 +1143,14 @@ class _PublishReservationRequestScreenState
                     text: 'publish_character_preview_label'.tr,
                     fontSize: 12.sp,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.primaryColor,
+                    color: P662.owner,
                   ),
                   SizedBox(height: 8.h),
                   if (selectedPets.isEmpty)
                     InterText(
                       text: 'publish_character_no_pet_selected'.tr,
                       fontSize: 12.sp,
-                      color: AppColors.greyColor,
+                      color: P662.muted(context),
                     )
                   else
                     // Caractère groupé PAR animal (maquette 222).
@@ -1267,15 +1266,15 @@ class _PublishReservationRequestScreenState
           Icon(icon,
               size: 16.sp,
               color: filled
-                  ? AppColors.primaryColor
-                  : AppColors.textSecondary(context).withValues(alpha: 0.5)),
+                  ? P662.owner
+                  : P662.paleLine(context, _accent)),
           SizedBox(width: 10.w),
           SizedBox(
             width: 96.w,
             child: InterText(
               text: label,
               fontSize: 12.sp,
-              color: AppColors.textSecondary(context),
+              color: P662.soft(context),
             ),
           ),
           SizedBox(width: 6.w),
@@ -1285,8 +1284,8 @@ class _PublishReservationRequestScreenState
               fontSize: 12.5.sp,
               fontWeight: filled ? FontWeight.w600 : FontWeight.w400,
               color: filled
-                  ? AppColors.textPrimary(context)
-                  : AppColors.textSecondary(context),
+                  ? P662.ink(context)
+                  : P662.soft(context),
             ),
           ),
         ],
@@ -1304,20 +1303,31 @@ class _PublishReservationRequestScreenState
       final hint = ready ? 'dem661_ready'.tr : controller.missingHint661;
       final submitting = controller.isSubmitting.value;
       final bool tried = controller.triedSubmit661.value;
+      // 662 — récapitulatif clair juste au-dessus du bouton, une fois prêt.
+      controller.budgetText.value;
+      controller.startDate.value;
+      final String recap = ready ? _recap662() : '';
       // 661 (ZOE n°3) — clavier ouvert : la barre (et « Publier ») passe
       // AU-DESSUS du clavier, plus d'appui perdu pour le fermer.
       final double kb = MediaQuery.viewInsetsOf(context).bottom;
       final bool okBar = kb > 0 &&
           _priceFocus661.hasFocus &&
           defaultTargetPlatform == TargetPlatform.iOS;
+      final Color hintColor = ready
+          ? (P662.dark(context) ? const Color(0xFF6EE7A0) : const Color(0xFF15803D))
+          : (tried ? P662.error : P662.chipFg(context));
       return Padding(
         padding: EdgeInsets.only(bottom: kb),
         child: Container(
         padding: EdgeInsets.fromLTRB(
-            U661.gutter, 10, U661.gutter, okBar ? 0 : (kb > 0 ? 8 : 8 + appBottomInset(context))),
+            U661.gutter, 12, U661.gutter, okBar ? 0 : (kb > 0 ? 10 : 10 + appBottomInset(context))),
         decoration: BoxDecoration(
-          color: _bg,
-          border: Border(top: BorderSide(color: _line)),
+          color: P662.surface(context),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          border: Border(top: BorderSide(color: P662.paleLine(context, _accent))),
+          boxShadow: P662.dark(context)
+              ? null
+              : const <BoxShadow>[BoxShadow(color: Color(0x1FC92A12), blurRadius: 24, offset: Offset(0, -6))],
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -1329,41 +1339,57 @@ class _PublishReservationRequestScreenState
               child: Row(
                 children: [
                   Icon(
-                    ready ? Icons.check_circle_rounded : Icons.info_outline_rounded,
-                    size: 15.sp,
-                    color: ready
-                        ? _ok
-                        : (tried ? AppColors.errorColor : _ink),
+                    ready ? Icons.check_circle_rounded : Icons.info_rounded,
+                    size: 18,
+                    color: ready ? _ok : hintColor,
                   ),
-                  SizedBox(width: 6.w),
+                  const SizedBox(width: 8),
                   Expanded(
                     child: OneLine657(child: InterText(
                       key: const Key('dem661_hint'),
                       text: hint,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: tried && !ready ? AppColors.errorColor : _ink,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: hintColor,
                       maxLines: 1,
                     )),
                   ),
                   if (!ready)
-                    Icon(Icons.chevron_right_rounded, size: 18.sp, color: _muted),
+                    Icon(Icons.chevron_right_rounded, size: 20, color: hintColor),
                 ],
               ),
             ),
+            if (recap.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Container(
+                  key: const Key('pub662_recap'),
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: P662.pale(context, _accent),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Text(
+                    recap,
+                    maxLines: 2,
+                    style: P662.strong(context, color: P662.chipFg(context), size: 13.5),
+                  ),
+                ),
+              ),
             // 661 (B) — le rappel rassurant, au plus près du bouton.
             if (!controller.isEditMode)
               Padding(
-                padding: EdgeInsets.only(top: 2.h),
+                padding: const EdgeInsets.only(top: 6),
                 child: Row(
                   children: [
-                    Icon(Icons.lock_outline_rounded, size: 13.sp, color: _muted),
-                    SizedBox(width: 6.w),
+                    Icon(Icons.lock_rounded, size: 15, color: P662.muted(context)),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: OneLine657(child: InterText(
                         key: const Key('dem661_pay_later'),
                         text: 'price661_note'.tr,
-                        fontSize: 12.5,
+                        fontSize: 13,
                         color: _muted,
                         maxLines: 1,
                       )),
@@ -1372,8 +1398,8 @@ class _PublishReservationRequestScreenState
                 ),
               ),
             const SizedBox(height: 10),
-            // 661 (PAM, finition) — bouton principal du kit : plein, à plat,
-            // sans dégradé ni ombre ; « Publication… » garde le libellé.
+            // Bouton principal : plein, couleur du profil ; désactivé = orange
+            // pâle (jamais gris). « Publication… » garde le libellé.
             Primary661(
               key: const Key('dem661_publish'),
               label: submitting
@@ -1382,6 +1408,8 @@ class _PublishReservationRequestScreenState
                       ? 'edit_post_save_button'.tr
                       : 'dem661_publish'.tr),
               accent: _accent,
+              height: 56,
+              icon: controller.isEditMode ? Icons.check_rounded : Icons.send_rounded,
               loading: submitting,
               onTap: submitting
                   ? null
@@ -1402,12 +1430,9 @@ class _PublishReservationRequestScreenState
             if (okBar)
               Align(
                 alignment: Alignment.centerRight,
-                // 661 (PAM) — lien discret du kit (même clé, même action) : le
-                // garde-fou des boutons Material bruts reste vert.
-                child: Link661(
+                child: Link662(
                   key: const Key('dem661_kb_ok'),
                   label: 'common_ok'.tr,
-                  color: U661.accentText(context, _accent),
                   onTap: () => _priceFocus661.unfocus(),
                 ),
               ),
@@ -1418,6 +1443,29 @@ class _PublishReservationRequestScreenState
     });
   }
 
+  /// 662 — « Rex · Garde · sam. 19 déc. · 40 € (48 € au total) ».
+  String _recap662() {
+    final parts = <String>[];
+    final pets = controller.animalSummary.trim();
+    if (pets.isNotEmpty) parts.add(pets);
+    final svc = controller.selectedServiceLabel.trim();
+    if (svc.isNotEmpty) parts.add(svc);
+    final d = controller.startDate.value;
+    if (d != null) {
+      final e = controller.endDate.value;
+      final a = _short661(d);
+      parts.add(e != null && !_sameDay(d, e) ? '$a – ${_short661(e)}' : a);
+    }
+    final cur = controller.budgetCurrency;
+    final p = OwnerPrice661.of(controller.budgetAmount, cur);
+    if (p != null) {
+      parts.add(CurrencyHelper.formatCompact(cur, p.price));
+    }
+    return parts.join(' · ');
+  }
+
+  bool _sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
+
   /// Carte d'étape : numéro (ou icône), titre, état « fait » / « facultatif ».
   /// v587 (budget, option A de Daniel) — « Mon budget », facultatif : un
   /// montant dans la devise du propriétaire. Il s'affiche dans la bulle orange
@@ -1426,10 +1474,7 @@ class _PublishReservationRequestScreenState
   Widget _buildBudgetSection() {
     final cur = controller.budgetCurrency;
     final hint = _priceHint661(cur);
-    OutlineInputBorder b(Color c, [double w = 1]) => OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: c, width: w),
-        );
+    final focused = _priceFocus661.hasFocus;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -1448,63 +1493,96 @@ class _PublishReservationRequestScreenState
             FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
             LengthLimitingTextInputFormatter(8),
           ],
-          // 661 (PAM, finition) — au focus, la page remonte assez pour
-          // montrer la phrase d'aide ET le bloc Prix / Frais / Total au-dessus
-          // de la barre du bas (avant : il fallait défiler à la main).
+          // 661 — au focus, la page remonte assez pour montrer le bloc
+          // Prix / Frais / Total au-dessus de la barre du bas.
           scrollPadding: const EdgeInsets.only(bottom: 240),
-          style: T661.amount(context, total: true).copyWith(fontSize: 18),
+          style: P662.amount(context, total: true).copyWith(fontSize: 22),
           cursorColor: _accent,
-          decoration: InputDecoration(
-            isDense: true,
-            hintText: 'price661_hint'.tr,
-            hintStyle: T661.body(context, color: U661.muted(context)).copyWith(fontSize: 14),
-            suffixIcon: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 14.w),
+          decoration: P662.fieldDecoration(
+            context,
+            hint: 'price661_hint'.tr,
+            radius: 16,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+            attention: focused,
+            prefix: Padding(
+              padding: const EdgeInsetsDirectional.only(start: 10, end: 6),
+              child: Container(
+                width: 34,
+                height: 34,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: controller.budgetAmount != null ? _accent : P662.chipBg(context),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(Icons.payments_rounded, size: 18,
+                    color: controller.budgetAmount != null ? Colors.white : P662.accentText(context)),
+              ),
+            ),
+            suffix: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
               child: Center(
                 widthFactor: 1,
-                child: InterText(
-                  text: CurrencyHelper.symbol(cur),
-                  fontSize: 15.sp,
-                  fontWeight: FontWeight.w700,
-                  color: _muted,
+                child: Text(
+                  CurrencyHelper.symbol(cur),
+                  style: P662.strong(context, color: P662.accentText(context), size: 17),
                 ),
               ),
             ),
-            filled: true,
-            fillColor: _surface,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-            border: b(_line),
-            enabledBorder: b(_line),
-            focusedBorder: b(U661.accentLine(context, _accent), 1.5),
           ),
         ),
-        // 661 (B) — avant saisie : une phrase courte ; après : Prix / Frais /
-        // Total. L'indication « près de chez toi » vient des tarifs RÉELS
-        // des prestataires du rayon (POST /pricing/estimate) ; sans donnée,
-        // rien.
-        // 661 (PAM, finition) — la phrase reste visible après la saisie.
-        const SizedBox(height: 4),
-        Text('dem661_price_sub'.tr, maxLines: 3, style: T661.caption(context)),
+        // 662 — exemples à toucher (dans la devise du compte) : même effet
+        // que taper le montant au clavier, aucune règle de prix changée.
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final v in _priceExamples662(cur))
+              _chip661(
+                key: Key('pub662_price_$v'),
+                label: CurrencyHelper.formatCompact(cur, v.toDouble()),
+                selected: controller.budgetAmount == v.toDouble(),
+                onTap: () {
+                  controller.budgetController.text = '$v';
+                  controller.onBudgetChanged('$v');
+                  _priceFocus661.unfocus();
+                },
+              ),
+          ],
+        ),
         if (hint.isNotEmpty) ...[
-          SizedBox(height: 4.h),
+          const SizedBox(height: 10),
           Row(
             key: const Key('dem661_price_hint'),
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Padding(
-                padding: EdgeInsets.only(top: 1.h),
-                child: Icon(Icons.insights_rounded, size: 14.sp, color: _muted),
+                padding: const EdgeInsets.only(top: 1),
+                child: Icon(Icons.insights_rounded, size: 16, color: P662.accentText(context)),
               ),
-              SizedBox(width: 6.w),
-              Expanded(
-                child: InterText(text: hint, fontSize: 12.sp, color: _muted, maxLines: 3),
-              ),
+              const SizedBox(width: 6),
+              Expanded(child: Text(hint, maxLines: 3, style: P662.caption(context))),
             ],
           ),
         ],
         ..._priceRecap661(cur),
       ],
     );
+  }
+
+  /// 662 — trois montants d'exemple selon la devise du compte (affichage
+  /// seulement : le prix reste celui que la personne choisit).
+  List<int> _priceExamples662(String cur) {
+    switch (cur.toUpperCase()) {
+      case 'JPY':
+        return const <int>[1500, 2000, 3000];
+      case 'KRW':
+        return const <int>[15000, 20000, 30000];
+      case 'PLN':
+        return const <int>[40, 60, 80];
+      default:
+        return const <int>[10, 15, 20];
+    }
   }
 
   /// 661 — indication de prix, seulement si le serveur a des tarifs réels de
@@ -1537,20 +1615,21 @@ class _PublishReservationRequestScreenState
     // 661 (PAM, finition) — même ligne de montant que le récapitulatif
     // « Payer » : chiffres alignés, total anthracite gras.
     return <Widget>[
-      const SizedBox(height: 8),
+      const SizedBox(height: 12),
       Container(
         key: const Key('price661_recap'),
-        padding: const EdgeInsets.fromLTRB(14, 2, 14, 4),
+        padding: const EdgeInsets.fromLTRB(14, 6, 14, 6),
         decoration: BoxDecoration(
-          color: _field,
-          borderRadius: BorderRadius.circular(14),
+          color: P662.pale(context, _accent),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: P662.paleLine(context, _accent)),
         ),
         child: Column(
           children: [
-            AmountRow661(label: 'price661_title'.tr, value: money(p.price)),
-            AmountRow661(label: 'price661_row_fee'.tr, value: money(p.fee)),
-            const Divider661(vertical: 4),
-            AmountRow661(label: 'price661_row_total'.tr, value: money(p.total), total: true),
+            Amount662(label: 'price661_title'.tr, value: money(p.price)),
+            Amount662(label: 'price661_row_fee'.tr, value: money(p.fee)),
+            const Rule662(vertical: 4),
+            Amount662(label: 'price661_row_total'.tr, value: money(p.total), total: true),
           ],
         ),
       ),
@@ -1572,14 +1651,14 @@ class _PublishReservationRequestScreenState
           text: 'f639_hours_title'.tr,
           fontSize: 13.sp,
           fontWeight: FontWeight.w600,
-          color: AppColors.textSecondaryStrong(context),
+          color: P662.soft(context),
           maxLines: 2,
         ),
         SizedBox(height: 4.h),
         InterText(
           text: 'c1011_hours_sub'.tr,
           fontSize: 12.sp,
-          color: AppColors.textSecondary(context),
+          color: P662.soft(context),
           maxLines: 3,
         ),
         SizedBox(height: 8.h),
@@ -1615,7 +1694,7 @@ class _PublishReservationRequestScreenState
   /// 639 — « Infos pratiques » (facultatif) : « Je fournis la nourriture »
   /// puis « Je n'ai pas de voiture » (1011, inchangé). Pas d'écran en plus.
   Widget _buildPractical639() {
-    final accent = AppColors.primaryColor;
+    final accent = P662.owner;
     final food = controller.foodProvided.value == true;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1668,14 +1747,14 @@ class _PublishReservationRequestScreenState
                   text: title,
                   fontSize: 14.sp,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary(context),
+                  color: P662.ink(context),
                   maxLines: 2,
                 ),
                 SizedBox(height: 2.h),
                 InterText(
                   text: sub,
                   fontSize: 12.sp,
-                  color: AppColors.textSecondary(context),
+                  color: P662.soft(context),
                   maxLines: 3,
                 ),
               ],
@@ -1698,7 +1777,7 @@ class _PublishReservationRequestScreenState
     required VoidCallback onClear,
   }) {
     final filled = value != null;
-    final accent = AppColors.primaryColor;
+    final accent = P662.owner;
     final text = filled
         ? '$label ${value.hour.toString().padLeft(2, '0')}:${value.minute.toString().padLeft(2, '0')}'
         : label;
@@ -1710,19 +1789,19 @@ class _PublishReservationRequestScreenState
         height: 48.h,
         padding: EdgeInsets.only(left: 14.w, right: filled ? 4.w : 14.w),
         decoration: BoxDecoration(
-          color: AppColors.inputFill(context),
+          color: P662.field(context),
           borderRadius: BorderRadius.circular(12.r),
           border: Border.all(
             color: filled
                 ? accent.withValues(alpha: 0.3)
-                : AppColors.divider(context),
+                : P662.fieldLine(context),
           ),
         ),
         child: Row(
           children: [
             Icon(Icons.access_time_rounded,
                 size: 16.sp,
-                color: filled ? accent : AppColors.textSecondary(context)),
+                color: filled ? accent : P662.soft(context)),
             SizedBox(width: 8.w),
             Expanded(
               // Petit écran (320 px) : le texte rétrécit, il n'est jamais coupé.
@@ -1734,8 +1813,8 @@ class _PublishReservationRequestScreenState
                   fontSize: 13.sp,
                   fontWeight: filled ? FontWeight.w700 : FontWeight.w500,
                   color: filled
-                      ? AppColors.textPrimary(context)
-                      : AppColors.textSecondary(context),
+                      ? P662.ink(context)
+                      : P662.soft(context),
                   maxLines: 1,
                 ),
               ),
@@ -1832,22 +1911,22 @@ class _PublishReservationRequestScreenState
         width: double.infinity,
         padding: EdgeInsets.symmetric(vertical: 14.h),
         decoration: BoxDecoration(
-          color: AppColors.primaryColor.withValues(alpha: 0.05),
+          color: P662.owner.withValues(alpha: 0.05),
           borderRadius: BorderRadius.circular(14.r),
           border: Border.all(
-            color: AppColors.primaryColor.withValues(alpha: 0.4),
+            color: P662.owner.withValues(alpha: 0.4),
           ),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.add_rounded, size: 18.sp, color: AppColors.primaryColor),
+            Icon(Icons.add_rounded, size: 18.sp, color: P662.owner),
             SizedBox(width: 8.w),
             InterText(
               text: 'publish_request_add_pet'.tr,
               fontSize: 13.sp,
               fontWeight: FontWeight.w700,
-              color: AppColors.primaryColor,
+              color: P662.owner,
             ),
           ],
         ),
@@ -1880,13 +1959,13 @@ class _PublishReservationRequestScreenState
           Row(
             children: [
               PawIconWidget(petSpeciesPawIcon(p.category),
-                  size: 16.sp, color: AppColors.primaryColor),
+                  size: 16.sp, color: P662.owner),
               SizedBox(width: 6.w),
               InterText(
                 text: p.petName,
                 fontSize: 13.sp,
                 fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary(context),
+                color: P662.ink(context),
               ),
             ],
           ),
@@ -1895,7 +1974,7 @@ class _PublishReservationRequestScreenState
             InterText(
               text: 'publish_character_preview_empty'.tr,
               fontSize: 11.sp,
-              color: AppColors.greyColor,
+              color: P662.muted(context),
             )
           else
             Wrap(
@@ -1906,19 +1985,19 @@ class _PublishReservationRequestScreenState
                         padding: EdgeInsets.symmetric(
                             horizontal: 10.w, vertical: 5.h),
                         decoration: BoxDecoration(
-                          color: AppColors.primaryColor
+                          color: P662.owner
                               .withValues(alpha: 0.10),
                           borderRadius: BorderRadius.circular(14.r),
                           border: Border.all(
                             color:
-                                AppColors.primaryColor.withValues(alpha: 0.3),
+                                P662.owner.withValues(alpha: 0.3),
                           ),
                         ),
                         child: InterText(
                           text: 'pet_trait_$t'.tr,
                           fontSize: 11.sp,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.primaryColor,
+                          color: P662.owner,
                         ),
                       ))
                   .toList(),
@@ -1928,40 +2007,68 @@ class _PublishReservationRequestScreenState
     );
   }
 
-  /// 620 — ligne « date seule » (période approximative : pas d'heure).
+  /// 620 — case de date. 662 : crème teinté à contour orange pâle ; une
+  /// fois remplie, contour orange plein, disque orange + jour en grand.
   Widget _dateOnlyRow({
     Key? key,
     required String dateText,
     required VoidCallback onTap,
     required bool placeholder,
+    bool big = false,
   }) {
-    return GestureDetector(
-      key: key,
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: Container(
-        // 661 (PAM, finition) — case blanche à filet fin ; remplie = filet de
-        // l'accent, texte anthracite (plus d'aplat crème + bord rouge).
-        constraints: const BoxConstraints(minHeight: U661.hTap + 4),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(
-          color: _surface,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: placeholder ? _line : U661.accentLine(context, _accent)),
-        ),
-        child: Row(
-          children: [
-            Icon(Icons.calendar_today_outlined, size: 16, color: U661.muted(context)),
-            const SizedBox(width: 8),
-            Expanded(
-              child: OneLine657(child: Text(
-                dateText,
-                maxLines: 1,
-                style: T661.bodyStrong(context, color: placeholder ? _muted : _ink)
-                    .copyWith(fontSize: 14, fontWeight: placeholder ? FontWeight.w500 : FontWeight.w600),
-              )),
+    final filled = !placeholder;
+    return Semantics(
+      button: true,
+      label: dateText,
+      child: GestureDetector(
+        key: key,
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          constraints: BoxConstraints(minHeight: big ? 60 : 52),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          decoration: BoxDecoration(
+            color: filled ? P662.pale(context, _accent) : P662.field(context),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: filled ? P662.accentText(context) : P662.fieldLine(context),
+              width: filled ? 1.5 : 1.2,
             ),
-          ],
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: big ? 38 : 30,
+                height: big ? 38 : 30,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: filled ? _accent : P662.chipBg(context),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(Icons.calendar_month_rounded,
+                    size: big ? 20 : 16, color: filled ? Colors.white : P662.accentText(context)),
+              ),
+              SizedBox(width: big ? 12 : 8),
+              Expanded(
+                child: big
+                    ? Text(
+                        dateText,
+                        maxLines: 2,
+                        style: filled
+                            ? P662.big(context)
+                            : P662.strong(context, color: P662.chipFg(context), size: 16),
+                      )
+                    : Text(
+                        dateText,
+                        maxLines: 2,
+                        style: P662.strong(context, color: filled ? _ink : P662.chipFg(context), size: 14.5),
+                      ),
+              ),
+              if (big)
+                Icon(Icons.chevron_right_rounded, size: 22, color: P662.accentText(context)),
+            ],
+          ),
         ),
       ),
     );
@@ -1984,6 +2091,7 @@ class _PublishReservationRequestScreenState
       initialDate: initial,
       firstDate: now,
       lastDate: DateTime(now.year + 1, now.month, now.day),
+      barrierColor: AppColors.modalBarrier(),
       builder: (context, child) {
         // Audit mode sombre — le TimePicker était déjà thémé (v442) mais le
         // DatePicker restait figé en ColorScheme.light : calendrier blanc
@@ -1991,7 +2099,7 @@ class _PublishReservationRequestScreenState
         // 661 (PAM, 2e passe) — calendrier du kit : surface claire, plus de
         // voile rose, l'accent seulement sur le jour choisi.
         return Theme(
-          data: U661.pickerTheme(context, _accent),
+          data: P662.pickerTheme(context),
           child: child!,
         );
       },
@@ -2021,42 +2129,13 @@ class _PublishReservationRequestScreenState
       context: context,
       initialTime: initial,
       initialEntryMode: TimePickerEntryMode.input,
+      barrierColor: AppColors.modalBarrier(),
       builder: (context, child) {
         return MediaQuery(
           data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
           child: Theme(
-            data: Theme.of(context).copyWith(
-              // v442 — TimePicker theme-aware (suit clair/sombre, plus de fond
-              // blanc forcé en dark mode).
-              timePickerTheme: TimePickerThemeData(
-                backgroundColor: AppColors.card(context),
-                hourMinuteShape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                hourMinuteColor: WidgetStateColor.resolveWith((states) =>
-                    states.contains(WidgetState.selected)
-                        ? AppColors.primaryColor
-                        : AppColors.inputFill(context)),
-                hourMinuteTextColor: WidgetStateColor.resolveWith((states) =>
-                    states.contains(WidgetState.selected)
-                        ? AppColors.whiteColor
-                        : AppColors.textPrimary(context)),
-                dialHandColor: AppColors.primaryColor,
-                dialBackgroundColor: AppColors.inputFill(context),
-                entryModeIconColor: AppColors.primaryColor,
-                helpTextStyle: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textSecondary(context),
-                ),
-              ),
-              colorScheme: Theme.of(context).colorScheme.copyWith(
-                primary: AppColors.primaryColor,
-                onPrimary: AppColors.whiteColor,
-                surface: AppColors.card(context),
-                onSurface: AppColors.textPrimary(context),
-              ),
-            ),
+            // 662 — sélecteur d'heure du kit (tons teintés, aucun gris).
+            data: P662.pickerTheme(context),
             child: child!,
           ),
         );
@@ -2144,7 +2223,7 @@ class _PublishReservationRequestScreenState
             text: serviceLocationTitleKey(st).tr,
             fontSize: 14.sp,
             fontWeight: FontWeight.w600,
-            color: AppColors.textSecondaryStrong(context),
+            color: P662.soft(context),
           );
 
       if (family == ServiceLocationFamily.visit) {
@@ -2191,33 +2270,33 @@ class _PublishReservationRequestScreenState
               textCapitalization: TextCapitalization.sentences,
               style: TextStyle(
                 fontSize: 14.sp,
-                color: AppColors.textPrimary(context),
+                color: P662.ink(context),
               ),
               decoration: InputDecoration(
                 counterText: '',
                 hintText: 'svc587_meeting_hint'.tr,
                 hintStyle: TextStyle(
                   fontSize: 13.sp,
-                  color: AppColors.textSecondary(context),
+                  color: P662.soft(context),
                 ),
                 prefixIcon: Padding(
                   padding: EdgeInsets.all(12.w),
                   child: PawIconWidget(PawIcon.pin, size: 18.sp, color: accent),
                 ),
                 filled: true,
-                fillColor: AppColors.inputFill(context),
+                fillColor: P662.field(context),
                 contentPadding:
                     EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14.r),
-                  borderSide: BorderSide(color: AppColors.divider(context)),
+                  borderSide: BorderSide(color: P662.fieldLine(context)),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14.r),
                   borderSide: BorderSide(
                     color: meeting.trim().isEmpty
                         ? accent.withValues(alpha: 0.55)
-                        : AppColors.divider(context),
+                        : P662.fieldLine(context),
                   ),
                 ),
                 focusedBorder: OutlineInputBorder(
@@ -2258,10 +2337,10 @@ class _PublishReservationRequestScreenState
           decoration: BoxDecoration(
             color: selected
                 ? accent.withValues(alpha: 0.08)
-                : AppColors.inputFill(context),
+                : P662.field(context),
             borderRadius: BorderRadius.circular(14.r),
             border: Border.all(
-              color: selected ? accent : AppColors.divider(context),
+              color: selected ? accent : P662.fieldLine(context),
               width: selected ? 1.6 : 1,
             ),
           ),
@@ -2288,14 +2367,14 @@ class _PublishReservationRequestScreenState
                       text: label,
                       fontSize: 14.sp,
                       fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                      color: selected ? accent : AppColors.textPrimary(context),
+                      color: selected ? accent : P662.ink(context),
                     ),
                     if (sub.isNotEmpty) ...[
                       SizedBox(height: 2.h),
                       InterText(
                         text: sub,
                         fontSize: 11.sp,
-                        color: AppColors.textSecondary(context),
+                        color: P662.soft(context),
                         maxLines: 2,
                       ),
                     ],
@@ -2335,7 +2414,7 @@ class _PublishReservationRequestScreenState
           text: 'house_sitting_venue_label'.tr,
           fontSize: 14.sp,
           fontWeight: FontWeight.w500,
-          color: AppColors.textSecondary(context),
+          color: P662.soft(context),
         ),
         SizedBox(height: 12.h),
         Obx(
@@ -2354,13 +2433,13 @@ class _PublishReservationRequestScreenState
                   ),
                   decoration: BoxDecoration(
                     color: selected
-                        ? AppColors.primaryColor
-                        : AppColors.inputFill(context),
+                        ? P662.owner
+                        : P662.field(context),
                     borderRadius: BorderRadius.circular(20.r),
                     border: Border.all(
                       color: selected
-                          ? AppColors.primaryColor
-                          : AppColors.greyColor.withValues(alpha: 0.3),
+                          ? P662.owner
+                          : P662.fieldLine(context),
                       width: 1,
                     ),
                   ),
@@ -2369,8 +2448,8 @@ class _PublishReservationRequestScreenState
                     fontSize: 12.sp,
                     fontWeight: FontWeight.w500,
                     color: selected
-                        ? AppColors.whiteColor
-                        : AppColors.greyColor,
+                        ? Colors.white
+                        : P662.muted(context),
                   ),
                 ),
               );
@@ -2383,7 +2462,7 @@ class _PublishReservationRequestScreenState
           text: 'service_location_label'.tr,
           fontSize: 14.sp,
           fontWeight: FontWeight.w500,
-          color: AppColors.textSecondaryStrong(context),
+          color: P662.soft(context),
         ),
         SizedBox(height: 8.h),
         Obx(() {
@@ -2401,13 +2480,13 @@ class _PublishReservationRequestScreenState
                 ),
                 decoration: BoxDecoration(
                   color: selected
-                      ? AppColors.primaryColor.withValues(alpha: 0.08)
-                      : AppColors.inputFill(context),
+                      ? P662.owner.withValues(alpha: 0.08)
+                      : P662.field(context),
                   borderRadius: BorderRadius.circular(14.r),
                   border: Border.all(
                     color: selected
-                        ? AppColors.primaryColor
-                        : AppColors.divider(context),
+                        ? P662.owner
+                        : P662.fieldLine(context),
                     width: selected ? 1.5 : 1,
                   ),
                 ),
@@ -2420,8 +2499,8 @@ class _PublishReservationRequestScreenState
                         shape: BoxShape.circle,
                         border: Border.all(
                           color: selected
-                              ? AppColors.primaryColor
-                              : AppColors.textSecondary(context),
+                              ? P662.owner
+                              : P662.soft(context),
                           width: 2,
                         ),
                       ),
@@ -2432,7 +2511,7 @@ class _PublishReservationRequestScreenState
                                 height: 10.w,
                                 decoration: const BoxDecoration(
                                   shape: BoxShape.circle,
-                                  color: AppColors.primaryColor,
+                                  color: P662.owner,
                                 ),
                               ),
                             )
@@ -2446,7 +2525,7 @@ class _PublishReservationRequestScreenState
                         fontWeight: selected
                             ? FontWeight.w600
                             : FontWeight.w500,
-                        color: AppColors.textPrimary(context),
+                        color: P662.ink(context),
                       ),
                     ),
                   ],
@@ -2477,7 +2556,7 @@ class _PublishReservationRequestScreenState
       final needsPostal = controller.needsPostal;
       final postalMissing =
           needsPostal && !isPostalCodeValid2310(controller.postalText.value);
-      final accent = AppColors.primaryColor;
+      final accent = P662.owner;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -2514,31 +2593,31 @@ class _PublishReservationRequestScreenState
               ],
               // 661 (PAM, 2e passe) — champ du kit : surface claire, filet
               // fin, icône discrète (plus de fond rose ni d'épingle rouge).
-              style: T661.body(context),
+              style: P662.body(context),
               decoration: InputDecoration(
                 counterText: '',
                 labelText: 'postal2310_label'.tr,
-                labelStyle: T661.body(context, color: U661.soft(context)),
+                labelStyle: P662.body(context, color: P662.soft(context)),
                 hintText: 'postal2310_hint'.tr,
-                hintStyle: T661.body(context, color: U661.muted(context)),
+                hintStyle: P662.body(context, color: P662.muted(context)),
                 prefixIcon: Padding(
                   padding: EdgeInsets.all(12.w),
-                  child: PawIconWidget(PawIcon.pin, size: 18.sp, color: U661.muted(context)),
+                  child: PawIconWidget(PawIcon.pin, size: 18.sp, color: P662.muted(context)),
                 ),
                 filled: true,
-                fillColor: U661.surface(context),
+                fillColor: P662.field(context),
                 contentPadding:
                     EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(U661.rChip),
-                  borderSide: BorderSide(color: U661.line(context)),
+                  borderSide: BorderSide(color: P662.fieldLine(context)),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(U661.rChip),
                   borderSide: BorderSide(
                     color: postalMissing
-                        ? U661.accentLine(context, accent)
-                        : U661.line(context),
+                        ? P662.accentText(context)
+                        : P662.fieldLine(context),
                   ),
                 ),
                 focusedBorder: OutlineInputBorder(
@@ -2548,7 +2627,7 @@ class _PublishReservationRequestScreenState
               ),
             ),
             SizedBox(height: 6.h),
-            Text('postal2310_help_request'.tr, style: T661.caption(context)),
+            Text('postal2310_help_request'.tr, style: P662.caption(context)),
           ],
         ],
       );
@@ -2564,7 +2643,7 @@ class _PublishReservationRequestScreenState
             text: 'publish_request_images_label'.tr,
             fontSize: 13.sp,
             fontWeight: FontWeight.w600,
-            color: AppColors.textPrimary(context),
+            color: P662.ink(context),
           ),
           SizedBox(height: 8.h),
           // v22.5 — POLISH 1 : chaque vignette a un bouton X rouge en haut
@@ -2605,14 +2684,14 @@ class _PublishReservationRequestScreenState
                             height: 28.w,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              color: Colors.red,
+                              color: P662.error,
                               border: Border.all(
                                 color: Colors.white,
                                 width: 2.w,
                               ),
                               boxShadow: [
                                 BoxShadow(
-                                  color: AppColors.greyColor.withValues(alpha: 0.10),
+                                  color: const Color(0x33C92A12),
                                   blurRadius: 4,
                                   offset: const Offset(0, 2),
                                 ),
@@ -2637,14 +2716,14 @@ class _PublishReservationRequestScreenState
                   width: 80.w,
                   height: 80.w,
                   decoration: BoxDecoration(
-                    color: AppColors.inputFill(context),
+                    color: P662.field(context),
                     borderRadius: BorderRadius.circular(10.r),
-                    border: Border.all(color: AppColors.divider(context)),
+                    border: Border.all(color: P662.fieldLine(context)),
                   ),
                   child: Icon(
                     Icons.add_photo_alternate_outlined,
                     size: 28.sp,
-                    color: AppColors.textSecondary(context),
+                    color: P662.soft(context),
                   ),
                 ),
               ),

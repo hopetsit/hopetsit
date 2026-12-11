@@ -592,6 +592,8 @@ class _ActionPillButtonState extends State<ActionPillButton> {
           : Secondary661(
               label: widget.label,
               icon: widget.icon,
+              // 662 — contour et texte à la couleur du bouton (profil).
+              accent: widget.tone,
               loading: _busy,
               height: widget.compact ? U661.hTap : U661.hSecondary,
               color: widget.kind == ActionPillKind.danger ||

@@ -226,7 +226,18 @@ class FilterChips3110 extends StatelessWidget {
     required this.onSelected,
     required this.labels,
     required this.myCount,
+    this.accents,
   });
+
+  /// 662 — couleur de chaque onglet (défaut : propriétaire rouge, gardien
+  /// bleu, promeneur vert). Actif = couleur pleine, inactif = sa teinte pâle.
+  final List<Color>? accents;
+
+  static const List<Color> kDefaultAccents662 = <Color>[
+    Color(0xFFC92A12),
+    Color(0xFF2563EB),
+    Color(0xFF16A34A),
+  ];
 
   final int selectedIndex;
   final ValueChanged<int> onSelected;
@@ -250,14 +261,19 @@ class FilterChips3110 extends StatelessWidget {
     //      resserrées).
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints box) {
+        // 662 — zone d'appui ≥ 48 dp MÊME quand la rangée est réduite.
+        double hit = 48;
         List<Widget> chips(double pad) => <Widget>[
               for (int i = 0; i < labels.length; i++)
                 _Chip3110(
                   key: ValueKey<String>('owner_chip_$i'),
                   label: labels[i],
                   active: i == selectedIndex,
+                  accent: (accents ?? kDefaultAccents662)[
+                      i % (accents ?? kDefaultAccents662).length],
                   count: i == 0 ? myCount : null,
                   hPad: pad,
+                  hitHeight: hit,
                   onTap: () => onSelected(i),
                 ),
             ];
@@ -296,7 +312,11 @@ class FilterChips3110 extends StatelessWidget {
               ),
             );
         if (total(13, 8) <= maxW) return fitted(row(13, 8));
-        if (maxW / total(9, 6) >= kChipsMinScale657) return fitted(row(9, 6));
+        final double scale = maxW / total(9, 6);
+        if (scale >= kChipsMinScale657) {
+          hit = (50 / (scale < 1 ? scale : 1)).ceilToDouble();
+          return fitted(row(9, 6));
+        }
         // Marges resserrées : en polonais à 360 dp, 2 lignes au lieu de 3.
         return Wrap(spacing: 6, runSpacing: 8, children: chips(9));
       },
@@ -347,82 +367,93 @@ class _Chip3110 extends StatelessWidget {
     required this.label,
     required this.active,
     required this.onTap,
+    required this.accent,
     this.count,
     this.hPad = 13,
+    this.hitHeight = 48,
   });
   final String label;
   final bool active;
+  final Color accent;
+
+  /// Hauteur de la zone d'appui (agrandie si la rangée est réduite).
+  final double hitHeight;
   final VoidCallback onTap;
   final int? count;
   final double hPad;
 
   @override
   Widget build(BuildContext context) {
-    final bool dark = HomeTokens3110.isDark(context);
-    // 661 (PAM, 2e passe) — onglets du kit : actif = anthracite plein,
-    // inactif = surface à filet, compteur discret (plus de pastille rouge).
-    final Color bg = active ? U661.ink(context) : U661.surface(context);
-    // Texte de l'onglet actif : ivoire du kit, sans la teinte du profil
-    // (U661.bg lit le stockage à chaque construction — minuteur GetStorage
-    // laissé en suspens, test chips657 ; écart de teinte invisible à 3,5 %).
-    final Color fg = active
-        ? (dark ? U661.ivoryDark : U661.ivory)
-        : U661.soft(context);
-    return Material(
-      color: bg,
-      borderRadius: BorderRadius.circular(999),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(999),
+    // 662 (Daniel 11/12 : « aucun gris ») — actif = la couleur de l'onglet
+    // pleine, texte blanc ; inactif = sa teinte très pâle, texte dans son
+    // foncé, filet de la même couleur. Plus de pilule noire ni grise.
+    // Pilule de 40 dp dans une zone d'appui de 48 dp.
+    final Color bg = active ? accent : U661.quietFor(context, accent);
+    final Color fg = active ? Colors.white : U661.accentDeep(context, accent);
+    return Semantics(
+      button: true,
+      selected: active,
+      label: count == null ? label : '$label $count',
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        child: Container(
-          height: 34,
-          padding: EdgeInsets.symmetric(horizontal: hPad),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(999),
-            boxShadow: active
-                ? null
-                : <BoxShadow>[
-                    BoxShadow(color: U661.line(context), spreadRadius: 1),
-                  ],
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              OneLine657(child: Text(
-                label,
-                maxLines: 1,
-                style: pop3110(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: fg,
-                  height: 1.2,
+        child: SizedBox(
+          height: hitHeight,
+          child: Center(
+            widthFactor: 1, // largeur du libellé, même dans un Wrap
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOutCubic,
+              height: 40,
+              padding: EdgeInsets.symmetric(horizontal: hPad),
+              decoration: BoxDecoration(
+                color: bg,
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(
+                  color: active ? accent : U661.lineFor(context, accent),
                 ),
-              )),
-              if (count != null) ...<Widget>[
-                const SizedBox(width: 6),
-                Container(
-                  constraints: const BoxConstraints(minWidth: 18),
-                  height: 18,
-                  padding: const EdgeInsets.symmetric(horizontal: 5),
-                  decoration: BoxDecoration(
-                    color: active
-                        ? fg.withValues(alpha: dark ? 0.22 : 0.20)
-                        : U661.quiet(context),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  alignment: Alignment.center,
-                  child: Text(
-                    '$count',
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  OneLine657(child: Text(
+                    label,
+                    maxLines: 1,
                     style: pop3110(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w700,
-                      color: active ? fg : U661.ink(context),
-                      height: 1,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: fg,
+                      height: 1.2,
                     ),
-                  ),
-                ),
-              ],
-            ],
+                  )),
+                  if (count != null) ...<Widget>[
+                    const SizedBox(width: 6),
+                    Container(
+                      constraints: const BoxConstraints(minWidth: 18),
+                      height: 18,
+                      padding: const EdgeInsets.symmetric(horizontal: 5),
+                      decoration: BoxDecoration(
+                        color: active
+                            ? Color.lerp(accent, Colors.white, 0.28)
+                            : U661.lineFor(context, accent),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        '$count',
+                        style: pop3110(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          color: fg,
+                          height: 1,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
           ),
         ),
       ),

@@ -52,7 +52,7 @@ class PayPalEmailDialog extends StatelessWidget {
     return Material(
       color: Colors.transparent,
       child: ColoredBox(
-        color: Colors.black.withValues(alpha: dark ? 0.62 : 0.38),
+        color: AppColors.modalBarrier(),
         child: Center(
           child: SingleChildScrollView(
             padding: EdgeInsets.fromLTRB(
@@ -177,8 +177,8 @@ class PayPalEmailDialog extends StatelessWidget {
                       fontSize: 15.sp,
                       fontWeight: FontWeight.w600,
                       bgColor: dark
-                          ? const Color(0xFF342420)
-                          : const Color(0xFFF6F1EF),
+                          ? const Color(0xFF39211B)
+                          : AppColors.paleForRole(),
                       textColor: AppColors.textPrimary(context),
                       onTap: isLoading ? null : onSecondary,
                     ),

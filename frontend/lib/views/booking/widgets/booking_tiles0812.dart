@@ -14,9 +14,9 @@ import 'package:hopetsit/repositories/owner_repository.dart';
 import 'package:hopetsit/services/app_log655.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/views/booking/widgets/booking_actions0812.dart';
-import 'package:hopetsit/views/booking/widgets/booking_ui_kit.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
+import 'package:hopetsit/widgets/status0912.dart';
 
 /// Invitation à noter (propriétaire, service terminé). Au montage, vérifie si
 /// une note existe déjà (getMyReview) : étoiles à taper, ou « Déjà noté ».
@@ -67,7 +67,9 @@ class _ReviewPromptTile0812State extends State<ReviewPromptTile0812> {
 
   Widget _alreadyRated(BuildContext context) {
     final rating = ((_existing!['rating'] as num?) ?? 0).round();
-    const Color green = Color(0xFF16A34A);
+    // 662 (ZOE 11/12) — encart d'avis au ton du profil (plus de vert ni de
+    // rose saturé) : pâle du profil, filet et texte foncés du profil.
+    final Color green = AppColors.activeRoleAccent();
     return GestureDetector(
       key: const ValueKey<String>('bh0812_review_done'),
       behavior: HitTestBehavior.opaque,
@@ -75,14 +77,14 @@ class _ReviewPromptTile0812State extends State<ReviewPromptTile0812> {
       child: Container(
         padding: EdgeInsets.all(14.w),
         decoration: BoxDecoration(
-          color: bookingToneSurface(context, green),
+          color: G662.quiet(context, accent: green),
           borderRadius: BorderRadius.circular(14.r),
-          border: Border.all(color: green.withValues(alpha: 0.35)),
+          border: Border.all(color: G662.line(context, accent: green)),
         ),
         child: Row(
           children: <Widget>[
             Icon(Icons.check_circle_rounded,
-                color: bookingToneForeground(context, green), size: 20.sp),
+                color: G662.deep(context, accent: green), size: 20.sp),
             SizedBox(width: 8.w),
             ...List.generate(
               5,
@@ -97,7 +99,7 @@ class _ReviewPromptTile0812State extends State<ReviewPromptTile0812> {
               text: 'review_already_rated'.tr,
               fontSize: 13.sp,
               fontWeight: FontWeight.w700,
-              color: bookingToneForeground(context, AppColors.primaryColor),
+              color: G662.deep(context, accent: green),
             ),
           ],
         ),
@@ -113,10 +115,9 @@ class _ReviewPromptTile0812State extends State<ReviewPromptTile0812> {
       child: Container(
         padding: EdgeInsets.all(16.w),
         decoration: BoxDecoration(
-          color: bookingToneSurface(context, AppColors.primaryColor),
+          color: G662.quiet(context),
           borderRadius: BorderRadius.circular(14.r),
-          border: Border.all(
-              color: AppColors.primaryColor.withValues(alpha: 0.28)),
+          border: Border.all(color: G662.line(context)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -138,7 +139,7 @@ class _ReviewPromptTile0812State extends State<ReviewPromptTile0812> {
                     child: Icon(
                       Icons.star_rounded,
                       size: 34.sp,
-                      color: AppColors.divider(context),
+                      color: G662.outline(context).withValues(alpha: 0.45),
                     ),
                   ),
                 );
@@ -149,7 +150,7 @@ class _ReviewPromptTile0812State extends State<ReviewPromptTile0812> {
               text: 'review_prompt_cta'.tr,
               fontSize: 13.sp,
               fontWeight: FontWeight.w700,
-              color: bookingToneForeground(context, AppColors.primaryColor),
+              color: G662.deep(context),
             ),
           ],
         ),
@@ -173,9 +174,9 @@ class HandoverCodeTile0812 extends StatelessWidget {
       key: const ValueKey<String>('bh0812_code_tile'),
       padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 16.h),
       decoration: BoxDecoration(
-        color: U661.surface(context),
+        color: G662.surface(context),
         borderRadius: BorderRadius.circular(U661.rCard),
-        border: Border.all(color: U661.line(context)),
+        border: Border.all(color: G662.line(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -185,7 +186,7 @@ class HandoverCodeTile0812 extends StatelessWidget {
             children: <Widget>[
               Padding(
                 padding: EdgeInsets.only(top: 1.h),
-                child: Icon(Icons.key_rounded, color: U661.muted(context), size: 19.sp),
+                child: Icon(Icons.key_rounded, color: G662.muted(context), size: 19.sp),
               ),
               SizedBox(width: 10.w),
               Expanded(
@@ -194,7 +195,7 @@ class HandoverCodeTile0812 extends StatelessWidget {
                   children: <Widget>[
                     Text('handover_owner_code_title'.tr, style: T661.bodyStrong(context)),
                     SizedBox(height: 2.h),
-                    Text('handover_owner_code_desc'.tr, style: T661.caption(context)),
+                    Text('handover_owner_code_desc'.tr, style: G662.caption(context)),
                   ],
                 ),
               ),
@@ -213,7 +214,7 @@ class HandoverCodeTile0812 extends StatelessWidget {
               width: double.infinity,
               padding: EdgeInsets.symmetric(vertical: 14.h),
               decoration: BoxDecoration(
-                color: U661.quiet(context),
+                color: G662.quiet(context),
                 borderRadius: BorderRadius.circular(U661.rButton),
               ),
               alignment: Alignment.center,

@@ -473,8 +473,8 @@ class _CoinShopScreenState extends State<CoinShopScreen> {
                 // Le beige clair entoure les 4 cartes (6 px de marge) : en mode
                 // sombre il formait un cadre éblouissant sur le fond #121212.
                 color: Theme.of(context).brightness == Brightness.dark
-                    ? AppColors.cardDark
-                    : const Color(0xFFF1E9E2),
+                    ? AppColors.cardDarkForRole()
+                    : AppColors.softForRole(), // 662 — plateau au pâle du profil (plus de beige)
                 borderRadius: BorderRadius.circular(30),
               ),
               child: TabBar(
@@ -681,7 +681,7 @@ class _BoostTabState extends State<_BoostTab> with AutomaticKeepAliveClientMixin
   static const List<Map<String, dynamic>> _fallbackPackages = [
     // v23.1.393 — baisse PawBoost (Daniel) : -20%, alignée backend.
     {'tier': 'bronze',   'amount': 3.99,  'days': 3,  'color': Color(0xFFCD7F32)},
-    {'tier': 'silver',   'amount': 7.99,  'days': 7,  'color': Color(0xFFC9BBB7)},
+    {'tier': 'silver',   'amount': 7.99,  'days': 7,  'color': Color(0xFFD7B3A9)},
     {'tier': 'gold',     'amount': 11.99, 'days': 15, 'color': Color(0xFFFFD700)},
     {'tier': 'platinum', 'amount': 19.99, 'days': 30, 'color': Color(0xFFEBDFDC)},
   ];

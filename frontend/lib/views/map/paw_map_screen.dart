@@ -9972,7 +9972,7 @@ class _PawMapScreenState extends State<PawMapScreen>
               ),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.30),
+                  color: AppColors.shadow(0.30),
                   blurRadius: 22,
                   spreadRadius: -10,
                   offset: const Offset(0, 10),
@@ -9991,7 +9991,7 @@ class _PawMapScreenState extends State<PawMapScreen>
                     fontWeight: FontWeight.w800,
                     letterSpacing: -0.6,
                     color: PawMapTheme.isDark(context)
-                        ? const Color(0xFFF6F1EE)
+                        ? const Color(0xFFFAECE9)
                         : const Color(0xFF1B1616),
                   ),
                 ),
@@ -10485,7 +10485,7 @@ class _PawMapScreenState extends State<PawMapScreen>
                             ? const Color(0xFFC4B5FD)
                             : const Color(0xFF5B21B6))
                         : (PawMapTheme.isDark(context)
-                            ? const Color(0xFFF6F1EE)
+                            ? const Color(0xFFFAECE9)
                             : const Color(0xFF17141F)),
                   ),
                         )
@@ -10507,7 +10507,7 @@ class _PawMapScreenState extends State<PawMapScreen>
                             ? const Color(0xFFC4B5FD)
                             : const Color(0xFF5B21B6))
                         : (PawMapTheme.isDark(context)
-                            ? const Color(0xFFF6F1EE)
+                            ? const Color(0xFFFAECE9)
                             : const Color(0xFF17141F)),
                   ),
                 ),

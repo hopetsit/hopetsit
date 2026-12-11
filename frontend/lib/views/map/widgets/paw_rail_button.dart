@@ -217,8 +217,8 @@ BoxDecoration pawSiteGlass(BuildContext context, {double radius = 25}) {
       begin: Alignment.topCenter,
       end: Alignment.bottomCenter,
       colors: dark
-          ? const [Color(0xEB2E2826), Color(0xE61A171D)]
-          : const [Color(0xF2FFFFFF), Color(0xE0FCF4F0)],
+          ? const [Color(0xEB33201A), Color(0xE61C0F0B)]
+          : const [Color(0xF2FFFFFF), Color(0xE0FCEBE4)],
     ),
     borderRadius: BorderRadius.circular(radius.r),
     border: Border.all(
@@ -229,7 +229,7 @@ BoxDecoration pawSiteGlass(BuildContext context, {double radius = 25}) {
     ),
     boxShadow: [
       BoxShadow(
-        color: Colors.black.withValues(alpha: 0.45),
+        color: AppColors.shadow(0.45),
         blurRadius: 30,
         spreadRadius: -14,
         offset: const Offset(0, 14),
@@ -381,8 +381,8 @@ class PawCapsuleButton extends StatelessWidget {
 
   // v587 (point 7) — l'encre chaude du site (#3B2A26), la même pour tous
   // les boutons (le site n'a pas de « secondaire » plus pâle).
-  static const Color ink = Color(0xFF3B2A26);
-  static const Color grey = Color(0xFF3B2A26);
+  static const Color ink = Color(0xFF42261F);
+  static const Color grey = Color(0xFF42261F);
 
   final IconData icon;
   final String label;

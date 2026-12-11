@@ -28,6 +28,7 @@
 //
 // Montage dans l'écran carte (fichier de PAM-A) : voir PROCHAIN_BUILD_631.md,
 // section PAM-C — `QuickWalkButton3110.positioned(context)` dans le Stack.
+import 'package:hopetsit/utils/app_colors.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -707,7 +708,7 @@ class _QuickWalkJewelState640 extends State<QuickWalkButton3110>
       fontFeatures: const [FontFeature.tabularFigures()],
       shadows: [
         Shadow(
-          color: Colors.black.withValues(alpha: .2),
+          color: AppColors.shadow(.2),
           offset: const Offset(0, 1),
         ),
       ],
@@ -1034,9 +1035,7 @@ class _LiveWalkCanvas0311 extends StatelessWidget {
                                   alpha: pressed ? .30 : .45,
                                 ),
                                 bottomBand: _px(pressed ? 4 : 8),
-                                bottomColor: Colors.black.withValues(
-                                  alpha: .14,
-                                ),
+                                bottomColor: AppColors.scrim(.14),
                               ),
                             ),
                           ),
@@ -1092,7 +1091,7 @@ class _LiveWalkCanvas0311 extends StatelessWidget {
       height: 1,
       fontFeatures: const [FontFeature.tabularFigures()],
       shadows: [
-        Shadow(color: Colors.black.withValues(alpha: .2), offset: const Offset(0, 1)),
+        Shadow(color: AppColors.shadow(.2), offset: const Offset(0, 1)),
       ],
     );
     final TextStyle smallStyle = GoogleFonts.nunito(
@@ -1177,7 +1176,7 @@ class _LiveWalkCanvas0311 extends StatelessWidget {
       fontFeatures: const [FontFeature.tabularFigures()],
       shadows: [
         Shadow(
-          color: Colors.black.withValues(alpha: .2),
+          color: AppColors.shadow(.2),
           offset: Offset(0, _px(2)),
         ),
       ],
@@ -1302,7 +1301,7 @@ class _LiveWalkCanvas0311 extends StatelessWidget {
         boxShadow: [
           BoxShadow(color: _violetShadow, offset: Offset(0, _px(4))),
           BoxShadow(
-            color: Colors.black.withValues(alpha: .2),
+            color: AppColors.shadow(.2),
             blurRadius: _px(16),
             offset: Offset(0, _px(10)),
           ),

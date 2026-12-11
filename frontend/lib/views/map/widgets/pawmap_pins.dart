@@ -2994,9 +2994,9 @@ class PawPin639 {
   static Color surface(bool dark) =>
       dark ? const Color(0xFF262021) : const Color(0xFFFFFFFF);
   static Color text(bool dark) =>
-      dark ? const Color(0xFFF6EFEC) : const Color(0xFF1D1719);
+      dark ? const Color(0xFFFAECE9) : const Color(0xFF231310);
   static Color muted(bool dark) =>
-      dark ? const Color(0xFFA99C9E) : const Color(0xFF7C6D70);
+      dark ? const Color(0xFFCA9C92) : const Color(0xFF875245);
   static Color edge(bool dark) =>
       dark ? const Color(0x38FFFFFF) : const Color(0x12000000);
   static Color line(bool dark) =>

@@ -394,7 +394,7 @@ class _CityPickerSheetState extends State<_CityPickerSheet> {
           borderSide: BorderSide(color: c, width: w),
         );
     final Color line =
-        isDark ? AppColors.dividerDark : const Color(0xFFECE2DF);
+        isDark ? AppColors.dividerDark : AppColors.lineLightForRole();
     return TextField(
       key: const ValueKey<String>('city_picker_field'),
       controller: _controller,

@@ -584,7 +584,15 @@ void main() {
       final talk = k('cand2610_write_np', off: true);
       expect(talk, findsOneWidget);
       final choose = k('dates620_choose_np', off: true);
-      expect((tester.getSize(talk).width - tester.getSize(choose).width).abs(), lessThan(1));
+      // 662 (coordinateur, règle Daniel « titres de boutons jamais coupés ») —
+      // avec un montant, « Choisir · 96 € » prend 3/5 de la rangée et
+      // « Écrire » 2/5 (avant : moitié / moitié, d'où l'écart de 62,5). Les
+      // deux restent côte à côte, sur la même ligne, et sans lien « Voir le
+      // profil » rien d'autre ne s'intercale.
+      final Rect rc = tester.getRect(choose), rt = tester.getRect(talk);
+      expect((rc.top - rt.top).abs(), lessThan(1), reason: 'même rangée');
+      expect(rc.width / rt.width, closeTo(1.5, 0.02), reason: '3/5 – 2/5');
+      expect(rt.left - rc.right, closeTo(10, 0.5), reason: 'seul l\'écart de 10 entre les deux');
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
     });

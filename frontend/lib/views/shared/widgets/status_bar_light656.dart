@@ -21,9 +21,9 @@ class StatusBarLight656 extends StatelessWidget {
         // Android : couleur des icônes ; iOS : luminosité du FOND.
         statusBarIconBrightness: dark ? Brightness.light : Brightness.dark,
         statusBarBrightness: dark ? Brightness.dark : Brightness.light,
-        systemNavigationBarColor: const Color(0xFFEEE4E2),
+        systemNavigationBarColor: const Color(0xFFFBE6DF),
         systemNavigationBarIconBrightness: Brightness.dark,
-        systemNavigationBarDividerColor: const Color(0xFFEEE4E2),
+        systemNavigationBarDividerColor: const Color(0xFFFBE6DF),
         systemNavigationBarContrastEnforced: true,
       );
 

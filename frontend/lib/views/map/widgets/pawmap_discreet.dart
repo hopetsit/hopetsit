@@ -18,6 +18,7 @@
 //     l'appui long et « Comprendre la PawMap ».
 //   · [pawMap586LaunchCount]  — compteur des ouvertures (libellés montrés aux
 //     3 premières seulement).
+import 'package:hopetsit/utils/app_colors.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -451,7 +452,7 @@ class PawCapsuleEyeButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool dark = PawMapTheme.isDark(context);
-    final Color ink = dark ? const Color(0xFFF5F0EF) : PawMapLegend.ink;
+    final Color ink = dark ? const Color(0xFFFAECE9) : PawMapLegend.ink;
     final bool on = state != 'all';
     return Tooltip(
       message: '$_label — $_desc',
@@ -1203,7 +1204,7 @@ class _PawMapDirectPillState extends State<PawMapDirectPill>
               // Contour blanc 2 px (box-shadow 0 0 0 2px #fff).
               const BoxShadow(color: Colors.white, spreadRadius: 2),
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.28),
+                color: AppColors.shadow(0.28),
                 blurRadius: 12,
                 spreadRadius: -4,
                 offset: const Offset(0, 6),

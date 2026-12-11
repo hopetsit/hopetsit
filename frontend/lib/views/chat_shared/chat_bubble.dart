@@ -429,7 +429,7 @@ class ChatMessageBubble extends StatelessWidget {
                 children: [
                   img,
                   if (a.isVideo) ...[
-                    Container(color: Colors.black.withValues(alpha: 0.18)),
+                    Container(color: AppColors.scrim(0.18)),
                     Center(
                       child: Container(
                         width: 44.w,
@@ -450,7 +450,7 @@ class ChatMessageBubble extends StatelessWidget {
                           padding: EdgeInsets.symmetric(
                               horizontal: 6.w, vertical: 2.h),
                           decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: 0.55),
+                            color: AppColors.scrim(0.55),
                             borderRadius: BorderRadius.circular(8.r),
                           ),
                           child: Text(

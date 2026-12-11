@@ -586,6 +586,9 @@ class _GuestDiscoveryScreenState extends State<GuestDiscoveryScreen> {
     final Color brand = AppColors.accentOn(context, AppColors.primaryColor);
 
     Get.bottomSheet(
+      // 662 — voile teinté du profil (GetX met Colors.black54 par défaut).
+      barrierColor: AppColors.modalBarrier(),
+
       isScrollControlled: true,
       Container(
         constraints: BoxConstraints(maxHeight: Get.height * 0.82),

@@ -48,6 +48,7 @@ import 'package:hopetsit/views/booking/widgets/hub_money0912.dart'
     show hubWalletLink0912;
 import 'package:hopetsit/utils/map_ui_state.dart' show openMainTab;
 import 'package:hopetsit/widgets/todo_card661.dart' show openTodoDetail661;
+import 'package:hopetsit/widgets/status0912.dart';
 
 typedef MyApplicationsLoader651 = Future<List<Map<String, dynamic>>> Function();
 typedef PriceOfferAnswerer651 = Future<Map<String, dynamic>> Function(
@@ -214,16 +215,16 @@ class _MyApplications651ScreenState extends State<MyApplications651Screen> {
     // anthracite, une seule couleur d'accent (celle du profil) réservée aux
     // boutons principaux.
     return Scaffold(
-      backgroundColor: U661.bg(context),
+      backgroundColor: G662.bg(context),
       appBar: AppBar(
         elevation: 0,
         scrolledUnderElevation: 0,
-        backgroundColor: U661.bg(context),
+        backgroundColor: G662.bg(context),
         surfaceTintColor: Colors.transparent,
         iconTheme: IconThemeData(color: U661.ink(context)),
         title: Text('ux651_my_apps_title'.tr, style: T661.screenTitle(context).copyWith(fontSize: 20)),
       ),
-      body: Backdrop661(accent: accent, child: RefreshIndicator(
+      body: Backdrop662(accent: accent, child: RefreshIndicator(
         color: accent,
         onRefresh: _load,
         child: ListView(
@@ -233,7 +234,7 @@ class _MyApplications651ScreenState extends State<MyApplications651Screen> {
           children: <Widget>[
             KeyedSubtree(
               key: const ValueKey<String>('ux651_my_apps_sub'),
-              child: Text('ux651_my_apps_sub'.tr, style: T661.secondary(context)),
+              child: Text('ux651_my_apps_sub'.tr, style: G662.secondary(context)),
             ),
             const SizedBox(height: U661.s2),
             ..._body(context, accent),
@@ -256,7 +257,7 @@ class _MyApplications651ScreenState extends State<MyApplications651Screen> {
           context,
           key: const ValueKey<String>('ux651_load_error'),
           text: 'ux651_load_error'.tr,
-          action: Secondary661(
+          action: Secondary662(
             label: 'ux651_retry'.tr,
             icon: Icons.refresh_rounded,
             onTap: _load,
@@ -278,7 +279,7 @@ class _MyApplications651ScreenState extends State<MyApplications651Screen> {
 
   Widget _infoCard(BuildContext context,
       {Key? key, required String text, Widget? action}) {
-    return Card661u(
+    return Card662(
       key: key,
       padding: const EdgeInsets.all(20),
       child: Column(
@@ -322,10 +323,10 @@ class _MyApplications651ScreenState extends State<MyApplications651Screen> {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       decoration: BoxDecoration(
-        color: U661.surface(context),
+        color: G662.surface(context),
         borderRadius: BorderRadius.circular(U661.rCard),
         border: Border.all(
-          color: marked ? U661.accentLine(context, accent) : U661.line(context),
+          color: marked ? U661.accentLine(context, accent) : G662.line(context),
           width: marked ? 1.5 : 1,
         ),
       ),
@@ -334,7 +335,7 @@ class _MyApplications651ScreenState extends State<MyApplications651Screen> {
         children: <Widget>[
           Row(
             children: <Widget>[
-              Avatar661(
+              Avatar662(
                 initial: (name.isNotEmpty ? name[0] : '?').toUpperCase(),
                 accent: _ownerRed651,
                 size: 42,
@@ -367,7 +368,7 @@ class _MyApplications651ScreenState extends State<MyApplications651Screen> {
                       ]
                           .where((s) => s.isNotEmpty)
                           .join(' · '),
-                          style: T661.caption(context)),
+                          style: G662.caption(context)),
                     ),
                   ],
                 ),
@@ -377,7 +378,7 @@ class _MyApplications651ScreenState extends State<MyApplications651Screen> {
                 constraints: const BoxConstraints(maxWidth: 132),
                 child: KeyedSubtree(
                   key: ValueKey<String>('suivi661_pill_${a.id}'),
-                  child: Pill661(
+                  child: Pill662(
                     label: pillSpec.key.tr,
                     tone: todoPill ? Pill661Tone.todo : Pill661Tone.neutral,
                   ),
@@ -460,7 +461,7 @@ class _MyApplications651ScreenState extends State<MyApplications651Screen> {
             child: Text(
               nextLabel,
               style: T661.caption(context,
-                      color: v.who == ProvWho661.you ? U661.ink(context) : U661.soft(context))
+                      color: v.who == ProvWho661.you ? U661.ink(context) : G662.soft(context))
                   .copyWith(fontWeight: FontWeight.w600, fontSize: 12.5),
             ),
           ),
@@ -526,7 +527,7 @@ class _MyApplications651ScreenState extends State<MyApplications651Screen> {
     // anthracite), plus de teinte du rôle.
     final BorderRadius r = BorderRadius.circular(U661.rChip);
     return Material(
-      color: U661.surface(context),
+      color: G662.surface(context),
       borderRadius: r,
       child: InkWell(
         key: ValueKey<String>(key),
@@ -535,11 +536,11 @@ class _MyApplications651ScreenState extends State<MyApplications651Screen> {
         child: Container(
           constraints: const BoxConstraints(minHeight: U661.hTap),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(borderRadius: r, border: Border.all(color: U661.line(context))),
+          decoration: BoxDecoration(borderRadius: r, border: Border.all(color: G662.line(context))),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              Icon(icon, size: 16, color: U661.soft(context)),
+              Icon(icon, size: 16, color: G662.soft(context)),
               const SizedBox(width: 6),
               Flexible(
                 child: OneLine657(child: Text(
@@ -618,7 +619,7 @@ class _MyApplications651ScreenState extends State<MyApplications651Screen> {
       margin: const EdgeInsets.only(top: 12),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: U661.quiet(context),
+        color: G662.quiet(context),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
@@ -629,7 +630,7 @@ class _MyApplications651ScreenState extends State<MyApplications651Screen> {
             children: <Widget>[
               Padding(
                 padding: const EdgeInsets.only(top: 2),
-                child: Icon(Icons.local_offer_outlined, size: 18, color: U661.muted(context)),
+                child: Icon(Icons.local_offer_outlined, size: 18, color: G662.muted(context)),
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -652,7 +653,7 @@ class _MyApplications651ScreenState extends State<MyApplications651Screen> {
           ],
           if (until.isNotEmpty) ...<Widget>[
             const SizedBox(height: 2),
-            Text('ux651_offer_until'.tr.replaceAll('{date}', until), style: T661.caption(context)),
+            Text('ux651_offer_until'.tr.replaceAll('{date}', until), style: G662.caption(context)),
           ],
           const SizedBox(height: 14),
           Primary661(
@@ -664,14 +665,14 @@ class _MyApplications651ScreenState extends State<MyApplications651Screen> {
             onTap: busy ? null : () => _answer(a, true),
           ),
           const SizedBox(height: 8),
-          Secondary661(
+          Secondary662(
             key: ValueKey<String>('ux651_decline_${a.id}'),
             label: 'suivi661_refuse'.tr,
             height: U661.hTap,
             onTap: busy ? null : () => _answer(a, false),
           ),
           const SizedBox(height: 8),
-          Text('suivi661_refuse_hint'.tr, style: T661.caption(context)),
+          Text('suivi661_refuse_hint'.tr, style: G662.caption(context)),
         ],
       ),
     );
@@ -765,7 +766,7 @@ class _MyApplicationsEntry651State extends State<MyApplicationsEntry651>
     return Padding(
       padding: EdgeInsets.only(top: 10.h),
       child: Material(
-        color: AppColors.card(context),
+        color: G662.surface(context),
         borderRadius: BorderRadius.circular(20.r),
         child: InkWell(
           key: const ValueKey<String>('ux651_entry'),
@@ -819,7 +820,7 @@ class _MyApplicationsEntry651State extends State<MyApplicationsEntry651>
                             _offers > 0 ? FontWeight.w700 : FontWeight.w400,
                         color: _offers > 0
                             ? on
-                            : AppColors.textSecondary(context),
+                            : G662.soft(context),
                       ),
                     ],
                   ),

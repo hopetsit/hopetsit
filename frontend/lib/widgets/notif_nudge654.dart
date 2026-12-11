@@ -281,7 +281,8 @@ class _NotifNudge654State extends State<NotifNudge654> with WidgetsBindingObserv
                       behavior: HitTestBehavior.opaque,
                       onTap: _activate,
                       child: Container(
-                        constraints: BoxConstraints(minHeight: 36.h),
+                        // 662 — zone d'appui ≥ 48 dp (norme).
+                        constraints: const BoxConstraints(minHeight: U661.hTap, minWidth: U661.hTap),
                         alignment: Alignment.center,
                         padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
                         decoration: BoxDecoration(
@@ -302,8 +303,10 @@ class _NotifNudge654State extends State<NotifNudge654> with WidgetsBindingObserv
                       key: const ValueKey<String>('notif_nudge_654_later'),
                       behavior: HitTestBehavior.opaque,
                       onTap: _later,
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 9.h),
+                      child: Container(
+                        constraints: const BoxConstraints(minHeight: U661.hTap, minWidth: U661.hTap),
+                        alignment: Alignment.center,
+                        padding: EdgeInsets.symmetric(horizontal: 12.w),
                         child: Text('notif654_later'.tr,
                             style: T661.caption(context, color: U661.soft(context))
                                 .copyWith(fontSize: 13.5, fontWeight: FontWeight.w600)),

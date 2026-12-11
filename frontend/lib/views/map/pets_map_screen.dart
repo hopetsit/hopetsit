@@ -346,9 +346,7 @@ class _PetsMapScreenState extends State<PetsMapScreen> {
                                             ),
                                             boxShadow: [
                                               BoxShadow(
-                                                color: Colors.black.withValues(alpha: 
-                                                  0.06,
-                                                ),
+                                                color: AppColors.shadow(0.06),
                                                 blurRadius: 8,
                                                 offset: Offset(0, 2),
                                               ),
@@ -463,11 +461,11 @@ class _PetsMapScreenState extends State<PetsMapScreen> {
         // clair. Le rendu clair est inchangé.
         final bool isDark = Theme.of(context).brightness == Brightness.dark;
         final Color bone =
-            isDark ? const Color(0xFF392723) : AppColors.grey300Color;
+            isDark ? const Color(0xFF3F231D) : AppColors.grey300Color;
         return Shimmer.fromColors(
         baseColor: bone,
         highlightColor:
-            isDark ? const Color(0xFF473733) : AppColors.card(context),
+            isDark ? const Color(0xFF533027) : AppColors.card(context),
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
           physics: const NeverScrollableScrollPhysics(),
@@ -636,6 +634,9 @@ class _PetsMapScreenState extends State<PetsMapScreen> {
     }
 
     Get.bottomSheet(
+      // 662 — voile teinté du profil (GetX met Colors.black54 par défaut).
+      barrierColor: AppColors.modalBarrier(),
+
       sitterBottomSheet(
         sitter,
         onViewProfile: () {

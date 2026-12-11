@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:hopetsit/widgets/net_image620.dart';
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/ui661.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -156,7 +157,7 @@ class WalkerCard extends StatelessWidget {
         margin: EdgeInsets.only(bottom: 14.h),
         padding: EdgeInsets.all(16.w),
         decoration: BoxDecoration(
-          color: AppColors.card(context),
+          color: U661.surface(context),
           borderRadius: BorderRadius.circular(20.r),
           border: isBoosted ? Border.all(color: boostGold, width: 2.5) : null,
           boxShadow: [
@@ -233,7 +234,7 @@ class WalkerCard extends StatelessWidget {
                     ? netImageOnError620
                     : null,
                 radius: 30.r,
-                backgroundColor: AppColors.grey300Color,
+                backgroundColor: const Color(0xFF6CC28A),
                 backgroundImage: avatarUrl.isNotEmpty
                     ? CachedNetworkImageProvider(avatarUrl, maxWidth: 180)
                     : null,
@@ -257,7 +258,7 @@ class WalkerCard extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: AppColors.greenColor,
                   shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.card(context), width: 2),
+                  border: Border.all(color: U661.surface(context), width: 2),
                 ),
               ),
             ),

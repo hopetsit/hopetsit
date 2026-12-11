@@ -2,7 +2,6 @@ import 'package:google_maps_flutter_android/google_maps_flutter_android.dart';
 import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platform_interface.dart';
 import 'dart:async' show TimeoutException, unawaited;
 import 'package:hopetsit/services/app_log655.dart';
-import 'package:hopetsit/widgets/paw_button_kit.dart';
 import 'dart:io'
     show HttpException, SocketException, TlsException, WebSocketException;
 
@@ -12,7 +11,6 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart' show kReleaseMode, FlutterError;
 import 'package:flutter/material.dart';
 import 'package:hopetsit/widgets/net_image620.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter/services.dart';
 import 'package:hopetsit/controllers/quick_request649.dart' show Flags649;
 import 'package:hopetsit/data/network/secure_token_store.dart';
@@ -33,11 +31,10 @@ import 'package:hopetsit/routes/app_routes.dart';
 import 'package:hopetsit/routes/app_pages.dart';
 import 'package:hopetsit/views/splash/splash_screen.dart';
 import 'package:hopetsit/views/map/pawmap_snapshot.dart';
-import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/storage_keys.dart';
 import 'package:hopetsit/utils/units657.dart';
 import 'package:hopetsit/controllers/theme_controller.dart';
-import 'package:hopetsit/utils/paw_menu_theme.dart';
+import 'package:hopetsit/utils/app_theme662.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:hopetsit/services/airwallex_payment_service.dart';
 import 'package:hopetsit/services/firebase_analytics_service.dart';
@@ -130,11 +127,11 @@ void main() async {
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
     statusBarIconBrightness: Brightness.dark,
-    // v23.1.164 — Gris #E5E7EB (slate-200) + icones SOMBRES = lisible
-    // dans toutes les langues, persiste aux changements de locale.
-    systemNavigationBarColor: Color(0xFFEEE4E2),
+    // v23.1.164 — fond clair + icônes SOMBRES = lisible dans toutes les
+    // langues. 662 — orange très pâle (#FBE6DF), plus jamais de gris.
+    systemNavigationBarColor: Color(0xFFFBE6DF),
     systemNavigationBarIconBrightness: Brightness.dark,
-    systemNavigationBarDividerColor: Color(0xFFEEE4E2),
+    systemNavigationBarDividerColor: Color(0xFFFBE6DF),
     // v465 — Daniel : « la barre Samsung est transparente, on voit des boutons
     // derrière ». true = la barre système a un fond opaque (scrim) → plus de
     // contenu visible/cliquable derrière elle.
@@ -397,9 +394,9 @@ class MyApp extends StatelessWidget {
           value: const SystemUiOverlayStyle(
             statusBarColor: Colors.transparent,
             statusBarIconBrightness: Brightness.dark,
-            systemNavigationBarColor: Color(0xFFEEE4E2),
+            systemNavigationBarColor: Color(0xFFFBE6DF),
             systemNavigationBarIconBrightness: Brightness.dark,
-            systemNavigationBarDividerColor: Color(0xFFEEE4E2),
+            systemNavigationBarDividerColor: Color(0xFFFBE6DF),
             // v465 — Daniel : « la barre Samsung est transparente, on voit des boutons
     // derrière ». true = la barre système a un fond opaque (scrim) → plus de
     // contenu visible/cliquable derrière elle.
@@ -424,218 +421,11 @@ class MyApp extends StatelessWidget {
               GlobalWidgetsLocalizations.delegate,
               GlobalCupertinoLocalizations.delegate,
             ],
-            theme: ThemeData(
-              brightness: Brightness.light,
-              // v23.1 part 20 — kill global splash factory pour éviter tout
-              // ripple Material gris résiduel autour des items de la bottom
-              // nav bar (cas Accueil tab).
-              splashFactory: NoSplash.splashFactory,
-              splashColor: Colors.transparent,
-              highlightColor: Colors.transparent,
-              colorScheme: ColorScheme.fromSeed(
-                seedColor: AppColors.primaryColor,
-                brightness: Brightness.light,
-              ).copyWith(
-                // Force readable text on surfaces everywhere (fixes the almost
-                // invisible Radio / Checkbox / ListTile labels we had in the
-                // "Publier une demande" screen and other forms).
-                onSurface: AppColors.blackColor,
-                onSurfaceVariant: AppColors.grey700Color,
-              ),
-              // v585 (bug 9) — TOUS les menus déroulants et contextuels sur un
-              // blanc chaud, coins 16, ombre teintée : plus jamais de gris.
-              canvasColor: PawMenuColors.paperLight,
-              // Ligne focalisée d'un menu : plus de voile gris Material (la
-              // valeur choisie a déjà sa teinte du rôle + coche) ; survol en
-              // teinte chaude.
-              focusColor: Colors.transparent,
-              hoverColor: AppColors.primaryColor.withValues(alpha: 0.06),
-              popupMenuTheme: PawMenuThemes(dark: false).popup,
-              menuTheme: PawMenuThemes(dark: false).menu,
-              dropdownMenuTheme: PawMenuThemes(dark: false).dropdownMenu,
-              primaryColor: AppColors.primaryColor,
-              // v449 — fallback global teinté par RÔLE (owner orange pâle /
-              // sitter bleu pâle / walker vert pâle). Les pages posent leur
-              // propre AppColors.scaffold(context) ; ceci ne sert que de
-              // fallback quand un Scaffold n'en pose pas.
-              scaffoldBackgroundColor: AppColors.scaffoldLightForRole(),
-              appBarTheme: AppBarTheme(
-                backgroundColor: AppColors.whiteColor,
-                elevation: 0,
-                scrolledUnderElevation: 0.5,
-                surfaceTintColor: Colors.transparent,
-                iconTheme: IconThemeData(color: AppColors.primaryColor),
-                titleTextStyle: GoogleFonts.poppins(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 18,
-                  color: AppColors.blackColor,
-                ),
-              ),
-              cardColor: AppColors.whiteColor,
-              useMaterial3: true,
-              // v571 — Daniel : « belle police dans toute l'app ». Tout
-              // Text() brut (boutons, dialogues, listes) héritait de la police
-              // système ; il hérite maintenant d'Inter, comme InterText.
-              textTheme: GoogleFonts.interTextTheme(
-                Typography.blackMountainView.apply(
-                  bodyColor: AppColors.blackColor,
-                  displayColor: AppColors.blackColor,
-                ),
-              ),
-              listTileTheme: const ListTileThemeData(
-                textColor: AppColors.blackColor,
-                iconColor: AppColors.grey700Color,
-              ),
-              radioTheme: RadioThemeData(
-                fillColor: WidgetStateProperty.resolveWith((states) {
-                  if (states.contains(WidgetState.selected)) {
-                    return AppColors.primaryColor;
-                  }
-                  return AppColors.grey700Color;
-                }),
-              ),
-              checkboxTheme: CheckboxThemeData(
-                fillColor: WidgetStateProperty.resolveWith((states) {
-                  if (states.contains(WidgetState.selected)) {
-                    return AppColors.primaryColor;
-                  }
-                  return AppColors.whiteColor;
-                }),
-                checkColor: WidgetStateProperty.all(AppColors.whiteColor),
-                side: const BorderSide(color: AppColors.grey700Color, width: 1.5),
-              ),
-              switchTheme: SwitchThemeData(
-                thumbColor: WidgetStateProperty.resolveWith((states) =>
-                    states.contains(WidgetState.selected)
-                        ? AppColors.primaryColor
-                        : AppColors.greyColor),
-                // v578 — piste ETEINTE en teinte chaude pleine : a 30 %
-                // d'opacite sur blanc, la couleur redevenait grise.
-                trackColor: WidgetStateProperty.resolveWith((states) =>
-                    states.contains(WidgetState.selected)
-                        ? AppColors.primaryColor.withValues(alpha: 0.4)
-                        : AppColors.grey300Color),
-              ),
-              inputDecorationTheme: const InputDecorationTheme(
-                labelStyle: TextStyle(color: AppColors.grey700Color),
-                hintStyle: TextStyle(color: AppColors.greyColor),
-              ),
-              // Fixes the "Changer de rôle" dialog where title/body text was
-              // nearly invisible (light grey on white).
-              // v569 — Daniel : « tous les boutons de l'ancien style modernisés ».
-              // Défauts GLOBAUX des boutons Material (65 ElevatedButton, 39
-              // OutlinedButton, TextButton, FilledButton) : coins 14, hauteur
-              // tactile 48, texte 15/700, plus d'ombre « Material » datée. Un
-              // style local (styleFrom) garde la priorité.
-              // v585 (lot D) — mêmes 4 thèmes, sans UN gris : désactivé =
-              // teinte pâle pleine, ondulation teintée, contour couleur
-              // (`PawMaterialButtonThemes`, widgets/paw_button_kit.dart).
-              elevatedButtonTheme: PawMaterialButtonThemes(accent: AppColors.primaryColor, dark: false).elevated,
-              filledButtonTheme: PawMaterialButtonThemes(accent: AppColors.primaryColor, dark: false).filled,
-              outlinedButtonTheme: PawMaterialButtonThemes(accent: AppColors.primaryColor, dark: false).outlined,
-              textButtonTheme: PawMaterialButtonThemes(accent: AppColors.primaryColor, dark: false).text,
-              dialogTheme: const DialogThemeData(
-                backgroundColor: AppColors.whiteColor,
-                surfaceTintColor: AppColors.whiteColor,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.all(Radius.circular(22)),
-                ),
-                titleTextStyle: TextStyle(
-                  color: AppColors.blackColor,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
-                ),
-                contentTextStyle: TextStyle(
-                  color: AppColors.blackColor,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w400,
-                ),
-              ),
-            ),
-            darkTheme: ThemeData(
-              brightness: Brightness.dark,
-              colorScheme: ColorScheme.fromSeed(
-                seedColor: AppColors.primaryColor,
-                brightness: Brightness.dark,
-              ),
-              primaryColor: AppColors.primaryColor,
-              scaffoldBackgroundColor: AppColors.backgroundDark,
-              // v585 (bug 9) — menus en encre foncée chaude, jamais gris.
-              popupMenuTheme: PawMenuThemes(dark: true).popup,
-              menuTheme: PawMenuThemes(dark: true).menu,
-              dropdownMenuTheme: PawMenuThemes(dark: true).dropdownMenu,
-              canvasColor: PawMenuColors.paperDark,
-              focusColor: Colors.transparent,
-              hoverColor: AppColors.primaryColor.withValues(alpha: 0.10),
-              cardColor: AppColors.cardDark,
-              dividerColor: AppColors.dividerDark,
-              appBarTheme: AppBarTheme(
-                backgroundColor: AppColors.surfaceDark,
-                elevation: 0,
-                scrolledUnderElevation: 0.5,
-                surfaceTintColor: Colors.transparent,
-                iconTheme: IconThemeData(color: AppColors.primaryColor),
-                titleTextStyle: GoogleFonts.poppins(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 18,
-                  color: AppColors.textPrimaryDark,
-                ),
-              ),
-              textTheme: GoogleFonts.interTextTheme(
-                Typography.whiteMountainView.apply(
-                  bodyColor: AppColors.textPrimaryDark,
-                  displayColor: AppColors.textPrimaryDark,
-                ),
-              ),
-              listTileTheme: const ListTileThemeData(
-                textColor: AppColors.textPrimaryDark,
-                iconColor: AppColors.textPrimaryDark,
-              ),
-              inputDecorationTheme: InputDecorationTheme(
-                labelStyle: const TextStyle(color: AppColors.textSecondaryDark),
-                hintStyle: const TextStyle(color: AppColors.textSecondaryDark),
-                filled: true,
-                fillColor: AppColors.cardDark,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: AppColors.dividerDark),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: AppColors.dividerDark),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: AppColors.primaryColor, width: 1.5),
-                ),
-              ),
-              // v569 — mêmes défauts de boutons qu'en thème clair.
-              // v585 (lot D) — mêmes 4 thèmes, sans UN gris : désactivé =
-              // teinte pâle pleine, ondulation teintée, contour couleur
-              // (`PawMaterialButtonThemes`, widgets/paw_button_kit.dart).
-              elevatedButtonTheme: PawMaterialButtonThemes(accent: AppColors.primaryColor, dark: true).elevated,
-              filledButtonTheme: PawMaterialButtonThemes(accent: AppColors.primaryColor, dark: true).filled,
-              outlinedButtonTheme: PawMaterialButtonThemes(accent: AppColors.primaryColor, dark: true).outlined,
-              textButtonTheme: PawMaterialButtonThemes(accent: AppColors.primaryColor, dark: true).text,
-              dialogTheme: const DialogThemeData(
-                backgroundColor: AppColors.cardDark,
-                surfaceTintColor: AppColors.cardDark,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.all(Radius.circular(22)),
-                ),
-                titleTextStyle: TextStyle(
-                  color: AppColors.textPrimaryDark,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
-                ),
-                contentTextStyle: TextStyle(
-                  color: AppColors.textPrimaryDark,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w400,
-                ),
-              ),
-              useMaterial3: true,
-            ),
+            // 662 — thèmes clair / sombre sortis dans `AppTheme662`
+            // (utils/app_theme662.dart) : tous les neutres Material teintés du
+            // profil actif, contrôlés par test/zero_gris662_test.dart.
+            theme: AppTheme662.light(),
+            darkTheme: AppTheme662.dark(),
             themeMode: Get.find<ThemeController>().themeMode.value,
             builder: (BuildContext context, Widget? child) {
               final MediaQueryData data = MediaQuery.of(context);

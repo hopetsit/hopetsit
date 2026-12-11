@@ -120,7 +120,11 @@ WalletTotals0912 walletTotals0912(
 }
 
 class MyEarningsScreen extends StatefulWidget {
-  const MyEarningsScreen({super.key});
+  const MyEarningsScreen({super.key, this.fromWallet = false});
+
+  /// 662 — ouvert depuis « Mon wallet » : le bouton wallet REVIENT en
+  /// arrière au lieu d'empiler un second wallet.
+  final bool fromWallet;
 
   @override
   State<MyEarningsScreen> createState() => _MyEarningsScreenState();
@@ -218,6 +222,10 @@ class _MyEarningsScreenState extends State<MyEarningsScreen> {
   }
 
   Future<void> _openWallet() async {
+    if (widget.fromWallet) {
+      Get.back();
+      return;
+    }
     await Get.to(() => WalletScreen(accent: _accent));
     if (mounted) await _load();
   }

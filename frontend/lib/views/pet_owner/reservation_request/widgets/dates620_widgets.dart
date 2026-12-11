@@ -9,6 +9,7 @@
 //   · `TargetProviderBanner620` : « Demande adressée à <prénom> » (PawMap).
 // Aucun gris : fonds à la couleur du rôle, texte des helpers AppColors.
 import 'package:flutter/material.dart';
+import 'package:hopetsit/views/pet_owner/reservation_request/widgets/pub662_kit.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
@@ -79,7 +80,7 @@ class DateModeCards620 extends StatelessWidget {
             decoration: BoxDecoration(
               color: selected
                   ? accent.withValues(alpha: 0.08)
-                  : AppColors.inputFill(context),
+                  : P662.field(context),
               borderRadius: BorderRadius.circular(14.r),
               border: Border.all(
                 color: selected ? accent : accent.withValues(alpha: 0.18),
@@ -111,13 +112,13 @@ class DateModeCards620 extends StatelessWidget {
                         fontWeight: FontWeight.w700,
                         color: selected
                             ? AppColors.accentOn(context, accent)
-                            : AppColors.textPrimary(context),
+                            : P662.ink(context),
                       ),
                       SizedBox(height: 2.h),
                       InterText(
                         text: sub,
                         fontSize: 11.sp,
-                        color: AppColors.textSecondary(context),
+                        color: P662.soft(context),
                         maxLines: 2,
                       ),
                     ],
@@ -140,7 +141,7 @@ class DateModeCards620 extends StatelessWidget {
           text: 'dates620_mode_title'.tr,
           fontSize: 13.sp,
           fontWeight: FontWeight.w600,
-          color: AppColors.textSecondaryStrong(context),
+          color: P662.soft(context),
         ),
         SizedBox(height: 8.h),
         card(DateMode620.exact, Icons.event_available_rounded,
@@ -176,7 +177,7 @@ class VisitsPerDayPicker620 extends StatelessWidget {
         child: Container(
           padding: EdgeInsets.symmetric(horizontal: 18.w, vertical: 10.h),
           decoration: BoxDecoration(
-            color: selected ? accent : AppColors.inputFill(context),
+            color: selected ? accent : P662.field(context),
             borderRadius: BorderRadius.circular(20.r),
             border: Border.all(
                 color: selected ? accent : accent.withValues(alpha: 0.3)),
@@ -198,7 +199,7 @@ class VisitsPerDayPicker620 extends StatelessWidget {
           text: 'dates620_visits_title'.tr,
           fontSize: 12.sp,
           fontWeight: FontWeight.w700,
-          color: AppColors.textSecondary(context),
+          color: P662.soft(context),
         ),
         SizedBox(height: 8.h),
         Wrap(
@@ -286,7 +287,7 @@ class TbdHint620 extends StatelessWidget {
             child: InterText(
               text: 'dates620_tbd_hint'.tr,
               fontSize: 12.sp,
-              color: AppColors.textPrimary(context),
+              color: P662.ink(context),
               maxLines: 4,
             ),
           ),
@@ -303,8 +304,8 @@ class TargetProviderBanner620 extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Color tone = provider.role == 'walker'
-        ? const Color(0xFF16A34A)
-        : const Color(0xFF2563EB);
+        ? P662.walker
+        : P662.sitter;
     final on = AppColors.accentOn(context, tone);
     final name = provider.firstName;
     return Container(
@@ -346,7 +347,7 @@ class TargetProviderBanner620 extends StatelessWidget {
                 InterText(
                   text: 'dates620_target_sub'.tr.replaceAll('@name', name),
                   fontSize: 11.5.sp,
-                  color: AppColors.textSecondary(context),
+                  color: P662.soft(context),
                   maxLines: 3,
                 ),
               ],

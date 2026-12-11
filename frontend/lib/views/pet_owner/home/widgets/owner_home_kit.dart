@@ -13,6 +13,7 @@
 // colonnes `Expanded` (jamais de `Row` non borné qui déborde).
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/ui661.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -268,7 +269,7 @@ class OwnerTrustRow extends StatelessWidget {
       key: const ValueKey<String>('owner_trust_row'),
       padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
       decoration: BoxDecoration(
-        color: AppColors.card(context),
+        color: U661.surface(context),
         borderRadius: BorderRadius.circular(14.r),
         border: Border.all(color: AppColors.divider(context), width: 1),
       ),
@@ -339,7 +340,7 @@ class OwnerFirstPostCard extends StatelessWidget {
       key: const ValueKey<String>('owner_first_post_card'),
       padding: EdgeInsets.fromLTRB(16.w, 18.h, 16.w, 16.h),
       decoration: BoxDecoration(
-        color: AppColors.card(context),
+        color: U661.surface(context),
         borderRadius: BorderRadius.circular(20.r),
         border: Border.all(color: AppColors.divider(context), width: 1),
         boxShadow: AppColors.cardShadow(context),
@@ -494,7 +495,7 @@ class OwnerProvidersEmpty extends StatelessWidget {
         Container(
           padding: EdgeInsets.fromLTRB(16.w, 22.h, 16.w, 16.h),
           decoration: BoxDecoration(
-            color: AppColors.card(context),
+            color: U661.surface(context),
             borderRadius: BorderRadius.circular(20.r),
             border: Border.all(color: AppColors.divider(context), width: 1),
             boxShadow: AppColors.cardShadow(context),
@@ -594,7 +595,7 @@ class OwnerInviteCard extends StatelessWidget {
     final Color tint = accent ?? AppColors.primaryColor;
     final BorderRadius br = BorderRadius.circular(18.r);
     return Material(
-      color: AppColors.card(context),
+      color: U661.surface(context),
       borderRadius: br,
       child: InkWell(
         borderRadius: br,
@@ -696,7 +697,7 @@ class OwnerAddPetCard extends StatelessWidget {
     final Color tint = accent ?? AppColors.primaryColor;
     final BorderRadius br = BorderRadius.circular(16.r);
     return Material(
-      color: AppColors.card(context),
+      color: U661.surface(context),
       borderRadius: br,
       child: InkWell(
         borderRadius: br,

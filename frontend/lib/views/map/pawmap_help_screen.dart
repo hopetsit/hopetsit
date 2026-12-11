@@ -66,10 +66,10 @@ import 'package:hopetsit/widgets/one_line657.dart';
 const Color _cream = Color(0xFFFFFBF7);
 const Color _creamDeep = Color(0xFFFCEDE4);
 const Color _inkWarm = Color(0xFF231715);
-const Color _cardDark = Color(0xFF2E201C);
+const Color _cardDark = Color(0xFF321E18);
 const Color _cardDarkDeep = Color(0xFF241916);
 const Color _lineLight = Color(0xFFF3E3DA);
-const Color _lineDark = Color(0xFF3A2A25);
+const Color _lineDark = Color(0xFF41271E);
 
 class PawMapHelpScreen extends StatefulWidget {
   const PawMapHelpScreen({super.key, this.fromMap = false, this.role});
@@ -859,7 +859,7 @@ PawLegendEntry _followEntry() {
 /// v587 — texte courant de l'aide : encre chaude #3B2A26 (jamais de gris),
 /// crème chaude en mode sombre.
 Color _warmBody(BuildContext context) =>
-    PawMapTheme.isDark(context) ? const Color(0xFFEBDDD6) : const Color(0xFF3B2A26);
+    PawMapTheme.isDark(context) ? const Color(0xFFEBDDD6) : const Color(0xFF42261F);
 
 /// Encre des titres : #231715 le jour, crème la nuit.
 Color _titleInk(BuildContext context) =>

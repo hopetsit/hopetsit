@@ -23,6 +23,7 @@ import 'package:hopetsit/views/booking/widgets/booking_hub_view0812.dart';
 import 'package:hopetsit/views/invoices/invoices_screen.dart';
 import 'package:hopetsit/views/payment/money_open0812.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
+import 'package:hopetsit/widgets/status0912.dart';
 
 bool _isProvider0912(String role) {
   final r = role.trim().toLowerCase();
@@ -38,7 +39,9 @@ Hub0812Link hubWalletLink0912(String role) => Hub0812Link(
       'wallet',
       hubWalletLabel0912(role),
       Icons.account_balance_wallet_rounded,
-      _isProvider0912(role) ? openMyEarnings : openPaymentsAndReceipts,
+      // 662 (Daniel 11/12) — gardien / promeneur : « Mon wallet » par le
+      // routeur argent du profil (plus l'ancien écran « Mes gains »).
+      _isProvider0912(role) ? () => openMoneyForRole(role) : openPaymentsAndReceipts,
     );
 
 /// « Mes factures » (3 rôles).
@@ -72,8 +75,8 @@ class HubMoneyHeaderButton0912 extends StatelessWidget {
         // texte anthracite) au lieu du bouton cerclé à la couleur du rôle.
         child: Material(
           key: ValueKey<String>('m0912_header_${link.keyName}'),
-          color: U661.surface(context),
-          shape: StadiumBorder(side: BorderSide(color: U661.line(context))),
+          color: G662.surface(context),
+          shape: StadiumBorder(side: BorderSide(color: G662.line(context))),
           child: InkWell(
             customBorder: const StadiumBorder(),
             onTap: link.onTap,
@@ -84,7 +87,7 @@ class HubMoneyHeaderButton0912 extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
-                    Icon(link.icon, size: 17, color: U661.muted(context)),
+                    Icon(link.icon, size: 17, color: G662.muted(context)),
                     const SizedBox(width: 8),
                     Flexible(
                       child: Text(link.label,
@@ -117,7 +120,7 @@ class HubMoneyButtons0912 extends StatelessWidget {
 
   // 661 (PAM, 2e passe) — boutons secondaires du kit (contour fin, texte
   // anthracite), plus de contour rouge.
-  Widget _button(Hub0812Link l) => Secondary661(
+  Widget _button(Hub0812Link l) => Secondary662(
         key: ValueKey<String>('m0912_footer_${l.keyName}'),
         label: l.label,
         icon: l.icon,

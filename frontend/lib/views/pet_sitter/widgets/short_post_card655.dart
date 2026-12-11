@@ -224,8 +224,13 @@ class ShortPostCard655 extends StatelessWidget {
             children: [
               Icon(icon, size: 15.sp, color: U661.muted(context)),
               SizedBox(width: 8.w),
+              // 662 — date, durée et lieu : chacun sur UNE ligne (réduit
+              // légèrement plutôt que de passer à la ligne).
               Expanded(
-                child: Text(text, style: T661.caption(context)),
+                child: OneLine657(
+                  allowTwoLines: false,
+                  child: Text(text, maxLines: 1, softWrap: false, style: T661.caption(context)),
+                ),
               ),
             ],
           ),
@@ -254,8 +259,12 @@ class ShortPostCard655 extends StatelessWidget {
       padding: EdgeInsets.only(bottom: 12.h),
       // 661 (PAM, 2e passe — ZOE r12) — carte du kit : surface claire, filet
       // chaud (mise en avant = filet du rôle), aucune ombre.
+      // 662 (Daniel 11/12 : « aucun gris ») — fond crème TEINTÉ du profil en
+      // clair, encre foncée du profil en sombre (plus de brun sur l'écran vert).
       child: Material(
-        color: U661.surface(context),
+        color: dark
+            ? Color.lerp(const Color(0xFF0E0A09), accent, 0.20)
+            : Color.lerp(Colors.white, accent, 0.11),
         borderRadius: BorderRadius.circular(U661.rCard),
         elevation: 0,
         child: InkWell(
@@ -266,7 +275,7 @@ class ShortPostCard655 extends StatelessWidget {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(U661.rCard),
               border: Border.all(
-                  color: boosted ? U661.accentLine(context, accent) : U661.line(context),
+                  color: boosted ? U661.accentLine(context, accent) : U661.lineFor(context, accent),
                   width: boosted ? 1.4 : 1),
             ),
             padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 14.h),
@@ -311,37 +320,59 @@ class ShortPostCard655 extends StatelessWidget {
                         ],
                       ),
                     ),
-                    SizedBox(width: 10.w),
-                    ConstrainedBox(
-                      constraints: BoxConstraints(maxWidth: 120.w),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: gain.isNotEmpty
-                            ? [
-                                Text('post_gain_you_get'.tr, style: T661.caption(context)),
-                                FittedBox(
-                                  key: ValueKey<String>('short655_gain_$postId'),
-                                  fit: BoxFit.scaleDown,
-                                  // 661 — montant anthracite (kit).
-                                  child: Text(gain,
-                                      maxLines: 1,
-                                      style: T661.amount(context, total: true).copyWith(fontSize: 22)),
-                                ),
-                              ]
-                            : [
-                                InterText(
-                                  text: hint,
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: ink,
-                                  maxLines: 4,
-                                  textAlign: TextAlign.end,
-                                ),
-                              ],
+                    if (gain.isNotEmpty) ...[
+                      SizedBox(width: 10.w),
+                      ConstrainedBox(
+                        constraints: BoxConstraints(maxWidth: 120.w),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text('post_gain_you_get'.tr, style: T661.caption(context)),
+                            FittedBox(
+                              key: ValueKey<String>('short655_gain_$postId'),
+                              fit: BoxFit.scaleDown,
+                              // 661 — montant anthracite (kit).
+                              child: Text(gain,
+                                  maxLines: 1,
+                                  style: T661.amount(context, total: true).copyWith(fontSize: 22)),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
+                // 662 — sans tarif, la phrase « Ajoute ton prix… » passe SOUS les
+                // lignes d'information, en pleine largeur : elle n'écrase plus
+                // la date, la durée ni le lieu à 360 dp.
+                if (gain.isEmpty && hint.isNotEmpty)
+                  Padding(
+                    key: ValueKey<String>('short655_hint_$postId'),
+                    padding: EdgeInsets.only(top: 8.h),
+                    child: Container(
+                      width: double.infinity,
+                      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 7.h),
+                      decoration: BoxDecoration(
+                        color: U661.quietFor(context, accent),
+                        borderRadius: BorderRadius.circular(U661.rChip),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.euro_rounded, size: 14.sp, color: ink),
+                          SizedBox(width: 6.w),
+                          Expanded(
+                            child: InterText(
+                              text: hint,
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                              color: ink,
+                              maxLines: 2,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 if (note.isNotEmpty)
                   Padding(
                     key: ValueKey<String>('apply661_short_note_$postId'),
@@ -866,7 +897,7 @@ class ApplyBar661 extends StatelessWidget {
           boxShadow: U661.dark(context)
               ? const <BoxShadow>[]
               : <BoxShadow>[
-                  BoxShadow(color: const Color(0xFF2B2522).withValues(alpha: 0.06), blurRadius: 14, offset: const Offset(0, 4)),
+                  BoxShadow(color: AppColors.shadow(0.06), blurRadius: 14, offset: const Offset(0, 4)),
                 ],
         ),
         padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),

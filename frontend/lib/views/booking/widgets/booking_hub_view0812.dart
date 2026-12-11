@@ -179,7 +179,7 @@ Color hubStatusColor0812(Hub0812State s, Color accent) {
     case Hub0812Situation.cancelled:
     case Hub0812Situation.rejected:
     case Hub0812Situation.expired:
-      return const Color(0xFF8B6960);
+      return G662.toneAt(accent, 0.45, 0.42);
     case Hub0812Situation.disputed:
       return const Color(0xFFDC2626);
     default:
@@ -439,7 +439,7 @@ class BookingHubCard0812 extends StatelessWidget {
                       text: otherName.isNotEmpty ? otherName : '—',
                       fontSize: 12.5.sp,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.textSecondary(context),
+                      color: G662.soft(context),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -452,7 +452,7 @@ class BookingHubCard0812 extends StatelessWidget {
           Row(
             children: <Widget>[
               Icon(Icons.calendar_today_rounded,
-                  size: 15.sp, color: U661.muted(context)),
+                  size: 15.sp, color: G662.muted(context)),
               SizedBox(width: 8.w),
               Expanded(
                 child: InterText(
@@ -475,13 +475,21 @@ class BookingHubCard0812 extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 StatusChips0912(labels: labels),
-                SizedBox(height: 6.h),
-                InterText(
-                  text: hubStatusText0812(b, s, isOwner: isOwner),
-                  fontSize: 12.5.sp,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textSecondary(context),
-                ),
+                // 662 (ZOE 11/12) — « En cours » / « Terminée » écrits deux
+                // fois : la phrase ne répète plus le mot de la pastille.
+                if (statusDetail662(hubStatusText0812(b, s, isOwner: isOwner),
+                        labels.first.label)
+                    .isNotEmpty) ...<Widget>[
+                  SizedBox(height: 6.h),
+                  InterText(
+                    text: statusDetail662(
+                        hubStatusText0812(b, s, isOwner: isOwner),
+                        labels.first.label),
+                    fontSize: 12.5.sp,
+                    fontWeight: FontWeight.w600,
+                    color: G662.soft(context),
+                  ),
+                ],
               ],
             ),
           ),
@@ -491,7 +499,7 @@ class BookingHubCard0812 extends StatelessWidget {
               text: amount,
               fontSize: 12.5.sp,
               fontWeight: FontWeight.w700,
-              color: AppColors.textSecondary(context),
+              color: G662.soft(context),
             ),
           ],
           if (showPayDue)
@@ -510,7 +518,7 @@ class BookingHubCard0812 extends StatelessWidget {
               key: ValueKey<String>('rdv661_card_code_${b.id}'),
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Icon(Icons.key_rounded, size: 15.sp, color: U661.muted(context)),
+                Icon(Icons.key_rounded, size: 15.sp, color: G662.muted(context)),
                 SizedBox(width: 8.w),
                 Expanded(
                   child: InterText(
@@ -556,7 +564,7 @@ class BookingHubCard0812 extends StatelessWidget {
           // 661 — fin du parcours côté propriétaire : le reçu, à côté de l'avis.
           if (isOwner && s.situation == Hub0812Situation.done)
             Center(
-              child: Link661(
+              child: Link662(
                 key: ValueKey<String>('rdv661_receipt_${b.id}'),
                 label: 'rdv661_see_receipt'.tr,
                 icon: Icons.receipt_long_rounded,
@@ -847,8 +855,8 @@ class BookingProgress0812 extends StatelessWidget {
     // 661 (PAM, 2e passe) — frise sobre : filet de 2 px, petits points,
     // l'accent du profil seulement pour ce qui est fait ; libellés discrets,
     // l'étape en cours en anthracite.
-    final Color on = closed ? U661.muted(context) : U661.accentText(context, accent);
-    final Color off = U661.line(context);
+    final Color on = closed ? G662.muted(context) : U661.accentText(context, accent);
+    final Color off = G662.line(context);
     final bool allDone = stage == Hub0812Stage.done;
     return Row(
       key: const ValueKey<String>('bh0812_progress'),
@@ -875,7 +883,7 @@ class BookingProgress0812 extends StatelessWidget {
                           shape: BoxShape.circle,
                           color: i < current || (i == current && allDone)
                               ? on
-                              : U661.surface(context),
+                              : G662.surface(context),
                           border: Border.all(
                             color: i <= current ? on : off,
                             width: i == current && !allDone ? 3.5 : 2,
@@ -896,15 +904,22 @@ class BookingProgress0812 extends StatelessWidget {
                 SizedBox(height: 8.h),
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: 2.w),
-                  child: Text(
+                  // 662 — « Réservatio / n » : un mot n'est jamais coupé, il
+                  // se réduit (FittedBox) dans sa colonne.
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
                     labels[i],
+                    maxLines: 1,
+                    softWrap: false,
                     textAlign: TextAlign.center,
                     style: T661.caption(context,
-                            color: i == current ? U661.ink(context) : U661.muted(context))
+                            color: i == current ? U661.ink(context) : G662.muted(context))
                         .copyWith(
                       fontSize: 12,
                       fontWeight: i == current ? FontWeight.w600 : FontWeight.w500,
                     ),
+                  ),
                   ),
                 ),
               ],

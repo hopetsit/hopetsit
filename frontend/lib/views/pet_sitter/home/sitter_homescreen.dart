@@ -7,7 +7,6 @@ import 'dart:async';
 import 'package:hopetsit/widgets/bring_clients607.dart';
 import 'package:hopetsit/models/pet_model.dart';
 import 'package:flutter/material.dart';
-import 'package:hopetsit/widgets/ui661.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -84,6 +83,7 @@ import 'package:hopetsit/utils/ux651.dart';
 import 'package:hopetsit/views/pet_sitter/applications/my_applications651_screen.dart';
 import 'package:hopetsit/utils/video655.dart';
 import 'package:hopetsit/widgets/my_video655_block.dart';
+import 'package:hopetsit/widgets/status0912.dart';
 import 'package:hopetsit/views/chat_shared/chat_open0812.dart'; // 08/12 lot C
 
 /// Sort order for the sitter reservation feed (same as owner My Posts).
@@ -644,23 +644,25 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
               padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
               // 661 (PAM, 2e passe) — puce neutre du kit (plus de vert teinté).
               decoration: BoxDecoration(
-                color: U661.surface(context),
+                // 662 (Daniel 11/12 : sélecteur « 50 km » gris) — pâle du
+                // profil, filet et texte foncés du profil.
+                color: G662.quiet(context, accent: _accent),
                 borderRadius: BorderRadius.circular(16.r),
-                border: Border.all(color: U661.line(context)),
+                border: Border.all(color: G662.line(context, accent: _accent)),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.radar_rounded, size: 14.sp, color: U661.muted(context)),
+                  Icon(Icons.radar_rounded, size: 14.sp, color: G662.deep(context, accent: _accent)),
                   SizedBox(width: 4.w),
                   InterText(
                     text: Units657.text('${_radiusKm.round()} km'),
                     fontSize: 12.5,
                     fontWeight: FontWeight.w600,
-                    color: U661.ink(context),
+                    color: G662.deep(context, accent: _accent),
                   ),
                   Icon(_radiusOpen655 ? Icons.expand_less_rounded : Icons.expand_more_rounded,
-                      size: 16.sp, color: U661.muted(context)),
+                      size: 16.sp, color: G662.deep(context, accent: _accent)),
                 ],
               ),
             ),
@@ -1159,7 +1161,7 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
         // 650f (30/11/2026 — ZOE, vu à l'écran) — le contenu défilait sous
         // l'heure et la batterie du téléphone : un voile de la couleur de la
         // page couvre la zone de la barre d'état dès que l'on défile.
-        body: Backdrop661(child: NotificationListener<ScrollNotification>(
+        body: Backdrop662(child: NotificationListener<ScrollNotification>(
           onNotification: (n) {
             if (n.depth == 0 && n.metrics.axis == Axis.vertical) {
               _scroll650.value = n.metrics.pixels;
@@ -2486,7 +2488,7 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
         child: Container(
           padding: EdgeInsets.all(20.w),
           decoration: BoxDecoration(
-            color: AppColors.card(context),
+            color: G662.surface(context),
             borderRadius: BorderRadius.circular(12.r),
           ),
           child: Column(
@@ -2652,7 +2654,7 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: AppColors.card(dialogContext),
+        backgroundColor: G662.surface(dialogContext),
         title: InterText(
           text: 'block_user_title'.tr,
           fontSize: 16.sp,
@@ -2670,7 +2672,7 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
             child: InterText(
               text: 'common_cancel'.tr,
               fontSize: 14.sp,
-              color: AppColors.textSecondary(dialogContext),
+              color: G662.soft(dialogContext),
             ),
           ),
           TextButton(

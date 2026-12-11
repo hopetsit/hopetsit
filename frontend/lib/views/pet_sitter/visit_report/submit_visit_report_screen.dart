@@ -171,7 +171,7 @@ class _SubmitVisitReportScreenState extends State<SubmitVisitReportScreen> {
                           width: 22.w,
                           height: 22.w,
                           decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: 0.55),
+                            color: AppColors.scrim(0.55),
                             shape: BoxShape.circle,
                           ),
                           child: Icon(Icons.close_rounded, size: 14.sp, color: Colors.white),

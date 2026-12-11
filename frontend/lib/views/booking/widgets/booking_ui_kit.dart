@@ -31,6 +31,7 @@ import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/widgets/action_banner_kit.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/ui661.dart';
+import 'package:hopetsit/widgets/status0912.dart';
 
 bool _isDark(BuildContext context) =>
     Theme.of(context).brightness == Brightness.dark;
@@ -93,7 +94,7 @@ class BookingStatusStyle {
             'status_agreed_label'.tr, Icons.handshake_rounded);
       case 'cancelled':
       case 'rejected':
-        return BookingStatusStyle(const Color(0xFF8B6960),
+        return BookingStatusStyle(G662.toneAt(accent ?? AppColors.activeRoleAccent(), 0.45, 0.42),
             'status_cancelled_label'.tr, Icons.cancel_rounded);
       case 'refunded':
         return BookingStatusStyle(const Color(0xFF2563EB),
@@ -106,7 +107,7 @@ class BookingStatusStyle {
             'status_payment_failed_label'.tr, Icons.error_rounded);
       default:
         return BookingStatusStyle(
-            const Color(0xFF8B6960), primary.tr, Icons.info_rounded);
+            G662.toneAt(accent ?? AppColors.activeRoleAccent(), 0.45, 0.42), primary.tr, Icons.info_rounded);
     }
   }
 }
@@ -208,7 +209,7 @@ class BookingFilterBar extends StatelessWidget {
               decoration: BoxDecoration(
                 color: isSel
                     ? accent
-                    : AppColors.textSecondary(context).withValues(alpha: 0.08),
+                    : G662.quiet(context),
                 borderRadius: BorderRadius.circular(999),
               ),
               child: Row(
@@ -290,8 +291,8 @@ IconData bookingTabIcon(String value) {
 /// Sélecteur segmenté des onglets de la page Réservations (v571).
 ///
 /// Même grammaire visuelle que `_buildTabBar` / `_tabPill` de l'accueil
-/// propriétaire : conteneur arrondi 16 sur `AppColors.card(context)`, bord
-/// `AppColors.divider(context)`, ombre douce, pastille active PLEINE à la
+/// propriétaire : conteneur arrondi 16 sur `G662.surface(context)`, bord
+/// `G662.line(context)`, ombre douce, pastille active PLEINE à la
 /// couleur d'accent du rôle avec texte blanc, transition 200 ms, icône +
 /// libellé, et petite bulle de compteur quand [counts] en fournit un.
 ///
@@ -365,9 +366,9 @@ class _BookingSegmentedTabsState extends State<BookingSegmentedTabs> {
       // 661 (PAM, 2e passe) — sélecteur segmenté du kit : fond neutre chaud,
       // filet fin, aucune ombre ; l'onglet actif garde la couleur du profil.
       decoration: BoxDecoration(
-        color: U661.quiet(context),
+        color: G662.quiet(context),
         borderRadius: BorderRadius.circular(U661.rButton),
-        border: Border.all(color: U661.line(context), width: 1),
+        border: Border.all(color: G662.line(context), width: 1),
       ),
       child: Row(
         children: <Widget>[
@@ -385,7 +386,7 @@ class _BookingSegmentedTabsState extends State<BookingSegmentedTabs> {
     final bool selected = !isLink && widget.selected == value;
     final int? count = widget.counts?[value];
     final Color fg =
-        selected ? AppColors.whiteColor : U661.soft(context);
+        selected ? AppColors.whiteColor : G662.soft(context);
 
     return GestureDetector(
       key: ValueKey<String>('booking_tab_$value'),
@@ -471,7 +472,7 @@ class BookingAppBarTitle extends StatelessWidget {
         OneLine657(child: Text(title, maxLines: 1, style: T661.screenTitle(context).copyWith(fontSize: 20))),
         if ((subtitle ?? '').trim().isNotEmpty) ...<Widget>[
           SizedBox(height: 1.h),
-          OneLine657(child: Text(subtitle!, maxLines: 1, style: T661.caption(context))),
+          OneLine657(child: Text(subtitle!, maxLines: 1, style: G662.caption(context))),
         ],
       ],
     );
@@ -519,10 +520,10 @@ class BookingPartyHeader extends StatelessWidget {
     return Container(
       width: 44.w,
       height: 44.w,
-      color: U661.quiet(context),
+      color: G662.quiet(context),
       alignment: Alignment.center,
       child: Icon(Icons.person_rounded,
-          size: 24.sp, color: U661.muted(context)),
+          size: 24.sp, color: G662.muted(context)),
     );
   }
 
@@ -535,7 +536,7 @@ class BookingPartyHeader extends StatelessWidget {
         _tap(Container(
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            border: Border.all(color: U661.line(context), width: 1),
+            border: Border.all(color: G662.line(context), width: 1),
           ),
           padding: EdgeInsets.all(1.w),
           child: ClipOval(
@@ -589,7 +590,7 @@ class BookingPartyHeader extends StatelessWidget {
                   text: subtitle!,
                   fontSize: 12.sp,
                   fontWeight: FontWeight.w500,
-                  color: AppColors.textSecondary(context),
+                  color: G662.soft(context),
                   maxLines: 1,
                 )),
               ],
@@ -630,7 +631,7 @@ class BookingMetaChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color c = tint ?? AppColors.textSecondary(context);
+    final Color c = tint ?? G662.soft(context);
     return Semantics(
       label: semanticsLabel,
       value: value,
@@ -640,7 +641,7 @@ class BookingMetaChip extends StatelessWidget {
           // Lot 10 (NORME : zéro gris) — fond teinté chaud (ou couleur
           // passée), plus le gris neutre du texte secondaire.
           color: tint == null
-              ? U661.quiet(context)
+              ? G662.quiet(context)
               : tint!.withValues(alpha: _isDark(context) ? 0.18 : 0.09),
           borderRadius: BorderRadius.circular(10.r),
         ),
@@ -694,10 +695,10 @@ class BookingPriceRow extends StatelessWidget {
           width: 34.w,
           height: 34.w,
           decoration: BoxDecoration(
-            color: U661.quiet(context),
+            color: G662.quiet(context),
             borderRadius: BorderRadius.circular(11.r),
           ),
-          child: Icon(icon, size: 17.sp, color: U661.muted(context)),
+          child: Icon(icon, size: 17.sp, color: G662.muted(context)),
         ),
         SizedBox(width: 10.w),
         Expanded(
@@ -710,7 +711,7 @@ class BookingPriceRow extends StatelessWidget {
                   text: caption!,
                   fontSize: 11.sp,
                   fontWeight: FontWeight.w500,
-                  color: AppColors.textSecondary(context),
+                  color: G662.soft(context),
                   maxLines: 1,
                 )),
                 SizedBox(height: 1.h),
@@ -738,7 +739,7 @@ class BookingCardDivider extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: EdgeInsets.symmetric(vertical: vertical.h),
-      child: Container(height: 1, color: U661.line(context)),
+      child: Container(height: 1, color: G662.line(context)),
     );
   }
 }
@@ -769,9 +770,9 @@ class BookingCard extends StatelessWidget {
       // 661 (PAM, 2e passe) — carte du kit `ui661` : surface claire, filet
       // 1 px chaud, coins 20, aucune ombre ni liseré teinté.
       decoration: BoxDecoration(
-        color: U661.surface(context),
+        color: G662.surface(context),
         borderRadius: BorderRadius.circular(U661.rCard),
-        border: Border.all(color: U661.line(context)),
+        border: Border.all(color: G662.line(context)),
       ),
       clipBehavior: Clip.antiAlias,
       child: child,
@@ -806,12 +807,12 @@ class BookingInfoRow extends StatelessWidget {
         children: [
           Padding(
             padding: EdgeInsets.only(top: 1.h),
-            child: Icon(icon, size: 17.sp, color: U661.muted(context)),
+            child: Icon(icon, size: 17.sp, color: G662.muted(context)),
           ),
           SizedBox(width: 12.w),
           SizedBox(
             width: 92.w,
-            child: Text(label, style: T661.caption(context)),
+            child: Text(label, style: G662.caption(context)),
           ),
           SizedBox(width: 6.w),
           Expanded(
@@ -894,7 +895,7 @@ class BookingEmptyState extends StatelessWidget {
           InterText(
             text: subtitle!,
             fontSize: 13.sp,
-            color: AppColors.textSecondary(context),
+            color: G662.soft(context),
             textAlign: TextAlign.center,
           ),
         ],
@@ -960,7 +961,7 @@ class BookingErrorState extends StatelessWidget {
         InterText(
           text: message,
           fontSize: 13.sp,
-          color: AppColors.textSecondary(context),
+          color: G662.soft(context),
           textAlign: TextAlign.center,
         ),
         SizedBox(height: 20.h),
@@ -976,7 +977,7 @@ class BookingErrorState extends StatelessWidget {
             style: OutlinedButton.styleFrom(
               foregroundColor: AppColors.textPrimary(context),
               side: BorderSide(
-                  color: AppColors.textSecondary(context).withValues(alpha: 0.4)),
+                  color: G662.outline(context)),
               padding: EdgeInsets.symmetric(horizontal: 18.w, vertical: 10.h),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14.r),
@@ -1050,7 +1051,7 @@ class _BookingLoadingListState extends State<BookingLoadingList>
                         width: 32.w,
                         height: 32.w,
                         decoration: BoxDecoration(
-                          color: AppColors.textSecondary(context)
+                          color: G662.soft(context)
                               .withValues(alpha: 0.14),
                           shape: BoxShape.circle,
                         ),

@@ -16,6 +16,7 @@ import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/storage_keys.dart';
 import 'package:hopetsit/views/profile/change_password_screen.dart';
 import 'package:hopetsit/widgets/app_text.dart';
+import 'package:hopetsit/widgets/ui661.dart';
 
 class PasswordTodo650 {
   static const String storageKey = 'need650_pwd_todo';
@@ -73,7 +74,7 @@ class CreatePasswordCard650 extends StatelessWidget {
       return Padding(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
         child: Material(
-          color: AppColors.card(context),
+          color: U661.surface(context), // 662 — crème teintée du profil (kit), plus de blanc
           borderRadius: br,
           child: InkWell(
             key: const Key('need650_pwd_card'),

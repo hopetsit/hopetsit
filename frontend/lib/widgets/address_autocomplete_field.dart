@@ -172,7 +172,7 @@ class _AddressAutocompleteFieldState extends State<AddressAutocompleteField> {
     // bordure fine → marque au focus) et gagne un état « aucun résultat ».
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final Color line =
-        isDark ? AppColors.dividerDark : const Color(0xFFECE2DF);
+        isDark ? AppColors.dividerDark : AppColors.lineLightForRole();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

@@ -8,12 +8,12 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:hopetsit/widgets/ui661.dart';
 import 'package:hopetsit/localization/v565/video655_i18n.dart';
 import 'package:hopetsit/services/funnel654.dart';
 import 'package:hopetsit/services/video655_service.dart';
 import 'package:hopetsit/utils/video655.dart';
 import 'package:hopetsit/widgets/my_video655_block.dart';
-import 'package:hopetsit/widgets/paw_button_kit.dart';
 import 'package:hopetsit/widgets/video655_owner.dart';
 import 'package:hopetsit/widgets/video655_player.dart';
 import 'package:get_storage/get_storage.dart';
@@ -244,7 +244,7 @@ void main() {
       await pump(t, MyVideo655Block(role: 'sitter', service: svc, picker: (_) async => f));
       await tapIo(t, 'video655_pick');
       final send = find.byKey(const ValueKey('video655_send'));
-      final PawButton b = t.widget<PawButton>(send);
+      final Primary661 b = t.widget<Primary661>(send);
       b.onTap!();
       b.onTap!(); // même image : le 2e appui ne repart pas
       await t.pump();

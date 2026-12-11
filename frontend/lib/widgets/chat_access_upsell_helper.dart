@@ -142,8 +142,8 @@ class ChatAccessUpsellHelper {
                     fontSize: 15.sp,
                     fontWeight: FontWeight.w600,
                     bgColor: dark
-                        ? const Color(0xFF342420)
-                        : const Color(0xFFF6F1EF),
+                        ? const Color(0xFF39211B)
+                        : AppColors.paleForRole(),
                     textColor: AppColors.textPrimary(dialogContext),
                     onTap: () => Navigator.of(dialogContext).pop(),
                   ),

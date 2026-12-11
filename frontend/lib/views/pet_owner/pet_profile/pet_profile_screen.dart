@@ -739,7 +739,7 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
   }) {
     return Material(
       key: key,
-      color: filled ? _accent : Colors.black.withValues(alpha: 0.42),
+      color: filled ? _accent : AppColors.scrim(0.42),
       shape: CircleBorder(
         side: BorderSide(
           color: Colors.white.withValues(alpha: filled ? 1 : 0.55),
@@ -819,7 +819,7 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
               inner,
               if (_uploadingAvatar)
                 ColoredBox(
-                  color: Colors.black.withValues(alpha: 0.42),
+                  color: AppColors.scrim(0.42),
                   child: Center(
                     child: SizedBox(
                       width: 26.w,

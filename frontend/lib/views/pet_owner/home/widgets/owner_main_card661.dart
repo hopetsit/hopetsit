@@ -18,6 +18,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:hopetsit/models/booking_model.dart';
 import 'package:hopetsit/utils/profile_completion.dart';
 import 'package:hopetsit/views/booking/widgets/booking_hub0812.dart';
@@ -73,9 +74,11 @@ BookingModel? ownerFollowBooking661(
   if (up.isNotEmpty) return up.first;
   final wait = g.sections[Hub0812Section.waiting] ?? const <BookingModel>[];
   if (wait.isNotEmpty) return wait.first;
-  // 661 (Daniel 11/12) — la fin du parcours se trouve sans chercher : une
-  // réservation terminée reste quelques jours (« Laisser un avis », reçu).
-  return recentDoneBooking661(bookings, isOwner: true, now: now);
+  // 662 (Daniel 11/12 : « quand une action est finie elle reste affichée »)
+  // — une réservation TERMINÉE, annulée, refusée ou expirée n'occupe plus
+  // JAMAIS l'accueil. « Laisser un avis » et « Voir le reçu » restent dans
+  // Réservations (onglet « Terminées »).
+  return null;
 }
 
 /// Le propriétaire a-t-il une demande encore EN LIGNE ? Pure.
@@ -99,13 +102,15 @@ OwnerMain661 ownerMainPick661({
   required bool needsSetup,
   required bool hasFollow,
   required bool hasOpenRequest,
+  // 662 — gardé pour la compatibilité des appels, IGNORÉ : une réservation
+  // terminée n'est plus jamais une carte de l'accueil
+  // ([ownerFollowBooking661] ne la renvoie plus).
+  @Deprecated('662 — ignoré : une réservation terminée ne s\'affiche plus')
   bool followIsDone = false,
 }) {
   if (hasTodo) return OwnerMain661.todo;
   if (needsSetup) return OwnerMain661.setup;
-  // 661 — une réservation TERMINÉE (avis, reçu) cède la place à une demande
-  // en ligne : ce qui est en cours passe avant ce qui est fini.
-  if (hasFollow && !(followIsDone && hasOpenRequest)) return OwnerMain661.follow;
+  if (hasFollow) return OwnerMain661.follow;
   if (hasOpenRequest) return OwnerMain661.openRequest;
   return OwnerMain661.publish;
 }
@@ -120,6 +125,7 @@ class OwnerMainCard661 extends StatelessWidget {
     this.setupStep,
     this.follow,
     this.reachLine = '',
+    this.requestLine = '',
     required this.onPublish,
     required this.onOpenRequest,
     required this.onSetup,
@@ -135,6 +141,10 @@ class OwnerMainCard661 extends StatelessWidget {
 
   /// « 12 gardiens prévenus · 0 candidat » (vide si inconnu).
   final String reachLine;
+
+  /// 662 — « Garde · 25 déc. » : service et jour de la demande en ligne
+  /// (vide si inconnu).
+  final String requestLine;
   final VoidCallback onPublish;
   final VoidCallback onOpenRequest;
   final void Function(ProfileFixItem step) onSetup;
@@ -153,7 +163,8 @@ class OwnerMainCard661 extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Widget card = _card(context);
-    final bool another = onPublishAnother != null &&
+    final bool another =
+        onPublishAnother != null &&
         kind != OwnerMain661.publish &&
         kind != OwnerMain661.setup;
     if (!another) return card;
@@ -215,6 +226,9 @@ class OwnerMainCard661 extends StatelessWidget {
         // suivre en direct, avis + reçu une fois terminé).
         return FollowCard661(booking: follow!, role: 'owner', now: now);
       case OwnerMain661.openRequest:
+        // 662 — « Ta demande » : pastille « En ligne » à la couleur du
+        // profil, le jour et le service, puis « N prévenus · N candidats ».
+        const Color owner = AppColors.ownerAccent;
         return Card661(
           key: const ValueKey<String>('home661_card_open'),
           onTap: onOpenRequest,
@@ -223,21 +237,53 @@ class OwnerMainCard661 extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
               Pill661(
-                icon: Icons.schedule_rounded,
-                label: reachLine.isNotEmpty
-                    ? reachLine
-                    : 'home661_open_title'.tr,
+                key: const ValueKey<String>('home662_request_live'),
+                tone: Pill661Tone.neutral,
+                accent: owner,
+                icon: Icons.wifi_tethering_rounded,
+                label: 'home662_request_live'.tr,
               ),
               const SizedBox(height: 12),
               Card661Text(
                 title: 'home661_open_title'.tr,
-                subtitle: 'home661_open_sub'.tr,
+                subtitle: requestLine.isNotEmpty
+                    ? requestLine
+                    : 'home661_open_sub'.tr,
               ),
+              if (reachLine.isNotEmpty) ...<Widget>[
+                const SizedBox(height: 10),
+                Row(
+                  key: const ValueKey<String>('home662_request_reach'),
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Padding(
+                      padding: const EdgeInsets.only(top: 1),
+                      child: Icon(
+                        Icons.campaign_rounded,
+                        size: 18,
+                        color: U661.accentText(context, owner),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        reachLine,
+                        style: T661
+                            .bodyStrong(
+                              context,
+                              color: U661.accentDeep(context, owner),
+                            )
+                            .copyWith(fontSize: 14),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
               const SizedBox(height: 16),
               Button661(
                 key: const ValueKey<String>('home661_open_cta'),
                 label: 'home661_open_cta'.tr,
-                color: AppColors.ownerAccent,
+                color: owner,
                 onTap: onOpenRequest,
               ),
             ],
@@ -274,18 +320,51 @@ class OwnerMainCard661 extends StatelessWidget {
   }
 }
 
-/// « 24 gardiens et promeneurs à Paris » + « Voir la PawMap ». Le nombre ne
-/// s'affiche que s'il est déjà connu (/supply/city, chargé par l'accueil).
+/// 662 — un visage de la rangée « Près de chez toi » (gardien ou promeneur
+/// déjà chargé par l'accueil : aucun nouvel appel).
+class NearbyFace662 {
+  const NearbyFace662({
+    required this.id,
+    required this.name,
+    required this.avatarUrl,
+    required this.walker,
+  });
+  final String id;
+  final String name;
+  final String avatarUrl;
+  final bool walker;
+}
+
+/// 662 (Daniel 11/12 : « la page d'accueil owner est moche ») — « Près de
+/// chez toi » : carte crème, photos rondes des gardiens (anneau bleu) et
+/// promeneurs (anneau vert) proches, « 27 gardiens et promeneurs à Paris »,
+/// et un lien DISCRET vers la PawMap (« un plus », pas le chemin principal).
+/// Sans visage chargé : une ligne teintée seulement. Le nombre ne s'affiche
+/// que s'il est déjà connu (/supply/city, chargé par l'accueil).
 class OwnerNearby661 extends StatelessWidget {
   const OwnerNearby661({
     super.key,
     required this.count,
     required this.city,
     required this.onPawMap,
+    this.faces = const <NearbyFace662>[],
+    this.onFaceTap,
+    this.onSeeAll,
   });
   final int? count;
   final String city;
   final VoidCallback onPawMap;
+
+  /// Jusqu'à 4 visages affichés (une seule rangée, même à 320 dp).
+  final List<NearbyFace662> faces;
+  final void Function(NearbyFace662 face)? onFaceTap;
+
+  /// Appui sur la ligne du nombre : la liste des gardiens (onglet du bas).
+  final VoidCallback? onSeeAll;
+
+  static const Color _sitter = Color(0xFF2563EB);
+  static const Color _walker = Color(0xFF16A34A);
+  static const Color _owner = Color(0xFFC92A12);
 
   @override
   Widget build(BuildContext context) {
@@ -295,44 +374,187 @@ class OwnerNearby661 extends StatelessWidget {
               .replaceAll('{n}', '$n')
               .replaceAll('{city}', city)
         : 'home661_nearby_none'.tr;
-    // 661 (PAM, finition) — encart crème discret + bouton secondaire au
-    // contour fin (le seul bouton plein de l'accueil reste celui de la carte).
-    return Container(
+    final List<NearbyFace662> shown = faces.take(4).toList();
+    return Card661u(
       key: const ValueKey<String>('home661_nearby'),
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-      decoration: BoxDecoration(
-        color: U661.quiet(context),
-        borderRadius: BorderRadius.circular(U661.rCard),
-      ),
+      color: U661.surface(context),
+      borderColor: U661.lineFor(context, _owner),
+      padding: const EdgeInsets.fromLTRB(18, 16, 12, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Padding(
-                padding: const EdgeInsets.only(top: 1),
-                child: Icon(Icons.groups_2_outlined, size: 20, color: U661.muted(context)),
+          Text('home662_nearby_title'.tr, style: T661.cardTitle(context)),
+          const SizedBox(height: 12),
+          if (shown.isNotEmpty) ...<Widget>[
+            Wrap(
+              key: const ValueKey<String>('home662_nearby_faces'),
+              spacing: 8,
+              runSpacing: 8,
+              children: <Widget>[
+                for (final NearbyFace662 f in shown)
+                  _Face662(
+                    face: f,
+                    ring: f.walker ? _walker : _sitter,
+                    onTap: onFaceTap == null ? null : () => onFaceTap!(f),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+          ],
+          InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: onSeeAll,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 44),
+              child: Row(
+                children: <Widget>[
+                  Container(
+                    width: 32,
+                    height: 32,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: U661.quietFor(context, _sitter),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.home_rounded,
+                      size: 17,
+                      color: U661.accentText(context, _sitter),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      text,
+                      key: const ValueKey<String>('home661_nearby_text'),
+                      style: T661
+                          .bodyStrong(context)
+                          .copyWith(fontSize: 14.5, height: 1.35),
+                    ),
+                  ),
+                  if (onSeeAll != null)
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      size: 22,
+                      color: U661.accentText(context, _owner),
+                    ),
+                ],
               ),
-              const SizedBox(width: 10),
-              Expanded(
+            ),
+          ),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Link661(
+                key: const ValueKey<String>('home661_pawmap_cta'),
+                label: 'home662_nearby_pawmap'.tr,
+                icon: Icons.map_rounded,
+                color: U661.accentText(context, _owner),
+                onTap: onPawMap,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Face662 extends StatelessWidget {
+  const _Face662({required this.face, required this.ring, this.onTap});
+  final NearbyFace662 face;
+  final Color ring;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final String first = face.name.trim().split(RegExp(r'\s+')).first;
+    final String initial = first.isEmpty
+        ? '?'
+        : first.characters.first.toUpperCase();
+    return Semantics(
+      button: onTap != null,
+      label: first,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: SizedBox(
+          width: 54,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Container(
+                width: 52,
+                height: 52,
+                padding: const EdgeInsets.all(2.5),
+                decoration: BoxDecoration(shape: BoxShape.circle, color: ring),
+                child: Container(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: U661.surface(context),
+                  ),
+                  padding: const EdgeInsets.all(2),
+                  child: ClipOval(
+                    child: face.avatarUrl.isEmpty
+                        ? ColoredBox(
+                            color: U661.quietFor(context, ring),
+                            child: Center(
+                              child: Text(
+                                initial,
+                                style: T661
+                                    .cardTitle(context)
+                                    .copyWith(
+                                      color: U661.accentText(context, ring),
+                                      fontSize: 18,
+                                    ),
+                              ),
+                            ),
+                          )
+                        : Image(
+                            image: CachedNetworkImageProvider(
+                              face.avatarUrl,
+                              maxWidth: 160,
+                            ),
+                            fit: BoxFit.cover,
+                            width: 43,
+                            height: 43,
+                            errorBuilder: (_, __, ___) => ColoredBox(
+                              color: U661.quietFor(context, ring),
+                              child: Center(
+                                child: Text(
+                                  initial,
+                                  style: T661
+                                      .cardTitle(context)
+                                      .copyWith(
+                                        color: U661.accentText(context, ring),
+                                        fontSize: 18,
+                                      ),
+                                ),
+                              ),
+                            ),
+                          ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 4),
+              // Prénom entier, réduit si besoin (jamais coupé).
+              FittedBox(
+                fit: BoxFit.scaleDown,
                 child: Text(
-                  text,
-                  key: const ValueKey<String>('home661_nearby_text'),
-                  style: T661.bodyStrong(context).copyWith(fontSize: 14.5, height: 1.35),
+                  first,
+                  maxLines: 1,
+                  textAlign: TextAlign.center,
+                  style: T661
+                      .caption(context, color: U661.ink(context))
+                      .copyWith(fontSize: 12, fontWeight: FontWeight.w600),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          Secondary661(
-            key: const ValueKey<String>('home661_pawmap_cta'),
-            label: 'home661_pawmap_cta'.tr,
-            icon: Icons.map_outlined,
-            onTap: onPawMap,
-          ),
-        ],
+        ),
       ),
     );
   }

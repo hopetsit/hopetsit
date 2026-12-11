@@ -276,10 +276,13 @@ void main() {
           ((tester.widget<Container>(find.descendant(of: k(key), matching: find.byType(Container)).first).decoration)
                   as BoxDecoration)
               .color!;
-      expect(bg('cand645_closest_pres'), U661.quietLight);
-      expect(bg('cand645_cheapest_eco'), U661.quietLight);
-      expect(tester.widget<Text>(find.text('Le plus proche')).style?.color, U661.softLight);
-      expect(tester.widget<Text>(find.text('Le moins cher')).style?.color, U661.softLight);
+      // 662 — couleurs LUES dans le kit (teintées du profil, jamais grises)
+      // plutôt qu'écrites en dur : le test suit le jeton.
+      final BuildContext ctx = tester.element(k('cand645_closest_pres'));
+      expect(bg('cand645_closest_pres'), U661.quiet(ctx));
+      expect(bg('cand645_cheapest_eco'), U661.quiet(ctx));
+      expect(tester.widget<Text>(find.text('Le plus proche')).style?.color, U661.soft(ctx));
+      expect(tester.widget<Text>(find.text('Le moins cher')).style?.color, U661.soft(ctx));
       expect(contrastRatio0912(U661.softLight, U661.quietLight), greaterThanOrEqualTo(4.5));
       // détail sous le total
       expect(tester.widget<Text>(find.descendant(of: k('cand645_detail_pres'), matching: find.byType(Text))).data,

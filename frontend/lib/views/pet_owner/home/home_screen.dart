@@ -3,7 +3,6 @@ import 'package:hopetsit/views/pet_owner/pet_profile/open_pet_gallery655.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:hopetsit/views/booking/widgets/rdv661.dart' show rdvRecentlyDone661;
 import 'package:hopetsit/widgets/ui661.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -11,7 +10,6 @@ import 'package:get_storage/get_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:hopetsit/widgets/notif_nudge654.dart';
-import 'package:hopetsit/widgets/ret655_widgets.dart';
 import 'package:hopetsit/controllers/favorites_controller.dart';
 import 'package:hopetsit/controllers/home_controller.dart';
 import 'package:hopetsit/controllers/my_pets_controller.dart';
@@ -68,9 +66,10 @@ import 'package:hopetsit/models/booking_model.dart';
 import 'package:hopetsit/utils/map_ui_state.dart' show openMainTab, openPawMap, kPawMapTabIndex;
 import 'package:hopetsit/utils/profile_completion.dart';
 import 'package:hopetsit/views/pet_owner/home/widgets/owner_main_card661.dart';
+import 'package:hopetsit/views/pet_owner/home/widgets/owner_home662.dart';
 import 'package:hopetsit/views/pet_owner/posts/my_posts_screen.dart';
 import 'package:hopetsit/views/profile/widgets/contact_info_gate.dart' show showContactInfoSheet;
-import 'package:hopetsit/widgets/todo_card661.dart' show Todo661, pickTodo661;
+import 'package:hopetsit/widgets/todo_card661.dart' show Todo661, TodoKind661, pickTodo661;
 import 'package:hopetsit/views/shared/widgets/home0812_kit.dart' show showProfilesSheet0812;
 
 enum HomeMyPostsSortOrder { newestFirst, oldestFirst }
@@ -317,8 +316,69 @@ class _HomeScreenState extends State<HomeScreen> {
     if (!openMainTab(kPawMapTabIndex)) openPawMap();
   }
 
-  /// La carte principale. À appeler DANS l'Obx de [build] : tous les
-  /// observables sont lus ici, directement (règle d'or GetX).
+  /// 662 — « Garde · jeu. 25 déc. » : service et jour de ma demande en
+  /// ligne (la plus récente connue du résumé serveur), vide si inconnue.
+  String _requestLine662(String? latestPostId) {
+    if (_userId == null) return '';
+    PostModel? found;
+    for (final PostModel p in <PostModel>[
+      ..._postsController.postsWithoutMedia,
+      ..._postsController.posts,
+    ]) {
+      if (p.owner.id != _userId) continue;
+      if (latestPostId != null && p.id == latestPostId) {
+        found = p;
+        break;
+      }
+      if (found == null || p.createdAt.isAfter(found.createdAt)) found = p;
+    }
+    if (found == null) return '';
+    return <String>[
+      _serviceTypesDisplay(found.serviceTypes),
+      _postDateRangeLabel(found) ?? '',
+    ].where((String x) => x.trim().isNotEmpty).join(' · ');
+  }
+
+  /// 662 — visages « Près de chez toi » : gardiens et promeneurs DÉJÀ
+  /// chargés par l'accueil (aucun nouvel appel), en alternance. À lire dans
+  /// l'Obx.
+  List<NearbyFace662> _nearbyFaces662() {
+    final sitters = _homeController.sitters.toList();
+    final walkers = _homeController.walkers.toList();
+    final List<NearbyFace662> out = <NearbyFace662>[];
+    final Set<String> seen = <String>{};
+    for (int i = 0; out.length < 4 && (i < sitters.length || i < walkers.length); i++) {
+      if (i < sitters.length && seen.add(sitters[i].id)) {
+        out.add(NearbyFace662(
+            id: sitters[i].id, name: sitters[i].name, avatarUrl: sitters[i].avatar.url, walker: false));
+      }
+      if (out.length < 4 && i < walkers.length && seen.add(walkers[i].id)) {
+        out.add(NearbyFace662(
+            id: walkers[i].id, name: walkers[i].name, avatarUrl: walkers[i].avatar.url, walker: true));
+      }
+    }
+    return out;
+  }
+
+  void _openFace662(NearbyFace662 f) {
+    if (f.walker) {
+      Get.to(() => WalkerDetailScreen(walkerId: f.id));
+    } else {
+      Get.to(() => ServiceProviderDetailScreen(sitterId: f.id, status: 'status_available'.tr));
+    }
+  }
+
+  /// 662 (Daniel 11/12 : « la page accueil owner est à repenser ») — le haut
+  /// de l'accueil, dans cet ordre, chaque bloc seulement s'il a du sens :
+  ///   1. ce qui ATTEND le propriétaire (candidat, payer, code, retour…) —
+  ///      ou, compte incomplet, « Terminer mon profil » ;
+  ///   2. TOUJOURS : « De quoi as-tu besoin ? » (Faire garder / promener) ;
+  ///   3. sa demande en ligne (« Ta demande ») ;
+  ///   4. sa réservation à venir ou en cours (suivi).
+  /// Une réservation terminée, annulée, refusée ou expirée n'y figure JAMAIS
+  /// (« Laisser un avis » et le reçu sont dans Réservations).
+  /// À appeler DANS l'Obx de [build] : tous les observables sont lus ici,
+  /// directement (règle d'or GetX).
   Widget _buildMain661(BuildContext context) {
     final List<BookingModel> bookings = Get.isRegistered<BookingsController>()
         ? Get.find<BookingsController>().bookings.toList()
@@ -345,13 +405,9 @@ class _HomeScreenState extends State<HomeScreen> {
       petsKnown: !petsLoading && !petsFailed,
       petsCount: petsCount,
     );
+    // 662 — à venir / en cours / réponse attendue SEULEMENT (jamais terminée).
     final BookingModel? follow = ownerFollowBooking661(bookings);
-    // 661 (ZOE, phase 4) — une demande RÉSERVÉE ou passée n'est plus « en
-    // ligne » : dès que le serveur a donné son résumé (demandes ouvertes
-    // seulement), c'est lui qui fait foi. Le compte brut des annonces ne
-    // sert que de repli tant que le résumé n'est pas arrivé (ancien serveur,
-    // chargement) — sinon « Ta demande est en ligne » restait affiché après
-    // une promenade terminée, à la place de « Laisser un avis ».
+    // 661 (ZOE, phase 4) — le résumé du serveur fait foi pour « en ligne ».
     final bool openRequest = ownerHasOpenRequest661(
       summaryRequests: summary?.requests,
       anyReachOpen: reach.values.any((r) => r.open),
@@ -362,23 +418,58 @@ class _HomeScreenState extends State<HomeScreen> {
       needsSetup: step != null,
       hasFollow: follow != null,
       hasOpenRequest: openRequest,
-      followIsDone: follow != null && rdvRecentlyDone661(follow, isOwner: true),
     );
     _mainKind661 = kind;
     final String reachLine =
         heroReachLine655(reach, loaded: reachLoaded, summary: summary) ?? '';
-    return OwnerMainCard661(
-      key: ValueKey<String>('home661_main_${kind.name}'),
-      kind: kind,
-      todo: todo,
-      setupStep: step,
-      follow: follow,
-      reachLine: reachLine,
-      onPublish: () => _openPublishRequest(),
-      onOpenRequest: _openMyRequest661,
-      onSetup: _onSetup661,
-      onPublishAnother: () => _openPublishRequest(),
-      publishAnchorKey: kind == OwnerMain661.publish ? _firstCtaAnchor642 : null,
+    final bool todoIsCandidates = todo?.kind == TodoKind661.candidates;
+
+    OwnerMainCard661 card(OwnerMain661 k) => OwnerMainCard661(
+          key: ValueKey<String>('home661_main_${k.name}'),
+          kind: k,
+          todo: todo,
+          setupStep: step,
+          follow: follow,
+          reachLine: reachLine,
+          requestLine: k == OwnerMain661.openRequest
+              ? _requestLine662(summary?.latestPostId)
+              : '',
+          onPublish: () => _openPublishRequest(),
+          onOpenRequest: _openMyRequest661,
+          onSetup: _onSetup661,
+        );
+
+    final List<Widget> blocks = <Widget>[
+      // 1. ce qui attend (ou le profil à terminer).
+      if (todo != null)
+        card(OwnerMain661.todo)
+      else if (step != null)
+        card(OwnerMain661.setup),
+      // 2. toujours : « De quoi as-tu besoin ? ».
+      KeyedSubtree(
+        key: ValueKey<String>(
+            kind == OwnerMain661.publish ? 'home661_main_publish' : 'home662_needs'),
+        child: OwnerNeeds662(
+          anchorKey: kind == OwnerMain661.publish ? _firstCtaAnchor642 : null,
+          onSitting: () => _openPublishRequest(serviceType: kServiceSitting),
+          onWalking: () => _openPublishRequest(serviceType: kServiceWalking),
+        ),
+      ),
+      // 3. la demande en ligne (sauf si la carte « À faire » parle déjà de
+      //    ses candidats).
+      if (openRequest && !todoIsCandidates) card(OwnerMain661.openRequest),
+      // 4. la réservation à venir ou en cours.
+      if (follow != null) card(OwnerMain661.follow),
+    ];
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        for (int i = 0; i < blocks.length; i++) ...<Widget>[
+          if (i > 0) SizedBox(height: i == 1 && (todo != null || step != null) ? 26 : 22),
+          blocks[i],
+        ],
+      ],
     );
   }
 
@@ -1081,7 +1172,7 @@ class _HomeScreenState extends State<HomeScreen> {
       backgroundColor: Colors.transparent,
       builder: (ctx) => Container(
         decoration: BoxDecoration(
-          color: AppColors.card(ctx),
+          color: U661.surface(ctx),
           borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
         ),
         // v569 — `padding.bottom` vaut 0 sur le Samsung de Daniel : la
@@ -1158,7 +1249,7 @@ class _HomeScreenState extends State<HomeScreen> {
             Icon(
               icon,
               size: 20.sp,
-              color: selected ? accent : AppColors.greyColor,
+              color: selected ? accent : U661.muted(context),
             ),
             SizedBox(width: 12.w),
             Expanded(
@@ -1403,7 +1494,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.card(ctx),
+        color: U661.surface(ctx),
         borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
       ),
       // v569 — idem : dernière ligne des filtres au-dessus de la barre.
@@ -1877,11 +1968,17 @@ class _HomeScreenState extends State<HomeScreen> {
               // ── 661 : prestataires proches + accès PawMap ──
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                  padding: const EdgeInsets.fromLTRB(20, 22, 20, 0),
                   child: OwnerNearby661(
                     count: _supplyTotal3110,
                     city: _city3110,
                     onPawMap: _openPawMap661,
+                    faces: _nearbyFaces662(),
+                    onFaceTap: _openFace662,
+                    onSeeAll: () {
+                      _userPickedTab = true;
+                      if (_selectedTabIndex != 1) setState(() => _selectedTabIndex = 1);
+                    },
                   ),
                 ),
               ),
@@ -1906,8 +2003,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
               // ── 655 (lot 4) : « Tes profils » (préférés + vus récemment) ──
               // Absent tant que les deux listes sont vides (aucun espace).
+              // 662 — « Mes préférés » sur carte crème (même contenu et mêmes
+              // gestes que l'ancien bloc blanc « Tes profils »).
               const SliverToBoxAdapter(
-                child: TesProfils655(
+                child: OwnerFavorites662(
                   padding: EdgeInsets.fromLTRB(20, 16, 20, 0),
                 ),
               ),

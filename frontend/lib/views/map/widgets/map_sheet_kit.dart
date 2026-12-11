@@ -398,7 +398,7 @@ class MapDialogShell extends StatelessWidget {
     return Material(
       color: Colors.transparent,
       child: ColoredBox(
-        color: Colors.black.withValues(alpha: dark ? 0.62 : 0.38),
+        color: AppColors.modalBarrier(),
         child: Center(
           child: SingleChildScrollView(
             padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 24.h),
@@ -895,7 +895,7 @@ class MapEmptyBlock extends StatelessWidget {
                     color: AppColors.card(context),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.10),
+                        color: AppColors.shadow(0.10),
                         blurRadius: 6,
                         offset: const Offset(0, 2),
                       ),

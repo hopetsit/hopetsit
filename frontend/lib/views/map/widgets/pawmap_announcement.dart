@@ -6,6 +6,7 @@
 // (`GET /app-config/announcements`, filtrées par le serveur : rôle,
 // plateforme, build, dates). Chaque appareil n'en voit une qu'UNE fois :
 // l'id est mémorisé dès l'affichage. Jamais pendant la découverte guidée.
+import 'package:hopetsit/utils/app_colors.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -136,7 +137,7 @@ Future<void> showPawAnnouncement(BuildContext context, PawAnnouncement a) {
     context: context,
     barrierDismissible: true,
     barrierLabel: 'pawmap589_announce_ok'.tr,
-    barrierColor: const Color(0xFF17141F).withValues(alpha: 0.45),
+    barrierColor: AppColors.modalBarrier(),
     transitionDuration: const Duration(milliseconds: 220),
     pageBuilder: (ctx, _, __) {
       final dark = PawMapTheme.isDark(ctx);
@@ -232,7 +233,7 @@ Future<void> showPawAnnouncement(BuildContext context, PawAnnouncement a) {
                                   size: 14.5.sp,
                                   weight: FontWeight.w600,
                                   height: 1.35,
-                                  color: dark ? null : const Color(0xFF3A2A26)),
+                                  color: dark ? null : const Color(0xFF41261F)),
                             ),
                           ),
                         ),

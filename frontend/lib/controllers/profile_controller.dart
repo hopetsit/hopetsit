@@ -581,6 +581,9 @@ class ProfileController extends GetxController implements ProfileSettingsHost {
     String comment = '',
   }) async {
     Get.dialog(
+      // 662 — voile teinté du profil (GetX met Colors.black54 par défaut).
+      barrierColor: AppColors.modalBarrier(),
+
       const Center(child: CircularProgressIndicator()),
       barrierDismissible: false,
     );

@@ -33,7 +33,14 @@ import 'package:hopetsit/widgets/post_comment_sheet.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:hopetsit/widgets/paw_pattern_background.dart';
+import 'package:hopetsit/widgets/ui661.dart';
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:hopetsit/utils/owner_price661.dart';
+import 'package:hopetsit/utils/currency_helper.dart';
+import 'package:hopetsit/utils/service_location587.dart';
+import 'package:hopetsit/widgets/net_image620.dart';
+import 'package:hopetsit/widgets/paw_icons.dart';
+import 'package:hopetsit/views/pet_owner/reservation_request/widgets/pub662_kit.dart';
 
 enum MyPostsSortOrder { newestFirst, oldestFirst }
 
@@ -167,12 +174,8 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
       width: double.infinity,
       padding: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 12.h),
       decoration: BoxDecoration(
-        color: AppColors.scaffold(context),
-        border: Border(
-          bottom: BorderSide(
-            color: AppColors.divider(context).withValues(alpha: 0.5),
-          ),
-        ),
+        color: P662.surface(context),
+        border: Border(bottom: BorderSide(color: P662.line(context))),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -182,15 +185,15 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
               Icon(
                 Icons.campaign_rounded,
                 size: 18.sp,
-                color: AppColors.primaryColor,
+                color: P662.accentText(context),
               ),
               SizedBox(width: 8.w),
               Expanded(
                 child: OneLine657(child: InterText(
                   text: label,
-                  fontSize: 13.sp,
+                  fontSize: 14,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary(context),
+                  color: P662.ink(context),
                   maxLines: 1,
                 )),
               ),
@@ -201,8 +204,8 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
             children: [
               Icon(
                 Icons.swap_vert_rounded,
-                size: 16.sp,
-                color: AppColors.textSecondary(context),
+                size: 18,
+                color: P662.accentText(context),
               ),
               SizedBox(width: 6.w),
               Flexible(
@@ -233,37 +236,10 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
     String label,
   ) {
     final selected = _sortOrder == value;
-    return Material(
-      color: selected
-          ? AppColors.primaryColor.withValues(alpha: 0.12)
-          : Colors.transparent,
-      borderRadius: BorderRadius.circular(20.r),
-      child: InkWell(
-        onTap: () => setState(() => _sortOrder = value),
-        borderRadius: BorderRadius.circular(20.r),
-        child: Container(
-          constraints: BoxConstraints(minHeight: 34.h),
-          alignment: Alignment.center,
-          padding: EdgeInsets.symmetric(horizontal: 12.w),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20.r),
-            border: Border.all(
-              color: selected
-                  ? AppColors.primaryColor.withValues(alpha: 0.45)
-                  : AppColors.divider(context),
-            ),
-          ),
-          child: OneLine657(child: InterText(
-            text: label,
-            fontSize: 12.sp,
-            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            color: selected
-                ? AppColors.primaryColor
-                : AppColors.textSecondary(context),
-            maxLines: 1,
-          )),
-        ),
-      ),
+    return Chip662(
+      label: label,
+      selected: selected,
+      onTap: () => setState(() => _sortOrder = value),
     );
   }
 
@@ -300,14 +276,14 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
             text: title,
             fontSize: 16.sp,
             fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary(context),
+            color: P662.ink(context),
             textAlign: TextAlign.center,
           ),
           SizedBox(height: 6.h),
           InterText(
             text: message,
-            fontSize: 13.sp,
-            color: AppColors.textSecondary(context),
+            fontSize: 13.5,
+            color: P662.soft(context),
             textAlign: TextAlign.center,
           ),
           if (showRetryButton) ...[
@@ -354,7 +330,6 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
         .toList();
 
     if (!hasMedia) {
-      final petName = post.pets.isNotEmpty ? post.pets.first.petName : null;
       final rawCity = post.location?.city.trim();
       final locationLabel = (rawCity != null && rawCity.isNotEmpty)
           ? rawCity
@@ -368,88 +343,40 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             PostCandidatesBanner(postId: post.id),
-            PetPostCard(
-          onPetTap: openOwnPetGallery655, // 655 (audit P3-28)
-          // Lot 10 — animal sans photo : « Ajoute une photo de Rex » → sa fiche.
-          onAddPetPhoto: (pet) async {
-            await Get.to(() => EditPetScreen(petId: pet.id));
-            await postsController.refreshPosts();
-          },
-          userName: post.owner.name,
-          userEmail: post.owner.email,
-          userAvatar: post.owner.avatar.isNotEmpty ? post.owner.avatar : null,
-          petImages: const <String>[],
-          // v420 — maquette détail annonce : animaux + caractère + bio owner.
-          pets: post.pets,
-          ownerBio: post.owner.bio,
-          serviceLocation: post.serviceLocation,
-          meetingPoint: post.meetingPoint,
-          budgetLabel: post.budgetLabel,
-          hoursLabel: post.hoursLabel, // 1011
-          ownerNoCar: post.ownerNoCar, // 1011
-          foodProvided: post.foodProvided, // 639
-          fromRateLabel: fromRate621,
-          postBody: post.body,
-          petName: petName,
-          serviceTypes: serviceTypesLabel.isEmpty ? null : serviceTypesLabel,
-          dateRange: dateRangeLabel,
-          // v443 — heure → horloge sous « Service » (vide = pas d'heure).
-          serviceTime: PostDateLabel.timeLabel(post),
-          location: locationLabel,
-          isNetworkImage: false,
-          likeCount: post.likesCount,
-          commentCount: post.commentsCount,
-          isLiked: postsController.isPostLiked(post.id),
-          onLike: () => postsController.toggleLike(post.id),
-          onComment: () => PostCommentSheet.show(context, post),
-          onDelete: () =>
-              _confirmAndDeletePost(context, post.id, postsController),
-          // v441 — « Modifier » ouvre le formulaire complet pré-rempli en mode
-          // édition (tant que la résa n'est pas payée). Masqué (null) une fois
-          // l'annonce payée → le stylo disparaît.
-          onEdit: _canEditPost(post)
-              ? () => _openEditPost(post, postsController)
-              : null,
-          isReserved: post.reservedBy != null,
-          reservedProviderRole: post.reservedBy?.providerRole,
-          ownerViewOfOwnPost: true,
-          // v23.1.151 — Daniel : "sur la version 149 le boost sur la page
-          // publication dans le profil owner je vois pas mon annonce avec
-          // cadre urgent comme sur walker et sitter vois". L'owner doit
-          // voir ses propres annonces avec le cadre rouge URGENT + ruban
-          // quand son boost est actif, pour confirmer visuellement que
-          // l'achat a fonctionne.
-          // v23.1.180 — fallback frontend : si MES posts ET j'ai un boost/abo actif
-// localement → ruban URGENT visible, indépendamment du backend cache.
-isOwnerBoosted: post.isOwnerBoosted ||
-    ActiveBenefitsRow.boostActiveAccessor.value,
-          ownerBoostTier: post.ownerBoostTier,
-          onViewPetDetails: null,
-          onShare: () {
-            () async {
-              try {
-                // v18.6 — deep link HoPetSit + texte localisé + ShareSheet natif.
-                final petName = post.pets.isNotEmpty
-                    ? post.pets.first.petName
-                    : '';
-                // v23.1.170 — fix .app → .com (domaine inexistant).
-                final link = 'https://hopetsit.com/post/${post.id}';
-                final subject = 'share_post_subject'
-                    .trParams({'petName': petName.isEmpty ? 'HoPetSit' : petName});
-                final shareText = 'share_post_body'.trParams({'link': link});
-                await SharePlus.instance.share(
-                  ShareParams(text: shareText, subject: subject),
-                );
-              } catch (error) {
-                AppLogger.logError('MyPostsScreen: share failed', error: error);
-                CustomSnackbar.showError(
-                  title: 'common_error'.tr,
-                  message: 'share_failed'.tr,
-                );
-              }
-            }();
-          },
-        ),
+            // 662 (PAM) — carte « propriétaire » zéro gris : animal, service
+            // à sa couleur, quand / où, « Prix fixé : 10 € » (plus de
+            // « Budget prévu » quand le prix est fixé), actions claires.
+            // Mêmes actions qu'avant (modifier, partager, commentaires,
+            // supprimer, galerie de l'animal, ajouter sa photo).
+            _OwnerPostCard662(
+              post: post,
+              serviceLabel: serviceTypesLabel,
+              dateLabel: dateRangeLabel,
+              timeLabel: PostDateLabel.timeLabel(post),
+              city: locationLabel,
+              boosted: post.isOwnerBoosted || ActiveBenefitsRow.boostActiveAccessor.value,
+              onPetTap: openOwnPetGallery655,
+              onAddPetPhoto: (pet) async {
+                await Get.to(() => EditPetScreen(petId: pet.id));
+                await postsController.refreshPosts();
+              },
+              onEdit: _canEditPost(post) ? () => _openEditPost(post, postsController) : null,
+              onDelete: () => _confirmAndDeletePost(context, post.id, postsController),
+              onComment: () => PostCommentSheet.show(context, post),
+              onShare: () async {
+                try {
+                  final petName = post.pets.isNotEmpty ? post.pets.first.petName : '';
+                  final link = 'https://hopetsit.com/post/${post.id}';
+                  final subject = 'share_post_subject'
+                      .trParams({'petName': petName.isEmpty ? 'HoPetSit' : petName});
+                  final shareText = 'share_post_body'.trParams({'link': link});
+                  await SharePlus.instance.share(ShareParams(text: shareText, subject: subject));
+                } catch (error) {
+                  AppLogger.logError('MyPostsScreen: share failed', error: error);
+                  CustomSnackbar.showError(title: 'common_error'.tr, message: 'share_failed'.tr);
+                }
+              },
+            ),
           ],
         ),
       );
@@ -595,23 +522,20 @@ isOwnerBoosted: post.isOwnerBoosted ||
         storage.read(StorageKeys.userProfile) as Map<String, dynamic>?;
     final userId = userProfile?['id'] as String?;
 
+    // 662 (PAM) — fond à motifs du profil (jamais d'aplat blanc), barre du
+    // haut au même ton, aucun gris.
     return Scaffold(
-      backgroundColor: AppColors.scaffold(context),
+      backgroundColor: U661.bg(context, accent: P662.owner),
       appBar: AppBar(
-        backgroundColor: AppColors.appBar(context),
+        backgroundColor: P662.surface(context),
         elevation: 0,
-        scrolledUnderElevation: 0.5,
+        scrolledUnderElevation: 0,
         surfaceTintColor: Colors.transparent,
-        title: InterText(
-          text: 'my_posts_title'.tr,
-          fontSize: 18.sp,
-          fontWeight: FontWeight.w700,
-          color: AppColors.textPrimary(context),
-        ),
-        iconTheme: IconThemeData(color: AppColors.textPrimary(context)),
+        title: Text('my_posts_title'.tr, style: P662.question(context)),
+        iconTheme: IconThemeData(color: P662.ink(context)),
       ),
-      body: PawPatternBackground(
-          color: AppColors.activeRoleAccent(),
+      body: Backdrop661(
+          accent: P662.owner,
           child: SafeArea(
         child: Obx(() {
           final isLoading = postsController.isLoading.value;
@@ -682,6 +606,339 @@ isOwnerBoosted: post.isOwnerBoosted ||
         }),
       ),
         ),
+    );
+  }
+}
+
+/// 662 (PAM, retour de Daniel du 11/12 — ZOE : « Fiche de Rex · Animal »,
+/// « L'essentiel », « Budget prévu 10 € » alors que le prix est FIXÉ,
+/// encadrés roses) — carte d'une demande vue par SON propriétaire, zéro gris :
+/// l'animal en tête, le service à sa couleur (garde bleu, promenade vert),
+/// quand et où, « Prix fixé : 10 € » + total frais compris, puis les actions.
+/// HABILLAGE SEULEMENT : mêmes actions que l'ancienne carte.
+class _OwnerPostCard662 extends StatelessWidget {
+  const _OwnerPostCard662({
+    required this.post,
+    required this.serviceLabel,
+    required this.dateLabel,
+    required this.timeLabel,
+    required this.city,
+    required this.boosted,
+    required this.onPetTap,
+    required this.onAddPetPhoto,
+    required this.onEdit,
+    required this.onDelete,
+    required this.onComment,
+    required this.onShare,
+  });
+
+  final PostModel post;
+  final String serviceLabel;
+  final String? dateLabel;
+  final String? timeLabel;
+  final String? city;
+  final bool boosted;
+  final Future<void> Function(String petId) onPetTap;
+  final Future<void> Function(PostPet pet) onAddPetPhoto;
+  final VoidCallback? onEdit;
+  final VoidCallback onDelete;
+  final VoidCallback onComment;
+  final VoidCallback onShare;
+
+  Widget _fact(BuildContext context, IconData icon, String text, {Key? key}) => Padding(
+        key: key,
+        padding: const EdgeInsets.only(top: 10),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Container(
+              width: 34,
+              height: 34,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: P662.chipBg(context), shape: BoxShape.circle),
+              child: Icon(icon, size: 18, color: P662.accentText(context)),
+            ),
+            const SizedBox(width: 12),
+            Expanded(child: Text(text, style: P662.strong(context, size: 14.5).copyWith(fontWeight: FontWeight.w500))),
+          ],
+        ),
+      );
+
+  Widget _pill(BuildContext context, String label, Color color, {IconData? icon, bool solid = false}) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: solid ? color : P662.pale(context, color),
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (icon != null) ...[
+              Icon(icon, size: 14, color: solid ? Colors.white : P662.on(context, color)),
+              const SizedBox(width: 5),
+            ],
+            Flexible(
+              child: Text(label,
+                  maxLines: 2,
+                  style: P662.strong(context, color: solid ? Colors.white : P662.on(context, color), size: 12.5)),
+            ),
+          ],
+        ),
+      );
+
+  Widget _iconAction(BuildContext context,
+          {required Key key, required IconData icon, required String tip, required VoidCallback onTap, Color? color, String? badge}) =>
+      Semantics(
+        button: true,
+        label: tip,
+        child: Tooltip(
+          message: tip,
+          child: InkWell(
+            key: key,
+            customBorder: const CircleBorder(),
+            onTap: onTap,
+            child: Container(
+              width: 48,
+              height: 48,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: P662.pale(context, color ?? P662.owner),
+                shape: BoxShape.circle,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(icon, size: 20, color: P662.on(context, color ?? P662.owner)),
+                  if (badge != null) ...[
+                    const SizedBox(width: 2),
+                    Text(badge, style: P662.strong(context, color: P662.on(context, color ?? P662.owner), size: 12)),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final String first = post.serviceTypes.isNotEmpty ? post.serviceTypes.first : '';
+    final Color svc = P662.service(first);
+    final PostPet? pet = post.pets.isNotEmpty ? post.pets.first : null;
+    final String petNames = post.pets.map((p) => p.petName.trim()).where((n) => n.isNotEmpty).join(', ');
+    final String cur = post.budgetCurrency.isNotEmpty ? post.budgetCurrency : 'EUR';
+    final OwnerPrice661? price = post.budget > 0 ? OwnerPrice661.of(post.budget, cur) : null;
+    final String place = serviceLocationDisplay(post.serviceLocation, meetingPoint: post.meetingPoint);
+    final String when = [
+      if ((dateLabel ?? '').trim().isNotEmpty) dateLabel!.trim(),
+      if ((timeLabel ?? '').trim().isNotEmpty) timeLabel!.trim(),
+    ].join(' · ');
+    final bool reserved = post.reservedBy != null;
+    final String avatar = pet?.avatar ?? '';
+
+    return Container(
+      key: ValueKey<String>('pub662_owner_card_${post.id}'),
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: P662.surface(context),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: boosted ? P662.owner : P662.line(context), width: boosted ? 1.6 : 1),
+        boxShadow: P662.dark(context)
+            ? null
+            : const <BoxShadow>[BoxShadow(color: Color(0x0FC92A12), blurRadius: 28, offset: Offset(0, 3))],
+      ),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // ── L'animal ─────────────────────────────────────────────────
+          Row(
+            children: [
+              GestureDetector(
+                onTap: pet == null ? null : () => onPetTap(pet.id),
+                child: Container(
+                  width: 58,
+                  height: 58,
+                  padding: const EdgeInsets.all(2.5),
+                  decoration: BoxDecoration(shape: BoxShape.circle, color: svc),
+                  child: CircleAvatar(
+                    backgroundColor: P662.pale(context, svc),
+                    backgroundImage: avatar.isNotEmpty ? CachedNetworkImageProvider(avatar, maxWidth: 180) : null,
+                    onBackgroundImageError: avatar.isNotEmpty ? netImageOnError620 : null,
+                    child: avatar.isEmpty
+                        ? PawIconWidget(petSpeciesPawIcon(pet?.category ?? 'dog'), size: 26, color: P662.on(context, svc))
+                        : null,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(petNames.isEmpty ? serviceLabel : petNames,
+                        maxLines: 2, style: P662.question(context).copyWith(fontSize: 19)),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        if (serviceLabel.isNotEmpty)
+                          _pill(context, serviceLabel, svc,
+                              icon: first == 'dog_walking' ? Icons.directions_walk_rounded : Icons.home_rounded, solid: true),
+                        _pill(context, reserved ? 'reserved_badge'.tr : 'pub662_online'.tr,
+                            reserved ? P662.walker : P662.owner,
+                            icon: reserved ? Icons.verified_rounded : Icons.wifi_tethering_rounded),
+                        if (boosted) _pill(context, 'post_urgent_gold'.tr, P662.owner, icon: Icons.bolt_rounded, solid: true),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (pet != null && avatar.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Semantics(
+                button: true,
+                child: InkWell(
+                  key: ValueKey<String>('pub662_add_photo_${post.id}'),
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: () => onAddPetPhoto(pet),
+                  child: Container(
+                    constraints: const BoxConstraints(minHeight: 48),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: P662.pale(context, P662.owner),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(Icons.add_a_photo_rounded, size: 20, color: P662.accentText(context)),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            'lot10_add_photo'.tr.replaceAll('{name}', pet.petName),
+                            style: P662.strong(context, color: P662.chipFg(context), size: 13.5)
+                                .copyWith(fontWeight: FontWeight.w500),
+                          ),
+                        ),
+                        Icon(Icons.chevron_right_rounded, size: 20, color: P662.accentText(context)),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          const Rule662(vertical: 10),
+          // ── Quand / où ───────────────────────────────────────────────
+          if (when.isNotEmpty) _fact(context, Icons.calendar_month_rounded, when),
+          if (place.trim().isNotEmpty) _fact(context, Icons.home_rounded, place),
+          if ((city ?? '').trim().isNotEmpty) _fact(context, Icons.location_on_rounded, city!.trim()),
+          // ── Prix ─────────────────────────────────────────────────────
+          if (price != null) ...[
+            const SizedBox(height: 14),
+            Container(
+              key: ValueKey<String>('pub662_price_${post.id}'),
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                color: P662.pale(context, P662.owner),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: P662.paleLine(context, P662.owner)),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.payments_rounded, size: 22, color: P662.accentText(context)),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          post.ownerPriceFixed
+                              ? 'pub662_price_fixed'.tr.replaceAll('{price}', CurrencyHelper.formatCompact(cur, price.price))
+                              : '${'budget587_field'.tr} : ${CurrencyHelper.formatCompact(cur, price.price)}',
+                          style: P662.strong(context, size: 16).copyWith(fontWeight: FontWeight.w700),
+                        ),
+                        if (post.ownerPriceFixed)
+                          Text(
+                            'pub662_total_paid'.tr.replaceAll('{total}', CurrencyHelper.formatCompact(cur, price.total)),
+                            style: P662.caption(context),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: 14),
+          // ── Actions ──────────────────────────────────────────────────
+          Row(
+            children: [
+              if (onEdit != null)
+                Expanded(
+                  child: Semantics(
+                    button: true,
+                    label: 'post_action_edit'.tr,
+                    excludeSemantics: true,
+                    child: Material(
+                      color: P662.owner,
+                      borderRadius: BorderRadius.circular(16),
+                      child: InkWell(
+                        key: ValueKey<String>('pub662_edit_${post.id}'),
+                        borderRadius: BorderRadius.circular(16),
+                        onTap: onEdit,
+                        child: Container(
+                          constraints: const BoxConstraints(minHeight: 48),
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          alignment: Alignment.center,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.edit_rounded, size: 18, color: Colors.white),
+                              const SizedBox(width: 8),
+                              Flexible(
+                                child: Text('pub662_edit'.tr,
+                                    textAlign: TextAlign.center,
+                                    style: P662.strong(context, color: Colors.white, size: 15)),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                )
+              else
+                const Spacer(),
+              const SizedBox(width: 8),
+              _iconAction(context,
+                  key: ValueKey<String>('pub662_comment_${post.id}'),
+                  icon: Icons.chat_bubble_rounded,
+                  tip: 'post_action_comment'.tr,
+                  badge: post.commentsCount > 0 ? '${post.commentsCount}' : null,
+                  onTap: onComment),
+              const SizedBox(width: 8),
+              _iconAction(context,
+                  key: ValueKey<String>('pub662_share_${post.id}'),
+                  icon: Icons.ios_share_rounded,
+                  tip: 'post_action_share'.tr,
+                  onTap: onShare),
+              const SizedBox(width: 8),
+              _iconAction(context,
+                  key: ValueKey<String>('pub662_delete_${post.id}'),
+                  icon: Icons.delete_rounded,
+                  tip: 'post_action_delete'.tr,
+                  color: P662.error,
+                  onTap: onDelete),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

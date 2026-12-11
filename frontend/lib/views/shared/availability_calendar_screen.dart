@@ -774,7 +774,8 @@ class _AvailabilityCalendarScreenState
     Widget? mark;
 
     if (past) {
-      fg = AppColors.textSecondary(context).withValues(alpha: 0.45);
+      // 662 — jour passé : pâle DU PROFIL (texte translucide = gris-bleu).
+      fg = Color.lerp(accent, AppColors.card(context), 0.50)!;
     } else if (booked) {
       bg = accent.withValues(alpha: 0.12);
       fg = accent;
@@ -785,7 +786,7 @@ class _AvailabilityCalendarScreenState
       fg = Colors.white;
       mark = Icon(Icons.check_rounded, size: 10.sp, color: Colors.white);
     } else if (blocked) {
-      bg = dark ? const Color(0xFF422D28) : const Color(0xFFEEE4E2);
+      bg = dark ? AppColors.inputFillDarkForRole() : AppColors.softForRole();
       fg = AppColors.textSecondary(context);
       deco = TextDecoration.lineThrough;
       mark = Icon(Icons.close_rounded,
@@ -940,7 +941,7 @@ class _AvailabilityCalendarScreenState
             'availability_legend_available'.tr,
           ),
           item(
-            box(dark ? const Color(0xFF422D28) : const Color(0xFFEEE4E2),
+            box(dark ? AppColors.inputFillDarkForRole() : AppColors.softForRole(),
                 child: Icon(Icons.close_rounded,
                     size: 10.sp, color: AppColors.textSecondary(context))),
             'availability_legend_blocked'.tr,

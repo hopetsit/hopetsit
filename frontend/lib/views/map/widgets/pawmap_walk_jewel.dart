@@ -18,6 +18,7 @@
 //
 // Rien ici ne décide d'une action : le bouton reçoit son `onTap`.
 
+import 'package:hopetsit/utils/app_colors.dart';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -376,7 +377,7 @@ class PawWalkJewelPainter extends CustomPainter {
       canvas,
       r,
       -math.max(ui.lerpDouble(7 * k, 4 * k, p)!, 1.2),
-      Colors.black.withValues(alpha: 0.14),
+      AppColors.scrim(0.14),
     );
     _crescent(
       canvas,
@@ -401,7 +402,7 @@ class PawWalkJewelPainter extends CustomPainter {
       pc.translate(0, 9 * u),
       pr,
       Paint()
-        ..color = Colors.black.withValues(alpha: 0.20)
+        ..color = AppColors.shadow(0.20)
         ..maskFilter = MaskFilter.blur(BlurStyle.normal, math.max(7 * u, 0.8)),
     );
     // Petit relief #5B21B6.

@@ -33,6 +33,7 @@ import 'package:hopetsit/utils/duration_label656.dart';
 import 'package:hopetsit/utils/time_phrase656.dart';
 import 'package:hopetsit/widgets/net_image620.dart';
 import 'package:hopetsit/widgets/ui661.dart';
+import 'package:hopetsit/widgets/status0912.dart';
 
 /// Coupe-circuit (false = boîte « Choisir ? » puis écran de paiement d'avant).
 class Pay661Flags {
@@ -311,7 +312,7 @@ class _PayRecapScreen661State extends State<PayRecapScreen661> {
         Row(
           key: const Key('pay661_who'),
           children: [
-            Avatar661(
+            Avatar662(
               initial: _first.isNotEmpty
                   ? _first.characters.first.toUpperCase()
                   : '?',
@@ -337,7 +338,7 @@ class _PayRecapScreen661State extends State<PayRecapScreen661> {
         ),
         const SizedBox(height: U661.s3),
         if (service.isNotEmpty || when.isNotEmpty) ...[
-          Card661u(
+          Card662(
             padding: const EdgeInsets.symmetric(
               horizontal: U661.s2,
               vertical: 10,
@@ -347,7 +348,7 @@ class _PayRecapScreen661State extends State<PayRecapScreen661> {
                 if (service.isNotEmpty)
                   KeyedSubtree(
                     key: const Key('pay661_service'),
-                    child: Fact661(
+                    child: Fact662(
                       icon: Icons.pets_rounded,
                       label: 'pay661_service'.tr,
                       text: <String>[
@@ -357,11 +358,11 @@ class _PayRecapScreen661State extends State<PayRecapScreen661> {
                     ),
                   ),
                 if (service.isNotEmpty && when.isNotEmpty)
-                  const Divider661(vertical: 4, indent: 30),
+                  const Divider662(vertical: 4, indent: 30),
                 if (when.isNotEmpty)
                   KeyedSubtree(
                     key: const Key('pay661_dates'),
-                    child: Fact661(
+                    child: Fact662(
                       icon: Icons.event_outlined,
                       label: 'pay661_dates'.tr,
                       text: when,
@@ -372,13 +373,13 @@ class _PayRecapScreen661State extends State<PayRecapScreen661> {
           ),
           const SizedBox(height: U661.s2),
         ],
-        Card661u(
+        Card662(
           key: const Key('pay661_prices'),
           padding: const EdgeInsets.fromLTRB(U661.s2, 10, U661.s2, 12),
           child: Column(
             children: [
               if (r.price != null)
-                AmountRow661(
+                AmountRow662(
                   key: const Key('pay661_price_row'),
                   label: r.agreed
                       ? 'pay661_price_agreed'.tr.replaceAll('{name}', _first)
@@ -386,13 +387,13 @@ class _PayRecapScreen661State extends State<PayRecapScreen661> {
                   value: _money(r.price!),
                 ),
               if (r.fee != null)
-                AmountRow661(
+                AmountRow662(
                   key: const Key('pay661_fee_row'),
                   label: 'pay661_fee'.tr,
                   value: _money(r.fee!),
                 ),
-              if (r.price != null) const Divider661(vertical: 6),
-              AmountRow661(
+              if (r.price != null) const Divider662(vertical: 6),
+              AmountRow662(
                 key: const Key('pay661_total_row'),
                 label: 'pay661_total'.tr,
                 value: _money(r.total),
@@ -410,12 +411,12 @@ class _PayRecapScreen661State extends State<PayRecapScreen661> {
               child: Icon(
                 Icons.lock_outline_rounded,
                 size: 16,
-                color: U661.muted(context),
+                color: G662.muted(context),
               ),
             ),
             const SizedBox(width: U661.s1),
             Expanded(
-              child: Text('pay661_next'.tr, style: T661.caption(context)),
+              child: Text('pay661_next'.tr, style: G662.caption(context)),
             ),
           ],
         ),
@@ -423,14 +424,14 @@ class _PayRecapScreen661State extends State<PayRecapScreen661> {
           const SizedBox(height: U661.s2),
           if (!_laterOpen)
             Center(
-              child: Link661(
+              child: Link662(
                 key: const Key('pay661_later'),
                 label: 'cand644_later_btn'.tr.replaceAll('{name}', _first),
                 onTap: _busy ? null : () => setState(() => _laterOpen = true),
               ),
             )
           else
-            Card661u(
+            Card662(
               key: const Key('pay661_later_zone'),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -442,7 +443,7 @@ class _PayRecapScreen661State extends State<PayRecapScreen661> {
                           '{hours}',
                           '${_a.payLater?.holdHours ?? 48}',
                         ),
-                    style: T661.secondary(context),
+                    style: G662.secondary(context),
                   ),
                   if (_laterErr.isNotEmpty) ...[
                     const SizedBox(height: U661.s1),
@@ -459,7 +460,7 @@ class _PayRecapScreen661State extends State<PayRecapScreen661> {
                   ],
                   const SizedBox(height: U661.s1),
                   Center(
-                    child: Link661(
+                    child: Link662(
                       key: const Key('pay661_later_confirm'),
                       label: _laterBusy
                           ? 'cand644_later_busy'.tr
@@ -480,7 +481,7 @@ class _PayRecapScreen661State extends State<PayRecapScreen661> {
       canPop: !_busy,
       child: Scaffold(
         key: const Key('pay661_recap'),
-        backgroundColor: U661.bg(context),
+        backgroundColor: G662.bg(context),
         appBar: PaySecureAppBar(
           accent: owner,
           refined661: true,
@@ -488,7 +489,7 @@ class _PayRecapScreen661State extends State<PayRecapScreen661> {
           backTooltip: 'pay661_back'.tr,
           onBack: _busy ? null : () => Navigator.of(context).maybePop(),
         ),
-        body: Backdrop661(accent: owner, child: SafeArea(
+        body: Backdrop662(accent: owner, child: SafeArea(
           child: Column(
             children: [
               Expanded(
@@ -506,8 +507,8 @@ class _PayRecapScreen661State extends State<PayRecapScreen661> {
               // et le bouton « Payer » toujours visibles (iPhone SE, ×1,5).
               Container(
                 decoration: BoxDecoration(
-                  color: U661.bg(context),
-                  border: Border(top: BorderSide(color: U661.line(context))),
+                  color: G662.bg(context),
+                  border: Border(top: BorderSide(color: G662.line(context))),
                 ),
                 padding: EdgeInsets.fromLTRB(
                   U661.gutter,
@@ -520,7 +521,7 @@ class _PayRecapScreen661State extends State<PayRecapScreen661> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     if (_err.isNotEmpty) ...[
-                      Card661u(
+                      Card662(
                         key: const Key('pay661_error'),
                         padding: const EdgeInsets.all(12),
                         child: Row(
@@ -541,7 +542,7 @@ class _PayRecapScreen661State extends State<PayRecapScreen661> {
                                     style: T661.bodyStrong(context),
                                   ),
                                   const SizedBox(height: 2),
-                                  Text(_err, style: T661.caption(context)),
+                                  Text(_err, style: G662.caption(context)),
                                 ],
                               ),
                             ),
@@ -555,7 +556,7 @@ class _PayRecapScreen661State extends State<PayRecapScreen661> {
                       child: Text(
                         'pay661_nodebit'.tr,
                         textAlign: TextAlign.center,
-                        style: T661.caption(context),
+                        style: G662.caption(context),
                       ),
                     ),
                     const SizedBox(height: 10),
@@ -569,7 +570,7 @@ class _PayRecapScreen661State extends State<PayRecapScreen661> {
                     ),
                     if (_err.isNotEmpty)
                       Center(
-                        child: Link661(
+                        child: Link662(
                           key: const Key('pay661_back_btn'),
                           label: 'pay661_back'.tr,
                           color: U661.ink(context),

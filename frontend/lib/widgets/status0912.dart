@@ -28,7 +28,11 @@ import 'package:get_storage/get_storage.dart';
 
 import 'package:hopetsit/models/booking_model.dart';
 import 'package:hopetsit/views/booking/widgets/booking_hub0812.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/widgets/app_text.dart';
+import 'package:hopetsit/widgets/paw_pattern_background.dart';
+import 'package:hopetsit/widgets/ui661.dart';
 
 /// Famille de couleur d'un statut.
 enum StatusTone0912 { neutral, pink, yellow, red }
@@ -157,9 +161,15 @@ StatusColors0912 statusColorsFor0912(StatusTone0912 t, {required bool dark}) {
           ? const StatusColors0912(Color(0xFF3B1515), Color(0xFFFCA5A5), kStatusRed0912)
           : const StatusColors0912(Color(0xFFFEE2E2), Color(0xFF991B1B), kStatusRed0912);
     case StatusTone0912.neutral:
-      return dark
-          ? const StatusColors0912(Color(0xFF2E2321), Color(0xFFEFE4E0), kStatusNeutral0912)
-          : const StatusColors0912(Color(0xFFF5EFEC), Color(0xFF4A3530), kStatusNeutral0912);
+      // 662 (Daniel 11/12 : « la règle de aucun gris n'est pas respectée ») —
+      // le statut neutre prend la couleur du profil actif, très pâle, texte
+      // foncé du profil (plus de beige-gris).
+      final Color a = AppColors.activeRoleAccent();
+      return StatusColors0912(
+        dark ? G662.toneAt(a, 0.40, 0.17) : G662.toneAt(a, 0.75, 0.92),
+        dark ? G662.toneAt(a, 0.62, 0.80) : G662.toneAt(a, 0.70, 0.24),
+        G662.toneAt(a, 0.62, 0.30),
+      );
   }
 }
 
@@ -617,4 +627,439 @@ class _HaloOnce0912State extends State<HaloOnce0912> with SingleTickerProviderSt
     if (c == null) return _frame(1);
     return AnimatedBuilder(animation: c, builder: (_, __) => _frame(c.value));
   }
+}
+
+
+// ═══════════════════════════════════════════════════════════════════════════
+// 662 (Daniel 11/12, build 661 sur Samsung : « la règle de aucun gris n'est
+// pas respectée ») — tons TEINTÉS du profil pour l'accueil prestataire,
+// Réservations, la fiche « Mon rendez-vous », les candidats, le récapitulatif
+// de paiement et « Mes candidatures ». Le kit `ui661.dart` (commun, en cours
+// de reprise ailleurs) garde ses neutres chauds ; ces écrans-ci n'en lisent
+// plus aucun : fond = pâle du profil + motif de pattes, surfaces crème,
+// filets / pastilles / textes secondaires dans la teinte du profil.
+// Garde-fou : test/gris662_test.dart.
+// ═══════════════════════════════════════════════════════════════════════════
+
+/// Palette 662 : tout neutre devient un ton du profil. Exigence (Daniel
+/// 11/12 : « la couleur gris est interdite ») : écart max-min des canaux RVB
+/// ≥ 14 pour les fonds clairs, ≥ 24 pour pastilles, filets, textes et
+/// icônes atténués — contrôlé par test/gris662_test.dart.
+class G662 {
+  G662._();
+
+  static bool _d(BuildContext c) => Theme.of(c).brightness == Brightness.dark;
+  static Color _a(Color? a) => a ?? AppColors.activeRoleAccent();
+
+  /// Ton de la teinte de [accent] à la saturation [s] et la luminosité [l].
+  static Color toneAt(Color accent, double s, double l) =>
+      HSLColor.fromAHSL(1, HSLColor.fromColor(accent).hue, s, l).toColor();
+
+  /// Fond de page : pâle du profil (vert / bleu / orangé), jamais beige-gris.
+  static Color bg(BuildContext c, {Color? accent}) =>
+      _d(c) ? toneAt(_a(accent), 0.45, 0.08) : toneAt(_a(accent), 0.62, 0.935);
+
+  /// Surface d'une carte / feuille : le plus pâle du profil (clair), foncé
+  /// teinté (sombre). Écart des canaux ≥ 14 : jamais un blanc ni un beige.
+  static Color surface(BuildContext c, {Color? accent}) =>
+      _d(c) ? toneAt(_a(accent), 0.40, 0.12) : toneAt(_a(accent), 0.85, 0.965);
+
+  /// Filet 1 px, séparateurs.
+  static Color line(BuildContext c, {Color? accent}) =>
+      _d(c) ? toneAt(_a(accent), 0.30, 0.25) : toneAt(_a(accent), 0.46, 0.86);
+
+  /// Fond d'une pastille / puce au repos.
+  static Color quiet(BuildContext c, {Color? accent}) =>
+      _d(c) ? toneAt(_a(accent), 0.40, 0.17) : toneAt(_a(accent), 0.75, 0.92);
+
+  /// Texte secondaire : encre teintée du profil.
+  static Color soft(BuildContext c, {Color? accent}) =>
+      _d(c) ? toneAt(_a(accent), 0.30, 0.76) : toneAt(_a(accent), 0.30, 0.32);
+
+  /// Légendes, icônes discrètes.
+  static Color muted(BuildContext c, {Color? accent}) =>
+      _d(c) ? toneAt(_a(accent), 0.28, 0.64) : toneAt(_a(accent), 0.28, 0.44);
+
+  /// Texte foncé du profil (pastilles, liens forts).
+  static Color deep(BuildContext c, {Color? accent}) =>
+      _d(c) ? toneAt(_a(accent), 0.62, 0.80) : toneAt(_a(accent), 0.70, 0.24);
+
+  /// Contour d'un bouton secondaire : la couleur du profil.
+  static Color outline(BuildContext c, {Color? accent}) =>
+      _d(c) ? Color.lerp(_a(accent), Colors.white, 0.30)! : _a(accent);
+
+  /// Légende (Inter 13) teintée.
+  static TextStyle caption(BuildContext c, {Color? accent}) =>
+      T661.caption(c, color: soft(c, accent: accent));
+
+  /// Corps secondaire (Inter 14) teinté.
+  static TextStyle secondary(BuildContext c, {Color? accent}) =>
+      T661.secondary(c).copyWith(color: soft(c, accent: accent));
+}
+
+/// Fond d'écran 662 : pâle du profil + le motif de pattes habituel.
+class Backdrop662 extends StatelessWidget {
+  const Backdrop662({super.key, required this.child, this.accent});
+  final Widget child;
+  final Color? accent;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color a = accent ?? AppColors.activeRoleAccent();
+    return ColoredBox(
+      color: G662.bg(context, accent: a),
+      child: PawPatternBackground(
+        color: a,
+        paintBase: false,
+        opacity: U661.patternOpacity(context),
+        child: child,
+      ),
+    );
+  }
+}
+
+/// Carte 662 : surface crème, filet teinté.
+class Card662 extends StatelessWidget {
+  const Card662({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.padding = const EdgeInsets.all(U661.s2),
+    this.color,
+    this.borderColor,
+    this.accent,
+  });
+  final Widget child;
+  final VoidCallback? onTap;
+  final EdgeInsetsGeometry padding;
+  final Color? color;
+  final Color? borderColor;
+  final Color? accent;
+
+  @override
+  Widget build(BuildContext context) => Card661u(
+        onTap: onTap,
+        padding: padding,
+        color: color ?? G662.surface(context, accent: accent),
+        borderColor: borderColor ?? G662.line(context, accent: accent),
+        child: child,
+      );
+}
+
+/// Séparateur 662 (1 px teinté).
+class Divider662 extends StatelessWidget {
+  const Divider662({super.key, this.vertical = U661.s1, this.indent = 0, this.accent});
+  final double vertical;
+  final double indent;
+  final Color? accent;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: EdgeInsets.symmetric(vertical: vertical),
+        child: Container(
+          height: 1,
+          margin: EdgeInsetsDirectional.only(start: indent),
+          color: G662.line(context, accent: accent),
+        ),
+      );
+}
+
+/// Bouton secondaire 662 : surface crème, CONTOUR de la couleur du profil,
+/// texte foncé du profil, 48 px. Le libellé n'est jamais coupé.
+class Secondary662 extends StatelessWidget {
+  const Secondary662({
+    super.key,
+    required this.label,
+    required this.onTap,
+    this.icon,
+    this.height = U661.hSecondary,
+    this.color,
+    this.accent,
+    this.loading = false,
+  });
+  final String label;
+  final VoidCallback? onTap;
+  final IconData? icon;
+  final double height;
+  final Color? color;
+  final Color? accent;
+  final bool loading;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color a = accent ?? AppColors.activeRoleAccent();
+    final Color fg = color ?? G662.deep(context, accent: a);
+    final BorderRadius r = BorderRadius.circular(U661.rButton);
+    return Semantics(
+      button: true,
+      enabled: onTap != null,
+      label: label,
+      excludeSemantics: true,
+      child: Material(
+        color: G662.surface(context, accent: a),
+        borderRadius: r,
+        child: InkWell(
+          borderRadius: r,
+          onTap: onTap,
+          splashColor: a.withValues(alpha: 0.12),
+          highlightColor: a.withValues(alpha: 0.08),
+          child: Container(
+            constraints: BoxConstraints(minHeight: height, minWidth: double.infinity),
+            padding: const EdgeInsets.symmetric(horizontal: U661.s2, vertical: 10),
+            decoration: BoxDecoration(
+              borderRadius: r,
+              border: Border.all(color: G662.outline(context, accent: a), width: 1.5),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: <Widget>[
+                if (loading) ...<Widget>[
+                  SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2, color: fg),
+                  ),
+                  const SizedBox(width: 8),
+                ] else if (icon != null) ...<Widget>[
+                  Icon(icon, size: 18, color: fg),
+                  const SizedBox(width: 8),
+                ],
+                Flexible(
+                  child: Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    style: T661.button(fg).copyWith(fontSize: 15),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Lien 662 : texte foncé du profil par défaut.
+class Link662 extends StatelessWidget {
+  const Link662({
+    super.key,
+    required this.label,
+    required this.onTap,
+    this.color,
+    this.icon,
+    this.align = TextAlign.center,
+    this.accent,
+  });
+  final String label;
+  final VoidCallback? onTap;
+  final Color? color;
+  final IconData? icon;
+  final TextAlign align;
+  final Color? accent;
+
+  @override
+  Widget build(BuildContext context) => Link661(
+        label: label,
+        onTap: onTap,
+        icon: icon,
+        align: align,
+        color: color ?? G662.soft(context, accent: accent),
+      );
+}
+
+/// Pastille 662 : « À faire » jaune doux ; le neutre = pâle du profil +
+/// texte foncé du profil ; l'accent = teinte de l'accent donné.
+class Pill662 extends StatelessWidget {
+  const Pill662({
+    super.key,
+    required this.label,
+    this.tone = Pill661Tone.neutral,
+    this.icon,
+    this.accent,
+  });
+  final String label;
+  final Pill661Tone tone;
+  final IconData? icon;
+  final Color? accent;
+
+  @override
+  Widget build(BuildContext context) {
+    if (tone == Pill661Tone.todo) {
+      return Pill661(label: label, tone: tone, icon: icon);
+    }
+    final bool d = U661.dark(context);
+    final Color a = accent ?? AppColors.activeRoleAccent();
+    final Color bg = G662.quiet(context, accent: a);
+    final Color fg = G662.deep(context, accent: a);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(999),
+        border: d ? null : Border.all(color: G662.line(context, accent: a)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          if (icon != null) ...<Widget>[
+            Icon(icon, size: 13, color: fg),
+            const SizedBox(width: 5),
+          ],
+          Flexible(
+            child: Text(
+              label,
+              style: GoogleFonts.inter(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                height: 1.25,
+                color: fg,
+              ).copyWith(fontFamilyFallback: cjkFontFallback),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Ligne d'information 662 : icône teintée du profil.
+class Fact662 extends StatelessWidget {
+  const Fact662({super.key, required this.icon, required this.text, this.label, this.strong = true});
+  final IconData icon;
+  final String text;
+  final String? label;
+  final bool strong;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Icon(icon, size: 18, color: G662.muted(context)),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: label == null
+                ? Text(text, style: strong ? T661.bodyStrong(context) : T661.body(context))
+                : Text.rich(
+                    TextSpan(children: <InlineSpan>[
+                      TextSpan(text: '$label  ', style: T661.body(context, color: G662.soft(context))),
+                      TextSpan(text: text, style: T661.bodyStrong(context)),
+                    ]),
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Ligne de montant 662 : libellé en encre teintée.
+class AmountRow662 extends StatelessWidget {
+  const AmountRow662({
+    super.key,
+    required this.label,
+    required this.value,
+    this.total = false,
+    this.hint,
+  });
+  final String label;
+  final String value;
+  final bool total;
+  final String? hint;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: total ? 5 : 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        children: <Widget>[
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Text(
+                  label,
+                  style: total ? T661.bodyStrong(context) : T661.body(context, color: G662.soft(context)),
+                ),
+                if (hint != null && hint!.isNotEmpty) Text(hint!, style: G662.caption(context)),
+              ],
+            ),
+          ),
+          const SizedBox(width: U661.s2),
+          Text(value, style: T661.amount(context, total: total)),
+        ],
+      ),
+    );
+  }
+}
+
+/// Avatar 662 : initiale sur pâle du profil, filet teinté.
+class Avatar662 extends StatelessWidget {
+  const Avatar662({
+    super.key,
+    required this.initial,
+    required this.accent,
+    this.image,
+    this.size = 48,
+    this.onImageError,
+  });
+  final String initial;
+  final Color accent;
+  final ImageProvider? image;
+  final double size;
+  final ImageErrorListener? onImageError;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: G662.quiet(context, accent: accent),
+        border: Border.all(color: G662.line(context, accent: accent)),
+        image: image == null
+            ? null
+            : DecorationImage(image: image!, fit: BoxFit.cover, onError: onImageError),
+      ),
+      alignment: Alignment.center,
+      child: image != null
+          ? null
+          : Text(
+              initial,
+              style: GoogleFonts.poppins(
+                fontSize: size * 0.40,
+                fontWeight: FontWeight.w600,
+                color: G662.deep(context, accent: accent),
+                height: 1,
+              ),
+            ),
+    );
+  }
+}
+
+/// 662 — la phrase de détail sans le mot déjà écrit dans la pastille :
+/// (« Terminée · gains en route », « Terminée ») → « Gains en route » ;
+/// (« En cours », « En cours ») → « ». Pure.
+String statusDetail662(String text, String pill) {
+  final t = text.trim();
+  final p = pill.trim();
+  if (p.isEmpty) return t;
+  if (t.toLowerCase() == p.toLowerCase()) return '';
+  if (!t.toLowerCase().startsWith(p.toLowerCase())) return t;
+  var rest = t.substring(p.length);
+  final m = RegExp(r'^[\s·:,.\-–—]+').firstMatch(rest);
+  if (m == null) return t; // « En cours de… » : un autre mot, on garde tout.
+  rest = rest.substring(m.end).trim();
+  if (rest.isEmpty) return '';
+  return rest[0].toUpperCase() + rest.substring(1);
 }

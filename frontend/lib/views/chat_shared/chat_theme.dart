@@ -45,7 +45,7 @@ class ChatRoleTheme {
     role: 'walker',
     accent: Color(0xFF16A34A),
     accentDark: Color(0xFF12803B),
-    tint: Color(0xFFF0FAF3),
+    tint: Color(0xFFE4F6E9),
     tintStrong: Color(0xFFDCEFE3),
   );
   static const sitter = ChatRoleTheme._(
@@ -92,7 +92,7 @@ class ChatRoleTheme {
 
   /// Bulle reçue.
   Color receivedBubble(BuildContext context) =>
-      isDark(context) ? const Color(0xFF342420) : Colors.white;
+      isDark(context) ? const Color(0xFF39211B) : Colors.white;
 
   Color receivedText(BuildContext context) => AppColors.textPrimary(context);
 

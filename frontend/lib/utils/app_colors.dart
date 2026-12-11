@@ -13,19 +13,19 @@ class AppColors {
   static const Color blackColor = Color(0xFF000000);
   static const Color whiteColor = Color(0xFFFFFFFF);
   static const Color white38Color = Color(0x3EFFFFFF);
-  static const Color greyColor = Color(0xFFA8867E);
-  static const Color grey300Color = Color(0xFFDECBC6);
-  static const Color grey500Color = Color(0xFF7A5A52);
-  static const Color grey700Color = Color(0xFF4A332E);
+  static const Color greyColor = Color(0xFFBA7B6C);
+  static const Color grey300Color = Color(0xFFE8C5BB);
+  static const Color grey500Color = Color(0xFF875245);
+  static const Color grey700Color = Color(0xFF4E302A);
   static const Color errorColor = Color(0xFFD32F2F);
-  static const Color hintColor = Color(0xFF5E433D);
-  static const lightGreyColor = Color(0xFFE2CFCA);
-  static const textFieldBorder = Color(0xFFDECBC6);
+  static const Color hintColor = Color(0xFF653F36);
+  static const lightGreyColor = Color(0xFFEACAC1);
+  static const textFieldBorder = Color(0xFFE8C5BB);
   // v449 — léger gris neutre (revert du jaune v448 ; le fond de page est
   // désormais teinté par RÔLE, cf scaffold()).
-  static const lightGrey = Color(0xFFF7EBE7);
-  static const greyText = Color(0xFF6E4F48);
-  static const chatFieldColor = Color(0xFFF7EBE7);
+  static const lightGrey = Color(0xFFF9EAE5);
+  static const greyText = Color(0xFF764A40);
+  static const chatFieldColor = Color(0xFFF9EAE5);
   static const greenColor = Color(0xFF008000);
   // Role accents — used on SignUp cards and per-role profile screens.
   // v23.1.346 — audit codes couleur (Daniel) : canon = sitter 0xFF2563EB.
@@ -72,12 +72,12 @@ class AppColors {
   static const purpleLineNavigation = Color(0xFFBF32C1);
 
   // Sprint 6 step 1 — dark mode palette.
-  static const Color backgroundDark = Color(0xFF160F0D);
-  static const Color surfaceDark = Color(0xFF241916);
-  static const Color cardDark = Color(0xFF2D1F1B);
-  static const Color textPrimaryDark = Color(0xFFF5EFEE);
-  static const Color textSecondaryDark = Color(0xFFBFA39D);
-  static const Color dividerDark = Color(0xFF3D2E2B);
+  static const Color backgroundDark = Color(0xFF1A0E0A);
+  static const Color surfaceDark = Color(0xFF2A1712);
+  static const Color cardDark = Color(0xFF33201A);
+  static const Color textPrimaryDark = Color(0xFFFAECE9);
+  static const Color textSecondaryDark = Color(0xFFCA9C92);
+  static const Color dividerDark = Color(0xFF452A24);
 
   // ── Modern light palette ──
   // v449 — Daniel : « au lieu du jaune, couleur PAR RÔLE depuis l'inscription
@@ -89,7 +89,7 @@ class AppColors {
   // Fonds de page pâles par rôle.
   static const Color scaffoldOwnerLight = Color(0xFFFFF1EC); // orange pâle
   static const Color scaffoldSitterLight = Color(0xFFEAF2FD); // bleu pâle
-  static const Color scaffoldWalkerLight = Color(0xFFEAF7EE); // vert pâle
+  static const Color scaffoldWalkerLight = Color(0xFFE4F5E9); // vert pâle
   // Fill des inputs : un cran plus soutenu que le scaffold (par rôle).
   static const Color inputFillOwnerLight = Color(0xFFFCE4DC);
   static const Color inputFillSitterLight = Color(0xFFDDEAFB);
@@ -175,15 +175,67 @@ class AppColors {
 
   /// Scaffold / page background — teinté par RÔLE en mode clair (v449).
   static Color scaffold(BuildContext context) =>
-      _isDark(context) ? backgroundDark : scaffoldLightForRole();
+      _isDark(context) ? scaffoldDarkForRole() : scaffoldLightForRole();
+
+  // ── 662 — mode sombre teinté du PROFIL (Daniel 11/12 : « aucun gris ») ──
+  // Avant : un seul brun pour les 3 profils ; le gardien et le promeneur
+  // avaient donc des fonds sombres brun-gris. Encres foncées par rôle.
+  static const Color backgroundDarkSitter = Color(0xFF0B1222);
+  static const Color backgroundDarkWalker = Color(0xFF0A1810);
+  static const Color surfaceDarkSitter = Color(0xFF13203A);
+  static const Color surfaceDarkWalker = Color(0xFF12281A);
+  static const Color cardDarkSitter = Color(0xFF182844);
+  static const Color cardDarkWalker = Color(0xFF17301F);
+  static const Color dividerDarkSitter = Color(0xFF2A3D63);
+  static const Color dividerDarkWalker = Color(0xFF27482F);
+  static const Color inputFillDarkOwner = Color(0xFF3A2720);
+  static const Color inputFillDarkSitter = Color(0xFF1D2E4D);
+  static const Color inputFillDarkWalker = Color(0xFF1B3825);
+
+  /// 662 — rôle courant SANS relire le stockage : le dernier rôle lu par
+  /// [_activeRole] (le thème et chaque fond de page le relisent), sinon
+  /// l'override d'inscription, sinon propriétaire. Évite un `GetStorage()`
+  /// par texte / filet (minuteur en suspens dans les tests de widgets).
+  static String _roleSoft() {
+    final r = _lastKnownRole ?? _normalizeRole(activeRoleOverride);
+    return r.isEmpty ? 'owner' : r;
+  }
+
+  static Color _darkFor(Color owner, Color sitter, Color walker) {
+    switch (_roleSoft()) {
+      case 'sitter':
+        return sitter;
+      case 'walker':
+        return walker;
+      default:
+        return owner;
+    }
+  }
+
+  static Color scaffoldDarkForRole() =>
+      _darkFor(backgroundDark, backgroundDarkSitter, backgroundDarkWalker);
+  static Color surfaceDarkForRole() =>
+      _darkFor(surfaceDark, surfaceDarkSitter, surfaceDarkWalker);
+  static Color cardDarkForRole() =>
+      _darkFor(cardDark, cardDarkSitter, cardDarkWalker);
+  static Color dividerDarkForRole() =>
+      _darkFor(dividerDark, dividerDarkSitter, dividerDarkWalker);
+  static Color inputFillDarkForRole() =>
+      _darkFor(inputFillDarkOwner, inputFillDarkSitter, inputFillDarkWalker);
 
   /// AppBar background
   static Color appBar(BuildContext context) =>
-      _isDark(context) ? surfaceDark : whiteColor;
+      _isDark(context) ? surfaceDarkForRole() : _darkFor(scaffoldOwnerLight, scaffoldSitterLight, scaffoldWalkerLight); // 662 — plus de barre blanche à plat
 
   /// Card / container surface
   static Color card(BuildContext context) =>
-      _isDark(context) ? cardDark : cardLight;
+      _isDark(context) ? cardDarkForRole() : cardLightForRole();
+
+  /// 662 (ZOE, phase 5 — mesuré au simulateur) : plus de carte en BLANC PUR à
+  /// plat (Profil, wallet « Historique », dialogues). Blanc teinté du profil :
+  /// rosé chez le propriétaire, bleuté chez le gardien, vert d'eau chez le
+  /// promeneur — plus clair que le fond de page (11 %), jamais gris.
+  static Color cardLightForRole() => Color.lerp(whiteColor, _roleNow(), 0.05)!;
 
   /// Primary text (titles, body)
   static Color textPrimary(BuildContext context) =>
@@ -191,7 +243,22 @@ class AppColors {
 
   /// Secondary text (subtitles, hints)
   static Color textSecondary(BuildContext context) =>
-      _isDark(context) ? textSecondaryDark : greyText;
+      _isDark(context) ? textSecondaryDarkForRole() : textSecondaryLightForRole();
+
+  // 662 — textes atténués teintés du PROFIL (Daniel 11/12 : « aucun gris ») :
+  // le brun du propriétaire ressortait « beige » chez le gardien (bleu) et le
+  // promeneur (vert). Propriétaire : valeurs d'avant ; gardien / promeneur :
+  // encres bleu nuit / vert sapin (contraste ≥ 7:1 sur leur fond pâle).
+  static Color textSecondaryLightForRole() =>
+      _darkFor(greyText, const Color(0xFF1F3F7A), const Color(0xFF1C5A33));
+  static Color textStrongLightForRole() =>
+      _darkFor(grey700Color, const Color(0xFF16305F), const Color(0xFF144526));
+  static Color textTertiaryLightForRole() =>
+      _darkFor(grey500Color, const Color(0xFF2F5597), const Color(0xFF2A6B41));
+  static Color textSecondaryDarkForRole() =>
+      _darkFor(textSecondaryDark, const Color(0xFFA9BEEB), const Color(0xFFA6D3B4));
+  static Color dividerLightForRole() =>
+      _darkFor(grey300Color, const Color(0xFFC6D6F6), const Color(0xFFC4E3CD));
 
   /// Texte secondaire APPUYÉ — même rôle que [textSecondary] mais plus
   /// contrasté en thème CLAIR (`grey700Color` #414651, la valeur qui était
@@ -199,13 +266,13 @@ class AppColors {
   /// est quasi invisible sur #121212/#242424 : on retombe sur
   /// `textSecondaryDark`. Audit mode sombre.
   static Color textSecondaryStrong(BuildContext context) =>
-      _isDark(context) ? textSecondaryDark : grey700Color;
+      _isDark(context) ? textSecondaryDarkForRole() : textStrongLightForRole();
 
   /// Gris neutre d'icône / de texte tertiaire. `greyColor` (#A1A1A1) reste
   /// lisible en sombre ; ce helper existe pour `grey500Color` (#717680), qui
   /// ne l'est pas. Audit mode sombre.
   static Color textTertiary(BuildContext context) =>
-      _isDark(context) ? textSecondaryDark : grey500Color;
+      _isDark(context) ? textSecondaryDarkForRole() : textTertiaryLightForRole();
 
   /// Variante LISIBLE d'une couleur de marque quand elle sert de texte ou
   /// d'icône sur une surface sombre. Les couleurs de statut foncées
@@ -222,15 +289,15 @@ class AppColors {
   /// [light] permet de conserver EXACTEMENT le gris d'origine en thème clair
   /// quand l'appelant n'utilisait pas `lightGrey` (#D9D9D9, #D5D7DA…).
   static Color mediaPlaceholder(BuildContext context, [Color? light]) =>
-      _isDark(context) ? surfaceDark : (light ?? lightGrey);
+      _isDark(context) ? surfaceDarkForRole() : (light ?? lightGrey);
 
   /// Divider / border
   static Color divider(BuildContext context) =>
-      _isDark(context) ? dividerDark : grey300Color;
+      _isDark(context) ? dividerDarkForRole() : dividerLightForRole();
 
   /// Chat field / input background — teinté par RÔLE en mode clair (v449).
   static Color inputFill(BuildContext context) =>
-      _isDark(context) ? const Color(0xFF342420) : inputFillLightForRole();
+      _isDark(context) ? inputFillDarkForRole() : inputFillLightForRole();
 
   /// Subtle shadow that works in dark mode (invisible) and light mode.
   ///
@@ -256,6 +323,37 @@ class AppColors {
     return Color.lerp(roleAccent(role), const Color(0xFF000000), 0.45)!;
   }
   static Color shadow(double alpha) => shadowInkForRole().withValues(alpha: alpha);
+
+  // ── 662 — « aucun gris » (Daniel 11/12) : tons pâles du PROFIL actif ──
+  // Remplacent les sables / beiges peu saturés (#F6F1EF, #EEE4E2, #ECE2DF…)
+  // que Daniel voit comme du gris. Écart des canaux ≥ 14 (fonds) / ≥ 24
+  // (traits), pour les 3 profils.
+  static Color _roleNow() => roleAccent(_roleSoft());
+
+  /// Fond très pâle (pastilles, encarts) : « orange / bleu / vert très pâle ».
+  static Color paleForRole() => Color.lerp(whiteColor, _roleNow(), 0.11)!;
+
+  /// Fond pâle un cran plus soutenu (cases, pistes, rails).
+  static Color softForRole() => Color.lerp(whiteColor, _roleNow(), 0.17)!;
+
+  /// Trait / bordure / séparateur clair teinté du profil.
+  static Color lineLightForRole() => Color.lerp(whiteColor, _roleNow(), 0.28)!;
+
+  /// LE voile unique des modales (feuilles, dialogues, sélecteurs de date et
+  /// d'heure, GetX) : encre foncée du profil à 50 %, même teinte et même
+  /// opacité partout, clair comme sombre. Posé dans le thème (AppTheme662) et
+  /// passé à chaque `Get.dialog` / `Get.bottomSheet` / `barrierColor:`.
+  static const double modalBarrierAlpha = 0.50;
+  static Color modalBarrierFor(Color tint) =>
+      Color.lerp(tint, blackColor, 0.40)!.withValues(alpha: modalBarrierAlpha);
+  static Color modalBarrier() => scrim(modalBarrierAlpha);
+
+  /// Voile de modale ou de photo : encre foncée du profil (jamais noir pur).
+  static Color scrim(double alpha) {
+    final role = _lastKnownRole ?? _normalizeRole(activeRoleOverride);
+    final base = roleAccent(role.isEmpty ? 'owner' : role);
+    return Color.lerp(base, blackColor, 0.40)!.withValues(alpha: alpha);
+  }
 
   static const List<BoxShadow> _emptyCardShadow = [];
   static List<BoxShadow> cardShadow(BuildContext context) => _isDark(context)
