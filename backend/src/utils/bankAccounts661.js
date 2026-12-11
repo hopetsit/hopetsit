@@ -28,8 +28,9 @@
  * journalisés ; seuls les 4 derniers chiffres sortent. Un compte supprimé perd
  * son numéro chiffré et ses codes banque (il ne reste que l'historique).
  *
- * Interrupteur : MULTI_IBAN_661=on (ÉTEINT par défaut) pour les routes de
- * l'app. Éteint, rien ne change : la liste n'est jamais lue ni écrite.
+ * Interrupteur : ALLUMÉ par défaut depuis le 11/12 (662) ; MULTI_IBAN_661=off
+ * coupe les routes de l'app. Éteint, rien ne change : la liste n'est jamais
+ * lue ni écrite.
  */
 const mongoose = require('mongoose');
 const { encrypt, decrypt } = require('./encryption');
@@ -39,9 +40,11 @@ const { cleanIban } = require('./ibanValidator');
 const MAX_ACTIVE_ACCOUNTS = 10;
 const LEGACY_ID = 'legacy';
 
+// 662 (Daniel, 11/12 : « IBAN multi n'apparaît pas ») — ALLUMÉ par défaut ;
+// coupe-circuit sans redéploiement de code : MULTI_IBAN_661=off sur Render.
 function isEnabled() {
   const v = String(process.env.MULTI_IBAN_661 || '').trim().toLowerCase();
-  return v === 'on' || v === '1' || v === 'true';
+  return !(v === 'off' || v === '0' || v === 'false' || v === 'no');
 }
 
 const safeDecrypt = (v) => {

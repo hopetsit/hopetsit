@@ -105,12 +105,12 @@ beforeAll(async () => {
   app.use('/bank-accounts', require('../src/routes/bankAccounts661'));
 }, 60000);
 afterAll(async () => { await mongoose.disconnect(); if (mongo) await mongo.stop(); });
-beforeEach(() => { process.env.MULTI_IBAN_661 = 'on'; awx.calls = []; });
+beforeEach(() => { delete process.env.MULTI_IBAN_661; awx.calls = []; }); // 662 : allumé par défaut
 afterEach(async () => { await WT.deleteMany({}); });
 
 // ═══ 1. Interrupteur ═════════════════════════════════════════════════════════
-test('interrupteur ÉTEINT par défaut : routes 404 MULTI_IBAN_OFF, rien n\'est écrit', async () => {
-  delete process.env.MULTI_IBAN_661;
+test('coupe-circuit MULTI_IBAN_661=off : routes 404 MULTI_IBAN_OFF, rien n\'est écrit', async () => {
+  process.env.MULTI_IBAN_661 = 'off';
   const u = await legacyProvider();
   for (const call of [
     request(app).get('/bank-accounts').set(as(u)),
