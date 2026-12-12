@@ -20,10 +20,12 @@
 //  - une heure (« 19 h 45 », « 7:45 PM »), une durée (« 1 h 30 ») et le jour de fin (« (dim. 13 déc.) ») sont
 //    INSÉCABLES : leurs espaces sont des espaces insécables ([kNbsp663]) ; en coréen et en japonais, où la ligne
 //    peut se couper entre deux signes, un gluon invisible ([kJoin663]) les tient ensemble ;
-//  - la plage « 19 h 45–20 h 45 » reste d'un seul tenant (gluon de chaque côté du tiret) ;
-//  - le retour à la ligne se fait donc aux « · », entre les mots du jour, ou avant le jour de fin.
+//  - dans la plage « 19 h 45–20 h 45 », la ligne ne peut se couper qu'AVANT le tiret ([kBreak663] devant, gluon
+//    derrière) : « … 19 h 45 » puis « –20 h 45 … », jamais « 19 h 45–20 h » puis « 45 » ; même dans un cadre
+//    étroit (carte, colonne), chaque heure reste entière ;
+//  - sinon le retour à la ligne se fait aux « · », entre les mots du jour, ou avant le jour de fin.
 // Tous les écrans qui lisent ce fichier en profitent sans rien changer. Pour COMPARER ou CHERCHER un texte
-// (tests, lecture d'écran), [slotPlain663] rend la forme simple (espaces ordinaires, sans gluon).
+// (tests, lecture d'écran), [slotPlain663] rend la forme simple (espaces ordinaires, sans signe invisible).
 import 'package:hopetsit/localization/v565/form663_i18n.dart';
 import 'package:hopetsit/utils/service_day650.dart';
 import 'package:hopetsit/utils/time_phrase656.dart';
@@ -68,18 +70,21 @@ DateTime roundUp5_663(DateTime t) {
 const int kAsapLeadMinutes663 = 15;
 DateTime asapStart663(DateTime now) => roundUp5_663(now.add(const Duration(minutes: kAsapLeadMinutes663)));
 
-/// Arrondi aux 5 minutes LES PLUS PROCHES, sur la minute de l'horloge (les secondes ne comptent pas) :
-/// :00 à :02 → :00, :03 à :07 → :05, :08 et :09 → :10. 15:42 → 15:40, 15:43 → 15:45.
-DateTime roundNear5_663(DateTime t) {
-  final base = DateTime(t.year, t.month, t.day, t.hour, t.minute);
-  final r = t.minute % 5;
-  return base.add(Duration(minutes: r <= 2 ? -r : 5 - r));
+/// « Dans 30 min » : maintenant + 30 min, ramené au multiple de 5 minutes LE PLUS PROCHE (663, D1 de ZOE : avec
+/// l'arrondi supérieur, l'écran disait « Départ dans 31 à 35 min »). Jusqu'à 2 min 59 s après un multiple de 5 on
+/// revient dessus, au-delà on prend le suivant : le départ tombe 27 min 01 s à 32 min 01 s plus tard, et
+/// [leadText663] affiche toujours « Départ dans 28 … 32 min ». Toujours à venir. 19:10:40 → 19:40, 19:13 → 19:45.
+DateTime in30Start663(DateTime now) {
+  final t = now.add(const Duration(minutes: 30));
+  final base = DateTime(t.year, t.month, t.day, t.hour, t.minute - t.minute % 5);
+  final into = Duration(
+    minutes: t.minute % 5,
+    seconds: t.second,
+    milliseconds: t.millisecond,
+    microseconds: t.microsecond,
+  );
+  return into <= const Duration(minutes: 2, seconds: 59) ? base : base.add(const Duration(minutes: 5));
 }
-
-/// « Dans 30 min » : maintenant + 30 min, arrondi aux 5 minutes LES PLUS PROCHES (663, D1 de ZOE : l'arrondi
-/// supérieur donnait « Départ dans 31 à 35 min »). Le départ tombe entre 27 et 32 min plus tard : l'écran
-/// ([leadText663]) dit « Départ dans 28 … 32 min ». Toujours à venir.
-DateTime in30Start663(DateTime now) => roundNear5_663(now.add(const Duration(minutes: 30)));
 
 // ── Texte insécable (663, D11) ────────────────────────────────────────────────────────────────────────────
 /// Espace insécable.
@@ -87,6 +92,9 @@ const String kNbsp663 = '\u00A0';
 
 /// Gluon de mots (U+2060) : invisible, sans largeur, interdit le retour à la ligne à cet endroit.
 const String kJoin663 = '\u2060';
+
+/// Espace sans largeur (U+200B) : invisible, AUTORISE le retour à la ligne à cet endroit.
+const String kBreak663 = '\u200B';
 
 bool _cjk663(int r) => r >= 0x2E80 || (r >= 0x1100 && r <= 0x11FF);
 const Set<int> _glue663 = <int>{0x00A0, 0x2060};
@@ -109,11 +117,18 @@ String noBreak663(String s) {
   return out.toString();
 }
 
-/// Forme SIMPLE d'un texte de ce fichier (espaces ordinaires, sans gluon) : pour comparer, chercher, tester.
-String slotPlain663(String s) => s.replaceAll(kNbsp663, ' ').replaceAll(kJoin663, '');
+/// Forme SIMPLE d'un texte de ce fichier (espaces ordinaires, sans signe invisible) : pour comparer, chercher,
+/// tester.
+String slotPlain663(String s) => s.replaceAll(kNbsp663, ' ').replaceAll(kJoin663, '').replaceAll(kBreak663, '');
 
-/// Plage d'heures d'un seul tenant : « 19 h 45–20 h 45 ».
-String _range663(String from, String to) => '$from$kJoin663–$kJoin663$to';
+/// Plage d'heures « 19 h 45–20 h 45 » : la ligne ne peut se couper qu'AVANT le tiret, jamais après ni dans une
+/// heure.
+String _range663(String from, String to) => '$from$kBreak663–$kJoin663$to';
+
+/// Résumé au-dessus d'un bouton (« Publier ma demande ») : le JOUR sur sa ligne, puis les heures, la durée (et ce
+/// que l'écran ajoute, le prix) sur la suivante — « Aujourd'hui, samedi 12 décembre » / « 19 h 45–20 h 45 · 1 h ».
+/// La plage d'heures tient alors entière sur tous les téléphones. Sans « · » dans [slot], rien ne change.
+String slotOnTwoLines663(String slot) => slot.replaceFirst(' · ', '\n');
 
 /// Heure seule dans la forme de la langue : « 10 h 30 », « 10:30 AM », « 10:30 Uhr »… (insécable).
 String clockText663(DateTime t, String lang) => noBreak663(TimePhrase656.clock(t.hour, t.minute, _lang663(lang)));

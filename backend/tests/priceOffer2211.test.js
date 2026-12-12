@@ -249,10 +249,11 @@ describe('3. Envoi au gardien et page de réponse', () => {
     expect(exp).toBe(48 * 3600 * 1000);
     const msg = await Message.findOne({ senderRole: 'owner', senderId: S.ownerUs._id }).sort({ createdAt: -1 }).lean();
     // 663 — le message dit aussi de QUELLE demande il s'agit (deux demandes entre les mêmes comptes partagent le fil).
-    expect(msg && msg.body).toMatch(/^I would like to offer \$20 in total for this request\. \(Pet sitting · .+\)$/);
+    // 663 (réserve de ZOE) — le prestataire lit d'abord ce qu'il touche, le total suit entre parenthèses.
+    expect(msg && msg.body).toMatch(/^I would like to offer \$16\.67 for this request \(\$20 including the service fee\)\. \(Pet sitting · .+\)$/);
     const mails = mailsTo('prix2211.nieheem@example.org', OFFER_MAIL);
     expect(mails).toHaveLength(1);
-    expect(mails[0].subject).toBe('Price offer: $20 for your application');
+    expect(mails[0].subject).toBe('Price offer: $16.67 for your application'); // 663 — net du prestataire
     expect(mails[0].html).toContain('You will receive');
     expect(mails[0].html).toContain('$16.67');
     S.tokenUs0 = tokenIn(mails[0].html);
@@ -469,7 +470,7 @@ describe('5. Garde-fous de prix : le prix négocié est respecté, les autres ca
     expect((await fresh(b)).pricing.totalPrice).toBe(180);
     expect((await offer(a, 50, S.owner)).status).toBe(201);
     const mailA = mailsTo('prix2211.hanene@example.org', OFFER_MAIL).pop();
-    expect(mailA.subject).toMatch(/^Proposition de prix : 50/);
+    expect(mailA.subject).toMatch(/^Proposition de prix : 41,67/); // 663 — l'objet dit le net du prestataire (50 € payés)
     const pageA = await request(app).get(page(tokenIn(mailA.html)));
     expect(pageA.text).toContain('Tu toucheras');
     const ok = await request(app).post(formActions(pageA.text)[0]).set('Origin', 'null').type('form').send('');
@@ -513,7 +514,7 @@ describe('6. Expiration et admin', () => {
     expect(r.body.delivery).toEqual({ chat: 'sent', email: 'sent', push: 'sent' });
     expect(deps.send).toHaveBeenCalledWith(expect.objectContaining({ role: 'walker', type: 'price_offer_2211', userId: String(S.imane._id) }));
     expect(deps.sendChat.mock.calls[0][0]).toMatchObject({ providerRole: 'walker', providerId: String(S.imane._id) });
-    expect(deps.sendChat.mock.calls[0][0].body).toMatch(/^Je te propose 150/);
+    expect(deps.sendChat.mock.calls[0][0].body).toMatch(/^Je te propose 125\s€ pour cette demande \(150\s€ frais de service compris\)/); // 663 — net d'abord
     const later = new Date(T.getTime() + 49 * 3600 * 1000);
     expect(svc().ownerView(await fresh(a), T.getTime() + 47 * 3600 * 1000)).toMatchObject({ status: 'pending', canOffer: false });
     expect(svc().ownerView(await fresh(a), later.getTime())).toMatchObject({ status: 'expired', canOffer: true, count: 1 });

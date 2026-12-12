@@ -42,6 +42,7 @@ import 'package:hopetsit/widgets/ui661.dart';
 // 661 (suivi prestataire) — proposition de prix en attente = « À faire ».
 import 'package:hopetsit/utils/currency_helper.dart';
 import 'package:hopetsit/utils/suivi661.dart';
+import 'package:hopetsit/utils/slot_display663.dart'; // 663 — créneau unique d'une promenade
 import 'package:hopetsit/utils/ux651.dart' show MyApplication651;
 import 'package:hopetsit/views/pet_sitter/applications/my_applications651_screen.dart'
     show MyApplications651Screen;
@@ -375,7 +376,9 @@ class TodoCard661 extends StatelessWidget {
             SizedBox(height: dense ? 8 : 12),
             Card661Text(
               title: offerTodoTitle661(a),
-              subtitle: offerTodoSub661(a),
+              // 663 (D8 du contrôle de ZOE) — l'échéance avec son heure quand elle tombe aujourd'hui ou demain
+              // (« Réponds avant le 12 déc. à 20 h 45 »), comme sur la fiche « Mes candidatures ».
+              subtitle: offerTodoSub663(a),
               dense: dense,
             ),
             SizedBox(height: dense ? 10 : 16),

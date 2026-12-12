@@ -3,7 +3,8 @@
 //   node scripts/sync-app663.mjs --check  → sortie 1 si le fichier du site n'est plus à jour avec l'app
 // Les textes du build 663 (formulaire de promenade, refus « trop loin », proposition de prix, carte « N gardiens
 // t'ont écrit » de l'accueil) sont écrits UNE fois,
-// dans l'app : frontend/lib/localization/v565/{form663,pawmap663,prix663,accueil663}_i18n.dart. Ce script les recopie tels
+// dans l'app : frontend/lib/localization/v565/{form663,pawmap663,prix663,accueil663}_i18n.dart (+ 2 clés de
+// cand655_i18n.dart : la proposition de prix vue par le prestataire). Ce script les recopie tels
 // quels pour le site (9 langues). On ne retouche jamais app663.ts à la main : on corrige l'app puis on relance.
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { join, dirname } from "node:path";
@@ -12,7 +13,10 @@ import { fileURLToPath } from "node:url";
 const here = dirname(fileURLToPath(import.meta.url));
 const APP = join(here, "..", "..", "frontend", "lib", "localization", "v565");
 const OUT = join(here, "..", "src", "lib", "i18n", "app663.ts");
-const FILES = ["form663_i18n.dart", "pawmap663_i18n.dart", "prix663_i18n.dart", "accueil663_i18n.dart"];
+const FILES = ["form663_i18n.dart", "pawmap663_i18n.dart", "prix663_i18n.dart", "accueil663_i18n.dart", "cand655_i18n.dart"];
+// Fichiers dont on ne reprend que QUELQUES clés (le reste ne sert pas au site) :
+//   cand655 — la proposition de prix vue par le prestataire : « Camille te propose 8,00 € » (ce qu'IL reçoit), « Au lieu de 6,00 €. »
+const ONLY = { "cand655_i18n.dart": ["ux655_offer_title_net", "ux655_offer_instead"] };
 const LANGS = ["fr", "en", "es", "de", "it", "pt", "ko", "ja", "pl"];
 
 /** Chaîne Dart entre guillemets doubles → texte (\" \\ \n \$ seulement : rien d'autre n'est utilisé dans ces fichiers). */
@@ -30,6 +34,11 @@ for (const f of FILES) {
     const L = /^\s*'([a-z]{2})':\s*<String,\s*String>\{/.exec(line);
     if (L) { lang = L[1]; continue; }
     const K = /^\s*'([a-z0-9_]+)':\s*"((?:[^"\\]|\\.)*)",?\s*$/.exec(line);
+    if (ONLY[f]) {
+      // Fichier repris en partie : seules les clés listées comptent (les autres lignes ne sont pas contrôlées).
+      if (K && lang && ONLY[f].includes(K[1])) all[lang][K[1]] = unDart(K[2]);
+      continue;
+    }
     if (K && lang) {
       if (!all[lang]) { console.error(`langue inconnue ${lang} dans ${f}`); process.exit(2); }
       all[lang][K[1]] = unDart(K[2]);
@@ -55,7 +64,7 @@ const out = `// FICHIER GÉNÉRÉ — ne pas modifier à la main : \`node script
 // 663 (LEO, 12/12/2026) — textes du build 663 recopiés de l'app, mot pour mot (règle « app et web alignés ») :
 // frontend/lib/localization/v565/form663_i18n.dart (formulaire de promenade, créneau), pawmap663_i18n.dart
 // (refus « trop loin »), prix663_i18n.dart (proposition de prix), accueil663_i18n.dart (carte « N gardiens t'ont
-// écrit »). ${keys.length} clés × ${LANGS.length} langues.
+// écrit »), cand655_i18n.dart (2 clés : proposition vue par le prestataire). ${keys.length} clés × ${LANGS.length} langues.
 import type { Lang } from "./langs";
 
 export const APP_663: Record<Lang, Record<string, string>> = {

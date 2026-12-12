@@ -17,6 +17,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import 'package:hopetsit/utils/slot_display663.dart';
 import 'package:hopetsit/controllers/applications_controller.dart';
 import 'package:hopetsit/models/application_model.dart';
 import 'package:hopetsit/models/post_model.dart';
@@ -107,6 +108,10 @@ String payWhen661(ApplicationModel a, {PostModel? post}) {
     serviceDate: a.serviceDate,
     endDate: a.endDate,
   );
+  // 663 (ZOE G2) — UNE promenade à heure précise qui passe minuit : un seul créneau (« Aujourd'hui · 23 h–0 h »),
+  // jamais « 12 → 13 déc. ». Les autres cas gardent leur écriture.
+  final String w663 = walkSlotOfApplication663(a);
+  if (w663.isNotEmpty && dates.contains('→')) return w663;
   final String slot = a.timeSlot.trim();
   final String st = a.serviceType.toLowerCase();
   final bool walk = a.providerRole == 'walker' ||

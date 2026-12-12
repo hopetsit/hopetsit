@@ -37,7 +37,7 @@ import { l0512 } from "@/lib/i18n/leo0512";
 import { trackSiteEvent } from "@/components/SiteAnalytics";
 import { dateSpan0512, sortByKm0512, viewerPoint0512 } from "@/lib/postsFeed0512";
 // 663 — demande d'un jour avec une heure : le créneau exact, comme dans l'app (jour, départ–fin, durée).
-import { hourSlot663, slotNoBreak663 } from "@/lib/slot663";
+import { clockOf663, hmText663, hourSlot663, slotNoBreak663 } from "@/lib/slot663";
 import { haversineKm3110, point3110 } from "@/lib/cand3110";
 import { PetHeadText0612, PetNudge0612, PetReminder0612, PetSheet0612, PetThumbs0612, petHead0612, petsOf0612, useSpeciesLabel0612, type PetTone0612 } from "@/components/Pet0612";
 import { pt0612 } from "@/lib/i18n/pet0612";
@@ -362,6 +362,8 @@ function PostCard({
     const dt = new Date(d);
     if (Number.isNaN(dt.getTime())) return "";
     if (dt.getHours() === 0 && dt.getMinutes() === 0) return "";
+    // 663 (D12) — français : « 17 h 54 » comme l'app ; les autres langues gardent leur format.
+    if (lang === "fr") return clockOf663(dt, "fr");
     return dt.toLocaleTimeString(dtLocale, { hour: "2-digit", minute: "2-digit" });
   };
   const startTime = fmtTime(post.startDate);
@@ -371,7 +373,8 @@ function PostCard({
   const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
   const tFrom = typeof post.timeFrom === "string" && HHMM.test(post.timeFrom) ? post.timeFrom : "";
   const tTo = typeof post.timeTo === "string" && HHMM.test(post.timeTo) ? post.timeTo : "";
-  const hours1011 = tFrom && tTo ? `${tFrom} → ${tTo}` : tFrom || tTo;
+  // 663 (D12) — « 9 h → 18 h 30 » en français (les autres langues gardent « 09:00 → 18:30 »).
+  const hours1011 = tFrom && tTo ? `${hmText663(tFrom, lang)} → ${hmText663(tTo, lang)}` : hmText663(tFrom || tTo, lang);
   const timeLabel = slot663 ? "" :
     hours1011 ||
     localizedTimeSlot(post.timeSlot, lang) ||
@@ -605,7 +608,8 @@ function ProviderRow0512({ post, role, km, gain, open, onToggle, otherChosen }: 
   const speciesLabel = useSpeciesLabel0612();
   const petLine = petHead0612(lang, speciesLabel, petData);
   const mode = dateModeOf620(post);
-  const dates = hourSlot663(post, { now: new Date(), lang }) || (mode === "tbd" ? d620(lang, "card_tbd") : dateSpan0512(post.startDate, post.endDate, dtLocale));
+  // 663 (D12) — heures et durée d'un seul tenant (« 17 h 54–18 h 54 », « 1 h » ne se coupent jamais en deux lignes).
+  const dates = slotNoBreak663(hourSlot663(post, { now: new Date(), lang })) || (mode === "tbd" ? d620(lang, "card_tbd") : dateSpan0512(post.startDate, post.endDate, dtLocale));
   const fmtMoney = (v: number, c: string) => { try { return new Intl.NumberFormat(lang, { style: "currency", currency: c, maximumFractionDigits: Number.isInteger(v) ? 0 : 2 }).format(v); } catch { return `${v} ${c}`; } };
   return (
     <li className="overflow-hidden rounded-[22px] bg-white" style={{ boxShadow: open ? `0 0 0 2px ${color}, 0 8px 22px -14px rgba(35,23,21,.45)` : "0 6px 18px -12px rgba(35,23,21,.4)" }} data-post-row-0512={id} data-post-km={km ?? ""}>

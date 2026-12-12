@@ -11,6 +11,9 @@
 // réponse est perdue (coupure après acceptation ; 1 = le navigateur réessaie seul et reçoit « déjà publiée »,
 // 2 = la page voit une vraie panne de réseau) ; { clockSkewMin: 20 } = horloge du serveur décalée ; { reset: true }.
 // GET /__log = ce que le site a envoyé (corps des POST /posts).
+// Proposition de prix (G7) : POST /__ctl { scenario: "candidats", base: 6, currency: "EUR", rate: 0.2, v663: true,
+// names: ["Paul Martin", "Léa Martin"] } ; { answerOffer: { id, answer: "accept" | "decline" } } = le prestataire
+// répond (le prix accepté est redécoupé par la VRAIE fonction du serveur).
 const http = require("http");
 const path = require("path");
 const BACK = path.join(__dirname, "..", "..", "backend", "src");
@@ -18,10 +21,14 @@ const past663 = require(path.join(BACK, "utils", "pastStart663.js"));
 const extras1011 = require(path.join(BACK, "utils", "postExtras1011.js"));
 const dist1610 = require(path.join(BACK, "utils", "applicationDistance1610.js"));
 const catalog = require(path.join(BACK, "services", "serviceCatalogService.js"));
+// 663 (G7) — proposition de prix : les VRAIES fonctions du serveur (pures : aucune base, aucun réseau) —
+// ownerView (vue 663 : taux, bornes, prestation / frais), minAmountFor / maxAmountFor (bornes), negotiatedPricing
+// (découpage du total accepté). Le faux serveur reçoit le TOTAL, comme le vrai.
+const offer2211 = require(path.join(BACK, "services", "priceOffer2211.js"));
 
 const PORT = Number(process.env.PORT || 8663);
 const PREFIX = "/api/v1";
-const state = { posts: [], log: [], dropNext: 0, clockSkewMin: 0, seq: 0, apps: null, respondTooFar: false, offerError: null, user: null, unread: null };
+const state = { posts: [], log: [], dropNext: 0, clockSkewMin: 0, seq: 0, apps: null, bookings: null, respondTooFar: false, offerError: null, user: null, unread: null };
 const now = () => new Date(Date.now() + state.clockSkewMin * 60000);
 const oid = () => (0x663000000000 + ++state.seq).toString(16).padStart(24, "a");
 const OWNER = { id: "aaaaaaaaaaaaaaaaaaaa0001", name: "Camille Test", email: "camille@test.invalid", role: "owner", city: "Alhama de Murcia", currency: "EUR", language: "fr" };
@@ -73,25 +80,47 @@ function readBody(req) {
 }
 const DUP_MSG = { fr: "Tu as déjà une demande en ligne pour ces dates dans cette ville.", en: "You already have a request live for these dates in this city." };
 
-/** Scénario « page des candidats » : une promenade demain 10 h 30 (1 h, prix fixé 10 €) et deux candidatures — Marc en
- *  attente (vue 663, phase « candidate ») et Léa déjà choisie, pas encore payée (phase « chosen »). Tout est simulé. */
-function scenarioCandidats() {
+/** Vue « proposition de prix » d'une candidature simulée, calculée par la VRAIE fonction du serveur (ownerView). */
+function offerViewOf(a) {
+  const d = a._doc;
+  const doc = { status: a.status, pricing: d.pricing, priceOffer2211: { offers: d.offers } };
+  if (!d.v663) return offer2211.ownerView(doc, Date.now()); // serveur d'avant le 663 : vue sans taux ni phase
+  return offer2211.ownerView(doc, Date.now(), { booking: a.status === "accepted" ? { _id: a.booking.id, status: "agreed", paymentStatus: "pending" } : null, blocker: null, endAt: d.endAt });
+}
+/** Candidature telle que le site la reçoit (GET /applications/my, côté propriétaire). */
+function publicApp(a) {
+  if (!a._doc) return a;
+  const { _doc, ...rest } = a;
+  return { ...rest, pricing: _doc.pricing, priceOffer2211View: offerViewOf(a) };
+}
+
+/** Scénario « page des candidats » : une promenade demain 10 h 30 (1 h, prix fixé par le propriétaire) et deux
+ *  candidatures — la 1re en attente (vue 663, phase « candidate ») et la 2e déjà choisie, pas encore payée (phase
+ *  « chosen »). `base` = le prix publié (ce que touche le promeneur) ; le total suit le taux. Tout est simulé. */
+function scenarioCandidats(o = {}) {
+  const base = Number(o.base) > 0 ? Number(o.base) : 10;
+  const currency = String(o.currency || "EUR").toUpperCase();
+  const rate = typeof o.rate === "number" ? o.rate : 0.2;
+  const v663 = o.v663 !== false;
+  const names = Array.isArray(o.names) && o.names.length >= 2 ? o.names : ["Marc Dubois", "Léa Martin"];
+  const unit = currency === "KRW" || currency === "JPY";
+  const rd = (v) => (unit ? Math.round(v) : Math.round(v * 100 + 1e-9) / 100);
+  const total = rd(base * (1 + rate));
   const t = new Date(); t.setDate(t.getDate() + 1); t.setHours(10, 30, 0, 0);
   const end = new Date(t.getTime() + 3600000);
   const day = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   const postId = "bbbbbbbbbbbbbbbbbbbb0001";
   const post = { _id: postId, ownerId: OWNER.id, body: "Promenade de test pour mon chien", postType: "request", status: "open", serviceTypes: ["dog_walking"], dateMode: "exact",
-    startDate: t, endDate: end, dayOnly: false, startDay: day(t), endDay: day(end), walkDurationMinutes: 60, budget: 10, budgetCurrency: "EUR", ownerPriceFixed: true,
+    startDate: t, endDate: end, dayOnly: false, startDay: day(t), endDay: day(end), walkDurationMinutes: 60, budget: base, budgetCurrency: currency, ownerPriceFixed: true,
     location: { city: "Paris", lat: 48.8594, lng: 2.3765, postalCode: "75011" }, createdAt: new Date().toISOString(), animalTypes: ["dog"], animalCount: 1 };
-  const view = (phase) => ({ enabled: true, canOffer: true, count: 0, max: 2, status: null, amount: null, currency: "EUR", expiresAt: null, currentTotal: 12, minAmount: 6, maxAmount: 24, canRaise: true, negotiated: false,
-    v663: true, phase, payment: "none", bookingId: phase === "chosen" ? "cccccccccccccccccccc0001" : null, blocked: null, negotiableUntil: end.toISOString(), whoActs: "owner", rate: 0.2, currentBase: 10, currentFee: 2, offerBase: null, offerFee: null });
-  const pricing = { basePrice: 10, totalPrice: 12, commission: 2, netPayout: 10, currency: "EUR", quantity: 1, unit: "walk", appliedRate: 10, ownerUnitRate: 12 };
+  const pricing = () => ({ basePrice: base, totalPrice: total, commission: rd(total - base), netPayout: base, commissionRate: rate, currency, quantity: 1, unit: "walk", appliedRate: base, ownerUnitRate: total });
+  const doc = () => ({ pricing: pricing(), offers: [], v663, endAt: end });
   const apps = [
     { id: "dddddddddddddddddddd0001", postId, status: "pending", createdAt: new Date().toISOString(), serviceType: "dog_walking", startDate: t.toISOString(), endDate: end.toISOString(),
-      walker: { id: "eeeeeeeeeeeeeeeeeeee0001", name: "Marc Dubois", city: "Paris", rating: 4.6, reviewsCount: 7, identityVerified: true, location: { lat: 48.87, lng: 2.36, city: "Paris" }, distanceKm655: 2 }, pricing, priceOffer2211View: view("candidate") },
+      walker: { id: "eeeeeeeeeeeeeeeeeeee0001", name: names[0], city: "Paris", rating: 4.6, reviewsCount: 7, identityVerified: true, location: { lat: 48.87, lng: 2.36, city: "Paris" }, distanceKm655: 2 }, _doc: doc() },
     { id: "dddddddddddddddddddd0002", postId, status: "accepted", createdAt: new Date().toISOString(), serviceType: "dog_walking", startDate: t.toISOString(), endDate: end.toISOString(),
-      walker: { id: "eeeeeeeeeeeeeeeeeeee0002", name: "Léa Martin", city: "Paris", rating: 5, reviewsCount: 3, location: { lat: 48.85, lng: 2.38, city: "Paris" }, distanceKm655: 1 }, pricing,
-      booking: { id: "cccccccccccccccccccc0001", status: "agreed", paymentStatus: "pending" }, priceOffer2211View: view("chosen") },
+      walker: { id: "eeeeeeeeeeeeeeeeeeee0002", name: names[1], city: "Paris", rating: 5, reviewsCount: 3, location: { lat: 48.85, lng: 2.38, city: "Paris" }, distanceKm655: 1 },
+      booking: { id: "cccccccccccccccccccc0001", status: "agreed", paymentStatus: "pending" }, _doc: doc() },
   ];
   return { posts: [post], apps };
 }
@@ -151,7 +180,7 @@ const server = http.createServer(async (req, res) => {
   try {
     if (p === "/__ctl" && req.method === "POST") {
       const b = await readBody(req);
-      if (b.reset) { state.posts = []; state.log = []; state.dropNext = 0; state.clockSkewMin = 0; state.apps = null; state.unread = null; state.respondTooFar = false; state.offerError = null; }
+      if (b.reset) { state.posts = []; state.log = []; state.dropNext = 0; state.clockSkewMin = 0; state.apps = null; state.unread = null; state.respondTooFar = false; state.offerError = null; state.bookings = null; }
       if (typeof b.dropNext === "number") state.dropNext = b.dropNext;
       if (typeof b.clockSkewMin === "number") state.clockSkewMin = b.clockSkewMin;
       if (Array.isArray(b.applications)) state.apps = b.applications;
@@ -160,8 +189,22 @@ const server = http.createServer(async (req, res) => {
       // Carte « N gardiens t'ont écrit » : { on, items } renvoyé par GET /home663/unread ; null = route absente (404,
       // le serveur de production d'avant le 663) ; { status: 500 } = panne.
       if (b.unread !== undefined) state.unread = b.unread;
-      if (b.scenario === "candidats") Object.assign(state, scenarioCandidats());
+      if (b.scenario === "candidats") Object.assign(state, scenarioCandidats(b));
+      // Le prestataire répond à la proposition en attente (simulé) : accepté → le prix est redécoupé par la VRAIE
+      // fonction du serveur (negotiatedPricing) ; refusé → le prix ne bouge pas.
+      if (b.answerOffer && state.apps) {
+        const a = state.apps.find((x) => x.id === b.answerOffer.id && x._doc);
+        const last = a && a._doc.offers[a._doc.offers.length - 1];
+        if (last && last.status === "pending") {
+          last.status = b.answerOffer.answer === "accept" ? "accepted" : "declined";
+          last.respondedAt = new Date();
+          if (last.status === "accepted") a._doc.pricing = offer2211.negotiatedPricing(a._doc.pricing, last.amount);
+          state.log.push({ at: new Date().toISOString(), path: "/__ctl answerOffer", answer: last.status, pricing: { basePrice: a._doc.pricing.basePrice, commission: a._doc.pricing.commission, totalPrice: a._doc.pricing.totalPrice, netPayout: a._doc.pricing.netPayout } });
+        }
+      }
       if (Array.isArray(b.posts)) state.posts = b.posts;
+      // Réservations simulées (page /bookings : heure du créneau, échéance d'une réservation à payer).
+      if (Array.isArray(b.bookings)) state.bookings = b.bookings;
       return send(res, 200, { ok: true, dropNext: state.dropNext, clockSkewMin: state.clockSkewMin, posts: state.posts.length });
     }
     if (p === "/__log") return send(res, 200, { log: state.log, posts: state.posts });
@@ -223,7 +266,8 @@ const server = http.createServer(async (req, res) => {
     if (p === "/posts/my") return send(res, 200, { posts: state.posts.map(publicPost) });
     if (p === "/posts/requests") return send(res, 200, { posts: state.posts.map(publicPost), count: state.posts.length, applyMaxKm: dist1610.maxKm() });
     if (p.startsWith("/posts/by-id/")) { const x = state.posts.find((y) => y._id === p.split("/").pop()); return x ? send(res, 200, { post: publicPost(x) }) : send(res, 404, { error: "not found" }); }
-    if (p === "/applications/my") return send(res, 200, { applications: state.apps || [] });
+    if (p === "/applications/my") return send(res, 200, { applications: (state.apps || []).map(publicApp) });
+    if (p === "/bookings/my") return send(res, 200, { bookings: state.bookings || [] });
     if (/^\/applications\/[^/]+\/respond$/.test(p) && req.method === "POST") {
       // Refus « trop loin » tel que le serveur le renvoie (phrase réelle, distance et limite).
       if (state.respondTooFar) return send(res, 403, { error: dist1610.tooFarMessage("fr", 312.4, dist1610.maxKm()), code: "TOO_FAR", km: 312.4, limitKm: dist1610.maxKm() });
@@ -237,17 +281,36 @@ const server = http.createServer(async (req, res) => {
       state.log.push({ at: new Date().toISOString(), path: p, body: b });
       if (state.offerError) { const e = state.offerError; state.offerError = null; return send(res, e.status || 409, e.body); }
       if (!app) return send(res, 404, { error: "Application not found.", code: "NOT_FOUND" });
-      const v = app.priceOffer2211View || {};
-      const amount = Math.round(Number(String(b.amount).replace(",", ".")) * 100) / 100;
-      if (!(amount > 0)) return send(res, 400, { error: "Invalid amount.", code: "OFFER_INVALID" });
-      if (v.status === "pending" && Math.abs(v.amount - amount) < 0.005) return send(res, 200, { already: true, priceOffer2211View: v });
-      if (v.status === "pending") return send(res, 409, { error: "An offer is already waiting for an answer.", code: "OFFER_LIMIT", reason: "pending" });
-      if (Math.abs(amount - v.currentTotal) < 0.005) return send(res, 400, { error: "Same amount.", code: "OFFER_SAME", minAmount: v.minAmount, maxAmount: v.maxAmount });
-      if (amount < v.minAmount) return send(res, 400, { error: "Too low.", code: "OFFER_TOO_LOW", minAmount: v.minAmount, maxAmount: v.maxAmount });
-      if (amount > v.maxAmount) return send(res, 400, { error: "Too high.", code: "OFFER_TOO_HIGH", minAmount: v.minAmount, maxAmount: v.maxAmount });
-      const base = Math.round((amount / 1.2) * 100) / 100;
-      app.priceOffer2211View = { ...v, canOffer: false, blocked: "pending", count: (v.count || 0) + 1, status: "pending", amount, expiresAt: new Date(Date.now() + 24 * 3600 * 1000).toISOString(), whoActs: "provider", offerBase: base, offerFee: Math.round((amount - base) * 100) / 100 };
-      return send(res, 201, { offer: { amount, currency: "EUR", status: "pending" }, priceOffer2211View: app.priceOffer2211View });
+      if (!app._doc) return send(res, 409, { error: "mock663 : candidature sans prix simulé.", code: "OFFER_NO_PRICE" });
+      // Mêmes contrôles, dans le même ordre, que services/priceOffer2211.createOffer — avec SES bornes (des totaux).
+      const cents = (n) => Math.round(Number(n) * 100);
+      const pr = app._doc.pricing;
+      const total = Number(pr.totalPrice);
+      const currency = String(pr.currency || "EUR").toUpperCase();
+      const raw = b.amount;
+      const value = typeof raw === "string" ? Number(raw.replace(",", ".")) : Number(raw);
+      if (typeof raw === "boolean" || raw == null || raw === "" || !Number.isFinite(value) || !(value > 0)) return send(res, 400, { error: "Invalid amount.", code: "OFFER_INVALID" });
+      const offered = Math.round((value + Number.EPSILON) * 100) / 100;
+      const offers = app._doc.offers;
+      const last = offers[offers.length - 1];
+      if (last && last.status === "pending" && cents(last.amount) === cents(offered)) return send(res, 200, { already: true, priceOffer2211View: offerViewOf(app) });
+      if (last && last.status === "pending") return send(res, 409, { error: "An offer is already waiting for an answer.", code: "OFFER_LIMIT", reason: "pending" });
+      if (pr.negotiated2211 === true) return send(res, 409, { error: "A price was already agreed.", code: "OFFER_LIMIT", reason: "negotiated" });
+      if (offers.length >= offer2211.MAX_OFFERS) return send(res, 409, { error: "Too many offers.", code: "OFFER_LIMIT", reason: "max", max: offer2211.MAX_OFFERS });
+      const minAmount = offer2211.minAmountFor(total);
+      const maxAmount = offer2211.maxAmountFor(total);
+      if (maxAmount == null) {
+        if (cents(offered) >= cents(total)) return send(res, 400, { error: "The offer must be lower than the current total.", code: "OFFER_NOT_LOWER", currentTotal: total, minAmount, currency });
+      } else {
+        if (cents(offered) === cents(total)) return send(res, 400, { error: "The offer is the same as the current total.", code: "OFFER_SAME", currentTotal: total, minAmount, maxAmount, currency });
+        if (cents(offered) > cents(maxAmount)) return send(res, 400, { error: "The offer is too high.", code: "OFFER_TOO_HIGH", currentTotal: total, minAmount, maxAmount, currency });
+      }
+      if (cents(offered) < cents(minAmount)) return send(res, 400, { error: "The offer is too low.", code: "OFFER_TOO_LOW", currentTotal: total, minAmount, ...(maxAmount != null ? { maxAmount } : {}), currency });
+      offers.push({ status: "pending", amount: offered, currency, originalTotal: total, createdAt: new Date(), expiresAt: new Date(Date.now() + 24 * 3600 * 1000) });
+      // Ce que le serveur ENREGISTRERA si le prestataire accepte (vraie fonction) : écrit au journal pour la preuve.
+      const n = offer2211.negotiatedPricing(pr, offered);
+      state.log.push({ at: new Date().toISOString(), path: "/__serveur découpage", total: n.totalPrice, prestation: n.basePrice, frais: n.commission, net: n.netPayout, currency });
+      return send(res, 201, { offer: { amount: offered, currency, status: "pending" }, priceOffer2211View: offerViewOf(app) });
     }
     if (/^\/applications\/[^/]+\/price-offer\/answer$/.test(p) && req.method === "POST") {
       const b = await readBody(req);

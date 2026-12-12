@@ -162,7 +162,10 @@ class HandoverActionSheet extends StatefulWidget {
 
   static Future<HandoverActionResult?> show({
     required bool isPickup,
-    Color accent = AppColors.primaryColor,
+    // 663 (D4 du contrôle de ZOE, PAM) — sans couleur donnée, la feuille prend celle du PROFIL qui l'ouvre
+    // (gardien bleu, promeneur vert). Avant : rouge propriétaire par défaut → fond rosé et bouton rouge chez un
+    // promeneur, et la pastille GPS verte, translucide sur ce rose, virait au beige-gris (226, 224, 213).
+    Color? accent,
     Future<void> Function(HandoverActionResult proof)? onSubmit,
     String petName = '',
     String callName = '',
@@ -171,7 +174,7 @@ class HandoverActionSheet extends StatefulWidget {
     final r = await Get.bottomSheet<HandoverActionResult>(
       HandoverActionSheet(
         isPickup: isPickup,
-        accent: accent,
+        accent: accent ?? AppColors.activeRoleAccent(),
         onSubmit: onSubmit,
         petName: petName,
         callName: callName,
@@ -677,9 +680,12 @@ class _GpsChip extends StatelessWidget {
         ? const Color(0xFF16A34A)
         : const Color(0xFFE8920A);
     return Container(
+      key: const ValueKey<String>('aff663_gps_chip'),
       padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.10),
+        // 663 (D4) — fond OPAQUE dans la teinte de l'état (vert « enregistrée », ambre « indisponible », profil
+        // pendant la recherche) : un ton translucide posé sur un fond d'une autre teinte vire au gris.
+        color: gpsChipFill663(context, done: done, ok: ok),
         borderRadius: BorderRadius.circular(12.r),
       ),
       child: Row(
@@ -709,4 +715,11 @@ class _GpsChip extends StatelessWidget {
       ),
     );
   }
+}
+
+/// 663 (D4 du contrôle de ZOE) — fond de la pastille « Position GPS » : ton pâle OPAQUE de la couleur de l'état.
+/// Écart max − min des canaux ≥ 24 (règle « zéro gris » des pastilles), en clair comme en sombre.
+Color gpsChipFill663(BuildContext context, {required bool done, required bool ok}) {
+  if (!done) return G662.quiet(context);
+  return G662.quiet(context, accent: ok ? const Color(0xFF16A34A) : const Color(0xFFE8920A));
 }

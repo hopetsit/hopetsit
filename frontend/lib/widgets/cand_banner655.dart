@@ -20,6 +20,7 @@ import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/currency_helper.dart';
 import 'package:hopetsit/utils/ux651.dart';
 import 'package:hopetsit/utils/slot663.dart';
+import 'package:hopetsit/utils/slot_display663.dart';
 import 'package:hopetsit/views/pet_owner/posts/widgets/cand644.dart';
 import 'package:hopetsit/views/pet_owner/posts/widgets/dates620_candidates.dart';
 import 'package:hopetsit/views/pet_owner/posts/my_posts_screen.dart';
@@ -430,7 +431,9 @@ class _Face655 extends StatelessWidget {
 /// (toute la garde, plus « 25 déc. 2026 » seul) ; [held] = prénom à mettre
 /// devant pour « payer plus tard ». Pure.
 String ownerPaySubtitle655(BookingModel b, {String held = ''}) {
-  final dates = dateRange651(
+  // 663 (ZOE G2) — promenade à heure précise : « Rex · Aujourd'hui · 23 h–0 h », jamais « 12 → 13 déc. ».
+  final walk663 = walkSlotOfBooking663(b);
+  final dates = walk663.isNotEmpty ? walk663 : dateRange651(
     startDate: b.date,
     serviceDay: b.serviceDay,
     endDate: b.endDate,

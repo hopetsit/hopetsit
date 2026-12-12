@@ -836,7 +836,12 @@ void main() {
     final later = target.add(const Duration(days: 3));
 
     Future<void> openOn(WidgetTester tester, DateTime day) async {
-      await tester.tap(find.byKey(const Key('need649_dates')));
+      // 663 (NEO, G5) — promenade : la même feuille s'ouvre par « Choisir une date » du bloc « Jour » (les trois
+      // blocs du formulaire connecté) ; les gardes gardent la tuile des jours.
+      final tile = find.byKey(const Key('need649_dates'));
+      final opener = tile.evaluate().isNotEmpty ? tile : find.byKey(const Key('dem661_day_start'));
+      await tester.ensureVisible(opener);
+      await tester.tap(opener);
       await lotdSettle(tester, frames: 8);
       expect(find.byKey(const Key('need650_dates_sheet')), findsOneWidget);
       for (var i = 0; i < 3; i++) {

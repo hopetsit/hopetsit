@@ -12,7 +12,6 @@ import 'package:get/get.dart';
 import 'package:hopetsit/models/post_model.dart';
 import 'package:hopetsit/utils/service_location587.dart';
 import 'package:hopetsit/utils/app_colors.dart';
-import 'package:hopetsit/utils/app_images.dart';
 import 'package:hopetsit/utils/post_price_estimator.dart';
 import 'package:hopetsit/views/pet_sitter/widgets/post_card_kit.dart';
 import 'package:hopetsit/views/shared/pet_sheet655.dart';
@@ -28,6 +27,15 @@ import 'package:hopetsit/widgets/photo_viewer_screen.dart';
 import 'package:hopetsit/widgets/report_dialog.dart';
 import 'package:hopetsit/widgets/paw_pattern_background.dart';
 import 'package:hopetsit/utils/currency_helper.dart';
+
+/// 663 (D4) — teinte de l'avatar d'un PROPRIÉTAIRE sans photo (auteur d'une demande) : le rouge propriétaire.
+const Color kOwnerAvatarTint663 = Color(0xFFC92A12);
+
+/// 663 (D4) — initiale affichée dans l'avatar sans photo (« C » pour « Camille E. », « ? » sans nom).
+String ownerInitial663(String name) {
+  final String n = name.trim();
+  return n.isEmpty ? '?' : n.characters.first.toUpperCase();
+}
 
 /// 655 (audit ZOE n°15) — après la candidature : « C'est parti ! … » + lien
 /// « Retirer ma candidature ». `--dart-define=AFTER_APPLY_655=false` : d'avant.
@@ -653,20 +661,27 @@ class PetPostCard extends StatelessWidget {
                     CircleAvatar(
                       radius: 20.r,
                       backgroundColor: _apply661 ? U661.line(context) : _accent.withValues(alpha: 0.22),
-                      child: CircleAvatar(
-                        onBackgroundImageError: netImageOnError620, // 620
-                        radius: 18.r,
-                        // v23.1 part 243 round 3 — perf : NetworkImage brut
-                        // decode le bitmap pleine resolution serveur (~5-10 MB
-                        // pour un avatar 50px). CachedNetworkImageProvider + maxWidth
-                        // limite a un thumbnail 150px = ~30 KB.
-                        backgroundImage:
-                            userAvatar != null && userAvatar!.isNotEmpty
-                            ? CachedNetworkImageProvider(userAvatar!,
-                                    maxWidth: 150) as ImageProvider
-                            : AssetImage(AppImages.placeholderImage)
-                                  as ImageProvider,
-                      ),
+                      // 663 (D4 du contrôle de ZOE, PAM) — propriétaire SANS photo : son initiale sur le fond
+                      // teinté de son profil (rouge propriétaire), comme les autres avatars de l'app. Avant :
+                      // l'image `assets/icons/placeholder.jpg`, un rond GRIS (204, 204, 204) — le gris est interdit.
+                      child: (userAvatar != null && userAvatar!.isNotEmpty)
+                          ? CircleAvatar(
+                              onBackgroundImageError: netImageOnError620, // 620
+                              radius: 18.r,
+                              // Photo illisible : un disque teinté, jamais la couleur par défaut du thème.
+                              backgroundColor: G662.quiet(context, accent: kOwnerAvatarTint663),
+                              // v23.1 part 243 round 3 — perf : NetworkImage brut
+                              // decode le bitmap pleine resolution serveur (~5-10 MB
+                              // pour un avatar 50px). CachedNetworkImageProvider + maxWidth
+                              // limite a un thumbnail 150px = ~30 KB.
+                              backgroundImage: CachedNetworkImageProvider(userAvatar!, maxWidth: 150),
+                            )
+                          : Avatar662(
+                              key: const ValueKey<String>('aff663_owner_initial'),
+                              initial: ownerInitial663(userName),
+                              accent: kOwnerAvatarTint663,
+                              size: 36.r,
+                            ),
                     ),
                     if (_isProviderView)
                       Positioned(

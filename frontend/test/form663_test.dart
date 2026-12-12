@@ -30,6 +30,14 @@ const Map<String, Locale> _locales = <String, Locale>{
 Finder _k(String k) => find.byKey(Key(k), skipOffstage: false);
 Object? _result;
 
+/// 663 (D11) — les heures et les durées sont insécables (espaces insécables, gluon invisible autour du tiret) :
+/// les textes se comparent dans leur forme simple.
+String _p(String s) => slotPlain663(s);
+
+/// Un `Text` dont la forme simple est [plain].
+Finder _txt(String plain) =>
+    find.byWidgetPredicate((w) => w is Text && w.data != null && slotPlain663(w.data!) == plain);
+
 class _Home extends StatelessWidget {
   const _Home();
   @override
@@ -125,20 +133,20 @@ void main() {
     test('aujourd\'hui + « Dans 30 min » + 1 h', () {
       final s = in30Start663(now);
       expect(s, DateTime(2026, 12, 12, 15, 25));
-      expect(slotText663(start: s, durationMinutes: 60, now: now, lang: 'fr'),
+      expect(_p(slotText663(start: s, durationMinutes: 60, now: now, lang: 'fr')),
           "Aujourd'hui, samedi 12 décembre · 15 h 25–16 h 25 · 1 h");
-      expect(leadText663(s, now, 'fr'), 'Départ dans 32 min');
+      expect(_p(leadText663(s, now, 'fr')), 'Départ dans 32 min');
     });
 
     test('demain + une autre durée (exemple du cahier de Daniel, puis 30 min)', () {
-      expect(slotText663(start: DateTime(2026, 12, 13, 10, 30), durationMinutes: 60, now: now, lang: 'fr'),
+      expect(_p(slotText663(start: DateTime(2026, 12, 13, 10, 30), durationMinutes: 60, now: now, lang: 'fr')),
           'Demain, dimanche 13 décembre · 10 h 30–11 h 30 · 1 h');
-      expect(slotText663(start: DateTime(2026, 12, 13, 10, 30), durationMinutes: 30, now: now, lang: 'fr'),
+      expect(_p(slotText663(start: DateTime(2026, 12, 13, 10, 30), durationMinutes: 30, now: now, lang: 'fr')),
           'Demain, dimanche 13 décembre · 10 h 30–11 h · 30 min');
     });
 
     test('date future du calendrier (1 h 30)', () {
-      expect(slotText663(start: DateTime(2026, 12, 15, 9, 0), durationMinutes: 90, now: now, lang: 'fr'),
+      expect(_p(slotText663(start: DateTime(2026, 12, 15, 9, 0), durationMinutes: 90, now: now, lang: 'fr')),
           'Mardi 15 décembre · 9 h–10 h 30 · 1 h 30');
     });
 
@@ -146,16 +154,16 @@ void main() {
       final late = DateTime(2026, 12, 12, 23, 50);
       final asap = asapStart663(late);
       expect(asap, DateTime(2026, 12, 13, 0, 5));
-      expect(slotText663(start: asap, durationMinutes: 60, now: late, lang: 'fr'),
+      expect(_p(slotText663(start: asap, durationMinutes: 60, now: late, lang: 'fr')),
           'Demain, dimanche 13 décembre · 0 h 05–1 h 05 · 1 h');
-      expect(slotText663(start: DateTime(2026, 12, 12, 23, 30), durationMinutes: 60, now: late, lang: 'fr'),
+      expect(_p(slotText663(start: DateTime(2026, 12, 12, 23, 30), durationMinutes: 60, now: late, lang: 'fr')),
           "Aujourd'hui, samedi 12 décembre · 23 h 30–0 h 30 (dim. 13 déc.) · 1 h");
     });
 
     test('anglais', () {
-      expect(slotText663(start: DateTime(2026, 12, 13, 10, 30), durationMinutes: 60, now: now, lang: 'en'),
+      expect(_p(slotText663(start: DateTime(2026, 12, 13, 10, 30), durationMinutes: 60, now: now, lang: 'en')),
           'Tomorrow, Sunday, December 13 · 10:30 AM–11:30 AM · 1 h');
-      expect(slotText663(start: DateTime(2026, 12, 15, 9, 0), durationMinutes: 90, now: now, lang: 'en'),
+      expect(_p(slotText663(start: DateTime(2026, 12, 15, 9, 0), durationMinutes: 90, now: now, lang: 'en')),
           'Tuesday, December 15 · 9:00 AM–10:30 AM · 1 h 30 min');
     });
 
@@ -167,7 +175,7 @@ void main() {
     test('créneau d\'une demande (autres écrans) : heure du LIEU, jour seul', () {
       // Pego (UTC+1 en décembre) : 09:30 UTC = 10 h 30 sur place, quel que soit le fuseau du téléphone.
       expect(
-        slotOfPost663(
+        _p(slotOfPost663(
           startDate: DateTime.utc(2026, 12, 13, 9, 30),
           endDate: DateTime.utc(2026, 12, 13, 10, 30),
           walkDurationMinutes: 60,
@@ -175,7 +183,7 @@ void main() {
           placeOffset: const Duration(hours: 1),
           now: DateTime.utc(2026, 12, 12, 13, 53),
           lang: 'fr',
-        ),
+        )),
         'Demain, dimanche 13 décembre · 10 h 30–11 h 30 · 1 h',
       );
       expect(
@@ -197,21 +205,128 @@ void main() {
       final start = DateTime.utc(2026, 12, 12, 22, 45);
       final now = DateTime.utc(2026, 12, 12, 21, 0);
       expect(
-        slotOfPost663(startDate: start, walkDurationMinutes: 60, dayOnly: false,
-            placeOffset: const Duration(hours: 1), now: now, lang: 'fr'),
+        _p(slotOfPost663(startDate: start, walkDurationMinutes: 60, dayOnly: false,
+            placeOffset: const Duration(hours: 1), now: now, lang: 'fr')),
         "Aujourd'hui, samedi 12 décembre · 23 h 45–0 h 45 (dim. 13 déc.) · 1 h",
       );
       expect(
-        slotOfPost663(startDate: start, walkDurationMinutes: 60, dayOnly: false,
-            placeOffset: const Duration(hours: -6), now: now, lang: 'en'),
+        _p(slotOfPost663(startDate: start, walkDurationMinutes: 60, dayOnly: false,
+            placeOffset: const Duration(hours: -6), now: now, lang: 'en')),
         'Today, Saturday, December 12 · 4:45 PM–5:45 PM · 1 h',
       );
       // 23:10 UTC = 0 h 10 le 13 à Pego : « Aujourd'hui » = le jour DU LIEU (le 13), pas le 12 UTC.
       expect(
-        slotOfPost663(startDate: DateTime.utc(2026, 12, 12, 23, 30), walkDurationMinutes: 30, dayOnly: false,
-            placeOffset: const Duration(hours: 1), now: DateTime.utc(2026, 12, 12, 23, 10), lang: 'fr'),
+        _p(slotOfPost663(startDate: DateTime.utc(2026, 12, 12, 23, 30), walkDurationMinutes: 30, dayOnly: false,
+            placeOffset: const Duration(hours: 1), now: DateTime.utc(2026, 12, 12, 23, 10), lang: 'fr')),
         "Aujourd'hui, dimanche 13 décembre · 0 h 30–1 h · 30 min",
       );
+    });
+
+    // ── D1 (ZOE) — « Dans 30 min » : arrondi aux 5 minutes LES PLUS PROCHES ─────────────────────────────────
+    test('D1 — « Dans 30 min » : 28 à 32 min à l\'écran, à chaque seconde d\'une heure ; jamais passé', () {
+      final shown = <int>{};
+      // Chaque seconde d'une heure, au début, au milieu et tout à la fin de la seconde (à la microseconde).
+      for (var sec = 0; sec < 3600; sec++) {
+        for (final us in <int>[0, 1, 500000, 999999]) {
+          final n = DateTime(2026, 12, 12, 19, 0).add(Duration(seconds: sec, microseconds: us));
+          final s = in30Start663(n);
+          expect(s.minute % 5, 0, reason: '$n → $s : un multiple de 5 min');
+          expect(s.second + s.millisecond + s.microsecond, 0);
+          expect(s.isAfter(n), isTrue, reason: 'jamais dans le passé');
+          final lead = s.difference(n);
+          expect(lead >= const Duration(minutes: 27, seconds: 1) && lead < const Duration(minutes: 32, seconds: 1),
+              isTrue, reason: '$n → $s ($lead)');
+          // « le plus proche » : jamais à plus de 3 min de « maintenant + 30 min ».
+          expect((lead - const Duration(minutes: 30)).abs() < const Duration(minutes: 3), isTrue, reason: '$n');
+          final txt = _p(leadText663(s, n, 'fr'));
+          final m = RegExp(r'^Départ dans (\d+) min$').firstMatch(txt);
+          expect(m, isNotNull, reason: txt);
+          shown.add(int.parse(m!.group(1)!));
+        }
+      }
+      expect(shown, <int>{28, 29, 30, 31, 32}, reason: '« Départ dans 28 … 32 min », plus jamais 33 à 35');
+    });
+
+    test('D1 — exemples : 19:10 → 19 h 40 (« Départ dans 30 min »), 19:12 → 19 h 40, 19:13 → 19 h 45 ; minuit', () {
+      expect(in30Start663(DateTime(2026, 12, 12, 19, 10, 40)), DateTime(2026, 12, 12, 19, 40));
+      expect(_p(leadText663(DateTime(2026, 12, 12, 19, 40), DateTime(2026, 12, 12, 19, 10, 40), 'fr')),
+          'Départ dans 30 min');
+      expect(in30Start663(DateTime(2026, 12, 12, 19, 12, 59)), DateTime(2026, 12, 12, 19, 40));
+      expect(in30Start663(DateTime(2026, 12, 12, 19, 13)), DateTime(2026, 12, 12, 19, 45));
+      expect(in30Start663(DateTime(2026, 12, 12, 23, 44)), DateTime(2026, 12, 13, 0, 15));
+      expect(in30Start663(DateTime(2026, 12, 31, 23, 58)), DateTime(2027, 1, 1, 0, 30));
+      // Heure « au mur » d'un autre fuseau (DateTime UTC dont seuls les champs comptent) : mêmes champs.
+      final wall = in30Start663(DateTime.utc(2026, 12, 12, 19, 10, 40));
+      expect(<int>[wall.hour, wall.minute], <int>[19, 40]);
+    });
+
+    test('D1 — « Dès que possible » reste ce qu\'il est : + 15 min, arrondi aux 5 min suivantes', () {
+      expect(asapStart663(DateTime(2026, 12, 12, 19, 10, 40)), DateTime(2026, 12, 12, 19, 30));
+      expect(asapStart663(DateTime(2026, 12, 12, 19, 10)), DateTime(2026, 12, 12, 19, 25));
+      for (var sec = 0; sec < 3600; sec += 7) {
+        final n = DateTime(2026, 12, 12, 8, 0).add(Duration(seconds: sec));
+        final lead = asapStart663(n).difference(n);
+        expect(lead >= const Duration(minutes: 15) && lead < const Duration(minutes: 20), isTrue, reason: '$n');
+      }
+    });
+
+    // ── D11 (ZOE) — « 19 h 45–20 h / 45 » : une heure ne se coupe jamais ────────────────────────────────────
+    test('D11 — heures, durées et jour de fin insécables ; plage : coupure avant le tiret seulement ; 9 langues', () {
+      for (final l in _langs) {
+        for (final t in <DateTime>[DateTime(2026, 12, 12, 19, 45), DateTime(2026, 12, 12, 7, 5), DateTime(2026, 12, 12, 0, 0)]) {
+          final c = clockText663(t, l);
+          expect(c, isNot(contains(' ')), reason: '$l : aucune espace ordinaire dans « ${_p(c)} »');
+        }
+        for (final d in <int>[30, 60, 90, 300]) {
+          expect(durationText663(d, l), isNot(contains(' ')), reason: '$l $d');
+        }
+        final txt = slotText663(start: DateTime(2026, 12, 12, 23, 30), durationMinutes: 90, now: now, lang: l);
+        final from = clockText663(DateTime(2026, 12, 12, 23, 30), l);
+        final to = clockText663(DateTime(2026, 12, 13, 1, 0), l);
+        expect(txt, contains('$from$kBreak663–$kJoin663$to'),
+            reason: '$l : coupure permise avant le tiret seulement, gluon derrière');
+        // Le jour de fin entre parenthèses : aucune espace ordinaire dedans.
+        final par = RegExp(r'\(([^)]*)\)').firstMatch(txt);
+        expect(par, isNotNull, reason: '$l : le jour de fin est écrit');
+        expect(par!.group(1), isNot(contains(' ')), reason: l);
+      }
+      expect(clockText663(DateTime(2026, 12, 12, 19, 45), 'fr'), '19${kNbsp663}h${kNbsp663}45');
+      expect(clockText663(DateTime(2026, 12, 12, 19, 45), 'en'), '7:45${kNbsp663}PM');
+      // Japonais et coréen : la ligne peut se couper entre deux signes → un gluon entre eux.
+      expect(clockText663(DateTime(2026, 12, 12, 10, 30), 'ja'), '10$kJoin663時${kJoin663}30$kJoin663分');
+      expect(_p(clockText663(DateTime(2026, 12, 12, 10, 30), 'ja')), '10時30分');
+      expect(_p(clockText663(DateTime(2026, 12, 12, 10, 30), 'ko')), '오전 10시 30분');
+      expect(noBreak663(noBreak663('오전 10시 30분')), noBreak663('오전 10시 30분'), reason: 'sans effet la 2e fois');
+      // La forme simple redonne exactement le texte d'avant.
+      expect(_p(slotShort663(startDate: DateTime(2026, 12, 12, 18, 25).toUtc(), walkDurationMinutes: 60,
+              dayOnly: false, now: DateTime(2026, 12, 12, 17, 0), lang: 'fr')),
+          "Aujourd'hui · 18 h 25–19 h 25");
+    });
+
+    test('règles pures partagées (formulaire connecté et parcours sans compte)', () {
+      final n = DateTime(2026, 12, 12, 14, 53, 3);
+      expect(walkDayKindOf663(null, n), '');
+      expect(walkDayKindOf663(DateTime(2026, 12, 12), n), 'today');
+      expect(walkDayKindOf663(DateTime(2026, 12, 13), n), 'tomorrow');
+      expect(walkDayKindOf663(DateTime(2026, 12, 20), n), 'other');
+      expect(walkStartOf663(mode: 'asap', now: n), DateTime(2026, 12, 12, 15, 10));
+      expect(walkStartOf663(mode: 'in30', now: n), DateTime(2026, 12, 12, 15, 25));
+      expect(walkStartOf663(mode: 'at', day: DateTime(2026, 12, 13), hour: 10, minute: 30, now: n),
+          DateTime(2026, 12, 13, 10, 30));
+      expect(walkStartOf663(mode: 'at', day: DateTime(2026, 12, 13), now: n), isNull);
+      expect(walkStartOf663(mode: '', now: n), isNull);
+      expect(walkPast663(DateTime(2026, 12, 12, 14, 53), n), isTrue);
+      expect(walkPast663(DateTime(2026, 12, 12, 14, 54), n), isFalse);
+      expect(walkPast663(null, n), isFalse);
+      // Passage de minuit : le jour LOCAL de la fin suit.
+      final w = walkSlotWire663(start: DateTime(2026, 12, 12, 23, 30), minutes: 60);
+      expect(w['startDay'], '2026-12-12');
+      expect(w['endDay'], '2026-12-13');
+      expect(w['dayOnly'], isFalse);
+      expect(w['walkDurationMinutes'], 60);
+      expect(DateTime.parse(w['startDate'] as String), DateTime(2026, 12, 12, 23, 30).toUtc());
+      expect(DateTime.parse(w['endDate'] as String), DateTime(2026, 12, 13, 0, 30).toUtc());
+      expect((w['startDate'] as String).endsWith('Z'), isTrue, reason: 'instant réel, en UTC');
     });
 
     test('9 langues : mêmes clés, aucune vide, placeholders gardés, paquet branché, aucun texte brut', () {
@@ -267,7 +382,7 @@ void main() {
       expect(_c.missingAll661, contains('walkTime'), reason: 'l\'heure de départ est demandée');
       expect(find.text("Aujourd'hui, ${longDate663(_today(0, 0), 'fr')}"), findsOneWidget,
           reason: 'la date complète est visible sur le formulaire');
-      expect(find.text('Dans 30 min · 15 h 25'), findsOneWidget, reason: 'l\'heure obtenue est affichée');
+      expect(_txt('Dans 30 min · 15 h 25'), findsOneWidget, reason: 'l\'heure obtenue est affichée');
       await _tap(t, _k('form663_in30'));
       expect(_k('form663_lead'), findsOneWidget, reason: 'délai avant le départ, distinct de la durée');
       expect(_c.selectedDuration.value, '60');
@@ -275,7 +390,7 @@ void main() {
       final recap = find.byKey(const Key('pub662_recap'));
       expect(recap, findsOneWidget);
       final txt = (t.widget<Text>(find.descendant(of: recap, matching: find.byType(Text))).data)!;
-      expect(txt, contains('15 h 25–16 h 25 · 1 h'), reason: 'créneau exact au-dessus du bouton');
+      expect(_p(txt), contains('15 h 25–16 h 25 · 1 h'), reason: 'créneau exact au-dessus du bouton');
       expect(txt, contains('12'), reason: 'et le prix');
       await _tap(t, _k('dem661_publish'));
       await lotdSettle(t, frames: 6);
@@ -284,6 +399,9 @@ void main() {
       expect(DateTime.parse(s['endDate'] as String), _today(16, 25).toUtc());
       expect(s['dayOnly'], isFalse);
       expect(s['walkDurationMinutes'], 60);
+      // 663 (G5) — la référence du parcours sans compte : `walkSlotWire663` EST ce que ce formulaire envoie.
+      final wire = walkSlotWire663(start: _today(15, 25), minutes: 60);
+      expect(<String, dynamic>{for (final k in wire.keys) k: s[k]}, wire);
       expect(_result, PublishReservationRequestController.kPublishedResult600);
     });
 
@@ -297,7 +415,7 @@ void main() {
       _c.setWalkTime663(const TimeOfDay(hour: 10, minute: 30));
       await _tap(t, _k('dem661_walk_30'));
       final tomorrow = _today(10, 30).add(const Duration(days: 1));
-      expect(_c.slotSummary663('fr'), '${dayText663(tomorrow, _c.now663, 'fr')} · 10 h 30–11 h · 30 min');
+      expect(_p(_c.slotSummary663('fr')), '${dayText663(tomorrow, _c.now663, 'fr')} · 10 h 30–11 h · 30 min');
       // Calendrier : il s'ouvre, « OK » garde le jour proposé.
       await _tap(t, _k('dem661_day_start'));
       expect(find.byType(DatePickerDialog), findsOneWidget);
@@ -316,6 +434,8 @@ void main() {
           DateTime(future.year, future.month, future.day, 10, 30).toUtc());
       expect(s['walkDurationMinutes'], 90);
       expect(s['startDay'], '${future.year}-${future.month.toString().padLeft(2, '0')}-${future.day.toString().padLeft(2, '0')}');
+      final wire = walkSlotWire663(start: DateTime(future.year, future.month, future.day, 10, 30), minutes: 90);
+      expect(<String, dynamic>{for (final k in wire.keys) k: s[k]}, wire);
     });
 
     testWidgets('« Dès que possible » à 23 h 50 : départ le lendemain 0 h 05, le résumé dit « Demain »', (t) async {
@@ -328,10 +448,12 @@ void main() {
       final next = _today(0, 5).add(const Duration(days: 1));
       expect(_c.startDate.value, DateTime(next.year, next.month, next.day));
       expect(_c.slotSummary663('fr'), startsWith('Demain, '));
-      expect(_c.slotSummary663('fr'), endsWith('0 h 05–1 h 05 · 1 h'));
+      expect(_p(_c.slotSummary663('fr')), endsWith('0 h 05–1 h 05 · 1 h'));
       await _tap(t, _k('dem661_publish'));
       await lotdSettle(t, frames: 6);
       expect(DateTime.parse(_sent()['startDate'] as String), next.toUtc());
+      final wire = walkSlotWire663(start: next, minutes: 60);
+      expect(<String, dynamic>{for (final k in wire.keys) k: _sent()[k]}, wire);
     });
 
     testWidgets('départ déjà passé : rien ne part, correction en un appui, puis publication', (t) async {
@@ -347,7 +469,7 @@ void main() {
       expect(_posts, 0, reason: 'un départ passé ne part jamais');
       expect(_c.pastError663.value, isTrue);
       expect(_k('form663_past'), findsOneWidget);
-      expect(find.text('Dès que possible · 15 h 10'), findsOneWidget);
+      expect(_txt('Dès que possible · 15 h 10'), findsOneWidget);
       await _tap(t, _k('form663_past_asap'));
       expect(_c.walkStart663.value, 'asap');
       expect(_c.firstMissingField, isNull);

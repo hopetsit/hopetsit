@@ -1246,18 +1246,23 @@ class _CandExtras644State extends State<CandExtras644>
   }
 
   /// Le clavier s'ouvre, se ferme ou change de hauteur : la partie visible
-  /// de la feuille change, le bloc de saisie est ramené dedans (sans
-  /// animation : le système prévient à chaque image).
+  /// de la feuille change, le bloc de saisie est ramené dedans (le système
+  /// prévient à chaque image de l'animation du clavier).
   @override
-  void didChangeMetrics() => _reveal663(animate: false);
+  void didChangeMetrics() => _reveal663();
 
   /// 663 (contrôle de ZOE : « Envoyer ma proposition » caché par le clavier,
   /// iPhone et Android) — amène le champ, le détail (prestation / frais /
-  /// total) et le bouton d'envoi dans la partie visible de la liste. Le bloc
-  /// tient : il est montré en entier, avec le moins de mouvement possible.
-  /// Il ne tient pas (écran minuscule, très gros caractères) : le champ
-  /// d'abord, en haut. Ne fait rien si la zone est fermée.
-  void _reveal663({bool animate = true}) {
+  /// total) et le bouton d'envoi dans la partie visible de la liste, en
+  /// entier, avec le moins de mouvement possible. SANS animation : la liste
+  /// se cale dans l'image même où le détail apparaît, et les appuis ne sont
+  /// jamais ignorés (une liste qui glisse n'en reçoit pas — « Envoyer »
+  /// touché juste après le dernier chiffre doit partir).
+  /// Le bloc ne tient pas (petit écran, très gros caractères) : clavier
+  /// ouvert, le champ vient en haut de la partie visible, avec tout ce qui
+  /// tient dessous ; sans clavier rien ne bouge.
+  /// Ne fait rien si la zone est fermée.
+  void _reveal663() {
     if (_zone != 'offer') return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || _zone != 'offer') return;
@@ -1275,19 +1280,14 @@ class _CandExtras644State extends State<CandExtras644>
       final Rect rect = Rect.fromLTRB(0, -6, box.size.width, box.size.height + 10);
       final double atEnd = viewport.getOffsetToReveal(box, 1.0, rect: rect).offset;
       final double atStart = viewport.getOffsetToReveal(box, 0.0, rect: rect).offset;
-      final double target = (atEnd <= atStart
-              ? pos.pixels.clamp(atEnd, atStart)
-              : atStart)
+      // Le bloc est plus haut que la partie visible : le champ d'abord.
+      final bool fits = atEnd <= atStart;
+      if (!fits && MediaQuery.viewInsetsOf(context).bottom <= 0) return;
+      final double target = (fits ? pos.pixels.clamp(atEnd, atStart) : atStart)
           .clamp(pos.minScrollExtent, pos.maxScrollExtent)
           .toDouble();
       if ((target - pos.pixels).abs() < 0.5) return;
-      if (animate) {
-        pos.animateTo(target,
-            duration: const Duration(milliseconds: 200),
-            curve: Curves.easeOutCubic);
-      } else {
-        pos.jumpTo(target);
-      }
+      pos.jumpTo(target);
     });
   }
 
@@ -1643,9 +1643,14 @@ class _CandExtras644State extends State<CandExtras644>
                     _reveal663();
                   },
                   // ZOE P3 (06/12, iPhone SE) — le pavé numérique iOS n'a pas
-                  // de touche OK : le défilement amène AUSSI le bouton d'envoi
-                  // au-dessus du clavier, et toucher ailleurs le referme.
-                  scrollPadding: EdgeInsets.only(bottom: 150.h),
+                  // de touche OK : le bouton d'envoi doit venir au-dessus du
+                  // clavier, et toucher ailleurs le referme.
+                  // 663 (contrôle de ZOE) — c'est [_reveal663] qui garde le
+                  // champ, le détail ET le bouton visibles ; le champ ne
+                  // demande plus que son curseur (avant : 150 pt sous le
+                  // curseur, ce qui coupait « Envoyer ma proposition » dès
+                  // que le détail s'affichait, et se battait avec le bloc).
+                  scrollPadding: const EdgeInsets.only(bottom: 24),
                   onTapOutside: (_) => _amountFocus.unfocus(),
                   style: T661.amount(context, total: true).copyWith(fontSize: 18),
                   cursorColor: owner,

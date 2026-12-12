@@ -24,6 +24,7 @@ import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/storage_keys.dart';
 import 'package:hopetsit/utils/logger.dart';
 import 'package:hopetsit/utils/post_date_label.dart';
+import 'package:hopetsit/utils/slot_display663.dart'; // 663 — créneau unique d'une promenade
 import 'package:hopetsit/utils/post_price_estimator.dart';
 import 'package:hopetsit/utils/rate646.dart';
 import 'package:hopetsit/models/owner_active_request.dart';
@@ -379,7 +380,7 @@ class _NotificationPostViewScreenState
       pets: post.pets,
       service: _serviceTypesDisplay(post.serviceTypes),
       date: _postDateRangeLabel(post) ?? '',
-      time: PostDateLabel.timeLabel(post),
+      time: _postTimeLabel663(post),
       duration: _duration661(post),
       where: _where661(post),
       gain: _gain661(post),
@@ -460,8 +461,15 @@ class _NotificationPostViewScreenState
 
   // v443 — Daniel : la cellule « Dates » n'affiche plus que la DATE ; l'heure
   // part dans une horloge sous « Service » (cf serviceTime / PostDateLabel).
+  // 663 (G2 + D2 du contrôle de ZOE) — promenade à heure précise : le créneau unique, écrit comme partout
+  // (« Aujourd'hui · 19 h 45–20 h 45 », « Wed, Dec 16 · 9:30 AM–10:00 AM » en anglais — plus « 16/12/2026 »), heures
+  // comprises ; passe minuit : UNE balade (« … 23 h–0 h (dim. 13 déc.) »), plus « 12 → 13 déc. · à 23 h ».
   static String? _postDateRangeLabel(PostModel post) =>
-      PostDateLabel.dateOnly(post);
+      postDatesOrWalk663(post, PostDateLabel.dateOnly(post));
+
+  /// 663 — heure à côté de la date : vide quand le créneau la porte déjà.
+  static String _postTimeLabel663(PostModel post) =>
+      postTimeOrWalk663(post, PostDateLabel.timeLabel(post));
 
   static String _serviceTypesDisplay(List<String> types) {
     return translateServiceTypes(types);
@@ -734,7 +742,7 @@ class _NotificationPostViewScreenState
                   : serviceTypesLabel,
               dateRange: dateRangeLabel,
               // v443 — heure → horloge sous « Service ».
-              serviceTime: PostDateLabel.timeLabel(post),
+              serviceTime: _postTimeLabel663(post),
               location: locationLabel,
               isNetworkImage: imageUrls.isNotEmpty,
               likeCount: post.likesCount,

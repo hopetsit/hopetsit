@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:hopetsit/utils/currency_helper.dart';
+import 'package:hopetsit/utils/slot_display663.dart'; // 663 — créneau unique d'une promenade
 import 'package:hopetsit/widgets/net_image620.dart';
 import 'package:hopetsit/utils/time_phrase656.dart';
 import 'package:hopetsit/utils/unique_labels656.dart';
@@ -490,7 +491,11 @@ class _OwnerBookingDetailScreenState extends State<OwnerBookingDetailScreen> {
                     _buildInfoRow(
                       Icons.access_time,
                       'owner_info_date'.tr,
-                      _formatBookingDate(
+                      // 663 (G2 + D2 du contrôle de ZOE) — promenade à heure précise : le créneau unique, écrit
+                      // comme partout (« Aujourd'hui · 19 h 45–20 h 45 »), avec l'heure de fin.
+                      walkSlotOfBooking663(booking).isNotEmpty
+                          ? walkSlotOfBooking663(booking)
+                          : _formatBookingDate(
                             booking.date,
                             booking.timeSlot,
                             day: booking.serviceDay,
@@ -504,7 +509,8 @@ class _OwnerBookingDetailScreenState extends State<OwnerBookingDetailScreen> {
                         booking.totalAmount != null) ...[
                       SizedBox(height: 12.h),
                       _buildInfoRow(
-                        Icons.attach_money,
+                        // 663 (D5 du contrôle de ZOE) — plus de « $ » pour des euros : icône sans symbole de devise.
+                        Icons.account_balance_wallet_outlined,
                         'owner_info_total_amount'.tr,
                         // 624 — devise de la réservation et format de la langue (avant : « $72.00 »).
                         CurrencyHelper.format(
@@ -1155,12 +1161,13 @@ class _OwnerBookingDetailScreenState extends State<OwnerBookingDetailScreen> {
 
     final List<Widget> badges = [
       _statusBadge(
-        label: _bookingStatusLabel(statusLower),
+        label: ownerBookingStatusLabel663(statusLower),
         color: _bookingStatusColor(statusLower),
         icon: _bookingStatusIcon(statusLower),
       ),
     ];
-    if (paymentStatusLower.isNotEmpty) {
+    // 663 (D5) — « Payée » + « Payé » côte à côte disaient deux fois la même chose : un seul badge.
+    if (paymentStatusLower.isNotEmpty && !ownerBookingBadgesSame663(statusLower, paymentStatusLower)) {
       badges.add(
         _statusBadge(
           label: _paymentStatusLabel(paymentStatusLower),
@@ -1191,27 +1198,16 @@ class _OwnerBookingDetailScreenState extends State<OwnerBookingDetailScreen> {
     );
   }
 
-  String _bookingStatusLabel(String s) {
-    // v23.1 part 244 — i18n (Daniel audit deep). Was hardcoded FR. Les
-    // clés booking_status_* existent deja dans les 6 langues.
-    switch (s) {
-      case 'pending': return 'booking_status_pending'.tr;
-      case 'accepted': return 'booking_status_accepted'.tr;
-      case 'agreed': return 'booking_status_agreed'.tr;
-      case 'rejected': return 'booking_status_rejected'.tr;
-      case 'cancelled': return 'booking_status_cancelled'.tr;
-      case 'completed': return 'booking_status_completed'.tr;
-      default: return s.isEmpty ? '—' : '${s[0].toUpperCase()}${s.substring(1)}';
-    }
-  }
-
   Color _bookingStatusColor(String s) {
     switch (s) {
       case 'pending': return Colors.orange;
       case 'accepted':
       case 'agreed': return AppColors.primaryColor;
       case 'rejected':
-      case 'cancelled': return AppColors.errorColor;
+      case 'cancelled':
+      case 'payment_failed': return AppColors.errorColor; // 663 (D5)
+      case 'refunded': return const Color(0xFF0F766E); // 663 (D5) — comme le badge de paiement
+      case 'paid': // 663 (D5)
       case 'completed': return Colors.green;
       default: return AppColors.primaryColor;
     }
@@ -1225,6 +1221,9 @@ class _OwnerBookingDetailScreenState extends State<OwnerBookingDetailScreen> {
       case 'rejected': return Icons.block;
       case 'cancelled': return Icons.cancel;
       case 'completed': return Icons.task_alt;
+      case 'paid': return Icons.check_circle_outline; // 663 (D5)
+      case 'payment_failed': return Icons.error_outline; // 663 (D5)
+      case 'refunded': return Icons.replay; // 663 (D5)
       default: return Icons.info_outline;
     }
   }
@@ -1259,4 +1258,42 @@ class _OwnerBookingDetailScreenState extends State<OwnerBookingDetailScreen> {
       default: return Icons.payment;
     }
   }
+}
+
+
+/// 663 (D5 du contrôle de ZOE) — libellé du badge d'état de « Détails de la réservation ». Avant, l'état `paid`
+/// n'avait pas de cas : le badge affichait le mot brut du serveur (« Paid ») dans toutes les langues. Tous les états
+/// du serveur sont traduits (9 langues) ; un état inconnu donne un tiret, jamais un mot anglais brut.
+String ownerBookingStatusLabel663(String status) {
+  switch (status.toLowerCase().trim()) {
+    case 'pending':
+      return 'booking_status_pending'.tr;
+    case 'accepted':
+      return 'booking_status_accepted'.tr;
+    case 'agreed':
+      return 'booking_status_agreed'.tr;
+    case 'rejected':
+      return 'booking_status_rejected'.tr;
+    case 'cancelled':
+      return 'booking_status_cancelled'.tr;
+    case 'completed':
+      return 'booking_status_completed'.tr;
+    case 'paid':
+      return 'aff663_bk_paid'.tr;
+    case 'payment_failed':
+      return 'aff663_bk_payment_failed'.tr;
+    case 'refunded':
+      return 'aff663_bk_refunded'.tr;
+    default:
+      return '—';
+  }
+}
+
+/// 663 (D5) — l'état de la réservation et celui du paiement disent-ils la même chose ? (un seul badge alors)
+bool ownerBookingBadgesSame663(String status, String paymentStatus) {
+  final String s = status.toLowerCase().trim();
+  final String p = paymentStatus.toLowerCase().trim();
+  return (s == 'paid' && p == 'paid') ||
+      (s == 'refunded' && (p == 'refunded' || p == 'refund')) ||
+      (s == 'payment_failed' && p == 'failed');
 }

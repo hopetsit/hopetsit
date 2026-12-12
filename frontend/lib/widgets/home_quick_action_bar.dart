@@ -84,6 +84,7 @@ import 'package:get_storage/get_storage.dart';
 import 'package:hopetsit/utils/storage_keys.dart';
 import 'package:hopetsit/data/network/api_client.dart';
 import 'package:hopetsit/utils/booking_date_format.dart';
+import 'package:hopetsit/utils/slot_display663.dart';
 import 'package:hopetsit/services/app_log655.dart';
 import 'package:hopetsit/services/perf657.dart';
 import 'package:hopetsit/services/deep_link_service.dart';
@@ -1268,7 +1269,10 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
     // 613 §9 (ZOE) — jour LOCAL du début, localisé (avant : « 2026-10-16 »,
     // jour UTC brut, pour une promenade le 17/10 à 1 h 18 à Paris).
     // 651b (ZOE, 01/12) — plage « 21 → 23 déc. » comme la cloche (avant : le 1er jour seul).
-    final dateLbl = dateRange651(
+    // 663 (ZOE G2) — une promenade à heure précise s'écrit sur UN créneau (« Aujourd'hui · 23 h–0 h »),
+    // jamais « 12 → 13 déc. » quand elle passe minuit.
+    final walkLbl663 = walkSlotOfApplication663(first);
+    final dateLbl = walkLbl663.isNotEmpty ? walkLbl663 : dateRange651(
       startDate: first.startDate,
       serviceDate: first.serviceDate,
       serviceDay: first.serviceDay,
@@ -2276,7 +2280,9 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
     final providerAvatar = app.sitter.avatar.url;
     final petLabel = app.petName;
     // 651b (ZOE, 01/12) — plage de dates, comme la cloche.
-    final dateLbl = dateRange651(
+    // 663 (ZOE G2) — promenade à heure précise : un seul créneau, l'heure y est déjà (pas de 2e ligne d'heure).
+    final walkLbl663 = walkSlotOfApplication663(app);
+    final dateLbl = walkLbl663.isNotEmpty ? walkLbl663 : dateRange651(
       startDate: app.startDate,
       serviceDate: app.serviceDate,
       serviceDay: app.serviceDay,
@@ -2284,7 +2290,7 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
       endDay: app.endDay,
       dayOnly: app.dayOnly,
     ); // 613, 650f
-    final timeLbl = BookingDateFormat.localizedTime(app.timeSlot);
+    final timeLbl = walkLbl663.isNotEmpty ? '' : BookingDateFormat.localizedTime(app.timeSlot);
     final addrLbl = app.sitter.city ?? app.sitter.address;
     final rating = app.sitter.rating;
     final priceLbl = (app.pricing != null && app.pricing!.totalPrice != null)

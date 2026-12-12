@@ -160,6 +160,23 @@ Map<String, dynamic> _postJson(
 
 PostModel _p(Map<String, dynamic> j) => PostModel.fromJson(j);
 
+/// 663 (passe AFFICHAGE) — slot663 colle désormais les heures (espaces insécables, gluon U+2060 autour du tiret) pour
+/// qu'elles ne se coupent pas en fin de ligne : les textes se comparent une fois ces caractères ramenés à l'ordinaire.
+String _n663(String s) {
+  final StringBuffer out = StringBuffer();
+  for (final int r in s.runes) {
+    // Espaces insécables → espace ; signes invisibles (gluon U+2060, coupure permise U+200B, etc.) → rien.
+    if (r == 0x00A0 || r == 0x202F || r == 0x2007) {
+      out.write(' ');
+    } else if (r == 0x200B || r == 0x200C || r == 0x200D || r == 0x2060 || r == 0xFEFF) {
+      continue;
+    } else {
+      out.writeCharCode(r);
+    }
+  }
+  return out.toString();
+}
+
 /// Texte affiché, espaces insécables ramenés à des espaces ordinaires (les heures et les prix sont gardés
 /// ensemble par `glue663`).
 Finder _txt(String s) => find.byWidgetPredicate(
@@ -283,9 +300,9 @@ void main() {
       expect(list.first.unread, 3);
       expect(parseUnreadWriters663(null), isEmpty);
     });
-    test('9 langues : les 25 mêmes clés, aucune vide, variables intactes', () {
+    test('9 langues : les 28 mêmes clés, aucune vide, variables intactes', () {
       final ref = accueil663I18n['fr']!.keys.toSet();
-      expect(ref, hasLength(25));
+      expect(ref, hasLength(28)); // 25 du lot ACCUEIL + 3 de la passe AFFICHAGE (badge « Payée », D5)
       for (final l in <String>['fr', 'en', 'es', 'de', 'it', 'pt', 'ko', 'ja', 'pl']) {
         final m = accueil663I18n[l]!;
         expect(m.keys.toSet(), ref, reason: l);
@@ -452,10 +469,10 @@ void main() {
       );
       final v = newRequestView663(r, lang: 'fr', now: now, myPoint: (lat: kLat, lng: kLng));
       expect(v.walking, isTrue);
-      expect(v.lead, 'Départ dans 30 min');
+      expect(_n663(v.lead), 'Départ dans 30 min');
       expect(v.slot, contains("Aujourd'hui"));
-      expect(v.slot, contains('15 h 30'));
-      expect(v.slot, contains('1 h'));
+      expect(_n663(v.slot), contains('15 h 30'));
+      expect(_n663(v.slot), contains('1 h'));
       expect(v.price.replaceAll(RegExp(r'[\s  ]+'), ' '), '10 €');
       expect(v.distance, '4,5 km');
       expect(v.city, 'Zone test');
@@ -473,7 +490,7 @@ void main() {
       expect(v.walking, isFalse);
       expect(v.lead, '');
       expect(v.slot, startsWith('Demain, dimanche 13 décembre'));
-      expect(v.slot, contains('10 h 30'));
+      expect(_n663(v.slot), contains('10 h 30'));
       expect(v.price, '', reason: 'pas de prix inventé quand le propriétaire n\'en a pas donné');
       expect(v.distance, '~8 km');
     });

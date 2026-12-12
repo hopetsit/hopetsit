@@ -461,8 +461,19 @@ Widget Function(CandMapSpec655 spec) candMapEngine655 = (spec) =>
 CandMapSpec655? debugLastCandMapSpec655;
 
 class CandMap655 extends StatelessWidget {
-  const CandMap655({super.key, required this.spec, this.height = 180});
+  const CandMap655({
+    super.key,
+    required this.spec,
+    this.height = 180,
+    this.measureOnly = false,
+  });
   final CandMapSpec655 spec;
+
+  /// 663 (contrôle de ZOE, G4) — vrai : seul le cadre est posé (hauteur +
+  /// légende), SANS créer la carte. La feuille s'en sert le temps d'une image
+  /// pour mesurer la place avant de décider où mettre la carte ; la vraie
+  /// carte est créée ensuite, directement à sa place (jamais déplacée).
+  final bool measureOnly;
 
   /// 661 — hauteur de la carte (180 avant ; plus basse avec la carte
   /// candidat 661, pour comparer au moins 2 candidats sans défiler).
@@ -471,11 +482,15 @@ class CandMap655 extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget map;
-    try {
-      if (kDebugMode) debugLastCandMapSpec655 = spec;
-      map = candMapEngine655(spec);
-    } catch (_) {
+    if (measureOnly) {
       map = const SizedBox.shrink();
+    } else {
+      try {
+        if (kDebugMode) debugLastCandMapSpec655 = spec;
+        map = candMapEngine655(spec);
+      } catch (_) {
+        map = const SizedBox.shrink();
+      }
     }
     return Column(
       key: const Key('cand655_map'),

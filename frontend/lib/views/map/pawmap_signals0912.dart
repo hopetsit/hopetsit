@@ -48,6 +48,9 @@ import 'package:get_storage/get_storage.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
 import '../../controllers/notifications_controller.dart';
+import '../../models/nearby_request_model.dart'; // 663 (D3)
+import '../../utils/slot_display663.dart'; // 663 (D3) — créneau unique d'une promenade
+import '../../utils/ux651.dart' show MyApplication651; // 663 (D3)
 import '../../data/network/api_client.dart';
 import '../../models/app_notification_model.dart';
 import '../../utils/bottom_inset.dart';
@@ -1131,3 +1134,44 @@ class _Chip extends StatelessWidget {
         ]),
       );
 }
+
+// ═══════════════════════════════════════════════════════════════════════════
+// 663 (PAM, passe AFFICHAGE — D3 du contrôle de ZOE) — liste « N demandes autour ».
+//
+// Vu sur les deux téléphones (and/a35, sim/131) : la ligne « Camille E. · Promenade · ~179 km · D… » était
+// coupée, le créneau ne se lisait pas (il n'y était même pas : la fin de ligne était le prix ou la date) ; et
+// une demande où le promeneur avait DÉJÀ postulé restait dans la liste, sans rien dire.
+// Désormais, par demande : le créneau sur SA ligne (jamais coupé), puis « propriétaire · service · distance ·
+// prix » sur deux lignes au besoin, et « Candidature envoyée » quand c'est fait (la demande reste ouvrable).
+// Fonctions pures, testées dans test/affichage663_test.dart.
+// ═══════════════════════════════════════════════════════════════════════════
+
+/// Créneau lisible d'une demande pour la liste : une promenade à heure précise s'écrit comme partout
+/// (« Lun. 14 déc. · 10 h–11 h », « Aujourd'hui · 19 h 45–20 h 45 ») ; sinon [fallback] (les dates d'une garde,
+/// « Dates à prévoir »…).
+String pawReqWhen663(NearbyRequestPost r, {String fallback = '', DateTime? now, String? lang}) {
+  if (r.isDatesTbd || r.dateMode == 'approx') return fallback;
+  final String walk = walkSlot663(
+    walking: r.serviceTypes.any(isWalkService663),
+    startDate: r.startDate,
+    endDate: r.endDate,
+    walkDurationMinutes: r.walkDurationMinutes,
+    dayOnly: r.dayOnly,
+    startDay: r.startDay,
+    timeFrom: r.timeFrom,
+    timeTo: r.timeTo,
+    now: now,
+    lang: lang,
+  );
+  return walk.isNotEmpty ? walk : fallback;
+}
+
+/// Seconde ligne : « Camille E. · Promenade · ~179 km · 9 € » ; chaque morceau seulement s'il est connu.
+String pawReqSubtitle663({String owner = '', required String service, String km = '', String gain = ''}) =>
+    <String>[owner.trim(), service.trim(), km.trim(), gain.trim()].where((String x) => x.isNotEmpty).join(' · ');
+
+/// Demandes où j'ai déjà une candidature en cours (en attente ou retenue).
+Set<String> pawAppliedPostIds663(Iterable<MyApplication651> apps) => <String>{
+      for (final MyApplication651 a in apps)
+        if (a.postId.isNotEmpty && (a.status == 'pending' || a.status == 'accepted')) a.postId,
+    };

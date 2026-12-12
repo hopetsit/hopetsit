@@ -43,10 +43,17 @@ registerHooks({
 });
 const S = await import(join(here, "..", "src", "lib", "slot663.ts"));
 const { APP_663 } = await import(join(here, "..", "src", "lib", "i18n", "app663.ts"));
+const T = await import(join(here, "..", "src", "lib", "timeSlot.ts"));
 const TZ = process.env.TZ;
 const LANGS = ["fr", "en", "es", "de", "it", "pt", "ko", "ja", "pl"];
 let n = 0;
-const eq = (a, b, m) => { assert.deepEqual(a, b, `[${TZ}] ${m}`); n++; };
+// 663 (D12) — en français l'heure porte des espaces INSÉCABLES (« 17 h 54 » ne se coupe jamais). Les chaînes
+// attendues ci-dessous sont celles de l'app, écrites avec des espaces simples : on compare le texte VISIBLE (insécable
+// → espace), sauf quand l'attendu contient lui-même une insécable (contrôle strict, § 2 bis et slotNoBreak663).
+const NB = "\u00a0";
+const vis = (v) => (typeof v === "string" ? v.split(NB).join(" ") : Array.isArray(v) ? v.map(vis) : v);
+const hasNb = (v) => (typeof v === "string" ? v.includes(NB) : Array.isArray(v) ? v.some(hasNb) : false);
+const eq = (a, b, m) => { assert.deepEqual(hasNb(b) ? a : vis(a), b, `[${TZ}] ${m}`); n++; };
 const ok = (c, m) => { assert.ok(c, `[${TZ}] ${m}`); n++; };
 const D = (y, mo, d, h = 0, mi = 0, s = 0) => new Date(y, mo - 1, d, h, mi, s);
 const same = (a, b, m) => eq(a.getTime(), b.getTime(), m);
@@ -96,6 +103,55 @@ for (const l of LANGS) {
 }
 eq(S.w663("xx", "form663_today"), "Aujourd'hui", "langue inconnue → français (langue par défaut du site)");
 eq(S.w663("fr", "pm663_too_far_body", { km: 312, max: 250 }), "Cette demande est à 312 km de toi. Tu peux postuler jusqu'à 250 km.", "refus « trop loin » : distance et limite");
+
+// ── 2 bis. D12 du contrôle de ZOE : l'heure française comme dans l'app, et jamais coupée (contrôles STRICTS) ──
+{
+  const strict = (a, b, m) => { assert.strictEqual(a, b, `[${TZ}] ${m}`); n++; };
+  strict(S.clockText663(17, 54, "fr"), `17${NB}h${NB}54`, "17 h 54 : espaces insécables");
+  strict(S.clockText663(17, 0, "fr"), `17${NB}h`, "17 h sans minutes");
+  strict(S.clockText663(9, 5, "fr"), `9${NB}h${NB}05`, "9 h 05 : minutes sur deux chiffres, heure sans zéro");
+  for (let h = 0; h < 24; h++) for (const m of [0, 1, 5, 30, 54, 59]) {
+    const t = S.clockText663(h, m, "fr");
+    ok(new RegExp(`^\\d{1,2}${NB}h(${NB}\\d{2})?$`).test(t) && !t.includes(" ") && !t.includes(":"), `heure française ${h}:${m} → « ${t} » sans espace sécable ni deux-points`);
+  }
+  // Les autres langues gardent leur format : aucune insécable, mêmes textes qu'avant.
+  strict(JSON.stringify(LANGS.slice(1).map((l) => S.clockText663(17, 54, l))), JSON.stringify(["5:54 PM", "17:54", "17:54 Uhr", "17:54", "17:54", "오후 5시 54분", "17時54分", "17:54"]), "17 h 54 dans les 8 autres langues : inchangé");
+  // Le créneau complet : l'heure ne peut plus se couper, même sans slotNoBreak663.
+  const full = S.slotText663({ start: D(2026, 12, 13, 10, 30), durationMinutes: 60, now, lang: "fr" });
+  ok(full.includes(`10${NB}h${NB}30–11${NB}h${NB}30`), `créneau : heures insécables (${full})`);
+  ok(!/\d h/.test(full.split(" · ")[1]), "créneau : aucune espace sécable dans les heures");
+  // Horaires « HH:MM » d'une garde (timeFrom / timeTo).
+  strict(S.hmText663("09:00", "fr"), `9${NB}h`, "« 09:00 » → 9 h");
+  strict(S.hmText663("18:30", "fr"), `18${NB}h${NB}30`, "« 18:30 » → 18 h 30");
+  strict(S.hmText663("18:30", "es"), "18:30", "espagnol : inchangé");
+  strict(S.hmText663("18:30", "en"), "18:30", "anglais : inchangé (format d'avant)");
+  strict(S.hmText663("matin", "fr"), "matin", "texte illisible : rendu tel quel");
+  strict(S.hmText663("", "fr"), "", "vide");
+  // Échéances (réponse à une proposition, réservation à payer) : « 13 déc. à 17 h 54 ».
+  const due = D(2026, 12, 13, 17, 54);
+  strict(S.whenText663(due, "fr"), `13 déc. à${NB}17${NB}h${NB}54`, "échéance en français");
+  strict(S.whenText663(D(2026, 12, 13, 17, 0), "fr"), `13 déc. à${NB}17${NB}h`, "échéance à l'heure pile");
+  strict(S.whenText663(due, "fr", { weekday: true }), `dim. 13 déc. à${NB}17${NB}h${NB}54`, "échéance avec le jour de la semaine");
+  strict(S.whenText663(due, "fr", { locale: "fr" }), `13 déc. à${NB}17${NB}h${NB}54`, "échéance : la locale donnée ne change rien en français");
+  ok(!S.whenText663(due, "fr").includes(":"), "échéance française : plus de « 17:54 »");
+  for (const l of LANGS.slice(1)) {
+    const loc = l === "en" ? "en-US" : l;
+    strict(S.whenText663(due, l, { locale: loc }), due.toLocaleString(loc, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }), `échéance en ${l} : format local d'avant`);
+    strict(S.whenText663(due, l, { weekday: true, locale: loc }), due.toLocaleString(loc, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }), `échéance + jour en ${l} : format local d'avant`);
+  }
+  strict(S.whenText663(new Date("pas une date"), "fr"), "", "date illisible → vide");
+  // Créneau d'une réservation (lib/timeSlot.ts) : français aligné, autres langues inchangées.
+  strict(T.localizedTimeSlot("17:54", "fr"), `17${NB}h${NB}54`, "réservation « 17:54 » → 17 h 54");
+  strict(T.localizedTimeSlot("5:54 PM", "fr"), `17${NB}h${NB}54`, "réservation « 5:54 PM » (format du serveur) → 17 h 54");
+  strict(T.localizedTimeSlot("08:00", "fr"), `8${NB}h`, "réservation « 08:00 » → 8 h");
+  strict(T.localizedTimeSlot("12:15 AM", "fr"), `0${NB}h${NB}15`, "réservation « 12:15 AM » → 0 h 15");
+  strict(T.localizedTimeSlot("17:54", "en"), "5:54 PM", "anglais : inchangé");
+  strict(JSON.stringify(["es", "de", "it", "pt", "ko", "ja", "pl"].map((l) => T.localizedTimeSlot("7:05 PM", l))), JSON.stringify(Array(7).fill("19:05")), "7 autres langues : « 19:05 », inchangé");
+  strict(T.localizedTimeSlot("morning", "fr"), "Matin", "créneau nommé : inchangé");
+  strict(T.localizedTimeSlot("All Day", "fr"), "Toute la journée", "« All Day » : inchangé");
+  strict(T.localizedTimeSlot("vers midi", "fr"), "vers midi", "texte libre : rendu tel quel");
+  strict(T.localizedTimeSlot("", "fr"), "", "vide");
+}
 
 eq(S.slotNoBreak663("Demain, dimanche 13 décembre · 10 h 30–11 h 30 · 1 h"), "Demain, dimanche 13 décembre · 10\u00a0h\u00a030–\u206011\u00a0h\u00a030 · 1\u00a0h", "les heures et la durée ne se coupent pas");
 eq(S.slotNoBreak663(""), "", "texte vide");

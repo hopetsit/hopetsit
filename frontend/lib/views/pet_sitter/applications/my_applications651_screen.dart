@@ -10,6 +10,7 @@
 // notification `price_offer_2211` (route `/my-applications`).
 import 'dart:async';
 import 'package:hopetsit/utils/km655.dart' show approxKm655;
+import 'package:hopetsit/utils/slot_display663.dart'; // 663 — créneau unique d'une promenade
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -117,6 +118,9 @@ class _MyApplications651ScreenState extends State<MyApplications651Screen> {
       ? AppColors.roleAccent(widget.role)
       : AppColors.activeRoleAccent();
 
+  /// 663 (D2) — id de candidature → créneau court d'une promenade à heure précise (lu sur la réponse brute).
+  Map<String, String> _slots663 = const <String, String>{};
+
   @override
   void initState() {
     super.initState();
@@ -156,7 +160,11 @@ class _MyApplications651ScreenState extends State<MyApplications651Screen> {
       final parsed = raw.map((m) => MyApplication651.fromJson(m)).toList();
       // 661 — même liste pour l'onglet Réservations, le badge et « À faire ».
       ProviderApps661.put(_role, parsed);
+      // 663 (D2 du contrôle de ZOE, PAM — ligne du créneau seulement) : une promenade à heure précise dit son
+      // créneau comme partout (« Rex · Aujourd'hui · 19 h 45–20 h 45 »), plus le seul jour (« Rex · 12 déc. »).
+      final slots663 = walkSlotsOfApplicationsJson663(raw);
       setState(() {
+        _slots663 = slots663;
         _items = sortMyApplications651(parsed);
         _loading = false;
       });
@@ -368,7 +376,7 @@ class _MyApplications651ScreenState extends State<MyApplications651Screen> {
                       key: ValueKey<String>('ux651_app_line_${a.id}'),
                       child: Text(<String>[
                         a.petName,
-                        a.dates,
+                        _slots663[a.id] ?? a.dates, // 663 (D2) — créneau d'une promenade, sinon les dates
                         if (a.distanceKm655 != null)
                           'post655_dist'.tr.replaceAll(
                               '{d}', approxKm655(a.distanceKm655!)),

@@ -23,13 +23,17 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:hopetsit/controllers/applications_controller.dart';
+import 'package:hopetsit/models/application_model.dart';
 import 'package:hopetsit/services/funnel654.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/utils/currency_helper.dart';
 import 'package:hopetsit/views/pet_owner/posts/widgets/cand644.dart';
 import 'package:hopetsit/views/pet_owner/posts/widgets/cand661.dart';
+import 'package:hopetsit/views/pet_owner/posts/widgets/dates620_candidates.dart';
 import 'package:hopetsit/views/pet_owner/posts/widgets/pay661.dart';
 import 'package:hopetsit/views/pet_owner/posts/widgets/post_candidates_sheet.dart';
+import 'package:hopetsit/widgets/ui661.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 import 'cand655_harness.dart';
@@ -132,6 +136,7 @@ Map<String, dynamic> _app(
   String? bookingId,
   String description = '',
   Map<String, dynamic>? offer,
+  Map<String, dynamic>? later,
 }) {
   final double base = (total / 1.2 * 100).round() / 100;
   return <String, dynamic>{
@@ -151,8 +156,7 @@ Map<String, dynamic> _app(
       'currency': 'EUR',
       'rating': 0,
       'reviewsCount': 0,
-      'city': 'Zone test',
-      'location': {'lat': -35.04, 'lng': -30.0},
+      'location': {'lat': -35.04, 'lng': -30.0, 'city': 'Zone test'},
     },
     'pricing': <String, dynamic>{
       'totalPrice': total,
@@ -163,6 +167,7 @@ Map<String, dynamic> _app(
       'currency': 'EUR',
     },
     'priceOffer2211View': offer ?? _view663(total),
+    if (later != null) 'payLater2211View': later,
   };
 }
 
@@ -229,13 +234,30 @@ void main() {
     WidgetTester tester,
     List<Map<String, dynamic>> list, {
     required bool iphone,
+    String? highlight,
     Key? boundary,
   }) async {
     apps = list;
     lotdResponder = (req) {
       final path = req.url.path;
       if (path.endsWith('/applications/my')) return <String, dynamic>{'applications': apps};
-      if (req.method == 'POST' && path.endsWith('/price-offer')) return <String, dynamic>{'ok': true};
+      if (req.method == 'POST' && path.endsWith('/price-offer')) {
+        final double amount = (lotdRequests.last.body?['amount'] as num).toDouble();
+        final String id = path.split('/applications/').last.split('/').first;
+        final Map<String, dynamic> me = apps.firstWhere((a) => a['id'] == id);
+        final double total = ((me['pricing'] as Map)['totalPrice'] as num).toDouble();
+        return <String, dynamic>{
+          '__status': 201,
+          'offer': {'index': 0, 'amount': amount, 'currency': 'EUR', 'status': 'pending'},
+          'priceOffer2211View': _view663(total, more: <String, dynamic>{
+            'canOffer': false, 'count': 1, 'status': 'pending', 'amount': amount,
+            'expiresAt': '2030-01-01T10:00:00.000Z', 'blocked': 'pending', 'whoActs': 'provider',
+            'offerBase': (amount / 1.2 * 100).round() / 100,
+            'offerFee': amount - (amount / 1.2 * 100).round() / 100,
+            'phase': (me['priceOffer2211View'] as Map?)?['phase'] ?? 'candidate',
+          }),
+        };
+      }
       if (path.contains('/posts/by-id/')) {
         return <String, dynamic>{
           'post': {
@@ -262,7 +284,11 @@ void main() {
           body: Center(
             child: GestureDetector(
               key: const Key('open_sheet'),
-              onTap: () => PostCandidatesSheet.show(context: ctx, postId: 'p1', source: 'direct'),
+              onTap: () => PostCandidatesSheet.show(
+                  context: ctx,
+                  postId: 'p1',
+                  highlightApplicationId: highlight,
+                  source: highlight == null ? 'direct' : 'push'),
               child: const Text('ouvrir'),
             ),
           ),
@@ -287,8 +313,9 @@ void main() {
     return Rect.fromLTRB(r.left, r.top, r.right, r.bottom < bottom ? r.bottom : bottom);
   }
 
-  /// [key] est ENTIER dans la partie visible et reçoit bien les appuis.
-  void expectSeen(WidgetTester tester, String key, {String? reason}) {
+  /// [key] est ENTIER dans la partie visible ; [tappable] : il reçoit bien
+  /// les appuis (bouton, champ — pas une simple ligne de texte).
+  void expectSeen(WidgetTester tester, String key, {String? reason, bool tappable = true}) {
     final Finder f = k(key);
     expect(f, findsOneWidget, reason: '$key absent${reason == null ? '' : ' ($reason)'}');
     final Rect r = tester.getRect(f);
@@ -297,7 +324,9 @@ void main() {
         reason: '$key dépasse en HAUT de la partie visible (${r.top} < ${v.top})${reason == null ? '' : ' — $reason'}');
     expect(r.bottom, lessThanOrEqualTo(v.bottom + 0.5),
         reason: '$key dépasse en BAS de la partie visible (${r.bottom} > ${v.bottom})${reason == null ? '' : ' — $reason'}');
-    expect(find.byKey(Key(key)).hitTestable(), findsOneWidget, reason: '$key ne reçoit pas les appuis');
+    if (tappable) {
+      expect(find.byKey(Key(key)).hitTestable(), findsOneWidget, reason: '$key ne reçoit pas les appuis');
+    }
   }
 
   String textIn(WidgetTester tester, String key) => tester
@@ -305,24 +334,361 @@ void main() {
       .map((t) => t.data ?? t.textSpan?.toPlainText() ?? '')
       .join(' | ');
 
+  List<LotdRequest> sent(String suffix, {String? method}) => lotdRequests
+      .where((r) => r.path.endsWith(suffix) && (method == null || r.method == method))
+      .toList();
+
   for (final bool iphone in <bool>[true, false]) {
     final String dev = iphone ? 'iPhone 393 × 852' : 'Android 360 × 740';
+    final String tag = iphone ? 'iphone' : 'android';
+    // Clavier numérique : 309 pt sur l'iPhone de ZOE (capture 029), 290 sur Android.
+    final double kb = iphone ? 309 : 290;
 
-    testWidgets('MESURE $dev', timeout: const Timeout(Duration(minutes: 2)), (tester) async {
-      const bk = Key('fiche663_shot');
-      await open(tester, [_app('p1')], iphone: iphone, boundary: bk);
-      expect(tester.takeException(), isNull);
-      for (final key in <String>['cand655_pet_reminder', 'cand655_map', 'candidates_service_location',
-        'cand2610_card_p1', 'cand2610_price_p1', 'dates620_choose_p1', 'cand644_offer_btn_p1',
-        'cand2610_write_p1', 'cand655_profile_p1', 'cand2610_reject_p1']) {
-        final f = find.byKey(ValueKey<String>(key), skipOffstage: false);
-        // ignore: avoid_print
-        print('$dev $key ${f.evaluate().isEmpty ? 'ABSENT' : tester.getRect(f.first)}');
-      }
-      // ignore: avoid_print
-      print('$dev visible ${visible(tester, k('cand2610_card_p1'))}');
-      await _shotOf(tester, find.byKey(bk), 'mesure_${iphone ? 'iphone' : 'android'}');
-      await tester.pumpWidget(const SizedBox.shrink());
+    group(dev, () {
+      testWidgets('G4 · un candidat (fiche de ZOE, ouverte par la notification) : « Choisir à 7,20 € » et '
+          '« Proposer un autre prix » visibles SANS défiler ; aucune action retirée',
+          timeout: const Timeout(Duration(minutes: 2)), (tester) async {
+        const bk = Key('fiche663_shot');
+        await open(tester, [_app('p1')], iphone: iphone, highlight: 'p1', boundary: bk);
+        expect(tester.takeException(), isNull);
+        // Les deux choix du cahier de Daniel, entiers dans la partie visible.
+        expectSeen(tester, 'dates620_choose_p1', reason: dev);
+        expectSeen(tester, 'cand644_offer_btn_p1', reason: dev);
+        expect(tester.widget<Primary661>(k('dates620_choose_p1')).label, 'Choisir à ${_eur(7.2)}');
+        expect(tester.widget<Secondary661>(k('cand644_offer_btn_p1')).label, 'Proposer un autre prix');
+        // « Proposer un autre prix » est juste sous « Choisir » : rien entre les deux.
+        final Rect choose = tester.getRect(k('dates620_choose_p1'));
+        final Rect offer = tester.getRect(k('cand644_offer_btn_p1'));
+        expect(offer.top - choose.bottom, inInclusiveRange(0, 16), reason: 'l\'un sous l\'autre, sans rien entre');
+        // La présentation, « Voir le profil » et « Refuser » passent après.
+        for (final String after in <String>['cand661_pitch_full_p1', 'cand655_profile_p1', 'cand2610_reject_p1']) {
+          expect(tester.getRect(k(after)).top, greaterThanOrEqualTo(offer.bottom), reason: '$after après les deux choix');
+        }
+        // « Écrire » reste, sur la rangée de « Choisir » (il ne prend aucune hauteur).
+        expectSeen(tester, 'cand2610_write_p1');
+        // Aucun appel au serveur en ouvrant la fiche.
+        expect(sent('/respond'), isEmpty);
+        expect(sent('/price-offer'), isEmpty);
+        // La mini-carte reste (entière, 120 de haut) : en haut si les deux choix tiennent dessous,
+        // sinon après les candidats.
+        expect(k('cand655_map'), findsOneWidget);
+        expect(tester.getSize(k('cand655_fake_map')).height, closeTo(120, 2), reason: 'carte jamais réduite');
+        final double mapTop = tester.getRect(k('cand655_map')).top;
+        final Rect card = tester.getRect(k('cand2610_card_p1'));
+        if (iphone) {
+          expect(mapTop, lessThan(card.top), reason: 'iPhone : la carte reste en haut');
+        } else {
+          expect(mapTop, greaterThanOrEqualTo(card.bottom), reason: 'Android étroit : la carte passe après le candidat');
+        }
+        await _shotOf(tester, find.byKey(bk), 'g4_${tag}_ouverture');
+        // Aucune action retirée : chacune s'atteint en faisant défiler et reçoit les appuis.
+        for (final String key in <String>['cand655_profile_p1', 'cand2610_reject_p1']) {
+          await tester.ensureVisible(k(key));
+          await tester.pump(const Duration(milliseconds: 300));
+          expect(find.byKey(Key(key)).hitTestable(), findsOneWidget, reason: key);
+        }
+        expect(find.text('Voir le profil'), findsOneWidget);
+        expect(find.text('Refuser'), findsOneWidget);
+        expect(find.text('Écrire'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+      });
+
+      testWidgets('G4 · candidat déjà choisi, paiement à faire : « Payer 7,20 € » et « Proposer un autre prix » '
+          'visibles ensemble sans défiler',
+          timeout: const Timeout(Duration(minutes: 2)), (tester) async {
+        const bk = Key('fiche663_shot');
+        await open(tester, [
+          _app('a1', status: 'accepted', bookingId: _booking, offer: _chosen663(7.2)),
+        ], iphone: iphone, boundary: bk);
+        expect(tester.takeException(), isNull);
+        expectSeen(tester, 'prix663_pay_a1', reason: dev);
+        expectSeen(tester, 'cand644_offer_btn_a1', reason: dev);
+        expect(tester.widget<Primary661>(k('prix663_pay_a1')).label, 'Payer ${_eur(7.2)}');
+        expect(tester.widget<Secondary661>(k('cand644_offer_btn_a1')).label, 'Proposer un autre prix');
+        final Rect pay = tester.getRect(k('prix663_pay_a1'));
+        final Rect offer = tester.getRect(k('cand644_offer_btn_a1'));
+        expect(offer.top - pay.bottom, inInclusiveRange(0, 16), reason: 'l\'un sous l\'autre, sans rien entre');
+        expect(textIn(tester, 'prix663_chosen_a1'), 'Tu as choisi Paul. Il reste à payer.');
+        expect(find.text("Rien n'est débité tant que tu n'as pas payé."), findsOneWidget);
+        expectSeen(tester, 'cand2610_write_a1');
+        expect(sent('/respond'), isEmpty);
+        expect(opened, isEmpty, reason: 'ouvrir la fiche ne lance aucun paiement');
+        await _shotOf(tester, find.byKey(bk), 'g4_${tag}_choisi');
+        await tester.pumpWidget(const SizedBox.shrink());
+      });
+
+      testWidgets('G4 · réservé « payer plus tard » (choisi, pas payé) : « Payer maintenant · 7,20 € » et '
+          '« Proposer un autre prix » visibles ensemble sans défiler',
+          timeout: const Timeout(Duration(minutes: 2)), (tester) async {
+        await open(tester, [
+          _app('h1', status: 'accepted', bookingId: _booking, offer: _chosen663(7.2), later: <String, dynamic>{
+            'canReserve': false, 'status': 'waiting', 'deadline': '2030-06-11T10:00:00.000Z', 'holdHours': 48,
+          }),
+        ], iphone: iphone);
+        expect(tester.takeException(), isNull);
+        expect(k('cand644_held_h1'), findsOneWidget);
+        expectSeen(tester, 'cand644_pay_h1', reason: dev);
+        expectSeen(tester, 'cand644_offer_btn_h1', reason: dev);
+        final Rect pay = tester.getRect(k('cand644_pay_h1'));
+        final Rect offer = tester.getRect(k('cand644_offer_btn_h1'));
+        expect(offer.top - pay.bottom, inInclusiveRange(0, 16), reason: 'l\'un sous l\'autre, sans rien entre');
+        // « Voir le profil » et « Écrire » restent, après les deux choix ; plus de « prévenu(e) ».
+        expect(tester.getRect(k('cand655_actions_h1')).top, greaterThanOrEqualTo(offer.bottom));
+        expect(k('cand655_profile_h1'), findsOneWidget);
+        expect(k('cand2610_write_h1'), findsOneWidget);
+        expect(find.textContaining('Paul a reçu une notification.'), findsOneWidget);
+        expect(find.textContaining('(e)'), findsNothing, reason: 'D7');
+        expect(opened, isEmpty);
+        await tester.pumpWidget(const SizedBox.shrink());
+      });
+
+      testWidgets('G4 · trois candidats (cartes) : les deux choix du premier visibles sans défiler',
+          timeout: const Timeout(Duration(minutes: 2)), (tester) async {
+        const bk = Key('fiche663_shot');
+        await open(tester, [
+          _app('c1', name: 'Paul Essai', description: 'Bonjour, je connais bien le quartier et les chiens.'),
+          _app('c2', name: 'Léa Martin', total: 9.6),
+          _app('c3', name: 'Tom Petit', total: 12),
+        ], iphone: iphone, boundary: bk);
+        expect(tester.takeException(), isNull);
+        expectSeen(tester, 'cand661_choose_c1', reason: dev);
+        expectSeen(tester, 'prix663_offer_c1', reason: dev);
+        expect(tester.widget<Primary661>(k('cand661_choose_c1')).label, 'Choisir à ${_eur(7.2)}');
+        expect(tester.widget<OfferButton663>(k('prix663_offer_c1')).label, 'Proposer un autre prix');
+        for (final String id in <String>['c2', 'c3']) {
+          expect(k('cand661_choose_$id'), findsOneWidget);
+          expect(k('prix663_offer_$id'), findsOneWidget);
+        }
+        expect(k('cand655_map'), findsOneWidget);
+        await _shotOf(tester, find.byKey(bk), 'g4_${tag}_trois');
+        await tester.pumpWidget(const SizedBox.shrink());
+      });
+
+      testWidgets('clavier ouvert : champ, détail (prestation / frais / total) et « Envoyer ma proposition » '
+          'visibles ; 8 → 8,00 + 1,60 = 9,60 ; l\'envoi porte le TOTAL 9,60',
+          timeout: const Timeout(Duration(minutes: 2)), (tester) async {
+        const bk = Key('fiche663_shot');
+        await open(tester, [_app('p1')], iphone: iphone, highlight: 'p1', boundary: bk);
+        await tester.tap(find.byKey(const Key('cand644_offer_btn_p1')));
+        await lotdSettle(tester, frames: 4);
+        expect(k('cand644_offer_box_p1'), findsOneWidget);
+        // Le clavier monte.
+        await keyboard(tester, kb, iphone: iphone);
+        expect(tester.takeException(), isNull);
+        expectSeen(tester, 'cand644_offer_input_p1', reason: '$dev, clavier $kb');
+        expectSeen(tester, 'cand644_offer_send_p1', reason: '$dev, clavier $kb, champ vide');
+        // Ce qu'on tape est dit : le prix POUR Paul, bornes dans la même base.
+        expect(textIn(tester, 'cand644_offer_hint_p1'),
+            "Le prix pour Paul, entre ${_eur(2.4)} et ${_eur(18)}. Les frais de service s'ajoutent : "
+            "tu vois le total avant d'envoyer.");
+        expect(tester.widget<TextField>(k('cand644_offer_input_p1')).decoration!.hintText, 'Prix pour Paul');
+        // Le rappel « Pour Rex · … » et la phrase d'aide du titre s'effacent pendant la saisie.
+        expect(find.byKey(const ValueKey<String>('cand655_pet_reminder')), findsNothing);
+        expect(find.textContaining('Écris à ceux qui te plaisent'), findsNothing);
+        expect(find.byKey(const Key('cand2610_title')), findsOneWidget);
+        // 8 € pour Paul.
+        await tester.enterText(k('cand644_offer_input_p1'), '8');
+        await lotdSettle(tester, frames: 4);
+        expect(tester.takeException(), isNull);
+        for (final String key in <String>[
+          'cand644_offer_input_p1', 'cand661_offer_net_p1', 'prix663_offer_fee_p1', 'cand661_offer_total_p1',
+          'cand644_offer_send_p1',
+        ]) {
+          expectSeen(tester, key, reason: '$dev, clavier $kb, « 8 » tapé', tappable: key.startsWith('cand644_'));
+        }
+        expect(textIn(tester, 'cand661_offer_net_p1'),
+            allOf(contains('Prix de la prestation'), contains('Ce que Paul reçoit'), contains(_eur(8))));
+        expect(textIn(tester, 'prix663_offer_fee_p1'), allOf(contains('Frais de service'), contains(_eur(1.6))));
+        expect(textIn(tester, 'cand661_offer_total_p1'), allOf(contains('Total que tu paies'), contains(_eur(9.6))));
+        expect(tester.widget<Primary661>(k('cand644_offer_send_p1')).label, 'Envoyer ma proposition');
+        expect(tester.widget<Primary661>(k('cand644_offer_send_p1')).onTap, isNotNull);
+        await _shotOf(tester, find.byKey(bk), 'clavier_${tag}_8');
+        // Hors bornes : la phrase prend la place du détail, le bouton reste visible (coupé).
+        await tester.enterText(k('cand644_offer_input_p1'), '25');
+        await lotdSettle(tester, frames: 4);
+        expect(textIn(tester, 'cand644_error_p1'), 'Choisis un montant entre ${_eur(2.4)} et ${_eur(18)}.');
+        expectSeen(tester, 'cand644_error_p1', tappable: false);
+        expectSeen(tester, 'cand644_offer_send_p1', tappable: false);
+        expect(tester.widget<Primary661>(k('cand644_offer_send_p1')).onTap, isNull);
+        // Envoi de 8 : le serveur reçoit le total.
+        await tester.enterText(k('cand644_offer_input_p1'), '8');
+        await lotdSettle(tester, frames: 4);
+        await tester.tap(find.byKey(const Key('cand644_offer_send_p1')));
+        await lotdSettle(tester, frames: 12);
+        final posts = sent('/price-offer', method: 'POST');
+        expect(posts, hasLength(1));
+        expect(posts.single.path, contains('/applications/p1/price-offer'));
+        expect(posts.single.body, {'amount': 9.6});
+        // Le clavier se ferme : l'en-tête revient, la proposition est dite dans la base tapée.
+        await keyboard(tester, 0, iphone: iphone);
+        expect(find.byKey(const ValueKey<String>('cand655_pet_reminder')), findsOneWidget);
+        expect(textIn(tester, 'prix663_wait_p1'), 'Proposition envoyée · En attente de réponse');
+        expect(textIn(tester, 'prix663_wait_who_p1'),
+            "Tu as proposé ${_eur(8)} (${_eur(9.6)} frais compris). C'est à Paul de répondre.");
+        expect(tester.widget<Primary661>(k('dates620_choose_p1')).label, 'Choisir à ${_eur(7.2)}',
+            reason: 'le prix ne change qu\'après l\'accord de Paul');
+        expect(sent('/respond'), isEmpty);
+        expect(opened, isEmpty);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+      });
+
+      testWidgets('clavier ouvert depuis une CARTE (trois candidats) : le bloc d\'envoi reste visible',
+          timeout: const Timeout(Duration(minutes: 2)), (tester) async {
+        await open(tester, [
+          _app('c1', name: 'Paul Essai'),
+          _app('c2', name: 'Léa Martin', total: 9.6),
+          _app('c3', name: 'Tom Petit', total: 12),
+        ], iphone: iphone);
+        await tester.ensureVisible(k('prix663_offer_c2'));
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.tap(find.byKey(const Key('prix663_offer_c2')));
+        await lotdSettle(tester, frames: 6);
+        expect(k('cand644_offer_box_c2'), findsOneWidget);
+        await keyboard(tester, kb, iphone: iphone);
+        await tester.enterText(k('cand644_offer_input_c2'), '7,77');
+        await lotdSettle(tester, frames: 4);
+        for (final String key in <String>[
+          'cand644_offer_input_c2', 'cand661_offer_net_c2', 'prix663_offer_fee_c2', 'cand661_offer_total_c2',
+          'cand644_offer_send_c2',
+        ]) {
+          expectSeen(tester, key, reason: '$dev, carte c2, clavier $kb', tappable: key.startsWith('cand644_'));
+        }
+        // 7,77 pour Léa : 7,77 + 1,55 = 9,32.
+        expect(textIn(tester, 'cand661_offer_net_c2'), contains(_eur(7.77)));
+        expect(textIn(tester, 'prix663_offer_fee_c2'), contains(_eur(1.55)));
+        expect(textIn(tester, 'cand661_offer_total_c2'), contains(_eur(9.32)));
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+      });
+
+      testWidgets('D6 · payé : « Déjà payé » seul — plus de « Il reste à payer », ni « Payer », ni proposition',
+          timeout: const Timeout(Duration(minutes: 2)), (tester) async {
+        const bk = Key('fiche663_shot');
+        await open(tester, [
+          _app('a1', status: 'accepted', bookingId: _booking, offer: _chosen663(7.2)),
+        ], iphone: iphone, boundary: bk);
+        expect(textIn(tester, 'prix663_chosen_a1'), 'Tu as choisi Paul. Il reste à payer.');
+        // Le paiement aboutit pendant que la fiche est ouverte.
+        apps = [_app('a1', status: 'accepted', bookingId: _booking, offer: _paid663(7.2))];
+        await Get.find<ApplicationsController>().loadApplications();
+        await lotdSettle(tester, frames: 6);
+        expect(tester.takeException(), isNull);
+        expect(k('cand2610_card_a1'), findsOneWidget, reason: 'la carte reste, avec son état');
+        expect(textIn(tester, 'prix663_state_a1'), allOf(contains('Déjà payé'), contains('le prix ne change plus')));
+        expect(k('prix663_chosen_a1'), findsNothing, reason: 'D6');
+        expect(find.textContaining('Il reste à payer'), findsNothing, reason: 'D6');
+        expect(find.textContaining('reste à payer'), findsNothing);
+        expect(k('prix663_pay_a1'), findsNothing);
+        expect(k('cand644_offer_btn_a1'), findsNothing);
+        expect(find.text("Rien n'est débité tant que tu n'as pas payé."), findsNothing);
+        expect(k('cand2610_write_a1'), findsOneWidget, reason: '« Écrire » reste');
+        expect(opened, isEmpty);
+        await _shotOf(tester, find.byKey(bk), 'd6_${tag}_paye');
+        await tester.pumpWidget(const SizedBox.shrink());
+      });
     });
   }
+
+  testWidgets('mini-carte : la liste est « touchée » avant que sa place soit mesurée (ici : clavier déjà ouvert) — '
+      'la VRAIE carte est quand même créée, après les candidats, et n\'en bouge plus',
+      timeout: const Timeout(Duration(minutes: 2)), (tester) async {
+    lotdPhone(tester);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 200);
+    await open(tester, [_app('p1')], iphone: true);
+    await lotdSettle(tester, frames: 4);
+    expect(tester.takeException(), isNull);
+    expect(k('cand655_map'), findsOneWidget);
+    expect(k('cand655_fake_map'), findsOneWidget, reason: 'la carte elle-même, pas seulement son cadre de mesure');
+    expect(tester.getSize(k('cand655_fake_map')).height, closeTo(120, 2));
+    expect(tester.getRect(k('cand655_map')).top, greaterThanOrEqualTo(tester.getRect(k('cand2610_card_p1')).bottom));
+    // Le clavier se ferme : la place est tranchée, la carte ne remonte pas.
+    await keyboard(tester, 0, iphone: true);
+    expect(k('cand655_fake_map'), findsOneWidget);
+    expect(tester.getRect(k('cand655_map')).top, greaterThanOrEqualTo(tester.getRect(k('cand2610_card_p1')).bottom));
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('clavier ouvert sur un PETIT Android (360 × 640) : le bloc ne tient pas en entier — le champ reste '
+      'en haut de la partie visible, rien ne casse',
+      timeout: const Timeout(Duration(minutes: 2)), (tester) async {
+    apps = [_app('p1')];
+    await open(tester, apps, iphone: false);
+    // `open` pose 360 × 740 : on repasse à 640 de haut avant d'ouvrir la zone.
+    tester.view.physicalSize = const Size(360, 640);
+    await lotdSettle(tester, frames: 4);
+    await tester.ensureVisible(k('cand644_offer_btn_p1'));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.byKey(const Key('cand644_offer_btn_p1')));
+    await lotdSettle(tester, frames: 4);
+    await keyboard(tester, 290, iphone: false);
+    await tester.enterText(k('cand644_offer_input_p1'), '8');
+    await lotdSettle(tester, frames: 4);
+    expect(tester.takeException(), isNull);
+    expectSeen(tester, 'cand644_offer_input_p1', reason: '360 × 640, clavier 290');
+    final Rect v = visible(tester, k('cand644_offer_input_p1'));
+    expect(tester.getRect(k('cand644_offer_input_p1')).top - v.top, lessThan(24),
+        reason: 'le champ est en haut de la partie visible : un maximum du détail tient dessous');
+    expectSeen(tester, 'cand661_offer_net_p1', tappable: false);
+    // Le bouton d'envoi existe toujours : il s'atteint en faisant défiler.
+    await tester.ensureVisible(k('cand644_offer_send_p1'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byKey(const Key('cand644_offer_send_p1')).hitTestable(), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('D6 · carte repliée d\'un candidat payé : « Déjà payé » sans « Il reste à payer »',
+      timeout: const Timeout(Duration(minutes: 2)), (tester) async {
+    final RxBool busy = false.obs;
+    final RxString writing = ''.obs;
+    lotdPhone(tester);
+    Widget card(String payState) => lotdApp(Scaffold(
+          body: SingleChildScrollView(
+            child: CandCard661(
+              app: ApplicationModel.fromJson(
+                  _app('a1', status: 'accepted', bookingId: _booking, offer: _chosen663(7.2))),
+              km: 4,
+              highlighted: false,
+              selected: false,
+              busy: busy,
+              writing: writing,
+              onOpen: () {},
+              onChoose: () {},
+              onWrite: () {},
+              chosen: true,
+              payState: payState,
+              onPay: () {},
+              onOffer: payState.isEmpty ? () {} : null,
+            ),
+          ),
+        ));
+    await tester.pumpWidget(card(''));
+    await lotdSettle(tester);
+    expect(textIn(tester, 'prix663_chosen_a1'), 'Tu as choisi Paul. Il reste à payer.');
+    await tester.pumpWidget(card('paid'));
+    await lotdSettle(tester);
+    expect(textIn(tester, 'prix663_state_a1'), contains('Déjà payé'));
+    expect(k('prix663_chosen_a1'), findsNothing);
+    expect(find.textContaining('Il reste à payer'), findsNothing);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('D7 · « 1 candidat doit » / « 3 candidats doivent » : plus de « candidat(s) »',
+      (tester) async {
+    lotdPhone(tester);
+    for (final (int n, String start) in <(int, String)>[
+      (1, '1 candidat doit encore ajouter son tarif'),
+      (3, '3 candidats doivent encore ajouter leur tarif'),
+    ]) {
+      await tester.pumpWidget(lotdApp(Scaffold(body: StaleBanner620(count: n))));
+      await lotdSettle(tester);
+      expect(find.textContaining(start), findsOneWidget, reason: '$n');
+      expect(find.textContaining('(s)'), findsNothing);
+      expect(find.textContaining('prix663_'), findsNothing);
+    }
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 }

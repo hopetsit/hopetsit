@@ -361,11 +361,11 @@ class _HomeScreenState extends State<HomeScreen> {
     }
     if (found == null) return '';
     // 663 (D2 du contrôle de ZOE) — une promenade à heure précise dit son créneau, écrit comme partout
-    // (« Promenade · Aujourd'hui · 19 h 45–20 h 45 »), plus le seul jour en chiffres (« Promenade · 12/12/2026 »).
-    final String walk663 = walkSlotOfPost663(found);
+    // (« Promenade · Aujourd'hui · 19 h 45–20 h 45 »), plus le seul jour en chiffres (« Promenade · 12/12/2026 ») :
+    // voir [_postDateRangeLabel].
     return <String>[
       _serviceTypesDisplay(found.serviceTypes),
-      walk663.isNotEmpty ? walk663 : (_postDateRangeLabel(found) ?? ''),
+      _postDateRangeLabel(found) ?? '',
     ].where((String x) => x.trim().isNotEmpty).join(' · ');
   }
 
@@ -912,8 +912,10 @@ class _HomeScreenState extends State<HomeScreen> {
   // v440 — délègue au helper partagé qui inclut l'heure (HH:mm) si présente.
   // v443 — date SEULE dans la grille ; l'heure part dans l'horloge sous
   // « Service » (serviceTime ci-dessous).
+  // 663 (G2 + D2) — promenade à heure précise : le créneau unique (« Aujourd'hui · 19 h 45–20 h 45 », heures
+  // comprises), jamais « 12 → 13 déc. » pour une balade qui passe minuit.
   static String? _postDateRangeLabel(PostModel post) =>
-      PostDateLabel.dateOnly(post);
+      postDatesOrWalk663(post, PostDateLabel.dateOnly(post));
 
   // ignore: unused_element
   static bool _postHasDisplayableMedia(PostModel post) {
@@ -1809,7 +1811,7 @@ class _HomeScreenState extends State<HomeScreen> {
               postBody: post.body,
               serviceTypes: _serviceTypesDisplay(post.serviceTypes),
               dateRange: _postDateRangeLabel(post),
-              serviceTime: PostDateLabel.timeLabel(post),
+              serviceTime: postTimeOrWalk663(post, PostDateLabel.timeLabel(post)), // 663 — pas de doublon d'heure
               location: locationLabel,
               isNetworkImage: post.images.isNotEmpty,
               likeCount: post.likesCount,

@@ -30,6 +30,7 @@ import 'package:get/get.dart';
 import 'package:hopetsit/utils/units657.dart';
 
 import '../../../utils/app_colors.dart';
+import '../../../widgets/status0912.dart' show G662; // 663 (D4) — tons teintés du profil
 import '../../../utils/bottom_inset.dart';
 import '../../../utils/conclure1011.dart';
 import '../../../utils/pawmap_theme.dart';
@@ -41,6 +42,10 @@ import '../../../widgets/paw_rank611.dart';
 import '../../../widgets/paw_pins618.dart';
 import '../../../utils/video655.dart' show PresentationVideo655;
 import '../../../widgets/video655_owner.dart' show VideoAvatarPlay655;
+
+/// 663 (D4) — fond d'une feuille de la PawMap : ton très pâle du profil (clair), panneau teinté (sombre).
+Color pawSheetFill663(BuildContext context) =>
+    PawMapTheme.isDark(context) ? PawMapTheme.panelDark : G662.surface(context);
 
 /// Conteneur commun des feuilles de la carte : carte flottante, coins 24,
 /// ombre douce, poignée, marge système.
@@ -67,7 +72,9 @@ class PawMapSheetShell extends StatelessWidget {
       child: Container(
         constraints: BoxConstraints(maxHeight: maxH),
         decoration: BoxDecoration(
-          color: PawMapTheme.panelOn(context),
+          // 663 (D4 du contrôle de ZOE, PAM) — plus de feuille à fond BLANC pur sur la carte (Daniel, 11/12 :
+          // « jamais de fond blanc ») : le plus pâle du profil en clair ; le sombre garde son panneau teinté.
+          color: pawSheetFill663(context),
           borderRadius: BorderRadius.circular(24.r),
           border: Border.all(color: PawMapTheme.borderOn(context)),
           boxShadow: PawMapTheme.pillShadowOn(context),
@@ -2901,7 +2908,19 @@ class PawMapClusterItem {
     required this.color,
     this.avatar = '',
     this.icon,
+    this.when = '',
+    this.badge = '',
+    this.subtitleLines = 1,
   });
+
+  /// 663 (D3) — créneau de la demande, sur sa propre ligne (jamais coupé) ; '' = pas de ligne.
+  final String when;
+
+  /// 663 (D3) — état court sous la ligne (« Candidature envoyée ») ; '' = rien.
+  final String badge;
+
+  /// 663 (D3) — lignes permises au sous-titre (1 par défaut : groupes de membres ou de lieux).
+  final int subtitleLines;
   final String id;
   final String title;
   final String subtitle;
@@ -3008,9 +3027,25 @@ class PawMapClusterList extends StatelessWidget {
                                   weight: FontWeight.w800,
                                 ),
                               ),
+                              // 663 (D3 du contrôle de ZOE) — le créneau sur SA ligne, entier (il passe à la
+                              // ligne plutôt que d'être coupé « … · D… »).
+                              if (it.when.isNotEmpty)
+                                Padding(
+                                  padding: EdgeInsets.only(top: 1.h),
+                                  child: Text(
+                                    it.when,
+                                    key: ValueKey<String>('cluster_when_${it.id}'),
+                                    style: PawMapTheme.fontOn(
+                                      ctx,
+                                      size: 12.5.sp,
+                                      weight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
                               Text(
                                 it.subtitle,
-                                maxLines: 1,
+                                key: ValueKey<String>('cluster_sub_${it.id}'),
+                                maxLines: it.subtitleLines < 1 ? 1 : it.subtitleLines,
                                 overflow: TextOverflow.ellipsis,
                                 style: PawMapTheme.fontOn(
                                   ctx,
@@ -3019,6 +3054,30 @@ class PawMapClusterList extends StatelessWidget {
                                   color: PawMapTheme.subOn(ctx),
                                 ),
                               ),
+                              // 663 (D3) — « Candidature envoyée » : la demande reste ouvrable, mais on le dit.
+                              if (it.badge.isNotEmpty)
+                                Padding(
+                                  padding: EdgeInsets.only(top: 4.h),
+                                  child: Row(
+                                    key: ValueKey<String>('cluster_badge_${it.id}'),
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(Icons.check_circle_rounded,
+                                          size: 14.sp, color: AppColors.accentOn(ctx, it.color)),
+                                      SizedBox(width: 4.w),
+                                      Flexible(
+                                        child: Text(
+                                          it.badge,
+                                          style: PawMapTheme.font(
+                                            size: 11.5.sp,
+                                            weight: FontWeight.w800,
+                                            color: AppColors.accentOn(ctx, it.color),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
                             ],
                           ),
                         ),

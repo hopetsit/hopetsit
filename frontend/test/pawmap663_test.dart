@@ -38,6 +38,23 @@ ApiException _tooFar({Object? km = 150.2, Object? limitKm = 100}) => ApiExceptio
 
 String Function(String) _tr(String lang) => (String k) => pawmap663I18n[lang]![k] ?? k;
 
+/// 663 (passe AFFICHAGE) — slot663 colle désormais les heures (espaces insécables, gluon U+2060 autour du tiret) pour
+/// qu'elles ne se coupent pas en fin de ligne : les textes se comparent une fois ces caractères ramenés à l'ordinaire.
+String _n663(String s) {
+  final StringBuffer out = StringBuffer();
+  for (final int r in s.runes) {
+    // Espaces insécables → espace ; signes invisibles (gluon U+2060, coupure permise U+200B, etc.) → rien.
+    if (r == 0x00A0 || r == 0x202F || r == 0x2007) {
+      out.write(' ');
+    } else if (r == 0x200B || r == 0x200C || r == 0x200D || r == 0x2060 || r == 0xFEFF) {
+      continue;
+    } else {
+      out.writeCharCode(r);
+    }
+  }
+  return out.toString();
+}
+
 void main() {
   setUpAll(() async {
     for (final l in _langs) {
@@ -501,9 +518,9 @@ void main() {
       expect(fiche, slotText663(start: start, durationMinutes: 60, now: now, lang: 'fr'));
       expect(fiche, contains('Demain'));
       expect(fiche, contains('dimanche 13 décembre'));
-      expect(fiche, contains('10 h 30'));
-      expect(fiche, contains('11 h 30'));
-      expect(fiche, endsWith('1 h'));
+      expect(_n663(fiche), contains('10 h 30')); // 663 (passe AFFICHAGE) — heures collées par slot663
+      expect(_n663(fiche), contains('11 h 30'));
+      expect(_n663(fiche), endsWith('1 h'));
       expect(r.slotHasHours663, isTrue);
     });
 

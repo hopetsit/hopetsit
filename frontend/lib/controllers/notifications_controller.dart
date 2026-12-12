@@ -793,10 +793,11 @@ class NotificationsController extends GetxController with WidgetsBindingObserver
   }
 
   void bumpUnreadCountImmediate() {
-    unreadCount.value = unreadCount.value + 1;
     // 663 (G3) — ce compteur n'est avancé que par un push HORS CHAT reçu app ouverte : c'est un événement de
-    // dossier, l'accueil relit ce qu'il affiche (même si la prise temps réel est tombée).
+    // dossier, l'accueil relit ce qu'il affiche (même si la prise temps réel est tombée). AVANT d'avancer le
+    // compteur : l'accueil qui écoute aussi la cloche ne lance pas une seconde lecture identique.
     HomeAlerts663.work('push');
+    unreadCount.value = unreadCount.value + 1;
     // 610 — la cloche compte les 3 profils ; la prise temps réel ne prévient que
     // le profil actif. Après un push, on recale sur le serveur (débounce).
     _unreadResyncTimer?.cancel();

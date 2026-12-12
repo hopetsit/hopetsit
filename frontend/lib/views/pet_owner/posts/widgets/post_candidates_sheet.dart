@@ -1,3 +1,4 @@
+import 'package:hopetsit/utils/slot_display663.dart';
 import 'package:hopetsit/utils/units657.dart';
 import 'package:hopetsit/views/shared/pet_sheet655.dart';
 import 'package:hopetsit/widgets/role_chip.dart';
@@ -268,8 +269,11 @@ List<String> guaranteeLines628({DateTime? start, DateTime? end, DateTime? now}) 
 /// (le même que la carte) et l'assurance que rien n'est débité avant le paiement.
 ({String title, String message}) chooseDialog655(ApplicationModel app) {
   final String first = app.sitter.name.trim().split(' ').first;
-  final String dates = dateRange651(
+  final String range663 = dateRange651(
       startDate: app.startDate, serviceDate: app.serviceDate, endDate: app.endDate);
+  // 663 (ZOE G2) — promenade à heure précise qui passe minuit : un seul créneau, pas « 12 → 13 déc. ».
+  final String walk663 = walkSlotOfApplication663(app);
+  final String dates = (walk663.isNotEmpty && range663.contains('→')) ? walk663 : range663;
   final String total = candidateTotal2610(app);
   final parts = <String>[
     // « 25 → 28 déc. » finit déjà par un point : jamais « déc.. » (vu au simulateur 05/12).
@@ -434,6 +438,9 @@ Future<bool?> _showModernConfirm({
   );
 }
 
+/// 663 (contrôle de ZOE, G4) — place de la mini-carte dans la liste.
+enum _MapPlace663 { undecided, top, last }
+
 class _CandidatesSheetBody extends StatefulWidget {
   const _CandidatesSheetBody(
       {required this.postId, this.highlightId, this.chooseNow = false});
@@ -494,10 +501,113 @@ class _CandidatesSheetBodyState extends State<_CandidatesSheetBody> {
   String _payState663(ApplicationModel a) =>
       payState663(a, paying: _paying663.contains(a.id));
 
+  // ── 663 (contrôle de ZOE, G4 — Daniel a demandé « Proposer un autre prix »
+  // trois fois : il doit le voir sans chercher) ──
+  /// Repère posé juste sous les deux choix du PREMIER candidat (« Choisir à
+  /// … » / « Payer … » et « Proposer un autre prix »).
+  final GlobalKey _choicesEnd663 = GlobalKey();
+
+  /// La liste défilante des candidats (sa hauteur = la partie visible).
+  final GlobalKey _listKey663 = GlobalKey();
+  final ScrollController _listCtl663 = ScrollController();
+
+  /// Le cadre de la mini-carte tant que sa place n'est pas tranchée (mesure).
+  final GlobalKey _mapKey663 = GlobalKey();
+
+  /// Place de la mini-carte : en haut de la liste (comme avant) quand les
+  /// deux choix du premier candidat restent visibles dessous ; sinon APRÈS
+  /// les candidats, entière. Elle n'est PAS réduite : son cadrage garde 44 pt
+  /// de marge de chaque côté, sous ~90 pt de haut les pastilles sortent du
+  /// cadre. Tant que rien n'est mesuré (une image), seul son cadre vide
+  /// attend après les candidats : aucun bouton n'est poussé hors de vue, et
+  /// la vraie carte est créée directement à sa place (jamais déplacée).
+  _MapPlace663 _mapPlace663 = _MapPlace663.undecided;
+
+  /// Plus de mesure : c'est tranché, ou le propriétaire a touché la liste.
+  bool _fitLocked663 = false;
+
+  /// Demande une mesure après l'image en cours (ouverture de la feuille,
+  /// arrivée de la carte ou du rappel de l'animal, hauteur disponible qui
+  /// change).
+  void _scheduleFit663() {
+    if (_fitLocked663) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _fit663());
+  }
+
+  /// Le propriétaire a touché la liste (défilement, fiche dépliée, filtre,
+  /// pastille, zone de prix) : la mini-carte ne bouge plus. Si sa place
+  /// n'était pas encore tranchée, elle reste après les candidats — et la
+  /// vraie carte remplace le cadre de mesure à l'image suivante.
+  void _lockFit663() {
+    if (_fitLocked663) return;
+    _fitLocked663 = true;
+    if (_mapPlace663 != _MapPlace663.undecided) return;
+    _mapPlace663 = _MapPlace663.last;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() {});
+    });
+    WidgetsBinding.instance.scheduleFrame();
+  }
+
+  /// À l'ouverture, SANS que le propriétaire ait rien touché : la mini-carte
+  /// va en haut si le repère des deux choix du premier candidat reste alors
+  /// dans la partie visible ; sinon elle reste après les candidats. Si la
+  /// place vient à manquer ensuite (un bandeau apparaît au-dessus), elle
+  /// redescend. Aucun bouton n'est retiré ni caché ; plus rien ne bouge dès
+  /// que la liste a été touchée.
+  void _fit663() {
+    if (!mounted || _fitLocked663) return;
+    if (_active655.isNotEmpty ||
+        _offerSeq663 > 0 ||
+        MediaQuery.viewInsetsOf(context).bottom > 0) {
+      _lockFit663();
+      return;
+    }
+    if (!_listCtl663.hasClients) return;
+    if (_listCtl663.offset > 0.5) {
+      _lockFit663();
+      return;
+    }
+    final RenderObject? view = _listKey663.currentContext?.findRenderObject();
+    if (view is! RenderBox || !view.attached || !view.hasSize) return;
+    final RenderObject? end = _choicesEnd663.currentContext?.findRenderObject();
+    // Bas des deux choix du premier candidat, dans la partie visible ; null
+    // sans repère (serveur plus ancien : carte repliée d'avant).
+    final double? endY = (end is RenderBox && end.attached)
+        ? end.localToGlobal(Offset.zero, ancestor: view).dy
+        : null;
+    void place(_MapPlace663 p) {
+      if (p == _MapPlace663.last) _fitLocked663 = true;
+      if (p != _mapPlace663) setState(() => _mapPlace663 = p);
+    }
+
+    switch (_mapPlace663) {
+      case _MapPlace663.undecided:
+        final RenderObject? map = _mapKey663.currentContext?.findRenderObject();
+        if (map is! RenderBox || !map.attached || !map.hasSize) return; // pas (encore) de carte
+        if (endY == null) {
+          place(_MapPlace663.top); // comme avant
+          return;
+        }
+        // Le bloc de la carte (carte + légende) et l'écart de 10 qui suit.
+        final double block = map.size.height + 10;
+        place(endY + block <= view.size.height + 0.5
+            ? _MapPlace663.top
+            : _MapPlace663.last);
+      case _MapPlace663.top:
+        if (endY != null && endY > view.size.height + 0.5) {
+          place(_MapPlace663.last);
+        }
+      case _MapPlace663.last:
+        _fitLocked663 = true;
+    }
+  }
+
   /// Ouvre la zone « Proposer un autre prix » de [app] : la ligne se déplie
   /// et la zone vient à l'écran. Aucun appel au serveur.
   void _openOffer663(ApplicationModel app) {
     if (_busy.value || !mounted) return;
+    _lockFit663();
     setState(() {
       _open655[app.id] = true;
       _offerFor663 = app.id;
@@ -545,6 +655,7 @@ class _CandidatesSheetBodyState extends State<_CandidatesSheetBody> {
 
   void _setFilter655(CandFilter655 f) {
     if (f == _filter655) return;
+    _lockFit663();
     track654(f == CandFilter655.favorites ? kEvFilterFav655 : kEvFilterAll655);
     setState(() => _filter655 = f);
   }
@@ -556,6 +667,7 @@ class _CandidatesSheetBodyState extends State<_CandidatesSheetBody> {
   }
 
   void _toggle655(ApplicationModel a, int count) {
+    _lockFit663();
     final bool open = _isOpen655(a, count);
     if (open && _active655.contains(a.id)) return; // zone ouverte : on la garde
     if (!open) {
@@ -571,6 +683,7 @@ class _CandidatesSheetBodyState extends State<_CandidatesSheetBody> {
 
   /// 655 — appui sur une pastille : la ligne s'ouvre et vient à l'écran.
   void _onPin655(String id) {
+    _lockFit663();
     track654(kEvCandPin655);
     setState(() {
       _open655[id] = true;
@@ -608,6 +721,7 @@ class _CandidatesSheetBodyState extends State<_CandidatesSheetBody> {
     for (final Timer t in _payingTimers663.values) {
       t.cancel();
     }
+    _listCtl663.dispose();
     AppLog655.leaveScreen('candidats');
     super.dispose();
   }
@@ -948,6 +1062,11 @@ class _CandidatesSheetBodyState extends State<_CandidatesSheetBody> {
   @override
   Widget build(BuildContext context) {
     final mq = MediaQuery.of(context);
+    // 663 (contrôle de ZOE, clavier) — clavier ouvert (« Propose ton prix ») :
+    // la phrase d'aide du titre et le rappel « Pour Rex · … » s'effacent le
+    // temps de la saisie, pour que le champ, le détail et « Envoyer ma
+    // proposition » tiennent au-dessus du clavier (iPhone et Android).
+    final bool typing663 = mq.viewInsets.bottom > 0;
     return ClipRRect(
       // 661 (Daniel 11/12) — fond de feuille du kit : base chaude + motif.
       borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
@@ -1042,6 +1161,40 @@ class _CandidatesSheetBodyState extends State<_CandidatesSheetBody> {
           _mapTracked655 = true;
           track654(kEvCandMap655);
         }
+        // 663 (G4) — la mini-carte : en haut quand les deux choix du premier
+        // candidat restent visibles dessous, sinon après les candidats
+        // ([_fit663]). Jamais réduite, jamais retirée.
+        final bool mapPending663 = _mapPlace663 == _MapPlace663.undecided;
+        final Widget? map663 = !map655
+            ? null
+            : KeyedSubtree(
+                // Clé globale pendant la mesure seulement : la vraie carte
+                // naît à sa place, elle n'est jamais déplacée d'un endroit
+                // de la liste à l'autre.
+                key: mapPending663 ? _mapKey663 : const ValueKey<String>('cand663_map_slot'),
+                child: CandMap655(
+                  // Une image, le temps de la mesure ; jamais une fois la
+                  // liste touchée ([_lockFit663] tranche aussitôt).
+                  measureOnly: mapPending663 && Flags644.compactList,
+                  // 661 — carte plus basse : la liste des candidats passe
+                  // avant (Daniel : « comparer facilement »).
+                  height: Cand661Flags.on ? 120 : 180,
+                  spec: CandMapSpec655(
+                    homeLat: loc!.lat!,
+                    homeLng: loc.lng!,
+                    walking: (_post?.serviceTypes ?? const <String>[]).isNotEmpty &&
+                        _post!.serviceTypes.every((t) => t == 'dog_walking'),
+                    // 655 (lot 5) — bulles écartées : aucune ne cache l'autre.
+                    pins: declutterPins655(pins655, homeLat: loc.lat!, homeLng: loc.lng!),
+                    selectedId: _pinSel655 ?? widget.highlightId,
+                    onPin: _onPin655,
+                  ),
+                ),
+              );
+        final bool mapBelow663 = map663 != null &&
+            _mapPlace663 != _MapPlace663.top &&
+            Flags644.compactList &&
+            list.isNotEmpty;
         final header = <Widget>[
           if (ret && showCandFilter655(count: all.length))
             CandFilterBar655(
@@ -1055,22 +1208,7 @@ class _CandidatesSheetBodyState extends State<_CandidatesSheetBody> {
               total: all.length,
               onAll: () => _setFilter655(CandFilter655.all),
             ),
-          if (map655)
-            CandMap655(
-              // 661 — carte plus basse : la liste des candidats passe avant
-              // (Daniel : « comparer facilement »).
-              height: Cand661Flags.on ? 120 : 180,
-              spec: CandMapSpec655(
-                homeLat: loc!.lat!,
-                homeLng: loc.lng!,
-                walking: (_post?.serviceTypes ?? const <String>[]).isNotEmpty &&
-                    _post!.serviceTypes.every((t) => t == 'dog_walking'),
-                // 655 (lot 5) — bulles écartées : aucune ne cache l'autre.
-                pins: declutterPins655(pins655, homeLat: loc.lat!, homeLng: loc.lng!),
-                selectedId: _pinSel655 ?? widget.highlightId,
-                onPin: _onPin655,
-              ),
-            ),
+          if (map663 != null && !mapBelow663) map663,
           if (fast != null)
             FastChoose627(
               app: fast,
@@ -1107,22 +1245,27 @@ class _CandidatesSheetBodyState extends State<_CandidatesSheetBody> {
                 ),
               ),
             ),
-            _header(context, all.length, anyChosen663: all.any(isChosen663)),
+            _header(context, all.length,
+                anyChosen663: all.any(isChosen663), typing663: typing663),
             const SizedBox(height: 10),
             // Lot 10 — rappel en tête : vignette + « Pour Rex · 25 → 28 déc. ».
-            if ((_post?.pets ?? const <PostPet>[]).isNotEmpty)
+            if (!typing663 && (_post?.pets ?? const <PostPet>[]).isNotEmpty)
               CandPetReminder655(post: _post!),
             // 654 — rappel doux « Active les notifications » (propriétaire
             // sans autorisation, au plus une fois par jour, jamais bloquant).
-            if (all.isNotEmpty)
+            if (!typing663 && all.isNotEmpty)
               NotifNudge654(
                 surface: 'candidats',
                 padding: EdgeInsets.only(bottom: 10.h),
               ),
             Flexible(
-              child: Builder(builder: (context) {
+              // 663 (G4) — LayoutBuilder : dès que la hauteur disponible
+              // change (rappel de l'animal, bandeau), la mesure « les deux
+              // choix sont visibles » est refaite ([_fit663]).
+              child: LayoutBuilder(builder: (context, _) {
                 if (loading && all.isEmpty) return const _CandidatesSkeleton();
                 if (all.isEmpty) return _empty(context);
+                _scheduleFit663();
                 // 644 — intertitre « Plus loin de chez toi » avant le 1er candidat à plus de 10 km.
                 final String farId = Flags644.order
                     ? firstFarId644(list,
@@ -1170,6 +1313,10 @@ class _CandidatesSheetBodyState extends State<_CandidatesSheetBody> {
                                       // carte ; candidat choisi : « Payer ».
                                       chosen: chosen663,
                                       payState: pay663,
+                                      // 663 (G4) — repère des deux choix du
+                                      // premier candidat.
+                                      actionsEndKey:
+                                          identical(app, list.first) ? _choicesEnd663 : null,
                                       onPay: () => _payChosen663(app),
                                       onOffer: (pay663.isEmpty &&
                                               isV663(app) &&
@@ -1194,6 +1341,7 @@ class _CandidatesSheetBodyState extends State<_CandidatesSheetBody> {
                           : null,
                       onActive: (v) {
                         if (v) {
+                          _lockFit663();
                           _active655.add(app.id);
                         } else {
                           _active655.remove(app.id);
@@ -1221,6 +1369,8 @@ class _CandidatesSheetBodyState extends State<_CandidatesSheetBody> {
                       onPayChosen663: () => _payChosen663(app),
                       offerToken663:
                           _offerFor663 == app.id ? _offerSeq663 : 0,
+                      actionsEndKey663:
+                          identical(app, list.first) ? _choicesEnd663 : null,
                     ),
                     );
                     if (app.id != farId) return card;
@@ -1236,16 +1386,32 @@ class _CandidatesSheetBodyState extends State<_CandidatesSheetBody> {
                 // colonne, quelques dizaines de lignes au plus) pour qu'un appui
                 // sur une pastille fasse défiler jusqu'à n'importe laquelle.
                 if (Flags644.compactList) {
-                  return SingleChildScrollView(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        for (var i = 0; i < count; i++) ...[
-                          if (i > 0) const SizedBox(height: 10),
-                          SizedBox(width: double.infinity, child: item(i)),
+                  // 663 (G4) — dès que le propriétaire fait défiler, la
+                  // mini-carte ne bouge plus.
+                  return NotificationListener<UserScrollNotification>(
+                    onNotification: (_) {
+                      _lockFit663();
+                      return false;
+                    },
+                    child: SingleChildScrollView(
+                      key: _listKey663,
+                      controller: _listCtl663,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          for (var i = 0; i < count; i++) ...[
+                            if (i > 0) const SizedBox(height: 10),
+                            SizedBox(width: double.infinity, child: item(i)),
+                            // Écran court : la mini-carte, entière, après
+                            // le dernier candidat.
+                            if (mapBelow663 && i == count - 1) ...[
+                              const SizedBox(height: 10),
+                              SizedBox(width: double.infinity, child: map663),
+                            ],
+                          ],
                         ],
-                      ],
+                      ),
                     ),
                   );
                 }
@@ -1298,7 +1464,8 @@ class _CandidatesSheetBodyState extends State<_CandidatesSheetBody> {
 
   /// 624 — « Tes candidats (N) » + la phrase du site (écrire d'abord,
   /// choisir ensuite, payer après).
-  Widget _header(BuildContext context, int n, {bool anyChosen663 = false}) {
+  Widget _header(BuildContext context, int n,
+      {bool anyChosen663 = false, bool typing663 = false}) {
     // 661 (PAM, finition) — titre + fermeture sur une ligne ; la phrase
     // d'aide prend toute la largeur dessous (une ligne de moins).
     return Column(
@@ -1336,9 +1503,12 @@ class _CandidatesSheetBodyState extends State<_CandidatesSheetBody> {
             ),
           ],
         ),
-        const SizedBox(height: 4),
         // 663 (consolidation) — candidat déjà choisi : plus de « Tu choisis ensuite… », il reste à payer.
-        Text(anyChosen663 ? 'cons663_sub_chosen'.tr : 'cand2610_sub'.tr, maxLines: 3, style: T661.caption(context).copyWith(fontSize: 12.5, height: 1.3)),
+        // 663 (clavier) — masquée pendant la saisie d'un prix.
+        if (!typing663) ...[
+          const SizedBox(height: 4),
+          Text(anyChosen663 ? 'cons663_sub_chosen'.tr : 'cand2610_sub'.tr, maxLines: 3, style: T661.caption(context).copyWith(fontSize: 12.5, height: 1.3)),
+        ],
       ],
     );
   }
@@ -1409,7 +1579,8 @@ class FastChoose627 extends StatelessWidget {
           ),
           SizedBox(height: 4.h),
           InterText(
-            text: 'cand627_fast_sub'.tr.replaceAll('{name}', first),
+            // 663 (D7) — « tu réserves Paul » (plus de « réservé(e) »).
+            text: 'prix663_fast_sub'.tr.replaceAll('{name}', first),
             fontSize: 12.5.sp,
             height: 1.35,
             color: AppColors.textSecondary(context),
@@ -1668,7 +1839,13 @@ class _CandidateCard extends StatelessWidget {
     this.payState663 = '',
     this.onPayChosen663,
     this.offerToken663 = 0,
+    this.actionsEndKey663,
   });
+
+  /// 663 (contrôle de ZOE, G4) — repère posé juste SOUS les deux choix
+  /// (« Choisir à … » / « Payer … » et « Proposer un autre prix ») : la
+  /// feuille vérifie qu'ils sont visibles à l'ouverture.
+  final Key? actionsEndKey663;
 
   /// 663 — candidat déjà choisi, pas encore payé : « Payer [total] » en
   /// action prioritaire, « Proposer un autre prix » encore possible.
@@ -1747,6 +1924,52 @@ class _CandidateCard extends StatelessWidget {
     ].join(' · ');
     final Color owner = AppColors.primaryColor;
     final bool chooseLocked = _stale || _indicative || tbd;
+    // 663 (contrôle de ZOE, G4 — Daniel a demandé « Proposer un autre prix »
+    // trois fois) — fiche dépliée : les DEUX choix (« Choisir à [prix] » ou
+    // « Payer [total] », puis « Proposer un autre prix ») viennent tout de
+    // suite sous le prix. La présentation, la vidéo, « Voir le profil » et
+    // « Refuser » passent APRÈS (rien n'est retiré).
+    final bool decisionsFirst = compact && Cand661Flags.on;
+    // Présentation : message, sinon bio du profil, sinon une invitation courte.
+    Widget pitch663() {
+      final pitch = candPitch661(app, first);
+      return KeyedSubtree(
+        key: Key('cand661_pitch_full_${app.id}'),
+        child: Text(
+          pitch.invite ? pitch.text : '« ${pitch.text} »',
+          style: pitch.invite
+              ? T661.secondary(context).copyWith(fontStyle: FontStyle.italic)
+              : T661.body(context).copyWith(fontSize: 14, height: 1.35),
+        ),
+      );
+    }
+
+    // Présentation vidéo en vignette (cadre ≤ 200 pt), grand lecteur au toucher.
+    Widget video663() => Center(
+          child: VideoThumb655(
+            key: Key('video655_badge_${app.id}'),
+            video: app.sitter.presentationVideo655!,
+            name: first,
+            maxHeight: 200,
+            color: role,
+            onTap: () => showVideoSheet655(context,
+                video: app.sitter.presentationVideo655!,
+                name: first,
+                role: isWalker ? 'walker' : 'sitter',
+                providerId: app.sitter.id),
+          ),
+        );
+    // Ce qui suit les deux choix : le repère, [lead], la présentation, la vidéo.
+    List<Widget> after663({List<Widget> lead = const <Widget>[]}) => <Widget>[
+          SizedBox(key: actionsEndKey663, width: double.infinity),
+          ...lead,
+          SizedBox(height: 10.h),
+          pitch663(),
+          if (showVideo655(app.sitter.presentationVideo655)) ...[
+            SizedBox(height: 10.h),
+            video663(),
+          ],
+        ];
     // 661 (PAM, finition) — même carte blanche à filet que la carte repliée.
     return Container(
       key: Key('cand2610_card_${app.id}'),
@@ -1885,21 +2108,8 @@ class _CandidateCard extends StatelessWidget {
           // 655 lot 5 — présentation vidéo en VIGNETTE (cadre ≤ 200 pt) : la
           // pastille tronquée « Présentation vidéo · … » disparaît, le grand
           // lecteur s'ouvre au toucher.
-          if (showVideo655(app.sitter.presentationVideo655)) ...[
-            Center(
-              child: VideoThumb655(
-                key: Key('video655_badge_${app.id}'),
-                video: app.sitter.presentationVideo655!,
-                name: first,
-                maxHeight: 200,
-                color: role,
-                onTap: () => showVideoSheet655(context,
-                    video: app.sitter.presentationVideo655!,
-                    name: first,
-                    role: isWalker ? 'walker' : 'sitter',
-                    providerId: app.sitter.id),
-              ),
-            ),
+          if (!decisionsFirst && showVideo655(app.sitter.presentationVideo655)) ...[
+            video663(),
             SizedBox(height: 10.h),
           ],
           // Encadré prix : total frais compris, sinon tarif, sinon tarif à venir.
@@ -1989,21 +2199,12 @@ class _CandidateCard extends StatelessWidget {
           ),
           // 661 — présentation : message, sinon bio du profil, sinon une
           // invitation courte (jamais de trou).
-          if (Cand661Flags.on) ...[
+          // 663 (G4) — fiche 661 dépliée : la présentation passe sous les deux
+          // choix ([after663]) ; ailleurs elle reste ici.
+          if (Cand661Flags.on && !decisionsFirst) ...[
             SizedBox(height: 8.h),
-            Builder(builder: (context) {
-              final pitch = candPitch661(app, first);
-              return KeyedSubtree(
-                key: Key('cand661_pitch_full_${app.id}'),
-                child: Text(
-                  pitch.invite ? pitch.text : '« ${pitch.text} »',
-                  style: pitch.invite
-                      ? T661.secondary(context).copyWith(fontStyle: FontStyle.italic)
-                      : T661.body(context).copyWith(fontSize: 14, height: 1.35),
-                ),
-              );
-            }),
-          ] else if (app.description.trim().isNotEmpty) ...[
+            pitch663(),
+          ] else if (!Cand661Flags.on && app.description.trim().isNotEmpty) ...[
             SizedBox(height: 8.h),
             InterText(
               text: '« ${app.description.trim()} »',
@@ -2019,7 +2220,8 @@ class _CandidateCard extends StatelessWidget {
             HeldBox644(app: app, firstName: first),
             SizedBox(height: 8.h),
             // 655 — « Voir le profil » + « Lui parler » en tête des actions.
-            if (compact) ...[
+            // 663 (G4) — fiche 661 : après « Payer » et « Proposer un autre prix ».
+            if (compact && !decisionsFirst) ...[
               _profileTalkRow655(context, role),
               SizedBox(height: 8.h),
             ],
@@ -2064,6 +2266,11 @@ class _CandidateCard extends StatelessWidget {
                 offerToken: offerToken663,
                 payState: payState663,
               ),
+            if (decisionsFirst) ...[
+              ...after663(),
+              SizedBox(height: 10.h),
+              _profileTalkRow655(context, role),
+            ],
           ] else if (chosen663) ...[
             // 663 — déjà choisi, pas encore payé : UNE action prioritaire,
             // « Payer [total] » (aucun paiement ne part sans cet appui) ;
@@ -2071,14 +2278,18 @@ class _CandidateCard extends StatelessWidget {
             // « Proposer un autre prix » tant que le serveur le permet.
             // Paiement en cours de vérification / déjà payé : l'état est dit,
             // ni « Payer » ni proposition.
-            KeyedSubtree(
-              key: Key('prix663_chosen_${app.id}'),
-              child: Text(
-                'prix663_chosen_title'.tr.replaceAll('{name}', first),
-                style: T661.bodyStrong(context),
+            // 663 (contrôle de ZOE, D6) — « Il reste à payer » seulement tant
+            // que c'est vrai : une fois payé, « Déjà payé » le dit seul.
+            if (payState663.isEmpty) ...[
+              KeyedSubtree(
+                key: Key('prix663_chosen_${app.id}'),
+                child: Text(
+                  'prix663_chosen_title'.tr.replaceAll('{name}', first),
+                  style: T661.bodyStrong(context),
+                ),
               ),
-            ),
-            const SizedBox(height: 10),
+              const SizedBox(height: 10),
+            ],
             Builder(builder: (_) {
               final Widget writeBtn = Obx(() => Secondary661(
                     key: Key('cand2610_write_${app.id}'),
@@ -2108,7 +2319,9 @@ class _CandidateCard extends StatelessWidget {
                 ],
               );
             }),
-            if (payState663.isEmpty) ...[
+            // 663 (G4) — « Payer [total] » et « Proposer un autre prix »
+            // ensemble : « Rien n'est débité… » passe sous les deux.
+            if (payState663.isEmpty && !decisionsFirst) ...[
               const SizedBox(height: 6),
               Text('pay661_nodebit'.tr, style: T661.caption(context)),
             ],
@@ -2126,6 +2339,13 @@ class _CandidateCard extends StatelessWidget {
               offerToken: offerToken663,
               payState: payState663,
             ),
+            if (decisionsFirst)
+              ...after663(lead: <Widget>[
+                if (payState663.isEmpty) ...[
+                  const SizedBox(height: 6),
+                  Text('pay661_nodebit'.tr, style: T661.caption(context)),
+                ],
+              ]),
           ] else ...[
           // Boutons : Écrire (principal, couleur du rôle) · Choisir (contour
           // orange) · Refuser (lien). Paiement inchangé (après Choisir).
@@ -2189,15 +2409,6 @@ class _CandidateCard extends StatelessWidget {
               ],
             );
           }),
-            if (app.sitter.id.isNotEmpty)
-              Center(
-                child: Link661(
-                  key: Key('cand655_profile_${app.id}'),
-                  label: 'cand655_profile'.tr,
-                  color: U661.ink(context),
-                  onTap: () => openCandidateProfile628(app),
-                ),
-              ),
           ] else ...[
           if (compact)
             _profileTalkRow655(context, role)
@@ -2268,6 +2479,20 @@ class _CandidateCard extends StatelessWidget {
             // 663 — ouverture de la zone depuis la carte ou le récapitulatif.
             offerToken: offerToken663,
           ),
+          // 663 (G4) — sous les deux choix : la présentation, la vidéo, puis
+          // « Voir le profil » (lien discret) ; « Refuser » vient en dernier.
+          if (decisionsFirst) ...[
+            ...after663(),
+            if (app.sitter.id.isNotEmpty)
+              Center(
+                child: Link661(
+                  key: Key('cand655_profile_${app.id}'),
+                  label: 'cand655_profile'.tr,
+                  color: U661.ink(context),
+                  onTap: () => openCandidateProfile628(app),
+                ),
+              ),
+          ],
           SizedBox(height: 4.h),
           // « Refuser » en lien texte (rouge, sans aplat — kit).
           // 655 — liste courte : petit lien discret, même confirmation.

@@ -2307,8 +2307,9 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
     c.walkMinutes663.value;
     final bool ready663 =
         phase == QuickPhase649.form ? c.missingNow.isEmpty : efPhase == EmailGatePhase.done;
+    // Le jour sur sa ligne, puis « heures · durée » (même présentation que le formulaire connecté).
     final String recap663 = ready663 && MediaQuery.viewInsetsOf(context).bottom == 0
-        ? c.slotSummary663(Get.locale?.languageCode)
+        ? slotOnTwoLines663(c.slotSummary663(Get.locale?.languageCode))
         : '';
     return Container(
       padding: EdgeInsets.fromLTRB(
@@ -2329,7 +2330,7 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
                 ),
                 child: Text(
                   recap663,
-                  maxLines: 3,
+                  maxLines: 4,
                   style: P662.strong(context, color: P662.chipFg(context), size: 13.5),
                 ),
               ),

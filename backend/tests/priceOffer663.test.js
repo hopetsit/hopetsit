@@ -700,7 +700,7 @@ describe('F. Messages automatiques dans la conversation', () => {
     const msgs = await Message.find({ conversationId: cv._id }).sort({ createdAt: 1 }).lean();
     expect(msgs).toHaveLength(1);
     expect(msgs[0].senderRole).toBe('owner');
-    expect(msgs[0].body).toMatch(/^Je te propose 9,60\s€ au total pour cette demande\. \(Promenade · /);
+    expect(msgs[0].body).toMatch(/^Je te propose 8\s€ pour cette demande \(9,60\s€ frais de service compris\)\. \(Promenade · /); // 663 — net d'abord
     // refus puis 2e proposition : un 2e message, pas plus
     expect((await answer(c.appId, c.walker, { answer: 'decline' })).status).toBe(200);
     expect((await offer(c.appId, 10.8)).status).toBe(201);

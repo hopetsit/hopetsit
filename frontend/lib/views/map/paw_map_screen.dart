@@ -146,6 +146,7 @@ import 'package:hopetsit/views/map/pawmap_camera605.dart';
 import 'package:hopetsit/views/map/widgets/pawmap_live_sheet.dart';
 import 'package:hopetsit/views/map/pawmap_live_walk0912.dart'; // 09/12 (lot H)
 import 'package:hopetsit/views/map/pawmap_signals0912.dart'; // 09/12 (PAM, lot G)
+import 'package:hopetsit/utils/suivi661.dart' show ProviderApps661; // 663 (D3) — mes candidatures
 import 'package:hopetsit/services/app_log655.dart';
 
 /// 649 — le point bleu natif de Google : seulement tant que « Moi » n'est pas
@@ -10651,7 +10652,7 @@ class _PawMapScreenState extends State<PawMapScreen>
 
   /// v589 — liste des demandes autour (gardien / promeneur), de la plus
   /// proche à la plus loin ; un appui ouvre la fiche de la demande.
-  void _openRequestsList() {
+  Future<void> _openRequestsList() async {
     final list = _requests.toList()
       ..sort((a, b) => _reqKm655(a).compareTo(_reqKm655(b)));
     if (list.isEmpty) {
@@ -10663,6 +10664,27 @@ class _PawMapScreenState extends State<PawMapScreen>
       return;
     }
     final Color roleColor = PawMapLegend.roleColor(_role);
+    // 663 (D3 du contrôle de ZOE) — demandes où j'ai déjà postulé (mes candidatures connues + ce que je viens
+    // de faire sur la carte) : marquées « Candidature envoyée », plus jamais présentées comme neuves.
+    if (_isSitterOrWalker && _viewerLoggedIn) {
+      // Mes candidatures : relues (20 s au plus souvent). Jamais lues pour ce profil → on attend la réponse,
+      // 1,5 s au plus (comme la bulle d'une demande), pour ne pas présenter comme neuve une demande déjà postulée.
+      final bool known = ProviderApps661.role.value == _role;
+      final Future<void> reading = ProviderApps661.refresh(_role, minGap: const Duration(seconds: 20));
+      if (known) {
+        unawaited(reading);
+      } else {
+        try {
+          await reading.timeout(const Duration(milliseconds: 1500));
+        } catch (_) {/* hors ligne ou lent : la liste s'ouvre quand même */}
+        if (!mounted) return;
+      }
+    }
+    final Set<String> applied663 = <String>{
+      if (_isSitterOrWalker) ...pawAppliedPostIds663(ProviderApps661.appsFor(_role)),
+      for (final MapEntry<String, PawProposeState> e in _proposeStates.entries)
+        if (e.value == PawProposeState.already || e.value == PawProposeState.sent) e.key,
+    };
     showPawMapSheet<void>(
       context,
       PawMapClusterList(
@@ -10680,19 +10702,21 @@ class _PawMapScreenState extends State<PawMapScreen>
                   : (r.ownerName.isEmpty
                       ? 'pawmap589_requests'.tr
                       : r.ownerName),
-              subtitle: [
-                if (petLine655(r.pets).isNotEmpty && r.ownerName.isNotEmpty)
-                  r.ownerName,
-                r.serviceTypes.contains('dog_walking')
+              // 663 (D3) — le créneau sur sa ligne (promenade : « Lun. 14 déc. · 10 h–11 h » ; garde : ses dates).
+              when: pawReqWhen663(r, fallback: _requestDateLabel(r)),
+              subtitle: pawReqSubtitle663(
+                owner: petLine655(r.pets).isNotEmpty ? r.ownerName : '',
+                service: r.serviceTypes.contains('dog_walking')
                     ? 'pawmap589_req_walk'.tr
                     : 'pawmap589_req_sitting'.tr,
-                if (_reqKmLabel655(r).isNotEmpty) _reqKmLabel655(r),
-                // 655 (audit 19) — le prestataire lit ce qu'il reçoit, ou les dates.
-                if (_providerGain655)
-                  _providerPin655(r)
-                else if (r.budget > 0)
-                  '${r.budget.toStringAsFixed(0)} ${r.currency}',
-              ].join(' · '),
+                km: _reqKmLabel655(r),
+                // 655 (audit 19) — le prestataire lit ce qu'il reçoit ; sinon le budget du propriétaire.
+                gain: _providerGain655
+                    ? myGainPin655(MyGain655.peek(r.id))
+                    : (r.budget > 0 ? '${r.budget.toStringAsFixed(0)} ${r.currency}' : ''),
+              ),
+              subtitleLines: 2,
+              badge: applied663.contains(r.id) ? 'post655_applied'.tr : '',
               color: roleColor,
               avatar: r.pets
                       .expand(petPhotos655)

@@ -31,6 +31,11 @@
 // « Choisir <prénom> et payer » prennent le nouveau prix sans rien calculer ici. Le lien n'apparaît que si le serveur
 // l'autorise (`priceOffer2211View.canOffer` ; PRICE_OFFER_2211=off le masque).
 // Repères : cand_prix_ouvrir, cand_prix_envoyer, cand_prix_ok, cand_prix_echec.
+// 12/12/2026 (663, G7 du contrôle de ZOE — décision de BOB d'après le cahier de Daniel : « La base reste le prix
+// publié par le propriétaire… 6 € → 8 € ») : le champ demande le prix POUR LE PRESTATAIRE, comme « Ton prix » à la
+// publication. Taper 8 → « Prix de la prestation 8,00 € · Frais de service 1,60 € · Total que tu paies 9,60 € » ; le
+// site envoie le TOTAL (9,60) : le serveur ne change pas (lib/offerErr0512 : offerTotalFromBase663). Bornes du
+// serveur (des totaux) affichées converties en prix de prestation. Serveur d'avant le 663 : saisie du total, comme avant.
 // 22/11/2026 (lot A, même mesure : 13 ouvrent un profil, 6 posent une question, 0 paie) — site seul :
 //   · « Lui parler avant de réserver » : nouveau libellé du bouton de question ; un message prêt de plus, en tête
 //     (« Pouvons-nous nous parler 10 minutes avant que je réserve ? ») ; un toucher remplit le champ, modifiable
@@ -69,10 +74,14 @@ import { c3110 } from "@/lib/i18n/cand3110";
 import { markCandidatesViewed } from "@/lib/candidatesView2610";
 import { MagicLinkBox0611 } from "@/components/MagicLinkBox0611";
 import { trackSiteEvent } from "@/components/SiteAnalytics";
-import { offerErrPlan0512, offerBounds661, offerLocalCheck661, offerNet661, type OfferErrAct0512 } from "@/lib/offerErr0512";
+import {
+  offerErrPlan0512, offerBounds661, offerLocalCheck661, type OfferErrAct0512,
+  // 663 (G7) — « Propose ton prix » : on tape le prix POUR LE PRESTATAIRE (même base qu'à la publication).
+  baseAtMost663, offerBaseOf663, offerBoundsBase663, offerInBase663, offerRate663, offerSplit663, offerTotalFromBase663, parseOffer663,
+} from "@/lib/offerErr0512";
 // 663 — limite de candidature donnée par le serveur (250 km par défaut) et refus « trop loin » expliqué.
 import { applyMaxKm663, s663, tooFarOwner663 } from "@/lib/i18n/site663";
-import { hourSlot663, w663 } from "@/lib/slot663";
+import { hourSlot663, w663, whenText663 } from "@/lib/slot663";
 import { SlotRecap663 } from "@/components/WalkWhen663";
 import { CandidatesMapBox0512 } from "@/components/CandidatesMapBox0512";
 import { FavHeart0512, PresentationVideo0512, VideoBadge0512, VideoDot0512 } from "@/components/V655";
@@ -605,11 +614,10 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
       if (!mine.some((x) => applicationId(x) === keepId)) setErrAct((m) => ({ ...m, [keepId]: "none" }));
     } catch { /* la carte garde son message ; « Recharger » reste possible */ }
   }
-  /** 05/12 — « 7 déc. 14:00 » dans la langue du propriétaire (échéance d'une proposition). */
+  /** 05/12 — échéance d'une proposition dans la langue du propriétaire. 663 (D12) — en français « 7 déc. à 14 h »,
+   *  « 13 déc. à 17 h 54 » comme l'app (lib/clock663.ts) ; les autres langues gardent leur format. */
   function fmtWhen0512(iso: string): string {
-    const d = new Date(iso);
-    if (!Number.isFinite(d.getTime())) return "";
-    try { return d.toLocaleString(dtLocale, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); } catch { return ""; }
+    return whenText663(new Date(iso), lang, { locale: dtLocale });
   }
 
   /** 22/11 — envoie la proposition : le serveur vérifie les bornes, écrit au gardien (conversation + e-mail avec
@@ -617,16 +625,23 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
   async function offerSend(a: ApplicationItem) {
     const id = applicationId(a);
     if (offerBusy) return;
-    const amount = Number(offerText.replace(",", ".").replace(/[^0-9.]/g, ""));
     const currency = (a.pricing?.currency || post?.budgetCurrency || post?.currency || "EUR").toUpperCase();
-    // 661 — bornes du serveur : hausse ET baisse quand `canRaise` (sinon strictement sous le total, comme avant).
+    // 661 — bornes du serveur (des TOTAUX) : hausse ET baisse quand `canRaise` (sinon strictement sous le total).
     const bounds = offerBounds661(a.priceOffer2211View, totalOf3110(a));
-    const min = bounds.min;
-    const max = bounds.max;
+    // 663 (G7) — on tape le prix POUR LE PRESTATAIRE : `typed` est ce prix, `amount` le TOTAL qui part au serveur
+    // (prestation × (1 + taux), arrondi) ; les phrases parlent dans la base tapée (`shown` : bornes en prix de
+    // prestation). Serveur d'avant le 663 : le montant tapé EST le total, comme avant.
+    const inBase = offerInBase663(a.priceOffer2211View);
+    const rate = offerRate663(a.priceOffer2211View, a.pricing);
+    const typed = parseOffer663(offerText, currency);
+    const amount = typed == null ? NaN : inBase ? offerTotalFromBase663(typed, rate, currency) ?? NaN : typed;
+    const shown = inBase ? offerBoundsBase663(a.priceOffer2211View, totalOf3110(a), a.pricing, currency) : bounds;
+    const min = shown.min;
+    const max = shown.max;
     const lowMsg = min != null ? c3110(lang, "offer_err_low", { min: money(min, currency, lang) }) : c3110(lang, "offer_err");
     const highMsg = max != null ? c3110(lang, "offer_err_high", { max: money(max, currency, lang) }) : c3110(lang, "offer_err");
     const tooHighMsg = max != null ? c3110(lang, "offer_err_too_high", { max: money(max, currency, lang) }) : c3110(lang, "offer_err");
-    const sameMsg = bounds.current != null ? c3110(lang, "offer_err_same", { price: money(bounds.current, currency, lang) }) : c3110(lang, "offer_err");
+    const sameMsg = shown.current != null ? c3110(lang, "offer_err_same", { price: money(shown.current, currency, lang) }) : c3110(lang, "offer_err");
     // 05/12 (audit #32) — le bouton reste PLEIN même champ vide : un appui sans montant explique quoi écrire.
     if (!Number.isFinite(amount) || !(amount > 0)) {
       const ex = money(Math.max(1, Math.round(((min ?? 0) + (max ?? 0)) / 2) || 50), currency, lang);
@@ -645,8 +660,11 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
     setErrAct((m) => ({ ...m, [id]: "none" }));
     trackSiteEvent("cta_click", { label: "cand_prix_envoyer" });
     try {
+      // Le serveur reçoit TOUJOURS le total (frais compris), au centime — à l'unité pour le won et le yen.
       const res = await proposeApplicationPrice(id, Math.round(amount * 100) / 100);
-      const view = res.priceOffer2211View || { status: "pending" as const, amount, currency, canOffer: false };
+      // Réponse sans vue (cas défensif) : on garde ce que disait la vue d'avant (contrat 663, taux) pour que la
+      // proposition reste dite dans la base tapée ; sa prestation est alors recalculée par la formule.
+      const view = res.priceOffer2211View || { ...(a.priceOffer2211View || {}), status: "pending" as const, amount, currency, canOffer: false, offerBase: null, offerFee: null, expiresAt: null };
       setItems((prev) => prev.map((x) => (applicationId(x) === id ? { ...x, priceOffer2211View: view } : x)));
       setOfferId(null);
       setOfferText("");
@@ -665,14 +683,15 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
       const until = untilIso ? fmtWhen0512(untilIso) : "";
       const msg = plan.key === "offer_err_low" ? lowMsg
         : plan.key === "offer_err_high" ? highMsg
-        : plan.key === "offer_err_too_high" ? (typeof det?.maxAmount === "number" ? c3110(lang, "offer_err_too_high", { max: money(det.maxAmount, currency, lang) }) : tooHighMsg)
+        // Plafond renvoyé par le serveur (un total) : dit dans la base tapée.
+        : plan.key === "offer_err_too_high" ? (typeof det?.maxAmount === "number" ? c3110(lang, "offer_err_too_high", { max: money(inBase ? baseAtMost663(det.maxAmount, rate, currency) ?? det.maxAmount : det.maxAmount, currency, lang) }) : tooHighMsg)
         : plan.key === "offer_err_same" ? sameMsg
         : plan.key === "offer_err_wait" && !until ? c3110(lang, "offer_err_wait_nodate", { name: nameOf(a) })
         // 663 — paiement en cours de vérification, déjà payé, créneau terminé, demande réservée : mots de l'app.
         : plan.key.startsWith("prix663_") ? w663(lang, plan.key, { name: nameOf(a) })
         : c3110(lang, plan.key, {
           name: nameOf(a), date: until, n: Number(det?.max) > 0 ? Number(det?.max) : 2,
-          price: max != null ? money(max, currency, lang) : "", example: money(Math.max(1, Math.round(((min ?? 0) + (max ?? 0)) / 2) || 50), currency, lang),
+          price: bounds.current != null ? money(bounds.current, currency, lang) : "", example: money(Math.max(1, Math.round(((min ?? 0) + (max ?? 0)) / 2) || 50), currency, lang),
         });
       setErrors((er) => ({ ...er, [id]: msg }));
       setErrAct((m) => ({ ...m, [id]: plan.act }));
@@ -1138,12 +1157,22 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
               const canPay = !stale && (tbd || total != null) && !(bk?.paid) && !chosenHere;
               // 22/11 — « Proposer mon prix » : seulement sur une candidature en attente au total connu, si le serveur l'autorise.
               const offer = a.priceOffer2211View || null;
-              const offerPrice = offer?.amount != null && offer.amount > 0 ? money(offer.amount, (offer.currency || currency).toUpperCase(), lang) : "";
-              // 661 — bornes et aperçu de « Proposer un autre prix » (hausse permise si le serveur le dit).
-              const offerB = offerBounds661(offer, total);
-              const offerTypedRaw = offerId === id ? Number(offerText.replace(",", ".").replace(/[^0-9.]/g, "")) : 0;
-              const offerTyped = Number.isFinite(offerTypedRaw) && offerTypedRaw > 0 ? Math.round(offerTypedRaw * 100) / 100 : 0;
-              const offerNetV = offerTyped > 0 ? offerNet661(a.pricing, offerTyped, currency) : null;
+              // 663 (G7) — base de la saisie : le prix POUR LE PRESTATAIRE (serveur 663), sinon le total comme avant.
+              const offerBase = offerInBase663(offer);
+              const offerRate = offerRate663(offer, a.pricing);
+              const offerCur = (offer?.currency || currency).toUpperCase();
+              // Proposition envoyée : « 8,00 € (9,60 € frais compris) » — la base tapée, puis le total (mots de l'app).
+              const offerSent = offerBase ? offerBaseOf663(offer, a.pricing, offerCur) : null;
+              const offerPrice = offer?.amount != null && offer.amount > 0
+                ? (offerSent ? w663(lang, "prix663_price_both", { price: money(offerSent.base, offerCur, lang), total: money(offerSent.total, offerCur, lang) }) : money(offer.amount, offerCur, lang))
+                : "";
+              // 661 — bornes de « Proposer un autre prix » (hausse permise si le serveur le dit) ; 663 — dites dans la base
+              // tapée : les bornes du serveur sont des totaux, converties ici en prix de prestation.
+              const offerB = offerBase ? offerBoundsBase663(offer, total, a.pricing, currency) : offerBounds661(offer, total);
+              const offerTyped = offerId === id ? parseOffer663(offerText, currency) : null;
+              // Avant l'envoi : prix de la prestation, frais de service, total — exactement ce que le serveur enregistrera
+              // pour le total envoyé (8 → 8,00 + 1,60 = 9,60).
+              const offerRows = offerTyped == null ? null : offerSplit663(offerBase ? offerTotalFromBase663(offerTyped, offerRate, currency) : offerTyped, offerRate, currency);
               // 663 (lot PRIX — cahier de Daniel §4) — avec la vue 663 du serveur, « Proposer un autre prix » reste possible
               // APRÈS le choix du candidat tant que rien n'est payé (le serveur le dit : `canOffer`) ; serveur d'avant : en
               // attente seulement, comme avant.
@@ -1163,13 +1192,12 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
               const offerWait = offer?.status === "pending" && (a.status === "pending" || (v663 && accepted)) && !(bk?.paid || chosenHere);
               // 663 — « Tu as proposé 8,00 €. C'est à Marc de répondre. »
               const offerWho = offerWait && offerPrice ? w663(lang, "prix663_wait_who", { price: offerPrice, name: firstName }) : "";
-              // 663 — avant l'envoi : prix de la prestation, frais de service, total (le montant saisi EST le total).
-              const offerFeeV = offerTyped > 0 && offerNetV != null ? Math.max(0, Math.round((offerTyped - offerNetV) * 100) / 100) : null;
               const offerUntil = offerWait && offer?.expiresAt ? fmtWhen0512(offer.expiresAt) : "";
               // 22/11 (lot B) — « payer plus tard » : bouton si le serveur l'autorise ; état « réservé jusqu'au … » ensuite.
               const later = a.payLater2211View || null;
               const held = accepted && later?.status === "waiting" && !!later.deadline && !(bk?.paid || chosenHere);
-              const heldDate = held && later?.deadline ? new Date(later.deadline).toLocaleString(dtLocale, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+              // 663 (D12) — « sam. 13 déc. à 17 h 54 » en français.
+              const heldDate = held && later?.deadline ? whenText663(new Date(later.deadline), lang, { weekday: true, locale: dtLocale }) : "";
               const canLater = later?.canReserve === true && a.status === "pending" && !tbd && total != null && !stale && !(bk?.paid || chosenHere);
               // 663 — bouton principal : « Choisir à 12,00 € » (candidat en attente) puis « Payer 12,00 € » (candidat choisi,
               // pas encore payé). Aucun paiement ne part tout seul : c'est toujours cet appui qui ouvre la page de carte.
@@ -1402,34 +1430,42 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
                       </p>
                     )}
                     {canOffer && offerId === id && (
-                      <div className="mt-2 rounded-xl p-3" style={{ background: tone.pale }} data-offer-2211="open">
+                      <div className="mt-2 rounded-xl p-3" style={{ background: tone.pale }} data-offer-2211="open" data-offer-base-663={offerBase ? "prestation" : "total"}>
                         <p className="text-[13px] font-extrabold leading-snug" style={{ color: tone.dark }}>{c3110(lang, "offer_title", { name: firstName })}</p>
-                        <p className="mt-0.5 text-[11px] font-semibold leading-snug" style={{ color: "#6E4F48" }}>
-                          {offerB.raise
+                        {/* 663 (G7) — « Le prix pour Paul, entre 2,40 € et 18,00 €. Les frais de service s'ajoutent : tu vois le
+                            total avant d'envoyer. » (mots de l'app, bornes en prix de prestation). Serveur d'avant : le total. */}
+                        <p className="mt-0.5 text-[11px] font-semibold leading-snug" style={{ color: "#6E4F48" }} data-offer-hint-663="">
+                          {offerBase
+                            ? w663(lang, offerB.raise ? "prix663_base_hint" : "prix663_base_hint_lower", { name: firstName, min: money(offerB.min ?? 0, currency, lang), max: money(offerB.max ?? 0, currency, lang) })
+                            : offerB.raise
                             ? c3110(lang, "offer_hint_raise", { name: firstName, min: money(offerB.min ?? 0, currency, lang), max: money(offerB.max ?? 0, currency, lang) })
                             : c3110(lang, "offer_hint", { name: firstName, min: money(offer?.minAmount ?? 0, currency, lang), max: money(offer?.currentTotal ?? total ?? 0, currency, lang) })}
                         </p>
                         <div className="mt-2 flex items-center gap-2 rounded-xl bg-white px-3" style={{ boxShadow: `inset 0 0 0 1px ${tone.dark}` }}>
-                          <input ref={offerRef} value={offerText} onChange={(e) => setOfferText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void offerSend(a); } }}
-                            type="text" inputMode="decimal" autoComplete="off" maxLength={9} placeholder={c3110(lang, "offer_label")} aria-label={c3110(lang, "offer_label")}
+                          {/* 663 — dès qu'on retape un montant, le refus du montant précédent (« trop bas »…) s'efface : il ne
+                              doit pas rester sous un nouveau prix valable. Un message avec une action (recharger, lui parler) reste. */}
+                          <input ref={offerRef} value={offerText} onChange={(e) => { setOfferText(e.target.value); if (err && (errAct[id] || "none") === "none") setErrors((er) => ({ ...er, [id]: "" })); }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void offerSend(a); } }}
+                            type="text" inputMode="decimal" autoComplete="off" maxLength={9}
+                            placeholder={offerBase ? w663(lang, "prix663_base_label", { name: firstName }) : c3110(lang, "offer_label")} aria-label={offerBase ? w663(lang, "prix663_base_label", { name: firstName }) : c3110(lang, "offer_label")}
                             className="min-h-[44px] w-full min-w-0 flex-1 bg-transparent text-[16px] font-bold outline-none placeholder:font-semibold placeholder:text-[#8A6B64]" style={{ color: "#231715" }} data-offer-2211-input="" />
                           <span className="shrink-0 text-[13px] font-extrabold" style={{ color: tone.dark }}>{currency}</span>
                         </div>
                         {/* 663 (cahier de Daniel §4) — avant l'envoi : prix de la prestation (ce que reçoit le prestataire), frais de
-                            service, total payé — le montant saisi EST le total. Mêmes mots que l'app. */}
-                        {offerTyped > 0 && offerNetV != null && offerFeeV != null && (
+                            service, total payé. G7 : le montant saisi EST le prix de la prestation ; les frais s'ajoutent. Mêmes
+                            mots que l'app. */}
+                        {offerRows && (
                           <dl className="mt-2 space-y-1 rounded-xl bg-white px-3 py-2" style={{ boxShadow: "inset 0 0 0 1px #F3D2C8" }} data-offer-661-preview="" data-prix663-rows="">
                             <div className="flex items-baseline justify-between gap-3">
                               <dt className="min-w-0 text-[12.5px] font-semibold leading-snug" style={{ color: "#231715" }}>{w663(lang, "prix663_row_base")}<span className="block text-[11px] font-semibold" style={{ color: "#6E4F48" }}>{w663(lang, "prix663_row_base_hint", { name: firstName })}</span></dt>
-                              <dd className="shrink-0 text-[13px] font-extrabold" style={{ color: "#231715" }} data-offer-661-net="">{money(offerNetV, currency, lang)}</dd>
+                              <dd className="shrink-0 text-[13px] font-extrabold" style={{ color: "#231715" }} data-offer-661-net="">{money(offerRows.base, currency, lang)}</dd>
                             </div>
                             <div className="flex items-baseline justify-between gap-3">
                               <dt className="text-[12.5px] font-semibold leading-snug" style={{ color: "#231715" }}>{w663(lang, "prix663_row_fee")}</dt>
-                              <dd className="shrink-0 text-[13px] font-extrabold" style={{ color: "#231715" }} data-prix663-fee="">{money(offerFeeV, currency, lang)}</dd>
+                              <dd className="shrink-0 text-[13px] font-extrabold" style={{ color: "#231715" }} data-prix663-fee="">{money(offerRows.fee, currency, lang)}</dd>
                             </div>
                             <div className="flex items-baseline justify-between gap-3 border-t pt-1" style={{ borderColor: "#F3D2C8" }}>
                               <dt className="text-[13px] font-extrabold leading-snug" style={{ color: "#9E1F0B" }}>{w663(lang, "prix663_row_total")}</dt>
-                              <dd className="shrink-0 text-[14px] font-extrabold" style={{ color: "#9E1F0B" }} data-offer-661-total="">{money(offerTyped, currency, lang)}</dd>
+                              <dd className="shrink-0 text-[14px] font-extrabold" style={{ color: "#9E1F0B" }} data-offer-661-total="">{money(offerRows.total, currency, lang)}</dd>
                             </div>
                           </dl>
                         )}

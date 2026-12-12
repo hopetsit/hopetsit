@@ -34,6 +34,11 @@ const Map<String, Map<String, String>> accueil663I18n = <String, Map<String, Str
     'acc663_new_others_one': "+ 1 autre demande près de chez toi",
     'acc663_new_others_n': "+ {n} autres demandes près de chez toi",
     'acc663_new_dates_tbd': "Dates à convenir",
+    // 663 (passe AFFICHAGE, D5 du contrôle de ZOE) — badge d'état de « Détails de la réservation » : avant,
+    // l'état `paid` s'affichait « Paid » (mot brut du serveur) dans toutes les langues.
+    'aff663_bk_paid': "Payée",
+    'aff663_bk_payment_failed': "Paiement refusé",
+    'aff663_bk_refunded': "Remboursée",
   },
   'en': <String, String>{
     'acc663_msg_chip': "To read",
@@ -61,6 +66,9 @@ const Map<String, Map<String, String>> accueil663I18n = <String, Map<String, Str
     'acc663_new_others_one': "+ 1 more request near you",
     'acc663_new_others_n': "+ {n} more requests near you",
     'acc663_new_dates_tbd': "Dates to be agreed",
+    'aff663_bk_paid': "Paid",
+    'aff663_bk_payment_failed': "Payment failed",
+    'aff663_bk_refunded': "Refunded",
   },
   'es': <String, String>{
     'acc663_msg_chip': "Por leer",
@@ -88,6 +96,9 @@ const Map<String, Map<String, String>> accueil663I18n = <String, Map<String, Str
     'acc663_new_others_one': "+ 1 solicitud más cerca de ti",
     'acc663_new_others_n': "+ {n} solicitudes más cerca de ti",
     'acc663_new_dates_tbd': "Fechas por acordar",
+    'aff663_bk_paid': "Pagada",
+    'aff663_bk_payment_failed': "Pago rechazado",
+    'aff663_bk_refunded': "Reembolsada",
   },
   'de': <String, String>{
     'acc663_msg_chip': "Ungelesen",
@@ -115,6 +126,9 @@ const Map<String, Map<String, String>> accueil663I18n = <String, Map<String, Str
     'acc663_new_others_one': "+ 1 weitere Anfrage in deiner Nähe",
     'acc663_new_others_n': "+ {n} weitere Anfragen in deiner Nähe",
     'acc663_new_dates_tbd': "Termine nach Absprache",
+    'aff663_bk_paid': "Bezahlt",
+    'aff663_bk_payment_failed': "Zahlung fehlgeschlagen",
+    'aff663_bk_refunded': "Erstattet",
   },
   'it': <String, String>{
     'acc663_msg_chip': "Da leggere",
@@ -142,6 +156,9 @@ const Map<String, Map<String, String>> accueil663I18n = <String, Map<String, Str
     'acc663_new_others_one': "+ 1 altra richiesta vicino a te",
     'acc663_new_others_n': "+ {n} altre richieste vicino a te",
     'acc663_new_dates_tbd': "Date da concordare",
+    'aff663_bk_paid': "Pagata",
+    'aff663_bk_payment_failed': "Pagamento non riuscito",
+    'aff663_bk_refunded': "Rimborsata",
   },
   'pt': <String, String>{
     'acc663_msg_chip': "Por ler",
@@ -169,6 +186,9 @@ const Map<String, Map<String, String>> accueil663I18n = <String, Map<String, Str
     'acc663_new_others_one': "+ 1 outro pedido perto de ti",
     'acc663_new_others_n': "+ {n} outros pedidos perto de ti",
     'acc663_new_dates_tbd': "Datas a combinar",
+    'aff663_bk_paid': "Paga",
+    'aff663_bk_payment_failed': "Pagamento recusado",
+    'aff663_bk_refunded': "Reembolsada",
   },
   'ko': <String, String>{
     'acc663_msg_chip': "읽지 않음",
@@ -196,6 +216,9 @@ const Map<String, Map<String, String>> accueil663I18n = <String, Map<String, Str
     'acc663_new_others_one': "+ 내 근처 요청 1건 더",
     'acc663_new_others_n': "+ 내 근처 요청 {n}건 더",
     'acc663_new_dates_tbd': "날짜 협의",
+    'aff663_bk_paid': "결제 완료",
+    'aff663_bk_payment_failed': "결제 실패",
+    'aff663_bk_refunded': "환불 완료",
   },
   'ja': <String, String>{
     'acc663_msg_chip': "未読",
@@ -223,6 +246,9 @@ const Map<String, Map<String, String>> accueil663I18n = <String, Map<String, Str
     'acc663_new_others_one': "+ 近くの依頼がもう1件",
     'acc663_new_others_n': "+ 近くの依頼がもう{n}件",
     'acc663_new_dates_tbd': "日程は相談",
+    'aff663_bk_paid': "支払い済み",
+    'aff663_bk_payment_failed': "支払い失敗",
+    'aff663_bk_refunded': "返金済み",
   },
   'pl': <String, String>{
     'acc663_msg_chip': "Do przeczytania",
@@ -250,5 +276,8 @@ const Map<String, Map<String, String>> accueil663I18n = <String, Map<String, Str
     'acc663_new_others_one': "+ 1 inne zgłoszenie w pobliżu",
     'acc663_new_others_n': "+ inne zgłoszenia w pobliżu: {n}",
     'acc663_new_dates_tbd': "Terminy do ustalenia",
+    'aff663_bk_paid': "Opłacona",
+    'aff663_bk_payment_failed': "Płatność nieudana",
+    'aff663_bk_refunded': "Zwrócona",
   },
 };

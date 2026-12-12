@@ -53,6 +53,10 @@ class ChatOffer0812 {
       amount == null ? '' : CurrencyHelper.format(currency, amount!);
   String get netLabel =>
       providerNet == null ? '' : CurrencyHelper.format(currency, providerNet!);
+
+  /// 663 (BOB, G7) — ce que le PRESTATAIRE lit : ce qu'il touchera (« 8,00 € »), jamais le total payé par le
+  /// propriétaire (« 9,60 € ») ; repli sur le total quand le serveur ne donne pas le net.
+  String get providerLabel => netLabel.isNotEmpty ? netLabel : amountLabel;
 }
 
 /// Les boutons que la barre peut montrer.
@@ -190,9 +194,17 @@ String chatPetsLabel0812(List<String> names) {
 /// « 21 → 23 déc. · 18:00 » ; « Dates à prévoir ». Pure.
 String chatSlotLabel0812(ChatContext0812 c, {DateTime? now}) {
   if (c.tbd || c.startDay.isEmpty) return 'c0812_dates_tbd'.tr;
+  // 663 (ZOE G2) — créneau d'heures qui passe minuit (23:00–00:00) sur deux jours qui se suivent : c'est UNE
+  // promenade, on n'écrit que le jour de départ (plus « 12 → 13 déc. · 23:00–00:00 »).
+  final bool overMidnight663 = c.timeFrom.isNotEmpty &&
+      c.timeTo.isNotEmpty &&
+      c.endDay.isNotEmpty &&
+      c.endDay != c.startDay &&
+      c.timeTo.compareTo(c.timeFrom) < 0 &&
+      (DateTime.tryParse(c.endDay)?.difference(DateTime.tryParse(c.startDay) ?? DateTime(1970)).inDays ?? 9) == 1;
   final days = dateRange651(
       serviceDay: c.startDay,
-      endDay: c.endDay.isEmpty ? null : c.endDay,
+      endDay: (c.endDay.isEmpty || overMidnight663) ? null : c.endDay,
       now: now);
   if (c.timeFrom.isEmpty) return days;
   final hours =
@@ -221,7 +233,7 @@ String chatStatusLine0812(ChatContext0812 c, String peerFirst) {
       final amount = o?.amountLabel ?? '';
       return c.isOwner
           ? f('c0812_st_offer_owner').replaceAll('{price}', amount)
-          : f('c0812_st_offer_provider').replaceAll('{price}', amount);
+          : f('c0812_st_offer_provider').replaceAll('{price}', o?.providerLabel ?? amount);
     case 'application_waiting_owner':
       if (c.isOwner) {
         if (o?.status == 'accepted') {
@@ -398,7 +410,7 @@ class _ChatContextBar0812State extends State<ChatContextBar0812> {
       case ChatCtxAction0812.acceptOffer:
         return ActionPillButton(
           key: const Key('chat0812_accept_offer'),
-          label: 'c0812_accept_price'.tr.replaceAll('{price}', c.offer?.amountLabel ?? ''),
+          label: 'c0812_accept_price'.tr.replaceAll('{price}', c.offer?.providerLabel ?? ''),
           icon: Icons.check_rounded,
           tone: tone,
           kind: kind,

@@ -594,7 +594,7 @@ async function notifyProvider({ app, post, index, now, deps = {} }) {
   const view = offerView(app.pricing, offer);
   try {
     const ownerLang = await langOf('owner', ownerId);
-    const r = await (deps.sendChat || sendChatDefault)({ ownerId, providerRole: role, providerId: id, body: text.chatMessage({ lang: ownerLang, amount: view.amount, currency: view.currency, ...(enabled663() ? { post, serviceType: app.serviceType } : {}) }) });
+    const r = await (deps.sendChat || sendChatDefault)({ ownerId, providerRole: role, providerId: id, body: text.chatMessage({ lang: ownerLang, amount: view.amount, currency: view.currency, net: view.newNet, ...(enabled663() ? { post, serviceType: app.serviceType } : {}) }) });
     out.chat = r && r.sent ? 'sent' : `not_sent:${(r && r.reason) || '?'}`;
   } catch (e) {
     out.chat = 'error';

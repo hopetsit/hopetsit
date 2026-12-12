@@ -92,7 +92,8 @@ import 'package:hopetsit/controllers/walker_bookings_controller.dart';
 import 'package:hopetsit/models/booking_model.dart';
 import 'package:hopetsit/services/home_alerts663.dart';
 import 'package:hopetsit/utils/home_priority663.dart';
-import 'package:hopetsit/utils/suivi661.dart' show ProviderApps661, offerTodoTitle661, offerTodoSub661;
+import 'package:hopetsit/utils/suivi661.dart' show ProviderApps661, offerTodoTitle661;
+import 'package:hopetsit/utils/slot_display663.dart'; // 663 — créneau unique d'une promenade
 import 'package:hopetsit/views/booking/widgets/booking_actions0812.dart' show hubPetLine0812;
 import 'package:hopetsit/views/booking/widgets/booking_hub_view0812.dart' show hubStatusText0812, hubWhenLabel0812;
 import 'package:hopetsit/views/notifications/notification_post_view_screen.dart';
@@ -978,7 +979,7 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
             id: w.id,
             icon: Icons.payments_outlined,
             title: offerTodoTitle661(a),
-            sub: offerTodoSub661(a),
+            sub: offerTodoSub663(a), // 663 (D8) — échéance avec l'heure aujourd'hui / demain
             onTap: () => openOfferAnswer661(a, role: role),
             keep: true,
           ));
@@ -1085,6 +1086,10 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
     // 620 — « Dates à prévoir » / « Environ du … au … ».
     final m620 = PostDateLabel.mode620(post);
     if (m620 != null) return m620;
+    // 663 (G2 + D2 du contrôle de ZOE) — promenade à heure précise : le créneau unique, écrit comme partout
+    // (« Aujourd'hui · 19 h 45–20 h 45 »), heures comprises ; passe minuit : UNE balade, jamais « 12 → 13 déc. ».
+    final String walk663 = walkSlotOfPost663(post);
+    if (walk663.isNotEmpty) return walk663;
     final s = post.startDate;
     final e = post.endDate;
     // 650e (ZOE) — même lecture que côté propriétaire (PostDateLabel) : une
@@ -1109,6 +1114,8 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
     // 620 + 650b — pas d'heure réelle (dates à prévoir, minuit local ou UTC,
     // début = fin) : pas de ligne « Heure ».
     if (!PostDateLabel.hasRealTime(post)) return '';
+    // 663 — promenade à heure précise : les heures sont déjà dans le créneau ([_postDateRangeLabel]).
+    if (walkSlotOfPost663(post).isNotEmpty) return '';
     // 656 — même phrase que côté propriétaire (« à 14 h », « de 14 h à
     // 15 h ») : avant, « 14h → 15h » ici et « 14:00 → 15:00 » chez lui.
     return PostDateLabel.timePhrase656(

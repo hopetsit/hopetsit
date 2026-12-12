@@ -27,6 +27,7 @@ import {
 import { ServiceConfirmationCard } from "@/components/ServiceConfirmation";
 import { useSocketEvent } from "@/lib/useSocket";
 import { localizedTimeSlot } from "@/lib/timeSlot";
+import { whenText663 } from "@/lib/clock663";
 import { l1011 } from "@/lib/i18n/liens1011";
 // 04/12/2026 (analyse des paiements) — A1 : encart « Confirme ton e-mail pour payer » ; A3 : refus du serveur en
 // phrase locale + bouton ; A6 : pays déduit de la devise transmis à /pay.
@@ -74,11 +75,12 @@ function money(amount: number, currency: string, lang: string): string {
   }
 }
 
-/** 06/12 — « lun. 7 déc., 19:39 » dans la langue du site (vide si la date est illisible). */
+/** 06/12 — échéance dans la langue du site (vide si la date est illisible). 663 (D12) — en français « lun. 7 déc. à
+ *  19 h 39 », comme l'app (lib/clock663.ts) ; les autres langues gardent leur format (« Mon, Dec 7, 07:39 PM »). */
 function dueText0612(iso: string, lang: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  try { return d.toLocaleString(lang === "en" ? "en-US" : lang, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); } catch { return d.toISOString().slice(0, 16).replace("T", " "); }
+  return whenText663(d, lang, { weekday: true, locale: lang === "en" ? "en-US" : lang }) || d.toISOString().slice(0, 16).replace("T", " ");
 }
 
 function localDate(value: string, lang: string, withYear = true): string {

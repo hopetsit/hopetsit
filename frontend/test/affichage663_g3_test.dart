@@ -34,9 +34,14 @@ import 'package:hopetsit/utils/home_priority663.dart';
 import 'package:hopetsit/utils/map_ui_state.dart' show currentMainTab, navWrapperMounted;
 import 'package:hopetsit/utils/storage_keys.dart';
 import 'package:hopetsit/utils/ux651.dart';
+import 'package:hopetsit/views/pet_owner/home/home_screen.dart';
+import 'package:hopetsit/views/pet_owner/posts/widgets/cand644.dart';
 import 'package:hopetsit/views/pet_sitter/home/sitter_homescreen.dart';
 import 'package:hopetsit/views/pet_sitter/widgets/short_post_card655.dart';
+import 'package:hopetsit/widgets/cand_banner655.dart';
+import 'package:hopetsit/widgets/todo_card661.dart';
 
+import 'cand655_harness.dart';
 import 'lotd_harness.dart';
 import 'raffine661_harness.dart';
 
@@ -471,6 +476,119 @@ void main() {
       expect(find.text('Camille a retenu ta candidature !'), findsNothing);
       expect(feedReads, greaterThan(feedBefore));
     });
+  });
+
+  // ═══════════════════════════ C2. VRAI ACCUEIL DU PROPRIÉTAIRE ═══════════════════════════
+  group('G3-C2 — vrai accueil du propriétaire : la carte se met à jour seule', () {
+    late List<Map<String, dynamic>> apps;
+    late int appsReads;
+
+    Map<String, dynamic> appJson(String id, String name, {String? offerStatus}) => <String, dynamic>{
+          'id': id,
+          'postId': 'p2',
+          'status': 'pending',
+          'petName': 'Rex',
+          'startDate': '2026-12-25',
+          'endDate': '2026-12-28',
+          'createdAt': _iso(DateTime.now()),
+          'description': '',
+          'sitter': <String, dynamic>{'id': 's-$id', 'name': name, 'currency': 'EUR', 'rating': 0, 'reviewsCount': 0},
+          'pricing': <String, dynamic>{'totalPrice': 96, 'appliedRate': 30, 'unit': 'day', 'currency': 'EUR'},
+          if (offerStatus != null)
+            'priceOffer2211View': <String, dynamic>{'status': offerStatus, 'amount': 80, 'currency': 'EUR'},
+        };
+
+    setUp(() async {
+      await lotdSetUp(role: 'owner');
+      await initializeDateFormatting('fr');
+      Perf657.debugReset();
+      HomeAlerts663.resetForTest();
+      Flags644.reset();
+      installFakeCandMap655();
+      ownerReach655.clear();
+      ownerReachLoaded655.value = false;
+      ownerReachSummary655.value = null;
+      navWrapperMounted.value = false;
+      currentMainTab.value = 0;
+      apps = <Map<String, dynamic>>[];
+      appsReads = 0;
+      lotdResponder = (http.Request req) {
+        final p = req.url.path;
+        if (p.endsWith('/users/me/profile')) {
+          return <String, dynamic>{
+            'profile': <String, dynamic>{'id': 'u-test', 'name': 'Camille Durand', 'email': 'camille@example.test', 'city': 'Zone test'},
+          };
+        }
+        if (p.endsWith('/home663/unread')) return <String, dynamic>{'on': true, 'items': <dynamic>[]};
+        if (p.endsWith('/applications/my')) {
+          appsReads++;
+          return <String, dynamic>{'applications': apps};
+        }
+        if (p.endsWith('/bookings/my')) return <String, dynamic>{'bookings': <dynamic>[]};
+        if (p.endsWith('/pets/me')) {
+          return <String, dynamic>{
+            'pets': <dynamic>[<String, dynamic>{'id': 'pet1', '_id': 'pet1', 'petName': 'Rex', 'category': 'dog'}],
+          };
+        }
+        if (p.endsWith('/supply/city')) return <String, dynamic>{'sitters': 18, 'walkers': 9, 'total': 27};
+        return <String, dynamic>{
+          'posts': <dynamic>[], 'sitters': <dynamic>[], 'walkers': <dynamic>[], 'blocks': <dynamic>[],
+          'notifications': <dynamic>[], 'conversations': <dynamic>[], 'count': 0,
+        };
+      };
+    });
+    tearDown(() async {
+      HomeAlerts663.resetForTest();
+      Perf657.debugReset();
+      Flags644.reset();
+      ownerReach655.clear();
+      ownerReachLoaded655.value = false;
+      ownerReachSummary655.value = null;
+      await Get.deleteAll(force: true);
+      Get.reset();
+    });
+
+    Future<void> open(WidgetTester tester) async {
+      lotdPhone(tester);
+      await tester.pumpWidget(lotdApp(const HomeScreen()));
+      await loadOwnerReach655();
+      await tester.pump(const Duration(seconds: 7)); // délai GPS (sans plugin)
+      await lotdSettle(tester, frames: 8);
+      // Hors de l'écart « anti-rafale » des alertes : seul l'événement de dossier agit dans ce test.
+      await tester.pump(HomeAlerts663.minGap + const Duration(milliseconds: 500));
+    }
+
+    Future<void> wait(WidgetTester tester, Duration d) async {
+      for (int ms = 0; ms < d.inMilliseconds; ms += 100) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    testWidgets('une candidature arrive (push ou prise) : « Un candidat t\'attend » en moins d\'une seconde, sans tirer', (tester) async {
+      await open(tester);
+      expect(find.byType(TodoCard661), findsNothing);
+      apps = <Map<String, dynamic>>[appJson('c1', 'Inès Petit')];
+      final int before = appsReads;
+      HomeAlerts663.work('application_new');
+      await wait(tester, const Duration(milliseconds: 800));
+      expect(appsReads, greaterThan(before));
+      expect(find.text('Un candidat t\'attend : Inès'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    }, timeout: const Timeout(Duration(seconds: 60)));
+
+    testWidgets('« Ton prix est accepté » : la carte quitte « En attente de la réponse de Paul » toute seule', (tester) async {
+      apps = <Map<String, dynamic>>[appJson('c1', 'Paul Martin', offerStatus: 'pending')];
+      await open(tester);
+      expect(find.textContaining('En attente de la réponse de Paul'), findsWidgets);
+      // Le promeneur accepte le prix : notification « prix accepté » reçue app ouverte.
+      apps = <Map<String, dynamic>>[appJson('c1', 'Paul Martin', offerStatus: 'accepted')];
+      HomeAlerts663.work('price_offer_accepted');
+      await wait(tester, const Duration(milliseconds: 800));
+      expect(find.textContaining('En attente de la réponse de Paul'), findsNothing,
+          reason: 'la carte a changé sans geste, moins d\'une seconde après l\'événement');
+      expect(find.byType(TodoCard661), findsOneWidget, reason: 'il lui reste à choisir / payer : la carte « À faire » est là');
+      expect(tester.takeException(), isNull);
+    }, timeout: const Timeout(Duration(seconds: 60)));
   });
 
   // ═══════════════════════════ D. BRANCHEMENT ═══════════════════════════

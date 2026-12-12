@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'package:hopetsit/widgets/status0912.dart' show G662; // 663 (D4)
 import 'package:hopetsit/utils/app_colors.dart';
 
 import 'package:flutter/material.dart';
@@ -446,7 +447,9 @@ class _BannerCardState extends State<_BannerCard>
   @override
   Widget build(BuildContext context) {
     final bool dark = Theme.of(context).brightness == Brightness.dark;
-    final Color surface = dark ? const Color(0xFF251A17) : Colors.white;
+    // 663 (D4 du contrôle de ZOE, PAM) — plus de bandeau à fond BLANC pur (Daniel, 11/12 : « jamais de fond
+    // blanc ») : le plus pâle du profil en clair.
+    final Color surface = dark ? const Color(0xFF251A17) : snackSurface663(context);
     final Color titleColor =
         dark ? const Color(0xFFFAECE9) : const Color(0xFF201613);
     final Color messageColor =
@@ -619,3 +622,6 @@ class _BannerCardState extends State<_BannerCard>
     );
   }
 }
+
+/// 663 (D4) — fond clair d'un bandeau : ton très pâle du profil (écart des canaux ≥ 14), jamais blanc.
+Color snackSurface663(BuildContext context) => G662.surface(context);

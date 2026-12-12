@@ -67,6 +67,14 @@ class SitterBookingsController extends GetxController {
     } catch (_) { /* SocketService not registered — re-attach on next init */ }
   }
 
+  // 663 — écouteurs nommés (voir _attachSocketListeners).
+  void _onPaidOrAccepted663(dynamic _) {
+    loadBookings();
+    Future.delayed(const Duration(seconds: 2), _reloadAgain657);
+  }
+
+  void _onNew663(dynamic _) => loadBookings();
+
   void _attachSocketListeners() {
     try {
       final s = Get.find<SocketService>();
@@ -75,18 +83,15 @@ class SitterBookingsController extends GetxController {
       // by the time we hit /bookings/my. The 2s delayed retry catches
       // it. If the first call already saw the new status, the retry is
       // a harmless no-op. Same defensive pattern on accepted/new.
-      s.socket?.off('booking:paid');
-      s.socket?.on('booking:paid', (_) {
-        loadBookings();
-        Future.delayed(const Duration(seconds: 2), _reloadAgain657);
-      });
-      s.socket?.off('booking:accepted');
-      s.socket?.on('booking:accepted', (_) {
-        loadBookings();
-        Future.delayed(const Duration(seconds: 2), _reloadAgain657);
-      });
-      s.socket?.off('booking:new');
-      s.socket?.on('booking:new', (_) => loadBookings());
+      // 663 (BOB, relevé par PAM) — écouteurs NOMMÉS, retirés un par un : `off('booking:paid')` sans écouteur
+      // retirait AUSSI ceux des autres contrôleurs (fil des demandes, accueil) → l'accueil ne se mettait plus
+      // à jour après un paiement. Même règle que posts_controller.
+      s.socket?.off('booking:paid', _onPaidOrAccepted663);
+      s.socket?.on('booking:paid', _onPaidOrAccepted663);
+      s.socket?.off('booking:accepted', _onPaidOrAccepted663);
+      s.socket?.on('booking:accepted', _onPaidOrAccepted663);
+      s.socket?.off('booking:new', _onNew663);
+      s.socket?.on('booking:new', _onNew663);
     } catch (e) {
       AppLogger.logError('SitterBookingsController socket bind failed', error: e);
     }

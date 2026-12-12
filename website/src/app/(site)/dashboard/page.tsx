@@ -30,7 +30,7 @@ import { parsePins1910, type Pins1910 } from "@/lib/pins1910";
 import { parseRank611, type Rank611 } from "@/lib/ranks611";
 import { d620 } from "@/lib/i18n/dates620";
 // 663 — créneau exact d'une demande d'un jour avec une heure (mêmes mots que l'app) ; mots du lot PRIX.
-import { hourSlot663, slotNoBreak663, w663 } from "@/lib/slot663";
+import { hourSlot663, slotNoBreak663, w663, whenText663 } from "@/lib/slot663";
 // 663 (lot ACCUEIL) — carte « N gardiens t'ont écrit » en haut du tableau de bord (même carte que l'app).
 import { UnreadCard663 } from "@/components/UnreadCard663";
 import { parseUnreadWriters663, unreadFor663, type UnreadWriter663 } from "@/lib/homeUnread663";
@@ -787,7 +787,8 @@ export default function DashboardPage() {
                               </p>;
                             }
                             if (!po) return null;
-                            const until = po.expiresAt ? new Date(po.expiresAt).toLocaleString(lang === "en" ? "en-US" : lang, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+                            // 663 (D12) — « 13 déc. à 17 h 54 » en français, comme l'app ; autres langues : format d'avant.
+                            const until = po.expiresAt ? whenText663(new Date(po.expiresAt), lang, { locale: lang === "en" ? "en-US" : lang }) : "";
                             const answer = async (v: "accept" | "decline") => {
                               setOfferAns((m) => ({ ...m, [id]: "busy" }));
                               try {
@@ -805,9 +806,13 @@ export default function DashboardPage() {
                             return (
                               <div className="mb-2 rounded-2xl p-3" style={{ background: tint.light }} data-dash-offer="">
                                 <p className="text-[13px] font-extrabold" style={{ color: tint.dark }}>{l0512(lang, "offer_title")}</p>
-                                {/* 663 — proposition reçue APRÈS le choix : « Tu es déjà choisi(e). Camille te propose un autre prix avant de payer. » */}
-                                {a.status === "accepted" && <p className="mt-0.5 text-[13px] font-bold leading-snug text-[#231715]" data-prix663-prov-chosen="">{w663(lang, "prix663_prov_chosen", { name: (owner?.name || "").split(" ")[0] || "—" })}</p>}
-                                <p className="mt-0.5 text-[13px] font-semibold leading-snug text-[#231715]">{l0512(lang, "offer_line", { name: (owner?.name || "").split(" ")[0] || "—", price: money(po.amount, po.currency, lang), gain: money(po.net, po.currency, lang) })}</p>
+                                {/* 663 (G7) — d'abord ce que LE PRESTATAIRE reçoit (« Camille te propose 8,00 € »), puis son prix actuel
+                                    (« Au lieu de 6,00 €. ») : mots de l'app. Le total payé par le propriétaire (frais compris) n'est plus
+                                    la première chose lue. */}
+                                <p className="mt-0.5 text-[14px] font-extrabold leading-snug text-[#231715]" data-dash-offer-net-663="">{w663(lang, "ux655_offer_title_net", { name: (owner?.name || "").split(" ")[0] || "—", amount: money(po.net, po.currency, lang) })}</p>
+                                {po.currentNet != null && Math.abs(po.currentNet - po.net) >= 0.005 && <p className="mt-0.5 text-[13px] font-semibold leading-snug text-[#231715]" data-dash-offer-instead-663="">{w663(lang, "ux655_offer_instead", { current: money(po.currentNet, po.currency, lang) })}</p>}
+                                {/* 663 — proposition reçue APRÈS le choix : « Ta candidature est déjà retenue. Camille te propose un autre prix avant de payer. » (sous le prix, comme l'app) */}
+                                {a.status === "accepted" && <p className="mt-0.5 text-[12px] font-semibold leading-snug text-[#6E4F48]" data-prix663-prov-chosen="">{w663(lang, "prix663_prov_chosen", { name: (owner?.name || "").split(" ")[0] || "—" })}</p>}
                                 {until && <p className="mt-0.5 text-[12px] font-semibold text-[#6E4F48]">{l0512(lang, "offer_until", { date: until })}</p>}
                                 <div className="mt-2 flex flex-wrap gap-2">
                                   <SignatureButton tone={role === "walker" ? "walker" : "sitter"} icon="check" label={l0512(lang, "offer_accept")} loading={ans === "busy"} disabled={ans === "busy"} onClick={() => void answer("accept")} className="min-w-0 flex-[1_1_auto] whitespace-nowrap" />

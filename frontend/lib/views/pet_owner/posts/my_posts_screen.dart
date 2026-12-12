@@ -17,6 +17,7 @@ import 'package:hopetsit/utils/logger.dart';
 import 'package:hopetsit/utils/storage_keys.dart';
 import 'package:hopetsit/utils/from_rate620.dart';
 import 'package:hopetsit/utils/post_date_label.dart';
+import 'package:hopetsit/utils/slot_display663.dart'; // 663 — créneau unique d'une promenade
 import 'package:hopetsit/views/pet_sitter/widgets/pet_post_card.dart';
 // v441 — « Modifier » ouvre désormais le formulaire de publication complet en
 // mode édition (pré-rempli) au lieu de l'ancien EditPostScreen minimal.
@@ -128,7 +129,9 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
 
   // v443 — Daniel : la cellule « Dates » n'affiche plus que la DATE ; l'heure
   // part dans une horloge sous « Service » (cf serviceTime / PostDateLabel).
-  String? _postDateRangeLabel(PostModel post) => PostDateLabel.dateOnly(post);
+  // 663 (D2 du contrôle de ZOE, PAM) — promenade à heure précise : le créneau unique, écrit comme sur l'accueil
+  // et la fiche (« Aujourd'hui · 19 h 45–20 h 45 »), plus « 12/12/2026 · de 19 h 45 à 20 h 45 ».
+  String? _postDateRangeLabel(PostModel post) => postDatesOrWalk663(post, PostDateLabel.dateOnly(post));
 
   List<PostModel> _filterAndSortMyPosts(
     List<PostModel> media,
@@ -352,7 +355,7 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
               post: post,
               serviceLabel: serviceTypesLabel,
               dateLabel: dateRangeLabel,
-              timeLabel: PostDateLabel.timeLabel(post),
+              timeLabel: postTimeOrWalk663(post, PostDateLabel.timeLabel(post)),
               city: locationLabel,
               boosted: post.isOwnerBoosted || ActiveBenefitsRow.boostActiveAccessor.value,
               onPetTap: openOwnPetGallery655,
@@ -416,7 +419,7 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
             : _serviceTypesDisplay(post.serviceTypes),
         dateRange: _postDateRangeLabel(post),
         // v443 — heure → horloge sous « Service » (vide = pas d'heure).
-        serviceTime: PostDateLabel.timeLabel(post),
+        serviceTime: postTimeOrWalk663(post, PostDateLabel.timeLabel(post)),
         location: post.location?.city,
         isNetworkImage: imageUrls.isNotEmpty,
         likeCount: post.likesCount,

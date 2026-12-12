@@ -14,6 +14,10 @@
 //   A. demande AVEC heure  → startDate / endDate = vrais instants (heure locale convertie en UTC), dayOnly: false ;
 //   B. demande « jour seul » → minuit UTC du jour choisi + startDay / endDay (jours locaux) + dayOnly: true.
 import { APP_663 } from "./i18n/app663";
+// 663 (D12) — l'écriture de l'heure a sa source unique dans lib/clock663.ts (« 17 h 54 », espaces insécables en
+// français) ; réexportée ici pour tous les écrans qui lisent déjà le créneau dans ce fichier.
+import { clockOf663, clockText663 } from "./clock663";
+export { clockOf663, clockText663, hmText663, whenText663 } from "./clock663";
 
 const LANGS_663 = ["fr", "en", "es", "de", "it", "pt", "ko", "ja", "pl"] as const;
 type SlotLang = (typeof LANGS_663)[number];
@@ -78,23 +82,13 @@ export function asapStart663(now: Date): Date {
 
 /** « Dans 30 min » : maintenant + 30 min, arrondi aux 5 minutes suivantes. */
 export function in30Start663(now: Date): Date {
-  return roundUp5_663(new Date(now.getTime() + 30 * MIN));
-}
-
-/** Heure seule dans la forme de la langue : « 10 h 30 », « 10:30 AM », « 10:30 Uhr », « 오전 10시 30분 », « 10時30分 ». */
-export function clockText663(h: number, m: number, lang?: string | null): string {
-  if (!(h >= 0 && h <= 23 && m >= 0 && m <= 59)) return "";
-  switch (lang663(lang)) {
-    case "fr": return m === 0 ? `${h} h` : `${h} h ${pad2(m)}`;
-    case "en": { const h12 = h % 12 === 0 ? 12 : h % 12; return `${h12}:${pad2(m)} ${h < 12 ? "AM" : "PM"}`; }
-    case "de": return `${h}:${pad2(m)} Uhr`;
-    case "ko": { const h12 = h % 12 === 0 ? 12 : h % 12; const half = h < 12 ? "오전" : "오후"; return m === 0 ? `${half} ${h12}시` : `${half} ${h12}시 ${m}분`; }
-    case "ja": return m === 0 ? `${h}時` : `${h}時${m}分`;
-    default: return `${h}:${pad2(m)}`; // es, it, pt, pl
-  }
-}
-export function clockOf663(d: Date, lang?: string | null): string {
-  return clockText663(d.getHours(), d.getMinutes(), lang);
+  // 663 (D1 du contrôle de ZOE, même règle que l'app — in30Start663 de slot663.dart) : multiple de 5 minutes LE
+  // PLUS PROCHE (jusqu'à 2 min 59 s après un multiple on y revient, au-delà on prend le suivant) → « Départ dans
+  // 28 à 32 min », plus « 31 à 35 ». Toujours à venir.
+  const t = new Date(now.getTime() + 30 * MIN);
+  const base = new Date(t.getFullYear(), t.getMonth(), t.getDate(), t.getHours(), t.getMinutes() - (t.getMinutes() % 5), 0, 0);
+  const intoMs = t.getTime() - base.getTime();
+  return intoMs <= (2 * 60 + 59) * 1000 ? base : new Date(base.getTime() + 5 * MIN);
 }
 
 /** Durée : « 30 min », « 1 h », « 1 h 30 » (fr) ; « 1 h 30 min » (en)… */

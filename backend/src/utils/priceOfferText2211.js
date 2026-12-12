@@ -19,6 +19,7 @@ const T = {
     // 663 — push du cahier de Daniel (12/12) : « Nouveau prix proposé · Voir la proposition », « Ton prix est accepté / refusé ».
     push663: 'Nouveau prix proposé', see663: 'Voir la proposition', accepted663: 'Ton prix est accepté', declined663: 'Ton prix est refusé',
     chat: (m) => `Je te propose ${m} au total pour cette demande.`,
+    chat663: (n, m) => `Je te propose ${n} pour cette demande (${m} frais de service compris).`,
     subject: (m) => `Proposition de prix : ${m} pour ta candidature`,
     intro: 'Le propriétaire te propose un prix pour cette demande. Tu es libre d’accepter ou de refuser : rien ne change tant que tu n’as pas répondu.',
     offered: 'Prix proposé (payé par le propriétaire)',
@@ -50,6 +51,7 @@ const T = {
     // 663 — push du cahier de Daniel (12/12) : « Nouveau prix proposé · Voir la proposition », « Ton prix est accepté / refusé ».
     push663: 'New price offered', see663: 'See the offer', accepted663: 'Your price is accepted', declined663: 'Your price is declined',
     chat: (m) => `I would like to offer ${m} in total for this request.`,
+    chat663: (n, m) => `I would like to offer ${n} for this request (${m} including the service fee).`,
     subject: (m) => `Price offer: ${m} for your application`,
     intro: 'The owner is offering a price for this request. You are free to accept or decline: nothing changes until you answer.',
     offered: 'Offered price (paid by the owner)',
@@ -81,6 +83,7 @@ const T = {
     // 663 — push du cahier de Daniel (12/12) : « Nouveau prix proposé · Voir la proposition », « Ton prix est accepté / refusé ».
     push663: 'Nuevo precio propuesto', see663: 'Ver la propuesta', accepted663: 'Precio aceptado', declined663: 'Precio rechazado',
     chat: (m) => `Le propongo ${m} en total para esta solicitud.`,
+    chat663: (n, m) => `Le propongo ${n} por esta solicitud (${m} con los gastos de servicio).`,
     subject: (m) => `Propuesta de precio: ${m} para su candidatura`,
     intro: 'El propietario le propone un precio para esta solicitud. Puede aceptar o rechazar libremente: nada cambia hasta que responda.',
     offered: 'Precio propuesto (pagado por el propietario)',
@@ -112,6 +115,7 @@ const T = {
     // 663 — push du cahier de Daniel (12/12) : « Nouveau prix proposé · Voir la proposition », « Ton prix est accepté / refusé ».
     push663: 'Neuer Preis vorgeschlagen', see663: 'Vorschlag ansehen', accepted663: 'Preis angenommen', declined663: 'Preis abgelehnt',
     chat: (m) => `Ich biete Ihnen insgesamt ${m} für diese Anfrage an.`,
+    chat663: (n, m) => `Ich biete Ihnen ${n} für diese Anfrage an (${m} inklusive Servicegebühr).`,
     subject: (m) => `Preisvorschlag: ${m} für Ihre Bewerbung`,
     intro: 'Der Besitzer schlägt Ihnen einen Preis für diese Anfrage vor. Sie können frei annehmen oder ablehnen: Bis zu Ihrer Antwort ändert sich nichts.',
     offered: 'Vorgeschlagener Preis (vom Besitzer bezahlt)',
@@ -143,6 +147,7 @@ const T = {
     // 663 — push du cahier de Daniel (12/12) : « Nouveau prix proposé · Voir la proposition », « Ton prix est accepté / refusé ».
     push663: 'Nuovo prezzo proposto', see663: 'Vedi la proposta', accepted663: 'Prezzo accettato', declined663: 'Prezzo rifiutato',
     chat: (m) => `Le propongo ${m} in totale per questa richiesta.`,
+    chat663: (n, m) => `Le propongo ${n} per questa richiesta (${m} spese di servizio incluse).`,
     subject: (m) => `Proposta di prezzo: ${m} per la sua candidatura`,
     intro: 'Il proprietario le propone un prezzo per questa richiesta. È libero di accettare o rifiutare: nulla cambia finché non risponde.',
     offered: 'Prezzo proposto (pagato dal proprietario)',
@@ -174,6 +179,7 @@ const T = {
     // 663 — push du cahier de Daniel (12/12) : « Nouveau prix proposé · Voir la proposition », « Ton prix est accepté / refusé ».
     push663: 'Novo preço proposto', see663: 'Ver a proposta', accepted663: 'Preço aceite', declined663: 'Preço recusado',
     chat: (m) => `Proponho-lhe ${m} no total para este pedido.`,
+    chat663: (n, m) => `Proponho-lhe ${n} por este pedido (${m} com a taxa de serviço).`,
     subject: (m) => `Proposta de preço: ${m} para a sua candidatura`,
     intro: 'O dono propõe-lhe um preço para este pedido. É livre de aceitar ou recusar: nada muda enquanto não responder.',
     offered: 'Preço proposto (pago pelo dono)',
@@ -205,6 +211,7 @@ const T = {
     // 663 — push du cahier de Daniel (12/12) : « Nouveau prix proposé · Voir la proposition », « Ton prix est accepté / refusé ».
     push663: '새 가격 제안', see663: '제안 보기', accepted663: '가격이 수락되었어요', declined663: '가격이 거절되었어요',
     chat: (m) => `이 요청에 대해 총 ${m}을(를) 제안드립니다.`,
+    chat663: (n, m) => `이 요청에 대해 ${n}을(를) 제안드립니다 (서비스 수수료 포함 ${m}).`,
     subject: (m) => `가격 제안: ${m}`,
     intro: '보호자가 이 요청에 대한 가격을 제안했습니다. 수락하거나 거절하실 수 있으며, 답변하기 전에는 아무것도 바뀌지 않습니다.',
     offered: '제안 가격 (보호자 결제 금액)',
@@ -236,6 +243,7 @@ const T = {
     // 663 — push du cahier de Daniel (12/12) : « Nouveau prix proposé · Voir la proposition », « Ton prix est accepté / refusé ».
     push663: '新しい料金の提案', see663: '提案を見る', accepted663: '料金が承諾されました', declined663: '料金は見送られました',
     chat: (m) => `このご依頼について、合計${m}でお願いできますでしょうか。`,
+    chat663: (n, m) => `このご依頼について、${n}でお願いできますでしょうか（サービス料込みで${m}）。`,
     subject: (m) => `料金のご提案：${m}`,
     intro: '飼い主からこの依頼の料金について提案がありました。承諾もお断りも自由です。ご回答いただくまで何も変わりません。',
     offered: '提案された料金（飼い主のお支払い額）',
@@ -267,6 +275,7 @@ const T = {
     // 663 — push du cahier de Daniel (12/12) : « Nouveau prix proposé · Voir la proposition », « Ton prix est accepté / refusé ».
     push663: 'Nowa propozycja ceny', see663: 'Zobacz propozycję', accepted663: 'Cena przyjęta', declined663: 'Cena odrzucona',
     chat: (m) => `Proponuję łącznie ${m} za to zgłoszenie.`,
+    chat663: (n, m) => `Proponuję ${n} za to zgłoszenie (${m} z opłatą serwisową).`,
     subject: (m) => `Propozycja ceny: ${m}`,
     intro: 'Właściciel proponuje cenę za to zgłoszenie. Możesz ją przyjąć lub odrzucić: nic się nie zmienia, dopóki nie odpowiesz.',
     offered: 'Proponowana cena (płaci właściciel)',
@@ -310,12 +319,29 @@ const money = (amount, currency, lang) => {
 };
 
 /**
+ * 663 — montant NET à montrer au prestataire à la place du total : le net de la proposition quand il est connu,
+ * positif et plus petit que le total ; null sinon (anciens appels, proposition sans frais) → textes d'avant.
+ * OFFER_TEXT_NET_663=off → toujours null.
+ */
+const netShown663 = (net, amount) => {
+  if (String(process.env.OFFER_TEXT_NET_663 || '').toLowerCase() === 'off') return null;
+  const n = Number(net);
+  const a = Number(amount);
+  return Number.isFinite(n) && Number.isFinite(a) && n > 0 && n < a ? n : null;
+};
+
+/**
  * Message du propriétaire dans la conversation, dans SA langue.
  * 663 — avec `post` : le message dit de QUELLE demande il s'agit (« … (Promenade · 12 déc.) »). Deux demandes entre
  * les mêmes comptes partagent la même conversation : sans ce repère, deux propositions se lisaient pareil.
  */
-const chatMessage = ({ lang, amount, currency, post, serviceType }) => {
-  const line = L(lang).chat(money(amount, currency, lang));
+const chatMessage = ({ lang, amount, currency, net, post, serviceType }) => {
+  // 663 (BOB, réserve de ZOE au recontrôle) — le prestataire lit d'abord CE QU'IL TOUCHE (« 8,00 € »), comme dans
+  // l'app (« Camille te propose 8,00 € ») ; le total payé par le propriétaire suit entre parenthèses.
+  const n663 = netShown663(net, amount);
+  const line = n663 != null && typeof L(lang).chat663 === 'function'
+    ? L(lang).chat663(money(n663, currency, lang), money(amount, currency, lang))
+    : L(lang).chat(money(amount, currency, lang));
   if (!post) return line;
   try {
     const f = free.L(lang2(lang));
@@ -353,14 +379,18 @@ function providerEmailData({ lang, post, serviceType, view, link }) {
   const html = `<p style="margin:0 0 12px;font-size:15px;line-height:1.5;color:#231715">${esc(t.intro)}</p>`
     + tableHtml(rowsFor({ lang: l, post, serviceType, view }))
     + `<p style="margin:0 0 16px;font-size:13px;line-height:1.5;color:#6E4F48">${esc(t.expires)}</p>`;
-  return { subjectLine: t.subject(money(view.amount, view.currency, l)), candidatesHtml2610: html, ctaLabel: t.cta, emailLink: String(link || '') };
+  // 663 — l'objet de l'e-mail dit ce que le prestataire touchera ; le tableau garde les deux montants.
+  const n663 = netShown663(view.newNet, view.amount);
+  return { subjectLine: t.subject(money(n663 != null ? n663 : view.amount, view.currency, l)), candidatesHtml2610: html, ctaLabel: t.cta, emailLink: String(link || '') };
 }
 
 /** Push / cloche du gardien (gabarit application_reminder_615). */
 function providerPushData({ lang, view, v663 = false }) {
   const t = L(lang);
   // 663 — la réponse se donne dans l'app (« Mes candidatures »), plus seulement par l'e-mail.
-  if (v663) return { reminderTitle: t.push663, reminderBody: `${money(view.amount, view.currency, lang)} · ${t.see663}` };
+  // 663 — le push dit ce que le prestataire touchera (« Nouveau prix proposé · 8,00 € · Voir la proposition »).
+  const n663 = netShown663(view.newNet, view.amount);
+  if (v663) return { reminderTitle: t.push663, reminderBody: `${money(n663 != null ? n663 : view.amount, view.currency, lang)} · ${t.see663}` };
   return { reminderTitle: t.pushTitle, reminderBody: t.pushBody(money(view.amount, view.currency, lang)) };
 }
 

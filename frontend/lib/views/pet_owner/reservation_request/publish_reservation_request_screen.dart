@@ -1473,7 +1473,7 @@ class _PublishReservationRequestScreenState
                   ),
                   child: Text(
                     recap,
-                    maxLines: 3,
+                    maxLines: 4,
                     style: P662.strong(context, color: P662.chipFg(context), size: 13.5),
                   ),
                 ),
@@ -1551,9 +1551,11 @@ class _PublishReservationRequestScreenState
       final slot = controller.slotSummary663(Get.locale?.languageCode ?? 'fr');
       final cur663 = controller.budgetCurrency;
       final p663 = OwnerPrice661.of(controller.budgetAmount, cur663);
+      // 663 (D11) — le jour sur sa ligne, puis « heures · durée · prix » : la plage d'heures reste entière, et le
+      // prix ne se sépare pas de sa monnaie.
       return <String>[
-        if (slot.isNotEmpty) slot,
-        if (p663 != null) CurrencyHelper.formatCompact(cur663, p663.price),
+        if (slot.isNotEmpty) slotOnTwoLines663(slot),
+        if (p663 != null) noBreak663(CurrencyHelper.formatCompact(cur663, p663.price)),
       ].join(' · ');
     }
     final parts = <String>[];

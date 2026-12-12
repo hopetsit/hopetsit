@@ -13,6 +13,10 @@ import 'package:hopetsit/models/nearby_request_model.dart';
 import 'package:hopetsit/utils/slot663.dart';
 import 'package:hopetsit/widgets/cand_banner655.dart';
 
+/// 663 (NEO, D11) — les heures sont insécables dans le texte du créneau (espaces insécables, signes invisibles
+/// autour du tiret) : les textes se comparent dans leur forme simple.
+String _p(String s) => slotPlain663(s);
+
 void main() {
   setUpAll(() async {
     for (final l in kSlotLangs663) {
@@ -25,20 +29,20 @@ void main() {
 
   group('slotOfPost663 — jour seul + heure de départ', () {
     test('jour seul + 10:30, promenade 1 h → le créneau, plus « dans la journée »', () {
-      final t = slotOfPost663(
+      final t = _p(slotOfPost663(
         startDate: DateTime.utc(2026, 12, 13), dayOnly: true, startDay: '2026-12-13',
         timeFrom: '10:30', walkDurationMinutes: 60, now: now, lang: 'fr',
-      );
+      ));
       expect(t, startsWith('Demain'));
       expect(t, contains('10 h 30–11 h 30'));
       expect(t, endsWith('1 h'));
       expect(t, isNot(contains('dans la journée')));
     });
     test('jour seul + 9:00 → 18:30 (garde en journée, timeTo)', () {
-      final t = slotOfPost663(
+      final t = _p(slotOfPost663(
         startDate: DateTime.utc(2026, 12, 15), dayOnly: true, startDay: '2026-12-15',
         timeFrom: '9:00', timeTo: '18:30', now: now, lang: 'fr',
-      );
+      ));
       expect(t, contains('9 h–18 h 30'));
     });
     test('jour seul SANS heure → inchangé (« dans la journée »), heure illisible ignorée', () {
@@ -61,7 +65,7 @@ void main() {
         'startDate': '2026-12-13T00:00:00.000Z', 'endDate': '2026-12-13T00:00:00.000Z',
         'dayOnly': true, 'startDay': '2026-12-13', 'endDay': '2026-12-13', 'timeFrom': '10:30',
       });
-      expect(r.slotLabel663('fr', now: now), contains('10 h 30–11 h 30'));
+      expect(_p(r.slotLabel663('fr', now: now)), contains('10 h 30–11 h 30'));
       expect(r.slotHasHours663, isTrue);
     });
   });
@@ -69,13 +73,13 @@ void main() {
   group('slotShort663 — créneau court des cartes', () {
     final start = DateTime(2026, 12, 12, 18, 25);
     test('aujourd\'hui avec heure : « Aujourd\'hui · 18 h 25–19 h 25 »', () {
-      expect(slotShort663(startDate: start.toUtc(), endDate: start.add(const Duration(hours: 1)).toUtc(), dayOnly: false, now: now, lang: 'fr'),
+      expect(_p(slotShort663(startDate: start.toUtc(), endDate: start.add(const Duration(hours: 1)).toUtc(), dayOnly: false, now: now, lang: 'fr')),
           'Aujourd’hui · 18 h 25–19 h 25'.replaceAll('’', "'"));
-      expect(slotShort663(startDate: start.toUtc(), walkDurationMinutes: 30, now: now, lang: 'fr'), "Aujourd'hui · 18 h 25–18 h 55");
+      expect(_p(slotShort663(startDate: start.toUtc(), walkDurationMinutes: 30, now: now, lang: 'fr')), "Aujourd'hui · 18 h 25–18 h 55");
     });
     test('demain, sans fin : « Demain · 10 h 30 » ; plus tard : jour abrégé', () {
-      expect(slotShort663(startDate: DateTime(2026, 12, 13, 10, 30).toUtc(), dayOnly: false, now: now, lang: 'fr'), 'Demain · 10 h 30');
-      final t = slotShort663(startDate: DateTime(2026, 12, 19, 9).toUtc(), endDate: DateTime(2026, 12, 19, 10).toUtc(), now: now, lang: 'fr');
+      expect(_p(slotShort663(startDate: DateTime(2026, 12, 13, 10, 30).toUtc(), dayOnly: false, now: now, lang: 'fr')), 'Demain · 10 h 30');
+      final t = _p(slotShort663(startDate: DateTime(2026, 12, 19, 9).toUtc(), endDate: DateTime(2026, 12, 19, 10).toUtc(), now: now, lang: 'fr'));
       expect(t, contains('19'));
       expect(t, endsWith('9 h–10 h'));
     });
@@ -86,7 +90,7 @@ void main() {
       expect(slotShort663(startDate: DateTime(2026, 12, 15, 18).toUtc(), endDate: DateTime(2026, 12, 18, 18).toUtc(), dayOnly: false, now: now, lang: 'fr'), '');
     });
     test('jour seul + heure (site) : l\'heure choisie', () {
-      expect(slotShort663(startDate: DateTime.utc(2026, 12, 12), dayOnly: true, startDay: '2026-12-12', timeFrom: '18:25', walkDurationMinutes: 60, now: now, lang: 'fr'),
+      expect(_p(slotShort663(startDate: DateTime.utc(2026, 12, 12), dayOnly: true, startDay: '2026-12-12', timeFrom: '18:25', walkDurationMinutes: 60, now: now, lang: 'fr')),
           "Aujourd'hui · 18 h 25–19 h 25");
     });
     test('9 langues : « Aujourd\'hui » traduit, aucune variable nue', () {
@@ -112,13 +116,13 @@ void main() {
         'endDate': DateTime(2026, 12, 12, 19, 25).toUtc().toIso8601String(),
         'dayOnly': false,
       });
-      expect(candBannerWhat655(a, now: now), "Rex · Aujourd'hui · 18 h 25–19 h 25");
+      expect(_p(candBannerWhat655(a, now: now)), "Rex · Aujourd'hui · 18 h 25–19 h 25");
     });
     test('garde de plusieurs jours / jour seul : les dates comme avant', () {
       final multi = app(<String, dynamic>{'startDate': '2026-12-25', 'endDate': '2026-12-28'});
       expect(candBannerWhat655(multi, now: now), startsWith('Rex · 25'));
       final bare = app(<String, dynamic>{'startDate': '2026-12-15T00:00:00.000Z', 'endDate': '2026-12-15T00:00:00.000Z', 'dayOnly': true, 'serviceDay': '2026-12-15'});
-      expect(candBannerWhat655(bare, now: now), isNot(contains(' h ')));
+      expect(_p(candBannerWhat655(bare, now: now)), isNot(contains(' h ')));
     });
   });
 }

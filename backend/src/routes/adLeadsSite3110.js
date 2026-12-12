@@ -228,6 +228,29 @@ function datesRequired0611(b, lang) {
   if (start < yesterday || end < start) return { status: 400, body: { error: DATES_MSG.order[l], code: 'DATES_INVALID' } };
   return null;
 }
+/**
+ * 663 (NEO, G5 du contrôle de ZOE) — `slot663` envoyé par l'app sans compte pour une PROMENADE avec heure : les champs
+ * « créneau » du formulaire connecté { startDate, endDate (instants ISO), dayOnly: false, startDay, endDay
+ * (« AAAA-MM-JJ » du lieu), walkDurationMinutes }. Rendu propre, ou null si absent / illisible / incohérent (la demande
+ * suit alors les règles d'avant : jour + `timeFrom`). Contrôles : promenade seulement, `dayOnly` faux, durée valide
+ * (15 à 300 min par pas de 15), fin = début + durée, jours à un jour au plus du jour UTC de chaque instant (fuseaux),
+ * jour de départ = `startDate` du formulaire. Pur.
+ */
+function readSlot663(b, service) {
+  const s = b && b.slot663;
+  if (service !== 'promenade' || !s || typeof s !== 'object' || s.dayOnly !== false) return null;
+  const start = new Date(s.startDate); const end = new Date(s.endDate);
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return null;
+  const dur = Number(s.walkDurationMinutes);
+  if (!require('../utils/walkDuration').isValidWalkDuration(dur)) return null;
+  if (end.getTime() - start.getTime() !== dur * 60000) return null;
+  const startDay = String(s.startDay || ''); const endDay = String(s.endDay || '');
+  if (!isRealDay(startDay) || !isRealDay(endDay)) return null;
+  const near = (day, inst) => Math.abs(Date.parse(`${day}T00:00:00.000Z`) - Date.parse(`${inst.toISOString().slice(0, 10)}T00:00:00.000Z`)) <= 24 * 3600 * 1000;
+  if (!near(startDay, start) || !near(endDay, end) || endDay < startDay) return null;
+  if (String(b.startDate || '').trim() !== startDay) return null;
+  return { startDate: start, endDate: end, startDay, endDay, walkDurationMinutes: dur };
+}
 function textDate(d, lang) {
   // adLeadDates2310 lit startText/endText écrits « à la main » : on lui donne un format sûr (JJ/MM/AAAA ou MM/DD/YYYY).
   if (!DAY_RE.test(String(d || ''))) return '';
@@ -296,6 +319,8 @@ router.post('/site', async (req, res) => {
       ...(Number.isFinite(budgetN) && budgetN > 0 ? { budget: Math.round(Math.min(budgetN, 100000) * 100) / 100 } : {}),
       // 661 — « Prix de la prestation » du site (montant > 0 seulement) : suivra la demande (adLeads2210.postInputFor).
       ...(Number.isFinite(budgetN) && budgetN > 0 && toBool(b.ownerPriceFixed) === true ? { ownerPriceFixed: true } : {}),
+      // 663 (NEO, G5) — promenade avec heure de l'app sans compte : créneau du formulaire connecté (validé).
+      ...(() => { const s = readSlot663(b, service); return s ? { slot663: s } : {}; })(),
     };
     const Post = require('../models/Post');
     // 3110 — plus aucun jeton de session renvoyé par cette route : la session s'ouvre par le lien de l'e-mail.
@@ -570,3 +595,4 @@ module.exports._resetForTest = () => { recent.clear(); geoCache.clear(); usFrAsk
 module.exports._abroadAllowed649 = abroadAllowed649;
 module.exports._readPlace653 = readPlace653;
 module.exports.datesRequired0611 = datesRequired0611; // 0611 — testable à part
+module.exports._readSlot663 = readSlot663; // 663 — testable à part

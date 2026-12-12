@@ -4,6 +4,8 @@
 // « morning »…). Avant, le site les affichait bruts (« morning » en anglais partout).
 // Libellés STRICTEMENT identiques à ceux de l'app, 9 langues.
 
+import { clockText663 } from "./clock663";
+
 const NAMED_SLOTS: Record<string, Record<string, string>> = {
   morning: {
     en: "Morning", fr: "Matin", es: "Mañana", de: "Vormittags",
@@ -51,6 +53,9 @@ export function namedSlot(raw: string, lang: string): string | null {
 }
 
 function fmtClock(h: number, m: number, lang: string): string {
+  // 663 (D12) — français : « 17 h 54 », « 17 h » (comme l'app, espaces insécables) ; source unique lib/clock663.ts.
+  // Les autres langues gardent leur format d'avant.
+  if (lang === "fr") return clockText663(h, m, "fr");
   if (lang === "en") {
     const h12 = h % 12 === 0 ? 12 : h % 12;
     return `${h12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
@@ -61,7 +66,8 @@ function fmtClock(h: number, m: number, lang: string): string {
 /**
  * Créneau d'une réservation dans la langue du site (même logique que
  * `BookingDateFormat.localizedTime` de l'app) : créneau nommé traduit, heure
- * en 12 h pour l'anglais et 24 h pour les autres langues, sinon texte brut.
+ * « 17 h 54 » en français (663), en 12 h pour l'anglais et 24 h pour les autres
+ * langues, sinon texte brut.
  */
 export function localizedTimeSlot(raw: string | null | undefined, lang: string): string {
   if (!raw) return "";

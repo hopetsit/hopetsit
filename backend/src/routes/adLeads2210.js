@@ -52,8 +52,12 @@ function postInputFor(lead, lieu) {
     fetes: fr ? " pendant les fêtes de fin d'année" : ' over the holidays' }[lead.quand] || '';
   // 1011 (BOB) — horaires et « pas de voiture » écrits EN CLAIR dans le texte : une ancienne app les lit aussi.
   const { extrasSentence, cleanTime } = require('../utils/postExtras1011');
-  const tf = cleanTime(lead.timeFrom) || '';
-  const tt = cleanTime(lead.timeTo) || '';
+  // 663 (NEO, G5 du contrôle de ZOE) — promenade AVEC heure venue de l'app sans compte : la demande porte EXACTEMENT
+  // les champs du formulaire connecté (instant réel, `dayOnly: false`, jours locaux, durée). L'heure « murale » de
+  // repli (`timeFrom` / `timeTo`, envoyée pour un serveur plus ancien) n'est alors ni recopiée ni écrite dans le texte.
+  const s663 = lead.service === 'promenade' && lead.slot663 && lead.slot663.startDate ? lead.slot663 : null;
+  const tf = s663 ? '' : (cleanTime(lead.timeFrom) || '');
+  const tt = s663 ? '' : (cleanTime(lead.timeTo) || '');
   // 639 — « nourriture fournie » (true / false ; null = non précisé → rien n'est dit ni écrit).
   const food = typeof lead.foodProvided === 'boolean' ? lead.foodProvided : null;
   const precisions = extrasSentence({ timeFrom: tf, timeTo: tt, noCar: lead.noCar === true, food }, fr ? 'fr' : 'en');
@@ -73,6 +77,14 @@ function postInputFor(lead, lieu) {
       ? { city: lead.city, lat: lead.lat, lng: lead.lng, ...(cp ? { postalCode: cp } : {}) }
       : { city: lead.city, ...(cp ? { postalCode: cp } : {}) },
   };
+  if (s663) {
+    input.startDate = new Date(s663.startDate).toISOString();
+    input.endDate = new Date(s663.endDate).toISOString();
+    input.dayOnly = false;
+    input.startDay = s663.startDay;
+    input.endDay = s663.endDay;
+    input.walkDurationMinutes = s663.walkDurationMinutes;
+  }
   if (tf) input.timeFrom = tf;
   if (tt) input.timeTo = tt;
   if (lead.noCar === true) input.ownerNoCar = true;

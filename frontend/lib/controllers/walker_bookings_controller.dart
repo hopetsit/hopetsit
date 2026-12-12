@@ -76,24 +76,29 @@ class WalkerBookingsController extends GetxController {
     } catch (_) { /* SocketService not registered yet — re-attach on next init */ }
   }
 
+  // 663 — écouteurs nommés (voir _attachSocketListeners).
+  void _onPaidOrAccepted663(dynamic _) {
+    loadBookings();
+    Future.delayed(const Duration(seconds: 2), _reloadAgain657);
+  }
+
+  void _onNew663(dynamic _) => loadBookings();
+
   void _attachSocketListeners() {
     try {
       final s = Get.find<SocketService>();
       // v23.1 part 63 — Bug A : double-fetch on booking:paid to defeat
       // the rare race where Mongo hasn't committed paymentStatus='paid'
       // by the time we hit /bookings/my. Same pattern as sitter ctrl.
-      s.socket?.off('booking:paid');
-      s.socket?.on('booking:paid', (_) {
-        loadBookings();
-        Future.delayed(const Duration(seconds: 2), _reloadAgain657);
-      });
-      s.socket?.off('booking:accepted');
-      s.socket?.on('booking:accepted', (_) {
-        loadBookings();
-        Future.delayed(const Duration(seconds: 2), _reloadAgain657);
-      });
-      s.socket?.off('booking:new');
-      s.socket?.on('booking:new', (_) => loadBookings());
+      // 663 (BOB, relevé par PAM) — écouteurs NOMMÉS, retirés un par un : `off('booking:paid')` sans écouteur
+      // retirait AUSSI ceux des autres contrôleurs (fil des demandes, accueil) → l'accueil ne se mettait plus
+      // à jour après un paiement. Même règle que posts_controller.
+      s.socket?.off('booking:paid', _onPaidOrAccepted663);
+      s.socket?.on('booking:paid', _onPaidOrAccepted663);
+      s.socket?.off('booking:accepted', _onPaidOrAccepted663);
+      s.socket?.on('booking:accepted', _onPaidOrAccepted663);
+      s.socket?.off('booking:new', _onNew663);
+      s.socket?.on('booking:new', _onNew663);
     } catch (e) {
       AppLogger.logError('WalkerBookingsController socket bind failed', error: e);
     }

@@ -2,7 +2,9 @@
 // candidatures (GET /applications/my renvoie le bloc brut `priceOffer2211.offers`). Même lecture que l'app
 // (frontend/lib/utils/ux651.dart, PendingOffer651) : dernière proposition `pending` non échue, sinon null.
 
-export type PendingOffer0512 = { amount: number; currency: string; expiresAt: string | null; net: number };
+/** `net` : ce que le prestataire recevrait si la proposition est acceptée ; `currentNet` : ce qu'il reçoit au prix
+ *  actuel (null si le serveur ne le dit pas) ; `amount` : le total payé par le propriétaire, frais compris. */
+export type PendingOffer0512 = { amount: number; currency: string; expiresAt: string | null; net: number; currentNet: number | null };
 
 /** Ce que le prestataire toucherait : total proposé ÷ (1 + taux de commission), comme le serveur
  *  (priceOffer2211.negotiatedPricing) et l'app. Taux absent ou hors bornes → 20 %. */
@@ -29,7 +31,13 @@ export function pendingOffer0512(app: unknown, now: number = Date.now()): Pendin
     if (!Number.isFinite(amount) || !(amount > 0)) return null;
     const currency = String(o.currency || pricing.currency || "EUR").toUpperCase();
     const rate = Number(pricing.commissionRate);
-    return { amount, currency, expiresAt: exp && Number.isFinite(exp.getTime()) ? exp.toISOString() : null, net: netFor0512(amount, Number.isFinite(rate) ? rate : null) };
+    const r = Number.isFinite(rate) ? rate : null;
+    // 663 (G7) — le prestataire lit d'abord ce qu'IL reçoit : son net actuel (celui du serveur, sinon la même formule
+    // sur le total actuel), pour dire « Au lieu de 6,00 €. » comme l'app.
+    const stored = [pricing.netPayout, pricing.netAmount].map(Number).find((v) => Number.isFinite(v) && v > 0);
+    const total = Number(pricing.totalPrice);
+    const currentNet = stored != null ? stored : Number.isFinite(total) && total > 0 ? netFor0512(total, r) : null;
+    return { amount, currency, expiresAt: exp && Number.isFinite(exp.getTime()) ? exp.toISOString() : null, net: netFor0512(amount, r), currentNet };
   }
   return null;
 }

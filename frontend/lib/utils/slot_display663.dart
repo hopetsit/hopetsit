@@ -21,6 +21,7 @@ import 'package:intl/intl.dart';
 import 'package:hopetsit/models/application_model.dart';
 import 'package:hopetsit/models/booking_model.dart';
 import 'package:hopetsit/models/post_model.dart';
+import 'package:hopetsit/utils/booking_date_format.dart';
 import 'package:hopetsit/utils/slot663.dart';
 import 'package:hopetsit/utils/suivi661.dart' show candNet661;
 import 'package:hopetsit/utils/time_phrase656.dart';
@@ -102,6 +103,18 @@ String walkSlotOfPost663(PostModel post, {DateTime? now, String? lang}) {
   );
 }
 
+/// Ligne « dates » d'une carte ou d'une fiche de demande : le créneau unique d'une promenade à heure précise,
+/// sinon [fallback] (le libellé de dates d'avant : gardes, dates à prévoir…).
+String? postDatesOrWalk663(PostModel post, String? fallback, {DateTime? now, String? lang}) {
+  final String walk = walkSlotOfPost663(post, now: now, lang: lang);
+  return walk.isNotEmpty ? walk : fallback;
+}
+
+/// Ligne « heure » de la même carte : '' quand le créneau porte déjà les heures (pas de doublon « de 19 h 45 à
+/// 20 h 45 » à côté), sinon [fallback].
+String postTimeOrWalk663(PostModel post, String fallback, {DateTime? now, String? lang}) =>
+    walkSlotOfPost663(post, now: now, lang: lang).isNotEmpty ? '' : fallback;
+
 /// Début (heure du téléphone) et durée en minutes d'une RÉSERVATION de promenade à heure précise ; null sinon.
 ({DateTime start, int? minutes})? walkSpanOfBooking663(BookingModel b) {
   final bool walking = isWalkService663(b.serviceType) ||
@@ -109,11 +122,17 @@ String walkSlotOfPost663(PostModel post, {DateTime? now, String? lang}) {
   if (!walking || b.isDayOnly661) return null;
   final DateTime? start = b.plannedStart;
   if (start == null) return null;
-  // Vraie heure : le créneau en porte une, ou l'instant du serveur n'est pas minuit pile (jour seul).
-  final bool slotHour = BookingModel.slotTime0812(b.timeSlot) != null;
-  final DateTime? iso = DateTime.tryParse(b.date.trim());
-  final bool instantHour = iso != null && iso.isUtc && (iso.hour != 0 || iso.minute != 0 || iso.second != 0);
-  if (!slotHour && !instantHour) return null;
+  // Vraie heure : le créneau en porte une (« 7:45 PM », « 20:00 - 21:00 ») ; sinon l'instant du serveur, s'il
+  // n'est pas minuit pile (jour seul) et que le créneau est vide ou le « Toute la journée » posé par défaut.
+  // Un créneau NOMMÉ (« Matin », « Soir ») n'est pas une heure : la réservation garde son libellé d'avant.
+  final String rawSlot = b.timeSlot.trim();
+  final bool slotHour = BookingModel.slotTime0812(rawSlot) != null;
+  if (!slotHour) {
+    final DateTime? iso = DateTime.tryParse(b.date.trim());
+    final bool instantHour = iso != null && iso.isUtc && (iso.hour != 0 || iso.minute != 0 || iso.second != 0);
+    if (!instantHour) return null;
+    if (rawSlot.isNotEmpty && BookingDateFormat.namedSlot(rawSlot, 'en') != 'All day') return null;
+  }
   int? minutes = (b.duration != null && b.duration! > 0) ? b.duration : null;
   if (minutes == null) {
     final DateTime? end = b.plannedEnd;

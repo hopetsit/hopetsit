@@ -61,6 +61,19 @@ const adLeadSchema = new mongoose.Schema(
     // 661 (prompt de Daniel du 09/12, §5) — le site envoie le montant comme « Prix de la prestation » : il est recopié
     // sur la demande avec `ownerPriceFixed` (le serveur ne pose le marqueur que si OWNER_PRICE_661 est allumé).
     ownerPriceFixed: { type: Boolean, default: false },
+    // 663 (NEO, G5 du contrôle de ZOE) — PROMENADE AVEC HEURE venue de l'app sans compte (« publier d'abord ») : le
+    // créneau tel que le formulaire connecté l'envoie à POST /posts (instants réels du départ et de la fin, jours
+    // locaux, durée). Validé par adLeadsSite3110.readSlot663, recopié tel quel dans la demande (postInputFor).
+    slot663: {
+      type: new mongoose.Schema({
+        startDate: { type: Date, required: true },
+        endDate: { type: Date, required: true },
+        startDay: { type: String, required: true },
+        endDay: { type: String, required: true },
+        walkDurationMinutes: { type: Number, required: true },
+      }, { _id: false }),
+      default: undefined,
+    },
     confirmedAt: { type: Date }, // demande publiée (par le clic OU par le suivi automatique) — n'est PAS une preuve
     clickedAt: { type: Date }, // 27/10 (SAM) — 1er VRAI clic (navigateur ou app) sur le lien de l'e-mail
     ownerId: { type: mongoose.Schema.Types.ObjectId, ref: 'Owner' },

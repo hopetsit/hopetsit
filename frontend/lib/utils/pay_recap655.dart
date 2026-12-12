@@ -3,6 +3,7 @@
 // gratuite 72 h ») et message au retour sans payer (« Rien n'a été débité »).
 import 'package:get/get.dart';
 
+import 'package:hopetsit/utils/slot_display663.dart';
 import 'package:hopetsit/models/booking_model.dart';
 import 'package:hopetsit/utils/ux651.dart';
 
@@ -19,13 +20,16 @@ String payRecap655(BookingModel b, {required bool walker}) {
   final who = name.isEmpty
       ? ''
       : (walker ? 'cand655_pay_walker' : 'cand655_pay_sitter').tr.replaceAll('{name}', name);
-  final dates = dateRange651(
+  final range663 = dateRange651(
     startDate: b.date,
     serviceDay: b.serviceDay,
     endDate: b.endDate,
     endDay: b.endDay,
     dayOnly: b.dayOnly,
   );
+  // 663 (ZOE G2) — promenade à heure précise qui passe minuit : un seul créneau, pas « 12 → 13 déc. ».
+  final walk663 = walkSlotOfBooking663(b);
+  final dates = (walk663.isNotEmpty && range663.contains('→')) ? walk663 : range663;
   return <String>[who, dates, 'cand655_pay_free72'.tr].where((s) => s.isNotEmpty).join(' · ');
 }
 
