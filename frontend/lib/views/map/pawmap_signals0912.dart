@@ -27,6 +27,15 @@
 //    · appui = fiche compacte : rôle, état de la candidature, « Voir le
 //      profil », « Voir la candidature ».
 //
+// 663 (PAM, 12/12/2026 — essai de Daniel : « sur la PawMap j'avais aucun signal
+// d'annonce ») — le signal A ne dépend plus du SEUL registre des alertes : l'app
+// demande aussi (`open=1`) les demandes OUVERTES publiées depuis 24 h à portée
+// de la personne (limite de candidature, 250 km par défaut), mesurées depuis la
+// position du téléphone quand elle est connue. Un compte jamais prévenu (push
+// coupé, alerte limitée à 100 km, compte de l'équipe) a donc quand même son
+// bandeau et sa pastille « Nouveau ». Ancien serveur : `open` est ignoré,
+// comportement du 09/12.
+//
 // ⚠️ Règle PawMap : `markerKey` entre dans la clé de `_getMarkersFromCache()` et
 // `rev` est lu par l'Obx de la carte (paw_map_screen.dart).
 import 'dart:async';
@@ -189,11 +198,27 @@ List<List<PawCand0912>> pawCandClusters0912(List<PawCand0912> cands, double zoom
   return groups;
 }
 
+/// 663 — paramètres de `GET /pawsignals0912/new-requests` : fenêtre de 24 h,
+/// demandes ouvertes à portée comprises (`open=1`), position du téléphone si
+/// elle est connue et valide. Pure.
+Map<String, dynamic> newRequestsQuery663(({double lat, double lng})? phone) {
+  final q = <String, dynamic>{'hours': '24', 'open': '1'};
+  if (phone != null &&
+      phone.lat.abs() <= 90 &&
+      phone.lng.abs() <= 180 &&
+      !(phone.lat == 0 && phone.lng == 0)) {
+    q['lat'] = phone.lat.toString();
+    q['lng'] = phone.lng.toString();
+  }
+  return q;
+}
+
 // ── Le contrôleur des deux signaux ─────────────────────────────────────────
 
 class PawSignals0912 {
   PawSignals0912({
     required this.role,
+    this.position,
     PawSigStore0912? store,
     Future<dynamic> Function(String path, Map<String, dynamic>? query)? fetch,
     DateTime Function()? now,
@@ -204,6 +229,10 @@ class PawSignals0912 {
   /// Rôle ACTIF du spectateur (lu à chaque appel : un changement de rôle
   /// reconstruit l'écran, mais on reste prudent).
   final String Function() role;
+
+  /// 663 — position du téléphone si elle est connue (null sinon) : le serveur
+  /// mesure « près de toi » depuis là, sinon depuis la position de profil.
+  final ({double lat, double lng})? Function()? position;
   final PawSigStore0912 _store;
   final Future<dynamic> Function(String path, Map<String, dynamic>? query) _fetch;
   final DateTime Function() _now;
@@ -329,7 +358,7 @@ class PawSignals0912 {
     if (!_provider || _loadingNew) return;
     _loadingNew = true;
     try {
-      final res = await _fetch('/pawsignals0912/new-requests', {'hours': '24'});
+      final res = await _fetch('/pawsignals0912/new-requests', newRequestsQuery663(position?.call()));
       final list = (res is Map ? res['requests'] : null) as List? ?? const [];
       ingestNew([
         for (final j in list)

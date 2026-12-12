@@ -126,7 +126,7 @@ const effects = async (b) => {
     socketPaid: mockEmits.filter((e) => e === 'booking:paid').length,
   };
 };
-const ONCE = { bookingPaid: 1, bookingPaidOwner: 1, newMessage: 2, systemMsgs: 1, rendezvousMsgs: 1, walletLines: 1, internalAlert: 1, capi: 1, socketPaid: 2 };
+const ONCE = { bookingPaid: 1, bookingPaidOwner: 1, newMessage: 0 /* 663 : le message système du paiement ne double plus le push booking_paid */, systemMsgs: 1, rendezvousMsgs: 1, walletLines: 1, internalAlert: 1, capi: 1, socketPaid: 2 };
 
 beforeAll(async () => {
   mongo = await MongoMemoryServer.create({ instance: { launchTimeout: 90000 } });

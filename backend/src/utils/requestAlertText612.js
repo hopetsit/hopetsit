@@ -74,7 +74,9 @@ const formatDates = (start, end, locale) => {
  * Complète les données d'une alerte d'annonce pour UNE langue. N'écrase jamais
  * une valeur déjà fournie. Tolère des données anciennes (sans dates ni service).
  */
-const enrichRequestAlertData = (data, locale) => {
+// 663 (lot PUSH) — `opts.relative` : « Départ dans 30 min » calculé à l'envoi (push, e-mail) ;
+// sans lui (cloche relue plus tard), l'heure absolue « Aujourd'hui à 15 h 30 ». `opts.now` : tests.
+const enrichRequestAlertData = (data, locale, opts = {}) => {
   const d = data && typeof data === 'object' ? { ...data } : {};
   const lang = normLocale(locale);
   const key = serviceKey(d.serviceType);
@@ -91,6 +93,23 @@ const enrichRequestAlertData = (data, locale) => {
   // propriétaire (jamais une phrase qui commence par un blanc).
   d.cityLabel = String(d.city || '').trim() || NEARBY[lang];
   if (!String(d.ownerName || '').trim()) d.ownerName = AN_OWNER[lang];
+  // 663 — titre « Promenade près de chez toi · Départ dans 30 min » (gabarit new_request_nearby_663).
+  if (!d.slotTitle663) {
+    const slot = require('./alertSlot663');
+    d.slotTitle663 = slot.slotTitle663(d, lang, { now: opts.now, relative: opts.relative === true, role });
+  }
+  // 663 (FINITIONS) — titre COURT (« Promenade près de chez toi ») et créneau en tête du corps (« Départ dans 30 min · »),
+  // sinon la bannière iPhone coupe le créneau. Coupe-circuit : PUSH_SHORT_TITLE_663=off → titre long d'avant, corps sans créneau.
+  if (d.nearTitle663 == null || d.slotLead663 == null) {
+    const slot = require('./alertSlot663');
+    if (String(process.env.PUSH_SHORT_TITLE_663 || '').trim().toLowerCase() === 'off') {
+      d.nearTitle663 = d.slotTitle663;
+      d.slotLead663 = '';
+    } else {
+      d.nearTitle663 = slot.nearTitle663(lang, role);
+      d.slotLead663 = slot.slotLead663(d, lang, { now: opts.now, relative: opts.relative === true, role });
+    }
+  }
   return d;
 };
 

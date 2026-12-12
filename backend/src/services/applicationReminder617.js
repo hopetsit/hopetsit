@@ -80,6 +80,11 @@ const expiryInstant = (post, tz) => {
   // close dès le début du jour du rendez-vous).
   const w661 = require('../utils/rdvDay661').postWindow(post, tz);
   if (w661 && w661.end) return w661.end;
+  // 663 (consolidation) — date AVEC heure = instant réel (utils/slotWindow663), plus jamais décalée du fuseau.
+  if (String(process.env.WALL_FIX_663 || '').trim().toLowerCase() !== 'off') {
+    const sw = require('../utils/slotWindow663').slotWindow(post, tz);
+    if (sw && sw.end) return sw.end;
+  }
   const wall = post.endDate || post.startDate;
   if (!wall) return null;
   return r615.wallToInstant(wall, tz);

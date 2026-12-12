@@ -1545,7 +1545,8 @@ export async function respondToBooking(
 //   GET  /applications/my                 → { applications: [...] }
 //   POST /applications/:id/respond        → body { action: 'accept' | 'reject' }
 // Un refus serveur arrive avec un `code` : CURRENCY_MISMATCH (409, devise du
-// candidat ≠ devise du propriétaire) ou TOO_FAR (403, > 200 km) — le message
+// candidat ≠ devise du propriétaire) ou TOO_FAR (403 : au-delà de la limite de candidature du serveur, 250 km
+// depuis le 12/12/2026 — décision de Daniel « 250 km partout » ; le refus porte `km` et `limitKm`) — le message
 // est déjà dans la langue du propriétaire ; le site l'affiche tel quel.
 export type ApplicationProvider = {
   id?: string;
@@ -1646,11 +1647,30 @@ export type PriceOfferView2211 = {
   /** 661 — le propriétaire peut proposer PLUS que le total actuel (OWNER_PRICE_661=on côté serveur). */
   canRaise?: boolean;
   negotiated?: boolean;
+  /** 663 (lot PRIX de FLO, services/priceOffer2211.ownerView) — vue étendue : `canOffer` vaut AVANT comme APRÈS le
+   *  choix du candidat, tant que rien n'est payé et que le créneau n'est pas terminé. */
+  v663?: boolean;
+  /** candidate = en attente · chosen = choisi, pas encore payé · paid · closed. */
+  phase?: "candidate" | "chosen" | "paid" | "closed" | string;
+  /** none · started (une page de paiement a été ouverte) · paid. */
+  payment?: "none" | "started" | "paid" | string;
+  bookingId?: string | null;
+  /** Pourquoi on ne peut pas proposer (paid, slot_over, reserved, pending, negotiated, limit, no_price…), sinon null. */
+  blocked?: string | null;
+  negotiableUntil?: string | null;
+  /** provider = une proposition attend sa réponse · owner · null. */
+  whoActs?: "provider" | "owner" | null;
+  rate?: number | null;
+  currentBase?: number | null;
+  currentFee?: number | null;
+  offerBase?: number | null;
+  offerFee?: number | null;
 };
 
 /** 22/11 (2211) — le propriétaire propose un total (commission comprise) pour une candidature en attente. */
-export async function proposeApplicationPrice(id: string, amount: number): Promise<{ priceOffer2211View?: PriceOfferView2211 | null }> {
-  return await request<{ priceOffer2211View?: PriceOfferView2211 | null }>(`/applications/${encodeURIComponent(id)}/price-offer`, {
+export async function proposeApplicationPrice(id: string, amount: number): Promise<{ priceOffer2211View?: PriceOfferView2211 | null; already?: boolean }> {
+  // 663 — double envoi (double appui, retour réseau incertain) : le serveur répond 200 `already: true`, une seule proposition.
+  return await request<{ priceOffer2211View?: PriceOfferView2211 | null; already?: boolean }>(`/applications/${encodeURIComponent(id)}/price-offer`, {
     method: "POST",
     body: JSON.stringify({ amount }),
   });
@@ -1702,6 +1722,18 @@ export async function respondToApplication(
     method: "POST",
     body: JSON.stringify(opts?.payLater ? { action, payLater: true } : { action }),
   });
+}
+
+// 663 (LEO, lot ACCUEIL repris sur le site) — « N gardiens t'ont écrit » : GET /home663/unread (route de PAM,
+// backend/src/routes/homeUnread663.js). Réponse { on, items } lue par lib/homeUnread663.parseUnreadWriters663.
+// La carte ne doit JAMAIS abîmer le tableau de bord : serveur pas encore en ligne (404), coupe-circuit
+// HOME_UNREAD_663=off ({ on: false }), panne, réseau, session perdue → `null` (« rien à afficher »), sans erreur.
+export async function getHomeUnread663(): Promise<unknown | null> {
+  try {
+    return await request<unknown>("/home663/unread");
+  } catch {
+    return null;
+  }
 }
 
 /** Code d'erreur métier renvoyé par le serveur (CURRENCY_MISMATCH, TOO_FAR…), sinon ''. */
@@ -2344,6 +2376,13 @@ export type RequestPost = {
   foodProvided?: boolean | null;
   /** 24/10 (620) — visites par jour (home_visit) : 1 | 2 | null. */
   visitsPerDay?: number | null;
+  /** 663 — true = « jour seul » (minuit UTC), false = vraie heure (instant réel), null / absent = inconnu. */
+  dayOnly?: boolean | null;
+  /** 650 — jours locaux « AAAA-MM-JJ » de la demande ('' = inconnu). */
+  startDay?: string | null;
+  endDay?: string | null;
+  /** 575 — durée de la promenade choisie par le propriétaire (minutes), null si absente. */
+  walkDurationMinutes?: number | null;
 };
 
 export type CreatePostInput = {
@@ -2381,6 +2420,13 @@ export type CreatePostInput = {
   ownerNoCar?: boolean;
   /** 639 (CONTRATS §1) — « Je fournis la nourriture » : envoyé seulement si le propriétaire a touché l'interrupteur. */
   foodProvided?: boolean;
+  /** 663 (règle des dates, lib/slot663.ts) — demande AVEC heure : startDate / endDate = vrais instants et
+   *  `dayOnly: false` ; demande « jour seul » : minuit UTC + `dayOnly: true`. Toujours avec les jours LOCAUX choisis. */
+  dayOnly?: boolean;
+  startDay?: string;
+  endDay?: string;
+  /** 663 — durée de la promenade en minutes (multiple de 15, de 15 à 300), choisie dans le bloc « Durée ». */
+  walkDurationMinutes?: number;
 };
 
 // Canonical service keys (match the app + backend filtering: dog_walking is
@@ -2439,6 +2485,11 @@ export async function createPostWithMediaMeta(input: CreatePostInput, files: Fil
   if (input.startDate) fd.append("startDate", input.startDate);
   if (input.endDate) fd.append("endDate", input.endDate);
   if (input.dateMode) fd.append("dateMode", input.dateMode); // 620 — dates à prévoir
+  // 663 — même règle des dates qu'en JSON : « jour seul » ou vraie heure, jours locaux, durée de la promenade.
+  if (typeof input.dayOnly === "boolean" && (input.startDate || input.endDate)) fd.append("dayOnly", input.dayOnly ? "true" : "false");
+  if (input.startDay) fd.append("startDay", input.startDay);
+  if (input.endDay) fd.append("endDay", input.endDay);
+  if (input.walkDurationMinutes) fd.append("walkDurationMinutes", String(input.walkDurationMinutes));
   if (input.visitsPerDay) fd.append("visitsPerDay", String(input.visitsPerDay)); // 620 — visites par jour
   if (input.timeFrom) fd.append("timeFrom", input.timeFrom); // 1011 — horaires
   if (input.timeTo) fd.append("timeTo", input.timeTo);
@@ -3912,6 +3963,15 @@ export type OwnerActiveRequest = {
   pets: { id: string; name: string; category?: string }[];
   myApplication?: "pending" | "accepted" | "rejected" | string | null;
   walkDurationMinutes?: number | null;
+  /** 650 / 663 — true = « jour seul » (minuit UTC), false = vraie heure ; jours locaux « AAAA-MM-JJ » de la demande. */
+  dayOnly?: boolean | null;
+  startDay?: string | null;
+  endDay?: string | null;
+  dateMode?: string | null;
+  /** 1011 / 663 (FINITIONS) — heures « HH:MM » du lieu : une demande « jour seul » qui porte une heure de départ
+   *  (formulaire court) affiche cette heure dans son créneau. */
+  timeFrom?: string | null;
+  timeTo?: string | null;
 };
 /** 3011 (ZOE) — durée d'une balade envoyée avec la candidature : celle de la demande si elle est valide
  *  (multiple de 15 entre 15 et 300, règle du serveur), sinon 60 min. */
@@ -3955,9 +4015,16 @@ export async function proposeMyServices(r: OwnerActiveRequest, role: "sitter" | 
   const serviceType = r.serviceTypes[0] || (role === "walker" ? "dog_walking" : "pet_sitting");
   const start = r.startDate || r.endDate || new Date().toISOString();
   const d0 = new Date(start);
-  const serviceDate = new Date(Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth(), d0.getUTCDate())).toISOString();
+  // 663 — le jour de la prestation est le jour LOCAL de la demande quand elle le porte (650f : une promenade à 0 h 30
+  // à Paris est encore « la veille » en UTC) ; sinon le jour UTC, comme avant.
+  const serviceDate = /^\d{4}-\d{2}-\d{2}$/.test(String(r.startDay || ""))
+    ? `${r.startDay}T00:00:00.000Z`
+    : new Date(Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth(), d0.getUTCDate())).toISOString();
   let timeSlot = "All Day";
-  if (r.startDate) {
+  // 663 (même règle que l'app depuis le 650e) — demande « jour seul » (dayOnly vrai, ou inconnu et minuit UTC) : pas de
+  // créneau inventé (« 1:00 AM » à Paris). Seule une demande AVEC heure (instant réel) porte un créneau.
+  const realHour663 = !!r.startDate && (r.dayOnly === false || (r.dayOnly !== true && !/T00:00:00(\.000)?Z$/.test(new Date(r.startDate).toISOString())));
+  if (r.startDate && realHour663) {
     const l = new Date(r.startDate);
     const h12 = l.getHours() % 12 === 0 ? 12 : l.getHours() % 12;
     timeSlot = `${h12}:${String(l.getMinutes()).padStart(2, "0")} ${l.getHours() < 12 ? "AM" : "PM"}`;
@@ -3981,6 +4048,10 @@ export async function proposeMyServices(r: OwnerActiveRequest, role: "sitter" | 
       timeSlot,
       basePrice,
       postId: r.id,
+      // 663 — jours locaux et « jour seul » de la demande, renvoyés tels quels (comme l'app, 650f).
+      ...(r.startDay ? { serviceDay: r.startDay } : {}),
+      ...(r.endDay ? { endDay: r.endDay } : {}),
+      ...(typeof r.dayOnly === "boolean" ? { dayOnly: r.dayOnly } : {}),
     }),
   });
   if (raw?.duplicatePrevented) return "already";

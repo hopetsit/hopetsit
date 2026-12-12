@@ -17,6 +17,16 @@
     "emailSubject": "Nouvelle annonce : {{serviceName}} · {{cityLabel}}",
     "emailBody": "<p>{{ownerName}} cherche {{serviceLabel}} près de chez toi.</p><p><strong>Ville :</strong> {{cityLabel}}<br><strong>Service :</strong> {{serviceName}}<br><strong>Dates :</strong> {{dates}}</p><p>Sois parmi les premiers à répondre : ouvre l'annonce dans l'app.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Voir l'annonce</a></p>"
   },
+  "new_request_nearby_663": {
+    "title": "{{nearTitle663}}",
+    "body": "{{slotLead663}}{{ownerName}} cherche {{serviceLabel}} · {{cityLabel}}. Postule maintenant.",
+    "emailSubject": "Nouvelle annonce : {{serviceName}} · {{cityLabel}}",
+    "emailBody": "<p>{{ownerName}} cherche {{serviceLabel}} près de chez toi.</p><p><strong>Ville :</strong> {{cityLabel}}<br><strong>Service :</strong> {{serviceName}}<br><strong>Dates :</strong> {{dates}}</p><p>Sois parmi les premiers à répondre : ouvre l'annonce dans l'app.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Voir l'annonce</a></p>"
+  },
+  "push_generic_663": {
+    "title": "HoPetSit",
+    "body": "Tu as une nouvelle notification. Connecte-toi pour la voir."
+  },
   "new_request_for_you": {
     "title": "{{ownerName}} t'a choisi",
     "body": "{{ownerName}} t'a choisi pour sa demande à {{city}}. Réponds en premier : ouvre l'app.",
@@ -42,7 +52,7 @@
     "emailBody": "<p>Un prestataire a candidaté à ton annonce. Ouvre l'application pour l'examiner.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Voir la candidature</a></p><p style=\"color:#666;font-size:12px;\">Si le bouton ne fonctionne pas, copie-colle ce lien dans ton navigateur : {{emailLink}}</p>"
   },
   "application_accepted": {
-    "title": "Candidature acceptée",
+    "title": "Ta candidature est acceptée",
     "body": "Ta candidature a été acceptée. La réservation sera confirmée dès que le propriétaire aura payé.",
     "emailSubject": "Ta candidature a été acceptée — HoPetSit",
     "emailBody": "<p>Ta candidature a été acceptée. Ouvre l'application pour voir les détails.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Ouvrir dans l'app</a></p>"
@@ -490,8 +500,8 @@
     "emailBody": "<p>Laisse-lui un avis, ça l’aide à trouver ses prochains clients.</p>"
   },
   "application_new_617": {
-    "title": "{{candidateName}} a répondu",
-    "body": "{{candidates}} candidat(s) sur ta demande{{priceText}} · choisis et paie en 2 minutes",
+    "title": "{{candidateTitle663}}",
+    "body": "{{candidateLead663}}{{candidateName}} a répondu · {{candidates}} candidat(s) sur ta demande{{priceText}} · choisis et paie en 2 minutes",
     "emailSubject": "{{candidateName}} a répondu — HoPetSit",
     "emailBody": "<p>{{candidates}} candidat(s) sur ta demande{{priceText}} · choisis et paie en 2 minutes</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Voir la candidature</a></p>"
   },
@@ -544,7 +554,7 @@
     "emailBody": "<p style=\"font-size:18px;font-weight:700;line-height:1.4;margin:0 0 14px;color:#231715\">{{subjectLine}}</p>{{candidatesHtml2610}}<p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:14px 28px;background:#C92A12;color:#FFFFFF;text-decoration:none;border-radius:12px;font-weight:700;font-family:sans-serif;\">{{ctaLabel}}</a></p>"
   },
   "application_accepted_paylater_2211": {
-    "title": "Candidature acceptée",
+    "title": "Ta candidature est acceptée",
     "body": "Le propriétaire t'a choisi. Réservation en attente de paiement (sous {{hours}} h) : elle est confirmée dès qu'il a payé.",
     "emailSubject": "Ta candidature a été acceptée — HoPetSit",
     "emailBody": "<p>Le propriétaire t'a choisi. La réservation est en attente de paiement : il a {{hours}} h pour payer. Elle est confirmée dès que c'est payé ; sans paiement dans ce délai, elle est libérée. Tu peux lui écrire dès maintenant.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Ouvrir dans l'app</a></p>"
@@ -569,7 +579,7 @@
   },
   "owner_viewed_2411": {"title": "👀 {{ownerName}} a regardé ta proposition", "body": "Écris-lui maintenant : présente-toi en deux lignes et dis pourquoi tu es la bonne personne. Ceux qui écrivent sont choisis plus souvent.", "emailSubject": "{{ownerName}} a regardé ta proposition : écris-lui maintenant", "emailBody": "<p><strong>{{ownerName}}</strong> vient de regarder ta proposition{{whereWhen}}, mais n'a encore choisi personne.</p><p>C'est le bon moment pour lui écrire : présente-toi en deux lignes (où tu habites, ton expérience avec son animal) et propose de répondre à ses questions.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#2563EB;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Lui écrire</a></p>"},
   "rate_to_confirm_2511": {"title": "💶 Ajoute ton prix par jour", "body": "Ta candidature est partie. Écris ton prix dans Mes tarifs : elle se met à jour toute seule.", "emailSubject": "Il manque ton tarif à la journée (20 secondes)", "emailBody": "<p>Bonne nouvelle : ta candidature est bien partie 🎉 Mais le propriétaire voit « Tarif à venir », parce que tu n'as pas encore de tarif à la journée.</p><p><strong>3 gestes, 20 secondes :</strong></p><ol style=\"padding-left:20px;line-height:1.6\"><li>Ouvre <strong>« Mes tarifs »</strong> (dans l'app : Profil ; sur le site : Tableau de bord, « Mes tarifs &amp; IBAN »).</li><li>Va à la rubrique du prix par jour — dans l'app : <strong>« Garde — par jour ou par nuit »</strong> ; sur le site : <strong>« Garde à domicile »</strong> (« Par jour · par nuit… »).</li><li>Écris <strong>ton prix pour une journée</strong> et enregistre.</li></ol><p>C'est tout : ta candidature se met à jour toute seule et le propriétaire est prévenu. Tu ne fais pas de garde sur plusieurs jours ? Laisse vide et retire simplement ta candidature.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#2563EB;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Voir la demande</a></p>"},
-  "application_new_stale_2511": {"title": "{{candidateName}} a répondu", "body": "Son tarif arrive : tu pourras choisir dès qu'il sera ajouté. On te prévient.", "emailSubject": "{{candidateName}} a répondu — son tarif arrive — HoPetSit", "emailBody": "<p><strong>{{candidateName}}</strong> a répondu à ta demande. Son tarif arrive : tu pourras choisir et payer dès qu'il sera ajouté. On te prévient tout de suite.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Voir la candidature</a></p>"},
+  "application_new_stale_2511": {"title": "{{candidateTitle663}}", "body": "{{candidateLead663}}Son tarif arrive : tu pourras choisir dès qu'il sera ajouté. On te prévient.", "emailSubject": "{{candidateName}} a répondu — son tarif arrive — HoPetSit", "emailBody": "<p><strong>{{candidateName}}</strong> a répondu à ta demande. Son tarif arrive : tu pourras choisir et payer dès qu'il sera ajouté. On te prévient tout de suite.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Voir la candidature</a></p>"},
   "owner_publish_nudge_2711": {"title": "🐾 Besoin de faire garder ton animal ?", "body": "Publie ta demande en 1 minute : des gardiens te répondent, tu choisis, tu ne paies qu'après.", "emailSubject": "🐾 Besoin de faire garder ton animal ?", "emailBody": "<p>Publie ta demande en 1 minute : des gardiens te répondent, tu choisis, tu ne paies qu'après.</p>"},
   "payment_failed": {
     "title": "Le paiement n'est pas passé",

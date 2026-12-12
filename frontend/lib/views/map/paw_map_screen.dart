@@ -3,6 +3,8 @@ import 'package:hopetsit/utils/apply_pets655.dart';
 import 'package:hopetsit/views/shared/pet_sheet655.dart';
 import 'dart:async';
 import '../../utils/provider_distance655.dart';
+import '../../utils/apply_distance617.dart'; // 663 — limite de candidature donnée par le serveur, refus expliqué
+import '../../services/home_position663.dart'; // 663 — position + commune envoyées au serveur, profil local à jour
 import 'package:hopetsit/widgets/net_image620.dart';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -548,6 +550,10 @@ class _PawMapScreenState extends State<PawMapScreen>
     _presencePoll616?.cancel();
     _presencePoll616 = Timer.periodic(const Duration(seconds: 30), (_) {
       unawaited(_pollPresence616());
+      // 663 — demandes près de moi et signaux « Nouveau » relus (60 s au plus, onglet visible seulement).
+      if (mounted && _pausedAt == null && !_cameraMoving && TickerMode.valuesOf(context).enabled) {
+        unawaited(_refreshRequests663());
+      }
     });
   }
 
@@ -576,6 +582,8 @@ class _PawMapScreenState extends State<PawMapScreen>
     if (TickerMode.valuesOf(context).enabled) {
       _ensureStarted657('onglet visible');
       pawMap603Log('onglet PawMap visible');
+      // 663 — retour sur la carte : les demandes près de moi sont relues (60 s au plus, après l'image).
+      unawaited(Future<void>.microtask(_refreshRequests663));
       _cover.visible();
       // 612 — plafond dur du voile Android : 4 s après l'onglet visible.
       if (_veil612.value && _veilCap612 == null) {
@@ -3460,6 +3468,13 @@ class _PawMapScreenState extends State<PawMapScreen>
   /// v590 — une fois par ouverture : voir `POST /users/me/home-position`.
   Future<void> _sendHomePosition(LatLng p) async {
     _lastPresence614 = DateTime.now(); // 614
+    // 663 (PAM, essai de Daniel du 12/12 : « j'étais à Pego il me met Murcia ») — l'envoi porte désormais
+    // le NOM de la commune, est retenté s'il rate, et met à jour le profil gardé sur l'appareil
+    // (services/home_position663.dart). Interrupteur coupé : envoi de la 662 ci-dessous.
+    if (HomePosition663.enabled) {
+      await HomePosition663.sync(known: (lat: p.latitude, lng: p.longitude), force: true);
+      return;
+    }
     try {
       if (!Get.isRegistered<ApiClient>()) return;
       await Get.find<ApiClient>().post('/users/me/home-position',
@@ -3532,6 +3547,8 @@ class _PawMapScreenState extends State<PawMapScreen>
           (widget.initialLat != null && widget.initialLng != null) ||
               _friendFocusRequested ||
               _explicitStart;
+      // 663 — première position du téléphone : « près de moi » part désormais de là.
+      unawaited(Future<void>.microtask(() => _refreshRequests663(anchorMoved: true)));
       setState(() {
         // _userPosition reste toujours MA position (overlay perso).
         _userPosition = myCenter;
@@ -4220,18 +4237,25 @@ class _PawMapScreenState extends State<PawMapScreen>
     try {
       final api = Get.isRegistered<ApiClient>() ? Get.find<ApiClient>() : null;
       if (api == null) return;
+      // 663 (PAM, ordre de Daniel du 12/12 : « agrandir le rayon à 250 km ») — les demandes se cherchent
+      // AUTOUR DE MOI (position du téléphone, sinon position de profil, sinon centre de la carte), jusqu'à
+      // la limite de candidature donnée par le serveur (250 km par défaut). Avant : autour du CENTRE DE LA
+      // CARTE, avec un rayon qui suivait le zoom (50 km carte zoomée) — une demande à 150 km ne se voyait
+      // qu'en dézoomant, et la liste changeait en déplaçant la carte.
+      final LatLng me663 = _requestsCenter663();
+      _reqAnchor663 = me663;
+      _reqLoadedAt663 = DateTime.now();
       final res = await api.get(
         '/posts/requests/nearby',
         queryParameters: {
-          'lat': _currentCenter.latitude.toString(),
-          'lng': _currentCenter.longitude.toString(),
-          // v591 — audit du 26/09 : 25 km figés ici, 50 km par défaut sur
-          // l'accueil → une annonce visible sur l'accueil manquait sur la
-          // carte. Au moins 50 km, davantage si la carte montre plus large.
-          'maxDistance': (_spotRadiusM / 1000).clamp(50, 500).round().toString(),
+          'lat': me663.latitude.toString(),
+          'lng': me663.longitude.toString(),
+          'maxDistance': applyMaxKm663().round().toString(),
         },
         requiresAuth: true,
       );
+      // La limite en vigueur (APPLY_MAX_KM) : retenue pour l'accueil, la liste et le refus.
+      if (res is Map) rememberApplyMaxKm663(res['applyMaxKm']);
       final list = (res['posts'] as List?) ?? const [];
       _requests.value = list
           .map((e) => NearbyRequestPost.fromJson(e as Map<String, dynamic>))
@@ -4242,6 +4266,39 @@ class _PawMapScreenState extends State<PawMapScreen>
       AppLog655.warn('LOAD_FAILED', screen: 'pawmap', error: e);
       // 607 — erreur réseau : on garde les demandes affichées.
     }
+  }
+
+  // ── 663 — demandes « près de moi » : point de départ et relecture ─────────
+  LatLng? _reqAnchor663;
+  DateTime? _reqLoadedAt663;
+
+  /// Point de départ de « près de moi » : le téléphone s'il est localisé, sinon
+  /// la position de profil, sinon le centre de la carte (services/home_position663).
+  LatLng _requestsCenter663() {
+    final LatLng? gps = _userPosition;
+    final a = nearMeAnchor663(
+      phone: gps == null ? null : (lat: gps.latitude, lng: gps.longitude),
+      profile: myProfilePoint655(),
+    );
+    return a == null ? _currentCenter : LatLng(a.lat, a.lng);
+  }
+
+  /// Relit les demandes et leurs signaux « Nouveau » (gardien / promeneur) : au plus toutes les 60 s
+  /// (onglet visible, sondage de la carte), ou tout de suite quand mon point de départ a bougé de plus
+  /// d'un kilomètre (position du téléphone enfin connue). Un compte qui ne reçoit pas la notification
+  /// « nouvelle demande » voit quand même l'annonce arriver sur la carte.
+  Future<void> _refreshRequests663({bool anchorMoved = false}) async {
+    if (!mounted || !_started657 || !_isSitterOrWalker || !_viewerLoggedIn) return;
+    final DateTime now = DateTime.now();
+    final LatLng? was = _reqAnchor663;
+    final LatLng next = _requestsCenter663();
+    final bool moved = anchorMoved &&
+        (was == null ||
+            kmBetween663(was.latitude, was.longitude, next.latitude, next.longitude) > 1);
+    final DateTime? at = _reqLoadedAt663;
+    if (!moved && at != null && now.difference(at) < const Duration(seconds: 60)) return;
+    await _loadNearbyRequests();
+    if (mounted) await _sig0912.refreshNew();
   }
 
   /// v598 (28/09) — zoom vu par les ÉPINGLES. Pendant que la caméra bouge,
@@ -8540,6 +8597,11 @@ class _PawMapScreenState extends State<PawMapScreen>
     return fmt(s ?? e!);
   }
 
+  /// 663 — créneau complet d'une demande d'UN jour (jour, heure de départ, durée), le même texte que
+  /// le formulaire de publication et la réservation ; '' pour une garde de plusieurs jours ou sans date.
+  String _requestSlotLabel663(NearbyRequestPost r) =>
+      r.slotLabel663(Get.locale?.languageCode ?? 'fr');
+
   /// v584 — bulle orange d'une demande : « Proposer mes services » en UN
   /// appui (idée 3 validée) ; le propriétaire est notifié tout de suite
   /// (même route que l'accueil : POST /applications). [mine] = ma propre
@@ -8601,8 +8663,13 @@ class _PawMapScreenState extends State<PawMapScreen>
   }
 
   // ── 09/12 (PAM, lot G) — signaux PawMap (views/map/pawmap_signals0912.dart) ──
-  late final PawSignals0912 _sig0912 =
-      PawSignals0912(role: () => _viewerLoggedIn ? _role : '')
+  late final PawSignals0912 _sig0912 = PawSignals0912(
+      role: () => _viewerLoggedIn ? _role : '',
+      // 663 — « près de toi » se mesure depuis le téléphone quand il est localisé.
+      position: () {
+        final LatLng? gps = _userPosition;
+        return gps == null ? null : (lat: gps.latitude, lng: gps.longitude);
+      })
         ..onNewArrived = () {
           if (mounted) unawaited(_loadNearbyRequests());
         };
@@ -8692,7 +8759,10 @@ class _PawMapScreenState extends State<PawMapScreen>
           ownerAvatar: r.ownerAvatar,
           // 1011 — heures de la garde en journée + « propriétaire sans voiture ».
           // 657 (raccord 3) — heures dans la forme de la langue.
-          hoursLabel: pawHoursLabel657(r.timeFrom, r.timeTo),
+          // 663 — quand le créneau (ligne des dates) porte déjà les heures, pas de doublon.
+          hoursLabel: (_requestSlotLabel663(r).isNotEmpty && r.slotHasHours663)
+              ? ''
+              : pawHoursLabel657(r.timeFrom, r.timeTo),
           ownerNoCar: r.ownerNoCar,
           foodProvided: r.foodProvided, // 639 — nourriture fournie / à prévoir
           pets: r.pets, // lot 10 — l'animal d'abord (serveur 06/12)
@@ -8701,7 +8771,12 @@ class _PawMapScreenState extends State<PawMapScreen>
           distanceLabel: mine
               ? ''
               : _reqKmLabel655(r),
-          dateLabel: _requestDateLabel(r),
+          // 663 (Daniel : « la fiche de PawMap, le push et la réservation doivent présenter le même
+          // créneau ») — créneau d'un jour écrit comme le formulaire (utils/slot663.dart) :
+          // « Demain, dimanche 13 décembre · 10 h 30–11 h 30 · 1 h » ; sinon le libellé de dates.
+          dateLabel: _requestSlotLabel663(r).isNotEmpty
+              ? _requestSlotLabel663(r)
+              : _requestDateLabel(r),
           // v587 (point 8) — où se passe le service (chez moi, point de RDV…).
           locationLabel: serviceLocationDisplay(r.serviceLocation,
               meetingPoint: r.meetingPoint,
@@ -8848,6 +8923,15 @@ class _PawMapScreenState extends State<PawMapScreen>
     } catch (e) {
       // 646 — refus « il manque ton tarif » : la feuille qui dit quoi faire.
       if (await RateSheet646.handleApplyError(e, role: _role, service: r.serviceTypes.isNotEmpty ? r.serviceTypes.first : '')) {
+        return PawProposeState.idle;
+      }
+      // 663 (essai de Daniel du 12/12 : trois bandeaux « Erreur ») — refus « trop loin » : écrit par
+      // l'app, dans sa langue, avec la distance et la limite que le serveur vient de donner. La demande
+      // sort de la carte (on ne propose pas ce qu'on refuse).
+      final far663 = tooFarText663(e);
+      if (far663 != null) {
+        CustomSnackbar.showError(title: far663.title, message: far663.message, cause: 'TOO_FAR');
+        unawaited(_loadNearbyRequests());
         return PawProposeState.idle;
       }
       final msg = e.toString();
@@ -10571,9 +10655,10 @@ class _PawMapScreenState extends State<PawMapScreen>
     final list = _requests.toList()
       ..sort((a, b) => _reqKm655(a).compareTo(_reqKm655(b)));
     if (list.isEmpty) {
+      // 663 — dit jusqu'où on a cherché (limite donnée par le serveur, 250 km par défaut).
       CustomSnackbar.showInfo(
         title: 'pawmap589_requests'.tr,
-        message: 'pawmap589_requests_none'.tr,
+        message: 'pm663_requests_none'.tr.replaceAll('{max}', '${applyMaxKm663().round()}'),
       );
       return;
     }

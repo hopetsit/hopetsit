@@ -13,6 +13,7 @@ import 'dart:async';
 import 'package:hopetsit/utils/units657.dart';
 import 'package:hopetsit/controllers/bookings_controller.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:hopetsit/widgets/ui661.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -85,6 +86,19 @@ const bool kCandBanner655 = bool.fromEnvironment(
   defaultValue: true,
 );
 
+/// 663 (contrôle de ZOE, G7 — décision de BOB d'après le cahier de Daniel :
+/// « La base reste le prix publié par le propriétaire… 6 € → 8 € ») — ce
+/// que l'on tape dans « Propose ton prix » : `base` (défaut) = le prix POUR
+/// LE PRESTATAIRE, comme à la publication ; l'app ajoute les frais de service
+/// et envoie le TOTAL au serveur, qui ne change pas.
+/// `--dart-define=OFFER_BASE_663=total` remet la saisie du total frais compris.
+const String kOfferBase663 = String.fromEnvironment(
+  'OFFER_BASE_663',
+  defaultValue: 'base',
+);
+bool get _offerBaseDefault663 =>
+    kOfferBase663.trim().toLowerCase() != 'total';
+
 /// Réglages effectifs. Les tests peuvent en forcer un (`Flags644.priceOffer = false`).
 class Flags644 {
   Flags644._();
@@ -96,6 +110,10 @@ class Flags644 {
   static bool compactList = kOwnerCandidates644 && kCandList655;
   static bool homeBanner = kCandBanner655;
 
+  /// 663 (G7) — le champ « Propose ton prix » demande le prix pour le
+  /// prestataire (vrai), ou le total frais compris comme avant (faux).
+  static bool offerBase = _offerBaseDefault663;
+
   static void reset() {
     priceOffer = kOwnerCandidates644 && kPriceOffer644;
     talkBefore = kOwnerCandidates644 && kTalkBefore644;
@@ -104,6 +122,7 @@ class Flags644 {
     candMap = kOwnerCandidates644 && kCandMap655;
     compactList = kOwnerCandidates644 && kCandList655;
     homeBanner = kCandBanner655;
+    offerBase = _offerBaseDefault663;
   }
 }
 
@@ -338,7 +357,17 @@ String offerErrorText655(
             : 'cand655_oe_noprice',
       );
     case 'OFFER_REQUEST_CLOSED':
+      // 663 — le serveur dit pourquoi : créneau terminé (« past » = ancien
+      // nom), demande déjà payée avec quelqu'un d'autre ; sinon fermée.
+      if (reason == 'slot_over' || reason == 'past') {
+        return t('prix663_oe_slot_over');
+      }
+      if (reason == 'reserved') return t('prix663_oe_reserved');
       return t('cand655_oe_closed');
+    case 'OFFER_ALREADY_PAID':
+      return t('prix663_oe_paid');
+    case 'OFFER_PAYMENT_IN_PROGRESS':
+      return t('prix663_oe_paying');
     case 'OFFER_NOT_PENDING':
       return t('cand655_oe_notpending');
     case 'BLOCKED':
@@ -402,22 +431,227 @@ String offerLocalCheck644(
 /// net = total ÷ (1 + taux), taux de commission INCHANGÉ, lu sur le prix
 /// actuel (total ÷ base − 1), sinon `platformFeePercentage`, sinon 20 %.
 /// Won et yen arrondis à l'unité. Pure ; null si le montant est vide.
-double? offerNet661(ApplicationModel a, double? amount) {
-  if (amount == null || !(amount > 0)) return null;
+double? offerNet661(ApplicationModel a, double? amount) =>
+    offerSplit663(a, amount)?.base;
+
+// ───────────────────── 663 — proposer un autre prix ─────────────────────
+// Cahier de Daniel du 12/12/2026 (section 4). Le serveur reçoit et garde le
+// TOTAL à payer, frais compris. Depuis le contrôle de ZOE (G7), on TAPE le
+// prix pour le prestataire (même base qu'à la publication) et l'app en tire
+// le total ([offerTotalFromBase663]). Tout ce qui suit est PUR (testé par
+// test/prix663_test.dart) et tolère un serveur plus ancien (vue sans `v663`).
+
+/// 663 — le serveur parle le contrat 663 pour cette candidature.
+bool isV663(ApplicationModel a) => a.priceOffer?.v663 == true;
+
+/// 663 — candidat déjà CHOISI et pas encore payé (candidature acceptée, vue
+/// `phase: 'chosen'`). Toujours faux avec un serveur plus ancien.
+bool isChosen663(ApplicationModel a) =>
+    _accepted644(a) && isV663(a) && a.priceOffer!.phase == 'chosen';
+
+/// 663 — la candidature peut porter une proposition : en attente, ou déjà
+/// choisie et pas encore payée.
+bool offerable663(ApplicationModel a) => _pending644(a) || isChosen663(a);
+
+/// 663 — « Proposer un autre prix » peut être montré pour ce candidat (avant
+/// OU après le choix) : le serveur le permet et la candidature s'y prête.
+bool canOffer663(ApplicationModel a, {bool tbd = false}) =>
+    Flags644.priceOffer &&
+    offerable663(a) &&
+    !tbd &&
+    candidateTotalValue644(a) != null &&
+    a.priceOffer?.canOffer == true;
+
+/// 663 — taux de commission d'une candidature : celui que dit le serveur
+/// (`rate`), sinon lu sur le prix actuel (total ÷ base − 1), sinon
+/// `platformFeePercentage`, sinon 20 %. Jamais modifié par une proposition.
+double offerRate663(ApplicationModel a) {
+  final double? r = a.priceOffer?.rate;
+  if (r != null && r >= 0 && r <= 1) return r;
   final p = a.pricing;
-  double rate = 0.20;
   final double? t = p?.totalPrice, b = p?.basePrice;
-  if (t != null && b != null && b > 0 && t >= b) {
-    rate = t / b - 1;
-  } else if (p?.platformFeePercentage != null &&
-      p!.platformFeePercentage! >= 0 &&
-      p.platformFeePercentage! <= 100) {
-    rate = p.platformFeePercentage! / 100;
-  }
-  final double net = amount / (1 + rate);
+  if (t != null && b != null && b > 0 && t >= b) return t / b - 1;
+  final double? pct = p?.platformFeePercentage;
+  if (pct != null && pct >= 0 && pct <= 100) return pct / 100;
+  return 0.20;
+}
+
+/// 663 — décomposition d'un TOTAL proposé, identique au serveur
+/// (`negotiatedPricing`) : prestation = arrondi(total ÷ (1 + taux)), frais =
+/// total − prestation. Au centime ; à l'unité pour le won et le yen.
+/// null si le montant est vide. « 6 € → 8 € » à 20 % : 6,67 + 1,33 = 8,00.
+({double base, double fee, double total})? offerSplit663(
+  ApplicationModel a,
+  double? amount,
+) {
+  if (amount == null || !amount.isFinite || !(amount > 0)) return null;
   final String cur = candidateCurrency644(a);
-  if (cur == 'KRW' || cur == 'JPY') return net.roundToDouble();
-  return (net * 100 + 1e-9).round() / 100;
+  final bool unit = cur == 'KRW' || cur == 'JPY';
+  double rd(double v) =>
+      unit ? v.roundToDouble() : (v * 100 + 1e-9).round() / 100;
+  final double total = rd(amount);
+  final double base = rd(total / (1 + offerRate663(a)));
+  return (base: base, fee: rd(total - base), total: total);
+}
+
+// ── 663 (G7) — on tape le prix POUR LE PRESTATAIRE ──
+
+/// Le champ « Propose ton prix » demande-t-il le prix pour le prestataire ?
+/// Oui avec le serveur 663 (il donne le taux de commission), sauf
+/// `OFFER_BASE_663=total`. Serveur plus ancien : le total, comme avant.
+bool offerInBase663(ApplicationModel a) => Flags644.offerBase && isV663(a);
+
+/// Devise sans centimes (won, yen) : tout se compte à l'unité.
+bool offerUnitCurrency663(ApplicationModel a) {
+  final String cur = candidateCurrency644(a);
+  return cur == 'KRW' || cur == 'JPY';
+}
+
+double _round663(ApplicationModel a, double v) => offerUnitCurrency663(a)
+    ? v.roundToDouble()
+    : (v * 100 + 1e-9).round() / 100;
+
+/// TOTAL (frais compris) à envoyer au serveur pour un prix de prestation
+/// [base] : arrondi(base × (1 + taux)), au centime — à l'unité pour le won et
+/// le yen. null si [base] est vide. « 8 € » à 20 % : 9,60 €.
+///
+/// Aller-retour garanti : le serveur redécoupe ce total en
+/// arrondi(total ÷ (1 + taux)) = [base] exactement (l'écart avant arrondi ne
+/// dépasse jamais 0,5 ÷ (1 + taux) < 0,5 centime).
+double? offerTotalFromBase663(ApplicationModel a, double? base) {
+  if (base == null || !base.isFinite || !(base > 0)) return null;
+  final double b = _round663(a, base);
+  if (!(b > 0)) return null;
+  return _round663(a, b * (1 + offerRate663(a)));
+}
+
+/// Décomposition affichée AVANT l'envoi quand on tape le prix de la
+/// prestation : exactement ce que le serveur enregistrera pour le total
+/// envoyé ([offerSplit663] du total). « 8 » → 8,00 + 1,60 = 9,60.
+({double base, double fee, double total})? offerSplitFromBase663(
+  ApplicationModel a,
+  double? base,
+) => offerSplit663(a, offerTotalFromBase663(a, base));
+
+/// TOTAL à envoyer pour le texte saisi : le texte est le prix de la
+/// prestation ([offerInBase663]) ou, comme avant, le total lui-même.
+double? offerTotalTyped663(ApplicationModel a, String text) {
+  final double? v = parseAmount644(text);
+  return offerInBase663(a) ? offerTotalFromBase663(a, v) : v;
+}
+
+/// Bornes de la saisie exprimées en PRIX DE PRESTATION : le plus petit et le
+/// plus grand prix dont le total reste dans les bornes du serveur
+/// (`minAmount` / `maxAmount`, qui sont des totaux), et la prestation
+/// actuelle. « Entre 2,88 € et 21,60 € » (totaux) devient « entre 2,40 € et
+/// 18,00 € ». Pure.
+({bool raise, double? min, double? max, double? current}) offerBoundsBase663(
+  ApplicationModel a,
+) {
+  final t = offerBounds661(a);
+  final double step = offerUnitCurrency663(a) ? 1 : 0.01;
+  final double k = 1 + offerRate663(a);
+  double? total(double b) => offerTotalFromBase663(a, b);
+  double? lowest(double? minTotal) {
+    if (minTotal == null || !(minTotal > 0)) return null;
+    double b = _round663(a, minTotal / k);
+    for (var i = 0; i < 4 && (total(b) ?? 0) < minTotal - 1e-9; i++) {
+      b = _round663(a, b + step);
+    }
+    for (var i = 0; i < 4 && b - step > 0; i++) {
+      final double? t0 = total(_round663(a, b - step));
+      if (t0 == null || t0 < minTotal - 1e-9) break;
+      b = _round663(a, b - step);
+    }
+    return b;
+  }
+
+  double? highest(double? maxTotal) {
+    if (maxTotal == null || !(maxTotal > 0)) return null;
+    double b = _round663(a, maxTotal / k);
+    for (var i = 0; i < 4 && b > step && (total(b) ?? 0) > maxTotal + 1e-9; i++) {
+      b = _round663(a, b - step);
+    }
+    for (var i = 0; i < 4; i++) {
+      final double? t1 = total(_round663(a, b + step));
+      if (t1 == null || t1 > maxTotal + 1e-9) break;
+      b = _round663(a, b + step);
+    }
+    return b;
+  }
+
+  // Prestation actuelle : celle du serveur, sinon la formule.
+  final double? cb = a.priceOffer?.currentBase;
+  final double? current = (cb != null && cb > 0)
+      ? cb
+      : offerSplit663(a, t.current)?.base;
+  return (
+    raise: t.raise,
+    min: lowest(t.min),
+    // Baisse seule : « moins de » la prestation actuelle.
+    max: t.raise ? highest(t.max) : current,
+    current: current,
+  );
+}
+
+/// « 8,00 € (9,60 € frais compris) » : une proposition dite dans la base où
+/// elle a été tapée, avec le total à côté. Serveur plus ancien ou
+/// `OFFER_BASE_663=total` : le total seul, comme avant. '' sans montant.
+String offerPriceLabel663(ApplicationModel a) {
+  final o = a.priceOffer;
+  if (o == null || o.amount == null || !(o.amount! > 0)) return '';
+  final String cur = o.currency.isNotEmpty
+      ? o.currency
+      : candidateCurrency644(a);
+  final String total = _money644(cur, o.amount!);
+  if (!offerInBase663(a)) return total;
+  final double? ob = o.offerBase;
+  final double? base = (ob != null && ob > 0)
+      ? ob
+      : offerSplit663(a, o.amount)?.base;
+  if (base == null) return total;
+  return 'prix663_price_both'.tr
+      .replaceAll('{price}', _money644(cur, base))
+      .replaceAll('{total}', total);
+}
+
+/// 663 — libellé du bouton principal d'un candidat : « Choisir à 12,00 € »
+/// (serveur 663, total connu), sinon le libellé d'avant. Pure (hors `.tr`).
+String chooseLabel663(ApplicationModel a, String total) {
+  if (isV663(a) && total.isNotEmpty) {
+    return 'prix663_choose_at'.tr.replaceAll('{price}', total);
+  }
+  return 'candidates_choose_button'.tr;
+}
+
+/// 663 — état du paiement à DIRE sur la carte d'un candidat choisi :
+/// 'paid' (déjà payé : le prix ne change plus), 'paying' (un paiement est en
+/// cours de vérification — [paying] : le serveur vient de le répondre), ''.
+String payState663(ApplicationModel a, {bool paying = false}) {
+  final o = a.priceOffer;
+  if (o != null && o.v663 && (o.phase == 'paid' || o.payment == 'paid' || o.blocked == 'paid')) {
+    return 'paid';
+  }
+  return paying ? 'paying' : '';
+}
+
+/// 663 — réservation à ouvrir en paiement à la fermeture de la feuille :
+/// comme [chosenBookingId644], SAUF si une proposition de prix attend la
+/// réponse du candidat choisi (le propriétaire vient de proposer un autre
+/// prix : on n'ouvre pas le paiement de l'ancien montant à sa place).
+String? chosenBookingId663(
+  Iterable<ApplicationModel> applications,
+  String postId,
+) {
+  final re = RegExp(r'^[0-9a-fA-F]{24}$');
+  for (final a in applications) {
+    if (a.postId != postId || !_accepted644(a)) continue;
+    if (Flags644.payLater && isHeld644(a)) continue;
+    if (isChosen663(a) && a.priceOffer!.status == 'pending') continue;
+    final b = a.bookingId ?? '';
+    if (re.hasMatch(b)) return b;
+  }
+  return null;
 }
 
 /// 661 — ligne d'aide affichée DÈS la saisie : « Entre 2,40 € et 18,00 € »
@@ -430,10 +664,53 @@ String offerHint661(ApplicationModel a, String name, String currency) {
         .replaceAll('{max}', _money644(currency, b.max!))
         .replaceAll('{name}', name);
   }
-  return 'cand644_offer_hint'.tr
+  // 663 (D7) — même phrase, sans « prévenu(e) ».
+  return 'prix663_offer_hint_lower'.tr
       .replaceAll('{name}', name)
       .replaceAll('{min}', _money644(currency, b.min ?? 0))
       .replaceAll('{max}', _money644(currency, b.current ?? 0));
+}
+
+/// 663 (G7) — aide du champ : « Le prix pour Paul, entre 2,40 € et 18,00 €.
+/// Les frais de service s'ajoutent : tu vois le total avant d'envoyer. »
+/// (bornes en prix de prestation). Saisie du total : la phrase d'avant.
+String offerHint663(ApplicationModel a, String name, String currency) {
+  if (!offerInBase663(a)) return offerHint661(a, name, currency);
+  final b = offerBoundsBase663(a);
+  return (b.raise ? 'prix663_base_hint' : 'prix663_base_hint_lower').tr
+      .replaceAll('{name}', name)
+      .replaceAll('{min}', _money644(currency, b.min ?? 0))
+      .replaceAll('{max}', _money644(currency, b.max ?? 0));
+}
+
+/// 663 (G7) — phrase sous le champ dès la saisie ('' si le montant peut
+/// partir). Le contrôle porte sur le TOTAL qui sera envoyé (mêmes bornes que
+/// le serveur) ; la phrase parle dans la base tapée (prix de prestation).
+String offerLiveError663(ApplicationModel a, String text) {
+  if (!offerInBase663(a)) return offerLiveError661(a, text);
+  if (parseAmount644(text) == null) return '';
+  final t = offerBounds661(a);
+  final String code = offerLocalCheck644(offerTotalTyped663(a, text),
+      min: t.min, max: t.max, canRaise: t.raise, current: t.current);
+  if (code.isEmpty) return '';
+  return offerBaseErrorText663(a, code);
+}
+
+/// 663 (G7) — refus d'un montant (trop bas, trop haut, identique) dit avec
+/// les bornes en prix de prestation. Pure (hors `.tr`).
+String offerBaseErrorText663(ApplicationModel a, String code) {
+  final b = offerBoundsBase663(a);
+  final String cur = candidateCurrency644(a);
+  if (b.raise &&
+      b.min != null &&
+      b.max != null &&
+      (code == 'OFFER_TOO_HIGH' || code == 'OFFER_TOO_LOW')) {
+    return 'fix661_offer_between'.tr
+        .replaceAll('{min}', _money644(cur, b.min!))
+        .replaceAll('{max}', _money644(cur, b.max!));
+  }
+  return offerErrorText644(code,
+      min: b.min, max: b.max, currency: cur, current: b.current);
 }
 
 /// 661 (ZOE, phase 3 n°4) — phrase affichée SOUS LE CHAMP dès la saisie, ''
@@ -472,19 +749,23 @@ String laterErrorText644(String code) =>
 /// et ton (vrai = vert : en attente / acceptée ; faux = orange : refusée…).
 ({String text, bool good}) offerNote644(ApplicationModel a, String firstName) {
   final o = a.priceOffer;
-  if (o == null || o.status.isEmpty || !_pending644(a))
+  if (o == null || o.status.isEmpty || !offerable663(a))
     return (text: '', good: false);
-  final cur = o.currency.isNotEmpty ? o.currency : candidateCurrency644(a);
-  final price = (o.amount != null && o.amount! > 0)
-      ? _money644(cur, o.amount!)
-      : '';
+  // 663 (G7) — « 8,00 € (9,60 € frais compris) » : la base tapée, puis le total.
+  final price = offerPriceLabel663(a);
   String t(String key) =>
       key.tr.replaceAll('{name}', firstName).replaceAll('{price}', price);
   switch (o.status) {
     case 'pending':
-      final String base = t(
-        price.isNotEmpty ? 'cand644_offer_pending' : 'cand644_offer_sent',
-      );
+      // 663 — « Proposition envoyée · En attente de réponse », puis le
+      // montant et QUI doit agir (le prestataire).
+      final String base = o.v663
+          ? (price.isNotEmpty
+                ? '${'prix663_wait_title'.tr}\n${t('prix663_wait_who')}'
+                : 'prix663_wait_title'.tr)
+          : t(
+              price.isNotEmpty ? 'cand644_offer_pending' : 'cand644_offer_sent',
+            );
       // 655 (ZOE P2 n°9) — l'échéance de la réponse (48 h) est dite.
       final DateTime? until = o.expiresAt;
       if (until == null) return (text: base, good: true);
@@ -697,10 +978,189 @@ class HeldBox644 extends StatelessWidget {
           ),
           SizedBox(height: 3.h),
           InterText(
-            text: 'cand644_later_held_sub'.tr.replaceAll('{name}', firstName),
+            // 663 (D7) — « a reçu une notification » (plus de « prévenu(e) »).
+            text: 'prix663_later_held_sub'.tr.replaceAll('{name}', firstName),
             fontSize: 11.5.sp,
             height: 1.35,
             color: AppColors.textSecondary(context),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 663 — AVANT l'envoi d'une proposition : prix de la prestation (ce que
+/// reçoit le prestataire), frais de service, total que paie le propriétaire.
+/// Même formule que le serveur ([offerSplit663]). Clés gardées de la 661 sur
+/// la prestation (`cand661_offer_net_<id>`) et le total
+/// (`cand661_offer_total_<id>`) ; les frais : `prix663_offer_fee_<id>`.
+class OfferSplit663 extends StatelessWidget {
+  const OfferSplit663({
+    super.key,
+    required this.app,
+    required this.amount,
+    required this.firstName,
+  });
+  final ApplicationModel app;
+  final double amount;
+  final String firstName;
+
+  @override
+  Widget build(BuildContext context) {
+    final split = offerSplit663(app, amount);
+    if (split == null) return const SizedBox.shrink();
+    final String cur = candidateCurrency644(app);
+    return Column(
+      key: Key('prix663_split_${app.id}'),
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        AmountRow661(
+          key: Key('cand661_offer_net_${app.id}'),
+          label: 'prix663_row_base'.tr,
+          hint: 'prix663_row_base_hint'.tr.replaceAll('{name}', firstName),
+          value: _money644(cur, split.base),
+        ),
+        AmountRow661(
+          key: Key('prix663_offer_fee_${app.id}'),
+          label: 'prix663_row_fee'.tr,
+          value: _money644(cur, split.fee),
+        ),
+        const Divider661(vertical: 4),
+        AmountRow661(
+          key: Key('cand661_offer_total_${app.id}'),
+          label: 'prix663_row_total'.tr,
+          value: _money644(cur, split.total),
+          total: true,
+        ),
+      ],
+    );
+  }
+}
+
+/// 663 — APRÈS l'envoi (serveur 663) : « Proposition envoyée · En attente de
+/// réponse », le montant proposé, QUI doit agir (le prestataire) et
+/// l'échéance. Même clé d'encart que la note d'avant
+/// (`cand644_offer_note_<id>`) ; le titre : `prix663_wait_<id>`.
+class OfferWait663 extends StatelessWidget {
+  const OfferWait663({super.key, required this.app, required this.firstName});
+  final ApplicationModel app;
+  final String firstName;
+
+  @override
+  Widget build(BuildContext context) {
+    final o = app.priceOffer!;
+    // 663 (G7) — « Tu as proposé 8,00 € (9,60 € frais compris) ».
+    final String price = offerPriceLabel663(app);
+    final DateTime? until = o.expiresAt;
+    final Color on = AppColors.accentOn(context, _green644);
+    return Container(
+      key: Key('cand644_offer_note_${app.id}'),
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: U661.quiet(context),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Icon(Icons.hourglass_top_rounded, size: 16, color: on),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                KeyedSubtree(
+                  key: Key('prix663_wait_${app.id}'),
+                  child: Text(
+                    'prix663_wait_title'.tr,
+                    style: T661.bodyStrong(context).copyWith(fontSize: 14),
+                  ),
+                ),
+                if (price.isNotEmpty) ...<Widget>[
+                  const SizedBox(height: 2),
+                  KeyedSubtree(
+                    key: Key('prix663_wait_who_${app.id}'),
+                    child: Text(
+                      'prix663_wait_who'.tr
+                          .replaceAll('{price}', price)
+                          .replaceAll('{name}', firstName),
+                      style: T661.caption(context, color: U661.ink(context)),
+                    ),
+                  ),
+                ],
+                if (until != null) ...<Widget>[
+                  const SizedBox(height: 2),
+                  Text(
+                    'cand655_offer_until'.tr
+                        .replaceAll('{name}', firstName)
+                        .replaceAll('{date}', heldDate644(until)),
+                    style: T661.caption(context),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 663 — état du paiement d'un candidat choisi : « Paiement en cours de
+/// vérification » (le prix ne peut pas changer maintenant) ou « Déjà payé ».
+/// [state] : 'paying' | 'paid' ([payState663]). Clé `prix663_state_<id>`.
+class PayState663 extends StatelessWidget {
+  const PayState663({super.key, required this.app, required this.state});
+  final ApplicationModel app;
+  final String state;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool paid = state == 'paid';
+    final Color tone = paid ? _green644 : AppColors.primaryColor;
+    final Color on = AppColors.accentOn(context, tone);
+    return Container(
+      key: Key('prix663_state_${app.id}'),
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: U661.quiet(context),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Icon(
+              paid ? Icons.check_circle_rounded : Icons.lock_clock_rounded,
+              size: 16,
+              color: on,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Text(
+                  (paid ? 'prix663_state_paid' : 'prix663_state_paying').tr,
+                  style: T661.bodyStrong(context).copyWith(fontSize: 14),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  (paid ? 'prix663_state_paid_hint' : 'prix663_state_paying_hint').tr,
+                  style: T661.caption(context, color: U661.ink(context)),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -724,11 +1184,22 @@ class CandExtras644 extends StatefulWidget {
     required this.onProposePrice,
     this.onActive,
     this.laterHere = true,
+    this.offerToken = 0,
+    this.payState = '',
   });
 
   /// 661 — faux : « Réserver, payer plus tard » n'est pas sur la carte (il
   /// est proposé en lien discret sur le récapitulatif « Payer »).
   final bool laterHere;
+
+  /// 663 — le parent l'augmente pour OUVRIR la zone « Proposer un autre
+  /// prix » (bouton de la carte repliée, lien du récapitulatif « Payer »).
+  /// 0 = rien à ouvrir.
+  final int offerToken;
+
+  /// 663 — '' | 'paying' (paiement en cours de vérification) | 'paid' (déjà
+  /// payé) : l'état est DIT et plus aucune proposition n'est possible.
+  final String payState;
 
   final ApplicationModel app;
   final String firstName;
@@ -750,7 +1221,8 @@ class CandExtras644 extends StatefulWidget {
   State<CandExtras644> createState() => _CandExtras644State();
 }
 
-class _CandExtras644State extends State<CandExtras644> {
+class _CandExtras644State extends State<CandExtras644>
+    with WidgetsBindingObserver {
   /// '' | 'offer' | 'later' — une seule zone ouverte à la fois sur la carte.
   String _zone = '';
   bool _sending = false;
@@ -758,6 +1230,85 @@ class _CandExtras644State extends State<CandExtras644> {
   final TextEditingController _amount = TextEditingController();
   final FocusNode _amountFocus = FocusNode();
   bool _reported = false;
+
+  /// 663 — dernier jeton d'ouverture traité ([CandExtras644.offerToken]).
+  int _seenToken663 = 0;
+
+  /// 663 (contrôle de ZOE, clavier) — le bloc « champ + détail + Envoyer ma
+  /// proposition » : c'est LUI qui doit rester visible clavier ouvert.
+  final GlobalKey _formKey663 = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _openFromToken663();
+  }
+
+  /// Le clavier s'ouvre, se ferme ou change de hauteur : la partie visible
+  /// de la feuille change, le bloc de saisie est ramené dedans (sans
+  /// animation : le système prévient à chaque image).
+  @override
+  void didChangeMetrics() => _reveal663(animate: false);
+
+  /// 663 (contrôle de ZOE : « Envoyer ma proposition » caché par le clavier,
+  /// iPhone et Android) — amène le champ, le détail (prestation / frais /
+  /// total) et le bouton d'envoi dans la partie visible de la liste. Le bloc
+  /// tient : il est montré en entier, avec le moins de mouvement possible.
+  /// Il ne tient pas (écran minuscule, très gros caractères) : le champ
+  /// d'abord, en haut. Ne fait rien si la zone est fermée.
+  void _reveal663({bool animate = true}) {
+    if (_zone != 'offer') return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _zone != 'offer') return;
+      final BuildContext? form = _formKey663.currentContext;
+      if (form == null) return;
+      final ScrollableState? sc = Scrollable.maybeOf(form);
+      final RenderObject? box = form.findRenderObject();
+      if (sc == null || box is! RenderBox || !box.hasSize || !box.attached) {
+        return;
+      }
+      final ScrollPosition pos = sc.position;
+      if (!pos.hasContentDimensions || !pos.hasPixels) return;
+      final RenderAbstractViewport viewport = RenderAbstractViewport.of(box);
+      // Un peu d'air : 6 au-dessus du champ, 10 sous le bouton.
+      final Rect rect = Rect.fromLTRB(0, -6, box.size.width, box.size.height + 10);
+      final double atEnd = viewport.getOffsetToReveal(box, 1.0, rect: rect).offset;
+      final double atStart = viewport.getOffsetToReveal(box, 0.0, rect: rect).offset;
+      final double target = (atEnd <= atStart
+              ? pos.pixels.clamp(atEnd, atStart)
+              : atStart)
+          .clamp(pos.minScrollExtent, pos.maxScrollExtent)
+          .toDouble();
+      if ((target - pos.pixels).abs() < 0.5) return;
+      if (animate) {
+        pos.animateTo(target,
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOutCubic);
+      } else {
+        pos.jumpTo(target);
+      }
+    });
+  }
+
+  @override
+  void didUpdateWidget(covariant CandExtras644 oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _openFromToken663();
+  }
+
+  /// 663 — ouvre la zone de proposition quand le parent le demande, une
+  /// seule fois par jeton, et seulement si la proposition est possible.
+  void _openFromToken663() {
+    final int t = widget.offerToken;
+    if (t <= 0 || t == _seenToken663) return;
+    _seenToken663 = t;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _zone == 'offer') return;
+      if (widget.payState.isNotEmpty || !canOffer663(widget.app, tbd: widget.tbd)) return;
+      _open('offer');
+    });
+  }
 
   /// 655 — signale au parent (après l'image) une zone ouverte ou une erreur.
   void _report() {
@@ -771,6 +1322,7 @@ class _CandExtras644State extends State<CandExtras644> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _amount.dispose();
     _amountFocus.dispose();
     super.dispose();
@@ -815,7 +1367,8 @@ class _CandExtras644State extends State<CandExtras644> {
   }
 
   /// 661 — contrôle À LA SAISIE (mêmes bornes que l'envoi) : message, ou ''.
-  String _liveOfferError661(ApplicationModel a) => offerLiveError661(a, _amount.text);
+  /// 663 (G7) — le texte tapé est le prix de la prestation ([offerInBase663]).
+  String _liveOfferError661(ApplicationModel a) => offerLiveError663(a, _amount.text);
 
   Future<void> _sendOffer() async {
     if (_sending || widget.busy.value) return;
@@ -824,23 +1377,29 @@ class _CandExtras644State extends State<CandExtras644> {
     final b = offerBounds661(a);
     final double? min = b.min;
     final double? max = b.max;
-    final double? amount = parseAmount644(_amount.text);
+    // 663 (G7) — ce qui PART au serveur est toujours le total frais compris :
+    // le prix de prestation tapé × (1 + taux), ou le total tapé comme avant.
+    final bool inBase = offerInBase663(a);
+    final double? amount = offerTotalTyped663(a, _amount.text);
     final String local = offerLocalCheck644(amount,
         min: min, max: max, canRaise: b.raise, current: b.current);
     if (local.isNotEmpty) {
       // 661 — même phrase que pendant la saisie (« Choisis un montant entre… »).
-      final String live = offerLiveError661(a, _amount.text);
+      final String live = offerLiveError663(a, _amount.text);
       setState(
         () => _error = live.isNotEmpty
             ? live
-            : offerErrorText644(
-                local,
-                min: min,
-                max: max,
-                currency: cur,
-                current: b.current,
-              ),
+            : (inBase
+                  ? offerBaseErrorText663(a, local)
+                  : offerErrorText644(
+                      local,
+                      min: min,
+                      max: max,
+                      currency: cur,
+                      current: b.current,
+                    )),
       );
+      _reveal663();
       return;
     }
     setState(() {
@@ -855,21 +1414,35 @@ class _CandExtras644State extends State<CandExtras644> {
         _zone = '';
         _amount.clear();
       } else {
-        _error = offerErrorText655(
-          r.code,
-          reason: r.reason,
-          name: widget.firstName,
-          currency: cur,
-          min: min,
-          max: max,
-          price: a.priceOffer?.currentTotal ?? candidateTotalValue644(a),
-          deadline: a.priceOffer?.expiresAt,
-        );
+        // 663 (G7) — refus du montant : bornes dites en prix de prestation.
+        const Set<String> amountCodes = <String>{
+          'OFFER_TOO_LOW',
+          'OFFER_NOT_LOWER',
+          'OFFER_SAME',
+          'OFFER_TOO_HIGH',
+        };
+        _error = (inBase && amountCodes.contains(r.code))
+            ? offerBaseErrorText663(a, r.code)
+            : offerErrorText655(
+                r.code,
+                reason: r.reason,
+                name: widget.firstName,
+                currency: cur,
+                min: min,
+                max: max,
+                price: a.priceOffer?.currentTotal ?? candidateTotalValue644(a),
+                deadline: a.priceOffer?.expiresAt,
+              );
         // 655 — refus définitifs (limite, fermée, bloqué, coupée, plus dispo) :
         // le champ se referme, le lien disparaît (table E de l'audit ZOE).
-        if (offerClosesLink655(r.code)) _zone = '';
+        // 663 — paiement en cours de vérification : la zone se referme aussi,
+        // l'état est dit à sa place (le prix ne peut pas changer maintenant).
+        if (offerClosesLink655(r.code) || r.code == 'OFFER_PAYMENT_IN_PROGRESS') {
+          _zone = '';
+        }
       }
     });
+    _reveal663();
   }
 
   Future<void> _confirmLater() async {
@@ -912,11 +1485,12 @@ class _CandExtras644State extends State<CandExtras644> {
         pending &&
         priced &&
         a.payLater?.canReserve == true;
+    // 663 — aussi pour un candidat déjà choisi et pas encore payé ; jamais
+    // pendant la vérification d'un paiement ni une fois payé.
+    final String pay = widget.payState;
+    final bool v663 = isV663(a);
     final bool canOffer =
-        Flags644.priceOffer &&
-        pending &&
-        priced &&
-        a.priceOffer?.canOffer == true;
+        pay.isEmpty && priced && canOffer663(a, tbd: widget.tbd);
     final bool released =
         Flags644.payLater && pending && a.payLater?.status == 'released';
     final note = Flags644.priceOffer
@@ -994,13 +1568,16 @@ class _CandExtras644State extends State<CandExtras644> {
           good: false,
           key: Key('cand644_later_released_${a.id}'),
         ),
+      if (pay.isNotEmpty) PayState663(app: a, state: pay),
       if (note.text.isNotEmpty)
-        _note644(
-          context,
-          note.text,
-          good: note.good,
-          key: Key('cand644_offer_note_${a.id}'),
-        ),
+        (v663 && a.priceOffer?.status == 'pending')
+            ? OfferWait663(app: a, firstName: name)
+            : _note644(
+                context,
+                note.text,
+                good: note.good,
+                key: Key('cand644_offer_note_${a.id}'),
+              ),
       if (canOffer && _zone == 'offer')
         KeyedSubtree(
           key: _zoneKey655,
@@ -1024,19 +1601,33 @@ class _CandExtras644State extends State<CandExtras644> {
                 const SizedBox(height: 4),
                 KeyedSubtree(
                   key: Key('cand644_offer_hint_${a.id}'),
-                  child: Text(offerHint661(a, name, cur), style: T661.caption(context)),
+                  // 663 (G7) — ce qu'on tape est dit : le prix pour le
+                  // prestataire, les frais s'ajoutent, le total est montré.
+                  child: Text(offerHint663(a, name, cur), style: T661.caption(context)),
                 ),
                 const SizedBox(height: 12),
+                // 663 (clavier) — champ, détail et bouton d'envoi : un seul
+                // bloc, gardé visible au-dessus du clavier ([_reveal663]).
+                KeyedSubtree(
+                  key: _formKey663,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
                 TextField(
                   key: Key('cand644_offer_input_${a.id}'),
                   controller: _amount,
                   focusNode: _amountFocus,
                   enabled: !_sending,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
+                  // 663 — won et yen : pas de centimes, chiffres seulement
+                  // (« 8,000 » serait lu « 8 »).
+                  keyboardType: TextInputType.numberWithOptions(
+                    decimal: !offerUnitCurrency663(a),
                   ),
                   inputFormatters: <TextInputFormatter>[
-                    FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+                    offerUnitCurrency663(a)
+                        ? FilteringTextInputFormatter.digitsOnly
+                        : FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
                     LengthLimitingTextInputFormatter(9),
                   ],
                   textInputAction: TextInputAction.send,
@@ -1045,7 +1636,12 @@ class _CandExtras644State extends State<CandExtras644> {
                   // 661 (ZOE, simulateur : 20 € au-dessus d'un plafond de 18 €
                   // affichait « Total que tu paieras : 20,00 € », bouton actif) :
                   // hors bornes ou même montant → le message tout de suite.
-                  onChanged: (_) => setState(() => _error = _liveOfferError661(a)),
+                  onChanged: (_) {
+                    setState(() => _error = _liveOfferError661(a));
+                    // 663 — le détail apparaît sous le champ : le bouton
+                    // d'envoi reste au-dessus du clavier.
+                    _reveal663();
+                  },
                   // ZOE P3 (06/12, iPhone SE) — le pavé numérique iOS n'a pas
                   // de touche OK : le défilement amène AUSSI le bouton d'envoi
                   // au-dessus du clavier, et toucher ailleurs le referme.
@@ -1057,7 +1653,10 @@ class _CandExtras644State extends State<CandExtras644> {
                     isDense: true,
                     filled: true,
                     fillColor: U661.surface(context),
-                    hintText: 'cand644_offer_label'.tr,
+                    // 663 (G7) — « Prix pour Paul » (plus « Ton prix total »).
+                    hintText: offerInBase663(a)
+                        ? 'prix663_base_label'.tr.replaceAll('{name}', name)
+                        : 'cand644_offer_label'.tr,
                     hintStyle: T661.body(context, color: U661.muted(context)),
                     suffixText: cur,
                     suffixStyle: T661.bodyStrong(context, color: U661.soft(context)).copyWith(fontSize: 14),
@@ -1089,36 +1688,17 @@ class _CandExtras644State extends State<CandExtras644> {
                     ),
                   ),
                 ],
-                // 661 — avant l'envoi : le total que le propriétaire paiera
-                // (le montant saisi EST le total, frais compris).
-                if (offerBounds661(a).raise &&
-                    parseAmount644(_amount.text) != null &&
+                // 663 — avant l'envoi : prix de la prestation (ce que touche
+                // le prestataire), frais de service, total que le
+                // propriétaire paiera. G7 : on tape la prestation, le total
+                // affiché est celui qui part au serveur.
+                if (offerTotalTyped663(a, _amount.text) != null &&
                     _liveOfferError661(a).isEmpty) ...[
                   const SizedBox(height: 10),
-                  KeyedSubtree(
-                    key: Key('cand661_offer_total_${a.id}'),
-                    child: Text(
-                      'cand661_offer_you_pay'.tr.replaceAll(
-                        '{price}',
-                        _money644(cur, parseAmount644(_amount.text)!),
-                      ),
-                      style: T661.bodyStrong(context),
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  // … et ce que touchera le prestataire (frais déduits).
-                  KeyedSubtree(
-                    key: Key('cand661_offer_net_${a.id}'),
-                    child: Text(
-                      'cand661_offer_net'.tr
-                          .replaceAll('{name}', name)
-                          .replaceAll(
-                            '{price}',
-                            _money644(cur,
-                                offerNet661(a, parseAmount644(_amount.text))!),
-                          ),
-                      style: T661.caption(context),
-                    ),
+                  OfferSplit663(
+                    app: a,
+                    amount: offerTotalTyped663(a, _amount.text)!,
+                    firstName: name,
                   ),
                 ],
                 const SizedBox(height: 12),
@@ -1133,10 +1713,13 @@ class _CandExtras644State extends State<CandExtras644> {
                   loading: _sending,
                   // 661 — désactivé tant que le montant est vide, hors bornes
                   // ou identique au prix actuel.
-                  onTap: parseAmount644(_amount.text) != null &&
+                  onTap: offerTotalTyped663(a, _amount.text) != null &&
                           _liveOfferError661(a).isEmpty
                       ? _sendOffer
                       : null,
+                ),
+                    ],
+                  ),
                 ),
                 Center(
                   child: _Link644(
@@ -1151,16 +1734,27 @@ class _CandExtras644State extends State<CandExtras644> {
           ),
         ),
       if (canOffer && _zone != 'offer')
-        Center(
-          child: _Link644(
-            key: Key('cand644_offer_btn_${a.id}'),
-            label: 'cand644_offer_btn'.tr,
-            color: U661.ink(context),
-            onTap: () => _open('offer'),
-          ),
-        ),
+        // 663 — serveur 663 : « Proposer un autre prix » est un vrai bouton
+        // secondaire (Daniel : deux choix simples), plus un lien discret.
+        v663
+            ? Secondary661(
+                key: Key('cand644_offer_btn_${a.id}'),
+                label: 'prix663_offer_btn'.tr,
+                accent: owner,
+                height: U661.hTap,
+                onTap: () => _open('offer'),
+              )
+            : Center(
+                child: _Link644(
+                  key: Key('cand644_offer_btn_${a.id}'),
+                  label: 'cand644_offer_btn'.tr,
+                  color: U661.ink(context),
+                  onTap: () => _open('offer'),
+                ),
+              ),
       // 661 — zone « Proposer mon prix » ouverte : la phrase est déjà sous le champ.
-      if (_error.isNotEmpty && !(canOffer && _zone == 'offer'))
+      // 663 — état du paiement affiché : il dit déjà pourquoi.
+      if (_error.isNotEmpty && pay.isEmpty && !(canOffer && _zone == 'offer'))
         _note644(
           context,
           _error,
@@ -1273,7 +1867,8 @@ Future<String?> showTalkSheet644(
               ),
               SizedBox(height: 3.h),
               InterText(
-                text: 'cand644_ask_hint'.tr.replaceAll('{name}', firstName),
+                // 663 (D7) — « tu reçois une notification » (plus de « prévenu(e) »).
+                text: 'prix663_ask_hint'.tr.replaceAll('{name}', firstName),
                 fontSize: 12.sp,
                 height: 1.35,
                 color: AppColors.textSecondary(ctx),

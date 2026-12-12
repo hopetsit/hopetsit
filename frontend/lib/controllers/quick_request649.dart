@@ -36,6 +36,8 @@ import 'package:hopetsit/services/push_notification_service.dart';
 import 'package:hopetsit/utils/logger.dart';
 import 'package:hopetsit/utils/postal_code2310.dart';
 import 'package:hopetsit/utils/publish_draft600.dart';
+import 'package:hopetsit/utils/slot663.dart';
+import 'package:hopetsit/utils/walk_duration.dart';
 import 'package:hopetsit/views/guest/password_card650.dart';
 
 /// Coupe-circuit de compilation (`--dart-define=NEED_FIRST_649=false` rend
@@ -280,15 +282,50 @@ Map<String, dynamic>? readDraft650(dynamic raw, DateTime now) {
     start = null;
     end = null;
   }
+  // 663 (G5) — promenade : heure de départ ('asap' | 'in30' | 'at' + minutes depuis minuit) et durée. Sans jour
+  // gardé, l'heure ne veut plus rien dire.
+  final walkStart = (raw['walkStart'] ?? '').toString();
+  final walkHm = raw['walkHm'];
+  final walkMin = raw['walkMin'];
   final out = <String, dynamic>{
     if (kServices649.contains(service)) 'service': service,
     if (kAnimals649.contains(animal)) 'animal': animal,
     if (start != null) 'start': start,
     if (end != null) 'end': end,
     if (postal.trim().isNotEmpty && postal.length <= 12) 'postal': postal,
+    if (start != null && kWalkStartModes663.contains(walkStart)) 'walkStart': walkStart,
+    if (start != null && walkHm is int && walkHm >= 0 && walkHm < 24 * 60) 'walkHm': walkHm,
+    if (walkMin is int && isValidWalkDuration(walkMin)) 'walkMin': walkMin,
   };
-  // Un brouillon qui ne porte que le service n'apporte rien à reprendre.
-  return out.keys.any((k) => k != 'service') ? out : null;
+  // Un brouillon qui ne porte que le service (ou la durée proposée d'office) n'apporte rien à reprendre.
+  return out.keys.any((k) => k != 'service' && k != 'walkMin') ? out : null;
+}
+
+// ── 663 (NEO, G5 du contrôle de ZOE — cahier de Daniel du 12/12/2026) ────────────────────────────────────────
+//
+// PROMENADE SANS COMPTE = PROMENADE DU FORMULAIRE CONNECTÉ : Jour / Heure de départ / Durée (même widget
+// `WalkWhen663`, mêmes règles pures `utils/slot663.dart`), même résumé du créneau au-dessus du bouton, départ
+// passé refusé avec la correction en un appui — y compris quand il passe PENDANT l'inscription.
+
+/// « HH:MM » (24 h) d'une heure du lieu.
+String hm663(DateTime d) =>
+    '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+
+/// Ce qui manque au « Quand ? » d'une promenade, une fois le jour choisi : 'walkTime' (heure de départ non
+/// choisie), 'walkPast' (départ déjà passé), '' (rien). Pure.
+String walkIssue663(DateTime? startAt, DateTime now) {
+  if (startAt == null) return 'walkTime';
+  return walkPast663(startAt, now) ? 'walkPast' : '';
+}
+
+/// Range l'oubli d'une promenade ([issue]) à sa place dans l'ordre de l'écran : après le jour, avant le lieu.
+/// Sans jour ('dates' déjà dans la liste), c'est le jour qui manque. Pure.
+List<String> withWalkIssue663(List<String> missing, String issue) {
+  if (issue.isEmpty || missing.contains('dates')) return missing;
+  final out = missing.toList();
+  final i = out.indexOf('postal');
+  out.insert(i < 0 ? out.length : i, issue);
+  return out;
 }
 
 /// Premier champ manquant ('animal' | 'dates' | 'postal'), null si complet.
@@ -342,9 +379,14 @@ List<String> missingAll652({
 String leftHint652(List<String> missing) {
   if (missing.isEmpty) return '';
   // 653 — le lieu se donne par un code postal OU une ville.
-  final what = missing
-      .map((m) => (m == 'postal' ? 'need653_what_place' : 'need652_what_$m').tr)
-      .join(', ');
+  // 663 — promenade : « l'heure de départ », « une heure à venir » (mots du formulaire connecté).
+  String key(String m) => switch (m) {
+        'postal' => 'need653_what_place',
+        'walkTime' => 'form663_what_time',
+        'walkPast' => 'form663_what_past',
+        _ => 'need652_what_$m',
+      };
+  final what = missing.map((m) => key(m).tr).join(', ');
   if (missing.length == 1) {
     return 'need652_left_one'.tr.replaceAll('{what}', what);
   }
@@ -605,8 +647,16 @@ Map<String, dynamic> body649({
   String placeCity = '',
   bool placePicked = false,
   Map<String, dynamic>? place653,
-}) =>
-    <String, dynamic>{
+  // 663 (G5) — promenade : départ (heure du lieu) et durée en minutes ; [legacyHour] faux = sans l'heure
+  // « murale » de repli (voir plus bas).
+  DateTime? walkStart,
+  int? walkMinutes,
+  bool legacyHour = true,
+}) {
+  final bool walk =
+      service == 'promenade' && walkStart != null && walkMinutes != null && walkMinutes > 0;
+  final DateTime? walkEnd = walk ? walkStart.add(Duration(minutes: walkMinutes)) : null;
+  return <String, dynamic>{
       'email': email,
       'emailProof': emailProof,
       // 650 — le prénom que verront les gardiens (compte existant : le
@@ -618,8 +668,24 @@ Map<String, dynamic> body649({
       'canConfirmPlace': true,
       'service': service,
       'animal': animal,
-      'startDate': day649(start),
-      'endDate': day649(end),
+      // 663 — promenade avec heure : UN jour, celui du départ (heure du lieu).
+      'startDate': day649(walk ? walkStart : start),
+      'endDate': day649(walk ? walkStart : end),
+      // 663 (G5) — PROMENADE AVEC HEURE, la même demande que le formulaire connecté :
+      //   · `slot663` = exactement les champs « créneau » que POST /posts reçoit du formulaire connecté
+      //     (instant réel du départ et de la fin, `dayOnly: false`, jours locaux, durée) : le serveur les
+      //     recopie tels quels dans la demande créée après l'inscription ;
+      //   · `walkDurationMinutes` (durée) et `tzOffsetMinutes` (décalage du téléphone à l'heure du départ) ;
+      //   · `timeFrom` / `timeTo` (« HH:MM », heure du lieu) : la forme « jour + heure de départ » que le
+      //     serveur lit déjà pour le site — repli tant qu'il ne lit pas `slot663`. `timeTo` seulement si la
+      //     promenade finit le même jour.
+      if (walk) ...<String, dynamic>{
+        'slot663': walkSlotWire663(start: walkStart, minutes: walkMinutes),
+        'walkDurationMinutes': roundToWalkDuration(walkMinutes),
+        'tzOffsetMinutes': walkStart.timeZoneOffset.inMinutes,
+        if (legacyHour) 'timeFrom': hm663(walkStart),
+        if (legacyHour && dayDiff663(walkStart, walkEnd!) == 0) 'timeTo': hm663(walkEnd),
+      },
       'postalCode': cleanPostalCode2310(postal),
       'country': country,
       // 652 — ville vue (et peut-être choisie) sous le champ : le serveur la
@@ -637,15 +703,21 @@ Map<String, dynamic> body649({
       'page': 'app',
       'website': '',
     };
+}
 
 /// Les 4 réponses → brouillon du formulaire complet (`publish_draft600`),
 /// pour le chemin Google / Apple : rien de saisi n'est perdu. Pure.
+/// 663 — promenade : l'heure de départ ([walkMode] 'asap' | 'in30' | 'at', [walkHm] en minutes depuis minuit) et
+/// la durée suivent, dans les clés que le formulaire connecté relit (`walkStart663`, `startTime`, `duration`).
 Map<String, dynamic> draft649({
   required String service,
   required String animal,
   required DateTime start,
   required DateTime end,
   required String postal,
+  String walkMode = '',
+  int? walkHm,
+  int? walkMinutes,
 }) =>
     <String, dynamic>{
       'serviceType': appServiceType649(service),
@@ -654,6 +726,11 @@ Map<String, dynamic> draft649({
       'postalCode': cleanPostalCode2310(postal),
       'animalTypes': <String>[appSpecies649(animal)],
       'animalCount': 1,
+      if (service == 'promenade' && walkMinutes != null) 'duration': '$walkMinutes',
+      if (service == 'promenade' && kWalkStartModes663.contains(walkMode)) 'walkStart663': walkMode,
+      if (service == 'promenade' && walkHm != null)
+        'startTime':
+            '${(walkHm ~/ 60).toString().padLeft(2, '0')}:${(walkHm % 60).toString().padLeft(2, '0')}',
     };
 
 /// Résultat d'une publication réussie.
@@ -853,8 +930,200 @@ class QuickRequest649Controller extends GetxController {
         if (start.value != null) 'start': day649(start.value!),
         if (end.value != null) 'end': day649(end.value!),
         'postal': postalController.text.trim(),
+        // 663 — promenade : l'heure de départ et la durée survivent à l'inscription (app fermée pour lire le code).
+        if (isWalkSlot663 && walkStart663.value.isNotEmpty) 'walkStart': walkStart663.value,
+        if (isWalkSlot663 && walkHm663.value != null) 'walkHm': walkHm663.value,
+        if (isWalkSlot663) 'walkMin': walkMinutes663.value,
       });
     } catch (_) {/* non bloquant */}
+  }
+
+  // ── 663 (NEO, G5) — promenade : Jour / Heure de départ / Durée ────────────────────────────────────────
+  /// Coupe-circuit de compilation, le même que le formulaire connecté : `--dart-define=WALK_SLOT_663=false`
+  /// rend le seul choix du jour (comme au 662). Forçable en test.
+  static bool walkSlot663 = const bool.fromEnvironment('WALK_SLOT_663', defaultValue: true);
+
+  /// Horloge (injectable en test). Heure du téléphone = heure du lieu, comme le formulaire connecté.
+  static DateTime Function() clock663 = DateTime.now;
+
+  /// Départ choisi : '' (rien), 'asap' (dès que possible), 'in30' (dans 30 min), 'at' (heure choisie).
+  final RxString walkStart663 = ''.obs;
+
+  /// Heure de départ, en minutes depuis minuit (choisie, ou posée par « Dès que possible » / « Dans 30 min »).
+  final RxnInt walkHm663 = RxnInt();
+
+  /// Durée de la promenade, en minutes (1 h proposée d'office, comme le formulaire connecté).
+  final RxInt walkMinutes663 = 60.obs;
+
+  /// Départ déjà passé (au choix, à l'envoi, pendant l'inscription ou refusé par le serveur) : la correction
+  /// s'affiche dans le bloc « Heure de départ ».
+  final RxBool pastError663 = false.obs;
+
+  /// Incrémenté quand l'écran doit défiler jusqu'au bloc « Quand ? » (retour d'un départ passé).
+  final RxInt focusWalk663 = 0.obs;
+
+  /// Le départ est passé pendant l'inscription : une fois corrigé, « Publier » envoie tout de suite (la boîte
+  /// vient d'être prouvée dans ce passage).
+  bool _resumeAfterPast663 = false;
+
+  /// Le serveur a refusé une heure que le téléphone voit à venir : l'heure « murale » de repli n'est plus envoyée.
+  bool _noLegacyHour663 = false;
+
+  /// Le bloc promenade 663 est actif.
+  bool get isWalkSlot663 => walkSlot663 && service.value == 'promenade';
+
+  DateTime get now663 => clock663();
+
+  /// 'today' | 'tomorrow' | 'other' | '' : le jour choisi par rapport à aujourd'hui.
+  String get walkDayKind663 => walkDayKindOf663(start.value, now663);
+
+  /// Départ de la promenade (heure du lieu), ou null tant que le jour ou l'heure manque.
+  DateTime? get walkStartAt663 {
+    final hm = walkHm663.value;
+    return walkStartOf663(
+      mode: walkStart663.value,
+      day: start.value,
+      hour: hm == null ? null : hm ~/ 60,
+      minute: hm == null ? null : hm % 60,
+      now: now663,
+    );
+  }
+
+  /// Le départ choisi est déjà passé (à la minute près).
+  bool get walkStartPast663 => isWalkSlot663 && walkPast663(walkStartAt663, now663);
+
+  /// Oubli du « Quand ? » d'une promenade ('' | 'walkTime' | 'walkPast') ; sans jour, c'est 'dates' qui manque.
+  String get walkIssueNow663 =>
+      (!isWalkSlot663 || start.value == null) ? '' : walkIssue663(walkStartAt663, now663);
+
+  /// « Demain, dimanche 13 décembre · 10 h 30–11 h 30 · 1 h » ('' tant que le jour ou l'heure manque).
+  String slotSummary663([String? lang]) {
+    final s = walkStartAt663;
+    if (!isWalkSlot663 || s == null) return '';
+    return slotText663(
+      start: s,
+      durationMinutes: walkMinutes663.value,
+      now: now663,
+      lang: lang ?? Get.locale?.languageCode ?? this.lang,
+    );
+  }
+
+  /// Jour : 0 = aujourd'hui, 1 = demain.
+  void pickWalkDay663(int offsetDays) {
+    final n = now663;
+    setWalkDate663(DateTime(n.year, n.month, n.day).add(Duration(days: offsetDays)));
+  }
+
+  /// Jour choisi (puce ou calendrier). Hors aujourd'hui, « Dès que possible » / « Dans 30 min » ne veulent plus
+  /// rien dire : l'heure est à choisir.
+  void setWalkDate663(DateTime day) {
+    final d = DateTime(day.year, day.month, day.day);
+    start.value = d;
+    end.value = d;
+    final mode = walkStart663.value;
+    if ((mode == 'asap' || mode == 'in30') && walkDayKind663 != 'today') {
+      walkStart663.value = '';
+      walkHm663.value = null;
+    }
+    _clearMissing('dates');
+    _afterWalkChange663();
+  }
+
+  /// « Dès que possible » ou « Dans 30 min » : jour et heure posés sur l'heure présente.
+  void selectWalkStart663(String mode) {
+    if (mode != 'asap' && mode != 'in30') return;
+    walkStart663.value = mode;
+    _applyRelative663();
+    _clearMissing('dates');
+    _afterWalkChange663();
+  }
+
+  /// Heure choisie dans le sélecteur. Une heure déjà passée affiche tout de suite la correction.
+  void setWalkTime663(int hour, int minute) {
+    if (hour < 0 || hour > 23 || minute < 0 || minute > 59) return;
+    walkStart663.value = 'at';
+    walkHm663.value = hour * 60 + minute;
+    _afterWalkChange663();
+    if (walkStartPast663) pastError663.value = true;
+  }
+
+  /// Durée choisie (bornes du serveur : multiple de 15, de 15 à 300 min).
+  void setWalkMinutes663(int minutes) {
+    if (!isValidWalkDuration(minutes)) return;
+    walkMinutes663.value = minutes;
+    _saveDraft();
+  }
+
+  /// Correction en un appui après un départ passé : « Dès que possible ».
+  void fixPastWithAsap663() {
+    final n = now663;
+    final today = DateTime(n.year, n.month, n.day);
+    start.value = today;
+    end.value = today;
+    selectWalkStart663('asap');
+    _funnel('need663_walk_past_fix');
+  }
+
+  /// Recalcule « Dès que possible » / « Dans 30 min » sur l'heure présente (au choix et à l'envoi). Un départ
+  /// qui passe minuit change de jour : le résumé dit le bon jour.
+  void _applyRelative663() {
+    final mode = walkStart663.value;
+    if (mode != 'asap' && mode != 'in30') return;
+    final s = mode == 'asap' ? asapStart663(now663) : in30Start663(now663);
+    final d = DateTime(s.year, s.month, s.day);
+    if (start.value != d) start.value = d;
+    if (end.value != d) end.value = d;
+    walkHm663.value = s.hour * 60 + s.minute;
+  }
+
+  /// Après un changement du « Quand ? » : les oublis réglés ne sont plus marqués, le brouillon est gardé.
+  void _afterWalkChange663() {
+    final issue = walkIssueNow663;
+    if (issue != 'walkTime') _clearMissing('walkTime');
+    if (issue != 'walkPast') {
+      _clearMissing('walkPast');
+      pastError663.value = false;
+    }
+    _saveDraft();
+  }
+
+  /// Remet le choix d'heure en ordre (reprise d'un brouillon, changement de service) : « Dès que possible » /
+  /// « Dans 30 min » repartent de l'heure présente si le jour est bien aujourd'hui, sinon l'heure est à
+  /// choisir ; une heure choisie reste — passée, la correction s'affiche.
+  void _settleWalk663() {
+    if (!isWalkSlot663) {
+      pastError663.value = false;
+      return;
+    }
+    if (start.value != null && end.value != start.value) end.value = start.value;
+    final mode = walkStart663.value;
+    if (mode == 'asap' || mode == 'in30') {
+      if (walkDayKind663 == 'today') {
+        _applyRelative663();
+      } else {
+        walkStart663.value = '';
+        walkHm663.value = null;
+      }
+    } else if (mode == 'at' && walkHm663.value == null) {
+      walkStart663.value = '';
+    } else if (mode.isEmpty) {
+      walkHm663.value = null;
+    }
+    pastError663.value = walkStartPast663;
+  }
+
+  /// Le départ n'est plus bon au moment d'envoyer (passé pendant l'inscription, ou refusé par le serveur) :
+  /// RIEN ne part, retour au formulaire, saisie gardée, correction affichée. La boîte reste prouvée.
+  void _bounceWalk663(String issue) {
+    pastError663.value = issue == 'walkPast';
+    triedSubmit.value = true;
+    missingAll.assignAll(<String>[issue]);
+    missing.value = issue;
+    publishError.value = '';
+    phase.value = QuickPhase649.form;
+    _resumeAfterPast663 = true;
+    focusWalk663.value++;
+    _funnel('need663_walk_bounce', {'issue': issue});
   }
 
   /// Service imposé par l'appelant (tuile touchée) : il prime sur le brouillon.
@@ -945,6 +1214,13 @@ class QuickRequest649Controller extends GetxController {
         start.value = draft['start'] as DateTime;
         end.value = draft['end'] as DateTime;
       }
+      // 663 — promenade : heure de départ et durée reviennent aussi (jamais sur un autre service).
+      if (draft['walkMin'] is int) walkMinutes663.value = draft['walkMin'] as int;
+      if (isWalkSlot663 && draft['service'] == 'promenade') {
+        if (draft['walkStart'] is String) walkStart663.value = draft['walkStart'] as String;
+        if (draft['walkHm'] is int) walkHm663.value = draft['walkHm'] as int;
+      }
+      _settleWalk663();
       if (postalController.text.isEmpty && draft['postal'] is String) {
         postalController.text = draft['postal'] as String;
         postalText.value = postalController.text;
@@ -1026,6 +1302,11 @@ class QuickRequest649Controller extends GetxController {
     if (single && start.value != null && end.value != start.value) {
       end.value = start.value;
     }
+    // 663 — les oublis propres à la promenade ne suivent pas un autre service ; en y revenant, l'heure est remise
+    // en ordre (« Dès que possible » repart de l'heure présente).
+    _clearMissing('walkTime');
+    _clearMissing('walkPast');
+    _settleWalk663();
     _saveDraft();
   }
 
@@ -1043,14 +1324,22 @@ class QuickRequest649Controller extends GetxController {
     _saveDraft();
   }
 
-  String? get firstMissing => missing649(
-        animal: animal.value,
-        start: start.value,
-        end: end.value,
-        postal: postalController.text,
-        country: country,
-        placeOk: placeOk,
-      );
+  String? get firstMissing {
+    final m = missing649(
+      animal: animal.value,
+      start: start.value,
+      end: end.value,
+      postal: postalController.text,
+      country: country,
+      placeOk: placeOk,
+    );
+    // 663 — promenade : l'heure de départ (ou une heure à venir) se demande après le jour, avant le lieu.
+    if (m == null || m == 'postal') {
+      final issue = walkIssueNow663;
+      if (issue.isNotEmpty) return issue;
+    }
+    return m;
+  }
 
   /// Vrai quand le SERVEUR n'a pas trouvé le code postal envoyé (message
   /// « on ne trouve pas ce code postal » sous le champ).
@@ -1059,6 +1348,8 @@ class QuickRequest649Controller extends GetxController {
   /// Bouton « Publier ma demande » du formulaire : complet → étape compte.
   /// Renvoie le champ manquant (null si on avance).
   String? submitForm() {
+    // 663 — « Dès que possible » / « Dans 30 min » : recalculés à l'heure de l'appui.
+    if (isWalkSlot663) _applyRelative663();
     // 652 — TOUS les oublis d'un coup (et un code que le serveur dit
     // inconnu en fait partie) ; `missing` garde le premier (défilement).
     var all = missingNow;
@@ -1080,6 +1371,8 @@ class QuickRequest649Controller extends GetxController {
     triedSubmit.value = true;
     missingAll.assignAll(all);
     missing.value = all.isEmpty ? '' : all.first;
+    // 663 — départ passé : la correction s'affiche dans le bloc « Heure de départ ».
+    if (all.contains('walkPast')) pastError663.value = true;
     if (all.isNotEmpty) {
       _funnel('need652_form_missing', {'n': all.length, 'first': all.first});
       return all.first;
@@ -1087,21 +1380,34 @@ class QuickRequest649Controller extends GetxController {
     publishError.value = '';
     phase.value = QuickPhase649.account;
     _funnel('need649_form_done', {'service': service.value});
+    // 663 — retour d'un départ passé PENDANT l'inscription : la boîte vient d'être prouvée dans ce passage, la
+    // demande corrigée part tout de suite (un appui pour corriger, un appui pour publier).
+    if (_resumeAfterPast663) {
+      _resumeAfterPast663 = false;
+      if (emailFirst.phase.value == EmailGatePhase.done &&
+          emailFirst.hasProofFor(emailController.text)) {
+        unawaited(publish());
+      }
+    }
     // Adresse déjà confirmée (retour dans l'app moins de 60 min après le
     // code) : « Continuer » publie sans nouveau code.
     return null;
   }
 
   /// 652 — oublis à l'instant (pour le rappel au-dessus du bouton).
-  List<String> get missingNow => missingAll652(
-        animal: animal.value,
-        start: start.value,
-        end: end.value,
-        postal: postalController.text,
-        country: country,
-        postalUnknown: postalUnknown.value &&
-            cleanPostalCode2310(postalController.text) == _unknownFor,
-        placeOk: placeOk,
+  /// 663 — promenade : l'heure de départ (ou une heure à venir) en fait partie.
+  List<String> get missingNow => withWalkIssue663(
+        missingAll652(
+          animal: animal.value,
+          start: start.value,
+          end: end.value,
+          postal: postalController.text,
+          country: country,
+          postalUnknown: postalUnknown.value &&
+              cleanPostalCode2310(postalController.text) == _unknownFor,
+          placeOk: placeOk,
+        ),
+        walkIssueNow663,
       );
 
   /// Code postal (nettoyé) que le serveur a dit inconnu ('' sinon).
@@ -1536,6 +1842,19 @@ class QuickRequest649Controller extends GetxController {
       phase.value = QuickPhase649.account;
       return;
     }
+    // 663 — promenade : « Dès que possible » / « Dans 30 min » repartent de l'heure présente ; une heure
+    // choisie qui est PASSÉE pendant l'inscription (e-mail, code…) ne part pas : retour au formulaire avec la
+    // correction en un appui, rien n'est perdu, la boîte reste prouvée.
+    DateTime? walkAt;
+    if (isWalkSlot663) {
+      _applyRelative663();
+      final issue = walkIssueNow663;
+      if (issue.isNotEmpty) {
+        _bounceWalk663(issue);
+        return;
+      }
+      walkAt = walkStartAt663;
+    }
     final email = emailFirst.confirmedEmail;
     final sentCountry = sendCountry;
     phase.value = QuickPhase649.publishing;
@@ -1558,8 +1877,13 @@ class QuickRequest649Controller extends GetxController {
           placePicked: _placePicked,
           // Lieu confirmé par « Oui, c'est là » (ancien chemin) : il prime.
           place653: _confirmedCountry.isNotEmpty ? null : placeBody653(chosenPlace.value),
+          // 663 — promenade : départ et durée (mêmes champs que le formulaire connecté).
+          walkStart: walkAt,
+          walkMinutes: walkAt == null ? null : walkMinutes663.value,
+          legacyHour: !_noLegacyHour663,
         ),
       );
+      _resumeAfterPast663 = false;
       final map = res is Map ? Map<String, dynamic>.from(res) : <String, dynamic>{};
       final token = (map['token'] ?? '').toString();
       final postId = (map['postId'] ?? '').toString();
@@ -1657,6 +1981,20 @@ class QuickRequest649Controller extends GetxController {
         missing.value = 'postal';
       } else if (err.statusCode == 400 && code == 'EMAIL_PROOF_INVALID') {
         emailFirst.invalidateProof();
+      } else if (err.statusCode == 400 && code == 'START_IN_PAST' && isWalkSlot663) {
+        // 663 — le serveur refuse le départ. Si le téléphone le voit nettement à venir, c'est l'heure « murale »
+        // de repli (`timeFrom`) qu'un serveur pas encore à jour a lue dans un autre fuseau : on renvoie UNE fois
+        // sans elle (l'instant réel de `slot663` reste) au lieu de tourner en rond. Sinon : départ vraiment
+        // passé → formulaire, saisie gardée, correction en un appui.
+        final s = walkStartAt663;
+        final ahead = s != null && s.difference(now663) > const Duration(minutes: 2);
+        if (ahead && !_noLegacyHour663) {
+          _noLegacyHour663 = true;
+          _funnel('need663_walk_retry_no_hour');
+          await publish();
+        } else {
+          _bounceWalk663('walkPast');
+        }
       } else if (err.statusCode == 400 &&
           (code == 'DATES_REQUIRED' || code == 'DATES_INVALID')) {
         phase.value = QuickPhase649.form;
@@ -1704,6 +2042,10 @@ class QuickRequest649Controller extends GetxController {
       start: s,
       end: e,
       postal: sendPostal,
+      // 663 — promenade : heure de départ et durée suivent dans le formulaire complet.
+      walkMode: isWalkSlot663 ? walkStart663.value : '',
+      walkHm: isWalkSlot663 ? walkHm663.value : null,
+      walkMinutes: isWalkSlot663 ? walkMinutes663.value : null,
     ));
     DeepLinkService.rememberPublishAfterLogin649();
     _funnel('need649_social');

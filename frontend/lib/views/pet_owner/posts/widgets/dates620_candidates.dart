@@ -225,7 +225,11 @@ class StaleBanner620 extends StatelessWidget {
           ),
           SizedBox(height: 4.h),
           InterText(
-            text: 'dates620_stale_banner_sub'.tr.replaceAll('@n', '$count'),
+            // 663 (D7) — « 1 candidat doit » / « 2 candidats doivent » (plus
+            // de « candidat(s) »).
+            text: (count == 1 ? 'prix663_stale_one' : 'prix663_stale_many')
+                .tr
+                .replaceAll('{n}', '$count'),
             fontSize: 11.5.sp,
             color: AppColors.textSecondary(context),
             maxLines: 3,

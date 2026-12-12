@@ -41,6 +41,7 @@ import 'package:hopetsit/widgets/status0912.dart';
 import 'package:hopetsit/widgets/pay_due655.dart';
 import 'package:hopetsit/views/shared/pet_sheet655.dart';
 import 'package:hopetsit/views/booking/widgets/booking_when655.dart';
+import 'package:hopetsit/utils/slot_display663.dart';
 import 'package:hopetsit/utils/ux651.dart';
 import 'package:hopetsit/widgets/role_chip.dart';
 import 'package:hopetsit/widgets/net_image620.dart';
@@ -1294,13 +1295,18 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
     final end = _formatBookingDate(_agreementEndDate ?? '', day: _agreementEndDay);
     // 655 (audit 13) — pas de créneau horaire sur une garde de plusieurs jours.
     // P3 (ZOE 06/12) — « Toute la journée » + « 1 h » : la durée seule.
-    final slot = bookingShowsSlot655(_booking, durationMinutes: _durationMinutesForDisplay)
+    // 663 (G2 + D2 du contrôle de ZOE) — promenade à heure précise : UNE ligne, le créneau écrit comme partout
+    // (« Aujourd'hui · 23 h–0 h (dim. 13 déc.) »), jamais « Du 12 déc. au 13 déc. » pour une balade d'une heure.
+    final walk663 = walkSlotOfBooking663(_booking);
+    final slot = walk663.isEmpty && bookingShowsSlot655(_booking, durationMinutes: _durationMinutesForDisplay)
         ? BookingDateFormat.localizedTime(_booking.timeSlot)
         : '';
     final duration = _durationLabel;
 
     String? range;
-    if (start.isNotEmpty && end.isNotEmpty && start != end) {
+    if (walk663.isNotEmpty) {
+      range = walk663;
+    } else if (start.isNotEmpty && end.isNotEmpty && start != end) {
       range = 'agr569_from_to'.trParams({'start': start, 'end': end});
     } else if (start.isNotEmpty) {
       range = 'agr569_on_day'.trParams({'date': start});

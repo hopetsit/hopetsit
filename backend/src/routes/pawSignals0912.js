@@ -13,6 +13,17 @@
  *       (postPrivacy655.shownPointOf), jamais l'exact.
  *     ← { hours, requests: [{ postId, alertedAt, type, serviceTypes, city, lat, lng }] }
  *
+ *     663 (PAM, 12/12/2026 — essai de Daniel sur deux téléphones : « sur la PawMap j'avais aucun signal
+ *     d'annonce ») — avec `?open=1` (app ≥ 663), la liste ne dépend plus du SEUL registre des alertes :
+ *     on y ajoute les demandes OUVERTES publiées dans la fenêtre (`hours`), du service du rôle actif, à
+ *     portée de la personne (rayon = limite de candidature APPLY_MAX_KM, 250 km par défaut, mesuré depuis
+ *     `lat`/`lng` du téléphone s'ils sont fournis, sinon depuis sa position de profil) ET auxquelles elle
+ *     peut postuler (même test que la liste /posts/requests/nearby et que le refus TOO_FAR). Cause du
+ *     défaut : un compte jamais prévenu (staff écarté des alertes, notifications coupées, alerte limitée à
+ *     100 km) n'avait AUCUN signal alors que la demande était à 4,5 km. Ces lignes portent
+ *     `type: 'open_request_nearby'`, `alerted: false` et `alertedAt` = date de publication.
+ *     Sans `open=1` (apps ≤ 662) : comportement du 09/12 inchangé. Coupe-circuit : PAWSIGNALS_OPEN_663=off.
+ *
  *   GET /api/v1/pawsignals0912/posts/:id/candidates             (propriétaire de l'annonce)
  *     → les candidats de MON annonce (gardiens / promeneurs), position APPROXIMATIVE
  *       seulement : même règle de position et même floutage que la couche monde
@@ -56,6 +67,92 @@ function serviceFitsRole(serviceTypes, role) {
   return false;
 }
 
+// ── 663 — demandes ouvertes à portée, même sans alerte envoyée ─────────────────────────────────────────
+const OPEN_SCAN_663 = 400;
+const openEnabled663 = () => String(process.env.PAWSIGNALS_OPEN_663 || '').trim().toLowerCase() !== 'off';
+const numOrNull663 = (v) => {
+  if (v === undefined || v === null || String(v).trim() === '') return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+};
+/** Point { lat, lng } valide lu dans la requête (position du téléphone), sinon null. */
+function queryPoint663(q) {
+  const lat = numOrNull663(q && q.lat); const lng = numOrNull663(q && q.lng);
+  if (lat === null || lng === null) return null;
+  if (Math.abs(lat) > 90 || Math.abs(lng) > 180 || (lat === 0 && lng === 0)) return null;
+  return { lat, lng };
+}
+/**
+ * Rayon du signal : la limite de candidature (250 km par défaut) ; refus coupé (0) → 250 km.
+ * Réglage sans redéploiement : PAWSIGNALS_RADIUS_KM_663 (ex. 100) le resserre, jamais au-delà de la limite de
+ * candidature (on ne signale pas une demande qu'on refuserait).
+ */
+function signalRadiusKm663() {
+  const lim = require('../utils/applicationDistance1610').maxKm();
+  const base = lim > 0 ? lim : 250;
+  const raw = Number(process.env.PAWSIGNALS_RADIUS_KM_663);
+  return Number.isFinite(raw) && raw > 0 ? Math.min(raw, base) : base;
+}
+/**
+ * Demandes ouvertes publiées depuis `since`, du service du rôle, à portée et auxquelles on peut postuler.
+ * Mêmes règles que GET /posts/requests/nearby (service, lieu accepté par le gardien, réservée, fermée, date,
+ * propriétaire existant, point AFFICHÉ flouté, limite de candidature) : ce qui est signalé est sur la carte.
+ * @returns {Promise<Array<{post, km}>>}
+ */
+async function openRequestsNear663({ user, role, since, point }) {
+  const Post = require('../models/Post');
+  const Sitter = require('../models/Sitter');
+  const Walker = require('../models/Walker');
+  const dist = require('../utils/applicationDistance1610');
+  const { haversineKm } = require('../utils/searchRadius');
+  const { shownPointOf } = require('../utils/postPrivacy655');
+  const PM = role === 'walker' ? Walker : Sitter;
+  const me = await PM.findById(user.id).select('location canServiceAtOwner canServiceAtSitter').lean();
+  const home = me ? dist.profileCoords(me) : null;
+  const center = point || home;
+  if (!center) return []; // ni téléphone ni profil : on ne devine pas une zone
+  const filter = {
+    postType: 'request',
+    hidden: { $ne: true },
+    status: { $ne: 'closed' },
+    'reservedBy.bookingId': { $in: [null] },
+    createdAt: { $gte: since },
+  };
+  const open1111 = require('../utils/openRequest1111');
+  if (open1111.enabled()) filter.$or = open1111.dateOpenOr(new Date());
+  if (role === 'walker') {
+    filter.serviceTypes = 'dog_walking';
+  } else {
+    filter.serviceTypes = { $nin: ['dog_walking'] };
+    const allowed = [];
+    if (me && me.canServiceAtOwner) allowed.push('at_owner');
+    if (me && me.canServiceAtSitter) allowed.push('at_sitter');
+    if (allowed.length > 0) filter.serviceLocation = { $in: [...allowed, 'both'] };
+  }
+  const posts = await Post.find(filter)
+    .select('_id ownerId serviceTypes serviceLocation location createdAt')
+    .sort({ createdAt: -1 })
+    .limit(OPEN_SCAN_663)
+    .populate({ path: 'ownerId', select: '_id' })
+    .lean();
+  const radius = signalRadiusKm663();
+  const out = [];
+  for (const p of posts) {
+    if (!p.ownerId) continue; // propriétaire disparu : jamais proposée (règle de la liste)
+    const pt = shownPointOf(p.location, String(p._id));
+    if (!pt) continue; // sans point : pas de bulle sur la carte, donc pas de signal
+    const km = haversineKm(center.lat, center.lng, pt.lat, pt.lng);
+    if (!(km <= radius + dist.SHOWN_MARGIN_KM)) continue;
+    if (home) {
+      // eslint-disable-next-line no-await-in-loop
+      const check = await dist.checkApplicantDistance({ post: p, provider: me }).catch(() => ({ ok: true }));
+      if (!check.ok) continue; // jamais un signal pour une demande qu'on refuserait
+    }
+    out.push({ post: p, km });
+  }
+  return out;
+}
+
 router.get('/new-requests', requireAuth, async (req, res) => {
   try {
     const role = String((req.user && req.user.role) || '');
@@ -71,7 +168,18 @@ router.get('/new-requests', requireAuth, async (req, res) => {
       .sort({ createdAt: -1 })
       .limit(LIMIT * 2)
       .lean();
-    if (!alerts.length) return res.json({ hours, requests: [] });
+    // 663 — demandes ouvertes à portée, même sans alerte envoyée (app ≥ 663 : `open=1`).
+    const wantOpen = String(req.query.open || '') === '1' && openEnabled663();
+    let openNear = [];
+    if (wantOpen) {
+      try {
+        openNear = await openRequestsNear663({ user: req.user, role, since, point: queryPoint663(req.query) });
+      } catch (e) {
+        logger.warn(`[pawsignals0912/new-requests] demandes ouvertes non lues : ${e && e.message ? e.message : e}`);
+        openNear = [];
+      }
+    }
+    if (!alerts.length && !openNear.length) return res.json({ hours, requests: [] });
     const Post = require('../models/Post');
     const filter = {
       _id: { $in: [...new Set(alerts.map((a) => String(a.postId)))] },
@@ -105,8 +213,34 @@ router.get('/new-requests', requireAuth, async (req, res) => {
         city: (p.location && p.location.city) || '',
         lat: pt ? pt.lat : null,
         lng: pt ? pt.lng : null,
+        ...(wantOpen ? { alerted: true } : {}),
       });
       if (out.length >= LIMIT) break;
+    }
+    // 663 — puis les demandes ouvertes à portée dont la personne n'a pas été prévenue (les plus récentes d'abord).
+    for (const { post: p, km: dKm } of openNear) {
+      if (out.length >= LIMIT) break;
+      const pid = String(p._id);
+      if (seen.has(pid)) continue;
+      seen.add(pid);
+      const ownerId = String(p.ownerId && p.ownerId._id ? p.ownerId._id : p.ownerId);
+      if (mine.has(ownerId)) continue; // jamais ma propre annonce
+      const pt = shownPointOf(p.location, pid);
+      out.push({
+        postId: pid,
+        alertedAt: p.createdAt ? new Date(p.createdAt).toISOString() : null,
+        type: 'open_request_nearby',
+        serviceTypes: Array.isArray(p.serviceTypes) ? p.serviceTypes : [],
+        city: (p.location && p.location.city) || '',
+        lat: pt ? pt.lat : null,
+        lng: pt ? pt.lng : null,
+        alerted: false,
+        km: Math.round(dKm * 10) / 10, // vers le point AFFICHÉ (flouté), comme la liste
+      });
+    }
+    if (wantOpen) {
+      out.sort((a, b) => new Date(b.alertedAt || 0).getTime() - new Date(a.alertedAt || 0).getTime());
+      return res.json({ hours, requests: out, open: true, radiusKm: signalRadiusKm663() });
     }
     return res.json({ hours, requests: out });
   } catch (e) {
@@ -197,4 +331,6 @@ router.get('/posts/:id/candidates', requireAuth, async (req, res) => {
 });
 
 router.serviceFitsRole0912 = serviceFitsRole;
+router.openRequestsNear663 = openRequestsNear663;
+router.queryPoint663 = queryPoint663;
 module.exports = router;

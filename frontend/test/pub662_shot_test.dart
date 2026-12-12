@@ -133,6 +133,7 @@ Future<void> _fill(WidgetTester t) async {
   await _tap(t, _k('dates620_service_dog_walking'));
   _c.startDate.value = DateTime(2026, 12, 17);
   _c.onDatesChanged();
+  _c.setWalkTime663(const TimeOfDay(hour: 10, minute: 30)); // 663 — heure de départ demandée
   await lotdSettle(t, frames: 2);
   await _tap(t, _k('pub662_price_15'));
   FocusManager.instance.primaryFocus?.unfocus();

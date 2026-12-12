@@ -146,6 +146,7 @@ const fromRateFor = async ({
       selfIds: selfIds instanceof Set ? selfIds : new Set(),
       ownerIsTest,
       geocode,
+      excludeStaff: true, // 663 — l'alerte prévient le staff, mais ses tarifs n'entrent jamais dans le prix du secteur
     });
   } catch (e) {
     logger.warn(`[fromRate620] sélection impossible : ${e && e.message ? e.message : e}`);

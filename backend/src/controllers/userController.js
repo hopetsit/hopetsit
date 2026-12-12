@@ -1576,6 +1576,23 @@ const updateAppLocale = async (req, res) => {
   }
 };
 
+// 663 (lot PUSH) — SANS session : l'app (déconnectée) retire son appareil des alertes génériques quand l'autorisation
+// du téléphone est retirée ou le réglage éteint. Le jeton lui-même sert de preuve (seul l'appareil le connaît) ; la
+// route ne fait QUE retirer l'appareil de la liste des déconnectés, elle ne touche à aucun compte.
+const revokeSignedOutFcmToken = async (req, res) => {
+  try {
+    const { token } = req.body || {};
+    if (!token || typeof token !== 'string' || !token.trim() || token.length > 4096) {
+      return res.status(400).json({ error: 'token is required.' });
+    }
+    const n = await require('../services/pushTrace663').revokeSignedOut([token.trim()]);
+    return res.json({ ok: true, revoked: n });
+  } catch (e) {
+    logger.error('revokeSignedOutFcmToken error', e);
+    return res.status(500).json({ error: 'Unable to revoke.' });
+  }
+};
+
 const registerFcmToken = async (req, res) => {
   try {
     const { token } = req.body || {};
@@ -1600,6 +1617,25 @@ const registerFcmToken = async (req, res) => {
       { new: true }
     ).select('fcmTokens');
     if (!result) return res.status(404).json({ error: 'User not found.' });
+    // 663 (lot PUSH) — UN téléphone = UN compte : quand un compte se connecte sur un appareil, ce jeton est retiré
+    // des profils de toute AUTRE personne (déconnexion ratée, réseau coupé : l'ancien compte recevait encore les
+    // push du nouveau) et des « appareils déconnectés » (réglage « alertes après déconnexion » révoqué).
+    // Coupe-circuit : FCM_TOKEN_OWNER_663=off.
+    if (String(process.env.FCM_TOKEN_OWNER_663 || '').trim().toLowerCase() !== 'off') {
+      const t = token.trim();
+      try {
+        const g = await identityGroup(String(req.user.id));
+        const mine = new Set(Array.from((g && g.set) || []).map(String));
+        mine.add(String(req.user.id));
+        await Promise.all([Owner, Sitter, Walker].map((M) => M.updateMany(
+          { fcmTokens: t, _id: { $nin: [...mine] } },
+          { $pull: { fcmTokens: t, fcmDevices: { token: t } } },
+        )));
+      } catch (e2) {
+        logger.warn(`registerFcmToken 663 : autres comptes non nettoyés : ${e2?.message || e2}`);
+      }
+      try { await require('../services/pushTrace663').revokeSignedOut([t]); } catch (_) { /* au mieux */ }
+    }
     return res.json({ ok: true, count: result.fcmTokens.length });
   } catch (e) {
     logger.error('registerFcmToken error', e);
@@ -1638,7 +1674,29 @@ const unregisterFcmToken = async (req, res) => {
     } catch (e) {
       logger.warn(`unregisterFcmToken cross-role cleanup failed: ${e?.message || e}`);
     }
-    return res.json({ ok: true, count: result.fcmTokens.length });
+    // 663 (lot PUSH) — réglage de l'app « Recevoir les alertes sur cet appareil après déconnexion » allumé (et
+    // notifications autorisées par le téléphone, vérifié par l'app) : le téléphone garde un push GÉNÉRIQUE.
+    let keptSignedOut = false;
+    if (req.body && (req.body.keepSignedOut663 === true || req.body.keepSignedOut663 === 'true')) {
+      try {
+        let ids = [String(req.user.id)];
+        try {
+          const g2 = await identityGroup(String(req.user.id));
+          ids = [...new Set([...ids, ...Array.from((g2 && g2.set) || []).map(String)])];
+        } catch (_) { /* profil seul */ }
+        const buildMatch = String(req.headers['x-app-version'] || '').match(/(?:\+|^)(\d{1,6})$/);
+        keptSignedOut = await require('../services/pushTrace663').keepSignedOut({
+          token: token.trim(), ids, role: req.user.role,
+          platform: String(req.body.platform || req.headers['x-app-platform'] || '').toLowerCase(),
+          appBuild: buildMatch ? Number(buildMatch[1]) : 0,
+        });
+      } catch (e) {
+        logger.warn(`unregisterFcmToken 663 : appareil non gardé : ${e?.message || e}`);
+      }
+    } else {
+      try { await require('../services/pushTrace663').revokeSignedOut([token.trim()]); } catch (_) { /* au mieux */ }
+    }
+    return res.json({ ok: true, count: result.fcmTokens.length, keptSignedOut });
   } catch (e) {
     logger.error('unregisterFcmToken error', e);
     return res.status(500).json({ error: 'Unable to unregister FCM token.' });
@@ -1983,6 +2041,7 @@ module.exports = {
   switchRole,
   registerFcmToken,
   unregisterFcmToken,
+  revokeSignedOutFcmToken, // 663
   acceptTerms,
   updateAppLocale,
   getMyLoyalty,

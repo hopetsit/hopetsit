@@ -20,6 +20,8 @@ import 'package:hopetsit/utils/currency_helper.dart';
 import 'package:hopetsit/utils/dates620.dart';
 import 'package:hopetsit/views/pet_owner/reservation_request/widgets/dates620_widgets.dart';
 import 'package:hopetsit/views/pet_owner/reservation_request/widgets/pub662_kit.dart';
+import 'package:hopetsit/views/pet_owner/reservation_request/widgets/walk_when663.dart';
+import 'package:hopetsit/utils/slot663.dart';
 import 'package:hopetsit/widgets/app_switch.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/city_location_picker.dart';
@@ -86,6 +88,8 @@ class _PublishReservationRequestScreenState
       case 'startTime':
       case 'endTime':
       case 'dateMode': // 620
+      case 'walkTime': // 663
+      case 'walkPast': // 663
         return 2;
       case 'price': // 661
         return 3;
@@ -262,9 +266,12 @@ class _PublishReservationRequestScreenState
                       key: const Key('dem661_when'),
                       number: 3,
                       title: 'dem661_t_when'.tr,
-                      help: 'pub662_help_when'.tr,
-                      done: controller.stepDatesDone,
-                      error: _err661(const <String>['startDate', 'walkDate', 'endDate', 'dateMode']),
+                      // 663 — promenade : jour, heure de départ et durée (l'heure n'est plus facultative).
+                      help: controller.isWalkSlot663 ? 'form663_help_walk'.tr : 'pub662_help_when'.tr,
+                      done: controller.stepDatesDone &&
+                          !(controller.isWalkSlot663 &&
+                              (controller.walkStartAt663 == null || controller.walkStartPast663)),
+                      error: _err661(const <String>['startDate', 'walkDate', 'endDate', 'dateMode', 'walkTime', 'walkPast']),
                       child: _buildWhen661(),
                     ))),
                 const SizedBox(height: 14),
@@ -528,7 +535,8 @@ class _PublishReservationRequestScreenState
       mainAxisSize: MainAxisSize.min,
       children: [
         ...rows,
-        if (controller.shouldShowDuration) ...[
+        // 663 — promenade : la durée est le 3e bloc de « Quand ? » (Jour / Heure de départ / Durée).
+        if (controller.shouldShowDuration && !controller.isWalkSlot663) ...[
           SizedBox(height: 8.h),
           _buildDuration661(),
         ],
@@ -731,6 +739,9 @@ class _PublishReservationRequestScreenState
           ),
         ],
       ));
+    } else if (controller.isWalkSlot663) {
+      // 663 — promenade : trois blocs Jour / Heure de départ / Durée.
+      children.add(_buildWalk663());
     } else {
       final startTxt = twoDays ? _short661(controller.startDate.value) : controller.formattedStartDate;
       final endTxt = twoDays ? _short661(controller.endDate.value) : controller.formattedEndDate;
@@ -811,6 +822,80 @@ class _PublishReservationRequestScreenState
       mainAxisSize: MainAxisSize.min,
       children: children,
     );
+  }
+
+  /// 663 — « Quand ? » d'une promenade. Appelé dans l'Obx de la carte : toutes les valeurs Rx sont lues ICI
+  /// (règle d'or GetX), le widget ne reçoit que des valeurs.
+  Widget _buildWalk663() {
+    final lang = Get.locale?.languageCode ?? 'fr';
+    final now = controller.now663;
+    final kind = controller.walkDayKind663;
+    final day = controller.startDate.value;
+    final mode = controller.walkStart663.value;
+    final t = controller.startTime.value;
+    final start = controller.walkStartAt663;
+    final past = controller.pastError663.value || (controller.triedSubmit661.value && controller.walkStartPast663);
+    final durations = <String>[
+      ...PublishReservationRequestController.promenadeMinutes,
+      ...PublishReservationRequestController.longOutingMinutes,
+    ];
+    return WalkWhen663(
+      dayKind: kind,
+      dayLabel: day == null ? '' : dayText663(day, now, lang),
+      startMode: mode,
+      timeLabel: t == null ? '' : clockText663(DateTime(2000, 1, 1, t.hour, t.minute), lang),
+      in30Label: clockText663(in30Start663(now), lang),
+      asapLabel: clockText663(asapStart663(now), lang),
+      leadLabel: start == null || kind != 'today' ? '' : leadText663(start, now, lang),
+      durations: durations,
+      selectedDuration: controller.selectedDuration.value,
+      durationLabel: _formatMinutes,
+      past: past,
+      missingTime: controller.triedSubmit661.value && day != null && start == null,
+      onToday: () => controller.pickWalkDay663(0),
+      onTomorrow: () => controller.pickWalkDay663(1),
+      onPickDate: _pickWalkDate663,
+      onAsap: () => controller.selectWalkStart663('asap'),
+      onIn30: () => controller.selectWalkStart663('in30'),
+      onPickTime: _pickWalkTime663,
+      onDuration: (String m) => controller.selectDuration(m),
+      onFixAsap: controller.fixPastWithAsap663,
+    );
+  }
+
+  /// 663 — calendrier (jour de la semaine + date complète dans l'en-tête du sélecteur).
+  Future<void> _pickWalkDate663() async {
+    final now = controller.now663;
+    final first = DateTime(now.year, now.month, now.day);
+    final cur = controller.startDate.value;
+    final initial = cur != null && !cur.isBefore(first) ? cur : first;
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: first,
+      lastDate: DateTime(now.year + 1, now.month, now.day),
+      barrierColor: AppColors.modalBarrier(),
+      builder: (context, child) => Theme(data: P662.pickerTheme(context), child: child!),
+    );
+    if (picked == null) return;
+    controller.setWalkDate663(picked);
+  }
+
+  /// 663 — heure de départ. Aujourd'hui, le sélecteur s'ouvre sur une heure À VENIR (dans 30 min), plus
+  /// jamais sur « maintenant » (cause du départ passé du 12/12) ; une heure passée est refusée avec la
+  /// correction.
+  Future<void> _pickWalkTime663() async {
+    final now = controller.now663;
+    TimeOfDay initial = controller.startTime.value ?? const TimeOfDay(hour: 10, minute: 0);
+    if (controller.walkDayKind663 == 'today' &&
+        (controller.startTime.value == null || controller.walkStartPast663 || controller.walkStart663.value != 'at')) {
+      final s = in30Start663(now);
+      initial = TimeOfDay(hour: s.hour, minute: s.minute);
+    }
+    final picked = await _showTimePicker24(initial);
+    if (picked == null) return;
+    controller.setWalkTime663(picked);
+    if (controller.walkStartPast663) controller.pastError663.value = true;
   }
 
   /// 662 — date longue (« jeudi 17 décembre ») pour le jour choisi.
@@ -937,14 +1022,27 @@ class _PublishReservationRequestScreenState
     final open = controller.cityOpen661.value || !cityOk;
     final err = _err661(const <String>['city', 'cityPick', 'postal']);
     if (!open) {
-      final postal = controller.needsPostal ? controller.postalText.value.trim() : '';
+      // 663 — le lieu retenu, en clair, avec sa source (« ta position actuelle » / « ville de ton profil »).
+      final src = controller.placeSource663.value;
+      final gpsPostal = src == 'gps' ? controller.placePostal663.value.trim() : '';
+      final postal = controller.needsPostal ? controller.postalText.value.trim() : gpsPostal;
       final city = controller.cityText.value.trim();
+      final place = postal.isEmpty ? city : '$city · $postal';
+      final String srcLabel = controller.locating663.value
+          ? 'form663_locating'.tr
+          : switch (src) {
+              'gps' => 'form663_place_gps'.tr,
+              'profile' => 'form663_place_profile'.tr,
+              'manual' => 'form663_place_chosen'.tr,
+              _ => '',
+            };
       return Padding(
         key: const Key('dem661_city_line'),
         padding: EdgeInsets.symmetric(horizontal: 4.w),
         child: _lineRow661(
-          icon: Icons.location_on_outlined,
-          text: postal.isEmpty ? city : '$city · $postal',
+          key: const Key('form663_place_line'),
+          icon: src == 'gps' ? Icons.my_location_rounded : Icons.location_on_outlined,
+          text: srcLabel.isEmpty ? place : '$place\n$srcLabel',
           actionKey: const Key('dem661_city_change'),
           action: 'dem661_place_change'.tr,
           onAction: () => controller.cityOpen661.value = true,
@@ -1306,6 +1404,9 @@ class _PublishReservationRequestScreenState
       // 662 — récapitulatif clair juste au-dessus du bouton, une fois prêt.
       controller.budgetText.value;
       controller.startDate.value;
+      controller.startTime.value; // 663
+      controller.walkStart663.value; // 663
+      controller.selectedDuration.value; // 663
       final String recap = ready ? _recap662() : '';
       // 661 (ZOE n°3) — clavier ouvert : la barre (et « Publier ») passe
       // AU-DESSUS du clavier, plus d'appui perdu pour le fermer.
@@ -1372,7 +1473,7 @@ class _PublishReservationRequestScreenState
                   ),
                   child: Text(
                     recap,
-                    maxLines: 2,
+                    maxLines: 3,
                     style: P662.strong(context, color: P662.chipFg(context), size: 13.5),
                   ),
                 ),
@@ -1445,6 +1546,16 @@ class _PublishReservationRequestScreenState
 
   /// 662 — « Rex · Garde · sam. 19 déc. · 40 € (48 € au total) ».
   String _recap662() {
+    // 663 — promenade : le créneau exact et le prix, juste au-dessus du bouton.
+    if (controller.isWalkSlot663) {
+      final slot = controller.slotSummary663(Get.locale?.languageCode ?? 'fr');
+      final cur663 = controller.budgetCurrency;
+      final p663 = OwnerPrice661.of(controller.budgetAmount, cur663);
+      return <String>[
+        if (slot.isNotEmpty) slot,
+        if (p663 != null) CurrencyHelper.formatCompact(cur663, p663.price),
+      ].join(' · ');
+    }
     final parts = <String>[];
     final pets = controller.animalSummary.trim();
     if (pets.isNotEmpty) parts.add(pets);
@@ -2123,25 +2234,9 @@ class _PublishReservationRequestScreenState
     controller.onDatesChanged();
   }
 
-  /// Sélecteur d'heure 24 h aux couleurs de l'app (étape 3 et précisions 1011).
-  Future<TimeOfDay?> _showTimePicker24(TimeOfDay initial) {
-    return showTimePicker(
-      context: context,
-      initialTime: initial,
-      initialEntryMode: TimePickerEntryMode.input,
-      barrierColor: AppColors.modalBarrier(),
-      builder: (context, child) {
-        return MediaQuery(
-          data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
-          child: Theme(
-            // 662 — sélecteur d'heure du kit (tons teintés, aucun gris).
-            data: P662.pickerTheme(context),
-            child: child!,
-          ),
-        );
-      },
-    );
-  }
+  /// Sélecteur d'heure 24 h aux couleurs de l'app (étape 3 et précisions 1011). 663 — une seule source, partagée
+  /// avec le parcours sans compte : widgets/walk_when663.dart.
+  Future<TimeOfDay?> _showTimePicker24(TimeOfDay initial) => showWalkTimePicker663(context, initial);
 
   Future<void> _pickTime({required bool isStart}) async {
     final now = TimeOfDay.now();
@@ -2571,6 +2666,7 @@ class _PublishReservationRequestScreenState
             // 661 (PAM, 2e passe) — habillage du kit (logique inchangée).
             kit661: true,
             onLocationSelected: (city, lat, lng) {
+              controller.markPlaceChosen663(); // 663 — choisi à la main : la position du moment ne le remplace plus
               controller.cityController.text = city;
               controller.detectedCity.value = city;
               controller.userLat.value = lat;

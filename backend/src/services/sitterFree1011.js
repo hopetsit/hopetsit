@@ -124,17 +124,41 @@ const personKeyOf = async (role, id) => {
 
 /**
  * État d'une DEMANDE : peut-elle recevoir ce message ? Fonction pure.
+ *
+ * 663 (FLO, lot PRIX — cause racine des refus « Proposer un autre prix » des 08/12 et 12/12) :
+ *   · une date AVEC heure (`dayOnly === false`, ou inconnu et ≠ minuit UTC) est un INSTANT réel (l'app envoie
+ *     `toUtc()`) : elle n'est plus relue comme une heure « murale ». Avant, on lui retirait le décalage du fuseau :
+ *     une promenade à 15 h 52 à Pego (14:52Z) était crue commencée à 13:52Z, donc « passée » une heure trop tôt
+ *     (deux en été ; six heures trop TARD à Dallas). Une demande « jour seul » garde sa lecture murale (jour +
+ *     `timeFrom`). Coupe-circuit : SLOT_INSTANT_663=off (ou `opts.legacyWall663`) → lecture d'avant ;
+ *   · `opts.untilEnd663` (proposition de prix) : « past » seulement quand le CRÉNEAU est terminé (promenade :
+ *     début + durée ; garde : fin du dernier jour — utils/slotWindow663.js), plus dès l'heure de début ;
+ *   · `opts.reservedOk663` (proposition de prix) : la demande est « réservée » par un choix NON PAYÉ → pas un blocage.
+ * Sans `opts`, seul le premier point change (les messages « toujours libre ? » jugent toujours sur le DÉBUT).
  * @returns {string|null} raison d'exclusion, ou null si elle est éligible
  */
-const postBlocker = (post, now, tz) => {
+const instantFix663 = () => String(process.env.SLOT_INSTANT_663 || '').trim().toLowerCase() !== 'off';
+const postBlocker = (post, now, tz, opts) => {
+  const o = opts || {};
   if (!post || post.postType !== 'request') return 'not_a_request';
   if (post.hidden === true) return 'hidden';
   if (post.status === 'closed' || post.closedAt) return 'closed';
-  if (post.reservedBy && post.reservedBy.bookingId) return 'reserved';
+  if (post.reservedBy && post.reservedBy.bookingId && o.reservedOk663 !== true) return 'reserved';
   if (!post.startDate || String(post.dateMode || '').toLowerCase() === 'tbd') return 'no_dates';
-  // Les dates d'une demande sont une heure « murale » lue en UTC : on la ramène à l'instant réel.
+  if (o.untilEnd663 === true) {
+    let w = null;
+    try { w = require('../utils/slotWindow663').slotWindow(post, tz); } catch (_) { w = null; }
+    if (!w || !w.end || !Number.isFinite(w.end.getTime())) return 'no_dates';
+    return w.end.getTime() <= now.getTime() ? 'past' : null;
+  }
   let start = null;
-  try { start = require('./applicationReminder615').wallToInstant(effectiveStartWall0812(post), tz); } catch (_) { start = null; }
+  try {
+    const raw = new Date(post.startDate);
+    const real = o.legacyWall663 !== true && instantFix663() && Number.isFinite(raw.getTime())
+      && require('../utils/slotWindow663').hasRealHour(post, raw);
+    // Instant réel : gardé tel quel. Jour seul : heure « murale » (jour + timeFrom) ramenée à l'instant réel.
+    start = real ? raw : require('./applicationReminder615').wallToInstant(effectiveStartWall0812(post), tz);
+  } catch (_) { start = null; }
   const t = start ? start.getTime() : new Date(post.startDate).getTime();
   if (!Number.isFinite(t)) return 'no_dates';
   if (t <= now.getTime()) return 'past';
@@ -431,7 +455,7 @@ const runSitterFree = async (opts = {}) => {
     logger.warn(`[libre1011] lecture des demandes : ${e && e.message ? e.message : e}`);
     return report;
   }
-  const max = DIST.maxKm();
+  const max = DIST.autoMessageMaxKm(); // 663 — plafonné au rayon d'alerte (100 km), pas la limite de candidature
   const askedThisRun = new Map(); // personne → questions de ce passage (simulation seulement : rien n'est écrit au registre)
   let served = 0;
 

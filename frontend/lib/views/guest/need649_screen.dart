@@ -19,6 +19,7 @@ import 'package:get/get.dart';
 import 'package:hopetsit/widgets/paw_icons.dart';
 import 'package:hopetsit/controllers/auth_controller.dart';
 import 'package:hopetsit/controllers/email_first1711.dart';
+import 'package:hopetsit/controllers/publish_reservation_request_controller.dart';
 import 'package:hopetsit/controllers/quick_request649.dart';
 import 'package:hopetsit/localization/app_translations.dart';
 import 'package:hopetsit/views/guest/dates650_sheet.dart';
@@ -27,12 +28,16 @@ import 'package:hopetsit/services/meta_events_service.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/app_images.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
+import 'package:hopetsit/utils/duration_label656.dart';
 import 'package:hopetsit/utils/postal_code2310.dart';
+import 'package:hopetsit/utils/slot663.dart';
 import 'package:hopetsit/views/auth/email_first1711.dart';
 import 'package:hopetsit/views/auth/login_screen.dart';
 import 'package:hopetsit/views/guest/guest_landing_screen.dart';
 import 'package:hopetsit/views/guest/published649_screen.dart';
 import 'package:hopetsit/views/guest/signup_wall_sheet.dart';
+import 'package:hopetsit/views/pet_owner/reservation_request/widgets/pub662_kit.dart';
+import 'package:hopetsit/views/pet_owner/reservation_request/widgets/walk_when663.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/micro_anims.dart' show FadeSlideIn;
 import 'package:hopetsit/widgets/paw_button_kit.dart';
@@ -749,6 +754,7 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
   final FocusNode _postalFocus = FocusNode();
   Worker? _focusWorker;
   Worker? _placeWorker;
+  Worker? _walkWorker663;
 
   /// 653 — repère posé sous le bloc lieu (défilement automatique).
   final GlobalKey _placeEndKey = GlobalKey(debugLabel: 'need653_place_end');
@@ -767,6 +773,21 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
     _focusWorker = ever<int>(c.focusPostal, (_) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _postalFocus.requestFocus();
+      });
+    });
+    // 663 — départ passé pendant l'inscription (ou refusé par le serveur) : retour au formulaire, l'écran
+    // défile jusqu'au bloc « Quand ? » où la correction en un appui est affichée.
+    _walkWorker663 = ever<int>(c.focusWalk663, (_) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final ctx = _fieldKeys['dates']?.currentContext;
+        if (!mounted || ctx == null) return;
+        HapticFeedback.mediumImpact();
+        Scrollable.ensureVisible(
+          ctx,
+          duration: const Duration(milliseconds: 320),
+          curve: Curves.easeOutCubic,
+          alignment: 0.08,
+        );
       });
     });
     // 653 — la réponse arrive clavier ouvert : l'écran défile pour montrer
@@ -795,6 +816,7 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
     MetaEventsService.instance.shortPathClosed650();
     _focusWorker?.dispose();
     _placeWorker?.dispose();
+    _walkWorker663?.dispose();
     _postalFocus.dispose();
     _bodyScroll.dispose();
     c.onClose();
@@ -824,6 +846,78 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
     if (picked != null) c.setDates(picked.start, picked.end);
   }
 
+  // ── 663 (G5) — promenade : Jour / Heure de départ / Durée, comme le formulaire connecté ──────────────
+
+  /// « Quand ? » d'une promenade. Appelé dans l'Obx de l'écran : toutes les valeurs Rx sont lues ICI (règle
+  /// d'or GetX), le widget — le même que celui du formulaire connecté — ne reçoit que des valeurs.
+  Widget _walk663(BuildContext context) {
+    final lang = Get.locale?.languageCode ?? c.lang;
+    final now = c.now663;
+    final kind = c.walkDayKind663;
+    final day = c.start.value;
+    final mode = c.walkStart663.value;
+    final hm = c.walkHm663.value;
+    final start = c.walkStartAt663;
+    final tried = c.triedSubmit.value;
+    final past = c.pastError663.value || (tried && c.walkStartPast663);
+    return WalkWhen663(
+      dayKind: kind,
+      dayLabel: day == null ? '' : dayText663(day, now, lang),
+      startMode: mode,
+      timeLabel: hm == null ? '' : clockText663(DateTime(2000, 1, 1, hm ~/ 60, hm % 60), lang),
+      in30Label: clockText663(in30Start663(now), lang),
+      asapLabel: clockText663(asapStart663(now), lang),
+      leadLabel: start == null || kind != 'today' ? '' : leadText663(start, now, lang),
+      durations: const <String>[
+        ...PublishReservationRequestController.promenadeMinutes,
+        ...PublishReservationRequestController.longOutingMinutes,
+      ],
+      selectedDuration: '${c.walkMinutes663.value}',
+      durationLabel: (String m) => minutesLabel656(m),
+      past: past,
+      missingTime: tried && day != null && start == null,
+      onToday: () => c.pickWalkDay663(0),
+      onTomorrow: () => c.pickWalkDay663(1),
+      onPickDate: _pickWalkDate663,
+      onAsap: () => c.selectWalkStart663('asap'),
+      onIn30: () => c.selectWalkStart663('in30'),
+      onPickTime: _pickWalkTime663,
+      onDuration: (String m) => c.setWalkMinutes663(int.tryParse(m) ?? 0),
+      onFixAsap: c.fixPastWithAsap663,
+    );
+  }
+
+  /// « Choisir une date » : la feuille maison du formulaire court, un seul jour.
+  Future<void> _pickWalkDate663() async {
+    FocusScope.of(context).unfocus();
+    final picked = await showDates650(
+      context,
+      single: true,
+      accent: _accent,
+      start: c.start.value,
+      end: c.start.value,
+      today: c.now663,
+    );
+    if (picked != null) c.setWalkDate663(picked.start);
+  }
+
+  /// « Choisir une heure ». Aujourd'hui, le sélecteur s'ouvre sur une heure À VENIR (dans 30 min), jamais sur
+  /// « maintenant » ; une heure passée est refusée avec la correction (même règle que le formulaire connecté).
+  Future<void> _pickWalkTime663() async {
+    FocusScope.of(context).unfocus();
+    final hm = c.walkHm663.value;
+    TimeOfDay initial =
+        hm == null ? const TimeOfDay(hour: 10, minute: 0) : TimeOfDay(hour: hm ~/ 60, minute: hm % 60);
+    if (c.walkDayKind663 == 'today' &&
+        (hm == null || c.walkStartPast663 || c.walkStart663.value != 'at')) {
+      final s = in30Start663(c.now663);
+      initial = TimeOfDay(hour: s.hour, minute: s.minute);
+    }
+    final picked = await showWalkTimePicker663(context, initial);
+    if (picked == null) return;
+    c.setWalkTime663(picked.hour, picked.minute);
+  }
+
   String _datesLabel(DateTime s, DateTime e) {
     final loc = MaterialLocalizations.of(context);
     final a = loc.formatMediumDate(s);
@@ -832,11 +926,17 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
   }
 
   /// 652 — un repère par champ : l'écran défile jusqu'au 1er oubli.
-  final Map<String, GlobalKey> _fieldKeys = <String, GlobalKey>{
-    'animal': GlobalKey(debugLabel: 'need652_animal'),
-    'dates': GlobalKey(debugLabel: 'need652_dates'),
-    'postal': GlobalKey(debugLabel: 'need652_postal'),
-  };
+  final Map<String, GlobalKey> _fieldKeys = () {
+    final dates = GlobalKey(debugLabel: 'need652_dates');
+    return <String, GlobalKey>{
+      'animal': GlobalKey(debugLabel: 'need652_animal'),
+      'dates': dates,
+      // 663 — promenade : l'heure de départ (oubliée ou passée) est dans le même bloc « Quand ? ».
+      'walkTime': dates,
+      'walkPast': dates,
+      'postal': GlobalKey(debugLabel: 'need652_postal'),
+    };
+  }();
 
   void _onPublishTap() {
     FocusScope.of(context).unfocus();
@@ -1048,6 +1148,8 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
     final homeAlt = c.pickedCountry.value.isNotEmpty
         ? const <Place652>[]
         : others.where((p) => p.country == home).toList();
+    // 663 — promenade : trois blocs (le service est déjà lu plus haut par l'Obx).
+    final walk663 = QuickRequest649Controller.walkSlot663 && service == 'promenade';
     return Column(
       key: const Key('need649_form'),
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1102,8 +1204,18 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
         if (bad('animal')) _err('need652_miss_animal'),
         KeyedSubtree(
           key: _fieldKeys['dates'],
-          child: _label(context, 'need649_q_dates', error: bad('dates')),
+          child: _label(context, 'need649_q_dates',
+              error: bad('dates') || bad('walkTime') || bad('walkPast')),
         ),
+        // 663 (G5) — PROMENADE : les trois blocs du formulaire connecté (Jour / Heure de départ / Durée), le même
+        // widget. Les gardes gardent leur choix de jours.
+        if (walk663) ...[
+          _walk663(context),
+          if (bad('dates'))
+            _err('need652_miss_dates')
+          else if (bad('walkTime'))
+            _err('form663_time_required'),
+        ] else
         Material(
           color: AppColors.card(context),
           borderRadius: BorderRadius.circular(14.r),
@@ -1146,7 +1258,7 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
             ),
           ),
         ),
-        if (bad('dates')) _err('need652_miss_dates'),
+        if (!walk663 && bad('dates')) _err('need652_miss_dates'),
         // ── 653 : « Où es-tu ? » — pays visible, code postal OU ville ──────
         KeyedSubtree(
           key: _fieldKeys['postal'],
@@ -2185,12 +2297,43 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
       }
     }
     final tried = c.triedSubmit.value;
+    // 663 (G5) — promenade : le créneau EXACT juste au-dessus du bouton qui publie (formulaire prêt, puis
+    // dernière étape quand la boîte est déjà confirmée), comme le formulaire connecté. Le parcours sans compte
+    // ne demande pas de prix (chaque promeneur propose le sien) : le résumé n'en porte pas. Clavier ouvert, il
+    // s'efface pour laisser la place à la saisie.
+    c.start.value;
+    c.walkStart663.value;
+    c.walkHm663.value;
+    c.walkMinutes663.value;
+    final bool ready663 =
+        phase == QuickPhase649.form ? c.missingNow.isEmpty : efPhase == EmailGatePhase.done;
+    final String recap663 = ready663 && MediaQuery.viewInsetsOf(context).bottom == 0
+        ? c.slotSummary663(Get.locale?.languageCode)
+        : '';
     return Container(
       padding: EdgeInsets.fromLTRB(
           20.w, 10.h, 20.w, 14.h + appBottomInsetInsideSafeArea(context)),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (recap663.isNotEmpty)
+            Padding(
+              padding: EdgeInsets.only(bottom: 8.h),
+              child: Container(
+                key: const Key('need663_recap'),
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: P662.pale(context, _accent),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Text(
+                  recap663,
+                  maxLines: 3,
+                  style: P662.strong(context, color: P662.chipFg(context), size: 13.5),
+                ),
+              ),
+            ),
           if (hint.isNotEmpty)
             Padding(
               padding: EdgeInsets.only(bottom: 8.h),

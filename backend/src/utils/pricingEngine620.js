@@ -114,10 +114,35 @@ const localDayRange = (post, start) => {
  * à 20 h = 02:00 UTC le 17 comptait 3 jours au lieu de 2) ; sinon, exactement le calcul d'avant, en jours UTC
  * (anciennes demandes, apps ≤ 649, site).
  */
+/**
+ * 663 (BOB, contrôle de ZOE du 12/12 — G2) — UNE PROMENADE QUI PASSE MINUIT RESTE UNE PROMENADE.
+ * Cas du cahier de Daniel : promenade de 23 h à 0 h. Le début et la fin tombent sur deux jours → le compte des jours
+ * donnait 2, donc « 2 balades × 3,00 € », « 2 jours », un prix « à vérifier » (stale_too_low) et plus de bouton
+ * « Proposer un autre prix ». Règle : demande de PROMENADE dont le début porte une vraie heure (instant réel,
+ * utils/slotWindow663.hasRealHour) et dont la fin suit de 5 heures au plus (durée maximale d'une promenade : 300 min)
+ * = un seul créneau, donc 1 jour, 1 balade. Les promenades « tous les jours du 20 au 27 » (fin à plus de 5 h) et les
+ * gardes ne changent pas. WALK_MIDNIGHT_663=off → compte d'avant.
+ */
+const MAX_SINGLE_WALK_MS = 300 * 60 * 1000;
+const singleWalkSlot663 = (post) => {
+  if (String(process.env.WALK_MIDNIGHT_663 || '').toLowerCase() === 'off') return false;
+  const p = post || {};
+  if (p.dayOnly === true) return false;
+  const start = parseDate(p.startDate);
+  const end = parseDate(p.endDate);
+  if (!start || !end) return false;
+  const span = end.getTime() - start.getTime();
+  if (!(span > 0 && span <= MAX_SINGLE_WALK_MS)) return false;
+  const list = Array.isArray(p.serviceTypes) ? p.serviceTypes : (p.serviceTypes != null ? [p.serviceTypes] : [p.serviceType]);
+  if (!list.some((x) => unitFor(x) === 'walk' && serviceKey(x))) return false;
+  try { return require('./slotWindow663').hasRealHour(p, start); } catch (_) { return false; }
+};
+
 const dayCount = (post) => {
   const start = parseDate(post && post.startDate);
   const end = parseDate(post && post.endDate) || start;
   if (!start) return null;
+  if (singleWalkSlot663(post)) return 1;
   const s = Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), start.getUTCDate());
   const e = Date.UTC(end.getUTCFullYear(), end.getUTCMonth(), end.getUTCDate());
   const local = localDayRange(post, start);
@@ -325,6 +350,7 @@ module.exports = {
   normalizeDateMode,
   effectiveDateMode,
   dayCount,
+  singleWalkSlot663,
   visitsPerDayOf,
   quantityFor,
   estimate,

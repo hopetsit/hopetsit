@@ -15,6 +15,13 @@
  * existingPostId }. Appliqué à createPost ET createPostWithMedia.
  * Une demande dont les dates diffèrent, ou dans une autre ville, passe.
  * DUPLICATE_REQUEST_CHECK=off coupe le contrôle (jamais utilisé en prod).
+ *
+ * 663 (BOB, contrôle de ZOE du 12/12 — G1) — DEUX PROMENADES LE MÊME JOUR NE SONT PAS UN DOUBLON quand leurs heures
+ * de départ diffèrent : « 23 h à 5 € » en ligne faisait refuser « 19 h 50 à 10 € » (c'est exactement ce que fait
+ * Daniel quand il teste). Règle : quand les DEUX demandes portent une heure de départ comparable
+ * (utils/slotWindow663.startGapMinutes), le doublon n'est retenu que si les départs sont à moins de
+ * DUPLICATE_SLOT_GAP_MIN minutes l'un de l'autre (30 par défaut : double appui, republication du même créneau).
+ * Une demande sans heure garde la règle d'avant (mêmes jours = doublon). DUPLICATE_SLOT_663=off → règle d'avant.
  */
 const Post = require('../models/Post');
 const { foldCity, ALERT_RADIUS_KM } = require('../services/requestAlert612');
@@ -33,6 +40,18 @@ const MESSAGES = {
 };
 
 const enabled = () => String(process.env.DUPLICATE_REQUEST_CHECK || '').toLowerCase() !== 'off';
+const slotEnabled663 = () => String(process.env.DUPLICATE_SLOT_663 || '').toLowerCase() !== 'off';
+const slotGapMin663 = () => {
+  const n = Number(process.env.DUPLICATE_SLOT_GAP_MIN);
+  return Number.isFinite(n) && n >= 1 && n <= 720 ? n : 30;
+};
+/** 663 — vrai si les deux demandes ont des heures de départ comparables ET assez éloignées pour être deux demandes. */
+function differentSlot663(a, b) {
+  if (!slotEnabled663()) return false;
+  let gap = null;
+  try { gap = require('./slotWindow663').startGapMinutes(a, b); } catch (_) { gap = null; }
+  return gap != null && gap >= slotGapMin663();
+}
 
 const dayOf = (v) => {
   if (!v) return '';
@@ -63,17 +82,21 @@ function isStillOpen(p, now = new Date()) {
  * Cherche une demande ouverte identique du même propriétaire. Ne modifie rien.
  * @returns {Promise<null|{existingPostId:string}>}
  */
-async function findOpenDuplicate({ ownerId, services, city, startDate, endDate, now = new Date() }) {
+async function findOpenDuplicate({ ownerId, services, city, startDate, endDate, dayOnly, timeFrom, now = new Date() }) {
   if (!enabled() || !ownerId) return null;
   const wanted = fingerprint({ services, city, startDate, endDate });
+  const mine = { startDate, dayOnly: dayOnly === true || dayOnly === false ? dayOnly : null, timeFrom: timeFrom || '' };
   const rows = await Post.find({
     ownerId, postType: 'request', hidden: { $ne: true }, status: { $ne: 'closed' },
     'reservedBy.bookingId': { $in: [null] },
-  }).select('_id location serviceTypes startDate endDate hidden status reservedBy').sort({ createdAt: -1 }).limit(50).lean();
+  }).select('_id location serviceTypes startDate endDate hidden status reservedBy dayOnly timeFrom').sort({ createdAt: -1 }).limit(50).lean();
   for (const p of rows) {
     if (!isStillOpen(p, now)) continue;
     const fp = fingerprint({ services: p.serviceTypes, city: cityOfPost(p), startDate: p.startDate, endDate: p.endDate });
-    if (fp === wanted) return { existingPostId: String(p._id) };
+    if (fp !== wanted) continue;
+    // 663 (G1) — même jour, mais deux heures de départ distinctes : ce sont deux demandes.
+    if (differentSlot663(mine, p)) continue;
+    return { existingPostId: String(p._id) };
   }
   return null;
 }
@@ -88,5 +111,5 @@ function duplicateResponse(owner, existingPostId) {
 }
 
 module.exports = {
-  ALERT_RADIUS_KM, MESSAGES, fingerprint, isStillOpen, findOpenDuplicate, duplicateMessage, duplicateResponse,
+  ALERT_RADIUS_KM, MESSAGES, fingerprint, isStillOpen, findOpenDuplicate, duplicateMessage, duplicateResponse, differentSlot663,
 };

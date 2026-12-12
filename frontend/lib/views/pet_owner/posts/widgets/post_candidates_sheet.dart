@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/utils/slot663.dart';
 
 import 'package:hopetsit/controllers/applications_controller.dart';
 import 'package:hopetsit/models/application_model.dart';
@@ -104,9 +105,12 @@ class PostCandidatesSheet {
       return;
     }
     final String? payNow = closed is String ? closed : null;
+    // 663 — le propriétaire vient de proposer un autre prix au candidat
+    // choisi (réponse attendue) : fermer la feuille n'ouvre PAS le paiement de
+    // l'ancien montant ; il paie par « Payer [total] » quand il le décide.
     final String? bookingId = (payNow != null && payNow.isNotEmpty)
         ? payNow
-        : chosenBookingId644(
+        : chosenBookingId663(
             Get.isRegistered<ApplicationsController>()
                 ? Get.find<ApplicationsController>().applications
                 : const <ApplicationModel>[],
@@ -469,6 +473,76 @@ class _CandidatesSheetBodyState extends State<_CandidatesSheetBody> {
   /// 655 (lot 4) — filtre « Tous / Mes préférés ».
   CandFilter655 _filter655 = CandFilter655.all;
 
+  // ── 663 — « Proposer un autre prix », avant et après le choix ──
+  /// Candidat dont la zone de proposition doit s'ouvrir, et jeton d'ouverture
+  /// (augmenté à chaque demande : bouton de la carte, lien du récapitulatif).
+  String? _offerFor663;
+  int _offerSeq663 = 0;
+
+  /// Candidats choisis déjà montrés dans cette feuille : s'ils deviennent
+  /// payés entre-temps, leur carte reste, avec l'état « Déjà payé ».
+  final Set<String> _chosenSeen663 = <String>{};
+
+  /// Le serveur vient de répondre « paiement en cours de vérification » pour
+  /// ces candidats : l'état est dit pendant [_payingFor663], puis la
+  /// proposition redevient possible (une minuterie par candidat).
+  final Set<String> _paying663 = <String>{};
+  final Map<String, Timer> _payingTimers663 = <String, Timer>{};
+  static const Duration _payingFor663 = Duration(seconds: 45);
+
+  /// '' | 'paying' | 'paid' pour la carte d'un candidat choisi.
+  String _payState663(ApplicationModel a) =>
+      payState663(a, paying: _paying663.contains(a.id));
+
+  /// Ouvre la zone « Proposer un autre prix » de [app] : la ligne se déplie
+  /// et la zone vient à l'écran. Aucun appel au serveur.
+  void _openOffer663(ApplicationModel app) {
+    if (_busy.value || !mounted) return;
+    setState(() {
+      _open655[app.id] = true;
+      _offerFor663 = app.id;
+      _offerSeq663++;
+    });
+  }
+
+  /// Envoi d'une proposition ; « paiement en cours de vérification » : l'état
+  /// est affiché sur la carte, puis la proposition redevient possible.
+  Future<Result644> _propose663(ApplicationModel app, double amount) async {
+    final Result644 r = await _controller.proposePrice644(
+        applicationId: app.id,
+        amount: amount,
+        currency: candidateCurrency644(app));
+    if (!r.ok && r.code == 'OFFER_PAYMENT_IN_PROGRESS' && mounted) {
+      final String id = app.id;
+      setState(() => _paying663.add(id));
+      _payingTimers663[id]?.cancel();
+      _payingTimers663[id] = Timer(_payingFor663, () {
+        _payingTimers663.remove(id);
+        _paying663.remove(id);
+        if (mounted) setState(() {});
+      });
+    }
+    return r;
+  }
+
+  /// « Payer [total] » d'un candidat DÉJÀ choisi : la feuille se ferme et
+  /// l'appelant ouvre le paiement de sa réservation, au total affiché sur le
+  /// bouton (recontrôlé par le serveur avant tout débit). Aucun nouvel accord.
+  void _payChosen663(ApplicationModel app) {
+    final String b = app.bookingId ?? app.priceOffer?.bookingId ?? '';
+    if (!RegExp(r'^[0-9a-fA-F]{24}$').hasMatch(b)) {
+      CustomSnackbar.showError(title: 'common_error'.tr, message: 'cand644_later_err'.tr);
+      return;
+    }
+    final double? total = candidateTotalValue644(app);
+    if (Pay661Flags.on && total != null) {
+      Navigator.of(context).pop(Pay661Go(
+          bookingId: b, total: total, currency: candidateCurrency644(app)));
+      return;
+    }
+    Navigator.of(context).pop(b);
+  }
+
   void _setFilter655(CandFilter655 f) {
     if (f == _filter655) return;
     track654(f == CandFilter655.favorites ? kEvFilterFav655 : kEvFilterAll655);
@@ -531,6 +605,9 @@ class _CandidatesSheetBodyState extends State<_CandidatesSheetBody> {
 
   @override
   void dispose() {
+    for (final Timer t in _payingTimers663.values) {
+      t.cancel();
+    }
     AppLog655.leaveScreen('candidats');
     super.dispose();
   }
@@ -564,13 +641,24 @@ class _CandidatesSheetBodyState extends State<_CandidatesSheetBody> {
   /// l'ordre devient celui du site (photo, identité vérifiée, distance, prix ;
   /// promenade / visite : plus de 10 km en bas), PawBoost gardé devant.
   List<ApplicationModel> _candidates() {
+    // 663 — s'y ajoute le candidat déjà CHOISI et pas encore payé (« Payer
+    // [total] », proposition encore possible) ; s'il est payé pendant que la
+    // feuille est ouverte, sa carte reste avec l'état « Déjà payé ».
     final mine = _controller.applications.where((a) =>
         a.postId == widget.postId &&
         (a.status.toLowerCase().trim() == 'pending' ||
-            (Flags644.payLater && isHeld644(a))));
-    if (!Flags644.order) return orderCandidates628(mine, widget.highlightId);
-    return sortCandidates644(mine,
-        kmOf: _kmOf, highlightId: widget.highlightId, postServices: _post?.serviceTypes);
+            (Flags644.payLater && isHeld644(a)) ||
+            isChosen663(a) ||
+            (_chosenSeen663.contains(a.id) && payState663(a) == 'paid')));
+    final List<ApplicationModel> sorted = !Flags644.order
+        ? orderCandidates628(mine, widget.highlightId)
+        : sortCandidates644(mine,
+            kmOf: _kmOf, highlightId: widget.highlightId, postServices: _post?.serviceTypes);
+    // 663 — le candidat choisi (il reste à payer) passe en tête, ordre gardé.
+    bool chosen(ApplicationModel a) =>
+        isChosen663(a) || (_chosenSeen663.contains(a.id) && payState663(a) == 'paid');
+    if (!sorted.any(chosen)) return sorted;
+    return <ApplicationModel>[...sorted.where(chosen), ...sorted.where((a) => !chosen(a))];
   }
 
   int? _kmOf(ApplicationModel a) {
@@ -647,6 +735,11 @@ class _CandidatesSheetBodyState extends State<_CandidatesSheetBody> {
       app: app,
       recap: recap,
       post: _post,
+      // 663 — lien discret « Proposer un autre prix » : le récapitulatif se
+      // referme (aucun choix, aucun paiement) et la zone du candidat s'ouvre.
+      onOffer: (isV663(app) && canOffer663(app, tbd: _postIsTbd([app])))
+          ? () => _openOffer663(app)
+          : null,
       accept: (onError) async {
         _busy.value = true;
         try {
@@ -687,11 +780,18 @@ class _CandidatesSheetBodyState extends State<_CandidatesSheetBody> {
       providerId: app.sitter.id,
       firstName: name.isEmpty ? '' : name.split(RegExp(r'\s+')).first,
       total: candidateTotal2610(app),
+      chosen: isChosen663(app), // 663 — déjà choisi : « Payer {total} », plus « Choisir »
       lockedLabel: applicationIsStale620(app)
           ? 'dates620_stale_label'.tr
           : (locked ? 'dates620_choose_locked'.tr : ''),
       onChoose: () async {
-        if (mounted) await _accept(app);
+        if (!mounted) return;
+        // 663 — déjà choisi : il reste à payer (aucun second accord).
+        if (isChosen663(app)) {
+          _payChosen663(app);
+          return;
+        }
+        await _accept(app);
       },
       onTalk: () async {
         if (mounted) await _talk(app, tbd);
@@ -1007,7 +1107,7 @@ class _CandidatesSheetBodyState extends State<_CandidatesSheetBody> {
                 ),
               ),
             ),
-            _header(context, all.length),
+            _header(context, all.length, anyChosen663: all.any(isChosen663)),
             const SizedBox(height: 10),
             // Lot 10 — rappel en tête : vignette + « Pour Rex · 25 → 28 déc. ».
             if ((_post?.pets ?? const <PostPet>[]).isNotEmpty)
@@ -1037,6 +1137,12 @@ class _CandidatesSheetBodyState extends State<_CandidatesSheetBody> {
                     final app = list[i - header.length];
                     final int n = all.length;
                     _registerProfile655(app, tbd);
+                    // 663 — candidat déjà choisi (pas encore payé) et état
+                    // de son paiement.
+                    final bool chosen663 = isChosen663(app) ||
+                        (_chosenSeen663.contains(app.id) && payState663(app) == 'paid');
+                    if (isChosen663(app)) _chosenSeen663.add(app.id);
+                    final String pay663 = chosen663 ? _payState663(app) : '';
                     final bool open = _isOpen655(app, n);
                     final GlobalKey rowKey =
                         _rowKeys655.putIfAbsent(app.id, () => GlobalKey());
@@ -1060,6 +1166,16 @@ class _CandidatesSheetBodyState extends State<_CandidatesSheetBody> {
                                       onOpen: () => _toggle655(app, n),
                                       onChoose: () => _accept(app),
                                       onWrite: () => _talk(app, tbd),
+                                      // 663 — « Proposer un autre prix » sur la
+                                      // carte ; candidat choisi : « Payer ».
+                                      chosen: chosen663,
+                                      payState: pay663,
+                                      onPay: () => _payChosen663(app),
+                                      onOffer: (pay663.isEmpty &&
+                                              isV663(app) &&
+                                              canOffer663(app, tbd: tbd))
+                                          ? () => _openOffer663(app)
+                                          : null,
                                     )
                                   : CandRow655(
                                 app: app,
@@ -1098,10 +1214,13 @@ class _CandidatesSheetBodyState extends State<_CandidatesSheetBody> {
                       onReject: () => _reject(app),
                       onPayNow: () => _payNow(app),
                       onReserveLater: () => _controller.reserveLater644(app.id),
-                      onProposePrice: (amount) => _controller.proposePrice644(
-                          applicationId: app.id,
-                          amount: amount,
-                          currency: candidateCurrency644(app)),
+                      onProposePrice: (amount) => _propose663(app, amount),
+                      // 663
+                      chosen663: chosen663,
+                      payState663: pay663,
+                      onPayChosen663: () => _payChosen663(app),
+                      offerToken663:
+                          _offerFor663 == app.id ? _offerSeq663 : 0,
                     ),
                     );
                     if (app.id != farId) return card;
@@ -1179,7 +1298,7 @@ class _CandidatesSheetBodyState extends State<_CandidatesSheetBody> {
 
   /// 624 — « Tes candidats (N) » + la phrase du site (écrire d'abord,
   /// choisir ensuite, payer après).
-  Widget _header(BuildContext context, int n) {
+  Widget _header(BuildContext context, int n, {bool anyChosen663 = false}) {
     // 661 (PAM, finition) — titre + fermeture sur une ligne ; la phrase
     // d'aide prend toute la largeur dessous (une ligne de moins).
     return Column(
@@ -1218,7 +1337,8 @@ class _CandidatesSheetBodyState extends State<_CandidatesSheetBody> {
           ],
         ),
         const SizedBox(height: 4),
-        Text('cand2610_sub'.tr, maxLines: 3, style: T661.caption(context).copyWith(fontSize: 12.5, height: 1.3)),
+        // 663 (consolidation) — candidat déjà choisi : plus de « Tu choisis ensuite… », il reste à payer.
+        Text(anyChosen663 ? 'cons663_sub_chosen'.tr : 'cand2610_sub'.tr, maxLines: 3, style: T661.caption(context).copyWith(fontSize: 12.5, height: 1.3)),
       ],
     );
   }
@@ -1544,7 +1664,22 @@ class _CandidateCard extends StatelessWidget {
     this.compact = false,
     this.onCollapse,
     this.onActive,
+    this.chosen663 = false,
+    this.payState663 = '',
+    this.onPayChosen663,
+    this.offerToken663 = 0,
   });
+
+  /// 663 — candidat déjà choisi, pas encore payé : « Payer [total] » en
+  /// action prioritaire, « Proposer un autre prix » encore possible.
+  final bool chosen663;
+
+  /// 663 — '' | 'paying' | 'paid' (état du paiement à dire sur la carte).
+  final String payState663;
+  final VoidCallback? onPayChosen663;
+
+  /// 663 — jeton d'ouverture de la zone « Proposer un autre prix ».
+  final int offerToken663;
 
   /// 655 — liste courte : « Refuser » en petit lien, bouton « Replier ».
   final bool compact;
@@ -1912,6 +2047,85 @@ class _CandidateCard extends StatelessWidget {
                   onPressed: onWrite,
                 )),
             ],
+            // 663 — « payer plus tard » en cours : la proposition d'un autre
+            // prix reste possible tant que rien n'est payé (serveur 663).
+            if (chosen663)
+              CandExtras644(
+                key: ValueKey<String>('cand644_x_${app.id}'),
+                app: app,
+                firstName: first,
+                tbd: tbd,
+                roleColor: role,
+                busy: busy,
+                onReserveLater: onReserveLater,
+                onProposePrice: onProposePrice,
+                onActive: onActive,
+                laterHere: false,
+                offerToken: offerToken663,
+                payState: payState663,
+              ),
+          ] else if (chosen663) ...[
+            // 663 — déjà choisi, pas encore payé : UNE action prioritaire,
+            // « Payer [total] » (aucun paiement ne part sans cet appui) ;
+            // « Écrire » à côté ; dessous, l'état d'une proposition et
+            // « Proposer un autre prix » tant que le serveur le permet.
+            // Paiement en cours de vérification / déjà payé : l'état est dit,
+            // ni « Payer » ni proposition.
+            KeyedSubtree(
+              key: Key('prix663_chosen_${app.id}'),
+              child: Text(
+                'prix663_chosen_title'.tr.replaceAll('{name}', first),
+                style: T661.bodyStrong(context),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Builder(builder: (_) {
+              final Widget writeBtn = Obx(() => Secondary661(
+                    key: Key('cand2610_write_${app.id}'),
+                    label: 'cand661_write'.tr,
+                    icon: Icons.chat_bubble_outline_rounded,
+                    height: 48,
+                    loading: writing.value == app.id,
+                    onTap: writing.value == app.id ? null : onWrite,
+                  ));
+              if (payState663.isNotEmpty) return writeBtn;
+              final Widget payBtn = Obx(() => Primary661(
+                    key: Key('prix663_pay_${app.id}'),
+                    label: total.isNotEmpty
+                        ? 'pay661_pay'.tr.replaceAll('{amount}', total)
+                        : 'cand644_later_pay'.tr,
+                    accent: owner,
+                    height: 48,
+                    loading: busy.value,
+                    onTap: busy.value ? null : onPayChosen663,
+                  ));
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Expanded(flex: 3, child: payBtn),
+                  const SizedBox(width: 10),
+                  Expanded(flex: 2, child: writeBtn),
+                ],
+              );
+            }),
+            if (payState663.isEmpty) ...[
+              const SizedBox(height: 6),
+              Text('pay661_nodebit'.tr, style: T661.caption(context)),
+            ],
+            CandExtras644(
+              key: ValueKey<String>('cand644_x_${app.id}'),
+              app: app,
+              firstName: first,
+              tbd: tbd,
+              roleColor: role,
+              busy: busy,
+              onReserveLater: onReserveLater,
+              onProposePrice: onProposePrice,
+              onActive: onActive,
+              laterHere: false,
+              offerToken: offerToken663,
+              payState: payState663,
+            ),
           ] else ...[
           // Boutons : Écrire (principal, couleur du rôle) · Choisir (contour
           // orange) · Refuser (lien). Paiement inchangé (après Choisir).
@@ -1942,9 +2156,12 @@ class _CandidateCard extends StatelessWidget {
                             ? 'dates620_stale_label'.tr
                             : (chooseLocked
                                 ? 'dates620_choose_locked'.tr
-                                : (total.isNotEmpty
-                                    ? '${(app.priceOffer?.status == 'pending' ? 'cand655_choose_current' : 'candidates_choose_button').tr} · $total'
-                                    : 'candidates_choose_button'.tr)),
+                                // 663 — « Choisir à 12,00 € » (serveur 663).
+                                : (isV663(app)
+                                    ? chooseLabel663(app, total)
+                                    : (total.isNotEmpty
+                                        ? '${(app.priceOffer?.status == 'pending' ? 'cand655_choose_current' : 'candidates_choose_button').tr} · $total'
+                                        : 'candidates_choose_button'.tr))),
                         icon: _stale
                             ? Icons.hourglass_top_rounded
                             : (chooseLocked ? Icons.lock_clock_rounded : null),
@@ -2005,9 +2222,12 @@ class _CandidateCard extends StatelessWidget {
                       ? 'dates620_stale_label'.tr
                       : (chooseLocked
                           ? 'dates620_choose_locked'.tr
-                          : (total.isNotEmpty
-                              ? '${(app.priceOffer?.status == 'pending' ? 'cand655_choose_current' : 'candidates_choose_button').tr} · $total'
-                              : 'candidates_choose_button'.tr)),
+                          // 663 — « Choisir à 12,00 € » (serveur 663).
+                          : (isV663(app)
+                              ? chooseLabel663(app, total)
+                              : (total.isNotEmpty
+                                  ? '${(app.priceOffer?.status == 'pending' ? 'cand655_choose_current' : 'candidates_choose_button').tr} · $total'
+                                  : 'candidates_choose_button'.tr))),
                   icon: _stale
                       ? Icons.hourglass_top_rounded
                       : (chooseLocked ? Icons.lock_clock_rounded : Icons.check_circle_rounded),
@@ -2045,6 +2265,8 @@ class _CandidateCard extends StatelessWidget {
             onActive: onActive,
             // 661 — « payer plus tard » : lien discret du récapitulatif.
             laterHere: !Pay661Flags.on,
+            // 663 — ouverture de la zone depuis la carte ou le récapitulatif.
+            offerToken: offerToken663,
           ),
           SizedBox(height: 4.h),
           // « Refuser » en lien texte (rouge, sans aplat — kit).
@@ -2148,13 +2370,29 @@ class CandPetReminder655 extends StatelessWidget {
   Widget build(BuildContext context) {
     final pets = post.pets;
     final String name = pets.length == 1 ? pets.first.petName.trim() : petLine655(pets);
-    final String dates = dateRange651(
-      startDate: post.startDate?.toIso8601String(),
-      endDate: post.endDate?.toIso8601String(),
-      serviceDay: post.startDay,
-      endDay: post.endDay,
-      dayOnly: post.dayOnly,
-    );
+    // 663 (FINITIONS, vu par BOB) — demande d'un jour AVEC heure : le créneau (« Pour Rex · Aujourd'hui ·
+    // 18 h 25–19 h 25 »), plus seulement le jour. Sans vraie heure, à prévoir ou sur plusieurs jours : les dates.
+    final String slot = (post.dateMode == 'tbd' || post.dateMode == 'approx')
+        ? ''
+        : slotShort663(
+            startDate: post.startDate,
+            endDate: post.endDate,
+            walkDurationMinutes: post.walkDurationMinutes,
+            dayOnly: post.dayOnly,
+            startDay: post.startDay,
+            timeFrom: post.timeFrom,
+            timeTo: post.timeTo,
+            lang: Get.locale?.languageCode ?? 'fr',
+          );
+    final String dates = slot.isNotEmpty
+        ? slot
+        : dateRange651(
+            startDate: post.startDate?.toIso8601String(),
+            endDate: post.endDate?.toIso8601String(),
+            serviceDay: post.startDay,
+            endDay: post.endDay,
+            dayOnly: post.dayOnly,
+          );
     final String text = dates.isEmpty
         ? 'lot10_for_pet'.tr.replaceAll(' · {dates}', '').replaceAll('{name}', name).replaceAll('{dates}', '')
         : 'lot10_for_pet'.tr.replaceAll('{name}', name).replaceAll('{dates}', dates);

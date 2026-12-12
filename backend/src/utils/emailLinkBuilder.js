@@ -368,7 +368,41 @@ const buildEmailRoute = (notifType, data = {}, opts = {}) => {
   return legacyFallbackFor(precise, data);
 };
 
+/**
+ * 663 (consolidation) — route PRÉCISE du push pour les événements où Daniel veut la fiche exacte :
+ *   application_new (propriétaire) → /application/<id> (ses candidats), sinon /post/<id> ;
+ *   price_offer_2211 (prestataire)  → /my-applications?id=<candidature>&role=<rôle> (Accepter / Refuser),
+ *                    (propriétaire)  → /post/<id>.
+ * Les cibles récentes ne sont posées que si TOUS les appareils actifs savent les ouvrir (même règle que le bouton
+ * de l'e-mail) ; sinon le repli d'avant. L'app ≥ 602 calcule de toute façon sa propre route (resolvePushRoute) :
+ * ce champ sert aux anciennes apps et à la trace. Coupe-circuit : PUSH_ROUTE_663=off → buildAppRoute d'avant.
+ */
+const PUSH_PRECISE_TYPES_663 = new Set(['application_new', 'price_offer_2211']);
+const MY_APPLICATIONS_MIN_BUILD = 651;
+const buildPushRoute663 = (notifType, data = {}, opts = {}) => {
+  const { role = '', devices = null } = opts || {};
+  const t = String(notifType || '').toLowerCase();
+  const d = data || {};
+  const r = String(role || d.recipientRole || '').toLowerCase();
+  const list = Array.isArray(devices) ? devices : [];
+  if (t === 'price_offer_2211') {
+    const postId = pick(d, 'postId');
+    if (r === 'owner') return postId ? `/post/${postId}` : '/bookings';
+    const recent = list.length > 0 && list.every((dev) => dev && Number(dev.appBuild || 0) >= MY_APPLICATIONS_MIN_BUILD);
+    if (!recent) return '/bookings';
+    const applicationId = pick(d, 'applicationId');
+    const q = [applicationId ? `id=${applicationId}` : '', (r === 'sitter' || r === 'walker') ? `role=${r}` : ''].filter(Boolean);
+    return q.length ? `/my-applications?${q.join('&')}` : '/my-applications';
+  }
+  const precise = buildPreciseRoute(notifType, d, role);
+  if (!routeNeedsRecentApp(precise)) return precise;
+  if (list.length > 0 && list.every(deviceOpensPreciseLinks)) return precise;
+  return legacyFallbackFor(precise, d);
+};
+
 module.exports = {
+  buildPushRoute663,
+  PUSH_PRECISE_TYPES_663,
   buildAppRoute,
   buildPreciseRoute,
   buildEmailRoute,

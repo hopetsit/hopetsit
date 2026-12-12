@@ -33,6 +33,7 @@ import 'package:hopetsit/utils/pick_image657.dart';
 import 'package:hopetsit/utils/publish_draft600.dart';
 import 'package:hopetsit/utils/time_phrase656.dart';
 import 'package:hopetsit/utils/service_location587.dart';
+import 'package:hopetsit/utils/slot663.dart';
 import 'package:hopetsit/widgets/city_location_picker.dart'
     show cityPickedFromList610, cityPlaceIdOf610, markCityPicked610;
 // v575 — audit P1-7 : bornes de durée de promenade partagées avec le serveur.
@@ -269,6 +270,234 @@ class PublishReservationRequestController extends GetxController {
 
   /// La demande part « dans la journée » : aucune heure n'a été précisée.
   bool get anytime661 => startTime.value == null && endTime.value == null;
+
+  // ── 663 (lot FORMULAIRE, essai de Daniel du 12/12) — promenade : Jour / Heure de départ / Durée ─────────
+  /// Coupe-circuit de compilation : `--dart-define=WALK_SLOT_663=false` rend le bloc « Quand ? » du 661
+  /// (heure facultative, « dans la journée »). Forçable en test.
+  static bool walkSlot663 = const bool.fromEnvironment('WALK_SLOT_663', defaultValue: true);
+
+  /// Coupe-circuit : `--dart-define=FRESH_GPS_663=false` = plus de position GPS du moment à l'ouverture
+  /// (la ville du profil reste proposée, comme au 662).
+  static bool freshGps663 = const bool.fromEnvironment('FRESH_GPS_663', defaultValue: true);
+
+  /// Horloge (injectable en test). Heure du téléphone = heure du lieu (la demande est placée là où est le
+  /// téléphone).
+  static DateTime Function() clock663 = DateTime.now;
+
+  /// Position du moment (injectable en test) : { latitude, longitude, city, postalCode } ou null.
+  static Future<Map<String, dynamic>?> Function(LocationService svc)? freshFix663;
+
+  /// Une position « dernière connue » plus vieille que ça n'est pas « la position du moment ».
+  static const Duration kFreshFixMaxAge663 = Duration(minutes: 30);
+
+  /// Départ choisi pour une promenade : '' (rien), 'asap' (dès que possible), 'in30' (dans 30 min),
+  /// 'at' (heure choisie).
+  final RxString walkStart663 = ''.obs;
+
+  /// Départ déjà passé au moment de publier (app ou refus serveur START_IN_PAST) : la correction s'affiche.
+  final RxBool pastError663 = false.obs;
+
+  /// D'où vient le lieu de la demande : 'gps' (position du moment), 'profile' (ville du profil), 'manual'
+  /// (choisi à la main), '' (inconnu).
+  final RxString placeSource663 = ''.obs;
+
+  /// Code postal de la position du moment (affiché sur la ligne du lieu).
+  final RxString placePostal663 = ''.obs;
+
+  /// La position du moment est en cours de recherche.
+  final RxBool locating663 = false.obs;
+
+  bool _placeTouched663 = false;
+  bool _settingPlace663 = false;
+  bool _initDone663 = false;
+  Future<void>? _locate663;
+
+  /// Le dernier envoi s'est perdu (délai, réseau) : au renvoi, un 409 DUPLICATE_REQUEST veut dire « déjà en ligne ».
+  bool netUncertain663 = false;
+
+  /// Le bloc promenade 663 est actif (promenade, dates précises).
+  bool get isWalkSlot663 =>
+      walkSlot663 && selectedServiceType.value == 'dog_walking' && dateMode.value == DateMode620.exact;
+
+  DateTime get now663 => clock663();
+
+  /// 'today' | 'tomorrow' | 'other' | '' : le jour choisi par rapport à aujourd'hui.
+  /// (Règles pures partagées avec le parcours sans compte : utils/slot663.dart.)
+  String get walkDayKind663 => walkDayKindOf663(startDate.value, now663);
+
+  /// Instant de départ de la promenade (heure du lieu), ou null. « Dès que possible » / « Dans 30 min » sont
+  /// recalculés sur l'heure présente.
+  DateTime? get walkStartAt663 {
+    final t = startTime.value;
+    return walkStartOf663(
+      mode: walkStart663.value,
+      day: startDate.value,
+      hour: t?.hour,
+      minute: t?.minute,
+      now: now663,
+    );
+  }
+
+  /// Le départ choisi est déjà passé (à la minute près). Jamais en « Modifier ».
+  bool get walkStartPast663 {
+    if (isEditMode || !isWalkSlot663) return false;
+    return walkPast663(walkStartAt663, now663);
+  }
+
+  int get walkMinutes663 => int.tryParse(selectedDuration.value ?? '') ?? 0;
+
+  /// « Demain, dimanche 13 décembre · 10 h 30–11 h 30 · 1 h » ('' tant que le jour ou l'heure manque).
+  String slotSummary663([String? lang]) {
+    final s = walkStartAt663;
+    if (s == null) return '';
+    return slotText663(
+      start: s,
+      durationMinutes: walkMinutes663 > 0 ? walkMinutes663 : null,
+      now: now663,
+      lang: lang ?? Get.locale?.languageCode ?? 'fr',
+    );
+  }
+
+  /// Jour : 0 = aujourd'hui, 1 = demain.
+  void pickWalkDay663(int offsetDays) {
+    final n = now663;
+    setWalkDate663(DateTime(n.year, n.month, n.day).add(Duration(days: offsetDays)));
+  }
+
+  /// Jour choisi (calendrier ou puce). Hors aujourd'hui, « Dès que possible » / « Dans 30 min » ne veulent
+  /// plus rien dire : l'heure est à choisir.
+  void setWalkDate663(DateTime day) {
+    startDate.value = DateTime(day.year, day.month, day.day);
+    final mode = walkStart663.value;
+    if ((mode == 'asap' || mode == 'in30') && walkDayKind663 != 'today') {
+      walkStart663.value = '';
+      startTime.value = null;
+    }
+    pastError663.value = false;
+    onDatesChanged();
+  }
+
+  /// « Dès que possible » ou « Dans 30 min » (aujourd'hui) : jour et heure posés sur l'heure présente.
+  void selectWalkStart663(String mode) {
+    walkStart663.value = mode;
+    pastError663.value = false;
+    _applyRelative663();
+  }
+
+  /// Heure choisie dans le sélecteur.
+  void setWalkTime663(TimeOfDay t) {
+    walkStart663.value = 'at';
+    startTime.value = t;
+    pastError663.value = false;
+    onDatesChanged();
+  }
+
+  /// Correction proposée après un départ passé : « Dès que possible ».
+  void fixPastWithAsap663() {
+    final n = now663;
+    startDate.value = DateTime(n.year, n.month, n.day);
+    selectWalkStart663('asap');
+  }
+
+  /// Recalcule « Dès que possible » / « Dans 30 min » sur l'heure présente (au choix et à l'envoi). Un départ
+  /// qui passe minuit change de jour : le résumé dit le bon jour.
+  void _applyRelative663() {
+    final mode = walkStart663.value;
+    if (mode != 'asap' && mode != 'in30') return;
+    final s = mode == 'asap' ? asapStart663(now663) : in30Start663(now663);
+    startDate.value = DateTime(s.year, s.month, s.day);
+    startTime.value = TimeOfDay(hour: s.hour, minute: s.minute);
+    onDatesChanged();
+  }
+
+  /// Position du moment, sans jamais ouvrir les réglages ni garder une vieille position.
+  static Future<Map<String, dynamic>?> _defaultFreshFix663(LocationService svc) async {
+    final pos = await svc.getCurrentLocation(openSettingsIfBlocked: false);
+    if (pos == null) return null;
+    final age = DateTime.now().difference(pos.timestamp);
+    if (age > kFreshFixMaxAge663) return null;
+    Map<String, dynamic>? addr;
+    try {
+      addr = await svc.getAddressFromCoordinates(pos.latitude, pos.longitude);
+    } catch (_) {/* sans adresse : la ville reste celle d'avant */}
+    return <String, dynamic>{
+      ...?addr,
+      'latitude': pos.latitude,
+      'longitude': pos.longitude,
+    };
+  }
+
+  /// Tests unitaires : le GPS du système ne répond jamais (même règle que LocationService._inUnitTests625) ;
+  /// seuls les tests qui posent [freshFix663] cherchent une position.
+  static final bool _inUnitTests663 = Platform.environment.containsKey('FLUTTER_TEST');
+
+  void _startAutoLocate663() {
+    if (!freshGps663 || isEditMode) return;
+    if (_inUnitTests663 && freshFix663 == null) return;
+    locating663.value = true;
+    _locate663 = _autoLocate663().whenComplete(() {
+      if (!isClosed) locating663.value = false;
+    });
+  }
+
+  Future<void> _autoLocate663() async {
+    Map<String, dynamic>? data;
+    try {
+      // 15 s au plus (GPS froid + adresse) : la ligne « On cherche ta position… » ne reste jamais affichée.
+      data = await (freshFix663 ?? _defaultFreshFix663)(_locationService).timeout(const Duration(seconds: 15));
+    } catch (_) {
+      data = null; // pas de position : ville / code postal, affichés en clair
+    }
+    if (isClosed || data == null || _placeTouched663) return;
+    final lat = (data['latitude'] as num?)?.toDouble();
+    final lng = (data['longitude'] as num?)?.toDouble();
+    final city = (data['city'] as String?)?.trim() ?? '';
+    if (lat == null || lng == null || city.isEmpty) return;
+    applyGpsPlace663(city, lat, lng, postal: (data['postalCode'] ?? '').toString());
+  }
+
+  /// Le lieu = la position du téléphone (GPS du moment ou « Utiliser ma position »).
+  void applyGpsPlace663(String city, double lat, double lng, {String postal = ''}) {
+    _settingPlace663 = true;
+    try {
+      markCityPicked610(cityController, city);
+      _coordsCity = city.toLowerCase();
+      detectedCity.value = city;
+      cityController.text = city;
+    } finally {
+      _settingPlace663 = false;
+    }
+    userLat.value = lat;
+    userLng.value = lng;
+    gpsPrecise.value = true;
+    placeSource663.value = 'gps';
+    placePostal663.value = postal.trim();
+    rememberCityPosition661(city, lat, lng);
+  }
+
+  /// Lieu choisi à la main (liste, carte) : la position du moment ne le remplace plus.
+  void markPlaceChosen663() {
+    _placeTouched663 = true;
+    placeSource663.value = 'manual';
+    placePostal663.value = '';
+  }
+
+  /// Attend la position du moment (au plus [max]) avant d'envoyer la demande.
+  Future<void> awaitLocate663({Duration max = const Duration(seconds: 8)}) async {
+    final f = _locate663;
+    if (f == null || !locating663.value) return;
+    try {
+      await f.timeout(max);
+    } catch (_) {/* trop long : on publie avec le lieu affiché */}
+  }
+
+  static String? serverCode663(Object? details) {
+    if (details is Map) {
+      final c = details['code'];
+      if (c != null) return c.toString();
+    }
+    return null;
+  }
 
   final Rxn<DateTime> startDate = Rxn<DateTime>();
   final Rxn<DateTime> endDate = Rxn<DateTime>();
@@ -638,6 +867,11 @@ class PublishReservationRequestController extends GetxController {
       // carte). Ville changée = coordonnées oubliées ; le serveur géocode la
       // nouvelle ville.
       final typed = cityController.text.trim().toLowerCase();
+      // 663 — ville changée par la personne (saisie, liste, carte) : la position du moment ne la remplace plus.
+      if (_initDone663 && !_settingPlace663 && typed != _coordsCity) {
+        _placeTouched663 = true;
+        if (placeSource663.value == 'gps' || placeSource663.value == 'profile') placeSource663.value = 'manual';
+      }
       if (_coordsCity.isNotEmpty && typed != _coordsCity &&
           (userLat.value != null || userLng.value != null)) {
         userLat.value = null;
@@ -662,6 +896,9 @@ class PublishReservationRequestController extends GetxController {
       // propriétaire peut la changer ; sans coordonnées, le serveur géocode.
       final c = profileCity600();
       if (c.isNotEmpty && cityController.text.trim().isEmpty) {
+        // 663 — ville du profil = proposition, affichée « ville de ton profil » ; la position du moment
+        // (ci-dessous) la remplace dès qu'elle arrive.
+        placeSource663.value = 'profile';
         cityController.text = c;
         // v610 — ville du profil = ville déjà validée.
         markCityPicked610(cityController, c);
@@ -687,6 +924,10 @@ class PublishReservationRequestController extends GetxController {
         _draftReady = true;
       }
     }
+    _initDone663 = true;
+    // 663 (Daniel, 12/12 : « j'étais à Pego il me met Murcia ») — la demande se place là où est le
+    // TÉLÉPHONE : position du moment demandée dès l'ouverture, jamais une vieille position de profil en silence.
+    if (!isEditMode) _startAutoLocate663();
     _watchDraft();
     loadMyPets();
     // 620 — catalogue des services (repli sur les 3 d'aujourd'hui) et
@@ -769,6 +1010,7 @@ class PublishReservationRequestController extends GetxController {
         'endDate': endDate.value?.toIso8601String(),
         'startTime': _hm(startTime.value),
         'endTime': _hm(endTime.value),
+        'walkStart663': walkStart663.value, // 663
         'city': cityController.text.trim(),
         'lat': userLat.value,
         'lng': userLng.value,
@@ -820,9 +1062,28 @@ class PublishReservationRequestController extends GetxController {
     endDate.value = _parseDay(d['endDate']);
     startTime.value = _parseHm(d['startTime']);
     endTime.value = _parseHm(d['endTime']);
+    // 663 — « Dès que possible » / « Dans 30 min » repartent de l'heure présente ; une heure choisie reste.
+    final ws663 = (d['walkStart663'] ?? '').toString();
+    walkStart663.value = const <String>['asap', 'in30', 'at'].contains(ws663)
+        ? ws663
+        : (startTime.value != null ? 'at' : '');
+    if (ws663 == 'asap' || ws663 == 'in30') {
+      final dd = startDate.value;
+      if (dd == null || dayDiff663(now663, dd) != 0) {
+        walkStart663.value = '';
+        startTime.value = null;
+      } else {
+        _applyRelative663();
+      }
+    }
     final city = (d['city'] ?? '').toString();
-    if (city.isNotEmpty) {
+    // 663 — la position du moment (déjà trouvée) l'emporte sur le lieu d'un ancien brouillon.
+    final keepGps663 = placeSource663.value == 'gps';
+    if (city.isNotEmpty && !keepGps663) {
+      _settingPlace663 = true;
       cityController.text = city;
+      _settingPlace663 = false;
+      placeSource663.value = 'manual';
       final lat = d['lat'], lng = d['lng'];
       if (lat is num && lng is num) {
         userLat.value = lat.toDouble();
@@ -832,7 +1093,7 @@ class PublishReservationRequestController extends GetxController {
     }
     // 619 — un brouillon n'a jamais de GPS « précis » : code postal demandé.
     final pc619 = (d['postalCode'] ?? '').toString().trim();
-    if (pc619.isNotEmpty) postalCodeController.text = pc619;
+    if (pc619.isNotEmpty && !keepGps663) postalCodeController.text = pc619;
     notesController.text = (d['notes'] ?? '').toString();
     final b = (d['budget'] ?? '').toString();
     budgetController.text = b;
@@ -912,6 +1173,7 @@ class PublishReservationRequestController extends GetxController {
     // v575 — audit P1-7 : la durée choisie par le propriétaire est désormais
     // stockée sur l'annonce ; on la relit en priorité.
     if (selectedServiceType.value == 'dog_walking') {
+      if (startTime.value != null) walkStart663.value = 'at'; // 663
       final stored = p.walkDurationMinutes;
       if (stored != null && stored > 0) {
         selectedDuration.value = stored.toString();
@@ -1179,6 +1441,10 @@ class PublishReservationRequestController extends GetxController {
       // 661 — gardée pour la prochaine demande (même ville : aucun geste).
       if (city.isNotEmpty && gpsPrecise.value) {
         rememberCityPosition661(city, userLat.value!, userLng.value!);
+        // 663 — « Utiliser ma position » = lieu choisi : affiché « ta position actuelle ».
+        _placeTouched663 = true;
+        placeSource663.value = 'gps';
+        placePostal663.value = ((data?['postalCode'] as String?) ?? '').trim();
       }
       if (city.isNotEmpty) {
         // v610 — « Ma position » = ville validée (posée AVANT le texte, pour
@@ -1305,6 +1571,8 @@ class PublishReservationRequestController extends GetxController {
   String get datesSummaryLabel {
     if (isDatesTbd) return 'dates620_summary_tbd'.tr;
     if (!stepDatesDone) return '';
+    // 663 — promenade : le créneau exact (« Demain, dimanche 13 décembre · 10 h 30–11 h 30 · 1 h »).
+    if (isWalkSlot663) return slotSummary663();
     if (isDatesApprox) {
       return 'dates620_summary_approx'.tr
           .replaceAll('@a', formattedStartDate)
@@ -1374,6 +1642,16 @@ class PublishReservationRequestController extends GetxController {
         out.add('endDate');
       }
     }
+    // 663 — promenade : l'heure de départ est demandée (Daniel, 12/12 : « fais sélectionner une heure »),
+    // et un départ déjà passé ne part pas.
+    if (isWalkSlot663 && startDate.value != null) {
+      walkStart663.value;
+      if (walkStartAt663 == null) {
+        out.add('walkTime');
+      } else if (walkStartPast663) {
+        out.add('walkPast');
+      }
+    }
     if (priceIsRequired661 && budgetAmount == null) out.add('price');
     final city = cityController.text.trim();
     if (city.isEmpty) {
@@ -1410,6 +1688,10 @@ class PublishReservationRequestController extends GetxController {
         return 'dem661_what_day'.tr;
       case 'endDate':
         return 'dem661_what_end'.tr;
+      case 'walkTime':
+        return 'form663_what_time'.tr; // 663
+      case 'walkPast':
+        return 'form663_what_past'.tr; // 663
       case 'price':
         return 'dem661_what_price'.tr;
       case 'postal':
@@ -1473,6 +1755,10 @@ class PublishReservationRequestController extends GetxController {
         return 'dates620_mode_required'.tr; // 620
       case 'price':
         return 'dem661_price_required'.tr; // 661
+      case 'walkTime':
+        return 'form663_time_required'.tr; // 663
+      case 'walkPast':
+        return 'form663_past_title'.tr; // 663
       default:
         return 'publish_request_fill_required'.tr;
     }
@@ -1480,11 +1766,25 @@ class PublishReservationRequestController extends GetxController {
 
   Future<void> submit() async {
     if (isSubmitting.value) return;
+    // 663 — la position du moment est peut-être encore en route : on l'attend (8 s au plus) pour ne pas
+    // publier sur la ville du profil quand le téléphone est ailleurs.
+    if (!isEditMode && locating663.value) {
+      isSubmitting.value = true;
+      try {
+        await awaitLocate663();
+      } finally {
+        isSubmitting.value = false;
+      }
+    }
+    // 663 — « Dès que possible » / « Dans 30 min » : recalculés à l'heure de l'envoi.
+    if (isWalkSlot663) _applyRelative663();
     final isValid = formKey.currentState?.validate() ?? false;
     final missing = _firstMissingField();
     // v21 — flag the pet selector specifically if it's the missing field,
     // so the user sees a red border instead of just a generic snackbar.
     if (missing == 'pet' || missing == 'species') petSelectionError.value = true;
+    // 663 — départ passé : la correction s'affiche dans le bloc « Heure de départ ».
+    if (missingAll661.contains('walkPast')) pastError663.value = true;
     if (!isValid || missing != null) {
       // 661 (B) — TOUS les oublis d'un coup (comme le 652) : chaque bloc
       // concerné se marque, les blocs repliés qui en cachent un s'ouvrent, et
@@ -1802,12 +2102,32 @@ class PublishReservationRequestController extends GetxController {
             )));
       }
     } on ApiException catch (error) {
+      final code663 = serverCode663(error.details);
+      // 663 — renvoi après une coupure : le serveur dit « déjà publiée » (anti-doublon 1617) → elle est en
+      // ligne, pas de deuxième annonce, retour à l'accueil.
+      if (!isEditMode && netUncertain663 && error.statusCode == 409 && code663 == 'DUPLICATE_REQUEST') {
+        netUncertain663 = false;
+        _draftReady = false;
+        clearPublishDraft600();
+        CustomSnackbar.showSuccess(title: 'dem661_done_title'.tr, message: 'form663_already_online'.tr);
+        Get.back(result: kPublishedResult600);
+        return;
+      }
+      // 663 — départ refusé par le serveur (déjà passé) : saisie gardée, correction proposée.
+      if (code663 == 'START_IN_PAST') pastError663.value = true;
       CustomSnackbar.showError(
         title: 'common_error'.tr,
         message: error.message.isNotEmpty
             ? error.message
             : 'publish_request_error'.tr,
       );
+    } on ApiTimeoutException {
+      // 663 — la demande est peut-être arrivée : au renvoi, le serveur le dira (409) au lieu d'en créer une 2e.
+      if (!isEditMode) netUncertain663 = true;
+      CustomSnackbar.showError(title: 'common_error'.tr, message: 'form663_net_uncertain'.tr);
+    } on NetworkUnreachableException {
+      if (!isEditMode) netUncertain663 = true;
+      CustomSnackbar.showError(title: 'common_error'.tr, message: 'form663_net_uncertain'.tr);
     } catch (error) {
       AppLogger.logError('publish request failed', error: error);
       CustomSnackbar.showError(

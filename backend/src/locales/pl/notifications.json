@@ -11,6 +11,16 @@
     "emailSubject": "Nowe ogłoszenie: {{serviceName}} · {{cityLabel}}",
     "emailBody": "<p>{{ownerName}} szuka {{serviceLabel}} w Twojej okolicy.</p><p><strong>Miasto:</strong> {{cityLabel}}<br><strong>Usługa:</strong> {{serviceName}}<br><strong>Termin:</strong> {{dates}}</p><p>Odpowiedz jako jedna z pierwszych osób: otwórz ogłoszenie w aplikacji.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Zobacz ogłoszenie</a></p>"
   },
+  "new_request_nearby_663": {
+    "title": "{{nearTitle663}}",
+    "body": "{{slotLead663}}{{ownerName}} szuka {{serviceLabel}} · {{cityLabel}}. Zgłoś się teraz.",
+    "emailSubject": "Nowe ogłoszenie: {{serviceName}} · {{cityLabel}}",
+    "emailBody": "<p>{{ownerName}} szuka {{serviceLabel}} w Twojej okolicy.</p><p><strong>Miasto:</strong> {{cityLabel}}<br><strong>Usługa:</strong> {{serviceName}}<br><strong>Termin:</strong> {{dates}}</p><p>Odpowiedz jako jedna z pierwszych osób: otwórz ogłoszenie w aplikacji.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Zobacz ogłoszenie</a></p>"
+  },
+  "push_generic_663": {
+    "title": "HoPetSit",
+    "body": "Masz nowe powiadomienie. Zaloguj się, aby je zobaczyć."
+  },
   "new_request_for_you": {
     "title": "{{ownerName}} wybrał(a) Ciebie",
     "body": "{{ownerName}} wybrał(a) Ciebie do swojej prośby w {{city}}. Odpowiedz jako pierwsza osoba: otwórz aplikację.",
@@ -42,7 +52,7 @@
     "emailBody": "<p>Dostawca zgłosił się do Twojego wpisu. Otwórz aplikację, aby ją sprawdzić.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Przejrzyj aplikację</a></p><p style=\"color:#666;font-size:12px;\">Jeśli przycisk nie działa, skopiuj ten link do swojej przeglądarki: {{emailLink}}</p>"
   },
   "application_accepted": {
-    "title": "Wniosek zaakceptowany",
+    "title": "Twoje zgłoszenie przyjęte",
     "body": "Twoje zgłoszenie zostało zaakceptowane. Rezerwacja zostanie potwierdzona, gdy właściciel zapłaci.",
     "emailSubject": "Twoje zgłoszenie zostało przyjęte — HoPetSit",
     "emailBody": "<p>Twoje zgłoszenie zostało zaakceptowane. Otwórz aplikację, aby zobaczyć szczegóły.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Otwórz w aplikacji</a></p>"
@@ -490,8 +500,8 @@
     "emailBody": "<p>Zostaw opinię — pomoże to znaleźć kolejnych klientów.</p>"
   },
   "application_new_617": {
-    "title": "{{candidateName}} odpowiedział(a)",
-    "body": "Kandydaci na Twoje ogłoszenie: {{candidates}}{{priceText}} · wybierz i zapłać w 2 minuty",
+    "title": "{{candidateTitle663}}",
+    "body": "{{candidateLead663}}{{candidateName}} odpowiedział(a) · Kandydaci na Twoje ogłoszenie: {{candidates}}{{priceText}} · wybierz i zapłać w 2 minuty",
     "emailSubject": "{{candidateName}} odpowiedział(a) — HoPetSit",
     "emailBody": "<p>Kandydaci na Twoje ogłoszenie: {{candidates}}{{priceText}} · wybierz i zapłać w 2 minuty</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Zobacz zgłoszenie</a></p>"
   },
@@ -544,7 +554,7 @@
     "emailBody": "<p style=\"font-size:18px;font-weight:700;line-height:1.4;margin:0 0 14px;color:#231715\">{{subjectLine}}</p>{{candidatesHtml2610}}<p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:14px 28px;background:#C92A12;color:#FFFFFF;text-decoration:none;border-radius:12px;font-weight:700;font-family:sans-serif;\">{{ctaLabel}}</a></p>"
   },
   "application_accepted_paylater_2211": {
-    "title": "Zgłoszenie przyjęte",
+    "title": "Twoje zgłoszenie przyjęte",
     "body": "Właściciel wybrał Ciebie. Rezerwacja czeka na płatność (w ciągu {{hours}} godz.): zostanie potwierdzona, gdy tylko zapłaci.",
     "emailSubject": "Twoje zgłoszenie zostało przyjęte — HoPetSit",
     "emailBody": "<p>Właściciel wybrał Ciebie. Rezerwacja czeka na płatność: ma {{hours}} godz. na zapłatę. Zostanie potwierdzona zaraz po opłaceniu; bez płatności w tym czasie zostanie zwolniona. Możesz już do niego napisać.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Otwórz w aplikacji</a></p>"
@@ -569,7 +579,7 @@
   },
   "owner_viewed_2411": {"title": "👀 {{ownerName}} obejrzał(a) Twoją ofertę", "body": "Napisz teraz: przedstaw się w dwóch zdaniach i powiedz, dlaczego jesteś właściwą osobą. Ci, którzy piszą, są wybierani częściej.", "emailSubject": "{{ownerName}} obejrzał(a) Twoją ofertę: napisz teraz", "emailBody": "<p><strong>{{ownerName}}</strong> właśnie obejrzał(a) Twoją ofertę{{whereWhen}}, ale jeszcze nikogo nie wybrał(a).</p><p>To dobry moment, żeby napisać: przedstaw się w dwóch zdaniach (gdzie mieszkasz, Twoje doświadczenie ze zwierzęciem) i zaproponuj odpowiedź na pytania.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#2563EB;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Napisz wiadomość</a></p>"},
   "rate_to_confirm_2511": {"title": "💶 Dodaj swoją cenę za dzień", "body": "Zgłoszenie wysłane. Wpisz cenę w „Moje stawki”: zaktualizuje się samo.", "emailSubject": "Brakuje Twojej stawki dziennej (20 sekund)", "emailBody": "<p>Dobra wiadomość: Twoje zgłoszenie zostało wysłane 🎉 Właściciel widzi jednak „Stawka wkrótce”, bo nie masz jeszcze stawki dziennej.</p><p><strong>3 kroki, 20 sekund:</strong></p><ol style=\"padding-left:20px;line-height:1.6\"><li>Otwórz <strong>„Moje stawki”</strong> (w aplikacji: Profil; na stronie: Panel, „Moje stawki i IBAN”).</li><li>Przejdź do sekcji ceny za dzień — w aplikacji: <strong>„Opieka — za dzień lub za noc”</strong>; na stronie: <strong>„Opieka w domu”</strong> („Za dzień · za noc…”).</li><li>Wpisz <strong>swoją cenę za jeden dzień</strong> i zapisz.</li></ol><p>To wszystko: zgłoszenie zaktualizuje się samo, a właściciel dostanie powiadomienie. Nie zajmujesz się opieką kilkudniową? Zostaw puste i wycofaj zgłoszenie.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#2563EB;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Zobacz zgłoszenie</a></p>"},
-  "application_new_stale_2511": {"title": "{{candidateName}} odpowiedział(a)", "body": "Stawka pojawi się wkrótce: wybierzesz, gdy zostanie dodana. Damy Ci znać.", "emailSubject": "{{candidateName}} odpowiedział(a) — stawka wkrótce — HoPetSit", "emailBody": "<p><strong>{{candidateName}}</strong> odpowiedział(a) na Twoje zgłoszenie. Stawka pojawi się wkrótce: wybierzesz i zapłacisz, gdy zostanie dodana. Od razu damy Ci znać.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Zobacz zgłoszenie</a></p>"},
+  "application_new_stale_2511": {"title": "{{candidateTitle663}}", "body": "{{candidateLead663}}Stawka pojawi się wkrótce: wybierzesz, gdy zostanie dodana. Damy Ci znać.", "emailSubject": "{{candidateName}} odpowiedział(a) — stawka wkrótce — HoPetSit", "emailBody": "<p><strong>{{candidateName}}</strong> odpowiedział(a) na Twoje zgłoszenie. Stawka pojawi się wkrótce: wybierzesz i zapłacisz, gdy zostanie dodana. Od razu damy Ci znać.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Zobacz zgłoszenie</a></p>"},
   "owner_publish_nudge_2711": {"title": "🐾 Szukasz opieki dla swojego zwierzaka?", "body": "Dodaj ogłoszenie w 1 minutę: opiekunowie odpowiadają, wybierasz i płacisz dopiero potem.", "emailSubject": "🐾 Szukasz opieki dla swojego zwierzaka?", "emailBody": "<p>Dodaj ogłoszenie w 1 minutę: opiekunowie odpowiadają, wybierasz i płacisz dopiero potem.</p>"},
   "payment_failed": {
     "title": "Płatność nie przeszła",

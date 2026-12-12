@@ -17,7 +17,7 @@
      → reload forcé (1 seule fois, garde-fou sessionStorage anti-boucle). -->
 <script>
 (function () {
-  var EMBEDDED = 'v662'; // ⚠️ garder synchro avec le badge "Build version" + ADMIN_BUILD backend
+  var EMBEDDED = 'v663'; // ⚠️ garder synchro avec le badge "Build version" + ADMIN_BUILD backend
   try {
     fetch('/__build?cb=' + Date.now(), { cache: 'no-store' })
       .then(function (r) { return r.text(); })
@@ -1854,7 +1854,7 @@ input[type="file"] { font-size: 13px; color: var(--ink-2); }
       <button class="nav-toggle" type="button" onclick="adaToggleNav()" aria-label="Menu">☰ Menu</button>
       <span class="header-logo">🐾 HoPetSit</span>
       <span class="header-badge">ADMIN</span>
-      <span class="header-badge" style="background:#10B981" title="Build version">v662</span>
+      <span class="header-badge" style="background:#10B981" title="Build version">v663</span>
     </div>
     <div class="header-right">
       <span id="api-url-display" style="font-size:12px;color:var(--text-muted)"></span>
@@ -7074,7 +7074,7 @@ async function rjDetail(postId) {
       return rjMoney(x.rate.amount, x.currency) + '/' + u;
     };
     const rjDist = function (x) {
-      return rjKm(x.km) + (x.tooFar ? ' <span class="rj-read no">· <span>refusée</span> &gt; ' + (it.applyMaxKm || 200) + '\u00a0km</span>' : '');
+      return rjKm(x.km) + (x.tooFar ? ' <span class="rj-read no">· <span>refusée</span> &gt; ' + (typeof it.applyMaxKm === 'number' ? it.applyMaxKm : 250) + '\u00a0km</span>' /* 663 : limite lue sur le serveur, repli 250 */ : '');
     };
     // 24/10, 23 h (ADA) — `stale` / `indicative` / `total` / `rate` sont portés par applications[] (ZOE d7bbf176, même
     // lecture que who[]) ; repli sur who[] (prénom + rôle) pour un serveur d'avant qui ne les renvoie pas.
@@ -7197,9 +7197,9 @@ function rjTitle(it, withPlace) {
 function rjWhoChips(it) {
   const st = it.stages; const who = (st.applications && st.applications.who) || [];
   if (!who.length) return '';
-  const max = it.applyMaxKm || 200;
+  const max = typeof it.applyMaxKm === 'number' ? it.applyMaxKm : 250; // 663 — limite du serveur (0 = aucune), repli 250
   const chips = who.map(function (w) {
-    const far = typeof w.km === 'number' && w.km > max;
+    const far = max > 0 && typeof w.km === 'number' && w.km > max;
     const cls = 'rj-cand' + (far ? ' far' : '') + (w.stale === true ? ' stale' : '') + (w.status === 'accepted' ? ' accepted' : w.status === 'rejected' ? ' rejected' : '');
     // 620b (ZOE → ADA, 24/10) — `stale` : la demande a changé de service et le prestataire n'a pas encore de tarif
     // → « tarif à venir » ; `indicative` avec un tarif mais sans total (dates à prévoir) → « à partir de 12 €/visite ».

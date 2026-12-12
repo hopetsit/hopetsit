@@ -29,6 +29,12 @@ import { VehicleToggle1011 } from "@/components/VehicleToggle1011";
 import { parsePins1910, type Pins1910 } from "@/lib/pins1910";
 import { parseRank611, type Rank611 } from "@/lib/ranks611";
 import { d620 } from "@/lib/i18n/dates620";
+// 663 — créneau exact d'une demande d'un jour avec une heure (mêmes mots que l'app) ; mots du lot PRIX.
+import { hourSlot663, slotNoBreak663, w663 } from "@/lib/slot663";
+// 663 (lot ACCUEIL) — carte « N gardiens t'ont écrit » en haut du tableau de bord (même carte que l'app).
+import { UnreadCard663 } from "@/components/UnreadCard663";
+import { parseUnreadWriters663, unreadFor663, type UnreadWriter663 } from "@/lib/homeUnread663";
+import { getHomeUnread663 } from "@/lib/api";
 import { dz } from "@/lib/i18n/dash3110";
 import { l0512 } from "@/lib/i18n/leo0512";
 import { parseReach0512, type Reach0512 } from "@/lib/reach0512";
@@ -176,6 +182,22 @@ export default function DashboardPage() {
     })();
   }, []);
 
+  // 663 (lot ACCUEIL) — les personnes qui m'ont écrit et que je n'ai pas lues (GET /home663/unread ; messages
+  // automatiques exclus par le serveur). Relu au retour sur l'onglet et au retour arrière : la carte disparaît dès
+  // que tout est lu. Serveur pas encore en ligne (404), coupe-circuit, panne : liste vide, la page reste intacte.
+  const [unread663, setUnread663] = useState<UnreadWriter663[]>([]);
+  useEffect(() => {
+    if (!user) return;
+    let alive = true;
+    const read = () => { void getHomeUnread663().then((r) => { if (alive) setUnread663(parseUnreadWriters663(r)); }); };
+    const onVisible = () => { if (document.visibilityState === "visible") read(); };
+    read();
+    window.addEventListener("focus", read);
+    window.addEventListener("pageshow", read);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => { alive = false; window.removeEventListener("focus", read); window.removeEventListener("pageshow", read); document.removeEventListener("visibilitychange", onVisible); };
+  }, [user?.id, user?.role]);
+
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [bookingsLoaded, setBookingsLoaded] = useState(false);
   useEffect(() => {
@@ -193,7 +215,7 @@ export default function DashboardPage() {
   const [apps, setApps] = useState<ApplicationItem[]>([]);
   const [posts, setPosts] = useState<RequestPost[]>([]);
   // 05/12 (audit #18) — réponse du prestataire à une proposition de prix, par candidature.
-  const [offerAns, setOfferAns] = useState<Record<string, "busy" | "ok" | "no" | "gone" | "err">>({});
+  const [offerAns, setOfferAns] = useState<Record<string, "busy" | "ok" | "no" | "gone" | "err" | "paying" | "paid">>({}); // 663 : + paiement en cours / déjà payé
   const [mainLoaded, setMainLoaded] = useState(false);
   const [nearbyCount, setNearbyCount] = useState<number | null>(null);
   const [nearbyList, setNearbyList] = useState<RequestPost[]>([]);
@@ -289,7 +311,8 @@ export default function DashboardPage() {
       const mine = apps.filter((a) => String(a.postId || "") === pid);
       const pet = (p.pets || []).map((x) => x.petName).filter(Boolean).join(", ");
       const tbd = (p.dateMode || "") === "tbd" || !p.startDate;
-      const dates = tbd ? dz(lang, "dates_tbd") : [fmtDay(p.startDate), fmtDay(p.endDate)].filter(Boolean).filter((x, i, arr) => arr.indexOf(x) === i).join(" → ");
+      // 663 — demande d'un jour avec une heure : le créneau exact, comme dans l'app.
+      const dates = slotNoBreak663(hourSlot663(p, { now: new Date(), lang })) || (tbd ? dz(lang, "dates_tbd") : [fmtDay(p.startDate), fmtDay(p.endDate)].filter(Boolean).filter((x, i, arr) => arr.indexOf(x) === i).join(" → "));
       const base = { pid, reach: parseReach0512(p), svc: svcOf(p.serviceTypes), pet, petData: petsOf0612(p), dates, walk: (p.serviceTypes || []).length > 0 && (p.serviceTypes || []).every((s) => s === "dog_walking") };
       const accepted = mine.find((a) => a.status === "accepted");
       if (accepted) {
@@ -567,6 +590,10 @@ export default function DashboardPage() {
 
         {/* ── CONTENU ── */}
         <main className="order-1 min-w-0 lg:order-none">
+          {/* 663 (lot ACCUEIL, carte validée par Daniel) — tout en haut : « Paul t'a écrit » / « 2 gardiens t'ont écrit »
+              (propriétaire) ou « 2 propriétaires t'ont écrit » (gardien, promeneur). Rien à lire → rien d'affiché. */}
+          <UnreadCard663 lang={lang} role={role} writers={unreadFor663(unread663, role)}
+            roleWord={(r) => { const s = dz(lang, `role_${r}`); return s.charAt(0).toUpperCase() + s.slice(1); }} />
           {/* Accueil : bonjour + la phrase vraie du moment. L'app n'est qu'une petite ligne. */}
           <section className="rounded-[28px] bg-white p-5 md:p-7" style={{ boxShadow: `inset 0 0 0 1.5px ${tint.line}` }} data-dash="hello">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -642,7 +669,7 @@ export default function DashboardPage() {
                                 {(c.petData.pets.length > 0 || c.petData.species.length > 0) && <PetHeadText0612 data={c.petData} className="text-[16px] font-extrabold leading-snug text-[#231715]" />}
                                 <p className={c.petData.pets.length || c.petData.species.length ? "text-[14px] font-bold text-[#9E1F0B]" : "text-[15px] font-bold text-[#231715]"}>{c.svc}</p>
                               </div>
-                              {c.state !== "booked" && <p className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-semibold text-[#6E4F48]"><AppIcon name="calendar" size={13} color={INK2} />{c.dates}</p>}
+                              {c.state !== "booked" && <p className="inline-flex min-w-0 items-start gap-1 text-xs font-semibold leading-snug text-[#6E4F48]" data-dash-req-dates-663=""><AppIcon name="calendar" size={13} color={INK2} className="mt-px shrink-0" /><span className="min-w-0">{c.dates}</span></p>}
                             </div>
                           </div>
                           {c.petData.pets.slice(0, 2).map((pp) => <PetNudge0612 key={pp.id} pet={pp} />)}
@@ -754,9 +781,9 @@ export default function DashboardPage() {
                             const id = applicationId(a);
                             const ans = offerAns[id];
                             const po = pendingOffer0512(a);
-                            if (ans === "ok" || ans === "no" || ans === "gone") {
+                            if (ans === "ok" || ans === "no" || ans === "gone" || ans === "paid") {
                               return <p className="mb-2 rounded-xl px-3 py-2 text-[12px] font-bold" style={ans === "ok" ? { background: "#DEF7E5", color: "#0F7C37" } : { background: "var(--z-tint-soft, #FAF1EC)", color: "#6E4F48" }} data-dash-offer-done={ans}>
-                                {ans === "ok" ? l0512(lang, "offer_done_ok") : ans === "no" ? l0512(lang, "offer_done_no", { name: (owner?.name || "").split(" ")[0] || "—" }) : l0512(lang, "offer_err_gone")}
+                                {ans === "ok" ? l0512(lang, "offer_done_ok") : ans === "no" ? l0512(lang, "offer_done_no", { name: (owner?.name || "").split(" ")[0] || "—" }) : ans === "paid" ? w663(lang, "prix663_prov_err_paid") : l0512(lang, "offer_err_gone")}
                               </p>;
                             }
                             if (!po) return null;
@@ -770,13 +797,16 @@ export default function DashboardPage() {
                               } catch (e) {
                                 const code = apiErrorCode0512(e);
                                 const gone = code === "OFFER_EXPIRED" || code === "OFFER_ANSWERED" || code === "OFFER_GONE" || code === "NO_OFFER" || (e instanceof ApiError0512 && (e.status === 404 || e.status === 410));
-                                setOfferAns((m) => ({ ...m, [id]: gone ? "gone" : "err" }));
+                                // 663 — le propriétaire est en train de payer (on réessaie plus tard) / la réservation est déjà payée.
+                                setOfferAns((m) => ({ ...m, [id]: code === "OFFER_PAYMENT_IN_PROGRESS" ? "paying" : code === "OFFER_ALREADY_PAID" ? "paid" : gone ? "gone" : "err" }));
                                 trackSiteEvent0512(`dash_offre_echec_${String(code || (e instanceof ApiError0512 ? e.status : "reseau")).toLowerCase().slice(0, 30)}`);
                               }
                             };
                             return (
                               <div className="mb-2 rounded-2xl p-3" style={{ background: tint.light }} data-dash-offer="">
                                 <p className="text-[13px] font-extrabold" style={{ color: tint.dark }}>{l0512(lang, "offer_title")}</p>
+                                {/* 663 — proposition reçue APRÈS le choix : « Tu es déjà choisi(e). Camille te propose un autre prix avant de payer. » */}
+                                {a.status === "accepted" && <p className="mt-0.5 text-[13px] font-bold leading-snug text-[#231715]" data-prix663-prov-chosen="">{w663(lang, "prix663_prov_chosen", { name: (owner?.name || "").split(" ")[0] || "—" })}</p>}
                                 <p className="mt-0.5 text-[13px] font-semibold leading-snug text-[#231715]">{l0512(lang, "offer_line", { name: (owner?.name || "").split(" ")[0] || "—", price: money(po.amount, po.currency, lang), gain: money(po.net, po.currency, lang) })}</p>
                                 {until && <p className="mt-0.5 text-[12px] font-semibold text-[#6E4F48]">{l0512(lang, "offer_until", { date: until })}</p>}
                                 <div className="mt-2 flex flex-wrap gap-2">
@@ -784,6 +814,7 @@ export default function DashboardPage() {
                                   <SignatureButton tone={role === "walker" ? "walker" : "sitter"} kind="secondary" label={l0512(lang, "offer_keep")} disabled={ans === "busy"} onClick={() => void answer("decline")} className="min-w-0 flex-[1_1_auto] whitespace-nowrap !px-3" />
                                 </div>
                                 {ans === "err" && <p className="mt-1.5 text-[12px] font-bold text-[#9E1F0B]" role="alert">{l0512(lang, "offer_err")}</p>}
+                                {ans === "paying" && <p className="mt-1.5 text-[12px] font-bold text-[#9E1F0B]" role="alert" data-prix663-prov-paying="">{w663(lang, "prix663_prov_err_paying")}</p>}
                               </div>
                             );
                           })()}
@@ -805,14 +836,15 @@ export default function DashboardPage() {
                       const line = petHead0612(lang, speciesLabel0612, d);
                       const svc = (p.serviceTypes || []).map((x) => d620(lang, `svc_${x === "pet_sitting" ? "house_sitting" : x}`)).filter((x) => !x.startsWith("svc_")).join(" · ");
                       const tbd = (p.dateMode || "") === "tbd" || !p.startDate;
-                      const dates = tbd ? dz(lang, "dates_tbd") : [fmtDay(p.startDate), fmtDay(p.endDate)].filter(Boolean).filter((x, i, arr) => arr.indexOf(x) === i).join(" → ");
+                      const dates = slotNoBreak663(hourSlot663(p, { now: new Date(), lang })) || (tbd ? dz(lang, "dates_tbd") : [fmtDay(p.startDate), fmtDay(p.endDate)].filter(Boolean).filter((x, i, arr) => arr.indexOf(x) === i).join(" → "));
                       return (
                         <li key={id}>
                           <Link href={`/posts?open=${encodeURIComponent(id)}`} className="flex items-center gap-3 rounded-[18px] bg-white p-2.5 transition hover:-translate-y-px" style={{ boxShadow: "0 6px 16px -12px rgba(35,23,21,.5)" }} data-dash-nearby-row-0612={id}>
                             <PetThumbs0612 pets={d.pets} species={d.species} count={d.count} tone={role === "walker" ? "walker" : "sitter"} size={46} />
                             <span className="min-w-0 flex-1">
                               <span className="block truncate text-[15px] font-extrabold text-[#231715]">{line || svc}</span>
-                              <span className="block truncate text-[12.5px] font-bold" style={{ color: tint.dark }}>{[line ? svc : "", dates].filter(Boolean).join(" · ")}</span>
+                              {/* 663 — le créneau exact est long : il passe à la ligne au lieu d'être coupé par « … ». */}
+                              <span className="block text-[12.5px] font-bold leading-snug" style={{ color: tint.dark }} data-dash-nearby-dates-663="">{[line ? svc : "", dates].filter(Boolean).join(" · ")}</span>
                             </span>
                             <AppIcon name="arrow-right" size={16} color={tint.dark} />
                           </Link>

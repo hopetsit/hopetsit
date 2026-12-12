@@ -560,9 +560,13 @@ void main() {
       serve(apps: _threeApps(), bookings: <Map<String, dynamic>>[_booking('b1')], openRequest: true);
       await open(tester);
       expect(tester.takeException(), isNull);
-      // 662 — « À faire » en haut, puis « De quoi as-tu besoin ? », puis la
-      // demande en ligne (carte « Ta demande ») : deux cartes, dans cet ordre.
-      expect(mainCards(), 2);
+      // 663 (lot ACCUEIL) — UNE carte « À faire » (payer), et les candidats de la demande en ligne compacte
+      // juste dessous (« Aussi en attente ») : plus de seconde grosse carte « Ta demande » pour la même chose.
+      expect(mainCards(), 1);
+      expect(find.byKey(const ValueKey<String>('acc663_more')), findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('acc663_line_c_p2')), findsOneWidget);
+      expect(find.text('3 candidats t\'attendent'), findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('home661_main_openRequest')), findsNothing);
       final Finder todo = find.byKey(const ValueKey<String>('home661_main_todo'));
       expect(todo, findsOneWidget);
       expect(tester.getRect(todo).bottom,

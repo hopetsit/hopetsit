@@ -167,6 +167,7 @@ Future<Pay661Go?> showPayRecap661(
   required Accept661 accept,
   PostModel? post,
   Future<Result644> Function()? onPayLater,
+  VoidCallback? onOffer,
 }) {
   return Navigator.of(context).push<Pay661Go>(
     MaterialPageRoute<Pay661Go>(
@@ -177,6 +178,7 @@ Future<Pay661Go?> showPayRecap661(
         accept: accept,
         post: post,
         onPayLater: onPayLater,
+        onOffer: onOffer,
       ),
     ),
   );
@@ -190,6 +192,7 @@ class PayRecapScreen661 extends StatefulWidget {
     required this.accept,
     this.post,
     this.onPayLater,
+    this.onOffer,
   });
 
   final ApplicationModel app;
@@ -199,6 +202,11 @@ class PayRecapScreen661 extends StatefulWidget {
 
   /// « Réserver, payer plus tard » (lien discret), seulement si permis.
   final Future<Result644> Function()? onPayLater;
+
+  /// 663 — « Proposer un autre prix » (lien discret), seulement si le serveur
+  /// le permet. Le récapitulatif se REFERME sans rien envoyer (ni choix, ni
+  /// paiement), puis l'appelant ouvre la zone de proposition du candidat.
+  final VoidCallback? onOffer;
 
   @override
   State<PayRecapScreen661> createState() => _PayRecapScreen661State();
@@ -420,6 +428,23 @@ class _PayRecapScreen661State extends State<PayRecapScreen661> {
             ),
           ],
         ),
+        if (widget.onOffer != null) ...[
+          const SizedBox(height: U661.s2),
+          Center(
+            child: Link662(
+              key: const Key('prix663_recap_offer'),
+              label: 'prix663_offer_btn'.tr,
+              color: U661.ink(context),
+              onTap: (_busy || _laterBusy || _inFlight)
+                  ? null
+                  : () {
+                      final VoidCallback open = widget.onOffer!;
+                      Navigator.of(context).pop();
+                      open();
+                    },
+            ),
+          ),
+        ],
         if (widget.onPayLater != null) ...[
           const SizedBox(height: U661.s2),
           if (!_laterOpen)
@@ -437,7 +462,9 @@ class _PayRecapScreen661State extends State<PayRecapScreen661> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'cand644_later_text'.tr
+                    // 663 (D7) — « recevra une notification » (plus de
+                    // « sera prévenu(e) »).
+                    'prix663_later_text'.tr
                         .replaceAll('{name}', _first)
                         .replaceAll(
                           '{hours}',

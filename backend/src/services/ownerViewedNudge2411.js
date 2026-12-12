@@ -98,7 +98,7 @@ const runOnce = async ({ now = Date.now(), dryRun = false, send } = {}) => {
         if (!p || TEST_EMAIL_RE.test(String(p.email || '')) || p.isStaff === true) { skip('provider_test'); continue; }
         let km = null;
         try { const k = dist.distanceKm(post, p); km = typeof k === 'number' && Number.isFinite(k) ? k : null; } catch (_) { km = null; }
-        const max = dist.maxKm();
+        const max = dist.autoMessageMaxKm(); // 663 — plafonné au rayon d'alerte (100 km)
         if (max > 0 && typeof km === 'number' && km > max) { skip('too_far'); continue; }
         rows.push({ a, role, pid, km });
       }

@@ -5,6 +5,9 @@
 //     coupe-circuit QUICK_REQUEST_BREED=off.
 // VRAIE base Mongo EN MÉMOIRE (jamais la production), vrais gestionnaires, zone fictive (lat −35 / lng −30),
 // aucun réseau, aucun e-mail réel, adresses en example.test.
+// 663 (FORMULAIRE) — dates de promenade figées, aujourd'hui passées : le refus du départ passé
+// (utils/pastStart663, testé dans tests/pastStart663.test.js) est coupé ici, la suite teste autre chose.
+process.env.PAST_START_663 = 'off';
 process.env.DUPLICATE_REQUEST_CHECK = 'off';
 process.env.NODE_ENV = 'test';
 process.env.JWT_SECRET = 'test_jwt_secret_'.padEnd(64, 'x');

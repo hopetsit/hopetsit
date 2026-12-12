@@ -167,17 +167,18 @@ void main() {
       };
     });
 
-    testWidgets('40 km : visible à 50 km, absent à 30 km ; affiché = appliqué',
+    testWidgets('défaut 100 km (rayon de l\'alerte, 663) ; 40 km absent à 30 km ; affiché = appliqué',
         (tester) async {
       lotdPhone(tester);
       await tester.pumpWidget(lotdApp(const SitterHomescreen()));
       await lotdSettle(tester, frames: 8);
       expect(tester.takeException(), isNull);
-      // Défaut 50 km : l'annonce à 40 km est là, celle à 60 km non.
-      expect(_shownRadius(tester), '50 km');
-      expect(_results(1), findsOneWidget);
+      // 663 (lot ACCUEIL) — défaut 100 km (avant : 50) : toute demande dont le gardien a été prévenu
+      // (alerte à 100 km) est dans la liste. Les annonces à 40 et 60 km sont là.
+      expect(_shownRadius(tester), '100 km');
+      expect(_results(2), findsOneWidget);
       expect(find.textContaining('Annonce p40'), findsWidgets);
-      expect(find.textContaining('Annonce p60'), findsNothing);
+      expect(find.textContaining('Annonce p60'), findsWidgets);
       expect(find.byType(HomeRadiusHintCard), findsNothing);
 
       // 30 km : plus rien dans le rayon → 0 résultat ; l'annonce à 40 km
@@ -224,13 +225,15 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('645 — un rayon retenu AVANT le 24/11 (120 km) est ramené à 100 km',
+    // 663 (PAM, 12/12/2026) — le plafond suit la limite de candidature du serveur (250 km par défaut) :
+    // un rayon retenu au-delà (300 km, d'avant le 16/10) est ramené à 250 ; 120 km est de nouveau permis.
+    testWidgets('663 — un rayon retenu au-delà de la limite (300 km) est ramené à 250 km',
         (tester) async {
-      HomeRadiusPrefs.write('sitter', 120);
+      HomeRadiusPrefs.write('sitter', 300);
       lotdPhone(tester);
       await tester.pumpWidget(lotdApp(const SitterHomescreen()));
       await lotdSettle(tester, frames: 8);
-      expect(_shownRadius(tester), '100 km');
+      expect(_shownRadius(tester), '250 km');
       expect(_results(2), findsOneWidget);
       expect(tester.takeException(), isNull);
     });

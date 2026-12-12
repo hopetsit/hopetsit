@@ -1036,7 +1036,9 @@ const listApplications = async (req, res) => {
       try {
         const offer2211 = require('../services/priceOffer2211');
         const now2211 = Date.now();
-        out = out.map((a) => (a ? { ...a, priceOffer2211View: offer2211.ownerView(a, now2211) } : a));
+        // 663 — la vue dit aussi : candidat déjà choisi et pas encore payé (proposition toujours possible), paiement
+        // commencé ou fait, créneau terminé, qui doit agir. PRICE_OFFER_663=off → vue du 11/12 (ownerView seul).
+        out = await offer2211.ownerViews663(out, { ownerId: req.user && req.user.id, now: now2211 });
       } catch (e) {
         logger.warn(`[listApplications] proposition de prix 2211 : ${e?.message || e}`);
       }
@@ -1627,6 +1629,8 @@ const answerPriceOffer651 = async (req, res) => {
     if (out.ok) return res.json({ ok: true, answer: out.answer, already: out.already === true, view: out.view || null });
     const map = {
       expired: [410, 'OFFER_EXPIRED'], answered: [409, 'OFFER_ANSWERED'], gone: [409, 'OFFER_GONE'], invalid: [403, 'NOT_YOURS'],
+      // 663 — candidat déjà choisi : un paiement est en cours (rien ne change, réessayer), ou c'est déjà payé.
+      payment_in_progress: [409, 'OFFER_PAYMENT_IN_PROGRESS'], paid: [409, 'OFFER_ALREADY_PAID'],
     };
     const [status, code] = map[out.reason] || [409, 'OFFER_GONE'];
     return res.status(status).json({ error: `Offer cannot be answered (${out.reason || 'unknown'}).`, code });

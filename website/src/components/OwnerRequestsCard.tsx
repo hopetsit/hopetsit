@@ -12,6 +12,8 @@ import { ApiError, getOwnerActiveRequests, getStoredUser, myBasePrice, proposeMy
 import { AppIcon } from "@/components/AppIcon";
 import { d620 } from "@/lib/i18n/dates620";
 import { dateModeOf620 } from "@/lib/services620";
+import { hourSlot663, slotNoBreak663, w663 } from "@/lib/slot663";
+import { tooFarProvider663 } from "@/lib/i18n/site663";
 
 const GRAD = { sitter: "linear-gradient(90deg,#2F6FD6,#1E4FB0)", walker: "linear-gradient(90deg,#2FAE4E,#15803D)" } as const;
 const DARK = { sitter: "#1E4FB0", walker: "#15803D" } as const;
@@ -78,7 +80,11 @@ export function OwnerRequestsCard({ ownerId, from, onLoaded, postId }: { ownerId
     } catch (e) {
       const msg = e instanceof Error ? e.message.toLowerCase() : "";
       // Refus « il manque un tarif » (400) : le serveur l'explique dans la langue du compte → on l'affiche tel quel.
-      const told = e instanceof ApiError && e.status === 400 && e.message && !/^request failed/i.test(e.message) ? e.message : "";
+      // 663 (essai de Daniel du 12/12 : « Erreur » trois fois de suite sur une demande à 150 km) — refus « trop
+      // loin » (403 TOO_FAR) : la distance et la limite que le serveur vient de donner, mêmes mots que l'app.
+      const det = e instanceof ApiError && e.details && typeof e.details === "object" ? (e.details as Record<string, unknown>) : {};
+      const far = det.code === "TOO_FAR" ? tooFarProvider663(lang, det, w663) : "";
+      const told = far || (e instanceof ApiError && e.status === 400 && e.message && !/^request failed/i.test(e.message) ? e.message : "");
       setWhy((m) => ({ ...m, [p.id]: told }));
       setSt((m) => ({ ...m, [p.id]: msg.includes("already") || msg.includes("duplicate") ? "already" : "error" }));
     }
@@ -96,7 +102,10 @@ export function OwnerRequestsCard({ ownerId, from, onLoaded, postId }: { ownerId
           // 620 — « Dates à prévoir » / « Période approximative » selon le mode de dates.
           const mode = dateModeOf620(p as { dateMode?: string | null; startDate?: string | null; endDate?: string | null });
           const range = [day(p.startDate), day(p.endDate)].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(" → ");
-          const dates = mode === "tbd" ? d620(lang, "card_tbd") : mode === "approx" && range ? `${d620(lang, "card_approx")} · ${range}` : range;
+          // 663 — demande d'un jour avec une heure : le créneau exact, comme dans l'app (« Demain, dimanche 13
+          // décembre · 10 h 30–11 h 30 · 1 h »), calculé à partir de l'instant réel.
+          const slot = slotNoBreak663(hourSlot663(p, { now: new Date(), lang }));
+          const dates = slot || (mode === "tbd" ? d620(lang, "card_tbd") : mode === "approx" && range ? `${d620(lang, "card_approx")} · ${range}` : range);
           const where = p.distanceKm ? t("m586_km").replace("{km}", String(p.distanceKm)) : p.city || "";
           const done = s === "sent" || s === "sent_rate" || s === "already" || s === "accepted";
           return (
@@ -131,7 +140,7 @@ export function OwnerRequestsCard({ ownerId, from, onLoaded, postId }: { ownerId
                 </p>
               )}
               {s === "noprice" && <p className="mt-1.5 text-[12px] font-bold text-[#9A3412]">{t("m586_req_no_price")}</p>}
-              {s === "error" && <p className="mt-1.5 text-[12px] font-bold text-[#B42318]" role="alert">{why[p.id] || t("m586_req_error")}</p>}
+              {s === "error" && <p className="mt-1.5 text-[12px] font-bold text-[#B42318]" role="alert" data-testid="req-error-663">{why[p.id] || t("m586_req_error")}</p>}
             </li>
           );
         })}

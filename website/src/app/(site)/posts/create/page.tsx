@@ -11,7 +11,7 @@ import ServiceLocationPicker587 from "@/components/ServiceLocationPicker587";
 // 29/09 (NEO) — « N gardiens et promeneurs à <ville> seront prévenus » sous le bouton.
 import ProofNearButton2909 from "@/components/ProofNearButton2909";
 // 616 (LEO, 08/10) — ville choisie dans une liste « GPS » + bouton « Ma position ».
-import CityAutocomplete616, { searchCities616, type CityCoords } from "@/components/CityAutocomplete616";
+import CityAutocomplete616, { reverseCity616, round2, searchCities616, type CityCoords } from "@/components/CityAutocomplete616";
 import { c616 } from "@/lib/i18n/cityPicker616";
 // 11/10 (SAM) — formulaire en 2 étapes : un écran pour la demande, un pour le compte.
 import { f2 } from "@/lib/i18n/formulaire2etapes1110";
@@ -32,20 +32,36 @@ import { LEGACY_SERVICES_620, readProviderRates620, type DateMode620, type Provi
 // NOUVELLE demande : mesure de FLO (14 j), 19 demandes sur 45 avec candidats étaient « à prévoir » → aucun
 // prix total, jamais de bouton « Payer » (409 DATES_REQUIRED), 0 paiement. Dates de début et de fin
 // obligatoires ; pour une balade : date + heure. Les demandes existantes ne changent pas.
-import { dr, walkEndIso0611, walkStartIso0611 } from "@/lib/i18n/datesRequired0611";
-import { c2610 } from "@/lib/i18n/cand2610";
+import { dr } from "@/lib/i18n/datesRequired0611";
 import { k1011 } from "@/lib/i18n/conclure1011";
 import { AppIcon } from "@/components/AppIcon";
 // 652 (LEO, ordre de Daniel du 02/12/2026 « corrige tout et build tout ») — ville sous le code postal + oublis tous
 // marqués d'un coup (cadre rouge, message ludique, défilement jusqu'au 1er, rappel au-dessus du bouton).
 import PostalCity652 from "@/components/PostalCity652";
-import { l652, reminder652 } from "@/lib/i18n/lot652";
+import { l652 } from "@/lib/i18n/lot652";
+// 663 (LEO, 12/12/2026 — cahier de Daniel après l'essai sur deux téléphones, règle « app et web alignés ») :
+//  · promenade en trois blocs Jour / Heure de départ / Durée, heure OBLIGATOIRE, créneau et prix au-dessus du bouton ;
+//  · un départ déjà passé ne part jamais (encadré « Dès que possible · 15 h 10 » / « Choisir une autre heure »),
+//    et un refus du serveur (400 START_IN_PAST) s'affiche au même endroit, toute la saisie gardée ;
+//  · règle des dates : demande AVEC heure = vrais instants + dayOnly false ; « jour seul » = minuit UTC + jours
+//    locaux + dayOnly true ; le calendrier part du jour LOCAL (plus du jour UTC) ;
+//  · lieu : position du navigateur si elle est déjà accordée, sinon code postal ou ville ; écrit en clair avant
+//    de publier, avec « Changer » ;
+//  · après une coupure, « déjà publiée » (409) = « Ta demande est déjà en ligne », jamais une deuxième demande.
+import WalkWhen663, { PlaceLine663, SlotRecap663 } from "@/components/WalkWhen663";
+import {
+  dayKind663, dayOnlyDatesToSend663, hourSlot663, localDay663, slotText663, w663, walkDatesToSend663, walkStartAt663,
+  walkStartPast663, WALK_DURATIONS_663, type WalkStartMode663,
+} from "@/lib/slot663";
+import { s663 } from "@/lib/i18n/site663";
+import { money661, ownerPrice661 } from "@/lib/ownerPrice661";
 import {
   API_BASE,
   ApiError,
   createPostWithMeta,
   createPostWithMediaMeta,
   getMyProfile,
+  getPostById,
   getServiceCatalog620,
   getStoredUser,
   login,
@@ -83,7 +99,11 @@ function Switch639({ testId, on, onToggle, title, sub }: { testId: string; on: b
 }
 
 // 652 — champs obligatoires de l'étape 1 (l'animal reste facultatif ici, comme avant).
-type Miss652 = "service" | "place" | "dates" | "city" | "postal" | "body";
+// 663 — promenade : le jour (« wday »), l'heure de départ (« wtime ») et la durée (« wdur ») se marquent chacun
+// dans leur bloc ; « wpast » = l'heure choisie est déjà passée.
+type Miss652 = "service" | "place" | "dates" | "wday" | "wtime" | "wpast" | "wdur" | "city" | "postal" | "body";
+/** 663 — départ déjà passé au moment d'envoyer : rien ne part, la correction s'affiche. */
+class PastStart663 extends Error {}
 
 export default function CreatePostPage() {
   const { t, lang } = useT();
@@ -133,8 +153,24 @@ export default function CreatePostPage() {
   // dates, visites par jour (visite à domicile), tarifs du prestataire ciblé.
   const [catalog, setCatalog] = useState<ServiceDef620[] | null>(null);
   const [dateMode, setDateMode] = useState<DateMode620>("exact");
-  // 0611 (NEO) — balade : une date + une heure (heure locale du propriétaire), fin = début + 60 min.
-  const [walkTime, setWalkTime] = useState("10:00");
+  // 0611 (NEO) — balade : une date + une heure (heure locale du propriétaire).
+  // 663 — l'heure n'est plus pré-remplie (« 10:00 ») : elle se CHOISIT (dès que possible, dans 30 min, une heure).
+  const [walkTime, setWalkTime] = useState("");
+  const [walkMode663, setWalkMode663] = useState<WalkStartMode663>("");
+  const [walkDur663, setWalkDur663] = useState<number>(60);
+  // Horloge de la page : « Dans 30 min · 15 h 25 » et « heure passée » suivent le temps qui passe (20 s).
+  const [now663, setNow663] = useState<Date>(() => new Date());
+  // Écart d'horloge avec le serveur (ms), connu après un refus START_IN_PAST (`serverNow`) : l'heure juste fait foi.
+  const skew663 = useRef(0);
+  const clock663 = () => new Date(Date.now() + skew663.current);
+  const [pastErr663, setPastErr663] = useState(false);
+  // D'où vient le lieu : position du navigateur, ville du profil (simple proposition), lieu choisi à la main.
+  const [placeSrc663, setPlaceSrc663] = useState<"" | "gps" | "profile" | "manual">("");
+  const [locating663, setLocating663] = useState(false);
+  const placeTouched663 = useRef(false);
+  const placeNow663 = useRef({ city: "", src: "" });
+  // Le dernier envoi s'est perdu (réseau) : au renvoi, un 409 DUPLICATE_REQUEST veut dire « déjà en ligne ».
+  const netUncertain663 = useRef(false);
   const [visitsPerDay, setVisitsPerDay] = useState(1);
   const [targetRates, setTargetRates] = useState<ProviderRates620 | null>(null);
   const preRef = useRef("");
@@ -219,7 +255,7 @@ export default function CreatePostPage() {
     if (!focus652) return;
     const id = window.setTimeout(() => {
       const box: HTMLElement | null = focus652.k === "service" ? serviceRef652.current : focus652.k === "place" ? placeRef652.current
-        : focus652.k === "dates" ? datesRef652.current : focus652.k === "city" ? cityRef652.current
+        : focus652.k === "dates" || focus652.k === "wday" || focus652.k === "wtime" || focus652.k === "wpast" || focus652.k === "wdur" ? datesRef652.current : focus652.k === "city" ? cityRef652.current
         : focus652.k === "postal" ? postalRef652.current : bodyRef652.current;
       if (!box) return;
       const el = box.matches("input,button,textarea") ? box : (box.querySelector<HTMLElement>("input:not([type=hidden]),button,textarea") ?? box);
@@ -228,6 +264,47 @@ export default function CreatePostPage() {
     }, 60);
     return () => window.clearTimeout(id);
   }, [focus652]);
+
+  // 663 — horloge de la page (les hooks restent en tête : aucun après un retour).
+  useEffect(() => {
+    const id = window.setInterval(() => setNow663(new Date(Date.now() + skew663.current)), 20000);
+    return () => window.clearInterval(id);
+  }, []);
+  placeNow663.current = { city: city.trim(), src: placeSrc663 };
+  // 663 (Daniel, 12/12 : « j'étais à Pego il me met Murcia ») — la demande se place là où la personne SE TROUVE :
+  // position du navigateur demandée à l'ouverture SEULEMENT si elle est déjà accordée (jamais de fenêtre
+  // d'autorisation imposée à l'arrivée) ; elle remplace une ville vide ou la simple ville du profil, jamais un lieu
+  // choisi à la main (liste, code postal, ?city= d'une page ville, brouillon). Refusée ou absente : code postal ou
+  // ville, comme avant, et le bouton « Ma position » reste là.
+  useEffect(() => {
+    let alive = true;
+    const nav = typeof navigator !== "undefined" ? navigator : null;
+    if (!nav || !nav.geolocation || !nav.permissions || typeof nav.permissions.query !== "function") return;
+    nav.permissions.query({ name: "geolocation" as PermissionName }).then((st) => {
+      if (!alive || st.state !== "granted") return;
+      setLocating663(true);
+      nav.geolocation.getCurrentPosition(
+        async (pos) => {
+          let found: Awaited<ReturnType<typeof reverseCity616>> = null;
+          try { found = await reverseCity616(pos.coords.latitude, pos.coords.longitude, lang); } catch { found = null; }
+          if (!alive) return;
+          setLocating663(false);
+          const cur = placeNow663.current;
+          if (!found || placeTouched663.current || (cur.city && cur.src !== "profile" && cur.src !== "gps")) return;
+          autoCity652.current = "";
+          setCity(found.city);
+          setCityCoords({ lat: round2(pos.coords.latitude), lng: round2(pos.coords.longitude) });
+          setCityLabel(found.label);
+          setPlaceSrc663("gps");
+          trackSiteEvent("cta_click", { label: "pub_lieu_gps_663" });
+        },
+        () => { if (alive) setLocating663(false); },
+        { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 },
+      );
+    }).catch(() => { /* navigateur sans cette lecture : code postal ou ville */ });
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   function addPhotos(e: React.ChangeEvent<HTMLInputElement>) {
     const files = Array.from(e.target.files || []);
@@ -269,8 +346,10 @@ export default function CreatePostPage() {
           // 29/09 (NEO) — ville du profil pré-remplie pour un membre (mesure du
           // 29/09 sur l'app : le champ ville arrive vide alors que le profil en a
           // une). Jamais par-dessus une ville déjà posée (?city=, brouillon, saisie).
+          // 663 — elle reste une simple proposition, écrite « ville de ton profil » : la position du navigateur ou
+          // le code postal tapé la remplace.
           const pc = String((p as { city?: string })?.city || "").trim();
-          if (pc && !pc.includes("@")) setCity((cur) => cur || pc);
+          if (pc && !pc.includes("@") && !placeNow663.current.city) { setCity(pc); setPlaceSrc663("profile"); }
         })
         .catch(() => { /* hors ligne : EUR */ });
     }
@@ -285,7 +364,7 @@ export default function CreatePostPage() {
     try {
       const q = new URLSearchParams(window.location.search);
       const c = (q.get("city") || "").trim();
-      if (c) setCity(c);
+      if (c) { setCity(c); setPlaceSrc663("manual"); } // 663 — ville de la page d'où l'on vient = lieu choisi
       etapeQ = (q.get("etape") || "").trim();
       // Code parrain (même règle que /signup : format exact uniquement).
       const ref = (q.get("ref") || "").trim();
@@ -337,7 +416,17 @@ export default function CreatePostPage() {
       if (typeof d.endDate === "string") setEndDate(d.endDate);
       // 0611 (NEO) — un brouillon « à prévoir » repart en « dates précises » : l'option n'existe plus.
       if (d.dateMode === "exact" || d.dateMode === "approx") setDateMode(d.dateMode);
-      if (typeof d.walkTime === "string" && /^\d{2}:\d{2}$/.test(d.walkTime)) setWalkTime(d.walkTime);
+      // 663 — heure de départ du brouillon : une heure CHOISIE reste ; « dès que possible » / « dans 30 min » ne
+      // valent que pour aujourd'hui et repartent de l'heure présente ; un brouillon d'avant le 663 (« 10:00 »
+      // pré-rempli, jamais choisi) redemande l'heure.
+      {
+        const wm = d.walkMode663 === "asap" || d.walkMode663 === "in30" || d.walkMode663 === "at" ? d.walkMode663 : "";
+        const day = typeof d.startDate === "string" ? d.startDate : "";
+        if (wm === "at" && typeof d.walkTime === "string" && /^\d{2}:\d{2}$/.test(d.walkTime)) { setWalkTime(d.walkTime); setWalkMode663("at"); }
+        else if ((wm === "asap" || wm === "in30") && dayKind663(day, new Date()) === "today") setWalkMode663(wm);
+        const wd = Number(d.walkDur663);
+        if ((WALK_DURATIONS_663 as readonly number[]).includes(wd)) setWalkDur663(wd);
+      }
       if (d.visitsPerDay === 2) setVisitsPerDay(2);
       if (typeof d.postalCode === "string") setPostalCode(d.postalCode);
       if (typeof d.notes === "string") setNotes(d.notes);
@@ -345,6 +434,7 @@ export default function CreatePostPage() {
       if (Array.isArray(d.animalTypes)) setAnimalTypes(d.animalTypes as string[]);
       if (typeof d.city === "string" && d.city) {
         setCity(d.city);
+        setPlaceSrc663("manual"); // 663 — le lieu d'un brouillon est un lieu choisi (jamais « ta position actuelle »)
         const la = Number(d.cityLat), ln = Number(d.cityLng);
         if (Number.isFinite(la) && Number.isFinite(ln) && !(la === 0 && ln === 0)) {
           setCityCoords({ lat: la, lng: ln });
@@ -424,12 +514,44 @@ export default function CreatePostPage() {
 
   const service = services[0] || "";
   const isWalk = service === "dog_walking";
-  /** 0611 (NEO) — dates OBLIGATOIRES : balade = date + heure ; sinon début et fin, début ≤ fin. */
+  // 663 — départ de la promenade (heure locale). « Dès que possible » / « Dans 30 min » sont recalculés sur
+  // l'horloge passée : celle de l'écran pour l'affichage, l'heure exacte au moment d'envoyer.
+  const walkStartFor = (at: Date) => walkStartAt663({ day: startDate, mode: walkMode663, time: walkTime, now: at });
+  const walkStart663 = isWalk ? walkStartFor(now663) : null;
+  const walkPastNow663 = isWalk && walkStartPast663(walkStart663, now663);
+  /** 0611 (NEO) — dates OBLIGATOIRES ; 663 — balade : jour + heure de départ À VENIR + durée ; sinon début et fin,
+   *  début ≤ fin. */
   function datesError(): string {
-    if (isWalk) return startDate && /^\d{2}:\d{2}$/.test(walkTime) ? "" : dr(lang, "walk_required");
+    if (isWalk) {
+      const st = walkStartFor(clock663());
+      if (!st) return w663(lang, "form663_time_required");
+      if (walkStartPast663(st, clock663())) return w663(lang, "form663_past_title");
+      return "";
+    }
     if (!startDate || !endDate) return f2(lang, "dates_required");
     if (endDate < startDate) return d620(lang, "dates_order");
     return "";
+  }
+  // 663 — gestes du bloc « Quand ? » d'une promenade.
+  function onWalkDay663(day: string) {
+    setStartDate(day);
+    setEndDate(day);
+    setPastErr663(false);
+    // Hors aujourd'hui, « Dès que possible » / « Dans 30 min » ne veulent plus rien dire : l'heure est à choisir.
+    if ((walkMode663 === "asap" || walkMode663 === "in30") && dayKind663(day, clock663()) !== "today") setWalkMode663("");
+  }
+  function onWalkMode663(mode: WalkStartMode663) {
+    setWalkMode663(mode);
+    setPastErr663(false);
+    if (mode === "asap" || mode === "in30") { const t = localDay663(clock663()); setStartDate(t); setEndDate(t); }
+  }
+  function onWalkTime663(hhmm: string) {
+    setWalkTime(hhmm);
+    setPastErr663(false);
+  }
+  function onWalkFixAsap663() {
+    onWalkMode663("asap");
+    trackSiteEvent("cta_click", { label: "pub_passe_asap_663" });
   }
   const needsVenue = services.includes("house_sitting");
   // Le serveur exige encore houseSittingVenue pour la garde à domicile : il se
@@ -530,7 +652,7 @@ export default function CreatePostPage() {
         router.replace(`/login?next=${encodeURIComponent("/posts/create")}`);
         return;
       }
-      if (!handleDuplicate(e)) setErr(e instanceof ApiError ? e.message : t("posts_error"));
+      if (!handlePublishRefusal663(e) && !(await handleDuplicate(e))) setErr(e instanceof ApiError ? e.message : t("posts_error"));
     } finally {
       setBusy(false);
     }
@@ -541,7 +663,7 @@ export default function CreatePostPage() {
     try {
       window.localStorage.setItem(DRAFT_KEY, JSON.stringify({
         body, services, serviceLocation: svcLocation, meetingPoint, startDate, endDate, notes,
-        dateMode, visitsPerDay, walkTime,
+        dateMode, visitsPerDay, walkTime, walkMode663, walkDur663,
         animalCount, animalTypes, city, postalCode, budget, timeFrom, timeTo, ownerNoCar, targetProvider: target,
         ...(foodProvided !== null ? { foodProvided } : {}),
         ...(cityCoords ? { cityLat: cityCoords.lat, cityLng: cityCoords.lng, cityLabel } : {}),
@@ -562,15 +684,27 @@ export default function CreatePostPage() {
     const loc = locIn || (cityCoords
       ? { city: city.trim(), lat: cityCoords.lat, lng: cityCoords.lng }
       : { city: city.trim() });
+    // 663 — RÈGLE DES DATES (lib/slot663.ts, backend/src/utils/slotWindow663.js) :
+    //  · promenade : départ et fin = vrais instants (heure locale → UTC), dayOnly false, jours locaux, durée ;
+    //    « dès que possible » / « dans 30 min » recalculés MAINTENANT ; un départ déjà passé ne part pas ;
+    //  · garde, garderie, visites : « jour seul » = minuit UTC + jours locaux + dayOnly true.
+    const sendAt = clock663();
+    const walkAt = isWalk ? walkStartFor(sendAt) : null;
+    if (isWalk && (!walkAt || walkStartPast663(walkAt, sendAt))) throw new PastStart663();
+    const dates663 = isWalk ? walkDatesToSend663(walkAt, walkDur663) : dayOnlyDatesToSend663(startDate, endDate);
     const input = {
       body: body.trim(),
       serviceTypes: services,
       houseSittingVenue: needsVenue ? venue : undefined,
       serviceLocation: service ? locationToSend(service, svcLocation) : undefined,
       meetingPoint: svcLocation === "meeting_point" ? meetingPoint.trim() : undefined,
-      // 0611 (NEO) — toujours des dates ; balade : date + heure locale → ISO, fin = début + 60 min.
-      startDate: isWalk ? walkStartIso0611(startDate, walkTime) || undefined : startDate ? new Date(startDate).toISOString() : undefined,
-      endDate: isWalk ? walkEndIso0611(walkStartIso0611(startDate, walkTime)) || undefined : endDate ? new Date(endDate).toISOString() : undefined,
+      // 0611 (NEO) — toujours des dates. 663 — forme A (promenade, vrais instants) ou B (jour seul), voir plus haut.
+      startDate: dates663?.startDate,
+      endDate: dates663?.endDate,
+      dayOnly: dates663?.dayOnly,
+      startDay: dates663?.startDay,
+      endDay: dates663?.endDay,
+      walkDurationMinutes: dates663 && "walkDurationMinutes" in dates663 ? dates663.walkDurationMinutes : undefined,
       // 620 — mode de dates + visites par jour (rien envoyé sur un serveur d'avant le 620). Jamais « tbd » (0611).
       dateMode: catalog ? (isWalk ? "exact" : mode620) : undefined,
       visitsPerDay: catalog && service === "home_visit" ? visitsPerDay : undefined,
@@ -580,15 +714,17 @@ export default function CreatePostPage() {
       // Sans ville, aucun gardien n'est prévenu (cf. le commentaire plus haut).
       location: loc,
       // 23/10 (BOB, ordre de Daniel) — code postal : le serveur place la demande là, pas au centre de la ville.
-      postalCode: postalCode.trim() || undefined,
+      // 663 — lieu = position du navigateur : la demande reste là où la personne se trouve (pas de code à envoyer).
+      postalCode: placeSrc663 === "gps" ? undefined : postalCode.trim() || undefined,
       // v587 — budget facultatif (rien envoyé sans montant). 661 — c'est le « Prix de la prestation » :
       // il part avec `ownerPriceFixed: true` (JSON et multipart) ; le serveur décide de poser le marqueur.
       budget: budgetAmount > 0 ? budgetAmount : undefined,
       budgetCurrency: budgetAmount > 0 ? budgetCur : undefined,
       ownerPriceFixed: fixedPriceFields661(budget, budgetCur).ownerPriceFixed,
       // 1011 — horaires et « sans voiture » (rien envoyé si vide ; valeur invalide jamais envoyée).
-      timeFrom: HHMM_1011.test(timeFrom) ? timeFrom : undefined,
-      timeTo: HHMM_1011.test(timeTo) ? timeTo : undefined,
+      // 663 — une promenade porte déjà son heure de départ et sa durée : pas d'horaires en double.
+      timeFrom: !isWalk && HHMM_1011.test(timeFrom) ? timeFrom : undefined,
+      timeTo: !isWalk && HHMM_1011.test(timeTo) ? timeTo : undefined,
       ownerNoCar: ownerNoCar ? true : undefined,
       // 639 (contrat §1) — nourriture : true/false seulement si l'interrupteur a été touché.
       foodProvided: foodProvided === null ? undefined : foodProvided,
@@ -602,6 +738,7 @@ export default function CreatePostPage() {
       ? await createPostWithMediaMeta(input, photos)
       : await createPostWithMeta(input);
     try { window.localStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ }
+    netUncertain663.current = false;
     trackSiteEvent("cta_click", { label: fromGuest ? "pub_publiee" : "pub_publiee_membre" });
     if (target) trackSiteEvent("cta_click", { label: "pub_pour_prestataire" });
     const walk = services.length > 0 && services.every((s) => s === "dog_walking");
@@ -615,15 +752,81 @@ export default function CreatePostPage() {
       // 661 — « ils postulent à ton prix » SEULEMENT si la réponse du serveur porte le marqueur.
       fixed661: meta.post?.ownerPriceFixed === true && Number(meta.post?.budget) > 0
         ? { amount: Number(meta.post.budget), currency: String(meta.post.budgetCurrency || budgetCur) } : null,
+      // 663 — le créneau ENREGISTRÉ (réponse du serveur ; repli : ce qui vient d'être envoyé). Le serveur recale un
+      // départ arrivé avec quelques minutes de retard : on le dit.
+      ...(() => {
+        if (!isWalk || !dates663) return {};
+        const saved = meta.post?.startDate ? new Date(meta.post.startDate).getTime() : NaN;
+        const sent = new Date(dates663.startDate).getTime();
+        const src = Number.isFinite(saved) ? { ...meta.post, walkDurationMinutes: meta.post?.walkDurationMinutes ?? walkDur663, dayOnly: meta.post?.dayOnly ?? false } : { ...dates663 };
+        return { slot663: hourSlot663(src, { now: clock663(), lang }), shifted663: Number.isFinite(saved) && Math.abs(saved - sent) > 60000 };
+      })(),
     });
     try { window.scrollTo({ top: 0 }); } catch { /* ignore */ }
   }
 
+  /** 663 — refus d'une publication qui ne sont PAS des pannes : départ déjà passé (formulaire ou serveur 400
+   *  START_IN_PAST) → retour à l'étape 1, encadré de correction, toute la saisie gardée ; coupure réseau → la saisie
+   *  est gardée et le prochain envoi vérifie d'abord si la demande est déjà en ligne. Vrai = traité. */
+  function handlePublishRefusal663(e: unknown): boolean {
+    const code = e instanceof ApiError && e.details && typeof e.details === "object" ? String((e.details as { code?: unknown }).code || "") : "";
+    if (e instanceof PastStart663 || code === "START_IN_PAST") {
+      if (code === "START_IN_PAST") {
+        // L'heure du serveur fait foi : si l'horloge de l'appareil est décalée de plus d'une minute, on s'aligne.
+        const sn = new Date(String((e as ApiError & { details: { serverNow?: string } }).details.serverNow || "")).getTime();
+        if (Number.isFinite(sn) && Math.abs(sn - Date.now()) > 60000) { skew663.current = sn - Date.now(); setNow663(new Date(sn)); }
+      }
+      saveDraft();
+      setInfo("");
+      setErr("");
+      setPastErr663(true);
+      setTried652(true);
+      setEtape(1);
+      setFocus652({ k: "wpast", n: Date.now() });
+      trackSiteEvent("cta_click", { label: code ? "pub_refus_depart_passe_663" : "pub_depart_passe_663" });
+      return true;
+    }
+    if (e instanceof ApiError && e.status === 0) {
+      netUncertain663.current = true;
+      saveDraft();
+      setInfo("");
+      setErr(w663(lang, "form663_net_uncertain"));
+      trackSiteEvent("cta_click", { label: "pub_coupure_663" });
+      return true;
+    }
+    return false;
+  }
+
   /** 1617 — refus 409 DUPLICATE_REQUEST : message du serveur + lien vers la demande existante. */
-  function handleDuplicate(e: unknown): boolean {
+  async function handleDuplicate(e: unknown): Promise<boolean> {
     if (!(e instanceof ApiError) || e.status !== 409) return false;
     const d = e.details as { code?: string; existingPostId?: string } | null;
     if (!d || d.code !== "DUPLICATE_REQUEST") return false;
+    // 663 — « vérifie l'état avant de relancer » (cahier de Daniel) : le premier envoi était bien arrivé si la page a
+    // vu une coupure, ou si la demande existante vient d'être créée (le navigateur a refait l'envoi tout seul après
+    // une réponse perdue : mesuré en local). La demande est en ligne, on le dit, et aucune deuxième n'est créée.
+    let justCreated = netUncertain663.current;
+    if (!justCreated && d.existingPostId) {
+      try {
+        const existing = await getPostById(String(d.existingPostId));
+        const at = existing?.createdAt ? new Date(existing.createdAt).getTime() : NaN;
+        justCreated = Number.isFinite(at) && Math.abs(clock663().getTime() - at) <= 3 * 60000;
+      } catch { /* demande illisible : message du serveur ci-dessous */ }
+    }
+    if (justCreated) {
+      netUncertain663.current = false;
+      try { window.localStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ }
+      setErr("");
+      setInfo("");
+      trackSiteEvent("cta_click", { label: "pub_deja_en_ligne_663" });
+      setPublished({
+        postId: String(d.existingPostId || ""), notified: null, alertRadiusKm: 100,
+        walk: services.length > 0 && services.every((x) => x === "dog_walking"), city: city.trim(), already663: true,
+        ...(isWalk ? { slot663: (() => { const st = walkStartFor(clock663()); return st ? slotText663({ start: st, durationMinutes: walkDur663, now: clock663(), lang }) : ""; })() } : {}),
+      });
+      try { window.scrollTo({ top: 0 }); } catch { /* ignore */ }
+      return true;
+    }
     setDupId(String(d.existingPostId || ""));
     setErr(e.message);
     trackSiteEvent("cta_click", { label: "pub_doublon_1617" });
@@ -641,7 +844,7 @@ export default function CreatePostPage() {
       await publishNow(true, locIn);
     } catch (e) {
       setInfo("");
-      if (!handleDuplicate(e)) setErr(gp(lang, "after_fail"));
+      if (!handlePublishRefusal663(e) && !(await handleDuplicate(e))) setErr(gp(lang, "after_fail"));
     }
   }
 
@@ -710,6 +913,7 @@ export default function CreatePostPage() {
       return;
     }
     { const de = datesError(); if (de) { setFocus652({ k: "dates", n: Date.now() }); return setErr(de); } } // fin avant début
+    setPastErr663(false);
     saveDraft();
     setEtape(2);
     if (!etape2Started.current) {
@@ -725,9 +929,19 @@ export default function CreatePostPage() {
     const out: Miss652[] = [];
     if (!service) out.push("service");
     else if (!locationComplete(service, svcLocation, meetingPoint)) out.push("place");
-    if (isWalk ? !(startDate && /^\d{2}:\d{2}$/.test(walkTime)) : !startDate || !endDate) out.push("dates");
+    if (isWalk) {
+      // 663 — promenade : le jour, puis l'heure de départ (obligatoire, à venir), puis la durée.
+      const at = clock663();
+      const st = walkStartFor(at);
+      const relative = walkMode663 === "asap" || walkMode663 === "in30";
+      if (!startDate && !relative) out.push("wday");
+      else if (!st) out.push("wtime");
+      else if (walkStartPast663(st, at)) out.push("wpast");
+      if (!(WALK_DURATIONS_663 as readonly number[]).includes(walkDur663)) out.push("wdur");
+    } else if (!startDate || !endDate) out.push("dates");
     if (!city.trim()) out.push("city");
-    if (postalCode.trim().length < 3) out.push("postal");
+    // 663 — lieu = position du navigateur (déjà placée au bon endroit, à ~1 km) : le code postal n'est pas exigé.
+    if (postalCode.trim().length < 3 && !(placeSrc663 === "gps" && cityCoords)) out.push("postal");
     if (!body.trim()) out.push("body");
     return out;
   }
@@ -757,9 +971,27 @@ export default function CreatePostPage() {
   const bad652 = (k: Miss652) => missNow652.includes(k);
   const RING_652 = "rounded-2xl shadow-[0_0_0_2px_#DC2626] p-2 -m-2";
   const RED_652 = "!border-[#DC2626] shadow-[0_0_0_1.5px_#DC2626]";
+  // 663 — mots des oublis d'une promenade (jour, heure de départ, heure passée, durée) à côté de ceux du 652.
+  const missText663 = (k: Miss652) => k === "wday" ? s663(lang, "miss_day") : k === "wtime" ? s663(lang, "miss_time") : k === "wdur" ? s663(lang, "miss_duration")
+    : k === "wpast" ? w663(lang, "form663_past_title") : l652(lang, `miss_${k}`);
+  const missWord663 = (k: Miss652) => k === "wday" ? s663(lang, "w_day") : k === "wtime" ? w663(lang, "form663_what_time") : k === "wdur" ? s663(lang, "w_duration")
+    : k === "wpast" ? w663(lang, "form663_what_past") : l652(lang, `w_${k}`);
+  const reminder663 = (keys: Miss652[]) => {
+    const what = keys.map(missWord663).join(lang === "ja" ? "、" : ", ");
+    return keys.length === 1 ? l652(lang, "more_1", { what }) : l652(lang, "more_n", { n: keys.length, what });
+  };
   const missMsg652 = (k: Miss652) => bad652(k)
-    ? <p className="mt-1.5 text-[13px] font-bold leading-snug" style={{ color: "#B91C1C" }} role="alert" data-testid={`miss-${k}-652`}>{l652(lang, `miss_${k}`)}</p>
+    ? <p className="mt-1.5 text-[13px] font-bold leading-snug" style={{ color: "#B91C1C" }} role="alert" data-testid={`miss-${k}-652`}>{missText663(k)}</p>
     : null;
+  // 663 — jour LOCAL d'aujourd'hui pour le calendrier (le jour UTC est faux autour de minuit).
+  const todayLocal663 = localDay663(now663);
+  // 663 — créneau exact et prix, juste au-dessus des boutons : « Demain, dimanche 13 décembre · 10 h 30–11 h 30 ·
+  // 1 h · 12 € » (le prix = « Prix de la prestation » s'il est saisi, comme dans l'app).
+  const price663 = ownerPrice661(budgetAmount, budgetCur);
+  const recap663 = isWalk && walkStart663 && !walkPastNow663 && !pastErr663
+    ? [slotText663({ start: walkStart663, durationMinutes: walkDur663, now: now663, lang }), price663 ? money661(price663.price, price663.currency, lang) : ""].filter(Boolean).join(" · ")
+    : "";
+  const goToPlace663 = () => { setErr(""); setEtape(1); setFocus652({ k: "city", n: Date.now() }); };
 
   return (
     <div className="mx-auto max-w-lg px-4 py-8 md:py-24">
@@ -964,31 +1196,26 @@ export default function CreatePostPage() {
 
         <div data-testid="dates-block-0611" ref={datesRef652} className={bad652("dates") ? RING_652 : ""}>
         {isWalk ? (
-        <div className="grid grid-cols-2 gap-3" data-testid="dates-walk-0611">
-          <div>
-            <label htmlFor="walk-date-0611" className="block text-sm font-medium text-ink">{c2610(lang, "date_label")} *</label>
-            <input
-              id="walk-date-0611"
-              type="date"
-              required
-              min={new Date().toISOString().slice(0, 10)}
-              value={startDate}
-              onChange={(e) => { setStartDate(e.target.value); setEndDate(e.target.value); }}
-              className="mt-1.5 w-full rounded-xl border border-line-strong bg-bg-soft px-3 py-2.5 text-sm text-ink focus:border-owner focus:outline-none"
-            />
-          </div>
-          <div>
-            <label htmlFor="walk-time-0611" className="block text-sm font-medium text-ink">{c2610(lang, "time_label")} *</label>
-            <input
-              id="walk-time-0611"
-              type="time"
-              required
-              step={900}
-              value={walkTime}
-              onChange={(e) => setWalkTime(e.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-line-strong bg-bg-soft px-3 py-2.5 text-sm text-ink focus:border-owner focus:outline-none"
-            />
-          </div>
+        // 663 — promenade : Jour / Heure de départ / Durée, trois blocs séparés (mêmes mots et mêmes règles que l'app).
+        <div data-testid="dates-walk-0611">
+          <p className="mb-2 text-[13px] font-semibold leading-snug text-[#6E4F48]" data-testid="walk-help-663">{w663(lang, "form663_help_walk")}</p>
+          <WalkWhen663
+            lang={lang}
+            now={now663}
+            day={(walkMode663 === "asap" || walkMode663 === "in30") && walkStart663 ? localDay663(walkStart663) : startDate}
+            mode={walkMode663}
+            time={walkTime}
+            duration={walkDur663}
+            past={pastErr663 || (tried652 && walkPastNow663)}
+            missingDay={bad652("wday") ? missText663("wday") : ""}
+            missingTime={bad652("wtime") ? missText663("wtime") : ""}
+            missingDuration={bad652("wdur") ? missText663("wdur") : ""}
+            onDay={onWalkDay663}
+            onMode={onWalkMode663}
+            onTime={onWalkTime663}
+            onDuration={setWalkDur663}
+            onFixAsap={onWalkFixAsap663}
+          />
         </div>
         ) : (
         <div className="grid grid-cols-2 gap-3" data-testid="dates-620">
@@ -997,7 +1224,7 @@ export default function CreatePostPage() {
             <input
               type="date"
               required
-              min={new Date().toISOString().slice(0, 10)}
+              min={todayLocal663}
               value={startDate}
               onChange={(e) => { const v = e.target.value; setStartDate(v); if (v && (!endDate || endDate < v)) setEndDate(v); }}
               className="mt-1.5 w-full rounded-xl border border-line-strong bg-bg-soft px-3 py-2.5 text-sm text-ink focus:border-owner focus:outline-none"
@@ -1008,7 +1235,7 @@ export default function CreatePostPage() {
             <input
               type="date"
               required
-              min={startDate || new Date().toISOString().slice(0, 10)}
+              min={startDate || todayLocal663}
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
               className="mt-1.5 w-full rounded-xl border border-line-strong bg-bg-soft px-3 py-2.5 text-sm text-ink focus:border-owner focus:outline-none"
@@ -1023,7 +1250,8 @@ export default function CreatePostPage() {
 
         {/* 639 (contrat §2) — heures de début et de fin, FACULTATIVES, juste sous les dates.
             Mêmes champs qu'avant (timeFrom / timeTo « HH:MM »), seulement déplacés. */}
-        <div data-testid="horaires1011">
+        {/* 663 — une promenade a déjà son heure de départ et sa durée : ces horaires ne s'affichent pas pour elle. */}
+        <div data-testid="horaires1011" className={isWalk ? "hidden" : ""}>
           <p className="block text-sm font-medium text-ink">{k1011(lang, "f639_hours_title")}</p>
           <div className="mt-1.5 grid grid-cols-2 gap-3">
             <label className="block min-w-0">
@@ -1070,14 +1298,24 @@ export default function CreatePostPage() {
             setCity(c);
             setCityCoords(co);
             setCityLabel(co ? lb || "" : "");
+            // 663 — ville tapée ou choisie dans la liste : lieu choisi, la position du navigateur ne la remplace plus.
+            placeTouched663.current = true;
+            setPlaceSrc663(c.trim() ? "manual" : "");
           }}
+          onLocated={() => { placeTouched663.current = true; setPlaceSrc663("gps"); trackSiteEvent("cta_click", { label: "pub_lieu_gps_663" }); }}
         />
+        {/* 663 — d'où vient le lieu, écrit en clair (position du navigateur ou simple ville du profil). */}
+        {locating663 ? (
+          <p data-testid="place-src-663" className="mt-1 text-xs font-semibold text-owner-dark">{w663(lang, "form663_locating")}</p>
+        ) : city.trim() && (placeSrc663 === "gps" || placeSrc663 === "profile") ? (
+          <p data-testid="place-src-663" data-place-source={placeSrc663} className="mt-1 text-xs font-semibold text-owner-dark">{w663(lang, placeSrc663 === "gps" ? "form663_place_gps" : "form663_place_profile")}</p>
+        ) : null}
         {missMsg652("city")}
         </div>
         {/* 23/10 (BOB, ordre de Daniel) — code postal obligatoire : la demande est placée dans le quartier,
             pas au centre de la ville (16 demandes au même point le 23/10). */}
         <div>
-          <label htmlFor="postal-2310" className="block text-sm font-medium text-ink">{t("signup_postal_code")} *</label>
+          <label htmlFor="postal-2310" className="block text-sm font-medium text-ink">{t("signup_postal_code")}{placeSrc663 === "gps" && cityCoords ? "" : " *"}</label>
           <input
             id="postal-2310"
             ref={postalRef652}
@@ -1085,11 +1323,15 @@ export default function CreatePostPage() {
             type="text"
             inputMode="numeric"
             autoComplete="postal-code"
-            required
+            required={!(placeSrc663 === "gps" && cityCoords)}
             minLength={3}
             maxLength={10}
             value={postalCode}
-            onChange={(e) => setPostalCode(e.target.value)}
+            onChange={(e) => {
+              setPostalCode(e.target.value);
+              // 663 — un code postal tapé = lieu choisi : c'est lui qui place la demande (plus la position du navigateur).
+              if (e.target.value.trim().length >= 3) { placeTouched663.current = true; if (placeSrc663 === "gps") setPlaceSrc663("manual"); }
+            }}
             className={`mt-1.5 w-full rounded-xl border border-line-strong bg-bg-soft px-3 py-2.5 text-sm text-ink focus:border-owner focus:outline-none ${bad652("postal") ? RED_652 : ""}`}
           />
           {missMsg652("postal")}
@@ -1100,13 +1342,16 @@ export default function CreatePostPage() {
               // ZOE 02/12 — une ville remplie par un ANCIEN code (jamais retouchée) suit le code : remplacée par la ville
               // du nouveau code, effacée (avec sa position) si le nouveau code n'en donne pas. Une ville choisie à la
               // main ne bouge jamais.
-              const auto = !!autoCity652.current && city.trim() === autoCity652.current;
+              // 663 — la ville du PROFIL n'est qu'une proposition : elle suit le code postal comme une ville « auto »
+              // (cas réel : profil à Alhama de Murcia, code postal de Pego → la demande et son libellé sont à Pego).
+              const auto = (!!autoCity652.current && city.trim() === autoCity652.current) || placeSrc663 === "profile";
               if (!p) {
-                if (auto) { autoCity652.current = ""; setCity(""); setCityCoords(null); setCityLabel(""); }
+                if (auto && placeSrc663 !== "profile") { autoCity652.current = ""; setCity(""); setCityCoords(null); setCityLabel(""); setPlaceSrc663(""); }
                 return;
               }
               if (city.trim() && !auto) return;
               autoCity652.current = p.city;
+              setPlaceSrc663("manual");
               setCity(p.city);
               if (typeof p.lat === "number" && typeof p.lng === "number") { setCityCoords({ lat: p.lat, lng: p.lng }); setCityLabel(p.city); }
               else { setCityCoords(null); setCityLabel(""); }
@@ -1159,8 +1404,9 @@ export default function CreatePostPage() {
           </p>
         )}
         {missNow652.length > 0 && (
-          <p data-testid="remind-652" className="text-center text-[14px] font-extrabold" style={{ color: "#B91C1C" }}>{reminder652(lang, missNow652)}</p>
+          <p data-testid="remind-652" className="text-center text-[14px] font-extrabold" style={{ color: "#B91C1C" }}>{reminder663(missNow652)}</p>
         )}
+        <SlotRecap663 text={recap663} />
         <button
           type="button"
           onClick={onContinue}
@@ -1321,6 +1567,9 @@ export default function CreatePostPage() {
         </div>
         </div>{/* fin des détails repliés */}
 
+        {/* 663 — le lieu retenu, écrit en clair, avec « Changer » ; puis le créneau exact et le prix. */}
+        <PlaceLine663 lang={lang} city={city} postal={placeSrc663 === "gps" ? "" : postalCode} source={placeSrc663} locating={locating663} onChange={goToPlace663} />
+        <SlotRecap663 text={recap663} />
         {/* 29/09 (NEO) — qui va lire la demande : chiffre vrai, rien si 0. */}
         <ProofNearButton2909 city={city} lang={lang} />
         <button

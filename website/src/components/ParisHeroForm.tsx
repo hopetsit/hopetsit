@@ -29,6 +29,16 @@ import type { Lang as UiLang } from "@/lib/i18n/langs";
 import PostalCity652 from "@/components/PostalCity652";
 import type { PostalPlace652 } from "@/lib/api";
 import { l652, notified652, reminder652 } from "@/lib/i18n/lot652";
+// 663 (LEO, 12/12/2026 — cahier de Daniel après l'essai sur deux téléphones) : le calendrier part du jour LOCAL (le
+// jour UTC était faux autour de minuit) ; promenade : l'heure de départ se donne à côté du jour (elle part comme
+// avant dans `timeFrom`, heure du lieu — la demande reste « jour seul » pour le serveur), un départ déjà passé
+// aujourd'hui ne part pas, et le créneau est écrit au-dessus du bouton.
+import { asapStart663, clockOf663, localDay663, parseDay663, slotNoBreak663, slotText663, w663 } from "@/lib/slot663";
+// 663 (FINITIONS) — le serveur contrôle maintenant le départ d'une demande « jour seul » qui porte une heure : il
+// recale un léger retard (le créneau RÉELLEMENT enregistré est relu et montré à la fin) ou refuse (400
+// START_IN_PAST : la correction s'affiche sous l'heure, tout le reste de la saisie est gardé).
+import { readSavedSlot663 } from "@/lib/savedSlot663";
+import { s663 } from "@/lib/i18n/site663";
 
 // 12/10/2026 (SAM) — le PREMIER ÉCRAN de la page où arrive la pub EST le formulaire (956 arrivées →
 // 8 clics sur un bouton seul : 99 % ne cliquaient jamais).
@@ -143,6 +153,11 @@ export type HeroLeadResult0811 = {
   proven?: boolean; published?: boolean; link?: string; smsConsent?: boolean; accountCreated?: boolean;
   /** 652 — demande de promenade : l'écran de fin parle de « promeneurs » au lieu de « gardiens ». */
   walk?: boolean;
+  /** 663 (FINITIONS) — heure de départ envoyée (« HH:MM ») ; créneau réellement enregistré, relu après la publication
+   *  ('' si la demande n'est pas encore en ligne ou n'a pas pu être relue) ; vrai si le serveur a recalé le départ. */
+  timeFrom663?: string;
+  slot663?: string;
+  shifted663?: boolean;
   /** 661 — le SERVEUR a posé le prix fixé (réponse `ownerPriceFixed`) : montant et devise envoyés. Absent = budget indicatif. */
   fixed661?: { amount: number; currency: string } | null;
   /** 661 — montant ENVOYÉ comme prix de la prestation (avant la réponse du serveur) : sert à l'écran de fin de /demande
@@ -285,7 +300,10 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
   const [busy, setBusy] = useState(false);
   const [started, setStarted] = useState(false);
   const [touched, setTouched] = useState(false);
-  const [done, setDone] = useState<{ notified?: number; existing: boolean; sessionOpened: boolean; pending?: boolean; fixed661?: { amount: number; currency: string } | null } | null>(null);
+  const [done, setDone] = useState<{ notified?: number; existing: boolean; sessionOpened: boolean; pending?: boolean; fixed661?: { amount: number; currency: string } | null; slot663?: string; shifted663?: boolean } | null>(null);
+  // 663 (FINITIONS) — refus du serveur « départ déjà passé » : la correction s'affiche sous l'heure ; `asap` = l'heure
+  // « dès que possible » proposée par le serveur (son horloge fait foi), null si elle n'a pas été donnée.
+  const [pastSrv663, setPastSrv663] = useState<{ asap: Date | null } | null>(null);
   // 31/10 16 h 40 (ZOE, mesuré à 375 px) : après « Publier ma demande » (bouton en bas du formulaire), la carte
   // « Ta demande est en ligne » remplaçait un bloc plus haut et finissait HORS ÉCRAN (haut à −280 px) : la personne
   // ne voyait que les badges des stores. On la ramène sous l'en-tête.
@@ -325,6 +343,8 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
     }
     if (!service) return; // (déjà couvert par missing652 ; garde le type du service pour l'envoi)
     if (!isWalk && endDate < startDate) { if (steps) setStep(2); setFocus652({ k: "dates", n: Date.now() }); return setErr(d620(L, "dates_order")); }
+    // 663 — promenade aujourd'hui avec une heure déjà passée : rien n'est envoyé, la correction s'affiche sous l'heure.
+    if (walkPast663()) { if (steps) setStep(2); setFocus652({ k: "dates", n: Date.now() }); trackSiteEvent("cta_click", { label: "hero_form_depart_passe_663" }); return; }
     trackSiteEvent("cta_click", { label: "signup_web_hero" });
     setSuggest1711("");
     setBusy(true);
@@ -346,7 +366,8 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
     const price661 = fixedPriceFields661(budget, money1011.code);
     const extra1011 = {
       ...(HHMM_1011.test(timeFrom) ? { timeFrom } : {}),
-      ...(HHMM_1011.test(timeTo) ? { timeTo } : {}),
+      // 663 — une promenade a une heure de départ, pas d'heure de fin saisie à part.
+      ...(!isWalk && HHMM_1011.test(timeTo) ? { timeTo } : {}),
       ...price661,
       ...(noCar ? { noCar: true } : {}),
       ...(food !== null ? { foodProvided: food } : {}),
@@ -369,18 +390,33 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
       trackSiteEvent("cta_click", { label: r.pending ? "hero_form_a_confirmer" : r.existing ? "hero_form_deja" : "hero_form_envoye" });
       // 661 — « ils postulent à ton prix » SEULEMENT si le serveur confirme le marqueur (interrupteur OWNER_PRICE_661).
       const fixed661 = r.ownerPriceFixed === true && price661.budget ? { amount: price661.budget, currency: money1011.code } : null;
+      // 663 (FINITIONS) — promenade avec une heure, publiée à l'instant avec une session ouverte : on relit la demande
+      // pour montrer le créneau RÉELLEMENT enregistré (le serveur a pu recaler un départ arrivé en retard).
+      const sentTime663 = isWalk && HHMM_1011.test(timeFrom) ? timeFrom : "";
+      const saved663 = sentTime663 && r.postId && r.sessionOpened && !r.pending ? await readSavedSlot663(r.postId, sentTime663, L) : { slot: "", shifted: false };
+      if (saved663.shifted) trackSiteEvent("cta_click", { label: "hero_form_depart_recale_663" });
       if (onLead) {
         // 0811 — la page /demande affiche le champ « code reçu par e-mail » à la place des écrans ci-dessous.
         onLead({ id: r.id, email: em, pending: !!r.pending, existing: r.existing, postId: r.postId ?? null, codeSent: (r as { code?: boolean }).code === true, sessionOpened: r.sessionOpened, notified: r.notified, walk: isWalk, fixed661, sent661: price661.budget ? { amount: price661.budget, currency: money1011.code } : null,
+          ...(sentTime663 ? { timeFrom663: sentTime663 } : {}), ...(saved663.slot ? { slot663: saved663.slot, shifted663: saved663.shifted } : {}),
           ...(emailProof && r.sessionOpened ? { proven: true, published: r.published === true, link: r.link, smsConsent: r.smsConsent === true, accountCreated: r.accountCreated === true } : {}) });
         return;
       }
-      setDone({ notified: r.notified, existing: r.existing, sessionOpened: r.sessionOpened, pending: !!r.pending, fixed661 });
+      setDone({ notified: r.notified, existing: r.existing, sessionOpened: r.sessionOpened, pending: !!r.pending, fixed661, ...(saved663.slot ? { slot663: saved663.slot, shifted663: saved663.shifted } : {}) });
     } catch (e) {
       const code = e instanceof ApiError && e.details && typeof e.details === "object" ? String((e.details as { code?: string }).code || "") : "";
       if (emailProof && onProofFail) onProofFail(code); // 1711 — la page parente réaffiche le formulaire (la preuve reste valable 60 min)
       trackSiteEvent("cta_click", { label: `hero_form_refus_${(code || (e instanceof ApiError ? e.status : "x")).toString().toLowerCase()}` });
       if (code === "POSTAL_REQUIRED") { setFocus652({ k: "postal", n: Date.now() }); }
+      // 663 (FINITIONS) — le serveur refuse un départ déjà passé (promenade « jour seul » + heure) : rien n'est publié,
+      // la correction s'affiche sous l'heure (étape des dates), avec l'heure « dès que possible » qu'il propose.
+      if (code === "START_IN_PAST") {
+        const sug = new Date(String((e as ApiError & { details: { suggestedStart?: string } }).details.suggestedStart || ""));
+        setPastSrv663({ asap: Number.isFinite(sug.getTime()) ? sug : null });
+        if (steps) setStep(2);
+        setFocus652({ k: "dates", n: Date.now() });
+        return;
+      }
       if (steps && (code === "DATES_REQUIRED" || code === "DATES_INVALID")) setStep(2); // (ZOE) le refus s'affiche là où sont les dates
       setErr(code === "TEST_ACCOUNT" ? t.err_test : code === "TOO_MANY" ? t.err_many : code === "EMAIL_INVALID" ? t.need_email : code === "POSTAL_REQUIRED" ? t.need_place
         : code === "DATES_REQUIRED" ? (isWalk ? dr(L, "walk_required") : f2(L, "dates_required")) : code === "DATES_INVALID" ? d620(L, "dates_order") : t.err);
@@ -397,7 +433,7 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
   const money1011 = ui ? (CUR_1011[country] || { code: "EUR", sign: "€" }) : (country === "US" ? { code: "USD", sign: "$" } : { code: "EUR", sign: "€" });
   const svcId = SERVICES.find((s) => s.id === service)?.svc || "";
   const isWalk = service === "promenade";
-  const today = new Date().toISOString().slice(0, 10);
+  // 663 — plus de jour UTC ici : `todayLocal` (plus bas) est le jour LOCAL, utilisé pour le calendrier.
   // 652 — ce qui manque, dans l'ordre de l'écran. Recalculé à chaque rendu : un champ rempli perd son cadre rouge.
   function missing652(em: string = email.trim()): Miss652[] {
     const out: Miss652[] = [];
@@ -425,7 +461,21 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
     ? { of: "Étape {n} sur 3", back: "Retour", q1: "De quoi as-tu besoin ?", q2: "Pour quand ?", q3: "Où envoyer les réponses des gardiens ?", today: "Aujourd'hui", tomorrow: "Demain", weekend: "Ce week-end", next: "Continuer", free: "Gratuit · sans mot de passe · 1 minute" }
     : { of: "Step {n} of 3", back: "Back", q1: "What do you need?", q2: "When?", q3: "Where should sitters send their replies?", today: "Today", tomorrow: "Tomorrow", weekend: "This weekend", next: "Continue", free: "Free · no password · 1 minute" };
   // (ZOE) raccourcis : le jour LOCAL de la personne (le soir à New York, le jour UTC est déjà demain).
-  const todayLocal = (() => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); })();
+  const todayLocal = localDay663(new Date());
+  // 663 — promenade : départ aujourd'hui à une heure déjà passée (à la minute près, heure du navigateur).
+  function walkPast663(): boolean {
+    if (!isWalk || startDate !== localDay663(new Date()) || !HHMM_1011.test(timeFrom)) return false;
+    const n = new Date();
+    return timeFrom <= `${String(n.getHours()).padStart(2, "0")}:${String(n.getMinutes()).padStart(2, "0")}`;
+  }
+  const walkPastNow663 = walkPast663() || (isWalk && !!pastSrv663);
+  const asap663 = pastSrv663?.asap && pastSrv663.asap.getTime() > Date.now() ? pastSrv663.asap : asapStart663(new Date());
+  // « Demain, dimanche 13 décembre · 10 h 30 » (+ le prix s'il est saisi), au-dessus du bouton.
+  const walkDay663 = isWalk ? parseDay663(startDate) : null;
+  const walkRecap663 = walkDay663 && HHMM_1011.test(timeFrom) && !walkPastNow663
+    ? [slotNoBreak663(slotText663({ start: new Date(walkDay663.getFullYear(), walkDay663.getMonth(), walkDay663.getDate(), Number(timeFrom.slice(0, 2)), Number(timeFrom.slice(3, 5))), now: new Date(), lang: L })),
+      fixedPriceFields661(budget, money1011.code).budget ? money661(fixedPriceFields661(budget, money1011.code).budget as number, money1011.code, L) : ""].filter(Boolean).join(" · ")
+    : "";
   const dayPlus = (n: number) => { const d = new Date(`${todayLocal}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
   const weekend = (): [string, string] => { const wd = new Date(`${todayLocal}T12:00:00Z`).getUTCDay(); if (wd === 0) return [todayLocal, todayLocal]; const sat = dayPlus(6 - wd); return [sat, wd === 6 ? dayPlus(1) : dayPlus(7 - wd)]; };
   function quick(a: string, b: string, label: string) {
@@ -440,6 +490,7 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
     setErr("");
     if (!startDate || (!isWalk && !endDate)) { trackSiteEvent("cta_click", { label: "hero_form_sans_dates" }); setTried652((v) => Math.max(v, 2)); setFocus652({ k: "dates", n: Date.now() }); return; }
     if (!isWalk && endDate < startDate) { setFocus652({ k: "dates", n: Date.now() }); return setErr(d620(L, "dates_order")); }
+    if (walkPast663() || pastSrv663) { setFocus652({ k: "dates", n: Date.now() }); return; } // 663 — heure déjà passée (ou refusée par le serveur) : correction sous le champ
     setStep(3);
     once1011("hero_etape3_vue");
   }
@@ -461,6 +512,9 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
       <div ref={doneRef} className="mt-3 scroll-mt-24 rounded-3xl bg-white p-5 text-center md:mx-auto md:max-w-md" style={{ boxShadow: "0 0 0 2px #15803D, 0 14px 30px -18px rgba(35,23,21,.5)" }} data-testid="hero-done" data-hero-done-3110="">
         <p className="text-[22px] font-extrabold leading-tight" style={{ color: "#15803D" }}>✓ {t.done_title}</p>
         <p className="mt-2 text-[15px] font-semibold leading-snug text-ink">{done.existing ? t.done_existing : (notified652(L, done.notified, isWalk) ?? t.done_notified(done.notified ?? 0))}</p>
+        {/* 663 (FINITIONS) — le créneau réellement enregistré (relu après la publication) ; recalé par le serveur : on le dit. */}
+        {done.slot663 && <p className="mx-auto mt-2 inline-block rounded-[14px] bg-owner-light px-3 py-2 text-[14px] font-extrabold leading-snug text-owner-dark" data-testid="hero-done-slot-663">{done.slot663}</p>}
+        {done.slot663 && done.shifted663 && <p className="mt-1 text-[12.5px] font-semibold leading-snug" style={{ color: "#6E4F48" }} data-testid="hero-done-shifted-663">{s663(L, "slot_shifted")}</p>}
         <p className="mt-2 text-[14px] leading-snug text-ink" data-testid={done.fixed661 ? "hero-done-fixed-661" : undefined}>{done.fixed661 ? x661(L, "done_fixed").replace("{price}", money661(done.fixed661.amount, done.fixed661.currency, L)) : t.done_body}</p>
         {done.sessionOpened ? (
           <>
@@ -535,16 +589,30 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
       {isWalk ? (
         <div className="mt-3 grid grid-cols-2 gap-2" data-testid="hero-dates-walk-0611">
           <label className="block text-xs font-semibold text-ink">{c2610(L, "date_label")} *
-            <input ref={startRef} type="date" required min={today} value={startDate} onChange={(e) => { once1011("hero_form_dates"); setStartDate(e.target.value); setEndDate(e.target.value); }} className={`${field} ${bad652("dates") ? RED_652 : ""}`} data-testid="hero-start" />
+            <input ref={startRef} type="date" required min={todayLocal} value={startDate} onChange={(e) => { once1011("hero_form_dates"); setPastSrv663(null); setStartDate(e.target.value); setEndDate(e.target.value); }} className={`${field} ${bad652("dates") ? RED_652 : ""}`} data-testid="hero-start" />
           </label>
+          {/* 663 — l'heure de départ, à côté du jour (même champ que « Préciser » : `timeFrom`, heure du lieu). */}
+          <label className="block text-xs font-semibold text-ink">{w663(L, "form663_start")}
+            <input type="time" step={300} value={timeFrom} onChange={(e) => { setErr(""); setPastSrv663(null); setTimeFrom(e.target.value); }} className={`${field} ${walkPastNow663 ? RED_652 : ""}`} data-testid="hero-walk-time-663" />
+          </label>
+          {walkPastNow663 && (
+            <div className="col-span-2 rounded-xl bg-white p-2.5" style={{ boxShadow: "inset 0 0 0 1.5px #DC2626" }} role="alert" data-testid="hero-walk-past-663">
+              <p className="text-[13px] font-extrabold leading-snug" style={{ color: "#B91C1C" }}>{w663(L, "form663_past_title")}</p>
+              <p className="text-[12px] font-semibold leading-snug" style={{ color: "#6E4F48" }}>{w663(L, "form663_past_body")}</p>
+              <button type="button" className="mt-1.5 min-h-[40px] rounded-full bg-owner px-4 text-[13px] font-extrabold text-white" data-testid="hero-walk-asap-663"
+                onClick={() => { const a = asap663; const d = localDay663(a); setPastSrv663(null); setStartDate(d); setEndDate(d); setTimeFrom(`${String(a.getHours()).padStart(2, "0")}:${String(a.getMinutes()).padStart(2, "0")}`); setErr(""); }}>
+                {w663(L, "form663_past_asap", { time: clockOf663(asap663, L) })}
+              </button>
+            </div>
+          )}
         </div>
       ) : (
         <div className="mt-3 grid grid-cols-2 gap-2" data-testid="hero-dates-0611">
           <label className="block text-xs font-semibold text-ink">{t.from} *
-            <input ref={startRef} type="date" required min={today} value={startDate} onChange={(e) => { once1011("hero_form_dates"); const v = e.target.value; setStartDate(v); if (v && (!endDate || endDate < v)) setEndDate(v); }} className={`${field} ${bad652("dates") && !startDate ? RED_652 : ""}`} data-testid="hero-start" />
+            <input ref={startRef} type="date" required min={todayLocal} value={startDate} onChange={(e) => { once1011("hero_form_dates"); const v = e.target.value; setStartDate(v); if (v && (!endDate || endDate < v)) setEndDate(v); }} className={`${field} ${bad652("dates") && !startDate ? RED_652 : ""}`} data-testid="hero-start" />
           </label>
           <label className="block text-xs font-semibold text-ink">{t.to} *
-            <input type="date" required min={startDate || today} value={endDate} onChange={(e) => { once1011("hero_form_dates"); setEndDate(e.target.value); }} className={`${field} ${bad652("dates") && !endDate ? RED_652 : ""}`} data-testid="hero-end" />
+            <input type="date" required min={startDate || todayLocal} value={endDate} onChange={(e) => { once1011("hero_form_dates"); setEndDate(e.target.value); }} className={`${field} ${bad652("dates") && !endDate ? RED_652 : ""}`} data-testid="hero-end" />
           </label>
         </div>
       )}
@@ -611,7 +679,7 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
       </button>
       {more && (
         <div id="hero-more-1011" className="mt-1 rounded-2xl bg-white p-3" style={{ boxShadow: "0 0 0 1px #F3D2C8" }} data-testid="hero-more">
-          <div className="grid grid-cols-2 gap-2">
+          <div className={isWalk ? "hidden" : "grid grid-cols-2 gap-2"}>
             <label className="block text-xs font-semibold text-ink">{t.time_from}
               <input type="time" step={900} value={timeFrom} onChange={(e) => setTimeFrom(e.target.value)} className={field} data-testid="hero-time-from" />
             </label>
@@ -681,6 +749,7 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
       )}
       <div className={show(3) ? "" : "hidden"}>
       {remind652(["service", "dates", "postal", "email"])}
+      {walkRecap663 && <p className="mt-3 rounded-[14px] bg-owner-light px-3 py-2 text-center text-[13px] font-extrabold leading-snug text-owner-dark" data-testid="hero-walk-recap-663">{walkRecap663}</p>}
       <button id="hero-publier" ref={btnRef} type="button" onClick={() => void submit()} disabled={busy} data-testid="hero-continuer"
         className={`mt-3 block w-full ${polish ? "rounded-[18px]" : "rounded-full"} bg-owner px-6 py-4 text-center text-lg font-extrabold text-white shadow-card disabled:opacity-70`}
         style={polish ? { backgroundImage: "linear-gradient(90deg, #C92A12, #9E1F0B)" } : undefined}>

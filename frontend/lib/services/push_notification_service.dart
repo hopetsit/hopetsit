@@ -1,5 +1,6 @@
 import 'package:hopetsit/widgets/status0912.dart';
 import 'package:hopetsit/services/perf657.dart';
+import 'package:hopetsit/services/home_alerts663.dart'; // 663 — alertes de l'accueil
 import 'dart:async' show Completer, unawaited;
 import 'dart:convert';
 import 'dart:io' show Platform;
@@ -172,6 +173,48 @@ class PushNotificationService extends GetxService {
 
   bool _initialized = false;
 
+  // ─── 663 (lot PUSH) — « Recevoir les alertes sur cet appareil après déconnexion » ───
+  // Éteint par défaut. Allumé ET notifications autorisées par le téléphone : à la déconnexion, le serveur garde
+  // l'appareil pour un push GÉNÉRIQUE (ni nom, ni adresse, ni prix, ni code). Le tap demande la connexion puis
+  // ouvre le bon dossier (route mémorisée). Révoqué : connexion d'un compte sur l'appareil (serveur), réglage
+  // éteint ou autorisation retirée (vérifié au lancement sans session, route sans session).
+  static const String keepAfterLogoutKey663 = 'push663_after_logout';
+  static const String signedOutKeptKey663 = 'push663_signed_out_kept';
+  static final RxBool keepAfterLogout663 = RxBool(_readBool663(keepAfterLogoutKey663));
+
+  static bool _readBool663(String key) {
+    try {
+      return GetStorage().read(key) == true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static void _writeBool663(String key, bool v) {
+    try {
+      GetStorage().write(key, v);
+    } catch (_) {}
+  }
+
+  /// 663 — change le réglage (mémorisé sur l'appareil).
+  static void setKeepAfterLogout663(bool v) {
+    keepAfterLogout663.value = v;
+    _writeBool663(keepAfterLogoutKey663, v);
+  }
+
+  /// 663 — règle pure (testée) : l'appareil est gardé à la déconnexion seulement si le réglage est allumé ET si le
+  /// téléphone autorise vraiment les notifications.
+  static bool shouldKeepAfterLogout663(bool settingOn, AuthorizationStatus? status) =>
+      settingOn &&
+      (status == AuthorizationStatus.authorized ||
+          status == AuthorizationStatus.provisional);
+
+  /// 663 — règle pure (testée) : au lancement SANS session, un appareil gardé doit être retiré si le réglage a été
+  /// éteint ou si l'autorisation du téléphone n'est plus là.
+  static bool shouldRevokeSignedOut663(
+          {required bool kept, required bool settingOn, AuthorizationStatus? status}) =>
+      kept && !shouldKeepAfterLogout663(settingOn, status);
+
   /// 607 (PAM) — tests d'intégration seulement : la fenêtre SYSTÈME de
   /// notifications ne peut pas être touchée par un test et masquait l'écran
   /// (simulateur réinstallé par `flutter test`). Jamais vrai dans l'app.
@@ -322,7 +365,19 @@ class PushNotificationService extends GetxService {
       // (lien d'un e-mail qui ouvre l'app et connecte : la session n'existait
       // pas au début de init(), existait à la fin → ni l'un ni l'autre des
       // deux appels ne partait, aucun jeton enregistré pour ce lancement).
+      // 663 (lot PUSH) — iPhone : firebase_messaging 16.5.0 + scènes iOS (UIScene, plugins enregistrés APRÈS
+      // le lancement) peut manquer son propre `registerForRemoteNotifications` (corrigé en amont dans 16.7.0,
+      // « register for APNs when UIScene plugins miss launch callbacks »). `setAutoInitEnabled(true)` relance cet
+      // enregistrement côté natif ; sans effet de bord quand il a déjà eu lieu (l'auto-init est déjà allumée).
+      if (!kIsWeb && Platform.isIOS) {
+        try {
+          await _messaging.setAutoInitEnabled(true);
+        } catch (e) {
+          debugPrint('setAutoInitEnabled failed: $e');
+        }
+      }
       if (!_registeredOk654) unawaited(_fetchAndRegisterToken());
+      if (!_hasSession()) unawaited(_revokeSignedOutIfNeeded663());
     } catch (e, st) {
       // Never crash the app because of notifications.
       debugPrint('Push notification init failed: $e\n$st');
@@ -573,6 +628,8 @@ class PushNotificationService extends GetxService {
     // 657 — une notification arrive : une donnée a changé côté serveur,
     // plus aucune lecture « tout juste faite » n'est resservie.
     Perf657.touch();
+    // 663 (lot ACCUEIL) — les alertes de l'accueil se rechargent (regroupé, sans rafale).
+    HomeAlerts663.ping('push');
     // v566 — push « badge seul » (notification lue / supprimée sur un autre appareil) :
     // rien à afficher, on recale seulement la cloche et le badge de l'icône.
     if ((message.data['type'] ?? '').toString() == 'badge_sync') {
@@ -978,6 +1035,7 @@ class PushNotificationService extends GetxService {
         requiresAuth: true,
       );
       _registeredOk654 = true;
+      _writeBool663(signedOutKeptKey663, false); // 663 — le serveur retire l'appareil des déconnectés à la connexion
       debugPrint('FCM token registered with backend');
       return true;
     } catch (e) {
@@ -1109,19 +1167,63 @@ class PushNotificationService extends GetxService {
     _registeredOk654 = false; // 654 — le prochain compte ré-enregistre
     final token = fcmToken.value;
     if (token == null || token.isEmpty) return;
+    // 663 — réglage « alertes après déconnexion » allumé ET notifications autorisées : appareil gardé (générique).
+    bool keep = false;
+    if (keepAfterLogout663.value) {
+      try {
+        keep = shouldKeepAfterLogout663(
+            true, (await _messaging.getNotificationSettings()).authorizationStatus);
+      } catch (_) {
+        keep = false;
+      }
+    }
     try {
       final ApiClient api = Get.isRegistered<ApiClient>()
           ? Get.find<ApiClient>()
           : ApiClient();
-      await api.delete(
+      final res = await api.delete(
         ApiEndpoints.fcmToken,
-        body: {'token': token},
+        body: {
+          'token': token,
+          if (keep) 'keepSignedOut663': true,
+          if (keep) 'platform': _currentPlatform(),
+        },
         requiresAuth: true,
       );
+      final kept = keep && res is Map && res['keptSignedOut'] == true;
+      _writeBool663(signedOutKeptKey663, kept);
     } catch (e) {
       debugPrint('FCM token unregister failed: $e');
     }
   }
+
+  /// 663 — au lancement SANS session : retire l'appareil des alertes génériques si le réglage a été éteint ou si
+  /// le téléphone n'autorise plus les notifications. Route sans session (le jeton sert de preuve). Ne lève jamais.
+  Future<void> _revokeSignedOutIfNeeded663() async {
+    try {
+      final kept = _readBool663(signedOutKeptKey663);
+      if (!kept) return;
+      final status = (await _messaging.getNotificationSettings()).authorizationStatus;
+      if (!shouldRevokeSignedOut663(
+          kept: kept, settingOn: keepAfterLogout663.value, status: status)) {
+        return;
+      }
+      String? token = fcmToken.value;
+      if (token == null || token.isEmpty) token = await _messaging.getToken();
+      if (token == null || token.isEmpty) return;
+      final ApiClient api = Get.isRegistered<ApiClient>()
+          ? Get.find<ApiClient>()
+          : ApiClient();
+      await api.post('${ApiEndpoints.fcmToken}/signed-out-revoke',
+          body: {'token': token}, requiresAuth: false);
+      _writeBool663(signedOutKeptKey663, false);
+    } catch (e) {
+      debugPrint('signed-out revoke failed: $e');
+    }
+  }
+
+  /// 663 — appelé quand l'utilisateur éteint le réglage alors qu'un appareil gardé existe encore (sans session).
+  Future<void> revokeSignedOutNow663() => _revokeSignedOutIfNeeded663();
 
   /// v23.1 part 121 — Daniel : "le bug de qd jme connecte les anciens
   /// payment reaparaisse dans la barre de notification". Cause : les

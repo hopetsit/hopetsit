@@ -36,6 +36,8 @@ import { AppIcon, type AppIconName } from "@/components/AppIcon";
 import { l0512 } from "@/lib/i18n/leo0512";
 import { trackSiteEvent } from "@/components/SiteAnalytics";
 import { dateSpan0512, sortByKm0512, viewerPoint0512 } from "@/lib/postsFeed0512";
+// 663 — demande d'un jour avec une heure : le créneau exact, comme dans l'app (jour, départ–fin, durée).
+import { hourSlot663, slotNoBreak663 } from "@/lib/slot663";
 import { haversineKm3110, point3110 } from "@/lib/cand3110";
 import { PetHeadText0612, PetNudge0612, PetReminder0612, PetSheet0612, PetThumbs0612, petHead0612, petsOf0612, useSpeciesLabel0612, type PetTone0612 } from "@/components/Pet0612";
 import { pt0612 } from "@/lib/i18n/pet0612";
@@ -344,7 +346,10 @@ function PostCard({
   // 05/12 (audit #26) — un seul format de date sur l'écran : « 15 déc. → 18 janv. » (plus de « 15/12/2026 »).
   const dateRangeRaw = dateSpan0512(post620.startDate, post620.endDate, dtLocale);
   // 620 — « Dates à prévoir » quand il n'y en a pas ; « Période approximative · 2/11 → 6/11 ».
-  const dateRange = mode620 === "tbd" ? d620(lang, "card_tbd") : mode620 === "approx" && dateRangeRaw ? `${d620(lang, "card_approx")} · ${dateRangeRaw}` : dateRangeRaw;
+  // 663 — demande d'un jour avec une heure (instant réel) : « Demain, dimanche 13 décembre · 10 h 30–11 h 30 · 1 h »
+  // à la place de la date ET de la ligne « heure » (même texte que l'app, la PawMap et la notification).
+  const slot663 = slotNoBreak663(hourSlot663(post620, { now: new Date(), lang }));
+  const dateRange = slot663 || (mode620 === "tbd" ? d620(lang, "card_tbd") : mode620 === "approx" && dateRangeRaw ? `${d620(lang, "card_approx")} · ${dateRangeRaw}` : dateRangeRaw);
   const visitsLabel = post620.visitsPerDay && (post620.serviceTypes || []).includes("home_visit") ? d620(lang, "card_visits").replace("{n}", String(post620.visitsPerDay)) : "";
 
   // v450 — Daniel : « il manque l'heure ». Le backend ne renvoie pas de champ
@@ -367,7 +372,7 @@ function PostCard({
   const tFrom = typeof post.timeFrom === "string" && HHMM.test(post.timeFrom) ? post.timeFrom : "";
   const tTo = typeof post.timeTo === "string" && HHMM.test(post.timeTo) ? post.timeTo : "";
   const hours1011 = tFrom && tTo ? `${tFrom} → ${tTo}` : tFrom || tTo;
-  const timeLabel =
+  const timeLabel = slot663 ? "" :
     hours1011 ||
     localizedTimeSlot(post.timeSlot, lang) ||
     (startTime && endTime && startTime !== endTime
@@ -450,7 +455,7 @@ function PostCard({
       {/* 16/10 → 26/10 (LEO, décision de Daniel, proposition B de SAM) — propriétaire : les CANDIDATS
           en tête de la demande (« Écrire à … » d'abord, « Choisir » ensuite, payer après). */}
       {isOwner && (petData.pets.length > 0 || petData.species.length > 0) && (
-        <PetReminder0612 data={petData} dates={dateRange || undefined} />
+        <PetReminder0612 data={petData} dates={slot663 ? undefined : dateRange || undefined} />
       )}
       {isOwner && applications.length > 0 && (
         <PostCandidates1610 post={post620} applications={applications} focusId={focusId} chooseNow={chooseNow} />
@@ -473,7 +478,7 @@ function PostCard({
       <div className="mt-3 rounded-2xl border border-owner/15 bg-owner/5 p-3" data-post-where-0612="">
         <p className="mb-2 text-xs font-bold uppercase tracking-wide text-owner-dark">{pt0612(lang, "m_where_when")}</p>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {dateRange && <ResCell icon="calendar" label={t("posts_field_dates")} value={dateRange} />}
+          {dateRange && <ResCell icon="calendar" label={t("posts_field_dates")} value={dateRange} wide={!!slot663} />}
           {visitsLabel && <ResCell icon="clock" label={d620(lang, "visits_title")} value={visitsLabel} />}
           {locationLabel && <ResCell icon="pin" label={t("posts_field_location")} value={locationLabel} wide={locationLabel.length > 22} hidden={post.meetingPointHidden655 === true && !String(post.meetingPoint || "").trim()} />}
           {timeLabel && <ResCell icon="clock" label={t("posts_field_time")} value={timeLabel} />}
@@ -600,7 +605,7 @@ function ProviderRow0512({ post, role, km, gain, open, onToggle, otherChosen }: 
   const speciesLabel = useSpeciesLabel0612();
   const petLine = petHead0612(lang, speciesLabel, petData);
   const mode = dateModeOf620(post);
-  const dates = mode === "tbd" ? d620(lang, "card_tbd") : dateSpan0512(post.startDate, post.endDate, dtLocale);
+  const dates = hourSlot663(post, { now: new Date(), lang }) || (mode === "tbd" ? d620(lang, "card_tbd") : dateSpan0512(post.startDate, post.endDate, dtLocale));
   const fmtMoney = (v: number, c: string) => { try { return new Intl.NumberFormat(lang, { style: "currency", currency: c, maximumFractionDigits: Number.isInteger(v) ? 0 : 2 }).format(v); } catch { return `${v} ${c}`; } };
   return (
     <li className="overflow-hidden rounded-[22px] bg-white" style={{ boxShadow: open ? `0 0 0 2px ${color}, 0 8px 22px -14px rgba(35,23,21,.45)` : "0 6px 18px -12px rgba(35,23,21,.4)" }} data-post-row-0512={id} data-post-km={km ?? ""}>
@@ -613,7 +618,16 @@ function ProviderRow0512({ post, role, km, gain, open, onToggle, otherChosen }: 
             ) : null}
             <span className={`block leading-snug ${petLine ? "mt-0.5 text-[14px] font-bold" : "text-[15px] font-bold text-[#231715]"}`} style={petLine ? { color: dark } : undefined}>{svc || t("posts_reservation_title")}</span>
             <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[13px] font-semibold text-[#6E4F48]">
-              {dates && <span className="inline-flex items-center gap-1 whitespace-nowrap"><AppIcon name="calendar" size={13} color="#6E4F48" />{dates}</span>}
+              {/* 663 — le créneau (« Demain, dimanche 13 décembre · 10 h 30–11 h 30 · 1 h ») est long : il passe à la ligne
+                  entre deux morceaux, jamais au milieu d'une heure, et n'est jamais coupé par le bord de la carte. */}
+              {dates && (
+                <span className="inline-flex min-w-0 items-start gap-1">
+                  <AppIcon name="calendar" size={13} color="#6E4F48" className="mt-[3px] shrink-0" />
+                  <span className="min-w-0" data-post-dates-663="">
+                    {dates.split(" · ").map((part, i) => <span key={i}>{i > 0 ? " · " : ""}<span className={i === 0 && dates.includes(" · ") ? "" : "whitespace-nowrap"}>{part}</span></span>)}
+                  </span>
+                </span>
+              )}
               <span className="inline-flex items-center gap-1 whitespace-nowrap" data-post-km-label=""><AppIcon name="pin" size={13} color="#6E4F48" />{km != null ? l0512(lang, "km", { km: km < 1 ? "<1" : Math.round(km) }) : l0512(lang, "km_unknown")}</span>
             </span>
           </span>

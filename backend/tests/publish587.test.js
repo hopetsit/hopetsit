@@ -11,6 +11,9 @@
 // 1617 (LEO, 16/10) — cette suite publie VOLONTAIREMENT plusieurs fois la même
 // demande (même service, dates, ville) pour tester autre chose ; le refus de doublon
 // (409 DUPLICATE_REQUEST, tests/duplicateRequest1617.test.js) est coupé ici.
+// 663 (FORMULAIRE) — dates de promenade figées, aujourd'hui passées : le refus du départ passé
+// (utils/pastStart663, testé dans tests/pastStart663.test.js) est coupé ici, la suite teste autre chose.
+process.env.PAST_START_663 = 'off';
 process.env.DUPLICATE_REQUEST_CHECK = 'off';
 process.env.NODE_ENV = 'test';
 process.env.JWT_SECRET = 'test_jwt_secret_'.padEnd(64, 'x');

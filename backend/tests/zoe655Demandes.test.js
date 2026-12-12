@@ -93,15 +93,20 @@ afterAll(async () => { await mongoose.disconnect(); if (mongo) await mongo.stop(
 
 test('le jeu de données floute vraiment', () => { expect(km(SHOWN, HOME)).toBeGreaterThan(0.5); });
 
+// 663 (PAM, 12/12/2026) — la limite de candidature est passée de 100 à 250 km (APPLY_MAX_KM) : ces deux tests de
+// confidentialité se placent désormais par rapport à la limite EN VIGUEUR (LIM), plus à « 100 » en dur.
+const LIM = require('../src/utils/applicationDistance1610').maxKm();
+
 test('refus TOO_FAR : son km depuis 3 positions ne mène qu’au point affiché, jamais au domicile', async () => {
   const circles = [];
   for (const brg of [30, 150, 270]) {
-    const P = dest(SHOWN, 110, brg);
+    const P = dest(SHOWN, LIM + 10, brg);
     await placeAttacker(P);
     const r = await apply();
     expect(r.status).toBe(403);
     expect(r.body.code).toBe('TOO_FAR');
-    expect(r.body.error).toMatch(/^Cette demande est à 110 km de toi/);
+    expect(r.body.limitKm).toBe(LIM);
+    expect(r.body.error).toMatch(new RegExp(`^Cette demande est à ${LIM + 10} km de toi`));
     circles.push({ c: P, r: r.body.km });
   }
   const est = fit(circles, SHOWN);
@@ -109,16 +114,18 @@ test('refus TOO_FAR : son km depuis 3 positions ne mène qu’au point affiché,
   expect(km(est, HOME)).toBeGreaterThan(0.5);
 }, 60000);
 
-test('frontière des 100 km (liste B2) en déplaçant sa position de profil : on ne retrouve que le point affiché', async () => {
+test('frontière de la limite de candidature (liste B2) en déplaçant sa position de profil : on ne retrouve que le point affiché', async () => {
   const circles = [];
   for (const brg of [0, 120, 240]) {
-    let lo = 95; let hi = 106;
+    let lo = LIM - 5; let hi = LIM + 6;
     for (let k = 0; k < 14; k += 1) {
       const m = (lo + hi) / 2;
       await placeAttacker(dest(SHOWN, m, brg));
       if (await listed()) lo = m; else hi = m;
     }
-    circles.push({ c: dest(SHOWN, (lo + hi) / 2, brg), r: 100 });
+    expect(lo).toBeGreaterThan(LIM - 5); // la frontière existe bien dans la fenêtre sondée
+    expect(hi).toBeLessThan(LIM + 6);
+    circles.push({ c: dest(SHOWN, (lo + hi) / 2, brg), r: LIM });
   }
   const est = fit(circles, SHOWN);
   expect(km(est, SHOWN)).toBeLessThan(0.05);

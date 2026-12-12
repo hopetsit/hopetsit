@@ -213,7 +213,12 @@ class MyApplication651 {
     return n.split(RegExp(r'\s+')).first;
   }
 
-  bool get hasPendingOffer => offer != null && status == 'pending';
+  /// 663 (consolidation) — une proposition reçue APRÈS le choix (paiement pas encore fait) est aussi à traiter :
+  /// elle doit remonter en tête de « Mes candidatures » (avant : seulement les candidatures en attente).
+  bool get hasPendingOffer =>
+      offer != null &&
+      (status == 'pending' ||
+          (status == 'accepted' && bookingPaymentStatus != 'paid'));
 
   factory MyApplication651.fromJson(Map<String, dynamic> j, {DateTime? now}) {
     final owner = j['owner'] is Map ? j['owner'] as Map : const {};

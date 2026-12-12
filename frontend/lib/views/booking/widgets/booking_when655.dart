@@ -6,6 +6,7 @@ import 'package:get/get.dart';
 
 import '../../../models/booking_model.dart';
 import '../../../utils/booking_date_format.dart';
+import '../../../utils/slot_display663.dart';
 import '../../../utils/ux651.dart';
 
 /// Jour civil (local) d'une date ISO, null si illisible.
@@ -18,6 +19,9 @@ DateTime? _day655(String? iso) {
 
 /// Nombre de jours de la garde (jours civils, bornes comprises), 1 au moins.
 int bookingDays655(BookingModel b) {
+  // 663 (G2 du contrôle de ZOE) — une promenade à heure précise (5 h au plus) compte UN jour, même si elle
+  // passe minuit (23 h → 0 h) : plus « 2 jours ».
+  if (bookingIsTimedWalk663(b)) return 1;
   final billed = b.pricing?.totalDays;
   if (billed != null && billed >= 1 && (b.pricing?.pricingTier ?? '').toLowerCase() != 'hourly') {
     return billed.round();
@@ -30,6 +34,8 @@ int bookingDays655(BookingModel b) {
 
 /// La réservation couvre-t-elle plusieurs jours ?
 bool bookingMultiDay655(BookingModel b) {
+  // 663 (G2) — une promenade 23 h → 0 h est UNE promenade d'un soir, pas une garde de deux jours.
+  if (bookingIsTimedWalk663(b)) return false;
   final s = _day655(b.date);
   final e = _day655(b.endDate);
   return s != null && e != null && e.isAfter(s);
@@ -68,4 +74,12 @@ String bookingWhen655(BookingModel b) {
   final n = bookingDays655(b);
   final days = n <= 1 ? 'agr569_one_day'.tr : 'agr569_days_count'.trParams({'n': '$n'});
   return '$range · $days';
+}
+
+/// 663 (G2 + D2) — date d'une réservation pour une puce ou une ligne : le créneau d'une promenade à heure
+/// précise (« Aujourd'hui · 19 h 45–20 h 45 », l'heure y est : pas de puce « heure » à côté), sinon
+/// [bookingWhen655].
+String bookingWhenOrWalk663(BookingModel b) {
+  final walk = walkSlotOfBooking663(b);
+  return walk.isNotEmpty ? walk : bookingWhen655(b);
 }

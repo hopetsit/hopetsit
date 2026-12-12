@@ -40,7 +40,9 @@ const failPage = (res, reason, lang) => {
   const t = text().L(lang);
   if (reason === 'expired') return page(res, 410, { lang, title: t.expired, tone: 'warn' });
   if (reason === 'answered') return page(res, 410, { lang, title: t.already, tone: 'warn' });
-  if (reason === 'gone') return page(res, 410, { lang, title: p.gone, tone: 'warn' });
+  if (reason === 'gone' || reason === 'paid') return page(res, 410, { lang, title: p.gone, tone: 'warn' });
+  // 663 — un paiement est en cours sur cette réservation : rien n'a changé, la personne peut réessayer.
+  if (reason === 'payment_in_progress') return page(res, 409, { lang, title: text().payBusy663(lang), tone: 'warn' });
   if (reason === 'error') return page(res, 500, { lang, title: p.error, tone: 'warn' });
   return page(res, 400, { lang, title: p.invalid, tone: 'warn' });
 };
@@ -67,7 +69,8 @@ router.get('/:token', async (req, res) => {
     if (ctx.status === 'accepted') return page(res, 200, { lang, title: t.thanksYes(m(ctx.view.amount), m(ctx.view.newNet)) });
     if (ctx.status === 'declined') return page(res, 200, { lang, title: t.thanksNo });
     if (ctx.status === 'expired') return failPage(res, 'expired', lang);
-    if (ctx.status !== 'pending' || ctx.app.status !== 'pending' || ctx.app.archivedAt) return failPage(res, 'gone', lang);
+    // 663 — la proposition se traite aussi sur une candidature déjà choisie et pas encore payée.
+    if (ctx.status !== 'pending' || !svc.answerableStatus663(ctx.app)) return failPage(res, 'gone', lang);
     const base = `${req.baseUrl}/`;
     const sign = (answer) => encodeURIComponent(svc.signOfferLink({ applicationId: v.applicationId, providerId: v.providerId, index: v.index, answer }));
     return page(res, 200, {

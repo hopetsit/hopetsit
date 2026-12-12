@@ -27,6 +27,9 @@ import { AppBridge620 } from "@/components/AppBridge620";
 // 661 — « Ils postulent à ton prix : 20 € » (mêmes mots que l'app : dem661_step1_fixed).
 import { x661 } from "@/lib/i18n/prix661";
 import { money661 } from "@/lib/ownerPrice661";
+// 663 — créneau exact de la demande publiée (mêmes mots que l'app) et « déjà en ligne » après une coupure.
+import { w663 } from "@/lib/slot663";
+import { s663 } from "@/lib/i18n/site663";
 
 export type PublishedInfo = {
   postId: string;
@@ -36,6 +39,12 @@ export type PublishedInfo = {
   city: string;
   /** 661 — prix fixé CONFIRMÉ par la réponse du serveur (absent / null = budget indicatif ou pas de montant). */
   fixed661?: { amount: number; currency: string } | null;
+  /** 663 — créneau ENREGISTRÉ par le serveur (« Demain, dimanche 13 décembre · 10 h 30–11 h 30 · 1 h »), '' sinon. */
+  slot663?: string;
+  /** 663 — le serveur a recalé le départ (envoi quelques minutes après l'heure choisie) : on le dit. */
+  shifted663?: boolean;
+  /** 663 — envoi refait après une coupure : la demande était DÉJÀ en ligne (aucune deuxième demande créée). */
+  already663?: boolean;
 };
 
 /** Lien public à partager. Le site n'a pas de page publique par demande
@@ -77,14 +86,22 @@ export default function PublishedConfirmation1617({ info, lang }: { info: Publis
   }
 
   return (
-    <div data-testid="published-1617" className="mx-auto max-w-lg px-4 py-10 md:py-24">
+    <div data-testid="published-1617" data-already-663={info.already663 ? "1" : undefined} className="mx-auto max-w-lg px-4 py-10 md:py-24">
       <div className="rounded-3xl border border-owner/20 bg-white p-7 text-center shadow-card">
         <span className="mx-auto grid h-16 w-16 place-items-center rounded-full" style={{ background: accent }} aria-hidden="true">
           <AppIcon name={none ? "people" : "check"} size={30} color="#fff" />
         </span>
         <h1 className="mt-5 font-display text-2xl font-extrabold leading-tight tracking-tight text-[#231715] md:text-3xl">
-          {p1617(lang, "done_title")}
+          {info.already663 ? w663(lang, "form663_already_online") : p1617(lang, "done_title")}
         </h1>
+        {info.slot663 && (
+          <p data-testid="published-slot-663" className="mx-auto mt-3 inline-block rounded-[14px] bg-owner-light px-3 py-2 text-[14.5px] font-extrabold leading-snug text-owner-dark">
+            {info.slot663}
+          </p>
+        )}
+        {info.slot663 && info.shifted663 && (
+          <p data-testid="published-shifted-663" className="mt-1.5 text-[13px] font-semibold leading-snug text-[#6E4F48]">{s663(lang, "slot_shifted")}</p>
+        )}
         {n !== null && (
           <p data-testid="notified-sentence" className="mt-3 text-[15px] font-semibold leading-relaxed" style={{ color: none ? "#C92A12" : "#231715" }}>
             {notified652(lang, n, info.walk)}

@@ -1,6 +1,7 @@
 import 'package:hopetsit/utils/duration_label656.dart';
 import 'package:hopetsit/views/shared/pet_sheet655.dart';
 import 'package:hopetsit/views/booking/widgets/booking_when655.dart';
+import 'package:hopetsit/utils/slot_display663.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -278,10 +279,11 @@ class _BookingsHistoryScreenState extends State<BookingsHistoryScreen> {
               ),
               BookingMetaChip(
                 icon: Icons.calendar_today_rounded,
-                value: bookingWhen655(booking), // 655 (audit 13) — toute la garde
+                // 663 (G2 + D2) — promenade à heure précise : le créneau unique (jour + heures), sans puce « heure ».
+                value: bookingWhenOrWalk663(booking), // 655 (audit 13) — toute la garde
                 semanticsLabel: 'bookings_detail_date_label'.tr,
               ),
-              if (bookingShowsSlot655(booking))
+              if (!bookingIsTimedWalk663(booking) && bookingShowsSlot655(booking))
                 BookingMetaChip(
                 icon: Icons.access_time_rounded,
                 value: BookingDateFormat.localizedTime(booking.timeSlot),

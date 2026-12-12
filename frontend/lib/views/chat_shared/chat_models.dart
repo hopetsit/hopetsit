@@ -13,6 +13,7 @@
 //   type          = 'text' | 'voice' | 'pawfollow_request' | 'phone_share' |
 //                   'address_share' | …
 import 'package:get/get.dart';
+import 'package:intl/intl.dart';
 
 /// Pièce jointe typée (photo, vidéo, vocal).
 class ChatAttachment {
@@ -337,6 +338,18 @@ abstract class ChatMessageBase {
     }
   }
 
+  // 663 (consolidation) — bulles de paiement : la réservation et son créneau (serveur, metadata) pour distinguer deux
+  // réservations entre les mêmes comptes et ouvrir la bonne au tap.
+  String get systemBookingId {
+    if (systemKind != 'payment_confirmed' && systemKind != 'rendezvous_prompt') return '';
+    final id = (metadata['bookingId'] ?? '').toString();
+    return RegExp(r'^[a-f0-9]{24}$').hasMatch(id) ? id : '';
+  }
+
+  String get systemSlotLabel => systemBookingId.isEmpty
+      ? ''
+      : paymentBubbleSlot663(metadata, Get.locale?.toLanguageTag() ?? 'fr');
+
   bool get isPawfollowRequest => type == 'pawfollow_request';
 
   // v449 — type 'phone_share' : le numéro est dans `body` et metadata.phone.
@@ -435,4 +448,35 @@ String chatPreviewForKind(String kind, String body) {
     default:
       return body.trim().isNotEmpty ? body.trim() : 'cs_kind_attachment'.tr;
   }
+}
+
+
+/// 663 (consolidation) — « sam. 20 déc. · 20:00 » depuis le metadata d'une bulle de paiement (serviceDay, timeSlot,
+/// sinon startDate lue dans l'heure du téléphone). '' si rien de sûr à afficher. Pure, testée (test/push663_test.dart).
+String paymentBubbleSlot663(Map<String, dynamic> md, String locale) {
+  DateTime? day;
+  final sd = (md['serviceDay'] ?? '').toString();
+  if (RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(sd)) {
+    day = DateTime.tryParse(sd);
+  } else {
+    final st = DateTime.tryParse((md['startDate'] ?? '').toString());
+    if (st != null) day = st.toLocal();
+  }
+  if (day == null) return '';
+  String dayText;
+  try {
+    dayText = DateFormat('EEE d MMM', locale).format(day);
+  } catch (_) {
+    dayText = DateFormat('d/M').format(day);
+  }
+  // ZOE 663 — le serveur écrit aussi « 7:45 PM » : sans lire AM / PM, 19 h 45 s'affichait « 07:45 ».
+  final m = RegExp(r'^(\d{1,2})[:hH](\d{2})?\s*([AaPp])?').firstMatch((md['timeSlot'] ?? '').toString().trim());
+  if (m == null) return dayText;
+  int? h = int.tryParse(m.group(1) ?? '');
+  final mm = int.tryParse(m.group(2) ?? '0') ?? 0;
+  final ap = (m.group(3) ?? '').toLowerCase();
+  if (h != null && ap == 'p' && h < 12) h += 12;
+  if (h != null && ap == 'a' && h == 12) h = 0;
+  if (h == null || h > 23 || mm > 59) return dayText;
+  return '$dayText · ${h.toString().padLeft(2, '0')}:${mm.toString().padLeft(2, '0')}';
 }

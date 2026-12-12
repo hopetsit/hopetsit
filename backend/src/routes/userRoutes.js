@@ -672,6 +672,8 @@ router.put('/:id/card', requireAuth, requireSelfId, updateCard);
 // identifiant de compte → 403 FORBIDDEN_NOT_SELF à CHAQUE déconnexion, le téléphone n'était jamais retiré des
 // notifications de l'ancien compte.
 router.delete('/fcm-token', requireAuth, unregisterFcmToken);
+// 663 (lot PUSH) — appareil déconnecté qui retire ses alertes génériques (sans session, voir userController).
+router.post('/fcm-token/signed-out-revoke', require('../controllers/userController').revokeSignedOutFcmToken);
 
 // v575 P0-3 — authentification + cible = soi-même (cf. `requireSelfId`).
 router.delete('/:id', requireAuth, requireSelfId, deleteAccount);
@@ -719,8 +721,11 @@ router.get('/me/roles', requireAuth, require('../controllers/rolesController').g
 router.post('/me/home-position', requireAuth, async (req, res) => {
   try {
     const b = req.body || {};
+    // 663 (PAM) — `city` = commune où se trouve le téléphone (géocodage inverse de l'app) : le nom suit les
+    // coordonnées (utils/homePosition590). La réponse porte `city` (ville du profil après l'appel), `cityFixed`
+    // et, après un déplacement, `lat`/`lng` : l'app met son profil local à jour sans attendre une reconnexion.
     const r = await require('../utils/homePosition590')
-      .updateHomePosition(req.user.id, { lat: b.lat, lng: b.lng, city: b.city });
+      .updateHomePosition(req.user.id, { lat: b.lat, lng: b.lng, city: b.city, country: b.country });
     return res.json(r);
   } catch (e) {
     return res.status(500).json({ error: 'Unable to update home position.' });

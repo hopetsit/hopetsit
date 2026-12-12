@@ -53,6 +53,8 @@ import {
   getMyApplications,
   respondToApplication,
 } from "@/lib/api";
+// 663 — limite de candidature donnée par le serveur (250 km par défaut) et refus « trop loin » expliqué.
+import { applyMaxKm663, tooFarOwner663 } from "@/lib/i18n/site663";
 
 const ROLE = {
   sitter: { dark: "#1E4FB0", pale: "#DDEAFB" },
@@ -285,7 +287,9 @@ export function PostCandidates1610({
         msg = d620(lang, "cand_choose_blocked");
         setEditingDates(true);
       } else if (code === "TOO_FAR") {
-        msg = fill(t("c1610_too_far"), { km: String(d.limitKm || 200) });
+        // 663 — la limite vient du serveur (`limitKm`, 250 km par défaut depuis le 12/12 : « 250 km partout ») et la
+        // distance réelle est dite quand il la donne.
+        msg = tooFarOwner663(lang, d, fill(t("c1610_too_far"), { km: String(applyMaxKm663(d.limitKm)) }));
       } else if (code === "PRICE_TO_CONFIRM") {
         // 3110 (FLO) — message du serveur, déjà dans la langue du propriétaire.
         msg = e instanceof Error && e.message && !/^Request failed/i.test(e.message) ? e.message : p0412(lang, "err_price_confirm");

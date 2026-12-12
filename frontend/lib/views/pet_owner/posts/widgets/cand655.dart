@@ -795,11 +795,11 @@ class _GoogleCandMap655State extends State<_GoogleCandMap655> {
 String candOfferLine0812(ApplicationModel a, String first, {DateTime? now}) {
   final o = a.priceOffer;
   if (o == null || o.status.isEmpty) return '';
-  if (a.status.toLowerCase().trim() != 'pending') return '';
-  final cur = o.currency.isNotEmpty ? o.currency : candidateCurrency644(a);
-  final price = (o.amount != null && o.amount! > 0)
-      ? CurrencyHelper.format(cur, o.amount!)
-      : '';
+  // 663 — aussi pour un candidat déjà choisi et pas encore payé (serveur 663).
+  if (a.status.toLowerCase().trim() != 'pending' && !isChosen663(a)) return '';
+  // 663 (G7) — la proposition est dite dans la base tapée : « 8,00 € (9,60 €
+  // frais compris) » ; serveur plus ancien : le total seul, comme avant.
+  final price = offerPriceLabel663(a);
   String t(String key) =>
       key.tr.replaceAll('{name}', first).replaceAll('{price}', price);
   var status = o.status;

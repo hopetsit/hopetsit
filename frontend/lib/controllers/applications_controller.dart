@@ -42,6 +42,7 @@ String? alreadyPaidMessage1011(ApiException error) {
 /// 655 — codes de « Proposer mon prix » après lesquels le lien disparaît.
 bool offerClosesLink655(String code) => const <String>{
       'OFFER_LIMIT', 'OFFER_DISABLED', 'OFFER_REQUEST_CLOSED', 'BLOCKED', 'OFFER_NOT_PENDING',
+      'OFFER_ALREADY_PAID', // 663 — déjà payé : le prix ne change plus
     }.contains(code);
 
 /// 655 — codes après lesquels la liste des candidats est rechargée.
@@ -49,6 +50,51 @@ bool offerReloads655(String code, String reason) =>
     (code == 'OFFER_LIMIT' && reason == 'negotiated') ||
     (code == 'OFFER_NO_PRICE' && reason == 'price_outdated') ||
     const <String>{'OFFER_NOT_PENDING', 'NOT_FOUND', 'FORBIDDEN', 'INVALID_ID'}.contains(code);
+
+/// 663 — refus de « Proposer un autre prix » après lesquels l'état est RELU
+/// avant de laisser recommencer (essai de Daniel du 12/12 : retour réseau
+/// incertain, double appui, modification en parallèle) :
+///   · tout ce que relisait déjà la 655 ;
+///   · déjà payé, paiement en cours de vérification, demande fermée ou
+///     créneau terminé (`OFFER_REQUEST_CLOSED`) ;
+///   · une proposition attend déjà une réponse (`OFFER_LIMIT` / pending) ;
+///   · tout autre refus 409 (l'état a bougé ailleurs) ;
+///   · réponse incertaine : pas de code métier et pas de refus net du
+///     serveur (réseau, délai dépassé, 5xx) — la proposition est peut-être
+///     partie. Un refus de saisie (400 : trop bas, trop haut, même montant)
+///     et la limite de 2 propositions ne relisent rien.
+/// [v663] faux (serveur plus ancien, vue sans `v663`) : règle de la 655,
+/// inchangée. Pure.
+bool offerReloads663(String code, String reason, int? statusCode, {bool v663 = true}) {
+  if (offerReloads655(code, reason)) return true;
+  if (!v663) return false;
+  // « Limite atteinte » (2 propositions) : rien à relire, le lien est retiré
+  // sur place ; « une proposition attend déjà » : on relit pour l'afficher.
+  if (code == 'OFFER_LIMIT') return reason == 'pending';
+  if (const <String>{
+    'OFFER_ALREADY_PAID',
+    'OFFER_PAYMENT_IN_PROGRESS',
+    'OFFER_REQUEST_CLOSED',
+  }.contains(code)) {
+    return true;
+  }
+  if (statusCode == 409) return true; // l'état a bougé ailleurs
+  return code.isEmpty && (statusCode == null || statusCode >= 500);
+}
+
+/// 663 — raison à garder sur la vue quand le lien « Proposer » se ferme
+/// (`paid`, `slot_over`, `closed`, `hidden`, `reserved`…), '' si aucune. Pure.
+String offerBlockedBy663(String code, String reason) {
+  if (code == 'OFFER_ALREADY_PAID') return 'paid';
+  if (code == 'OFFER_REQUEST_CLOSED') {
+    // « past » = ancien nom du serveur pour un créneau terminé.
+    if (reason == 'past') return 'slot_over';
+    return reason.isNotEmpty ? reason : 'closed';
+  }
+  if (code == 'OFFER_NOT_PENDING') return 'rejected';
+  if (code == 'OFFER_DISABLED') return 'off';
+  return '';
+}
 
 String apiErrorCode644(ApiException error) {
   final d = error.details;
@@ -187,19 +233,26 @@ class ApplicationsController extends GetxController {
   Future<void> _loadApplications() async {
     isLoading.value = true;
 
+    // 663 (FINITIONS, vu par BOB) — une lecture qui ÉCHOUE (coupure réseau, 500, délai) garde la DERNIÈRE liste
+    // connue : avant, la liste était vidée, la carte « Un candidat t'attend » de l'accueil disparaissait puis revenait
+    // à la lecture suivante. Seule une session refusée (401 / 403 : compte déconnecté ou changé) vide la liste, pour
+    // ne jamais montrer les candidats d'un autre compte.
     try {
       final applicationsList = await _ownerRepository.getMyApplications();
       applications.assignAll(applicationsList);
     } on ApiException catch (error) {
       AppLogger.logError('Failed to load applications', error: error.message);
-      applications.clear();
+      if (clearsOnFailure663(error)) applications.clear();
     } catch (error) {
       AppLogger.logError('Failed to load applications', error: error);
-      applications.clear();
     } finally {
       isLoading.value = false;
     }
   }
+
+  /// 663 (FINITIONS) — règle pure (testée) : un échec de lecture ne vide la liste que si la session est refusée.
+  static bool clearsOnFailure663(Object error) =>
+      error is ApiException && (error.statusCode == 401 || error.statusCode == 403);
 
   /// 644 — met à jour UNE candidature en place (état renvoyé par le serveur).
   void patch644(String applicationId, ApplicationModel Function(ApplicationModel a) change) {
@@ -207,10 +260,53 @@ class ApplicationsController extends GetxController {
     if (i >= 0) applications[i] = change(applications[i]);
   }
 
+  /// 663 — relecture DISCRÈTE des candidatures après un refus ou une réponse
+  /// incertaine : la liste n'est remplacée que si la lecture réussit (jamais
+  /// vidée, pas d'état « chargement » : le propriétaire reste devant ses
+  /// candidats même sans réseau).
+  Future<void> reloadQuiet663() async {
+    try {
+      final list = await _ownerRepository.getMyApplications();
+      applications.assignAll(list);
+    } catch (error) {
+      AppLogger.logError('reloadQuiet663', error: error);
+    }
+  }
+
+  /// 663 — envois de proposition en vol, par candidature : un double appui
+  /// (ou deux écrans) ne produit qu'UN envoi, le 2e appel rejoint le 1er.
+  final Map<String, Future<Result644>> _offerFlights663 =
+      <String, Future<Result644>>{};
+
   /// 644 — « Proposer mon prix » : le serveur vérifie les bornes, prévient le
   /// gardien et renvoie l'état à afficher. Le prix de la carte ne change
   /// qu'après l'accord du gardien (nouveau `pricing` au rechargement).
+  ///
+  /// 663 — un seul envoi à la fois par candidature ; `already: true` (la même
+  /// proposition attend déjà) = succès sans doublon ; après un refus 409 ou
+  /// une réponse incertaine, l'état est relu ([offerReloads663]).
   Future<Result644> proposePrice644({
+    required String applicationId,
+    required double amount,
+    required String currency,
+  }) {
+    final flying = _offerFlights663[applicationId];
+    if (flying != null) return flying;
+    final Future<Result644> f = _proposePrice663(
+      applicationId: applicationId,
+      amount: amount,
+      currency: currency,
+    );
+    _offerFlights663[applicationId] = f;
+    f.whenComplete(() {
+      if (identical(_offerFlights663[applicationId], f)) {
+        _offerFlights663.remove(applicationId);
+      }
+    });
+    return f;
+  }
+
+  Future<Result644> _proposePrice663({
     required String applicationId,
     required double amount,
     required String currency,
@@ -228,16 +324,32 @@ class ApplicationsController extends GetxController {
       final code = apiErrorCode644(error);
       final d = error.details;
       final String reason = (d is Map && d['reason'] != null) ? d['reason'].toString().trim() : '';
+      // 663 — le serveur parle-t-il le contrat 663 pour cette candidature ?
+      final bool v663 = applications
+              .firstWhereOrNull((a) => a.id == applicationId)
+              ?.priceOffer
+              ?.v663 ==
+          true;
       // 655 — refus définitifs : le lien disparaît (table E de l'audit ZOE).
       if (offerClosesLink655(code)) {
-        patch644(applicationId,
-            (a) => a.copyWith644(priceOffer: (a.priceOffer ?? const PriceOffer2211View()).closed()));
+        final String because = offerBlockedBy663(code, reason);
+        patch644(
+            applicationId,
+            (a) => a.copyWith644(
+                priceOffer: (a.priceOffer ?? const PriceOffer2211View())
+                    .closed(because: because)));
       }
-      // Prix accepté ailleurs, prix changé, candidature partie : la liste est rechargée.
-      if (offerReloads655(code, reason)) unawaited(loadApplications());
+      // Prix accepté ailleurs, prix changé, candidature partie, paiement en
+      // cours, réponse incertaine : l'état est relu avant de recommencer.
+      if (offerReloads663(code, reason, error.statusCode, v663: v663)) {
+        unawaited(reloadQuiet663());
+      }
       return Result644.fail(code, reason: reason);
     } catch (error) {
       AppLogger.logError('proposePrice644', error: error);
+      // 663 — réponse incertaine (réseau coupé pendant l'envoi) : la
+      // proposition est peut-être partie, on relit l'état.
+      unawaited(reloadQuiet663());
       return const Result644.fail('');
     }
   }

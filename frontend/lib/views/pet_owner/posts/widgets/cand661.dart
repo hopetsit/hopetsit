@@ -81,6 +81,65 @@ String candMeta661(ApplicationModel a, int? km) {
   return dist.isEmpty ? rating : '$dist  ·  $rating';
 }
 
+/// 663 — « Proposer un autre prix » sur la carte : bouton secondaire aux tons
+/// 662 du profil (surface pâle, contour et texte de la couleur du profil),
+/// libellé sur UNE ligne, rétréci si besoin — jamais coupé, jamais gris.
+class OfferButton663 extends StatelessWidget {
+  const OfferButton663({
+    super.key,
+    required this.label,
+    required this.accent,
+    required this.onTap,
+    this.height = U661.hTap,
+  });
+  final String label;
+  final Color accent;
+  final VoidCallback? onTap;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color fg = G662.deep(context, accent: accent);
+    final BorderRadius r = BorderRadius.circular(U661.rButton);
+    return Semantics(
+      button: true,
+      enabled: onTap != null,
+      label: label,
+      excludeSemantics: true,
+      child: Material(
+        color: G662.surface(context, accent: accent),
+        borderRadius: r,
+        child: InkWell(
+          borderRadius: r,
+          onTap: onTap,
+          splashColor: accent.withValues(alpha: 0.12),
+          highlightColor: accent.withValues(alpha: 0.08),
+          child: Container(
+            constraints: BoxConstraints(minHeight: height, minWidth: double.infinity),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              borderRadius: r,
+              border: Border.all(color: G662.outline(context, accent: accent), width: 1.5),
+            ),
+            child: Center(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  softWrap: false,
+                  textAlign: TextAlign.center,
+                  style: T661.button(fg).copyWith(fontSize: 15),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class CandCard661 extends StatelessWidget {
   const CandCard661({
     super.key,
@@ -95,7 +154,30 @@ class CandCard661 extends StatelessWidget {
     required this.onWrite,
     this.closest = false,
     this.cheapest = false,
+    this.onOffer,
+    this.chosen = false,
+    this.onPay,
+    this.payState = '',
+    this.actionsEndKey,
   });
+
+  /// 663 (contrôle de ZOE, G4) — repère posé juste SOUS les deux choix de la
+  /// carte (« Choisir à … » / « Payer … » et « Proposer un autre prix ») : la
+  /// feuille s'en sert pour vérifier qu'ils sont visibles à l'ouverture.
+  final Key? actionsEndKey;
+
+  /// 663 — « Proposer un autre prix », visible SUR la carte. null = pas
+  /// proposable (le serveur ne le permet pas, ou paiement en cours / payé).
+  final VoidCallback? onOffer;
+
+  /// 663 — candidat déjà choisi, pas encore payé : l'action prioritaire
+  /// devient « Payer [total] » ([onPay]) ; « Choisir » n'a plus de sens.
+  final bool chosen;
+  final VoidCallback? onPay;
+
+  /// 663 — '' | 'paying' | 'paid' : l'état du paiement est dit, sans bouton
+  /// « Payer » ni proposition.
+  final String payState;
 
   final ApplicationModel app;
   final int? km;
@@ -132,6 +214,17 @@ class CandCard661 extends StatelessWidget {
     final String price = candPrice661(app);
     final pitch = candPitch661(app, first);
     final String offer = candOfferLine0812(app, first);
+    // 663 — proposition en attente (serveur 663) : « Proposition envoyée ·
+    // En attente de réponse » + qui doit agir, à la place de la ligne courte.
+    final po = app.priceOffer;
+    final bool waiting663 = po != null &&
+        po.v663 &&
+        po.status == 'pending' &&
+        offerable663(app) &&
+        (po.expiresAt == null || po.expiresAt!.isAfter(DateTime.now().toUtc()));
+    // 663 (G7) — « 8,00 € (9,60 € frais compris) » : la base tapée, puis le total.
+    final String offerPrice663 = offerPriceLabel663(app);
+    final bool canOffer663Here = onOffer != null && payState.isEmpty;
     final Widget? badge = closest
         ? CandBadge645.closest(key: Key('cand645_closest_${app.id}'))
         : (cheapest
@@ -236,6 +329,70 @@ class CandCard661 extends StatelessWidget {
       ),
     );
 
+    // 663 — les trois actions de la carte, posées selon ce qui est possible.
+    final String total663 = stale ? '' : price;
+    final bool priced663 = isV663(app) && total663.isNotEmpty;
+    final Widget primary = chosen
+        ? Obx(
+            () => Primary661(
+              key: Key('prix663_pay_${app.id}'),
+              label: total663.isNotEmpty
+                  ? 'pay661_pay'.tr.replaceAll('{amount}', total663)
+                  : 'cand644_later_pay'.tr,
+              accent: owner,
+              height: U661.hTap,
+              loading: busy.value,
+              onTap: busy.value ? null : onPay,
+            ),
+          )
+        : Obx(
+            () => Opacity(
+              opacity: stale ? 0.55 : 1,
+              child: Primary661(
+                key: Key('cand661_choose_${app.id}'),
+                label: chooseLabel663(app, total663),
+                accent: owner,
+                height: U661.hTap,
+                loading: busy.value,
+                onTap: busy.value ? null : onChoose,
+              ),
+            ),
+          );
+    final Widget write = Obx(
+      () => Secondary662(
+        key: Key('cand661_write_${app.id}'),
+        label: 'cand661_write'.tr,
+        loading: writing.value == app.id,
+        icon: Icons.chat_bubble_outline_rounded,
+        height: U661.hTap,
+        onTap: writing.value == app.id ? null : onWrite,
+      ),
+    );
+    // 661 (compacité) — « Plus de détails » en bouton carré discret.
+    final Widget more = Semantics(
+      button: true,
+      label: 'cand661_more'.tr,
+      excludeSemantics: true,
+      child: Material(
+        color: G662.quiet(context),
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          key: Key('cand661_more_${app.id}'),
+          onTap: onOpen,
+          borderRadius: BorderRadius.circular(14),
+          child: SizedBox(
+            width: 44,
+            height: 44,
+            child: Icon(
+              Icons.expand_more_rounded,
+              size: 24,
+              color: G662.soft(context),
+            ),
+          ),
+        ),
+      ),
+    );
+
     final bool marked = selected || highlighted;
     return Material(
       key: Key('cand661_card_${app.id}'),
@@ -278,7 +435,45 @@ class CandCard661 extends StatelessWidget {
                           : T661.body(context).copyWith(fontSize: 14.5),
                     ),
                   ),
-                  if (offer.isNotEmpty) ...[
+                  // 663 (contrôle de ZOE, D6) — « Il reste à payer » seulement
+                  // tant que c'est vrai : payé (ou paiement en cours de
+                  // vérification), l'état du paiement le dit seul.
+                  if (chosen && payState.isEmpty) ...[
+                    const SizedBox(height: 6),
+                    KeyedSubtree(
+                      key: Key('prix663_chosen_${app.id}'),
+                      child: Text(
+                        'prix663_chosen_title'.tr.replaceAll('{name}', first),
+                        maxLines: 2,
+                        style: T661
+                            .caption(context, color: U661.ink(context))
+                            .copyWith(fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  ],
+                  if (waiting663) ...[
+                    const SizedBox(height: 6),
+                    KeyedSubtree(
+                      key: Key('prix663_wait_${app.id}'),
+                      child: Text(
+                        'prix663_wait_title'.tr,
+                        style: T661
+                            .caption(context, color: U661.ink(context))
+                            .copyWith(fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                    if (offerPrice663.isNotEmpty)
+                      KeyedSubtree(
+                        key: Key('prix663_wait_who_${app.id}'),
+                        child: Text(
+                          'prix663_wait_who'.tr
+                              .replaceAll('{price}', offerPrice663)
+                              .replaceAll('{name}', first),
+                          maxLines: 2,
+                          style: G662.caption(context),
+                        ),
+                      ),
+                  ] else if (offer.isNotEmpty) ...[
                     const SizedBox(height: 6),
                     KeyedSubtree(
                       key: Key('cand0812_offer_${app.id}'),
@@ -328,66 +523,68 @@ class CandCard661 extends StatelessWidget {
                       ],
                     ),
                   ],
+                  if (payState.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    PayState663(app: app, state: payState),
+                  ],
                   const SizedBox(height: 12),
-                  Row(
-                    key: Key('cand661_actions_${app.id}'),
-                    children: [
-                      Expanded(
-                        child: Obx(
-                          () => Opacity(
-                            opacity: stale ? 0.55 : 1,
-                            child: Primary661(
-                              key: Key('cand661_choose_${app.id}'),
-                              label: 'candidates_choose_button'.tr,
-                              accent: owner,
-                              height: U661.hTap,
-                              loading: busy.value,
-                              onTap: busy.value ? null : onChoose,
-                            ),
-                          ),
+                  // 663 — deux choix simples (Daniel, 12/12) : l'action
+                  // prioritaire (« Choisir à 12,00 € », ou « Payer 12,00 € »
+                  // pour un candidat déjà choisi) sur toute la largeur, puis
+                  // « Proposer un autre prix » (s'il est possible) et « Écrire ».
+                  // Serveur plus ancien : la rangée d'avant (Choisir · Écrire ·
+                  // détails), inchangée.
+                  if (canOffer663Here || chosen || priced663)
+                    Column(
+                      key: Key('cand661_actions_${app.id}'),
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          children: [
+                            if (payState.isEmpty) ...[
+                              Expanded(child: primary),
+                              const SizedBox(width: U661.s1),
+                            ] else
+                              Expanded(child: write),
+                            more,
+                          ],
                         ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Obx(
-                          () => Secondary662(
-                            key: Key('cand661_write_${app.id}'),
-                            label: 'cand661_write'.tr,
-                            loading: writing.value == app.id,
-                            icon: Icons.chat_bubble_outline_rounded,
-                            height: U661.hTap,
-                            onTap: writing.value == app.id ? null : onWrite,
+                        if (canOffer663Here || payState.isEmpty) ...[
+                          const SizedBox(height: U661.s1),
+                          Row(
+                            children: [
+                              if (canOffer663Here)
+                                Expanded(
+                                  flex: 3,
+                                  child: OfferButton663(
+                                    key: Key('prix663_offer_${app.id}'),
+                                    label: 'prix663_offer_btn'.tr,
+                                    accent: owner,
+                                    onTap: onOffer,
+                                  ),
+                                ),
+                              if (canOffer663Here && payState.isEmpty)
+                                const SizedBox(width: U661.s1),
+                              if (payState.isEmpty)
+                                Expanded(flex: 2, child: write),
+                            ],
                           ),
-                        ),
-                      ),
-                      // 661 (compacité) — « Plus de détails » en bouton
-                      // carré discret au bout de la rangée.
-                      const SizedBox(width: U661.s1),
-                      Semantics(
-                        button: true,
-                        label: 'cand661_more'.tr,
-                        excludeSemantics: true,
-                        child: Material(
-                          color: G662.quiet(context),
-                          borderRadius: BorderRadius.circular(14),
-                          child: InkWell(
-                            key: Key('cand661_more_${app.id}'),
-                            onTap: onOpen,
-                            borderRadius: BorderRadius.circular(14),
-                            child: SizedBox(
-                              width: 44,
-                              height: 44,
-                              child: Icon(
-                                Icons.expand_more_rounded,
-                                size: 24,
-                                color: G662.soft(context),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+                        ],
+                        if (actionsEndKey != null)
+                          SizedBox(key: actionsEndKey, width: double.infinity),
+                      ],
+                    )
+                  else
+                    Row(
+                      key: Key('cand661_actions_${app.id}'),
+                      children: [
+                        Expanded(child: primary),
+                        const SizedBox(width: 10),
+                        Expanded(child: write),
+                        const SizedBox(width: U661.s1),
+                        more,
+                      ],
+                    ),
                 ],
               ),
             ),

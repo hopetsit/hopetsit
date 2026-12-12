@@ -366,10 +366,23 @@ describe('C. États après coup, autres candidats, abus', () => {
     const bid = String((await freshApp(x.appId)).bookingId);
     expect((await freshBooking(bid)).pricing.totalPrice).toBe(60);
     if (o.status === 201) {
-      const ans = await require('../src/services/priceOffer2211').respond({ applicationId: x.appId, providerId: String(S.sohane._id), index: 0, answer: 'accept', awaitEffects: true });
-      console.log('réponse du gardien pendant la réservation →', JSON.stringify(ans).slice(0, 200)); // eslint-disable-line no-console
-      expect((await freshBooking(bid)).pricing.totalPrice).toBe(60);
-      expect((await freshApp(x.appId)).pricing.totalPrice).toBe(60);
+      // Règle du 22/11 (la réponse n'y change plus rien), gardée par le coupe-circuit PRICE_OFFER_663=off.
+      process.env.PRICE_OFFER_663 = 'off';
+      try {
+        const ans = await require('../src/services/priceOffer2211').respond({ applicationId: x.appId, providerId: String(S.sohane._id), index: 0, answer: 'accept', awaitEffects: true });
+        console.log('réponse du gardien pendant la réservation →', JSON.stringify(ans).slice(0, 200)); // eslint-disable-line no-console
+        expect((await freshBooking(bid)).pricing.totalPrice).toBe(60);
+        expect((await freshApp(x.appId)).pricing.totalPrice).toBe(60);
+      } finally { delete process.env.PRICE_OFFER_663; }
+      // 663 (FLO, lot PRIX, ordre de Daniel du 12/12) — candidat choisi et RIEN de payé : le prix que le propriétaire a
+      // lui-même proposé, accepté par le gardien, devient celui de la candidature ET de la réservation (jamais l'un
+      // sans l'autre) ; c'est ce total qui sera payé. Réservation payée : plus rien ne change (priceOffer663.test.js).
+      const ans663 = await require('../src/services/priceOffer2211').respond({ applicationId: x.appId, providerId: String(S.sohane._id), index: 0, answer: 'accept', awaitEffects: true });
+      expect(ans663.ok).toBe(true);
+      expect((await freshBooking(bid)).pricing.totalPrice).toBe(50);
+      expect((await freshBooking(bid)).pricing.totalPrice).toBe((await freshApp(x.appId)).pricing.totalPrice);
+      expect((await freshBooking(bid)).pricing.commission + (await freshBooking(bid)).pricing.netPayout).toBeCloseTo(50, 2);
+      expect((await freshBooking(bid)).status).toBe('agreed');
     }
   }, 60000);
 });

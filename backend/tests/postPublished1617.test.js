@@ -2,6 +2,11 @@
 // au PROPRIÉTAIRE dès la publication : cloche + téléphone, jamais d'e-mail.
 // Vrai createPost sur base Mongo en mémoire ; FCM et socket captés.
 process.env.NODE_ENV = 'test';
+// 663 (lot PUSH) — les demandes de ce banc sont datées dans le passé (octobre / novembre 2026) : le contrôle
+// « créneau expiré » est coupé ici ; il est testé dans tests/push663.test.js.
+process.env.ALERT_EXPIRY_663 = 'off';
+// 663 (lot FORMULAIRE) — même raison : une promenade datée dans le passé est désormais refusée (400 START_IN_PAST).
+process.env.PAST_START_663 = 'off';
 process.env.JWT_SECRET = 'test_jwt_secret_'.padEnd(64, 'x');
 process.env.ENCRYPTION_KEY = process.env.ENCRYPTION_KEY || 'fa6e6fa345a9f83cb9f350828e1308f5cb9b7d7750202fb316dce12ed3702113';
 

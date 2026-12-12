@@ -70,6 +70,10 @@ import { markCandidatesViewed } from "@/lib/candidatesView2610";
 import { MagicLinkBox0611 } from "@/components/MagicLinkBox0611";
 import { trackSiteEvent } from "@/components/SiteAnalytics";
 import { offerErrPlan0512, offerBounds661, offerLocalCheck661, offerNet661, type OfferErrAct0512 } from "@/lib/offerErr0512";
+// 663 — limite de candidature donnée par le serveur (250 km par défaut) et refus « trop loin » expliqué.
+import { applyMaxKm663, s663, tooFarOwner663 } from "@/lib/i18n/site663";
+import { hourSlot663, w663 } from "@/lib/slot663";
+import { SlotRecap663 } from "@/components/WalkWhen663";
 import { CandidatesMapBox0512 } from "@/components/CandidatesMapBox0512";
 import { FavHeart0512, PresentationVideo0512, VideoBadge0512, VideoDot0512 } from "@/components/V655";
 import { loadFavs0512, useFavs0512 } from "@/lib/favStore0512";
@@ -490,9 +494,13 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
   // 3011 (ZOE) : une promenade seule parle de « promeneur » et de « promenade », pas de « gardien ».
   const walkOnly = (post?.serviceTypes || []).length > 0 && (post?.serviceTypes || []).every((s) => s === "dog_walking");
   const dtLocale = lang === "en" ? "en-US" : lang;
-  const dateLabel = tbd
+  // 663 — demande d'un jour avec une heure : le créneau exact (« Demain, dimanche 13 décembre · 10 h 30–11 h 30 ·
+  // 1 h »), le même que dans l'app ; sinon les dates comme avant.
+  // Le créneau est long : il a sa propre ligne, jamais tronquée (le rappel « Pour Rex · … » coupe à une ligne).
+  const slotLabel663 = hourSlot663(post, { now: new Date(), lang });
+  const dateLabel = slotLabel663 ? "" : (tbd
     ? d620(lang, "card_tbd")
-    : [post?.startDate, post?.endDate].filter(Boolean).map((d) => new Date(d as string).toLocaleDateString(dtLocale, { day: "numeric", month: "short" })).join(" → ");
+    : [post?.startDate, post?.endDate].filter(Boolean).map((d) => new Date(d as string).toLocaleDateString(dtLocale, { day: "numeric", month: "short" })).join(" → "));
 
   function nameOf(a: ApplicationItem): string {
     const { who } = applicationProvider(a);
@@ -660,6 +668,8 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
         : plan.key === "offer_err_too_high" ? (typeof det?.maxAmount === "number" ? c3110(lang, "offer_err_too_high", { max: money(det.maxAmount, currency, lang) }) : tooHighMsg)
         : plan.key === "offer_err_same" ? sameMsg
         : plan.key === "offer_err_wait" && !until ? c3110(lang, "offer_err_wait_nodate", { name: nameOf(a) })
+        // 663 — paiement en cours de vérification, déjà payé, créneau terminé, demande réservée : mots de l'app.
+        : plan.key.startsWith("prix663_") ? w663(lang, plan.key, { name: nameOf(a) })
         : c3110(lang, plan.key, {
           name: nameOf(a), date: until, n: Number(det?.max) > 0 ? Number(det?.max) : 2,
           price: max != null ? money(max, currency, lang) : "", example: money(Math.max(1, Math.round(((min ?? 0) + (max ?? 0)) / 2) || 50), currency, lang),
@@ -697,7 +707,8 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
     const serverMsg = e instanceof ApiError && e.message && !/^Request failed/i.test(e.message) ? e.message : "";
     if (code === "CURRENCY_MISMATCH") return t("c1610_currency").replace("{a}", String(d.providerCurrency || "?")).replace("{b}", String(d.ownerCurrency || currency));
     if (code === "DATES_REQUIRED") { setEditingDates(true); return d620(lang, "cand_choose_blocked"); }
-    if (code === "TOO_FAR") return t("c1610_too_far").replace("{km}", String(d.limitKm || 200));
+    // 663 — limite du serveur (`limitKm`, 250 km par défaut depuis le 12/12) et distance réelle quand il la donne.
+    if (code === "TOO_FAR") return tooFarOwner663(lang, d, t("c1610_too_far").replace("{km}", String(applyMaxKm663(d.limitKm))));
     if (code === "PRICE_TO_CONFIRM") return serverMsg || p0412(lang, "err_price_confirm");
     if (code === "RATE_PENDING") return serverMsg || p0412(lang, "err_rate_pending");
     if (code === "ALREADY_PAID") return p0412(lang, "err_already_paid");
@@ -910,6 +921,7 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
       </h1>
       {/* 06/12 (Daniel : « l'animal est essentiel ») — rappel discret : « Pour Rex · 15 → 18 déc. ». */}
       {post && petRem0612 && <PetReminder0612 data={petRem0612} dates={dateLabel || undefined} />}
+      {post && slotLabel663 && <div className="mt-2" data-cand3110-slot-663=""><SlotRecap663 text={slotLabel663} /></div>}
       {post && (
         <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] font-bold" style={{ color: "#9E1F0B" }} data-cand3110-post="">
           {svcLabel && <span>{svcLabel}</span>}
@@ -1132,9 +1144,15 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
               const offerTypedRaw = offerId === id ? Number(offerText.replace(",", ".").replace(/[^0-9.]/g, "")) : 0;
               const offerTyped = Number.isFinite(offerTypedRaw) && offerTypedRaw > 0 ? Math.round(offerTypedRaw * 100) / 100 : 0;
               const offerNetV = offerTyped > 0 ? offerNet661(a.pricing, offerTyped, currency) : null;
-              const canOffer = offer?.canOffer === true && a.status === "pending" && !tbd && total != null && !stale && !(bk?.paid || chosenHere);
-              const offerNote = !offer?.status || accepted || bk?.paid || chosenHere ? ""
-                : offer.status === "pending" ? (offerPrice ? c3110(lang, "offer_pending", { name: firstName, price: offerPrice }) : c3110(lang, "offer_sent", { name: firstName }))
+              // 663 (lot PRIX — cahier de Daniel §4) — avec la vue 663 du serveur, « Proposer un autre prix » reste possible
+              // APRÈS le choix du candidat tant que rien n'est payé (le serveur le dit : `canOffer`) ; serveur d'avant : en
+              // attente seulement, comme avant.
+              const v663 = offer?.v663 === true;
+              const unpaidChosen = accepted && !(bk?.paid || chosenHere);
+              const canOffer = offer?.canOffer === true && (a.status === "pending" || (v663 && accepted)) && !tbd && total != null && !stale && !(bk?.paid || chosenHere);
+              const offerNote = !offer?.status || (accepted && !v663) || bk?.paid || chosenHere ? ""
+                // 663 — mêmes mots que l'app : « Proposition envoyée · En attente de réponse ».
+                : offer.status === "pending" ? w663(lang, "prix663_wait_title")
                 : offer.status === "accepted" ? c3110(lang, "offer_accepted", { name: firstName, price: offerPrice })
                 : offer.status === "declined" ? c3110(lang, "offer_declined", { name: firstName })
                 : offer.status === "expired" ? c3110(lang, "offer_expired", { price: offerPrice })
@@ -1142,13 +1160,25 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
               const offerGood = offer?.status === "pending" || offer?.status === "accepted";
               // 05/12 (audit P2 n°9 / #11, #29) — proposition en attente : échéance écrite, et « Choisir » dit qu'il paie le prix
               // affiché et annule la proposition (le serveur l'annule : services/priceOffer2211.dropNegotiated).
-              const offerWait = offer?.status === "pending" && a.status === "pending" && !(bk?.paid || chosenHere);
+              const offerWait = offer?.status === "pending" && (a.status === "pending" || (v663 && accepted)) && !(bk?.paid || chosenHere);
+              // 663 — « Tu as proposé 8,00 €. C'est à Marc de répondre. »
+              const offerWho = offerWait && offerPrice ? w663(lang, "prix663_wait_who", { price: offerPrice, name: firstName }) : "";
+              // 663 — avant l'envoi : prix de la prestation, frais de service, total (le montant saisi EST le total).
+              const offerFeeV = offerTyped > 0 && offerNetV != null ? Math.max(0, Math.round((offerTyped - offerNetV) * 100) / 100) : null;
               const offerUntil = offerWait && offer?.expiresAt ? fmtWhen0512(offer.expiresAt) : "";
               // 22/11 (lot B) — « payer plus tard » : bouton si le serveur l'autorise ; état « réservé jusqu'au … » ensuite.
               const later = a.payLater2211View || null;
               const held = accepted && later?.status === "waiting" && !!later.deadline && !(bk?.paid || chosenHere);
               const heldDate = held && later?.deadline ? new Date(later.deadline).toLocaleString(dtLocale, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
               const canLater = later?.canReserve === true && a.status === "pending" && !tbd && total != null && !stale && !(bk?.paid || chosenHere);
+              // 663 — bouton principal : « Choisir à 12,00 € » (candidat en attente) puis « Payer 12,00 € » (candidat choisi,
+              // pas encore payé). Aucun paiement ne part tout seul : c'est toujours cet appui qui ouvre la page de carte.
+              const mainLabel = held ? c3110(lang, "later_pay")
+                : accepted ? (priceLabel ? s663(lang, "pay_price", { price: priceLabel }) : c3110(lang, "pay"))
+                : tbd ? c3110(lang, "dates_first")
+                : offerWait ? c3110(lang, "choose_now")
+                : priceLabel ? w663(lang, "prix663_choose_at", { price: priceLabel }) : c3110(lang, "choose_pay", { name: firstName });
+              const mainPrice = (held || (offerWait && !accepted)) && priceLabel ? priceLabel : "";
               const payBusy = step === "card" || step === "accepting" || step === "intent";
               const open = rowOpen(a);
               // 04/12 — bouton grisé : la raison est écrite sous le bouton (hors « tarif à venir », déjà expliqué au toucher).
@@ -1309,7 +1339,7 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
                       </p>
                     ) : (
                       <>
-                        {accepted && !held && <p className="mb-1.5 text-[12px] font-bold" style={{ color: "#9E1F0B" }}>{c3110(lang, "chosen")}</p>}
+                        {accepted && !held && <p className="mb-1.5 text-[13px] font-extrabold leading-snug" style={{ color: "#9E1F0B" }} data-prix663-chosen="">{unpaidChosen ? w663(lang, "prix663_chosen_title", { name: firstName }) : c3110(lang, "chosen")}</p>}
                         {held && (
                           <div className="mb-2 rounded-xl px-3 py-2" style={{ background: "#DCEFE3" }} data-later-2211="held">
                             <p className="flex items-start gap-1.5 text-[13px] font-extrabold leading-snug" style={{ color: "#15803D" }}>
@@ -1321,26 +1351,27 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
                         {/* 05/12 (audit P2 n°9) — proposition en attente : AU-DESSUS de « Choisir », avec son échéance. */}
                         {offerNote && offerWait && (
                           <p className="mb-2 flex items-start gap-1.5 rounded-xl px-3 py-2 text-[12px] font-bold leading-snug" style={offerGood ? { background: "#DCEFE3", color: "#15803D" } : { background: "#FBE9E5", color: "#9E1F0B" }} data-offer-2211={offer?.status || ""}>
-                            {offerGood && <AppIcon name="check" size={14} color="#15803D" />}<span>{offerNote}{offerUntil ? <span className="block font-semibold" data-offer-until-0512="">{c3110(lang, "offer_wait_until", { date: offerUntil })}</span> : null}</span>
+                            {offerGood && <AppIcon name="check" size={14} color="#15803D" />}<span data-prix663-wait="">{offerNote}{offerWho ? <span className="block font-semibold" data-prix663-who="">{offerWho}</span> : null}{offerUntil ? <span className="block font-semibold" data-offer-until-0512="">{c3110(lang, "offer_wait_until", { date: offerUntil })}</span> : null}</span>
                           </p>
                         )}
                         <SignatureButton
                           tone="owner"
                           icon="wallet"
-                          label={held ? c3110(lang, "later_pay") : accepted ? c3110(lang, "pay") : tbd ? c3110(lang, "dates_first") : offerWait ? c3110(lang, "choose_now") : c3110(lang, "choose_pay", { name: firstName })}
-                          price={priceLabel || undefined}
+                          label={mainLabel}
+                          price={mainPrice || undefined}
                           loading={busyId === id}
                           disabled={!canPay || (busyId !== null && busyId !== id) || payBusy || laterBusy}
                           disabledReason={stale ? d620(lang, "cand_stale_hint") : whyOff || undefined}
                           earns={!tbd}
                           onClick={() => void chooseAndPay(a)}
-                          ariaLabel={`${held ? c3110(lang, "later_pay") : offerWait && !accepted ? `${c3110(lang, "choose_pay", { name: firstName })} · ${c3110(lang, "choose_now")}` : c3110(lang, "choose_pay", { name: firstName })}${priceLabel ? ` · ${priceLabel}` : ""}`}
+                          ariaLabel={`${offerWait && !accepted ? `${c3110(lang, "choose_pay", { name: firstName })} · ${c3110(lang, "choose_now")}` : accepted || held ? mainLabel : `${c3110(lang, "choose_pay", { name: firstName })}`}${priceLabel && !(accepted && !held) ? ` · ${priceLabel}` : ""}`}
                         />
                         {whyOff && (
                           <p className="mt-1.5 text-[12px] font-semibold leading-snug" style={{ color: "#6E4F48" }} data-cand3110-why="">{whyOff}</p>
                         )}
                         {offerWait && !tbd && canPay && priceLabel && (
-                          <p className="mt-1.5 text-[12px] font-semibold leading-snug" style={{ color: "#9E1F0B" }} data-offer-choose-note-0512="">{c3110(lang, "offer_choose_note", { price: priceLabel })}</p>
+                          // 663 — candidat déjà choisi : payer maintenant = payer le prix affiché, pas le prix proposé.
+                          <p className="mt-1.5 text-[12px] font-semibold leading-snug" style={{ color: "#9E1F0B" }} data-offer-choose-note-0512="">{accepted ? s663(lang, "pay_now_note", { price: priceLabel }) : c3110(lang, "offer_choose_note", { price: priceLabel })}</p>
                         )}
                         {/* 22/11 (lot B) — second bouton, plus discret : réserver sans carte, payer dans le délai annoncé. */}
                         {canLater && laterId !== id && (
@@ -1384,12 +1415,23 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
                             className="min-h-[44px] w-full min-w-0 flex-1 bg-transparent text-[16px] font-bold outline-none placeholder:font-semibold placeholder:text-[#8A6B64]" style={{ color: "#231715" }} data-offer-2211-input="" />
                           <span className="shrink-0 text-[13px] font-extrabold" style={{ color: tone.dark }}>{currency}</span>
                         </div>
-                        {/* 661 — avant l'envoi : le total payé (le montant saisi EST le total, frais compris) et ce que touche le prestataire. */}
-                        {offerB.raise && offerTyped > 0 && (
-                          <div className="mt-1.5" data-offer-661-preview="">
-                            <p className="text-[13px] font-extrabold leading-snug" style={{ color: "#9E1F0B" }} data-offer-661-total="">{c3110(lang, "offer_you_pay", { price: money(offerTyped, currency, lang) })}</p>
-                            {offerNetV != null && <p className="text-[12px] font-semibold leading-snug" style={{ color: "#6E4F48" }} data-offer-661-net="">{c3110(lang, "offer_net", { name: firstName, price: money(offerNetV, currency, lang) })}</p>}
-                          </div>
+                        {/* 663 (cahier de Daniel §4) — avant l'envoi : prix de la prestation (ce que reçoit le prestataire), frais de
+                            service, total payé — le montant saisi EST le total. Mêmes mots que l'app. */}
+                        {offerTyped > 0 && offerNetV != null && offerFeeV != null && (
+                          <dl className="mt-2 space-y-1 rounded-xl bg-white px-3 py-2" style={{ boxShadow: "inset 0 0 0 1px #F3D2C8" }} data-offer-661-preview="" data-prix663-rows="">
+                            <div className="flex items-baseline justify-between gap-3">
+                              <dt className="min-w-0 text-[12.5px] font-semibold leading-snug" style={{ color: "#231715" }}>{w663(lang, "prix663_row_base")}<span className="block text-[11px] font-semibold" style={{ color: "#6E4F48" }}>{w663(lang, "prix663_row_base_hint", { name: firstName })}</span></dt>
+                              <dd className="shrink-0 text-[13px] font-extrabold" style={{ color: "#231715" }} data-offer-661-net="">{money(offerNetV, currency, lang)}</dd>
+                            </div>
+                            <div className="flex items-baseline justify-between gap-3">
+                              <dt className="text-[12.5px] font-semibold leading-snug" style={{ color: "#231715" }}>{w663(lang, "prix663_row_fee")}</dt>
+                              <dd className="shrink-0 text-[13px] font-extrabold" style={{ color: "#231715" }} data-prix663-fee="">{money(offerFeeV, currency, lang)}</dd>
+                            </div>
+                            <div className="flex items-baseline justify-between gap-3 border-t pt-1" style={{ borderColor: "#F3D2C8" }}>
+                              <dt className="text-[13px] font-extrabold leading-snug" style={{ color: "#9E1F0B" }}>{w663(lang, "prix663_row_total")}</dt>
+                              <dd className="shrink-0 text-[14px] font-extrabold" style={{ color: "#9E1F0B" }} data-offer-661-total="">{money(offerTyped, currency, lang)}</dd>
+                            </div>
+                          </dl>
                         )}
                         {/* 05/12 (audit #32) — bouton plein, sur toute la largeur (titre sur une ligne), « Fermer » dessous. */}
                         <div className="mt-2 flex flex-col items-stretch gap-1">
@@ -1401,8 +1443,14 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
                       </div>
                     )}
                     {canOffer && offerId !== id && (
-                      <div className="mt-2 flex flex-wrap items-center justify-center text-[12px] font-bold" style={{ color: tone.dark }}>
-                        <button type="button" className="min-h-[36px] underline underline-offset-2" disabled={offerBusy || busyId !== null} onClick={() => offerOpen(a)} data-offer-2211="btn">{c3110(lang, "offer_btn")}</button>
+                      // 663 — le deuxième choix simple, sous « Choisir à … » / « Payer … » : « Proposer un autre prix ».
+                      <div className="mt-2">
+                        <button type="button" disabled={offerBusy || busyId !== null} onClick={() => offerOpen(a)} data-offer-2211="btn" data-prix663-offer={accepted ? "chosen" : "candidate"}
+                          className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-[16px] bg-white px-4 text-center text-[14px] font-extrabold leading-tight transition active:scale-[0.98] disabled:opacity-60"
+                          style={{ color: "#9E1F0B", boxShadow: "inset 0 0 0 1.5px #C92A12" }}>
+                          <AppIcon name="coins" size={16} color="#9E1F0B" />
+                          <span>{w663(lang, "prix663_offer_btn")}</span>
+                        </button>
                       </div>
                     )}
                     {err && (

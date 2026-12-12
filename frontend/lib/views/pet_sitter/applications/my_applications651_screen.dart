@@ -62,6 +62,10 @@ String answerErrorKey651(Object error) {
   if (error is ApiException) {
     final d = error.details;
     final code = d is Map ? (d['code'] ?? '').toString() : '';
+    // 663 — le propriétaire est en train de payer (réessayer dans un
+    // instant) ; la réservation est déjà payée (le prix ne change plus).
+    if (code == 'OFFER_PAYMENT_IN_PROGRESS') return 'prix663_prov_err_paying';
+    if (code == 'OFFER_ALREADY_PAID') return 'prix663_prov_err_paid';
     if (code == 'OFFER_EXPIRED' || error.statusCode == 410) {
       return 'ux651_offer_expired';
     }
@@ -317,7 +321,10 @@ class _MyApplications651ScreenState extends State<MyApplications651Screen> {
     // autres étapes neutres (palette des événements pas encore validée).
     final bool todoPill = pillSpec.key == 'home661_todo_chip';
     final highlighted = widget.highlightId != null && widget.highlightId == a.id;
-    final bool marked = a.hasPendingOffer || highlighted;
+    // 663 — proposition à traiter : aussi quand la candidature est déjà
+    // choisie et pas encore payée.
+    final bool toAnswer = offerToAnswer663(a);
+    final bool marked = toAnswer || highlighted;
     return Container(
       key: ValueKey<String>('ux651_app_${a.id}'),
       margin: const EdgeInsets.only(bottom: 10),
@@ -393,7 +400,7 @@ class _MyApplications651ScreenState extends State<MyApplications651Screen> {
           // toucherais, échéance, Accepter / Refuser) : pas de doublon.
           if (view.step != ProvStep661.offerReceived)
             _suiviBlock(context, a, name, accent, view, booking),
-          if (a.hasPendingOffer) _offerBox(context, a, name, accent),
+          if (toAnswer) _offerBox(context, a, name, accent),
           // 655 (audit P3-30) — la demande et la conversation à un geste.
           if (a.postId.isNotEmpty || a.ownerId.isNotEmpty) ...[
             const SizedBox(height: 12),
@@ -651,6 +658,17 @@ class _MyApplications651ScreenState extends State<MyApplications651Screen> {
             Text('ux655_offer_instead'.tr.replaceAll('{current}', currentNet),
                 style: T661.body(context).copyWith(fontSize: 14)),
           ],
+          // 663 — déjà choisi(e) : la proposition arrive avant le paiement.
+          if (a.status == 'accepted') ...<Widget>[
+            const SizedBox(height: 4),
+            KeyedSubtree(
+              key: ValueKey<String>('prix663_prov_chosen_${a.id}'),
+              child: Text(
+                'prix663_prov_chosen'.tr.replaceAll('{name}', name),
+                style: G662.caption(context),
+              ),
+            ),
+          ],
           if (until.isNotEmpty) ...<Widget>[
             const SizedBox(height: 2),
             Text('ux651_offer_until'.tr.replaceAll('{date}', until), style: G662.caption(context)),
@@ -751,7 +769,7 @@ class _MyApplicationsEntry651State extends State<MyApplicationsEntry651>
       if (!mounted) return;
       setState(() {
         _count = items.length;
-        _offers = items.where((a) => a.hasPendingOffer).length;
+        _offers = items.where(offerToAnswer663).length;
       });
     } catch (e, st) {
       AppLog655.warn('LOAD_FAILED', screen: 'mes_candidatures_carte', error: e, stack: st);

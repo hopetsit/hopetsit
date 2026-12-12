@@ -3,6 +3,9 @@
 // demande expirée. VRAIE base Mongo en mémoire, vrai sendNotification (cloche,
 // gabarits 9 langues) ; Firebase et SMTP CAPTÉS : rien ne sort.
 process.env.NODE_ENV = 'test';
+// 663 (consolidation) — les demandes de ce banc sont écrites en heure « murale » lue en UTC (convention d'avant) ;
+// la lecture en INSTANT réel (utils/slotWindow663) est testée dans tests/consolidation663.test.js (point 7).
+process.env.WALL_FIX_663 = 'off';
 process.env.JWT_SECRET = 'test_jwt_secret_'.padEnd(64, 'x');
 
 const mockPushes = [];

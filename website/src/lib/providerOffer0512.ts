@@ -13,7 +13,10 @@ export function netFor0512(amount: number, commissionRate?: number | null): numb
 
 export function pendingOffer0512(app: unknown, now: number = Date.now()): PendingOffer0512 | null {
   const a = app && typeof app === "object" ? (app as Record<string, unknown>) : null;
-  if (!a || String(a.status || "").toLowerCase() !== "pending") return null;
+  // 663 (lot PRIX) — la proposition peut aussi arriver APRÈS le choix (candidature « accepted », pas encore payée) :
+  // le prestataire doit pouvoir y répondre ici aussi. Le serveur refuse de toute façon si c'est déjà payé.
+  const st = String(a?.status || "").toLowerCase();
+  if (!a || (st !== "pending" && st !== "accepted")) return null;
   const block = a.priceOffer2211 && typeof a.priceOffer2211 === "object" ? (a.priceOffer2211 as { offers?: unknown }) : null;
   const offers = Array.isArray(block?.offers) ? (block!.offers as unknown[]) : [];
   const pricing = a.pricing && typeof a.pricing === "object" ? (a.pricing as Record<string, unknown>) : {};

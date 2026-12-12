@@ -97,11 +97,13 @@ describe('utilitaire', () => {
     expect(dist.localeOf({ language: 'Français' })).toBe('fr');
     expect(dist.localeOf({})).toBe('en');
   });
-  test('APPLY_MAX_KM : défaut 100 (décision Daniel 24/11 ; 200 du 16/10 au 24/11), 0 = coupé, valeur folle = défaut', async () => {
-    expect(dist.maxKm()).toBe(100);
+  test('APPLY_MAX_KM : défaut 250 (Daniel 12/12 « 250 km partout » ; 100 du 24/11 au 12/12, 200 avant), 0 = coupé, valeur folle = défaut', async () => {
+    expect(dist.maxKm()).toBe(250);
     process.env.APPLY_MAX_KM = '0';
     expect((await dist.checkApplicantDistance({ post: { location: NYC }, provider: { location: { coordinates: BUSAN } } })).reason).toBe('disabled');
     process.env.APPLY_MAX_KM = 'abc';
+    expect(dist.maxKm()).toBe(250);
+    process.env.APPLY_MAX_KM = '100'; // retour arrière sans redéploiement
     expect(dist.maxKm()).toBe(100);
   });
   test('sans position d’un côté : on laisse passer (vieux comptes)', async () => {
@@ -123,19 +125,21 @@ describe('route POST /applications', () => {
     expect(r.status).toBe(403);
     expect(r.body.code).toBe('TOO_FAR');
     expect(r.body.km).toBeGreaterThan(10000);
-    expect(r.body.limitKm).toBe(100);
-    expect(r.body.error).toBe(dist.tooFarMessage('ko', r.body.km, 100));
+    expect(r.body.limitKm).toBe(250);
+    expect(r.body.error).toBe(dist.tooFarMessage('ko', r.body.km, 250));
     expect(await Application.countDocuments({ postId: pid })).toBe(0);
   });
-  test('gardienne de Hartford (≈ 160 km) : refusée depuis le 24/11 (limite 100 km, décision de Daniel) ; acceptée si APPLY_MAX_KM=200', async () => {
+  test('gardienne de Hartford (≈ 160 km) : refusée si APPLY_MAX_KM=100 (réglage du 24/11) ; acceptée par défaut depuis le 12/12 (250 km)', async () => {
     const s = await mkSitter('Anahi', HARTFORD);
     const post = await mkPost({ city: 'New York', ...NYC });
-    const r = await applyTo(post, s);
-    expect(r.status).toBe(403);
-    expect(r.body.code).toBe('TOO_FAR');
-    expect(r.body.limitKm).toBe(100);
-    process.env.APPLY_MAX_KM = '200';
-    try { expect((await applyTo(post, s)).status).toBe(201); } finally { delete process.env.APPLY_MAX_KM; }
+    process.env.APPLY_MAX_KM = '100';
+    try {
+      const r = await applyTo(post, s);
+      expect(r.status).toBe(403);
+      expect(r.body.code).toBe('TOO_FAR');
+      expect(r.body.limitKm).toBe(100);
+    } finally { delete process.env.APPLY_MAX_KM; }
+    expect((await applyTo(post, s)).status).toBe(201);
   });
   test('à 250 km (hors limite) : refusée, message en anglais (pas de langue sur le profil)', async () => {
     const s = await mkSitter('Loin', [-71.0589, 42.3601]); // Boston ≈ 306 km

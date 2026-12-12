@@ -68,7 +68,7 @@ const timeZoneOf = (doc) => {
   const c = coordsOf(doc);
   if (c) {
     try {
-      const tz = require('./plushService607').timeZoneFor(c.lat, c.lng);
+      const tz = require('../utils/placeTimeZone663').placeTimeZone(c.lat, c.lng); // 663 (G6)
       if (tz) return tz;
     } catch (_) { /* repli */ }
   }

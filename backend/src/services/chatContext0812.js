@@ -39,6 +39,31 @@ const wallTimeOf = (v) => {
   return d.toISOString().slice(11, 16);
 };
 
+// 663 (consolidation) — une date de demande AVEC heure est un INSTANT réel (règle utils/slotWindow663) : l'heure
+// affichée dans le fil est l'heure DU LIEU, pas l'heure UTC (avant : promenade à 20 h à Paris affichée « 19:00 »).
+// Coupe-circuit : WALL_FIX_663=off → lecture d'avant.
+const wallFix663On = () => String(process.env.WALL_FIX_663 || '').trim().toLowerCase() !== 'off';
+const localHm663 = (instant, tz) => {
+  try {
+    const parts = new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(instant);
+    const g = (t) => (parts.find((x) => x.type === t) || {}).value;
+    return `${String(Number(g('hour')) % 24).padStart(2, '0')}:${g('minute')}`;
+  } catch (_) {
+    return '';
+  }
+};
+/** { day, time } locaux d'une date de demande qui porte une vraie heure ; null sinon (jour seul, illisible). */
+const realLocal663 = (post, v) => {
+  if (!wallFix663On() || !v) return null;
+  const d = new Date(v);
+  if (!Number.isFinite(d.getTime())) return null;
+  const sw = require('../utils/slotWindow663');
+  if (!sw.hasRealHour(post, d)) return null;
+  let tz = 'Europe/Paris';
+  try { tz = require('./applicationReminder615').ownerTimeZone(post, null) || tz; } catch (_) { /* Paris */ }
+  return { day: sw.localDay(d, tz) || d.toISOString().slice(0, 10), time: localHm663(d, tz) };
+};
+
 const HHMM = /^([01]?\d|2[0-3]):[0-5]\d$/;
 const cleanTime = (s) => (HHMM.test(String(s || '').trim()) ? String(s).trim().padStart(5, '0') : '');
 
@@ -54,10 +79,12 @@ function slotOf({ post, booking, app }) {
   }
   if (post) {
     const tbd = post.dateMode === 'tbd' || (!post.startDate && !post.startDay);
-    const startDay = post.startDay || dayOf(post.startDate);
-    const endDay = post.endDay || dayOf(post.endDate) || startDay;
-    const timeFrom = cleanTime(post.timeFrom) || (post.dayOnly === true ? '' : wallTimeOf(post.startDate));
-    const timeTo = cleanTime(post.timeTo) || (post.dayOnly === true ? '' : wallTimeOf(post.endDate));
+    const ls = realLocal663(post, post.startDate);
+    const le = realLocal663(post, post.endDate);
+    const startDay = post.startDay || (ls ? ls.day : dayOf(post.startDate));
+    const endDay = post.endDay || (le ? le.day : dayOf(post.endDate)) || startDay;
+    const timeFrom = cleanTime(post.timeFrom) || (post.dayOnly === true ? '' : (ls ? ls.time : wallTimeOf(post.startDate)));
+    const timeTo = cleanTime(post.timeTo) || (post.dayOnly === true ? '' : (le ? le.time : wallTimeOf(post.endDate)));
     return { startDay: tbd ? '' : startDay, endDay: tbd ? '' : endDay, timeFrom, timeTo, timeSlot: '', tbd };
   }
   const startDay = (app && (app.serviceDay || dayOf(app.startDate) || dayOf(app.serviceDate))) || '';

@@ -4,6 +4,15 @@
 // VRAIE base Mongo en mémoire, vrai ciblage, vrai sendNotification (cloche, gabarits
 // 9 langues, préférences) ; Firebase et le SMTP sont CAPTÉS : rien ne sort.
 process.env.NODE_ENV = 'test';
+// 663 (lot PUSH) — les demandes de ce banc sont datées dans le passé (octobre / novembre 2026) : le contrôle
+// « créneau expiré » est coupé ici ; il est testé dans tests/push663.test.js.
+process.env.ALERT_EXPIRY_663 = 'off';
+// 663 (lot FORMULAIRE) — même raison : une promenade datée dans le passé est désormais refusée (400 START_IN_PAST).
+process.env.PAST_START_663 = 'off';
+// 663 — ce banc garde le comportement d'avant (staff écarté, titre « Nouvelle annonce près de chez toi ») : il prouve
+// que les coupe-circuits ALERT_STAFF_663=off et ALERT_TEXT_663=off le rétablissent. Le nouveau défaut : tests/push663.test.js.
+process.env.ALERT_STAFF_663 = 'off';
+process.env.ALERT_TEXT_663 = 'off';
 process.env.JWT_SECRET = 'test_jwt_secret_'.padEnd(64, 'x');
 
 const mockPushes = [];

@@ -3837,6 +3837,8 @@ router.get('/conversations/:id/messages', requireAdmin, async (req, res) => {
         createdAt: m.createdAt,
         deletedAt: m.deletedAt || null,
         deletedBy: m.deletedBy || null,
+        // 663 (consolidation) — bulles système : kind, réservation, créneau (relire « quel paiement, quelle réservation »).
+        metadata: m.metadata || null,
       })),
     });
   } catch (e) {

@@ -42,7 +42,11 @@ class CandProfileCtx655 {
     required this.onChoose,
     required this.onTalk,
     this.lockedLabel = '',
+    this.chosen = false,
   });
+
+  /// 663 (consolidation) — candidat DÉJÀ choisi (paiement à faire) : le bouton dit « Payer {total} ».
+  final bool chosen;
 
   /// Profil ouvert en ce moment depuis la feuille (un seul à la fois).
   static CandProfileCtx655? current;
@@ -55,6 +59,7 @@ class CandProfileCtx655 {
   }
 
   String get chooseLabel {
+    if (chosen && total.isNotEmpty) return 'pay661_pay'.tr.replaceAll('{amount}', total);
     if (lockedLabel.isNotEmpty) return lockedLabel;
     final base = 'cand655_pf_choose'.tr.replaceAll('{name}', firstName);
     return total.isEmpty ? base : '$base · $total';

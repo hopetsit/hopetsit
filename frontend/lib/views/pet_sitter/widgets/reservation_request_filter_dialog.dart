@@ -94,7 +94,7 @@ class _ReservationRequestFilterDialogState
   // v23.1 part 240 — slider min 50km (Daniel "0 = 0-50km").
   static const double _kMinRadiusKm = 50.0;
   // 617 (BOB) — même plafond que le serveur (candidature refusée au-delà).
-  static const double _kMaxRadiusKm = kApplyMaxKm617;
+  static double get _kMaxRadiusKm => applyMaxKm663(); // 663 — limite donnée par le serveur (250 km par défaut)
   double _maxDistanceKm = _kMinRadiusKm;
 
   @override

@@ -30,7 +30,10 @@ const Map<String, String> _kByCode = <String, String>{
   // 617 (BOB) — refus serveur du 16/10 (ADA) : candidature à plus de 100 km (200 avant le 24/11),
   // devise différente ; doublon de publication (LEO). Avant : « pas la
   // permission » générique à la place du vrai motif.
-  'TOO_FAR': 'bob617_err_too_far',
+  // 663 (PAM) — la limite n'est plus « 100 km » en dur (250 km, réglable côté serveur) : texte SANS chiffre ici ;
+  // les écrans de candidature écrivent le refus complet, avec la distance et la limite du serveur
+  // (utils/apply_distance617.tooFarText663). L'ancienne clé `bob617_err_too_far` (« … à moins de 100 km ») ne sert plus.
+  'TOO_FAR': 'pm663_too_far_plain',
   'CURRENCY_MISMATCH': 'bob617_err_currency',
   'DUPLICATE_REQUEST': 'bob617_err_duplicate',
   // 646 (PAM, 25/11/2026) — refus « il manque ton tarif » : avant, la phrase

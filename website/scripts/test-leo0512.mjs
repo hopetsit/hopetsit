@@ -80,7 +80,11 @@ ok("proposition vue par le prestataire : dernière en attente non échue, gain =
   const p = po.pendingOffer0512(app([{ status: "declined", amount: 100 }, { status: "pending", amount: 91.8, currency: "eur", expiresAt: "2026-12-07T12:00:00Z" }]), now);
   assert.deepEqual(p, { amount: 91.8, currency: "EUR", expiresAt: "2026-12-07T12:00:00.000Z", net: 76.5 });
   assert.equal(po.pendingOffer0512(app([{ status: "pending", amount: 91.8, expiresAt: "2026-12-05T11:59:00Z" }]), now), null, "échue");
-  assert.equal(po.pendingOffer0512(app([{ status: "pending", amount: 91.8 }], { status: "accepted" }), now), null, "candidature déjà choisie");
+  // 663 (lot PRIX) — la proposition peut arriver APRÈS le choix (candidature « accepted », pas encore payée) : le
+  // prestataire la voit et peut y répondre ; une candidature refusée ou annulée n'en montre jamais.
+  assert.deepEqual(po.pendingOffer0512(app([{ status: "pending", amount: 91.8 }], { status: "accepted" }), now), { amount: 91.8, currency: "EUR", expiresAt: null, net: 76.5 }, "candidature déjà choisie : proposition visible (663)");
+  assert.equal(po.pendingOffer0512(app([{ status: "pending", amount: 91.8 }], { status: "rejected" }), now), null, "candidature refusée");
+  assert.equal(po.pendingOffer0512(app([{ status: "pending", amount: 91.8 }], { status: "cancelled" }), now), null, "candidature annulée");
   assert.equal(po.netFor0512(115, 0.15), 100);
   assert.equal(po.netFor0512(120, 5), 100, "taux absurde → 20 %");
 });

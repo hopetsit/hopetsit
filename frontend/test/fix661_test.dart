@@ -289,6 +289,7 @@ void main() {
       await _tap(t, _k('dem661_day_start')); // 3 : Choisir le jour
       // (4 : le jour voulu dans le calendrier ; ici le jour proposé convient)
       await _tap(t, find.text('OK')); // 5 : OK du calendrier
+      await _tap(t, _k('form663_asap')); // 663 : heure de départ (« Dès que possible »)
       await _tap(t, _k('budget587_field')); // 6 : champ prix
       await t.enterText(_k('budget587_field'), '5'); // saisie
       // Clavier ouvert (simulé) : la barre « OK » et « Publier » restent au-dessus.
@@ -301,7 +302,7 @@ void main() {
       expect(pub.bottom, lessThanOrEqualTo(852 - 300), reason: '« Publier » n\'est pas sous le clavier');
       await _tap(t, _k('dem661_publish')); // 7 : Publier ma demande
       await lotdSettle(t, frames: 6);
-      expect(_taps, 6, reason: '6 appuis ici + le choix du jour = 7 (ZOE : 9 avant)');
+      expect(_taps, 7, reason: '663 : + l\'heure de départ (Daniel, 12/12) ; 7 appuis ici + le choix du jour = 8');
       expect(_result, PublishReservationRequestController.kPublishedResult600);
       expect(find.byKey(const Key('home_publish')), findsOneWidget, reason: 'retour à l\'accueil');
       final sent = lotdRequests.lastWhere((r) => r.method == 'POST' && r.path.endsWith('/posts')).body!;
@@ -425,8 +426,14 @@ void main() {
       }
       // 661 (11/12) — rdv661 passe après fix661 ; ses libellés de frais
       // restent ceux de fix661 (aucun recouvrement).
-      expect(v565Packs.indexOf(fix661I18n), v565Packs.length - 2,
-          reason: 'avant-dernier paquet : il remplace les anciens libellés');
+      // 663 — d'autres paquets (663) s'ajoutent après : la règle est qu'AUCUN paquet suivant ne
+      // reprend une clé de fix661 (vérifié ci-dessous par v565For), pas sa position exacte.
+      final i661 = v565Packs.indexOf(fix661I18n);
+      expect(i661, greaterThanOrEqualTo(0));
+      for (final later in v565Packs.sublist(i661 + 1)) {
+        expect(later['fr']!.keys.toSet().intersection(fr.keys.toSet()), isEmpty,
+            reason: 'un paquet après fix661 remplacerait ses libellés');
+      }
       for (final l in fix661I18n.keys) {
         for (final e in fix661I18n[l]!.entries) {
           expect(v565For(l)[e.key], e.value, reason: '$l ${e.key}');

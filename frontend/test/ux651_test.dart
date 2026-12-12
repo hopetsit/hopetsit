@@ -188,10 +188,23 @@ void main() {
           _rawApp(offer: _offer(status: 'accepted')),
           now: _now);
       expect(answered.hasPendingOffer, isFalse);
+      // 663 (consolidation) — choisi(e) mais PAS encore payé(e) : une proposition reçue après le choix est à traiter
+      // (en tête de liste) ; une fois payé, plus rien.
       final chosen = MyApplication651.fromJson(
           _rawApp(status: 'accepted', offer: _offer(expiresAt: _now.add(const Duration(hours: 4)))),
           now: _now);
-      expect(chosen.hasPendingOffer, isFalse);
+      expect(chosen.hasPendingOffer, isTrue);
+      final paid = MyApplication651.fromJson(
+          <String, dynamic>{
+            ..._rawApp(status: 'accepted', offer: _offer(expiresAt: _now.add(const Duration(hours: 4)))),
+            'bookingId': <String, dynamic>{'_id': 'b1bbbbbbbbbbbbbbbbbbbbbb', 'status': 'paid', 'paymentStatus': 'paid'},
+          },
+          now: _now);
+      expect(paid.hasPendingOffer, isFalse);
+      expect(sortMyApplications651(<MyApplication651>[
+        MyApplication651.fromJson(_rawApp(id: 'p'), now: _now),
+        chosen,
+      ]).first.id, chosen.id);
     });
 
     test('tri : proposition à traiter, en attente, choisi(e), pas retenue', () {

@@ -37,6 +37,7 @@ import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/pay_due655.dart';
 // 661 (Daniel 11/12) — rendez-vous facile : vocabulaire unique, code « dès 7 h »,
 // suivre en direct, fin du parcours (avis, reçu, versement).
+import 'package:hopetsit/utils/slot_display663.dart';
 import 'package:hopetsit/views/booking/widgets/rdv661.dart';
 import 'package:hopetsit/views/payment/money_open0812.dart';
 
@@ -69,6 +70,11 @@ String hubSlotLabel0812(BookingModel b) {
 
 /// « 27 déc. 2026 · 20:00 » (date seule pour une garde de plusieurs jours).
 String hubWhenLabel0812(BookingModel b) {
+  // 663 (G2 + D2 du contrôle de ZOE) — une promenade à heure précise s'écrit partout pareil (accueil, Réservations,
+  // fiche, paiement) : « Aujourd'hui · 19 h 45–20 h 45 », « Sam. 19 déc. · 9 h–10 h » ; passe minuit : « Aujourd'hui ·
+  // 23 h–0 h (dim. 13 déc.) », plus « 12 → 13 déc. · 2 jours » ni « sam. 12 déc. 2026 · 19 h 45 ».
+  final walk = walkSlotOfBooking663(b);
+  if (walk.isNotEmpty) return walk;
   final day = bookingWhen655(b);
   // 661 — rendez-vous sans heure : « 17 déc. 2026 · dans la journée ».
   if (b.isDayOnly661 && !bookingMultiDay655(b) && !bookingShowsSlot655(b)) {

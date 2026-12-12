@@ -1140,8 +1140,80 @@ class DeepLinkService {
     // liste des notifications (voir _openMyApplications651).
     final ownRole651 = path.startsWith('/my-applications') ||
         path.startsWith('/candidatures');
+    // 663 (lot PUSH) — alerte touchée SANS session (appareil gardé après déconnexion) : on mémorise la route ET
+    // le profil destinataire ; ils sont rejoués après la connexion (replayPendingRoute).
+    if (!_hasSession()) {
+      _rememberPendingRole663(recipientRole);
+      try {
+        CustomSnackbar.showInfo(
+            title: 'notifications_title'.tr,
+            message: 'push663_sign_in_to_open'.tr);
+      } catch (_) {/* bandeau facultatif */}
+      await _safeHandle(Uri.parse('https://hopetsit.com$path'));
+      return;
+    }
+    // 663 — « le profil actif ne doit pas masquer un dossier autorisé » : si la personne A le profil destinataire,
+    // on bascule dessus puis on ouvre la fiche ; sinon (ou bascule refusée) comportement d'avant (liste + bandeau).
+    if (!ownRole651 && await _switchToRecipientRole663(recipientRole)) {
+      await _safeHandle(Uri.parse('https://hopetsit.com$path'));
+      return;
+    }
     if (!ownRole651 && blockedForOtherRole(recipientRole)) return;
     await _safeHandle(Uri.parse('https://hopetsit.com$path'));
+  }
+
+  static const _pendingRoleKey663 = 'pending_deep_role663';
+
+  void _rememberPendingRole663(String? role) {
+    try {
+      final r = (role ?? '').trim().toLowerCase();
+      if (const <String>['owner', 'sitter', 'walker'].contains(r)) {
+        GetStorage().write(_pendingRoleKey663, r);
+      } else {
+        GetStorage().remove(_pendingRoleKey663);
+      }
+    } catch (_) {/* best-effort */}
+  }
+
+  /// 663 — règle pure (testée) : faut-il basculer de profil avant d'ouvrir ? Oui si le destinataire est un rôle
+  /// valide, différent du rôle actif, et que la personne a ce profil.
+  static bool needsRoleSwitch663(
+      {required String? recipientRole,
+      required String current,
+      required List<String> available}) {
+    final target = (recipientRole ?? '').trim().toLowerCase();
+    if (!const <String>['owner', 'sitter', 'walker'].contains(target)) {
+      return false;
+    }
+    if (target == current.trim().toLowerCase()) return false;
+    return available.map((e) => e.toLowerCase()).contains(target);
+  }
+
+  /// 663 — bascule vers le profil destinataire. Vrai seulement si la bascule a réussi.
+  Future<bool> _switchToRecipientRole663(String? recipientRole) async {
+    AuthController? auth;
+    try {
+      auth = Get.find<AuthController>();
+    } catch (_) {
+      return false;
+    }
+    if (!needsRoleSwitch663(
+        recipientRole: recipientRole,
+        current: _currentRole(),
+        available: auth.availableRoles.toList())) {
+      return false;
+    }
+    final target = recipientRole!.trim().toLowerCase();
+    try {
+      await auth.switchRole(targetRole: target);
+    } catch (_) {
+      return false;
+    }
+    if ((auth.userRole.value ?? '').toLowerCase() != target) return false;
+    // Le nouveau menu se monte après la bascule (Get.offAll) : on le laisse s'installer avant d'ouvrir la fiche.
+    await Future.delayed(const Duration(milliseconds: 900));
+    await _waitForShell();
+    return true;
   }
 
   /// v575 — audit P1-3. Renvoie `true` (et informe l'utilisateur) quand
@@ -1182,6 +1254,10 @@ class DeepLinkService {
   // Les chemins historiques (/bookings, /chat…) restent compris : les apps
   // 598-601 reçoivent toujours le `route` calculé par le serveur.
   // Les notifications de suivi en direct (live_*) sont à PAM : inchangées.
+  /// 663 (FINITIONS) — type et route de l'avis générique (`push_generic_663` du serveur).
+  static const String kPushGenericType663 = 'push_generic_663';
+  static const String kPushGenericRoute663 = '/notifications?generic=1';
+
   static String routeForNotification(
     String type,
     Map<String, dynamic>? data, {
@@ -1204,6 +1280,16 @@ class DeepLinkService {
       // → Mes tarifs. Même destination si le gabarit arrivait comme type.
       'rate_to_confirm_2511': 'application_service_changed',
     };
+    // 663 (FINITIONS) — gabarits du serveur de la 663 (locales/*/notifications.json) : ils voyagent sous un type
+    // existant (`new_request_nearby` + templateKey ; avis générique : le type d'origine + generic663). S'ils arrivaient
+    // un jour comme type, la nouvelle demande ouvre la fiche de la demande, comme `new_request_nearby`.
+    if (type.toLowerCase() == 'new_request_nearby_663') {
+      return routeForNotification('new_request_nearby', data, role: role);
+    }
+    // Avis générique (appareil déconnecté, ni nom ni prix) : la liste des notifications, ouverte APRÈS connexion
+    // (la route est mémorisée par le chemin des liens sans session). Marquée `generic=1` : destination voulue,
+    // pas le repli des types inconnus.
+    if (type.toLowerCase() == kPushGenericType663) return kPushGenericRoute663;
     final t = later2211[type.toLowerCase()] ?? type.toLowerCase();
     final d = data ?? const <String, dynamic>{};
     final r = (role ?? (d['recipientRole'] ?? '').toString()).toLowerCase();
@@ -1422,8 +1508,16 @@ class DeepLinkService {
       route = null;
     }
     if (route == null || route.isEmpty) return;
+    // 663 — profil destinataire mémorisé avec la route (alerte touchée sans session).
+    String? role;
+    try {
+      role = GetStorage().read(_pendingRoleKey663) as String?;
+      GetStorage().remove(_pendingRoleKey663);
+    } catch (_) {
+      role = null;
+    }
     await Future.delayed(const Duration(milliseconds: 1200));
-    await instance.openRoute(route);
+    await instance.openRoute(route, recipientRole: role);
   }
 
   /// Attend (max ~6 s) que le menu principal soit monté avant de pousser un

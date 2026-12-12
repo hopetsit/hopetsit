@@ -19,6 +19,7 @@ import 'package:hopetsit/models/booking_model.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/currency_helper.dart';
 import 'package:hopetsit/utils/ux651.dart';
+import 'package:hopetsit/utils/slot663.dart';
 import 'package:hopetsit/views/pet_owner/posts/widgets/cand644.dart';
 import 'package:hopetsit/views/pet_owner/posts/widgets/dates620_candidates.dart';
 import 'package:hopetsit/views/pet_owner/posts/my_posts_screen.dart';
@@ -194,7 +195,13 @@ String candBannerCta655(int n) =>
     n <= 1 ? 'cand655_bn_cta_one'.tr : 'cand655_bn_cta'.tr.replaceAll('{n}', '$n');
 
 /// Animal et dates, une seule fois (« Rex · 25 → 28 déc. »). Pure.
-String candBannerWhat655(ApplicationModel a) {
+String candBannerWhat655(ApplicationModel a, {DateTime? now}) {
+  // 663 (FINITIONS, vu par BOB) — une demande d'un jour AVEC heure montre son créneau (« Rex · Aujourd'hui ·
+  // 18 h 25–19 h 25 »), plus seulement le jour (« Rex · 12 déc. »). Sans vraie heure, ou sur plusieurs jours : les dates.
+  final slot = candSlot663(a, now: now);
+  if (slot.isNotEmpty) {
+    return <String>[a.petName.trim(), slot].where((s) => s.isNotEmpty).join(' · ');
+  }
   final dates = dateRange651(
     startDate: a.startDate,
     serviceDate: a.serviceDate,
@@ -204,6 +211,22 @@ String candBannerWhat655(ApplicationModel a) {
     dayOnly: a.dayOnly,
   );
   return <String>[a.petName.trim(), dates].where((s) => s.isNotEmpty).join(' · ');
+}
+
+/// 663 (FINITIONS) — créneau court d'une candidature (instants recopiés de la demande), '' sans vraie heure. Pure.
+String candSlot663(ApplicationModel a, {DateTime? now, String? lang}) {
+  final raw = (a.startDate ?? '').trim();
+  final s = DateTime.tryParse(raw);
+  if (s == null) return '';
+  return slotShort663(
+    startDate: s,
+    endDate: DateTime.tryParse((a.endDate ?? '').trim()),
+    dayOnly: a.dayOnly,
+    startDay: a.serviceDay,
+    rawStart: raw,
+    now: now,
+    lang: lang ?? Get.locale?.languageCode ?? 'fr',
+  );
 }
 
 /// Ce qui aide à choisir : « dès 120 € · le plus proche à 2 km » ; chaque

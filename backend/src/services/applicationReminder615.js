@@ -63,11 +63,12 @@ const staffEmails = () => new Set([
 ]);
 
 // ── Fuseau horaire ──────────────────────────────────────────────────────────
+// 663 (G6) — vrai fuseau du lieu partout dans le monde (utils/placeTimeZone663) ; l'ancienne table en repli.
 const timeZoneForCoords = (lat, lng) => {
   try {
-    return require('./plushService607').timeZoneFor(lat, lng);
+    return require('../utils/placeTimeZone663').placeTimeZone(lat, lng);
   } catch (_) {
-    return null;
+    try { return require('./plushService607').timeZoneFor(lat, lng); } catch (__) { return null; }
   }
 };
 const COUNTRY_TZ = { US: 'America/Chicago', GB: 'Europe/London', IE: 'Europe/London', PT: 'Europe/Lisbon' };
@@ -262,8 +263,13 @@ const runApplicationReminders = async (opts = {}) => {
       // 661 (11/12) — demande « jour seul » : la journée va de 7 h à 22 h heure locale (avant : minuit local, donc
       // « trop tard » dès la veille au soir et r2 calé sur minuit).
       const w661 = require('../utils/rdvDay661').postWindow(post, tz);
-      const start = w661 ? w661.start : (post.startDate ? wallToInstant(post.startDate, tz) : null);
-      const end = w661 ? w661.end : (post.endDate ? wallToInstant(post.endDate, tz) : null);
+      // 663 (consolidation) — une date AVEC heure est un instant réel (utils/slotWindow663) : avant, relue comme heure
+      // murale, une promenade à 20 h à Paris était crue à 19 h (rappels décalés d'1 h, 6 h à Dallas).
+      // Coupe-circuit : WALL_FIX_663=off → lecture d'avant.
+      const sw663 = String(process.env.WALL_FIX_663 || '').trim().toLowerCase() !== 'off'
+        ? require('../utils/slotWindow663').slotWindow(post, tz) : null;
+      const start = w661 ? w661.start : (sw663 ? sw663.start : (post.startDate ? wallToInstant(post.startDate, tz) : null));
+      const end = w661 ? w661.end : (sw663 ? sw663.end : (post.endDate ? wallToInstant(post.endDate, tz) : null));
       // eslint-disable-next-line no-await-in-loop
       const sent = await Reminder.find({ postId }).select('slot createdAt').lean();
       const { slot, why } = decideSlot({ now, firstAppAt: new Date(valid[0].createdAt), start, end, kind, sent, tz });

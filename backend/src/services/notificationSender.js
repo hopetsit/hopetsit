@@ -404,10 +404,16 @@ const gatherFcmTokens = async (primary, userId) => {
   // 610 — build de l'app par jeton (le plus récent connu) : l'app ≥ 610 affiche sur
   // l'icône le TOTAL des 3 profils, les apps 566-609 le compteur d'un profil.
   const buildByToken = new Map();
+  // 663 — plateforme par jeton (trace des push : « 2 iPhone build 662, 1 Android »), jamais écrite avec le jeton.
+  const platformByToken = new Map();
+  const profileIds = new Set([String(userId)]);
   const noteBuild = (dev) => {
     if (!dev || !dev.token) return;
     const b = Number(dev.appBuild || 0);
-    if (!buildByToken.has(dev.token) || b > buildByToken.get(dev.token)) buildByToken.set(dev.token, b);
+    if (!buildByToken.has(dev.token) || b > buildByToken.get(dev.token)) {
+      buildByToken.set(dev.token, b);
+      if (dev.platform) platformByToken.set(dev.token, String(dev.platform));
+    } else if (!platformByToken.has(dev.token) && dev.platform) platformByToken.set(dev.token, String(dev.platform));
   };
   (primary?.fcmDevices || []).forEach((d) => { noteBuild(d); if (isBadgeCapableDevice(d)) badgeTokens.add(d.token); });
   try {
@@ -420,6 +426,7 @@ const gatherFcmTokens = async (primary, userId) => {
       Walker.find({ $or: or }).select('fcmTokens fcmDevices').lean(),
     ]);
     [...owners, ...sitters, ...walkers].forEach((d) => {
+      if (d && d._id) profileIds.add(String(d._id));
       (d.fcmTokens || []).forEach((t) => {
         if (t) tokens.add(t);
       });
@@ -434,6 +441,19 @@ const gatherFcmTokens = async (primary, userId) => {
     value: new Set([...badgeTokens].filter((t) => tokens.has(t))), enumerable: false,
   });
   Object.defineProperty(list, 'buildByToken', { value: buildByToken, enumerable: false });
+  // 663 (D) — appareils DÉCONNECTÉS qui ont gardé les alertes : push générique seulement (jamais un jeton déjà actif).
+  const signedOut = [];
+  try {
+    const devs = await require('./pushTrace663').signedOutDevicesFor([...profileIds]);
+    for (const dev of devs) {
+      if (!dev || !dev.token || tokens.has(dev.token) || signedOut.includes(dev.token)) continue;
+      signedOut.push(dev.token);
+      if (!buildByToken.has(dev.token)) buildByToken.set(dev.token, Number(dev.appBuild || 0));
+      if (!platformByToken.has(dev.token) && dev.platform) platformByToken.set(dev.token, String(dev.platform));
+    }
+  } catch (_) { /* aucun appareil déconnecté */ }
+  Object.defineProperty(list, 'platformByToken', { value: platformByToken, enumerable: false });
+  Object.defineProperty(list, 'signedOutTokens', { value: signedOut, enumerable: false });
   return list;
 };
 
@@ -448,7 +468,10 @@ const makeBadgeForToken = (buildByToken, roleCount, personCount) => (token) => {
 
 const sendPush = async (tokens, title, body, data, opts = {}) => {
   const all = (tokens || []).filter(Boolean);
-  if (!all.length) {
+  // 663 (D) — appareils déconnectés : un lot à part, texte générique (opts.generic).
+  const genericList = (opts.generic && Array.isArray(opts.generic.tokens) ? opts.generic.tokens : [])
+    .filter((t) => t && !all.includes(t));
+  if (!all.length && !genericList.length) {
     logger.warn('[notif.push] skipped : user has no fcmTokens registered');
     return { skipped: true, reason: 'no_tokens' };
   }
@@ -471,7 +494,16 @@ const sendPush = async (tokens, title, body, data, opts = {}) => {
     lots.get(b).push(t);
   }
   const withBadgeCount = all.filter((t) => badgeSet.has(t)).length;
-  const out = { successCount: 0, failureCount: 0, responses: [], badgeTokens: withBadgeCount, badges: [] };
+  const out = { successCount: 0, failureCount: 0, responses: [], badgeTokens: withBadgeCount, badges: [], results: [] };
+  // 663 (C) — résultat PAR APPAREIL (jeton gardé en mémoire seulement : la trace n'écrit que plateforme / build / code).
+  const noteResults = (list, r, generic) => {
+    list.forEach((t, i) => {
+      const resp = r && Array.isArray(r.responses) ? r.responses[i] : null;
+      const success = resp ? !!resp.success : false;
+      const code = resp && resp.error ? (resp.error.code || (resp.error.errorInfo && resp.error.errorInfo.code) || 'unknown') : (resp ? '' : 'no_response');
+      out.results.push({ token: t, success, code, generic: !!generic });
+    });
+  };
   for (const [b, list] of lots) {
     if (!list.length) continue;
     if (b != null) out.badges.push({ badge: b, tokens: list.length });
@@ -479,9 +511,21 @@ const sendPush = async (tokens, title, body, data, opts = {}) => {
     out.successCount += r?.successCount || 0;
     out.failureCount += r?.failureCount || 0;
     out.responses.push(...(r?.responses || []));
+    noteResults(list, r, false);
+  }
+  if (genericList.length) {
+    const g = opts.generic;
+    const r = await sendPushBatch(genericList, g.title, g.body, g.data || {}, { ...opts, badge: null, collapseId: null });
+    out.successCount += r?.successCount || 0;
+    out.failureCount += r?.failureCount || 0;
+    out.responses.push(...(r?.responses || []));
+    out.genericSent = genericList.length;
+    noteResults(genericList, r, true);
   }
   return out;
 };
+
+const purgeAll663 = () => require('./pushTrace663').purgeAllEnabled();
 
 const sendPushBatch = async (list, title, body, data, { userId, role, sound, badge = null, collapseId = null } = {}) => {
   // v565 §2 — son choisi par l'utilisateur (défaut = comportement v558).
@@ -543,6 +587,9 @@ const sendPushBatch = async (list, title, body, data, { userId, role, sound, bad
     // pull them from the user's doc in a single $pullAll, leaving only
     // the valid ones. Idempotent — running this twice is a no-op.
     const deadTokens = [];
+    // 663 — `invalid-argument` peut venir de la CHARGE UTILE (pas du jeton) : on ne purge sur ce code que si un
+    // autre appareil du même envoi a accepté la même charge utile (sinon tous les jetons partiraient d'un coup).
+    const payloadOk663 = (result.successCount || 0) > 0;
     (result.responses || []).forEach((r, i) => {
       if (r && !r.success && r.error) {
         const code = r.error.code || r.error.errorInfo?.code || 'unknown';
@@ -551,13 +598,27 @@ const sendPushBatch = async (list, title, body, data, { userId, role, sound, bad
         if (
           code === 'messaging/registration-token-not-registered' ||
           code === 'messaging/invalid-registration-token' ||
-          code === 'messaging/invalid-argument'
+          (code === 'messaging/invalid-argument' && (payloadOk663 || !purgeAll663()))
         ) {
           if (list[i]) deadTokens.push(list[i]);
         }
       }
     });
-    if (deadTokens.length > 0 && userId && role) {
+    // 663 — jeton mort : retiré de TOUS les profils qui le portent (avant : seulement du profil notifié, alors que
+    // les jetons sont lus sur les 3 profils → un jeton mort d'un profil frère était renvoyé à chaque push), et des
+    // appareils déconnectés. Coupe-circuit : PUSH_PURGE_663=off → comportement d'avant.
+    if (deadTokens.length > 0 && purgeAll663()) {
+      try {
+        await Promise.all([Owner, Sitter, Walker].map((M) => M.updateMany(
+          { fcmTokens: { $in: deadTokens } },
+          { $pullAll: { fcmTokens: deadTokens }, $pull: { fcmDevices: { token: { $in: deadTokens } } } },
+        )));
+        await require('./pushTrace663').revokeSignedOut(deadTokens);
+        logger.info(`[notif.push] purged ${deadTokens.length} dead token(s) from every profile`);
+      } catch (e) {
+        logger.warn(`[notif.push] dead-token purge failed : ${e?.message || e}`);
+      }
+    } else if (deadTokens.length > 0 && userId && role) {
       try {
         const Model = _roleModelForPurge(role);
         if (Model) {
@@ -676,28 +737,37 @@ const prepareNotification = async ({ userId, role, type, rawData = {}, emailExtr
     buildAppRoute, buildEmailRoute, buildPreciseRoute, routeNeedsRecentApp, BASE_URL: SITE_BASE,
   } = require('../utils/emailLinkBuilder');
   // Push : route « thème » historique (lue telle quelle par les apps 598-601).
-  const appRoute = buildAppRoute(type, data);
+  let appRoute = buildAppRoute(type, data);
   // v603 (ZOE) — bouton de l'e-mail : la MÊME cible précise que la cloche et le
   // push du 602 (miroir de DeepLinkService.routeForNotification). Les 5 cibles
   // propres au 602 ne sont utilisées que si tous les appareils de la personne
   // savent les ouvrir (voir buildEmailRoute) ; on ne lit les appareils que dans
   // ce cas.
   let devices = null;
-  if (routeNeedsRecentApp(buildPreciseRoute(type, data, role))) {
+  // 663 — route précise du push (candidats, proposition de prix) : les appareils sont aussi lus pour ces types.
+  const { PUSH_PRECISE_TYPES_663, buildPushRoute663 } = require('../utils/emailLinkBuilder');
+  const precisePush663 = PUSH_PRECISE_TYPES_663.has(String(type)) && String(process.env.PUSH_ROUTE_663 || '').trim().toLowerCase() !== 'off';
+  if (precisePush663 || routeNeedsRecentApp(buildPreciseRoute(type, data, role))) {
     devices = await gatherActiveDevices(user, userId);
   }
   const emailRoute = buildEmailRoute(type, data, { role, devices });
+  if (precisePush663) {
+    const pr = buildPushRoute663(type, data, { role, devices });
+    if (pr && pr !== '/notifications') appRoute = pr;
+  }
   // 612 (ZOE) — alerte « nouvelle annonce » : service et dates écrits dans la
   // langue du DESTINATAIRE (rendu seulement ; `data` enregistré reste brut).
   const { REQUEST_ALERT_TYPES, enrichRequestAlertData } = require('../utils/requestAlertText612');
-  let dataForRender = REQUEST_ALERT_TYPES.has(String(type)) ? enrichRequestAlertData(data, locale) : data;
+  // 663 — à l'ENVOI, le créneau est dit relativement à maintenant (« Départ dans 30 min »).
+  let dataForRender = REQUEST_ALERT_TYPES.has(String(type)) ? enrichRequestAlertData(data, locale, { relative: true }) : data;
   // 615 (ZOE) — rappel « tu as N candidats » : phrase écrite dans la langue du
   // propriétaire (nombre, service, heure). `data` enregistré reste brut.
   if (tmplKey === 'application_reminder_615') {
     dataForRender = require('../utils/applicationReminderText615').enrichReminderData(data, locale);
   }
   // 620 (ZOE) — « candidature reçue » : prix dans la langue du propriétaire (« 12 €/visite »).
-  if (tmplKey === require('../utils/applicationNewText617').TEMPLATE) {
+  if (tmplKey === require('../utils/applicationNewText617').TEMPLATE
+    || tmplKey === require('../utils/applicationNewText617').TEMPLATE_STALE) { // 663 — titre « Nouveau candidat pour ta … »
     dataForRender = require('../utils/applicationNewText617').enrichPrice620(dataForRender, locale);
   }
   const renderData = {
@@ -1023,6 +1093,27 @@ const sendNotification = async ({
     }
   }
   const badgeForToken = makeBadgeForToken(allTokens.buildByToken, badgeCount, personBadgeCount);
+  // 663 (D) — push GÉNÉRIQUE pour les appareils déconnectés qui ont gardé les alertes : ni nom, ni adresse, ni prix,
+  // ni code ; seulement de quoi ouvrir le bon dossier après connexion (type, route, profil destinataire).
+  let generic663 = null;
+  const signedOut663 = Array.isArray(allTokens.signedOutTokens) ? allTokens.signedOutTokens : [];
+  if (signedOut663.length && !isChatMessage) {
+    const gt = pickTemplate(locale, 'push_generic_663');
+    if (gt) {
+      generic663 = {
+        tokens: signedOut663,
+        title: gt.title,
+        body: gt.body,
+        data: {
+          type,
+          route: appRoute,
+          recipientRole: String(role || ''),
+          generic663: '1',
+          ...(inAppCreated && inAppCreated._id ? { notificationId: String(inAppCreated._id) } : {}),
+        },
+      };
+    }
+  }
 
   const results = await Promise.allSettled([
     Promise.resolve(inAppCreated),
@@ -1054,6 +1145,7 @@ const sendNotification = async ({
           badgeForToken, // 610
           // v599 — une notification par conversation.
           collapseId: conversationIdForPush ? `conv:${conversationIdForPush}` : null,
+          generic: generic663, // 663
         },
       )
       : Promise.resolve({ skipped: true, reason: categoryEnabled ? 'conversation_open' : `prefs_category_off:${category}` }),
@@ -1105,6 +1197,33 @@ const sendNotification = async ({
     }
     return okWhen(v) ? 'sent' : 'failed';
   };
+  // 663 (C) — trace en base (30 jours) : appareils visés, réponse de Firebase, raison d'un push sauté. Sans jeton.
+  try {
+    const trace = require('./pushTrace663');
+    const pr = results[1];
+    const v = pr && pr.status === 'fulfilled' ? (pr.value || {}) : null;
+    const sum = trace.summarize({
+      results: v && Array.isArray(v.results) ? v.results : [],
+      platformByToken: allTokens.platformByToken,
+      buildByToken: allTokens.buildByToken,
+    });
+    let outcome663 = 'skipped';
+    let skip663 = '';
+    if (!v) { outcome663 = 'failed'; skip663 = `error:${String((pr && pr.reason && pr.reason.message) || pr && pr.reason || 'unknown').slice(0, 120)}`; } else if (v.skipped) skip663 = String(v.reason || 'skipped');
+    else outcome663 = sum.successCount > 0 ? 'sent' : 'failed';
+    trace.record({
+      type: String(type),
+      templateKey: String(templateType || ''),
+      recipientRole: String(role || ''),
+      recipientId: String(userId),
+      notificationId: inAppCreated && inAppCreated._id ? String(inAppCreated._id) : '',
+      outcome: outcome663,
+      skipReason: skip663,
+      sound: prefs.sound,
+      route: String(appRoute || ''),
+      ...sum,
+    });
+  } catch (_) { /* la trace ne bloque jamais un envoi */ }
   return {
     notificationId: inAppCreated && inAppCreated._id ? String(inAppCreated._id) : null,
     locale,
@@ -1269,6 +1388,7 @@ const renderNotificationContent = (type, data = {}, userLanguage) => {
     } else if (safeData.appNew617 && safeData.rateStale2511) {
       // 2511b (BOB) — candidature reçue en « tarif à venir » : « Son tarif arrive… » (type application_new).
       tmplKey = require('../utils/applicationNewText617').TEMPLATE_STALE;
+      safeData = require('../utils/applicationNewText617').enrichPrice620(safeData, locale); // 663 — titre
     } else if (safeData.appNew617) {
       // 617 (ADA, §D.3) — « <Prénom> a répondu · N candidat(s) » (type application_new).
       tmplKey = require('../utils/applicationNewText617').TEMPLATE;
@@ -1276,6 +1396,10 @@ const renderNotificationContent = (type, data = {}, userLanguage) => {
     } else if (safeData.templateKey && pickTemplate(locale, String(safeData.templateKey))) {
       // 620c (ZOE) — gabarit mémorisé à l'envoi (templateType) : même texte à la lecture.
       tmplKey = String(safeData.templateKey);
+      // 663 — alerte « nouvelle demande » au gabarit new_request_nearby_663 : mêmes compléments
+      // (service, ville, créneau en heure absolue) qu'à l'envoi, sinon titre troué dans la cloche.
+      const { REQUEST_ALERT_TYPES: RAT663, enrichRequestAlertData: enrich663 } = require('../utils/requestAlertText612');
+      if (RAT663.has(String(type))) safeData = enrich663(safeData, locale);
     } else {
       const { REQUEST_ALERT_TYPES, enrichRequestAlertData } = require('../utils/requestAlertText612');
       if (REQUEST_ALERT_TYPES.has(String(type))) safeData = enrichRequestAlertData(safeData, locale);
@@ -1291,7 +1415,49 @@ const renderNotificationContent = (type, data = {}, userLanguage) => {
   }
 };
 
+/**
+ * 663 (consolidation) — push « hors gabarit » (ex. utils/postPublished1617) par le MÊME chemin que sendNotification :
+ * jetons des 3 profils, appareils déconnectés (avis générique), son de la personne, purge des jetons morts, trace
+ * PushTrace663. Ne crée PAS de cloche (l'appelant le fait). Retourne 'sent' | 'failed' | 'no_token'. Ne lève jamais.
+ */
+const pushAndTrace663 = async ({ user, userId, role, type, title, body, data = {}, route = '', sound = 'default', locale = 'fr', notificationId = '' }) => {
+  const trace = require('./pushTrace663');
+  let outcome = 'failed';
+  let v = null;
+  let skip = '';
+  let tokens = [];
+  try {
+    tokens = await gatherFcmTokens(user, userId);
+    const signedOut = Array.isArray(tokens.signedOutTokens) ? tokens.signedOutTokens : [];
+    const gt = signedOut.length ? pickTemplate(resolveLocale(locale), 'push_generic_663') : null;
+    const generic = gt ? {
+      tokens: signedOut, title: gt.title, body: gt.body,
+      data: { type, route, recipientRole: String(role || ''), generic663: '1', ...(notificationId ? { notificationId } : {}) },
+    } : null;
+    v = await sendPush(tokens, title, body, {
+      ...data, type, route, recipientRole: String(role || ''), ...(notificationId ? { notificationId } : {}),
+    }, { userId, role, sound, generic });
+    if (v && v.skipped) { outcome = v.reason === 'no_tokens' ? 'no_token' : 'failed'; skip = String(v.reason || 'skipped'); } else outcome = v && v.successCount > 0 ? 'sent' : 'failed';
+  } catch (e) {
+    skip = `error:${String((e && e.message) || e).slice(0, 120)}`;
+    logger.warn(`[push663] envoi hors gabarit ${type} : ${e?.message || e}`);
+  }
+  try {
+    const sum = trace.summarize({
+      results: v && Array.isArray(v.results) ? v.results : [],
+      platformByToken: tokens.platformByToken, buildByToken: tokens.buildByToken,
+    });
+    trace.record({
+      type: String(type), templateKey: '', recipientRole: String(role || ''), recipientId: String(userId),
+      notificationId: String(notificationId || ''), outcome: outcome === 'sent' ? 'sent' : (v && !v.skipped ? 'failed' : (skip.startsWith('error') ? 'failed' : 'skipped')),
+      skipReason: skip, sound: String(sound || ''), route: String(route || ''), ...sum,
+    });
+  } catch (_) { /* trace au mieux */ }
+  return outcome;
+};
+
 module.exports = {
+  pushAndTrace663,
   unverifiedEmailBlocked,
   sendNotification,
   renderNotificationContent,

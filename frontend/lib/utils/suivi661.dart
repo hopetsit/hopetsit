@@ -156,10 +156,41 @@ BookingModel? bookingFor661(MyApplication651 a, Iterable<BookingModel> bookings)
   return null;
 }
 
+/// 663 (12/12/2026) — une proposition de prix du propriétaire attend la
+/// réponse du prestataire : comme avant sur une candidature en attente, et
+/// AUSSI sur une candidature déjà choisie tant que la réservation n'est pas
+/// payée (le serveur 663 accepte la réponse et met la réservation au prix
+/// accepté ; il refuse si un paiement est en cours ou fait). Pure.
+bool offerToAnswer663(MyApplication651 a) {
+  if (a.offer == null) return false;
+  if (a.status == 'pending') return true;
+  if (a.status != 'accepted') return false;
+  final bp = a.bookingPaymentStatus;
+  if (bp == 'paid' || bp == 'refunded' || bp == 'refund') return false;
+  return !const <String>{
+    'paid',
+    'completed',
+    'cancelled',
+    'refunded',
+    'rejected',
+    'payment_failed',
+  }.contains(a.bookingStatus);
+}
+
 /// Étape de la candidature. [booking] : la réservation liée si on l'a (les
 /// étapes après le paiement en dépendent), sinon on lit le statut brut que la
 /// candidature porte. Pure.
 ProvStep661 provStep661(MyApplication651 a, {BookingModel? booking, DateTime? now}) {
+  final ProvStep661 step = _provStepBase661(a, booking: booking, now: now);
+  // 663 — déjà choisi(e), pas encore payé, et le propriétaire propose un
+  // autre prix : c'est à TOI de répondre (avant, l'offre restait invisible).
+  if (step == ProvStep661.awaitingPayment && offerToAnswer663(a)) {
+    return ProvStep661.offerReceived;
+  }
+  return step;
+}
+
+ProvStep661 _provStepBase661(MyApplication651 a, {BookingModel? booking, DateTime? now}) {
   final st = a.status;
   if (st == 'rejected') return ProvStep661.rejected;
   if (st == 'accepted' || a.bookingId.isNotEmpty) {
@@ -348,7 +379,8 @@ String _shortDate661(DateTime d) {
 /// Les propositions de prix qui attendent la réponse du prestataire (la plus
 /// proche de son échéance d'abord). Pure.
 List<MyApplication651> pendingOffers661(Iterable<MyApplication651> apps) {
-  final list = apps.where((a) => a.hasPendingOffer).toList();
+  // 663 — aussi sur une candidature déjà choisie et pas encore payée.
+  final list = apps.where(offerToAnswer663).toList();
   list.sort((x, y) {
     final ex = x.offer!.expiresAt;
     final ey = y.offer!.expiresAt;

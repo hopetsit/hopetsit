@@ -101,6 +101,12 @@ void main() {
     ['lost_pet_sighting', 'owner', {'reportId': r}, '/alert/$r'],
     ['good_samaritan_premium', 'owner', {'reportId': r}, '/alert/$r'], // 610
     ['app_update_0912', 'owner', <String, dynamic>{}, '/wallet'], // 661
+    // 663 (FINITIONS) — gabarits de la 663 s'ils arrivaient comme type : la fiche de la demande ; l'avis générique
+    // (appareil déconnecté) : la liste des notifications, après connexion.
+    ['new_request_nearby_663', 'walker', {'postId': p}, '/post/$p'],
+    ['new_request_nearby_663', 'sitter', {'postId': p}, '/post/$p'],
+    ['push_generic_663', 'owner', <String, dynamic>{}, '/notifications?generic=1'],
+    ['push_generic_663', 'walker', {'postId': p}, '/notifications?generic=1'],
   ];
 
   group('table type → route (données du serveur)', () {

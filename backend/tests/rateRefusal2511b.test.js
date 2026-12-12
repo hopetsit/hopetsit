@@ -151,8 +151,10 @@ describe('2511b — textes : 9 langues, courts, sans trou', () => {
       expect((r.emailBody.match(/<li>/g) || []).length).toBe(3);
       expect(r.emailBody.replace('{{emailLink}}', '')).not.toMatch(/[{}]/);
       const o = n.application_new_stale_2511;
-      expect(o.title).toBe(n.application_new_617.title); // même titre que d'habitude : « <Prénom> a répondu »
-      expect(o.body).not.toMatch(/[{}]|2 min|2分|2분/);
+      expect(o.title).toBe(n.application_new_617.title); // même titre que d'habitude (663 : « Nouveau candidat pour ta … »)
+      // 663 (FINITIONS) — seule variable permise : « Pour ta garde · » en tête (titre court sur iPhone).
+      expect(o.body.startsWith('{{candidateLead663}}')).toBe(true);
+      expect(o.body.replace('{{candidateLead663}}', '')).not.toMatch(/[{}]|2 min|2分|2분/);
       expect(o.emailBody).toContain('{{emailLink}}');
     }
     expect(require('../src/locales/fr/notifications.json').rate_to_confirm_2511.title).toBe('💶 Ajoute ton prix par jour');
@@ -224,13 +226,13 @@ describe('2511b — le propriétaire lit la vérité quand le tarif n\'est pas e
     await wait(900);
     const n = await bell(r.body.application.id || r.body.application._id);
     expect(n).toBeTruthy();
-    expect(n.title).toBe('Solene a répondu');
-    expect(n.body).toBe('Son tarif arrive : tu pourras choisir dès qu\'il sera ajouté. On te prévient.');
+    expect(n.title).toBe('Nouveau candidat'); // 663 (FINITIONS) — titre court, « Pour ta garde · » en tête du corps
+    expect(n.body).toBe('Pour ta garde · Son tarif arrive : tu pourras choisir dès qu\'il sera ajouté. On te prévient.');
     expect(n.data.rateStale2511).toBe('1');
     // La cloche re-rend le texte à la lecture : même phrase, dans la langue du lecteur.
     const again = sender.renderNotificationContent('application_new', n.data, 'fr');
     expect(again.body).toBe(n.body);
-    expect(sender.renderNotificationContent('application_new', n.data, 'en').body).toBe("Their rate is on its way: you can choose as soon as it's added. We'll let you know.");
+    expect(sender.renderNotificationContent('application_new', n.data, 'en').body).toBe("For your pet sitting · Their rate is on its way: you can choose as soon as it's added. We'll let you know.");
     for (const l of LANGS) expect(sender.renderNotificationContent('application_new', n.data, l).body).not.toMatch(/[{}]|2 min|2分|2분/);
     const mails = MAILS.filter((x) => x.to === 'bob2511b+owner@example.test');
     expect(mails).toHaveLength(1);
@@ -248,8 +250,8 @@ describe('2511b — le propriétaire lit la vérité quand le tarif n\'est pas e
     expect(r.body.application.pricing.stale).not.toBe(true);
     await wait(900);
     const n = await bell(r.body.application.id || r.body.application._id);
-    expect(n.title).toBe('Isabelle a répondu');
-    expect(n.body).toMatch(/^2 candidat\(s\) sur ta demande · Isabelle : .* au total · choisis et paie en 2 minutes$/);
+    expect(n.title).toBe('Nouveau candidat'); // 663 (FINITIONS) — titre court ; le rôle et le prénom passent dans le corps
+    expect(n.body).toMatch(/^Pour ta garde · Isabelle a répondu · 2 candidat\(s\) sur ta demande · Isabelle : .* au total · choisis et paie en 2 minutes$/);
     expect(n.data.rateStale2511).toBeUndefined();
     expect(sender.renderNotificationContent('application_new', n.data, 'fr').body).toBe(n.body);
   }, 60000);

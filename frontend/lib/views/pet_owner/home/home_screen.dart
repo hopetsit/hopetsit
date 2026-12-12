@@ -33,6 +33,7 @@ import 'package:hopetsit/views/shared/widgets/home_hero3110.dart';
 import 'package:hopetsit/views/boost/coin_shop_screen.dart';
 import 'package:hopetsit/utils/publish_draft600.dart' show profileCity600;
 import 'package:hopetsit/services/supply_city600.dart' show fetchSupplyTotal600;
+import 'package:hopetsit/services/home_position663.dart'; // 663 — ville du profil qui suit le téléphone
 import 'package:hopetsit/views/pet_owner/home/widgets/sitter_card.dart';
 import 'package:hopetsit/views/pet_owner/home/widgets/walker_card.dart';
 import 'package:hopetsit/views/pet_owner/posts/edit_post_screen.dart';
@@ -63,14 +64,25 @@ import 'package:hopetsit/controllers/applications_controller.dart';
 import 'package:hopetsit/controllers/bookings_controller.dart';
 import 'package:hopetsit/models/application_model.dart';
 import 'package:hopetsit/models/booking_model.dart';
-import 'package:hopetsit/utils/map_ui_state.dart' show openMainTab, openPawMap, kPawMapTabIndex;
+import 'package:hopetsit/utils/map_ui_state.dart' show openMainTab, openMainTabOr, openPawMap, kPawMapTabIndex;
 import 'package:hopetsit/utils/profile_completion.dart';
 import 'package:hopetsit/views/pet_owner/home/widgets/owner_main_card661.dart';
 import 'package:hopetsit/views/pet_owner/home/widgets/owner_home662.dart';
 import 'package:hopetsit/views/pet_owner/posts/my_posts_screen.dart';
 import 'package:hopetsit/views/profile/widgets/contact_info_gate.dart' show showContactInfoSheet;
-import 'package:hopetsit/widgets/todo_card661.dart' show Todo661, TodoKind661, pickTodo661;
+import 'package:hopetsit/widgets/todo_card661.dart' show Todo661, openTodoDetail661, refreshTodo661;
 import 'package:hopetsit/views/shared/widgets/home0812_kit.dart' show showProfilesSheet0812;
+// 663 (lot ACCUEIL) — carte « N gardiens t'ont écrit », UNE action principale + lignes compactes, mise à jour en direct.
+import 'package:hopetsit/services/home_alerts663.dart';
+import 'package:hopetsit/utils/home_priority663.dart';
+import 'package:hopetsit/widgets/home_alerts663.dart';
+import 'package:hopetsit/views/booking/widgets/booking_actions0812.dart' show hubPetLine0812;
+import 'package:hopetsit/views/booking/widgets/booking_hub_view0812.dart' show hubStatusText0812, hubWhenLabel0812;
+import 'package:hopetsit/utils/slot_display663.dart'; // 663 — créneau unique d'une promenade
+import 'package:hopetsit/views/pet_owner/chat/individual_chat_screen.dart';
+import 'package:hopetsit/views/pet_owner/chat/chat_screen.dart';
+import 'package:hopetsit/views/pet_owner/booking/owner_bookings_screen.dart';
+import 'package:hopetsit/views/pet_owner/posts/widgets/post_candidates_sheet.dart';
 
 enum HomeMyPostsSortOrder { newestFirst, oldestFirst }
 
@@ -181,6 +193,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    HomePosition663.rev.removeListener(_onPlace663); // 663
+    HomeAlerts663.detach(); // 663 — alertes de l'accueil
     _scroll650.dispose(); // 650f
     super.dispose();
   }
@@ -230,6 +244,10 @@ class _HomeScreenState extends State<HomeScreen> {
     // PAM-B 3110 — ligne « N gardiens … à <ville> » du hero (même source que
     // l'ancien bandeau neo600 : /supply/city sur la ville du profil).
     WidgetsBinding.instance.addPostFrameCallback((_) => _loadSupply3110());
+    HomePosition663.rev.addListener(_onPlace663); // 663
+    // 663 (lot ACCUEIL) — alertes de l'accueil rechargées en direct (notification reçue app ouverte, prise
+    // temps réel, retour au premier plan, 60 s au plus quand l'accueil est affiché).
+    HomeAlerts663.attach('owner');
     // 655 (audit ZOE P1 n°5) — portée de mes demandes (`reach0512`).
     WidgetsBinding.instance.addPostFrameCallback((_) => loadOwnerReach655());
     WidgetsBinding.instance.addPostFrameCallback((_) async {
@@ -246,6 +264,15 @@ class _HomeScreenState extends State<HomeScreen> {
   // PAM-B 3110 — hero propriétaire (maquette « Accueil Owner v3 »).
   int? _supplyTotal3110;
   String _city3110 = '';
+
+  /// 663 (PAM, essai de Daniel du 12/12 : « j'étais à Pego il me met Murcia ») — la position de profil
+  /// vient de suivre le téléphone (services/home_position663.dart) : « Près de chez toi » relit la ville
+  /// du profil et recompte, sans attendre une reconnexion.
+  void _onPlace663() {
+    if (!mounted || profileCity600() == _city3110) return;
+    setState(() => _supplyTotal3110 = null);
+    _loadSupply3110();
+  }
 
   void _loadSupply3110() {
     _city3110 = profileCity600();
@@ -333,9 +360,12 @@ class _HomeScreenState extends State<HomeScreen> {
       if (found == null || p.createdAt.isAfter(found.createdAt)) found = p;
     }
     if (found == null) return '';
+    // 663 (D2 du contrôle de ZOE) — une promenade à heure précise dit son créneau, écrit comme partout
+    // (« Promenade · Aujourd'hui · 19 h 45–20 h 45 »), plus le seul jour en chiffres (« Promenade · 12/12/2026 »).
+    final String walk663 = walkSlotOfPost663(found);
     return <String>[
       _serviceTypesDisplay(found.serviceTypes),
-      _postDateRangeLabel(found) ?? '',
+      walk663.isNotEmpty ? walk663 : (_postDateRangeLabel(found) ?? ''),
     ].where((String x) => x.trim().isNotEmpty).join(' · ');
   }
 
@@ -396,7 +426,20 @@ class _HomeScreenState extends State<HomeScreen> {
     final summary = ownerReachSummary655.value;
     final Map<String, OwnerReach655> reach = Map<String, OwnerReach655>.of(ownerReach655);
 
-    final Todo661? todo = pickTodo661(isOwner: true, bookings: bookings, applications: apps);
+    // 663 (lot ACCUEIL) — tout ce qui attend le propriétaire, dans l'ordre (utils/home_priority663.dart) :
+    // le premier est LA carte principale (une seule action), les autres des lignes compactes dessous.
+    final List<OwnerWaitItem663> waits663 = ownerWaits663(
+      bookings: bookings,
+      applications: apps,
+      unread: HomeAlerts663.unread.toList(),
+    );
+    final OwnerWaitItem663? main663 = waits663.isEmpty ? null : waits663.first;
+    final Todo661? todo = main663 == null
+        ? null
+        : (main663.isBooking
+            ? Todo661.booking(main663.booking!, main663.state!)
+            : (main663.isCandidates ? Todo661.candidates(main663.target!, main663.candidates) : null));
+    final bool mainIsMessages663 = main663?.kind == OwnerWait663.messages;
     final ProfileFixItem? step = ownerSetupStep661(
       cityKnown: storedCity.isNotEmpty || profile != null,
       city: city,
@@ -414,7 +457,7 @@ class _HomeScreenState extends State<HomeScreen> {
       myPostsCount: _myPostsCount(),
     );
     final OwnerMain661 kind = ownerMainPick661(
-      hasTodo: todo != null,
+      hasTodo: main663 != null,
       needsSetup: step != null,
       hasFollow: follow != null,
       hasOpenRequest: openRequest,
@@ -422,7 +465,8 @@ class _HomeScreenState extends State<HomeScreen> {
     _mainKind661 = kind;
     final String reachLine =
         heroReachLine655(reach, loaded: reachLoaded, summary: summary) ?? '';
-    final bool todoIsCandidates = todo?.kind == TodoKind661.candidates;
+    // 663 — la demande dont les candidats attendent est déjà dite (carte ou ligne compacte).
+    final bool todoIsCandidates = waits663.any((OwnerWaitItem663 w) => w.isCandidates);
 
     OwnerMainCard661 card(OwnerMain661 k) => OwnerMainCard661(
           key: ValueKey<String>('home661_main_${k.name}'),
@@ -439,10 +483,37 @@ class _HomeScreenState extends State<HomeScreen> {
           onSetup: _onSetup661,
         );
 
+    // 663 — la carte principale : « N gardiens t'ont écrit » quand lire les messages est la première chose
+    // à faire, sinon la carte « À faire » de la 661 (payer, code, candidats…).
+    final Widget? mainCard663 = mainIsMessages663
+        ? KeyedSubtree(
+            key: const ValueKey<String>('home663_main_messages'),
+            child: MessagesCard663(
+              writers: main663!.unread,
+              accent: AppColors.ownerAccent,
+              onOpen: () => _openUnread663(main663.unread),
+            ),
+          )
+        : (todo != null ? card(OwnerMain661.todo) : null);
     final List<Widget> blocks = <Widget>[
       // 1. ce qui attend (ou le profil à terminer).
-      if (todo != null)
-        card(OwnerMain661.todo)
+      if (mainCard663 != null)
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            mainCard663,
+            // 663 — « Aussi en attente » : les autres choses à faire, une ligne chacune.
+            if (waits663.length > 1) ...<Widget>[
+              const SizedBox(height: 16),
+              MoreLines663(
+                lines: _moreLines663(context, waits663.sublist(1)),
+                accent: AppColors.ownerAccent,
+                onSeeAll: () => openMainTabOr(3, () => const OwnerBookingsScreen()),
+              ),
+            ],
+          ],
+        )
       else if (step != null)
         card(OwnerMain661.setup),
       // 2. toujours : « De quoi as-tu besoin ? ».
@@ -466,11 +537,110 @@ class _HomeScreenState extends State<HomeScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         for (int i = 0; i < blocks.length; i++) ...<Widget>[
-          if (i > 0) SizedBox(height: i == 1 && (todo != null || step != null) ? 26 : 22),
+          if (i > 0) SizedBox(height: i == 1 && (mainCard663 != null || step != null) ? 26 : 22),
           blocks[i],
         ],
       ],
     );
+  }
+
+  // ==========================================================================
+  // 663 (lot ACCUEIL) — gestes de la carte des messages et des lignes compactes.
+  // ==========================================================================
+
+  /// « Lire le message » : UNE personne → son fil ; plusieurs → la feuille « Tes messages non lus »
+  /// (les non-lus d'abord), puis l'onglet Chat. Au retour, la carte se recale sur le serveur.
+  void _openUnread663(List<UnreadWriter663> writers) {
+    if (writers.isEmpty) return;
+    if (writers.length == 1) {
+      _openWriter663(writers.first);
+      return;
+    }
+    showUnreadSheet663(
+      context,
+      writers: writers,
+      accent: AppColors.ownerAccent,
+      onOpen: _openWriter663,
+      onSeeAll: () => openMainTabOr(1, () => const ChatScreen()),
+    );
+  }
+
+  void _openWriter663(UnreadWriter663 w) {
+    Get.to(() => IndividualChatScreen(
+          conversationId: w.conversationId,
+          contactName: w.name,
+          contactImage: w.avatar,
+        ))?.then((_) => HomeAlerts663.markRead(w.conversationId));
+  }
+
+  /// Feuille des candidats de CETTE demande, puis relecture (la ligne s'efface dès qu'un candidat est choisi).
+  Future<void> _openCandidates663(OwnerWaitItem663 item) async {
+    final t = item.target!;
+    await PostCandidatesSheet.show(
+      context: context,
+      postId: t.postId,
+      highlightApplicationId: t.highlightId,
+    );
+    await refreshTodo661('owner');
+  }
+
+  static String _firstName663(ApplicationModel a) {
+    final String n = a.sitter.name.trim();
+    if (n.isEmpty) return (a.providerRole == 'walker' ? 'role_walker' : 'role_sitter').tr;
+    return n.split(RegExp(r'\s+')).first;
+  }
+
+  /// Les autres choses en attente → lignes compactes (mêmes textes que la carte « À faire » et Réservations).
+  List<MoreLine663> _moreLines663(BuildContext context, List<OwnerWaitItem663> rest) {
+    final List<MoreLine663> out = <MoreLine663>[];
+    for (final OwnerWaitItem663 w in rest) {
+      if (w.isBooking) {
+        final BookingModel b = w.booking!;
+        out.add(MoreLine663(
+          id: w.id,
+          icon: w.kind == OwnerWait663.pay
+              ? Icons.payments_outlined
+              : (w.kind == OwnerWait663.code ? Icons.key_rounded : Icons.bolt_rounded),
+          title: hubStatusText0812(b, w.state!, isOwner: true),
+          sub: <String>[hubPetLine0812(b), hubWhenLabel0812(b)].where((String x) => x.trim().isNotEmpty).join(' · '),
+          onTap: () => openTodoDetail661(b, role: 'owner'),
+        ));
+      } else if (w.isCandidates) {
+        final List<ApplicationModel> list = w.candidates;
+        final int n = list.isNotEmpty ? list.length : w.target!.count;
+        final String first = list.isEmpty ? '' : _firstName663(list.first);
+        String title;
+        if (w.kind == OwnerWait663.offerWait) {
+          title = 'suivi661_owner_wait'.tr.replaceAll('{name}', first);
+        } else if (w.kind == OwnerWait663.priceAnswer) {
+          final ApplicationModel who = list.firstWhere(priceAnswered663, orElse: () => list.first);
+          title = 'acc663_line_price_answer'.tr.replaceAll('{name}', _firstName663(who));
+        } else {
+          title = n <= 1 && first.isNotEmpty
+              ? 'home661_cand_one'.tr.replaceAll('{name}', first)
+              : 'home661_cand_many'.tr.replaceAll('{n}', '${n < 1 ? 1 : n}');
+        }
+        out.add(MoreLine663(
+          id: w.id,
+          icon: w.kind == OwnerWait663.offerWait ? Icons.schedule_rounded : Icons.how_to_reg_outlined,
+          title: title,
+          sub: list.isEmpty ? '' : candBannerWhat655(list.first),
+          onTap: () => _openCandidates663(w),
+          keep: true,
+        ));
+      } else {
+        final t = unreadCardText663(w.unread, tr: (String k) => k.tr);
+        out.add(MoreLine663(
+          id: w.id,
+          icon: Icons.mark_chat_unread_outlined,
+          title: t.title,
+          sub: t.sub,
+          onTap: () => _openUnread663(w.unread),
+          keep: true,
+        ));
+      }
+    }
+    return out;
   }
 
   /// v571 — une fois les annonces chargées : si le propriétaire n'en a AUCUNE,

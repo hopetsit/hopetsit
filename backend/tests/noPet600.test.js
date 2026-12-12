@@ -9,6 +9,9 @@
 // (409 DUPLICATE_REQUEST, tests/duplicateRequest1617.test.js) est coupé ici.
 process.env.DUPLICATE_REQUEST_CHECK = 'off';
 process.env.NODE_ENV = 'test';
+// 663 (lot PUSH) — demandes de ce banc datées dans le passé (ou sans date future) : le contrôle « créneau expiré »
+// de l'alerte est coupé ici ; il est testé dans tests/push663.test.js.
+process.env.ALERT_EXPIRY_663 = 'off';
 process.env.JWT_SECRET = 'test_jwt_secret_'.padEnd(64, 'x');
 
 jest.mock('../src/services/translationService', () => ({

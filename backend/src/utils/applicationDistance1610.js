@@ -9,7 +9,7 @@
  * sans coordonnées (plafond 500 km « fail-open »). Une candidature impossible à
  * honorer fait perdre le propriétaire : le serveur la refuse désormais.
  *
- *   · limite = APPLY_MAX_KM (env), défaut 200 km (décision de Daniel, 16/10) :
+ *   · limite = APPLY_MAX_KM (env), défaut 250 km depuis le 12/12/2026 (663 ; 200 le 16/10, 100 le 24/11) :
  *     plus large que le rayon d'alerte (100 km), donc on ne refuse jamais
  *     quelqu'un qu'on a prévenu. APPLY_MAX_KM=0 coupe le refus sans redéploiement.
  *   · position de la demande : location.lat/lng de l'annonce, sinon le centre
@@ -26,7 +26,12 @@ const { haversineKm } = require('./searchRadius');
 // candidates à 30 et 48 km qui proposaient de garder chez elles, et la propriétaire répondait « vous êtes trop loin ».
 // 100 km = le rayon d'alerte : on ne refuse donc toujours personne qu'on a prévenu. L'app affiche encore « 200 km »
 // (constante kApplyMaxKm617) jusqu'à sa prochaine version : entre 100 et 200 km, le serveur répond TOO_FAR avec le bon chiffre.
-const DEFAULT_MAX_KM = 100;
+// 12/12/2026 (build 663, PAM — ordre de Daniel : « agrandir le rayon à 250 km ») : sur la PawMap les demandes se voient
+// jusqu'à 250 km. Décision de BOB : on ne montre jamais une demande qu'on refusera ensuite, donc la candidature est
+// acceptée jusqu'à 250 km aussi. L'alerte par notification reste à 100 km (lot PUSH). Retour arrière sans
+// redéploiement : APPLY_MAX_KM=100 (Render). Les apps ≤ 662 gardent « 100 » en dur : elles proposent moins que ce que
+// le serveur accepte, jamais l'inverse. Depuis la 663 l'app lit `applyMaxKm` (listes) et `limitKm` (refus).
+const DEFAULT_MAX_KM = 250;
 // 655 (ZOE) — erreur maximale du point affiché d'une demande (coarseLocation : grille 1 km + décalage ±0,2 km).
 const SHOWN_MARGIN_KM = 1;
 
@@ -153,6 +158,20 @@ function distanceKm(post, doc) {
   return Math.round(haversineKm(a.lat, a.lng, b.lat, b.lng) * 10) / 10;
 }
 
+/**
+ * 663 (consolidation, décision de BOB) — rayon des MESSAGES AUTOMATIQUES (« es-tu libre ? » de sitterFree1011, rappel
+ * au propriétaire d'ownerViewedNudge2411…) : la limite de candidature (maxKm, 250 km) plafonnée au rayon d'alerte
+ * (requestAlert612.ALERT_RADIUS_KM, 100 km). Entre 100 et 250 km on peut postuler, mais personne n'est relancé
+ * automatiquement. maxKm() = 0 (pas de limite) → le rayon d'alerte. Coupe-circuit : AUTO_MSG_RADIUS_663=off → maxKm().
+ */
+const autoMessageMaxKm = () => {
+  const lim = maxKm();
+  if (String(process.env.AUTO_MSG_RADIUS_663 || '').trim().toLowerCase() === 'off') return lim;
+  const alert = Number(require('../services/requestAlert612').ALERT_RADIUS_KM) || 100;
+  return lim > 0 ? Math.min(lim, alert) : alert;
+};
+
 module.exports = {
+  autoMessageMaxKm,
   DEFAULT_MAX_KM, SHOWN_MARGIN_KM, LANGS, MESSAGES, maxKm, postCenter, profileCoords, localeOf, tooFarMessage, checkApplicantDistance, distanceKm,
 };

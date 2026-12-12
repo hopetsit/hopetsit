@@ -99,7 +99,7 @@ async function searchPhoton(q: string, lang: Lang, signal?: AbortSignal): Promis
 }
 
 /** Ville d'une position GPS (Photon, puis Nominatim en secours). */
-async function reverseCity616(lat: number, lng: number, lang: Lang): Promise<CitySuggestion616 | null> {
+export async function reverseCity616(lat: number, lng: number, lang: Lang): Promise<CitySuggestion616 | null> {
   try {
     const r = await fetch(`${PHOTON}/reverse?lat=${lat}&lon=${lng}&layer=city&lang=${photonLang(lang)}`);
     if (r.ok) {
@@ -123,7 +123,7 @@ async function reverseCity616(lat: number, lng: number, lang: Lang): Promise<Cit
 }
 
 /** ~1 km : jamais la position exacte du domicile (règle de la légende PawMap). */
-const round2 = (x: number) => Math.round(x * 100) / 100;
+export const round2 = (x: number) => Math.round(x * 100) / 100;
 
 type Props = {
   lang: Lang;
@@ -135,9 +135,11 @@ type Props = {
   onChange: (city: string, coords: CityCoords | null, label?: string) => void;
   /** Libellé complet de la ville choisie (« Pego, …, Espagne »). */
   pickedLabel?: string;
+  /** 663 — appelé juste après `onChange` quand la ville vient du bouton « Ma position » (position du navigateur). */
+  onLocated?: () => void;
 };
 
-export default function CityAutocomplete616({ lang, label, placeholder, value, coords, onChange, pickedLabel }: Props) {
+export default function CityAutocomplete616({ lang, label, placeholder, value, coords, onChange, pickedLabel, onLocated }: Props) {
   const uid = useId();
   const listId = `city616-list-${uid}`;
   const [items, setItems] = useState<CitySuggestion616[]>([]);
@@ -229,6 +231,7 @@ export default function CityAutocomplete616({ lang, label, placeholder, value, c
         // La ville vient du géocodage inverse, la position reste celle du GPS
         // arrondie à ~1 km (plus juste que le centre-ville pour les 100 km).
         pick({ ...s, lat, lng });
+        onLocated?.(); // 663 — le lieu vient de la position du navigateur (« ta position actuelle »)
       },
       (err) => {
         setGeoBusy(false);

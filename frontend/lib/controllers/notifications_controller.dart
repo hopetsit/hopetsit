@@ -7,6 +7,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:hopetsit/services/perf657.dart';
+import 'package:hopetsit/services/home_alerts663.dart'; // 663 — alertes de l'accueil
 import 'package:get/get.dart';
 import 'package:hopetsit/utils/ux651.dart';
 import 'package:get_storage/get_storage.dart';
@@ -29,6 +30,14 @@ import 'package:hopetsit/services/socket_service.dart';
 import 'package:hopetsit/utils/logger.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 import 'package:hopetsit/services/app_log655.dart';
+
+/// 663 (G3) — ce type de notification est-il un événement de DOSSIER (à relire sur l'accueil) ? Tout sauf un
+/// message de chat (la carte « … t'a écrit » a son propre rechargement) et le recalage silencieux du badge. Pure.
+bool homeWorkType663(dynamic type) {
+  final String t = (type ?? '').toString().toLowerCase().trim();
+  if (t.isEmpty) return true; // type inconnu : on relit, par prudence
+  return !const <String>{'new_message', 'message', 'message_new', 'badge_sync'}.contains(t);
+}
 
 class NotificationsController extends GetxController with WidgetsBindingObserver {
   NotificationsController({NotificationsRepository? repository})
@@ -291,6 +300,8 @@ class NotificationsController extends GetxController with WidgetsBindingObserver
   /// qu'au retour au premier plan ou à l'ouverture de l'onglet Chat.
   void _onSocketConnected() {
     _attachSocketListener();
+    HomeAlerts663.ping('socket'); // 663 — prise revenue : un événement a pu se perdre pendant la coupure
+    HomeAlerts663.work('socket'); // 663 (G3) — … donc l'accueil relit aussi candidatures, réservations et demandes
     unawaited(syncChatBadgeFromServer());
     unawaited(refreshUnreadCount());
   }
@@ -326,6 +337,12 @@ class NotificationsController extends GetxController with WidgetsBindingObserver
         try {
           // ignore: unnecessary_cast
           final map = data is Map ? Map<String, dynamic>.from(data as Map) : <String, dynamic>{};
+          HomeAlerts663.ping('socket'); // 663 — les alertes de l'accueil se rechargent (regroupé)
+          // 663 (G3 de ZOE) — événement de dossier (candidature acceptée, prix proposé / accepté / refusé,
+          // réservation payée, demande fermée ou attribuée…) : l'en-tête, le bandeau et la liste de l'accueil se
+          // relisent TOUT DE SUITE, sans tirer l'écran. Avant les deux sorties ci-dessous : une notification déjà
+          // vue par le push ou une étape en double reste un événement. Un message de chat n'en est pas un.
+          if (homeWorkType663(map['type'])) HomeAlerts663.work((map['type'] ?? '').toString());
           // v20.0.13 — skip if FCM handler already bumped the badge for
           // this notification id.
           if (_markSeenOrDupe(map)) return;
@@ -582,6 +599,7 @@ class NotificationsController extends GetxController with WidgetsBindingObserver
         }
       } catch (_) {/* best-effort */}
       scheduleChatBadgeResync(ms: 300);
+      HomeAlerts663.ping('socket'); // 663 — fil lu ailleurs : la carte « … t'a écrit » se recale
       try {
         if (Get.isRegistered<PushNotificationService>()) {
           Get.find<PushNotificationService>().dismissConversationNotification(cid);
@@ -776,6 +794,9 @@ class NotificationsController extends GetxController with WidgetsBindingObserver
 
   void bumpUnreadCountImmediate() {
     unreadCount.value = unreadCount.value + 1;
+    // 663 (G3) — ce compteur n'est avancé que par un push HORS CHAT reçu app ouverte : c'est un événement de
+    // dossier, l'accueil relit ce qu'il affiche (même si la prise temps réel est tombée).
+    HomeAlerts663.work('push');
     // 610 — la cloche compte les 3 profils ; la prise temps réel ne prévient que
     // le profil actif. Après un push, on recale sur le serveur (débounce).
     _unreadResyncTimer?.cancel();

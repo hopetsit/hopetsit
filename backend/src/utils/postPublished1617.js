@@ -180,8 +180,17 @@ async function notifyOwnerPublished({ ownerId, owner, postId, notified, radiusKm
     if (prefs && prefs.categories && prefs.categories.bookings === false) {
       out.push = 'category_off';
     } else {
-      const tokens = await gatherTokens(owner, ownerId);
-      if (!tokens.length) out.push = 'no_token';
+      // 663 (consolidation) — même chemin que sendNotification : trace PushTrace663, avis générique pour un appareil
+      // déconnecté qui a gardé les alertes, purge des jetons morts. Coupe-circuit : POST1617_PUSH_663=off → d'avant.
+      const via663 = String(process.env.POST1617_PUSH_663 || '').trim().toLowerCase() !== 'off';
+      const tokens = via663 ? [] : await gatherTokens(owner, ownerId);
+      if (via663) {
+        out.push = await sender.pushAndTrace663({
+          user: owner, userId: ownerId, role: 'owner', type: TYPE, title, body, data,
+          route: `/post/${data.postId}`, sound: prefs && prefs.sound, locale: lang,
+          notificationId: created && created._id ? String(created._id) : '',
+        });
+      } else if (!tokens.length) out.push = 'no_token';
       else {
         const snd = sender.pushSoundConfig(prefs && prefs.sound);
         const firebaseAdmin = require('../config/firebaseAdmin');

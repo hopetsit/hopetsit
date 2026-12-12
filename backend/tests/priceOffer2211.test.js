@@ -248,7 +248,8 @@ describe('3. Envoi au gardien et page de réponse', () => {
     const exp = new Date(saved.priceOffer2211.offers[0].expiresAt).getTime() - new Date(saved.priceOffer2211.offers[0].createdAt).getTime();
     expect(exp).toBe(48 * 3600 * 1000);
     const msg = await Message.findOne({ senderRole: 'owner', senderId: S.ownerUs._id }).sort({ createdAt: -1 }).lean();
-    expect(msg && msg.body).toBe('I would like to offer $20 in total for this request.');
+    // 663 — le message dit aussi de QUELLE demande il s'agit (deux demandes entre les mêmes comptes partagent le fil).
+    expect(msg && msg.body).toMatch(/^I would like to offer \$20 in total for this request\. \(Pet sitting · .+\)$/);
     const mails = mailsTo('prix2211.nieheem@example.org', OFFER_MAIL);
     expect(mails).toHaveLength(1);
     expect(mails[0].subject).toBe('Price offer: $20 for your application');
@@ -406,9 +407,13 @@ describe('5. Garde-fous de prix : le prix négocié est respecté, les autres ca
     expect(INTENTS).toHaveLength(1);
     expect(INTENTS[0]).toMatchObject({ amount: 3000, currency: 'USD' });
     expect(r.body.payment).toMatchObject({ amount: 3000, commissionAmount: 500, netSitterAmount: 2500 });
-    // une candidature choisie n'est plus négociable
-    const late = await offer(S.appUs, 20);
-    expect([late.status, late.body.code]).toEqual([409, 'OFFER_NOT_PENDING']);
+    // une candidature choisie n'est plus négociable — règle du 22/11, gardée par le coupe-circuit PRICE_OFFER_663=off.
+    // (663 : elle le reste tant que rien n'est payé — tests/priceOffer663.test.js, groupe D.)
+    process.env.PRICE_OFFER_663 = 'off';
+    try {
+      const late = await offer(S.appUs, 20);
+      expect([late.status, late.body.code]).toEqual([409, 'OFFER_NOT_PENDING']);
+    } finally { delete process.env.PRICE_OFFER_663; }
   }, 60000);
 
   test('prix incohérent NON négocié : toujours corrigé au choix — même avec un marqueur posé sans proposition acceptée', async () => {
@@ -530,15 +535,24 @@ describe('6. Expiration et admin', () => {
     const soon = (await createPost({ body: 'Balade très proche 2211.', serviceTypes: ['dog_walking'], serviceLocation: 'pickup', walkDurationMinutes: 30, dateMode: 'exact', startDate: day(2), endDate: day(6), timeFrom: '00:30' }).expect(201)).body.post;
     const s = await apply(soon, S.imane, 'walker', { serviceType: 'dog_walking', duration: 30, serviceDate: day(2), startDate: day(2), endDate: day(6) });
     const now = new Date();
-    const rs = await svc().createOffer({ applicationId: s, ownerId: String(S.owner._id), amount: 50, now, deps, awaitEffects: true });
-    expect(rs.status).toBe(201);
-    const exp = new Date(rs.body.offer.expiresAt).getTime();
-    expect(exp).toBeLessThan(now.getTime() + 48 * 3600 * 1000);
-    expect(exp).toBeGreaterThan(now.getTime());
-    expect(Math.abs(exp - new Date(day(2)).getTime())).toBeLessThanOrEqual(14 * 3600 * 1000); // début du service, heure locale du propriétaire
-    // demande déjà commencée : plus de proposition
-    const past = await svc().createOffer({ applicationId: s, ownerId: String(S.owner._id), amount: 45, now: new Date(new Date(day(2)).getTime() + 15 * 3600 * 1000), deps, awaitEffects: true });
-    expect([past.status, past.body.code]).toEqual([409, 'OFFER_REQUEST_CLOSED']);
+    // Règle du 22/11 (fermée au DÉBUT du service), gardée par le coupe-circuit PRICE_OFFER_663=off. 663 : la demande
+    // reste négociable jusqu'à la FIN de son créneau (tests/priceOffer663.test.js, groupes A et B).
+    process.env.PRICE_OFFER_663 = 'off';
+    try {
+      const rs = await svc().createOffer({ applicationId: s, ownerId: String(S.owner._id), amount: 50, now, deps, awaitEffects: true });
+      expect(rs.status).toBe(201);
+      const exp = new Date(rs.body.offer.expiresAt).getTime();
+      expect(exp).toBeLessThan(now.getTime() + 48 * 3600 * 1000);
+      expect(exp).toBeGreaterThan(now.getTime());
+      expect(Math.abs(exp - new Date(day(2)).getTime())).toBeLessThanOrEqual(14 * 3600 * 1000); // début du service, heure locale du propriétaire
+      // demande déjà commencée : plus de proposition
+      const past = await svc().createOffer({ applicationId: s, ownerId: String(S.owner._id), amount: 45, now: new Date(new Date(day(2)).getTime() + 15 * 3600 * 1000), deps, awaitEffects: true });
+      expect([past.status, past.body.code]).toEqual([409, 'OFFER_REQUEST_CLOSED']);
+    } finally { delete process.env.PRICE_OFFER_663; }
+    // 663 (allumé) : la même demande, commencée depuis 15 h mais dont le créneau court jusqu'au dernier jour, n'est
+    // PAS fermée : la 1re proposition a expiré (début du service, règle d'avant), une 2e part.
+    const live = await svc().createOffer({ applicationId: s, ownerId: String(S.owner._id), amount: 45, now: new Date(new Date(day(2)).getTime() + 15 * 3600 * 1000), deps, awaitEffects: true });
+    expect(live.status).toBe(201);
   }, 90000);
 
   test('admin en lecture seule : compteurs par statut + dernières lignes, sans e-mail, téléphone ni nom ; réservé à l’admin', async () => {

@@ -202,6 +202,42 @@ class PriceOffer2211View {
   /// 655 — échéance de la proposition en attente (instant UTC), null si absente.
   final DateTime? expiresAt;
 
+  // ── 663 (12/12/2026) — « Proposer un autre prix » avant ET après le choix ──
+  // Champs ajoutés par le serveur 663 ; absents d'un serveur plus ancien
+  // ([v663] faux) : l'app garde alors l'écran d'avant.
+
+  /// Le serveur parle le contrat 663 (phase, paiement, décomposition…).
+  final bool v663;
+
+  /// candidate | chosen (choisi, pas encore payé) | paid | closed | '' (inconnu).
+  final String phase;
+
+  /// none | started (un paiement a été commencé) | paid | '' (inconnu).
+  final String payment;
+
+  /// Réservation créée par le choix (phase `chosen`), sinon null.
+  final String? bookingId;
+
+  /// Pourquoi on ne peut pas proposer : slot_over, paid, closed, hidden,
+  /// reserved, no_dates, no_price, limit, negotiated, pending, rejected, off ;
+  /// '' = rien ne bloque (ou serveur plus ancien).
+  final String blocked;
+
+  /// Fin du créneau : après, plus de proposition (instant UTC).
+  final DateTime? negotiableUntil;
+
+  /// provider (au prestataire de répondre) | owner | '' (personne / inconnu).
+  final String whoActs;
+
+  /// Taux de commission (0,2 = 20 %), null si le serveur ne le dit pas.
+  final double? rate;
+
+  /// Décomposition du total actuel et de la dernière proposition.
+  final double? currentBase;
+  final double? currentFee;
+  final double? offerBase;
+  final double? offerFee;
+
   const PriceOffer2211View({
     this.canOffer = false,
     this.status = '',
@@ -213,10 +249,26 @@ class PriceOffer2211View {
     this.canRaise = false,
     this.negotiated = false,
     this.expiresAt,
+    this.v663 = false,
+    this.phase = '',
+    this.payment = '',
+    this.bookingId,
+    this.blocked = '',
+    this.negotiableUntil,
+    this.whoActs = '',
+    this.rate,
+    this.currentBase,
+    this.currentFee,
+    this.offerBase,
+    this.offerFee,
   });
+
+  static String _low663(dynamic v) => (v ?? '').toString().toLowerCase().trim();
 
   static PriceOffer2211View? tryParse(dynamic json) {
     if (json is! Map) return null;
+    final String booking = (json['bookingId'] ?? '').toString().trim();
+    final double? rate = _num644(json['rate']);
     return PriceOffer2211View(
       canOffer: json['canOffer'] == true,
       status: (json['status'] ?? '').toString().toLowerCase().trim(),
@@ -228,10 +280,25 @@ class PriceOffer2211View {
       canRaise: json['canRaise'] == true,
       negotiated: json['negotiated'] == true,
       expiresAt: DateTime.tryParse((json['expiresAt'] ?? '').toString()),
+      v663: json['v663'] == true,
+      phase: _low663(json['phase']),
+      payment: _low663(json['payment']),
+      bookingId: RegExp(r'^[0-9a-fA-F]{24}$').hasMatch(booking) ? booking : null,
+      blocked: _low663(json['blocked']),
+      negotiableUntil:
+          DateTime.tryParse((json['negotiableUntil'] ?? '').toString()),
+      whoActs: _low663(json['whoActs']),
+      rate: (rate != null && rate >= 0 && rate <= 1) ? rate : null,
+      currentBase: _num644(json['currentBase']),
+      currentFee: _num644(json['currentFee']),
+      offerBase: _num644(json['offerBase']),
+      offerFee: _num644(json['offerFee']),
     );
   }
 
-  PriceOffer2211View closed() => PriceOffer2211View(
+  /// Même vue, lien « Proposer » retiré. 663 — [because] : la raison donnée
+  /// par le serveur au refus (`paid`, `slot_over`…), gardée pour l'affichage.
+  PriceOffer2211View closed({String? because}) => PriceOffer2211View(
         canOffer: false,
         status: status,
         amount: amount,
@@ -242,6 +309,18 @@ class PriceOffer2211View {
         canRaise: canRaise,
         negotiated: negotiated,
         expiresAt: expiresAt,
+        v663: v663,
+        phase: because == 'paid' ? 'paid' : phase,
+        payment: because == 'paid' ? 'paid' : payment,
+        bookingId: bookingId,
+        blocked: (because ?? '').isNotEmpty ? because! : blocked,
+        negotiableUntil: negotiableUntil,
+        whoActs: whoActs,
+        rate: rate,
+        currentBase: currentBase,
+        currentFee: currentFee,
+        offerBase: offerBase,
+        offerFee: offerFee,
       );
 }
 

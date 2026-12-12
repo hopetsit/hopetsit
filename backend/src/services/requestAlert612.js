@@ -24,7 +24,8 @@
  *     REPLI quand le profil n'a pas de coordonnées : le centre de SA ville
  *     (géocodé, mémorisé) ; si sa ville est introuvable, même nom de ville que
  *     l'annonce ; s'il n'a ni coordonnées ni ville, il n'est pas prévenu ;
- *   · jamais : l'auteur (ses 3 profils), les comptes de test, le staff, les
+ *   · jamais : l'auteur (ses 3 profils), les comptes de test, le staff (663 : le staff
+ *     est désormais prévenu, sauf ALERT_STAFF_663=off), les
  *     comptes suspendus ou bannis, les personnes bloquées (dans un sens ou
  *     l'autre). Un compte supprimé n'existe plus en base ;
  *   · canaux : cloche + notification du téléphone + e-mail dans la langue du
@@ -48,6 +49,9 @@ const SAME_REQUEST_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
 const HARD_STAFF_EMAILS = ['dadaciao84@gmail.com', 'hopetsit@gmail.com'];
 // Adresse de sonde technique (« Probe <probe-565@invalid.example> ») : jamais prévenue.
 const NOT_A_PERSON_RE = /@invalid\.example$/i;
+
+/** 663 — vrai seulement si ALERT_STAFF_663=off : le staff redevient écarté des alertes. */
+const staffExcluded663 = () => String(process.env.ALERT_STAFF_663 || '').trim().toLowerCase() === 'off';
 
 const sha = (v) => crypto.createHash('sha256').update(String(v)).digest('hex').slice(0, 40);
 const plainEmail = (stored) => {
@@ -92,15 +96,25 @@ const rolesForServices = (services) => {
   return roles;
 };
 
-/** Empreinte « la même demande » : même propriétaire, services, ville, jours. */
-const alertKeyOf = ({ ownerKey, services, city, startDate, endDate }) => {
+/**
+ * Empreinte « la même demande » : même propriétaire, services, ville, jours.
+ * 663 (BOB, contrôle de ZOE du 12/12 — G1) — ET MÊME HEURE DE DÉPART quand la demande en porte une (`slot` =
+ * utils/slotWindow663.slotKey) : une 2e promenade le même jour à une autre heure, publiée après que la 1re a été
+ * choisie, payée ou supprimée, ne prévenait PERSONNE (« same_request » pendant 30 jours) — ni les promeneurs, ni le
+ * propriétaire. Une republication du MÊME créneau reste muette, comme avant. Sans heure : empreinte d'avant, à
+ * l'identique (les registres existants restent valables). ALERT_SLOT_KEY_663=off → empreinte d'avant.
+ */
+const alertKeyOf = ({ ownerKey, services, city, startDate, endDate, slot }) => {
   const day = (v) => {
     if (!v) return '';
     const d = v instanceof Date ? v : new Date(v);
     return Number.isNaN(d.getTime()) ? '' : d.toISOString().slice(0, 10);
   };
   const sv = (Array.isArray(services) ? services : []).map((s) => String(s || '').trim().toLowerCase()).filter(Boolean).sort();
-  return sha([ownerKey, sv.join('+'), foldCity(city), day(startDate), day(endDate)].join('|'));
+  const parts = [ownerKey, sv.join('+'), foldCity(city), day(startDate), day(endDate)];
+  const slotKey = String(process.env.ALERT_SLOT_KEY_663 || '').toLowerCase() === 'off' ? '' : String(slot || '').trim();
+  if (slotKey) parts.push(slotKey);
+  return sha(parts.join('|'));
 };
 
 const SELECT = '_id oldId email status isStaff marketingOptOut city coverageCity location';
@@ -117,7 +131,10 @@ const modelOf = (role) => (role === 'walker' ? require('../models/Walker') : req
  * @param {boolean} a.ownerIsTest    annonce d'un compte de test
  * @param {(city:string)=>Promise<{lat,lng}|null>} [a.geocode]
  */
-const selectRecipients = async ({ center, city, services, selfIds, ownerIsTest = false, geocode = null, radiusKm = ALERT_RADIUS_KM }) => {
+// 663 — `excludeStaff` : vrai pour les CHIFFRES (prix « à partir de » de fromRate620 : le staff n'entre jamais
+// dans un calcul) ; par défaut, l'alerte prévient le staff (sauf ALERT_STAFF_663=off).
+const selectRecipients = async ({ center, city, services, selfIds, ownerIsTest = false, geocode = null, radiusKm = ALERT_RADIUS_KM, excludeStaff = null }) => {
+  const dropStaff = excludeStaff === true || (excludeStaff !== false && staffExcluded663());
   const roles = rolesForServices(services);
   const excluded = { self: 0, test: 0, notTest: 0, staff: 0, inactive: 0, blocked: 0, tooFar: 0, noPosition: 0, samePerson: 0 };
   const hasCenter = !!(center && Number.isFinite(center.lat) && Number.isFinite(center.lng));
@@ -229,7 +246,10 @@ const selectRecipients = async ({ center, city, services, selfIds, ownerIsTest =
     const isTest = TEST_EMAIL_RE.test(email) || NOT_A_PERSON_RE.test(email);
     if (ownerIsTest && !TEST_EMAIL_RE.test(email)) { excluded.notTest += 1; continue; }
     if (!ownerIsTest && isTest) { excluded.test += 1; continue; }
-    if (d.isStaff === true || staff.has(email)) { excluded.staff += 1; continue; }
+    // 663 (lot PUSH, 12/12) — essai réel de Daniel : son compte promeneur (staff) à 4,5 km n'a rien reçu.
+    // Décision de BOB : le staff reçoit les alertes comme tout le monde (c'est aussi un vrai prestataire).
+    // Coupe-circuit : ALERT_STAFF_663=off → le staff est de nouveau écarté (comportement d'avant).
+    if (dropStaff && (d.isStaff === true || staff.has(email))) { excluded.staff += 1; continue; }
     if (d.status && d.status !== 'active') { excluded.inactive += 1; continue; }
     if (blockedIds.has(id) || (email && blockedEmails.has(email))) { excluded.blocked += 1; continue; }
     const key = personKeyOf(d);

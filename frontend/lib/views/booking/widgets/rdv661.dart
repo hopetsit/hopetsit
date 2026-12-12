@@ -33,6 +33,7 @@ import 'package:hopetsit/utils/time_phrase656.dart';
 import 'package:hopetsit/views/booking/widgets/booking_actions0812.dart';
 import 'package:hopetsit/views/booking/widgets/booking_hub0812.dart';
 import 'package:hopetsit/views/booking/widgets/booking_when655.dart';
+import 'package:hopetsit/utils/slot_display663.dart';
 import 'package:hopetsit/views/map/pawmap_friend_focus.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 import 'package:hopetsit/widgets/net_image620.dart';
@@ -152,6 +153,9 @@ String rdvCodeOpensPhrase661(DateTime opensLocal, {DateTime? now}) {
 /// « 17 déc. 2026 · dans la journée » pour un rendez-vous sans heure (quand
 /// aucun créneau n'est affiché), sinon le libellé habituel des cartes.
 String rdvWhenLine661(BookingModel b, {String Function(BookingModel)? fallback}) {
+  // 663 (G2 + D2) — promenade à heure précise : le même créneau que partout (« Aujourd'hui · 19 h 45–20 h 45 »).
+  final walk = walkSlotOfBooking663(b);
+  if (walk.isNotEmpty) return walk;
   final day = bookingWhen655(b);
   if (b.isDayOnly661 && !bookingMultiDay655(b) && !bookingShowsSlot655(b)) {
     return day.isEmpty ? 'rdv661_in_the_day'.tr : '$day · ${'rdv661_in_the_day'.tr}';

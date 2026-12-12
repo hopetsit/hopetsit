@@ -798,8 +798,35 @@ const parseTimeSlotEndToHoursMinutes = (timeSlot) => {
   return { h, m };
 };
 
+// 663 (consolidation) — l'heure du créneau (« 20:00 ») est l'heure DU LIEU. Avant, `setHours` la posait dans le
+// fuseau du SERVEUR (UTC sur Render) : une promenade à 20 h à Paris démarrait à 21 h pour les rappels, le code de
+// remise et « en retard » (6 h plus tôt à Dallas). Jour = serviceDay / endDay (jour local), sinon le jour de la date
+// (instant réel lu dans le fuseau, ou minuit UTC = le jour choisi). Fuseau : utils/rdvDay661.bookingTimeZone.
+// Coupe-circuit : WALL_FIX_663=off → calcul d'avant.
+const wallFix663On = () => String(process.env.WALL_FIX_663 || '').trim().toLowerCase() !== 'off';
+const bookingDayAt663 = (booking, rawDate, saidDay, hm) => {
+  try {
+    const d = rawDate instanceof Date ? rawDate : new Date(rawDate);
+    if (Number.isNaN(d.getTime()) || !hm) return null;
+    const rdv = require('../utils/rdvDay661');
+    const tz = rdv.bookingTimeZone(booking);
+    const sd = require('../utils/serviceDay650');
+    const midnight = d.getUTCHours() === 0 && d.getUTCMinutes() === 0 && d.getUTCSeconds() === 0;
+    const day = sd.cleanDay(saidDay) || (midnight ? d.toISOString().slice(0, 10) : require('../utils/slotWindow663').localDay(d, tz));
+    if (!day) return null;
+    const [y, m, dd] = day.split('-').map(Number);
+    return require('../services/applicationReminder615').wallToInstant(new Date(Date.UTC(y, m - 1, dd, hm.h, hm.m, 0, 0)), tz);
+  } catch (_) {
+    return null;
+  }
+};
+
 const resolveBookingStartDate = (booking) => {
   const raw = booking?.startDate || booking?.date || null;
+  if (raw && wallFix663On() && !(typeof raw === 'string' && /T\d{2}:/.test(raw))) {
+    const at663 = bookingDayAt663(booking, raw, booking?.serviceDay, parseTimeSlotToHoursMinutes(booking?.timeSlot));
+    if (at663) return at663;
+  }
   if (raw) {
     const parsed = new Date(raw);
     if (!Number.isNaN(parsed.getTime())) {
@@ -835,6 +862,10 @@ const resolveBookingEndDate = (booking) => {
     if (!Number.isNaN(parsed.getTime())) {
       const hasTimePart = typeof rawEnd === 'string' && /T\d{2}:/.test(rawEnd);
       if (hasTimePart) return parsed;
+      if (wallFix663On()) { // 663 — heure de fin du créneau = heure du lieu
+        const at663 = bookingDayAt663(booking, rawEnd, booking?.endDay, parseTimeSlotEndToHoursMinutes(booking?.timeSlot));
+        if (at663) return at663;
+      }
       // v23.1.354 — si le créneau porte une heure de fin ("10:00 - 12:00"),
       // on l'applique au jour de endDate. Sinon : fin de journée (23:59).
       const hmEnd = parseTimeSlotEndToHoursMinutes(booking?.timeSlot);
@@ -851,6 +882,13 @@ const resolveBookingEndDate = (booking) => {
   // de nuit "22:00 - 06:00"), on bascule au lendemain.
   const start = resolveBookingStartDate(booking);
   const hmEnd2 = parseTimeSlotEndToHoursMinutes(booking?.timeSlot);
+  if (hmEnd2 && wallFix663On()) { // 663 — même jour LOCAL que le début, heure du lieu
+    const end663 = bookingDayAt663(booking, start, booking?.serviceDay, hmEnd2);
+    if (end663) {
+      if (end663.getTime() <= start.getTime()) end663.setTime(end663.getTime() + 24 * 60 * 60 * 1000);
+      return end663;
+    }
+  }
   if (hmEnd2) {
     const end = new Date(start);
     end.setHours(hmEnd2.h, hmEnd2.m, 0, 0);
@@ -3216,7 +3254,8 @@ const createBookingPaymentIntent = async (req, res) => {
       return res.status(403).json({ error: 'Only owners can initiate payment.' });
     }
 
-    const booking = await Booking.findById(id)
+    // 663 (FLO) — `let` : la réservation est rechargée plus bas si son prix a changé pendant l'attente du verrou.
+    let booking = await Booking.findById(id)
       .populate('ownerId')
       .populate('sitterId')
       .populate('walkerId') // Session v17 — walker bookings need this populated too
@@ -3337,10 +3376,41 @@ const createBookingPaymentIntent = async (req, res) => {
         intentLock661 = { bookingId: booking._id, token: token661 };
         // Relu APRÈS la prise du verrou : l'intention créée par l'appui précédent est désormais visible.
         const fresh661 = await Booking.findById(booking._id)
-          .select('airwallexPaymentIntentId paymentStatus').lean();
+          .select('airwallexPaymentIntentId paymentStatus status pricing.totalPrice pricing.currency').lean();
         if (!fresh661) return res.status(404).json({ error: 'Booking not found.' });
         if (fresh661.paymentStatus === 'paid') {
           return res.status(400).json({ error: 'Payment already completed for this booking.' });
+        }
+        // 663 (FLO, lot PRIX) — le MONTANT À PAYER est celui de la version acceptée. Une proposition de prix
+        // acceptée par le prestataire (services/priceOffer2211.respond, qui écrit sous CE verrou) peut avoir changé
+        // le prix entre le chargement ci-dessus et la prise du verrou : l'intention aurait été créée à l'ANCIEN
+        // montant. Le prix est donc relu ici ; s'il a changé (ou le statut), la réservation est rechargée en
+        // entier et tout ce qui suit travaille sur le prix à jour. Coupe-circuit : PRICE_OFFER_663=off.
+        if (String(process.env.PRICE_OFFER_663 || '').trim().toLowerCase() !== 'off') {
+          const cents663 = (v) => Math.round((Number(v) || 0) * 100);
+          const fp663 = fresh661.pricing || {};
+          const bp663 = booking.pricing || {};
+          if (cents663(fp663.totalPrice) !== cents663(bp663.totalPrice)
+            || String(fp663.currency || '') !== String(bp663.currency || '')
+            || String(fresh661.status || '') !== String(booking.status || '')) {
+            logger.info(`[createPaymentIntent] prix relu sous verrou : ${bp663.totalPrice} → ${fp663.totalPrice} (réservation ${booking._id})`);
+            booking = await Booking.findById(id)
+              .populate('ownerId')
+              .populate('sitterId')
+              .populate('walkerId')
+              .populate('petIds');
+            if (!booking) return res.status(404).json({ error: 'Booking not found.' });
+            if (booking.status !== 'agreed' && booking.status !== 'accepted') {
+              return res.status(400).json({
+                error: `Payment can only be initiated for agreed or accepted bookings. Current status: ${booking.status}`,
+              });
+            }
+            if (!booking.pricing || typeof booking.pricing.totalPrice !== 'number' || booking.pricing.totalPrice <= 0) {
+              return res.status(400).json({ error: 'This booking is missing valid pricing information.' });
+            }
+            const provider663 = getBookingProvider(booking);
+            if (provider663.doc) { providerRef = provider663; sitter = provider663.doc; }
+          }
         }
         if (String(fresh661.airwallexPaymentIntentId || '') !== String(booking.airwallexPaymentIntentId || '')) {
           booking.airwallexPaymentIntentId = fresh661.airwallexPaymentIntentId || null;
@@ -4155,6 +4225,8 @@ const confirmBookingPayment = async (req, res) => {
         // 04/10/2026 (FLO) — montant réellement débité pour l'e-mail interne.
         booking.$locals.paymentAlertAmount = { amount: pi?.amount, currency: pi?.currency };
         justMarkedPaid = await claimPaidSave661(booking, { source: 'confirm', intentId: paymentIntentId });
+        // 663 — écart entre le montant débité et le total : alerte admin seulement (la réservation reste payée).
+        if (justMarkedPaid) require('../services/amountGuard663').checkCharged663(booking, { amount: pi?.amount, currency: pi?.currency, source: 'confirm', intentId: paymentIntentId });
         if (!justMarkedPaid) {
           // Le webhook (ou un 2e appui) a fait la transition entre-temps : on repart de l'état en base,
           // sans rien renvoyer aux utilisateurs.
@@ -4407,6 +4479,7 @@ const confirmBookingPayment = async (req, res) => {
                 kind: 'payment_confirmed',
                 bookingId: booking._id.toString(),
                 intentId: paymentIntentId,
+                ...require('../utils/paymentBubble663').bubbleSlot663(booking), // 663 — créneau de CETTE réservation
               },
             });
             // v23.1 part 37 — 2e system message "discutons du lieu de rencontre"
@@ -4420,6 +4493,7 @@ const confirmBookingPayment = async (req, res) => {
                 kind: 'rendezvous_prompt',
                 bookingId: booking._id.toString(),
                 intentId: paymentIntentId,
+                ...require('../utils/paymentBubble663').bubbleSlot663(booking), // 663 — créneau de CETTE réservation
               },
             });
             // v23.1 part 41 — fix Daniel "badge message marche pas" :
@@ -4465,7 +4539,9 @@ const confirmBookingPayment = async (req, res) => {
             // push + email) aux 2 parties dans le fallback sync.
             // v23.1 part 53 — userId via _idStr() pour éviter la stringif
             // du doc populated (fix Daniel "bug 2 message badge").
-            try {
+            // 663 — le paiement a déjà son push dédié (booking_paid / booking_paid_owner) : plus de « Nouveau
+            // message de HoPetSit » en double (utils/systemChatPush663, coupe-circuit SYSTEM_CHAT_PUSH_663=off).
+            if (require('../utils/systemChatPush663').shouldNotifySystemMessage('payment_confirmed')) try {
               const { sendNotification } = require('../services/notificationSender');
               const previewText = (systemMessage.body || '').slice(0, 120);
               await Promise.allSettled([

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:hopetsit/data/network/api_client.dart';
 import 'package:hopetsit/data/network/api_exception.dart';
 import 'package:hopetsit/models/post_model.dart';
+import 'package:hopetsit/utils/apply_distance617.dart' show rememberApplyMaxKm663; // 663
 import 'package:hopetsit/utils/conclure1011.dart';
 
 /// Handles post-related API interactions.
@@ -99,6 +100,8 @@ class PostRepository {
         await _apiClient.get('/posts/requests', requiresAuth: true);
 
     if (response is Map<String, dynamic>) {
+      // 663 (PAM) — limite de candidature en vigueur (250 km par défaut), donnée par le serveur avec la liste.
+      rememberApplyMaxKm663(response['applyMaxKm']);
       if (response.containsKey('posts') && response['posts'] is List) {
         return (response['posts'] as List)
             .map((e) => PostModel.fromJson(e as Map<String, dynamic>))

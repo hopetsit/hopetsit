@@ -5,6 +5,7 @@
 // Règles serveur inchangées : 403 `OWN_POST` sur sa propre annonce, doublon
 // d'une candidature en attente → `duplicatePrevented`.
 import 'package:get/get.dart';
+import 'package:hopetsit/utils/apply_distance617.dart'; // 663 — refus « trop loin » expliqué
 import 'package:hopetsit/utils/apply_pets655.dart';
 import 'package:hopetsit/views/shared/photo_nudge644.dart';
 import 'package:get_storage/get_storage.dart';
@@ -140,6 +141,13 @@ Future<OwnerRequestApplyState> proposeMyServices(OwnerActiveRequest r, {required
   } on ApiException catch (e) {
     // 646 — refus « il manque ton tarif » : la feuille qui dit quoi faire.
     if (await RateSheet646.handleApplyError(e, role: role, service: r.serviceTypes.isNotEmpty ? r.serviceTypes.first : '')) {
+      return OwnerRequestApplyState.idle;
+    }
+    // 663 (PAM, essai de Daniel du 12/12 : trois bandeaux « Erreur » sur la demande ouverte depuis une
+    // notification) — refus « trop loin » : distance et limite du serveur, dans la langue de l'app.
+    final far663 = tooFarText663(e);
+    if (far663 != null) {
+      CustomSnackbar.showError(title: far663.title, message: far663.message, cause: 'TOO_FAR');
       return OwnerRequestApplyState.idle;
     }
     final String msg = e.message;

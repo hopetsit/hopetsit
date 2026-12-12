@@ -259,6 +259,77 @@ async function cityCenter(cityRaw, country = '', { query = '' } = {}) {
   return v;
 }
 
+// ── 663 — NOM DE LA VILLE D'UN POINT (géocodage inverse) ─────────────────────
+// 12/12/2026 (PAM, essai de Daniel : « j'étais à Pego il me met Murcia »). Quand la position de profil suit le
+// téléphone (homePosition590), le NOM de la ville doit suivre aussi. Les apps ≤ 662 n'envoient que lat/lng : le
+// serveur retrouve donc lui-même la commune du point (Nominatim /reverse, même file 1 requête/s que ci-dessus,
+// même User-Agent, cache par point arrondi à ~1 km). Jamais une adresse : seulement la commune et le pays.
+// Aucun appel réseau dans les tests (sauf géocodage simulé). Interrupteur : HOME_CITY_663=off (homePosition590).
+const NOMINATIM_REVERSE = 'https://nominatim.openstreetmap.org/reverse';
+const REVERSE_LANGS = new Set(['fr', 'en', 'es', 'de', 'it', 'pt', 'ko', 'ja', 'pl', 'nl']);
+const _reverseCache = new Map(); // « lat,lng|langue » → { t, v }
+let _reverseImpl = null; // tests : géocodage inverse simulé
+
+/** Commune lue dans une réponse Nominatim /reverse : { city, country } ou null. Pure. */
+function pickReverseCity663(row) {
+  const a = row && row.address;
+  if (!a || typeof a !== 'object') return null;
+  let city = '';
+  for (const k of ['city', 'town', 'village', 'municipality', 'hamlet', 'suburb', 'city_district']) {
+    const v = String(a[k] == null ? '' : a[k]).trim();
+    if (v) { city = v; break; }
+  }
+  city = usableCity(city);
+  if (!city) return null;
+  const cc = String(a.country_code || '').trim().toUpperCase();
+  return { city, country: /^[A-Z]{2}$/.test(cc) ? cc : '' };
+}
+
+/**
+ * Commune d'un point : { city, country } ou null (inconnu, géocodeur en panne, tests sans simulation).
+ * Jamais d'erreur. `lang` : langue du nom (celle de l'app de la personne) ; anglais par défaut.
+ */
+async function reverseCity663(lat, lng, { lang = 'en' } = {}) {
+  const la = Number(lat); const lo = Number(lng);
+  if (!validLngLat([lo, la])) return null;
+  const l = REVERSE_LANGS.has(String(lang || '').slice(0, 2).toLowerCase()) ? String(lang).slice(0, 2).toLowerCase() : 'en';
+  const key = `${la.toFixed(2)},${lo.toFixed(2)}|${l}`;
+  const hit = _reverseCache.get(key);
+  if (hit && (hit.v || Date.now() - hit.t < MISS_TTL_MS)) return hit.v;
+  if (!_reverseImpl && process.env.NODE_ENV === 'test') return null;
+  // Vie privée : le point part ARRONDI (~1 km), jamais la position exacte — la commune n'en demande pas plus.
+  const url = `${NOMINATIM_REVERSE}?format=jsonv2&zoom=10&addressdetails=1&accept-language=${l}`
+    + `&lat=${encodeURIComponent(la.toFixed(2))}&lon=${encodeURIComponent(lo.toFixed(2))}`;
+  const run = async () => {
+    const wait = _lastAt + MIN_GAP_MS - Date.now();
+    if (wait > 0) await _sleep(wait);
+    _lastAt = Date.now();
+    if (_reverseImpl) return _reverseImpl(Number(la.toFixed(2)), Number(lo.toFixed(2)), l);
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
+    try {
+      const r = await fetch(url, {
+        headers: { 'User-Agent': UA, Accept: 'application/json', 'Accept-Language': l },
+        signal: ctl.signal,
+      });
+      if (!r.ok) throw new Error(`http ${r.status}`);
+      return await r.json();
+    } finally { clearTimeout(timer); }
+  };
+  let v = null;
+  try {
+    const p = _queue.then(run, run); // même file que la recherche : jamais deux requêtes Nominatim à la fois
+    _queue = p.catch(() => {});
+    v = pickReverseCity663(await p);
+  } catch (e) {
+    logger.warn(`[cityPosition616] géocodage inverse indisponible : ${e && e.message ? e.message : e}`);
+    return null; // pas mis en cache : on réessaiera
+  }
+  if (_reverseCache.size >= CACHE_MAX) _reverseCache.delete(_reverseCache.keys().next().value);
+  _reverseCache.set(key, { t: Date.now(), v });
+  return v;
+}
+
 // ── Écriture ─────────────────────────────────────────────────────────────────
 const MODELS = () => ({
   Owner: require('../models/Owner'),
@@ -483,7 +554,8 @@ function attachCityPositionHooks(schema) {
 // ── Tests uniquement ─────────────────────────────────────────────────────────
 const _test = {
   setFetch(fn) { _fetchImpl = fn; },
-  reset() { _cache.clear(); _queue = Promise.resolve(); _lastAt = 0; _fetchImpl = null; },
+  setReverse(fn) { _reverseImpl = fn; }, // 663
+  reset() { _cache.clear(); _reverseCache.clear(); _queue = Promise.resolve(); _lastAt = 0; _fetchImpl = null; _reverseImpl = null; },
   idle: () => Promise.all([..._inflight]),
   setGap(ms) { _lastAt = Date.now() - MIN_GAP_MS + (ms || 0); },
 };
@@ -500,5 +572,7 @@ module.exports = {
   scheduleCityPosition,
   attachCityPositionHooks,
   NO_POSITION,
+  reverseCity663,
+  pickReverseCity663,
   _test,
 };

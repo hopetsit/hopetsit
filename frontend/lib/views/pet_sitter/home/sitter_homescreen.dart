@@ -56,6 +56,7 @@ import 'package:hopetsit/views/service_provider/owner_profile_view_screen.dart';
 import 'package:hopetsit/utils/home_radius_prefs.dart';
 import 'package:hopetsit/utils/search_radius.dart';
 import 'package:hopetsit/utils/apply_distance617.dart';
+import 'package:hopetsit/services/home_position663.dart'; // 663 — « Autour de moi » part du téléphone
 import 'package:hopetsit/views/shared/widgets/city_picker_sheet.dart';
 import 'package:hopetsit/views/shared/widgets/home_empty_kit.dart';
 import 'package:hopetsit/views/shared/widgets/home_hero3110.dart';
@@ -85,6 +86,21 @@ import 'package:hopetsit/utils/video655.dart';
 import 'package:hopetsit/widgets/my_video655_block.dart';
 import 'package:hopetsit/widgets/status0912.dart';
 import 'package:hopetsit/views/chat_shared/chat_open0812.dart'; // 08/12 lot C
+// 663 (lot ACCUEIL) — « Nouvelle promenade près de chez toi », lignes compactes, messages, mise à jour en direct.
+import 'package:hopetsit/controllers/sitter_bookings_controller.dart';
+import 'package:hopetsit/controllers/walker_bookings_controller.dart';
+import 'package:hopetsit/models/booking_model.dart';
+import 'package:hopetsit/services/home_alerts663.dart';
+import 'package:hopetsit/utils/home_priority663.dart';
+import 'package:hopetsit/utils/suivi661.dart' show ProviderApps661, offerTodoTitle661, offerTodoSub661;
+import 'package:hopetsit/views/booking/widgets/booking_actions0812.dart' show hubPetLine0812;
+import 'package:hopetsit/views/booking/widgets/booking_hub_view0812.dart' show hubStatusText0812, hubWhenLabel0812;
+import 'package:hopetsit/views/notifications/notification_post_view_screen.dart';
+import 'package:hopetsit/views/pet_sitter/chat/sitter_chat_screen.dart';
+import 'package:hopetsit/views/pet_sitter/chat/sitter_individual_chat_screen.dart';
+import 'package:hopetsit/widgets/home_alerts663.dart';
+import 'package:hopetsit/widgets/todo_card661.dart'
+    show Todo661, TodoKind661, pickTodo661, openTodoDetail661, openOfferAnswer661;
 
 /// Sort order for the sitter reservation feed (same as owner My Posts).
 enum SitterFeedSortOrder { newestFirst, oldestFirst }
@@ -188,6 +204,28 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
     // P3 (ZOE 06/12) — offre de prix acceptée / refusée : nouvelles cartes
     // tout de suite (avant : l'ancien prix jusqu'au tirer-pour-rafraîchir).
     _offerWorker655 = ever<int>(priceOfferAnswered655, (_) => refreshAfterOfferAnswer655());
+    // 663 (lot ACCUEIL) — alertes de l'accueil rechargées en direct (notification reçue app ouverte, prise
+    // temps réel, retour au premier plan, 60 s au plus quand l'accueil est affiché).
+    HomeAlerts663.attach(_isWalkerViewer ? 'walker' : 'sitter');
+    // 663 (G3 du contrôle de ZOE) — événement de dossier (candidature acceptée, prix proposé / accepté / refusé,
+    // réservation payée, demande fermée ou attribuée, retour au premier plan) : mes candidatures (« … a retenu ta
+    // candidature », « Tu as postulé ») et le fil « Autour de moi » sont relus tout de suite, sans tirer l'écran.
+    _workWorker663 = ever<int>(HomeAlerts663.workRev, (_) => reloadOnWork663());
+  }
+
+  Worker? _workWorker663;
+
+  /// 663 (G3) — relit l'état LOCAL de l'accueil : mes candidatures (en-tête, cartes) et le fil des demandes
+  /// (bandeau « N demandes près de chez toi », liste « Autour de moi »). Silencieux : aucune roue, aucune erreur
+  /// affichée, une lecture en échec garde ce qui est à l'écran.
+  @visibleForTesting
+  void reloadOnWork663() {
+    if (!mounted) return;
+    _lastAppsLoad655 = DateTime.now();
+    unawaited(_loadPendingApplications());
+    if (Get.isRegistered<PostsController>()) {
+      unawaited(Get.find<PostsController>().loadReservationRequests());
+    }
   }
 
   /// P3 (ZOE 06/12) — recharge candidatures + demandes (le prix de la carte).
@@ -210,6 +248,8 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
     _notifWorker655?.dispose();
     _offerWorker655?.dispose();
     _life655?.dispose();
+    HomeAlerts663.detach(); // 663
+    _workWorker663?.dispose(); // 663 (G3)
     _scroll650.dispose();
     super.dispose();
   }
@@ -517,7 +557,11 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
     // Lot 10 — une demande déjà réservée n'est plus « à proposer » : le haut
     // de l'accueil ne la compte plus (« 2 demandes · propose tes services »
     // alors que l'une était prise).
-    final offerable = feed.where((p) => !p.isReserved).toList();
+    // 663 (G3) — ni une demande où MA candidature est retenue (payée ou non) : elle est dans Réservations.
+    // Avant, une demande déjà attribuée et payée restait comptée « 1 demande près de chez toi » tant que le fil
+    // n'était pas relu (ma candidature n'est plus « en attente », donc elle semblait ouverte).
+    final offerable =
+        feed.where((p) => !p.isReserved && !_chosenMine655.containsKey(p.id)).toList();
     final open = offerable
         .where((p) => _pendingApplicationIdFor651(p) == null && !_chosen655.containsKey(p.id))
         .length;
@@ -747,6 +791,7 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
     );
     if (result == null || !mounted) return;
     setState(() {
+      _cityPicked663 = !result.useMyPosition; // 663 — une ville choisie à la main passe avant le téléphone
       if (result.useMyPosition) {
         _searchCityLabel = '';
         _anchorLat = null;
@@ -780,10 +825,200 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
       );
       if (mounted) {
         setState(() => _userPosition = position);
+        unawaited(_anchorOnPhone663(position)); // 663
       }
     } catch (e) {
       AppLogger.logError('Failed to load user position', error: e);
     }
+  }
+
+  /// 663 (PAM, essai de Daniel du 12/12 : « j'étais à Pego il me met Murcia ») — tant que la personne
+  /// n'a pas choisi une ville elle-même, « Autour de moi » part de la position RÉELLE du téléphone, avec
+  /// le nom de sa commune (avant : la position et la ville du profil, qui peuvent dater). Règle et
+  /// tests : services/home_position663.dart (nearMeAnchor663, nearMeLabel663).
+  bool _cityPicked663 = false;
+  Future<void> _anchorOnPhone663(Position p) async {
+    if (_cityPicked663) return;
+    final double? km = (_anchorLat != null && _anchorLng != null)
+        ? kmBetween663(_anchorLat!, _anchorLng!, p.latitude, p.longitude)
+        : null;
+    final String profileLabel = _searchCityLabel;
+    final String city = await HomePosition663.cityAt(p.latitude, p.longitude);
+    if (!mounted || _cityPicked663) return;
+    setState(() {
+      _anchorLat = p.latitude;
+      _anchorLng = p.longitude;
+      _searchCityLabel = nearMeLabel663(phoneCity: city, profileCity: profileLabel, kmProfileToPhone: km);
+    });
+  }
+
+  // ==========================================================================
+  // 663 (lot ACCUEIL) — nouvelle demande près de moi, messages, lignes compactes.
+  // ==========================================================================
+
+  /// Les nouvelles demandes à annoncer (signalées par le serveur depuis 24 h, de mon service, où je n'ai pas
+  /// encore postulé, pas encore ouvertes sur cet appareil), la plus proche dans le temps d'abord. À lire
+  /// DANS l'Obx : les listes observables sont lues ici.
+  List<HomeNewRequest663> _newRequests663(PostsController postsController) {
+    final signals = HomeAlerts663.signals.toList();
+    if (signals.isEmpty) return const <HomeNewRequest663>[];
+    final currentRole = Get.isRegistered<AuthController>()
+        ? (Get.find<AuthController>().userRole.value ?? '')
+        : '';
+    final List<PostModel> posts = _rolePrefiltered651(<PostModel>[
+      ...postsController.reservationRequests,
+      ...postsController.posts,
+    ], currentRole);
+    final Set<String> applied = <String>{
+      for (final PostModel p in posts)
+        if (_pendingApplicationIdFor651(p) != null ||
+            _chosen655.containsKey(p.id) ||
+            _chosenMine655.containsKey(p.id))
+          p.id,
+    };
+    return pickNewRequests663(
+      signals: signals,
+      posts: posts,
+      appliedPostIds: applied,
+      openedPostIds: HomeAlerts663.openedPostIds(),
+      now: DateTime.now(),
+    );
+  }
+
+  Widget _buildNewRequestAlert663(List<HomeNewRequest663> list, {required bool compact}) {
+    final HomeNewRequest663 r = list.first;
+    final v = newRequestView663(
+      r,
+      lang: Get.locale?.languageCode ?? 'fr',
+      now: DateTime.now(),
+      myPoint: myProfilePoint655(),
+    );
+    return NewRequestAlert663(
+      walking: v.walking,
+      lead: v.lead,
+      slot: v.slot,
+      price: v.price,
+      distance: v.distance,
+      city: v.city,
+      others: list.length - 1,
+      compact: compact,
+      accent: _accent,
+      onOpen: () => _openNewRequest663(r),
+      onOthers: _scrollToFeed0812,
+    );
+  }
+
+  /// « Voir la demande » : la fiche où il postule. Ouverte, la demande n'est plus « nouvelle » (elle reste
+  /// dans la liste « Autour de moi ») ; au retour, candidatures et alertes sont relues.
+  void _openNewRequest663(HomeNewRequest663 r) {
+    HomeAlerts663.markOpened(r.postId);
+    Get.to(() => NotificationPostViewScreen(post: r.post))?.then((_) {
+      if (!mounted) return;
+      _loadPendingApplications();
+      HomeAlerts663.ping('action');
+    });
+  }
+
+  /// UNE personne → son fil ; plusieurs → « Tes messages non lus » (les non-lus d'abord), puis l'onglet Chat.
+  void _openUnread663(List<UnreadWriter663> writers) {
+    if (writers.isEmpty) return;
+    if (writers.length == 1) {
+      _openWriter663(writers.first);
+      return;
+    }
+    showUnreadSheet663(
+      context,
+      writers: writers,
+      accent: _accent,
+      onOpen: _openWriter663,
+      onSeeAll: () => openMainTabOr(1, () => const SitterChatScreen()),
+    );
+  }
+
+  void _openWriter663(UnreadWriter663 w) {
+    Get.to(() => SitterIndividualChatScreen(
+          conversationId: w.conversationId,
+          contactName: w.name,
+          contactImage: w.avatar,
+        ))?.then((_) => HomeAlerts663.markRead(w.conversationId));
+  }
+
+  /// Les choses en attente qui ne sont PAS déjà dites par la carte « À faire » ([todo]), l'en-tête
+  /// (candidature retenue, ou nouvelle demande si [alertInHero]) ou la carte des messages
+  /// ([messagesAsCard]) → lignes compactes.
+  List<MoreLine663> _moreLines663(
+    List<ProviderWaitItem663> waits, {
+    required String role,
+    required Todo661? todo,
+    required bool alertInHero,
+    required bool messagesAsCard,
+  }) {
+    final String shown = todo == null
+        ? ''
+        : (todo.kind == TodoKind661.booking
+            ? 'b_${todo.booking!.id}'
+            : (todo.kind == TodoKind661.offer ? 'o_${todo.offerApp!.id}' : ''));
+    final List<MoreLine663> out = <MoreLine663>[];
+    for (final ProviderWaitItem663 w in waits) {
+      switch (w.kind) {
+        case ProviderWait663.booking:
+          if (w.id == shown) continue;
+          final BookingModel b = w.booking!;
+          out.add(MoreLine663(
+            id: w.id,
+            icon: Icons.bolt_rounded,
+            title: hubStatusText0812(b, w.state!, isOwner: false),
+            sub: <String>[hubPetLine0812(b), hubWhenLabel0812(b)].where((String x) => x.trim().isNotEmpty).join(' · '),
+            onTap: () => openTodoDetail661(b, role: role),
+          ));
+        case ProviderWait663.offer:
+          if (w.id == shown) continue;
+          final MyApplication651 a = w.offerApp!;
+          out.add(MoreLine663(
+            id: w.id,
+            icon: Icons.payments_outlined,
+            title: offerTodoTitle661(a),
+            sub: offerTodoSub661(a),
+            onTap: () => openOfferAnswer661(a, role: role),
+            keep: true,
+          ));
+        case ProviderWait663.accepted:
+          continue; // déjà dit par l'en-tête (« … a retenu ta candidature ! »)
+        case ProviderWait663.newRequest:
+          if (alertInHero) continue;
+          final HomeNewRequest663 r = w.requests.first;
+          final v = newRequestView663(
+            r,
+            lang: Get.locale?.languageCode ?? 'fr',
+            now: DateTime.now(),
+            myPoint: myProfilePoint655(),
+          );
+          out.add(MoreLine663(
+            id: w.id,
+            icon: Icons.notifications_active_outlined,
+            title: (v.walking ? 'acc663_new_walk' : 'acc663_new_sit').tr,
+            sub: <String>[
+              v.lead.isNotEmpty ? v.lead : (v.slot.isNotEmpty ? v.slot : 'acc663_new_dates_tbd'.tr),
+              v.price,
+              v.distance,
+            ].where((String x) => x.trim().isNotEmpty).join(' · '),
+            onTap: () => _openNewRequest663(r),
+            keep: true,
+          ));
+        case ProviderWait663.messages:
+          if (messagesAsCard) continue;
+          final t = unreadCardText663(w.unread, tr: (String k) => k.tr);
+          out.add(MoreLine663(
+            id: w.id,
+            icon: Icons.mark_chat_unread_outlined,
+            title: t.title,
+            sub: t.sub,
+            onTap: () => _openUnread663(w.unread),
+            keep: true,
+          ));
+      }
+    }
+    return out;
   }
 
   List<PostModel> _applyRequestFilters(List<PostModel> source) {
@@ -1139,9 +1374,23 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
       // 651b (ZOE) — on n'invite à proposer ses services que sur les demandes
       // où il n'a pas encore postulé ; toutes postulées → « Tu as postulé ».
       final stats651 = _feedStats651(postsController);
+      // 663 (G3) — lus ICI, dans l'Obx (listes observables réelles) : mes réservations et mes candidatures.
+      final String role663 = viewerRole == 'walker' ? 'walker' : 'sitter';
+      final List<BookingModel> bookings663 = role663 == 'walker'
+          ? (Get.isRegistered<WalkerBookingsController>()
+              ? Get.find<WalkerBookingsController>().bookings.toList()
+              : const <BookingModel>[])
+          : (Get.isRegistered<SitterBookingsController>()
+              ? Get.find<SitterBookingsController>().bookings.toList()
+              : const <BookingModel>[]);
+      final List<MyApplication651> myApps663 = ProviderApps661.appsFor(role663);
+      // 663 (G3) — « Paiement attendu » ne se dit plus dès que la réservation est payée : la carte « À faire »
+      // lit la liste des réservations (relue en direct), l'en-tête lit la même, plus seulement l'état local.
+      final Map<String, String> awaitPay663 =
+          chosenStillAwaitingPay663(chosen: _chosen655, apps: myApps663, bookings: bookings663);
       // 655 (audit ZOE n°16) — choisi par un propriétaire, paiement attendu :
       // le haut de l'accueil le dit, plus « 1 demande près de chez toi ».
-      final String? chosenName655 = _chosen655.isNotEmpty ? _chosen655.values.first : null;
+      final String? chosenName655 = awaitPay663.isNotEmpty ? awaitPay663.values.first : null;
       final hero651 = chosenName655 != null
           ? (
               title: 'post655_chosen_title'.tr.replaceAll(
@@ -1153,6 +1402,30 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
           // simplement, la candidature reste ouverte (pas de cul-de-sac).
           ? (title: 'lot10_other_title'.tr, subtitle: 'lot10_other_sub'.tr)
           : heroStatusForFeed651(total: stats651.total, open: stats651.open);
+      // 663 (lot ACCUEIL) — ce qui attend le gardien / promeneur, dans l'ordre (utils/home_priority663.dart) :
+      // dossier > prix à répondre > candidature retenue > nouvelle demande près de lui > messages.
+      // Tout est lu ICI, dans l'Obx (listes observables réelles).
+      HomeAlerts663.openedRev.value; // une demande ouverte n'est plus « nouvelle »
+      final List<HomeNewRequest663> newReqs663 = _newRequests663(postsController);
+      final List<ProviderWaitItem663> waits663 = providerWaits663(
+        bookings: bookings663,
+        providerApps: myApps663,
+        accepted: awaitPay663, // 663 (G3) — recoupé avec les réservations
+        newRequests: newReqs663,
+        unread: HomeAlerts663.unread.toList(),
+      );
+      // La carte « À faire » de la 661 (dossier ou prix à répondre), montrée par ProviderHomeTodo661.
+      final Todo661? todo663 = pickTodo661(isOwner: false, bookings: bookings663, providerApps: myApps663);
+      // L'en-tête annonce la nouvelle demande, sauf si une candidature retenue y est déjà dite.
+      final bool alertInHero663 = chosenName655 == null && newReqs663.isNotEmpty;
+      final bool messagesMain663 = waits663.isNotEmpty && waits663.first.kind == ProviderWait663.messages;
+      final List<MoreLine663> lines663 = _moreLines663(
+        waits663,
+        role: role663,
+        todo: todo663,
+        alertInHero: alertInHero663,
+        messagesAsCard: messagesMain663,
+      );
       return Scaffold(
         // PAM-B 3110 — maquettes du 31/10 : fond uni de la page, plus
         // d'AppBar (le hero porte nom, rôle, fusée et cloche), plus de motif
@@ -1224,7 +1497,12 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       mainAxisSize: MainAxisSize.min,
                       children: <Widget>[
-                        if (kProviderHome640)
+                        // 663 — une nouvelle demande de son service est à portée : le bloc d'état devient
+                        // une vraie alerte (créneau, prix, distance, UN bouton). Si la carte « À faire »
+                        // porte déjà le bouton principal, l'alerte est une ligne cliquable.
+                        if (alertInHero663)
+                          _buildNewRequestAlert663(newReqs663, compact: todo663 != null)
+                        else if (kProviderHome640)
                           HeroStatusBlock640(
                             primary: tokens3110.primary,
                             title: hero651?.title ??
@@ -1288,6 +1566,33 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
                     return ProviderHomeTodo661(
                         role: r == 'walker' ? 'walker' : 'sitter');
                   }(),
+                  // 663 — « N propriétaires t'ont écrit » : la carte quand c'est la première chose à faire.
+                  if (messagesMain663)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: KeyedSubtree(
+                        key: const ValueKey<String>('home663_main_messages'),
+                        child: MessagesCard663(
+                          writers: waits663.first.unread,
+                          accent: _accent,
+                          onOpen: () => _openUnread663(waits663.first.unread),
+                        ),
+                      ),
+                    ),
+                  // 663 — « Aussi en attente » : les autres choses à faire, une ligne chacune.
+                  if (lines663.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 14),
+                      child: MoreLines663(
+                        lines: lines663,
+                        accent: _accent,
+                        onSeeAll: () => openMainTabOr(
+                            3,
+                            () => role663 == 'walker'
+                                ? const WalkerBookingsScreen()
+                                : const SitterBookingsScreen()),
+                      ),
+                    ),
                   // 08/12 (lot D, cahier §2) — profil actif écrit + « Changer »,
                   // rendez-vous en priorité s'il est imminent, disponibilités ·
                   // rayon · Mes gains, et « Voir les demandes proches ».
@@ -1492,7 +1797,7 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
       // 617 (BOB) — jamais au-delà de la distance de candidature du serveur
       // (100 km) : avant, cette section montrait les demandes du monde entier
       // et un gardien de Busan candidatait à New York (refus « trop loin »).
-      if (km > kApplyMaxKm617) {
+      if (km > applyMaxKm663()) { // 663 — limite donnée par le serveur (250 km par défaut)
         anyTooFar617 = true;
         continue;
       }
@@ -2190,6 +2495,12 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
           )) {
         return;
       }
+      // 663 — refus « trop loin » : distance et limite du serveur, dans la langue de l'app.
+      final far663 = tooFarText663(error);
+      if (far663 != null) {
+        CustomSnackbar.showError(title: far663.title, message: far663.message, cause: 'TOO_FAR');
+        return;
+      }
       CustomSnackbar.showError(
         title: 'common_error'.tr,
         message: code == 'OWN_POST'
@@ -2732,8 +3043,13 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
   // 617 (BOB, 16/10) — plafond = distance maximale d'une candidature côté
   // serveur (100 km, décision de Daniel) : au-delà, le serveur refuse, donc
   // l'app ne propose plus (cas réel : candidatures de Busan sur New York).
-  static const double _kMaxRadiusKm = kApplyMaxKm617;
-  static const double _kDefaultRadiusKm = 50.0;
+  // 663 (PAM) — plus « 100 » en dur : la limite de candidature donnée par le serveur (250 km par défaut).
+  static double get _kMaxRadiusKm => applyMaxKm663();
+  // 663 (lot ACCUEIL — Daniel 12/12 : « notifier quand il y a une annonce à 100 km de chez moi ») — le rayon
+  // par défaut de la liste est celui de l'ALERTE (100 km, avant : 50) : toute demande dont la personne a été
+  // prévenue est dans « Autour de moi ». Jamais au-delà de la limite de candidature donnée par le serveur ;
+  // un rayon CHOISI par la personne n'est jamais écrasé (`HomeRadiusPrefs.resolve` le rend en premier).
+  static double get _kDefaultRadiusKm => defaultProviderRadiusKm663(applyMaxKm663());
 
   /// PAM 12/10/2026 — « Signaler » ne faisait qu'écrire une ligne de journal
   /// (stub). Il ouvre désormais le même dialogue de signalement que la fiche

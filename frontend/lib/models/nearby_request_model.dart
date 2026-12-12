@@ -10,7 +10,9 @@ import 'package:hopetsit/models/post_model.dart' show PostPet, orderPets655;
 import 'package:hopetsit/utils/conclure1011.dart';
 import 'package:hopetsit/utils/provider_distance655.dart' show serverKm655;
 import 'package:hopetsit/utils/currency_helper.dart';
+import 'package:hopetsit/utils/post_date_label.dart';
 import 'package:hopetsit/utils/service_day650.dart';
+import 'package:hopetsit/utils/slot663.dart';
 
 class NearbyRequestPost {
   final String id;
@@ -71,6 +73,9 @@ class NearbyRequestPost {
   final bool? dayOnly;
   final String startDay;
   final String endDay;
+  /// 663 — durée de la promenade voulue par le propriétaire (minutes), ou
+  /// null : sert au texte du créneau (« 10 h 30–11 h 30 · 1 h »).
+  final int? walkDurationMinutes;
 
   const NearbyRequestPost({
     required this.id,
@@ -107,7 +112,55 @@ class NearbyRequestPost {
     this.dayOnly,
     this.startDay = '',
     this.endDay = '',
+    this.walkDurationMinutes,
   });
+
+  /// 663 (Daniel, 12/12 : « la fiche de PawMap, le push et la réservation
+  /// doivent présenter le même créneau ») — créneau d'UN jour écrit comme sur
+  /// le formulaire et la réservation (utils/slot663.dart) :
+  /// « Demain, dimanche 13 décembre · 10 h 30–11 h 30 · 1 h ».
+  /// '' quand ce texte ne convient pas, et la fiche garde alors son libellé de
+  /// dates : sans date, dates « à prévoir » ou approximatives, ou garde de
+  /// PLUSIEURS jours (« du 15 au 20 » ne tient pas dans un créneau).
+  String slotLabel663(String lang, {DateTime? now}) {
+    final DateTime? s = startDate;
+    if (s == null || isDatesTbd || dateMode == 'approx') return '';
+    final int? walk = (walkDurationMinutes != null && walkDurationMinutes! > 0) ? walkDurationMinutes : null;
+    final DateTime? e = endDate;
+    final bool bare = _bareDay663;
+    if (walk == null && e != null) {
+      if (bare) {
+        // Jour seul : plusieurs jours du calendrier → libellé de dates.
+        if (startDay.isNotEmpty && endDay.isNotEmpty) {
+          if (endDay != startDay) return '';
+        } else if (e.toUtc().difference(s.toUtc()).inHours >= 24) {
+          return '';
+        }
+      } else if (e.difference(s).inHours >= 24) {
+        return '';
+      }
+    }
+    return slotOfPost663(
+      startDate: s,
+      endDate: e,
+      walkDurationMinutes: walk,
+      dayOnly: bare,
+      startDay: startDay,
+      timeFrom: timeFrom, // 663 (FINITIONS) — jour seul + heure de départ (site)
+      timeTo: timeTo,
+      now: now,
+      lang: lang,
+    );
+  }
+
+  /// Demande « jour seul » : marqueur du serveur, sinon la règle 650e (dates
+  /// à minuit UTC pile et aucune heure précisée) — jamais une heure inventée.
+  bool get _bareDay663 =>
+      dayOnly ?? PostDateLabel.bareDays650(startDate, endDate, timeFrom: timeFrom, timeTo: timeTo);
+
+  /// 663 — le créneau [slotLabel663] porte-t-il déjà les heures ? (la ligne
+  /// « horaires » de la fiche ferait alors doublon.)
+  bool get slotHasHours663 => !_bareDay663 || timeFrom.isNotEmpty; // 663 (FINITIONS) — jour seul + heure
 
   /// 621 — « dates à prévoir » : aucune date, candidatures indicatives.
   bool get isDatesTbd => dateMode == 'tbd' || (startDate == null && endDate == null && dateMode.isEmpty);
@@ -178,6 +231,9 @@ class NearbyRequestPost {
       approx: j['approx'] == true || loc['approx'] == true,
       dateMode: (j['dateMode'] ?? '').toString(),
       visitsPerDay: (j['visitsPerDay'] as num?)?.toInt(),
+      walkDurationMinutes: j['walkDurationMinutes'] is num
+          ? (j['walkDurationMinutes'] as num).toInt()
+          : int.tryParse('${j['walkDurationMinutes'] ?? ''}'),
     );
   }
 }

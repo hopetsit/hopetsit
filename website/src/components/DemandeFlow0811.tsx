@@ -12,6 +12,8 @@ import { x661 } from "@/lib/i18n/prix661";
 import { money661 } from "@/lib/ownerPrice661";
 // 652 (LEO, 02/12/2026) — « N prévenus » selon la réponse réelle du serveur (0 / 1-9 / 10+), jamais inventé.
 import { notified652 } from "@/lib/i18n/lot652";
+import { readSavedSlot663 } from "@/lib/savedSlot663";
+import { s663 } from "@/lib/i18n/site663";
 
 // 08/11/2026 (NEO, ordre de Daniel 16 h 45 transmis par BOB) — PAGE DE DEMANDE DE LA PUB META (site, plus le
 // formulaire Meta) : le propriétaire publie ET vérifie son e-mail D'UN COUP, sans aller cliquer dans sa boîte plus tard.
@@ -57,7 +59,7 @@ export default function DemandeFlow0811({ lang, defaultCity }: { lang: Lang; def
   const [err, setErr] = useState("");
   const [info, setInfo] = useState("");
   const [wait, setWait] = useState(0);
-  const [done, setDone] = useState<{ postId: string | null; notified?: number; link: string; published: boolean; sms: boolean; walk?: boolean; fixed661?: { amount: number; currency: string } | null } | null>(null);
+  const [done, setDone] = useState<{ postId: string | null; notified?: number; link: string; published: boolean; sms: boolean; walk?: boolean; fixed661?: { amount: number; currency: string } | null; slot663?: string; shifted663?: boolean } | null>(null);
   const [leadId, setLeadId] = useState(""); // 1711 — identifiant du contact pour l'accord SMS (les deux parcours)
   // 1011 — accord SMS facultatif (affiché seulement si le serveur renvoie smsConsent: true ; case DÉCOCHÉE par défaut).
   const [smsPhone, setSmsPhone] = useState("");
@@ -198,7 +200,7 @@ export default function DemandeFlow0811({ lang, defaultCity }: { lang: Lang; def
       if (r.accountCreated) trackSiteEvent("cta_click", { label: "signup_compte_cree" });
       setLeadId(r.id);
       setPend(null);
-      setDone({ postId: r.postId, notified: r.notified, link: r.link || "/posts", published: r.published === true, sms: r.smsConsent === true, walk: r.walk === true, fixed661: r.fixed661 || null });
+      setDone({ postId: r.postId, notified: r.notified, link: r.link || "/posts", published: r.published === true, sms: r.smsConsent === true, walk: r.walk === true, fixed661: r.fixed661 || null, slot663: r.slot663, shifted663: r.shifted663 });
       if (r.smsConsent === true) trackSiteEvent("cta_click", { label: "demande_sms_vu" });
       return;
     }
@@ -236,7 +238,10 @@ export default function DemandeFlow0811({ lang, defaultCity }: { lang: Lang; def
       const r = await checkDemandeCode0811(lead.id, c);
       trackSiteEvent("cta_click", { label: "demande_code_ok" });
       if (r.published) trackSiteEvent("cta_click", { label: "demande_publiee", eventId: lead.id });
-      setDone({ postId: r.postId, notified: r.notified, link: r.link || "/posts", published: r.published, sms: r.smsConsent === true, walk: lead.walk === true, fixed661: r.ownerPriceFixed === true && lead.sent661 ? lead.sent661 : null });
+      // 663 (FINITIONS) — promenade avec une heure : la demande vient d'être publiée par le code, on relit le créneau
+      // RÉELLEMENT enregistré (le serveur recale un départ arrivé avec quelques minutes de retard).
+      const saved663 = lead.walk === true && lead.timeFrom663 && r.published && r.postId ? await readSavedSlot663(r.postId, lead.timeFrom663, lang) : { slot: "", shifted: false };
+      setDone({ postId: r.postId, notified: r.notified, link: r.link || "/posts", published: r.published, sms: r.smsConsent === true, walk: lead.walk === true, fixed661: r.ownerPriceFixed === true && lead.sent661 ? lead.sent661 : null, ...(saved663.slot ? { slot663: saved663.slot, shifted663: saved663.shifted } : {}) });
       if (r.smsConsent === true) trackSiteEvent("cta_click", { label: "demande_sms_vu" });
     } catch (e) {
       const d = e instanceof ApiError && e.details && typeof e.details === "object" ? (e.details as { code?: string; left?: number }) : {};
@@ -245,6 +250,9 @@ export default function DemandeFlow0811({ lang, defaultCity }: { lang: Lang; def
       if (cd === "CODE_INVALID") setErr(t("wrong", { n: d.left ?? 0 }));
       else if (cd === "CODE_EXPIRED") setErr(t("expired"));
       else if (cd === "TOO_MANY_TRIES") setErr(t("many"));
+      // 663 (FINITIONS) — le temps de taper le code, l'heure de départ est passée : le serveur le dit dans la langue du
+      // compte (« L'heure de départ est déjà passée… ») ; rien n'est publié.
+      else if (cd === "START_IN_PAST" && e instanceof ApiError && e.message && !/^Request failed/i.test(e.message)) setErr(e.message);
       else setErr(t("err"));
     } finally {
       setBusy(false);
@@ -283,6 +291,9 @@ export default function DemandeFlow0811({ lang, defaultCity }: { lang: Lang; def
               « … souvent en quelques heures ». `notified` absent ou demande non publiée : texte d'avant. */}
           {(done.published ? notified652(lang, done.notified, done.walk === true) : null) ?? (done.notified && done.notified > 0 ? t("done_notified", { n: done.notified }) : t("done_body"))}
         </p>
+        {/* 663 (FINITIONS) — le créneau réellement enregistré ; recalé par le serveur : on le dit. */}
+        {done.slot663 && <p className="mt-2 text-center"><span className="inline-block rounded-[14px] bg-owner-light px-3 py-2 text-[14.5px] font-extrabold leading-snug text-owner-dark" data-testid="demande-done-slot-663">{done.slot663}</span></p>}
+        {done.slot663 && done.shifted663 && <p className="mt-1 text-center text-[13px] font-semibold leading-snug" style={{ color: "#6E4F48" }} data-testid="demande-done-shifted-663">{s663(lang, "slot_shifted")}</p>}
         {/* 661 — prix fixé CONFIRMÉ par le serveur : les gardiens postulent à ce prix (jamais affiché sans sa réponse). */}
         {done.fixed661 && (
           <p className="mt-2 text-center text-[15px] font-semibold leading-snug text-ink" data-testid="demande-done-fixed-661">

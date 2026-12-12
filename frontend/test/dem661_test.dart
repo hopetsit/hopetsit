@@ -276,8 +276,9 @@ void main() {
       print('APPUIS 661 (garde) = $_taps');
     });
 
-    testWidgets('promenade : durée et lieu déjà choisis ; « Préciser l\'heure » en un appui, '
-        'la croix revient à « dans la journée »', (t) async {
+    // 663 (Daniel, 12/12) — promenade : Jour / Heure de départ / Durée ; l'heure n'est plus facultative.
+    testWidgets('promenade : durée et lieu déjà choisis ; jour puis heure de départ (663), vraie heure envoyée',
+        (t) async {
       _serve();
       PublishReservationRequestController.contactAfterPublish661 = () async {};
       await _openFromHome(t);
@@ -286,23 +287,21 @@ void main() {
       expect(_c.selectedDuration.value, '60');
       expect(_c.serviceLocation.value, 'pickup');
       expect(_k('dem661_place_line'), findsOneWidget);
-      await _tap(t, _k('dem661_set_hour'));
-      expect(_k('neo610_start_time'), findsOneWidget);
-      expect(_k('neo610_end_time'), findsNothing, reason: 'promenade : une seule heure');
-      await _tap(t, _k('dem661_hours_clear'));
-      expect(_k('dem661_anytime'), findsOneWidget);
-      _c.startDate.value = DateTime.now().add(const Duration(days: 2));
-      _c.onDatesChanged();
-      expect(_c.endDate.value, _c.startDate.value, reason: 'promenade sans heure : un seul jour');
+      expect(_k('dem661_set_hour'), findsNothing, reason: '663 : plus de « dans la journée » pour une promenade');
+      _c.setWalkDate663(DateTime.now().add(const Duration(days: 2)));
+      expect(_c.missingAll661, contains('walkTime'));
+      _c.setWalkTime663(const TimeOfDay(hour: 10, minute: 0));
+      expect(_c.endTime.value, const TimeOfDay(hour: 11, minute: 0), reason: 'fin = départ + 1 h');
       _c.budgetController.text = '12';
       _c.onBudgetChanged('12');
       await lotdSettle(t, frames: 2);
       await _tap(t, _k('dem661_publish'));
       await lotdSettle(t, frames: 6);
       final sent = lotdRequests.lastWhere((r) => r.method == 'POST' && r.path.endsWith('/posts')).body!;
-      expect(sent['dayOnly'], isTrue);
+      expect(sent['dayOnly'], isFalse);
       expect(sent['walkDurationMinutes'], 60);
-      expect(sent['startDate'], sent['endDate']);
+      expect(DateTime.parse(sent['endDate'] as String).difference(DateTime.parse(sent['startDate'] as String)),
+          const Duration(hours: 1));
       expect(find.byType(Published649Screen), findsNothing);
     });
 
@@ -406,7 +405,7 @@ void main() {
         if (l == 'fr') await _shotOf(t, find.byKey(_kShot), '${_shotName}_320_texte150');
         // État chargé : promenade, heure ouverte, oublis marqués, précisions dépliées.
         await _tap(t, _k('dates620_service_dog_walking'));
-        await _tap(t, _k('dem661_set_hour'));
+        await _tap(t, _k('form663_today')); // 663 — Jour / Heure de départ / Durée
         await _tap(t, _k('dem661_publish'));
         await _tap(t, _k('dem661_more'));
         expect(t.takeException(), isNull, reason: 'aucun débordement ($l)');

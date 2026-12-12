@@ -21,6 +21,7 @@ import 'package:hopetsit/utils/storage_keys.dart';
 import 'package:hopetsit/views/pet_sitter/home/sitter_homescreen.dart';
 import 'package:hopetsit/views/shared/widgets/home640_kit.dart';
 import 'package:hopetsit/views/shared/widgets/home_empty_kit.dart';
+import 'package:hopetsit/utils/home_radius_prefs.dart'; // 663 — rayon choisi
 
 import 'lotd_harness.dart';
 
@@ -186,6 +187,8 @@ void main() {
         _post('sansville', city: ''),
         _post('ici', city: 'ZONE  Tést'),
       ]);
+      // 663 (lot ACCUEIL) — le rayon par défaut est passé à 100 km : ce test garde un rayon CHOISI de 50 km.
+      HomeRadiusPrefs.write('sitter', 50);
       lotdPhone(tester);
       await tester.pumpWidget(lotdApp(const SitterHomescreen()));
       await lotdSettle(tester, frames: 8);

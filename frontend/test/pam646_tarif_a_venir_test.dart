@@ -344,7 +344,8 @@ void main() {
         'pam646_need_any',
       );
       // Un autre refus n'est pas pris pour un refus de tarif.
-      expect(serverErrorKey(code: 'TOO_FAR', statusCode: 403), 'bob617_err_too_far');
+      // 663 (PAM) — texte sans « 100 km » en dur : la limite vient du serveur.
+      expect(serverErrorKey(code: 'TOO_FAR', statusCode: 403), 'pm663_too_far_plain');
     });
 
     test('rateNeedOfError646 : gardien → tarif ; promeneur + RATE_REQUIRED → « c est une garde »', () {

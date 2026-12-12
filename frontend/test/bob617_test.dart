@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:hopetsit/controllers/publish_reservation_request_controller.dart';
 import 'package:hopetsit/localization/v565/bob617_i18n.dart';
+import 'package:hopetsit/localization/v565/pawmap663_i18n.dart';
 import 'package:hopetsit/services/deep_link_service.dart';
 import 'package:hopetsit/utils/apply_distance617.dart';
 import 'package:hopetsit/utils/server_error_message.dart';
@@ -19,7 +20,8 @@ import 'package:hopetsit/utils/server_error_message.dart';
 void main() {
   group('codes serveur du 16/10', () {
     test('TOO_FAR → motif distance (403 ne donne plus « pas la permission »)', () {
-      expect(serverErrorKey(code: 'TOO_FAR', statusCode: 403), 'bob617_err_too_far');
+      // 663 — texte sans chiffre (la limite vient du serveur : 250 km par défaut).
+      expect(serverErrorKey(code: 'TOO_FAR', statusCode: 403), 'pm663_too_far_plain');
     });
     test('CURRENCY_MISMATCH (403 à la création, 409 à l’acceptation)', () {
       expect(serverErrorKey(code: 'CURRENCY_MISMATCH', statusCode: 403), 'bob617_err_currency');
@@ -28,12 +30,15 @@ void main() {
     test('DUPLICATE_REQUEST → doublon de publication', () {
       expect(serverErrorKey(code: 'DUPLICATE_REQUEST', statusCode: 409), 'bob617_err_duplicate');
     });
-    test('le texte français cite la même limite que le serveur (100 km)', () {
-      expect(bob617I18n['fr']!['bob617_err_too_far'], contains('${kApplyMaxKm617.round()} km'));
-      expect(bob617I18n['en']!['bob617_err_too_far'], contains('${kApplyMaxKm617.round()} km'));
-      // 645 — les 9 langues citent 100 km, plus aucune « 200 km ».
+    test('663 — le refus affiché ne cite plus un chiffre en dur : la limite vient du serveur', () {
+      // Les 9 langues du paquet 663 : texte simple sans chiffre, texte complet avec {km} et {max}.
+      for (final e in pawmap663I18n.entries) {
+        expect(e.value['pm663_too_far_plain'], isNot(contains(RegExp(r'\d'))), reason: e.key);
+        expect(e.value['pm663_too_far_body'], allOf(contains('{km}'), contains('{max}')), reason: e.key);
+        expect(e.value['pm663_too_far_body_nokm'], contains('{max}'), reason: e.key);
+      }
+      // 645 — plus aucune « 200 km » dans le paquet 617 (l'ancienne clé à « 100 km » n'est plus affichée).
       for (final e in bob617I18n.entries) {
-        expect(e.value['bob617_err_too_far'], contains('100 km'), reason: e.key);
         for (final v in e.value.values) {
           expect(v.contains('200'), isFalse, reason: '${e.key} : $v');
         }
@@ -41,12 +46,21 @@ void main() {
     });
   });
 
-  group('plafond de candidature 100 km', () {
-    test('même valeur que le serveur', () => expect(kApplyMaxKm617, 100.0));
-    test('99,9 km gardée, 100 gardée, 100,1, 162 et 11 254 km (Busan) écartées', () {
+  group('plafond de candidature (663 : 250 km, donné par le serveur)', () {
+    setUp(resetApplyMaxKm663ForTests);
+    test('repli = même valeur que le serveur par défaut (250 km)', () {
+      expect(kApplyMaxKm617, 250.0);
+      expect(applyMaxKm663(), 250.0);
+    });
+    test('249,9 km gardée, 250 gardée, 250,1, 262 et 11 254 km (Busan) écartées', () {
       final kept = withinApplyRange617<double>(
-          <double>[99.9, 100.0, 100.1, 11254.0, 162.0, 62.0], (k) => k);
-      expect(kept, <double>[99.9, 100.0, 62.0]);
+          <double>[249.9, 250.0, 250.1, 11254.0, 262.0, 62.0], (k) => k);
+      expect(kept, <double>[249.9, 250.0, 62.0]);
+    });
+    test('le serveur revient à 100 km (APPLY_MAX_KM) : l’app suit sans nouvelle version', () {
+      expect(rememberApplyMaxKm663(100), isTrue);
+      final kept = withinApplyRange617<double>(<double>[99.9, 100.0, 100.1, 162.0], (k) => k);
+      expect(kept, <double>[99.9, 100.0]);
     });
     test('sans distance connue → écartée de la liste « plus proches »', () {
       expect(withinApplyRange617<double?>(<double?>[null, 5.0], (k) => k), <double?>[5.0]);

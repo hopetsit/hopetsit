@@ -469,7 +469,7 @@ class HomeTooFarCard617 extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final int maxKm = kApplyMaxKm617.round();
+    final int maxKm = applyMaxKm663().round(); // 663 — limite donnée par le serveur (250 km par défaut)
     return Container(
       key: const ValueKey<String>('home617_too_far'),
       padding: EdgeInsets.fromLTRB(14.w, 12.h, 12.w, 12.h),

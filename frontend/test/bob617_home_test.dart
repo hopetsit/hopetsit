@@ -36,6 +36,7 @@ import 'package:hopetsit/views/shared/widgets/home_empty_kit.dart';
 
 import 'package:hopetsit/utils/apply_distance617.dart';
 import 'package:hopetsit/views/pet_sitter/widgets/short_post_card655.dart';
+import 'package:hopetsit/utils/home_radius_prefs.dart'; // 663 — rayon choisi
 
 import 'lotd_harness.dart';
 
@@ -82,21 +83,26 @@ void main() {
   // SHORT_POSTS_655=false) ; la carte courte est couverte par short_posts655_test.
   setUp(() => ShortPosts655.on = false);
   tearDown(ShortPosts655.reset);
-  group('accueil gardien — plafond de candidature 100 km', () {
+  // 663 (PAM, 12/12/2026) — la limite de candidature est donnée par le serveur (250 km par défaut,
+  // « 250 km partout » de Daniel) : ces tests suivent le repli de l'app, plus « 100 » en dur.
+  group('accueil gardien — plafond de candidature (250 km par défaut)', () {
     setUp(() async {
       await lotdSetUp(role: 'sitter');
       await _profileAtCenter('sitter');
     });
 
-    testWidgets('80 km proposée dans « les plus proches », 150 km et 11 254 km jamais', (tester) async {
+    testWidgets('80 km proposée dans « les plus proches », 300 km et 11 254 km jamais', (tester) async {
       lotdResponder = (req) {
         if (req.url.path.endsWith('/posts/requests')) {
           return <String, dynamic>{
-            'posts': <Map<String, dynamic>>[_post('p80', 80), _post('p150', 150), _post('busan', 11254)],
+            'posts': <Map<String, dynamic>>[_post('p80', 80), _post('p300', 300), _post('busan', 11254)],
           };
         }
         return <String, dynamic>{};
       };
+      // 663 (lot ACCUEIL) — le rayon par défaut est passé à 100 km (rayon de l'alerte) : ce test garde un
+      // rayon CHOISI de 50 km, qui n'est jamais écrasé.
+      HomeRadiusPrefs.write('sitter', 50);
       lotdPhone(tester);
       await tester.pumpWidget(lotdApp(const SitterHomescreen()));
       await lotdSettle(tester, frames: 8);
@@ -105,19 +111,20 @@ void main() {
       expect(find.byType(HomeRadiusHintCard), findsOneWidget);
       expect(find.byType(HomeDistancePill), findsOneWidget); // 80 km seulement
       expect(find.textContaining('Annonce p80'), findsWidgets);
-      expect(find.textContaining('Annonce p150'), findsNothing); // 645 : plus de 100 km
+      expect(find.textContaining('Annonce p300'), findsNothing); // au-delà de la limite de candidature
       expect(find.textContaining('Annonce busan'), findsNothing);
       expect(find.byKey(const ValueKey<String>('home617_too_far')), findsNothing);
-      // Le curseur ne dépasse plus 100 km (même valeur que le serveur).
-      expect(_slider(tester).max, kApplyMaxKm617);
+      // Le curseur ne dépasse pas la limite de candidature (250 km par défaut, donnée par le serveur).
+      expect(_slider(tester).max, applyMaxKm663());
+      expect(applyMaxKm663(), kApplyMaxKm617);
     });
 
-    testWidgets('toutes les demandes à plus de 100 km → carte « aucune demande à moins de 100 km »',
+    testWidgets('toutes les demandes au-delà de la limite → carte « aucune demande à moins de 250 km »',
         (tester) async {
       lotdResponder = (req) {
         if (req.url.path.endsWith('/posts/requests')) {
           return <String, dynamic>{
-            'posts': <Map<String, dynamic>>[_post('busan', 11254), _post('loin', 150)],
+            'posts': <Map<String, dynamic>>[_post('busan', 11254), _post('loin', 300)],
           };
         }
         return <String, dynamic>{};
@@ -127,7 +134,7 @@ void main() {
       await lotdSettle(tester, frames: 8);
       expect(tester.takeException(), isNull);
       expect(find.byKey(const ValueKey<String>('home617_too_far')), findsOneWidget);
-      expect(find.text('bob617_nothing_within_max'.tr.replaceAll('{max}', '100')), findsOneWidget);
+      expect(find.text('bob617_nothing_within_max'.tr.replaceAll('{max}', '250')), findsOneWidget);
       expect(find.byType(HomeRadiusHintCard), findsNothing);
       expect(find.byType(HomeDistancePill), findsNothing);
       expect(find.textContaining('Annonce busan'), findsNothing);

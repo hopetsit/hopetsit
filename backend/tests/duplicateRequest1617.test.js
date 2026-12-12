@@ -160,7 +160,9 @@ test('demande existante dont la prestation est PASSÉE → republier est permis'
     serviceTypes: ['dog_walking'], location: { city: 'Zone test', lat: -35, lng: -30 },
     startDate: new Date(past.startDate), endDate: new Date(past.endDate), reservedBy: { bookingId: null }, createdAt: new Date('2026-01-01'),
   });
+  process.env.PAST_START_663 = 'off'; // 663 — dates passées voulues ici (republier) ; refus testé ailleurs
   const again = await publish(past);
+  delete process.env.PAST_START_663;
   expect(again.status).toHaveBeenCalledWith(201);
 });
 

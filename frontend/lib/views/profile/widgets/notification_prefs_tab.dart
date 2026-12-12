@@ -12,6 +12,8 @@ import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/views/profile/widgets/profile_ui_kit.dart';
 import 'package:hopetsit/widgets/app_switch.dart';
 import 'package:hopetsit/widgets/app_text.dart';
+import 'package:hopetsit/services/push_notification_service.dart';
+import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 
 class NotificationPrefsTab extends StatelessWidget {
   final Color accent;
@@ -61,6 +63,8 @@ class NotificationPrefsTab extends StatelessWidget {
       final currentSound = c.sound.value;
       final previewing = c.previewing.value;
       final cats = Map<String, bool>.from(c.categories);
+      // 663 — réglage local « alertes après déconnexion » (lu ici, dans la closure de l'Obx).
+      final keepAfterLogout = PushNotificationService.keepAfterLogout663.value;
 
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -132,6 +136,24 @@ class NotificationPrefsTab extends StatelessWidget {
                 ),
             ],
           ),
+          // 663 (lot PUSH) — « Recevoir les alertes sur cet appareil après déconnexion » (éteint par défaut).
+          ProfileSectionTitle('push663_section'.tr, icon: Icons.phonelink_lock_rounded),
+          ProfileGroupCard(
+            children: [
+              ProfileRow(
+                icon: Icons.notifications_paused_rounded,
+                title: 'push663_row_title'.tr,
+                subtitle: '${'push663_after_logout'.tr}. ${'push663_after_logout_sub'.tr}',
+                color: accent,
+                showChevron: false,
+                trailing: AppSwitch(
+                  value: keepAfterLogout,
+                  accent: accent,
+                  onChanged: (v) => _onKeepAfterLogout(v),
+                ),
+              ),
+            ],
+          ),
           SizedBox(height: 6.h),
           Padding(
             padding: EdgeInsets.symmetric(horizontal: 6.w),
@@ -146,6 +168,19 @@ class NotificationPrefsTab extends StatelessWidget {
         ],
       );
     });
+  }
+}
+
+/// 663 — allumer demande que le téléphone autorise les notifications ; sinon on le dit simplement.
+Future<void> _onKeepAfterLogout(bool v) async {
+  PushNotificationService.setKeepAfterLogout663(v);
+  if (!v || !Get.isRegistered<PushNotificationService>()) return;
+  final status = await Get.find<PushNotificationService>().authorizationStatus();
+  if (!PushNotificationService.shouldKeepAfterLogout663(true, status)) {
+    CustomSnackbar.showInfo(
+      title: 'push663_section'.tr,
+      message: 'push663_needs_permission'.tr,
+    );
   }
 }
 

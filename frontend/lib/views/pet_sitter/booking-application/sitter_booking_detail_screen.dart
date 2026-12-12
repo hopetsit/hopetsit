@@ -24,6 +24,7 @@ import 'package:get_storage/get_storage.dart';
 import 'package:hopetsit/utils/storage_keys.dart';
 import 'package:hopetsit/widgets/paw_pattern_background.dart';
 import 'package:hopetsit/utils/booking_date_format.dart';
+import 'package:hopetsit/utils/slot663.dart';
 import 'package:hopetsit/services/app_log655.dart';
 
 /// Detail screen for a booking request (sitter view).
@@ -201,6 +202,27 @@ class _SitterBookingDetailScreenState extends State<SitterBookingDetailScreen> {
     }
   }
 
+  /// 663 (FINITIONS, vu par BOB après l'appui sur un push) — la réservation porte une VRAIE heure : son créneau
+  /// (« Aujourd'hui, samedi 12 décembre · 18 h 25–19 h 25 · 1 h »), le même texte que le formulaire, la PawMap et
+  /// le push. Avant : « sam. 12 déc. 2026, Horaire flexible ». '' sans vraie heure ou sur 24 h et plus (les gardes
+  /// gardent leur date).
+  String _slot663(BookingModel b) {
+    final raw = b.date.trim();
+    final start = DateTime.tryParse(raw);
+    final end = DateTime.tryParse((b.endDate ?? '').trim());
+    if (!slotHasRealHour663(startDate: start, endDate: end, dayOnly: b.dayOnly, rawStart: raw)) return '';
+    final walk = (b.duration != null && b.duration! > 0) ? b.duration : null;
+    final stop = walk != null ? start!.add(Duration(minutes: walk)) : end;
+    if (stop != null && stop.difference(start!).inMinutes >= 24 * 60) return '';
+    return slotOfPost663(
+      startDate: start,
+      endDate: end,
+      walkDurationMinutes: walk,
+      dayOnly: false,
+      lang: Get.locale?.languageCode ?? 'fr',
+    );
+  }
+
   /// 656 — date dans le format de la langue (« lun. 28 déc. 2026 », comme la
   /// liste des réservations) : avant, l'ordre anglais écrit en dur donnait
   /// « Lun, Déc 28, 2026 ». L'heure suit en phrase (« à 8 h »).
@@ -269,7 +291,7 @@ class _SitterBookingDetailScreenState extends State<SitterBookingDetailScreen> {
         elevation: 0,
         scrolledUnderElevation: 0.5,
         surfaceTintColor: Colors.transparent,
-        iconTheme: IconThemeData(color: AppColors.primaryColor),
+        iconTheme: IconThemeData(color: _providerAccent), // 663 — couleur du profil actif
         leading: BackButton(onPressed: () => Navigator.of(context).pop()),
         title: PoppinsText(
           text: 'sitter_request_details_title'.tr,
@@ -322,7 +344,7 @@ class _SitterBookingDetailScreenState extends State<SitterBookingDetailScreen> {
                             ? netImageOnError620
                             : null,
                         radius: 28.r,
-                        backgroundColor: AppColors.grey300Color,
+                        backgroundColor: _providerAccent.withValues(alpha: 0.12), // 663 — zéro gris, profil actif
                         backgroundImage: owner.avatar.url.isNotEmpty
                             ? CachedNetworkImageProvider(owner.avatar.url)
                             : null,
@@ -330,7 +352,7 @@ class _SitterBookingDetailScreenState extends State<SitterBookingDetailScreen> {
                             ? Icon(
                                 Icons.person,
                                 size: 28.sp,
-                                color: AppColors.greyColor,
+                                color: _providerAccent,
                               )
                             : null,
                       ),
@@ -361,7 +383,7 @@ class _SitterBookingDetailScreenState extends State<SitterBookingDetailScreen> {
                                   Icon(
                                     Icons.phone,
                                     size: 16.sp,
-                                    color: AppColors.primaryColor,
+                                    color: AppColors.accentOn(context, _providerAccent),
                                   ),
                                   SizedBox(width: 6.w),
                                   InterText(
@@ -441,7 +463,9 @@ class _SitterBookingDetailScreenState extends State<SitterBookingDetailScreen> {
                       _buildInfoRow(
                         Icons.access_time,
                         'sitter_info_date'.tr,
-                        _formatBookingDate(
+                        _slot663(booking).isNotEmpty
+                            ? _slot663(booking)
+                            : _formatBookingDate(
                               booking.date,
                               booking.timeSlot,
                               day: booking.serviceDay,
@@ -686,10 +710,11 @@ class _SitterBookingDetailScreenState extends State<SitterBookingDetailScreen> {
           width: 36.w,
           height: 36.w,
           decoration: BoxDecoration(
-            color: AppColors.primaryColor.withValues(alpha: 0.1),
+            // 663 (FINITIONS) — couleur du profil actif (promeneur vert, gardien bleu), plus l'orange du propriétaire.
+            color: _providerAccent.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(10.r),
           ),
-          child: Icon(icon, size: 18.sp, color: AppColors.primaryColor),
+          child: Icon(icon, size: 18.sp, color: AppColors.accentOn(context, _providerAccent)),
         ),
         SizedBox(width: 10.w),
         Expanded(
@@ -708,7 +733,7 @@ class _SitterBookingDetailScreenState extends State<SitterBookingDetailScreen> {
                 fontSize: 14.sp,
                 fontWeight: FontWeight.w500,
                 color: isPlaceholder
-                    ? AppColors.greyColor
+                    ? AppColors.textTertiary(context)
                     : AppColors.textPrimary(context),
               ),
             ],
@@ -750,12 +775,12 @@ class _SitterBookingDetailScreenState extends State<SitterBookingDetailScreen> {
                 ? netImageOnError620
                 : null,
             radius: 32.r,
-            backgroundColor: AppColors.grey300Color,
+            backgroundColor: _providerAccent.withValues(alpha: 0.12), // 663 — zéro gris, profil actif
             backgroundImage: imageUrl.isNotEmpty
                 ? CachedNetworkImageProvider(imageUrl)
                 : null,
             child: imageUrl.isEmpty
-                ? Icon(Icons.pets, size: 32.sp, color: AppColors.greyColor)
+                ? Icon(Icons.pets, size: 32.sp, color: _providerAccent)
                 : null,
           ),
           SizedBox(width: 14.w),
@@ -802,7 +827,7 @@ class _SitterBookingDetailScreenState extends State<SitterBookingDetailScreen> {
                     text: medication,
                     fontSize: 13.sp,
                     fontWeight: FontWeight.w500,
-                    color: AppColors.primaryColor,
+                    color: AppColors.accentOn(context, _providerAccent),
                   ),
                 ],
               ],
@@ -811,7 +836,7 @@ class _SitterBookingDetailScreenState extends State<SitterBookingDetailScreen> {
           Icon(
             Icons.arrow_forward_ios,
             size: 14.sp,
-            color: AppColors.greyColor,
+            color: AppColors.textTertiary(context),
           ),
         ],
       ),
@@ -847,8 +872,8 @@ class _SitterBookingDetailScreenState extends State<SitterBookingDetailScreen> {
         displayText = 'status_pending_label'.tr;
         break;
       case 'agreed':
-        backgroundColor = AppColors.primaryColor.withValues(alpha: 0.1);
-        textColor = AppColors.primaryColor;
+        backgroundColor = _providerAccent.withValues(alpha: 0.1);
+        textColor = _providerAccent;
         icon = Icons.check_circle;
         displayText = 'status_agreed_label'.tr;
         break;
@@ -877,8 +902,8 @@ class _SitterBookingDetailScreenState extends State<SitterBookingDetailScreen> {
         displayText = 'status_cancelled_label'.tr;
         break;
       default:
-        backgroundColor = AppColors.primaryColor.withValues(alpha: 0.1);
-        textColor = AppColors.primaryColor;
+        backgroundColor = _providerAccent.withValues(alpha: 0.1);
+        textColor = _providerAccent;
         icon = Icons.info;
         displayText = statusLower.tr;
     }

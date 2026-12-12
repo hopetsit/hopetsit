@@ -273,7 +273,8 @@ void main() {
         await tester.pump(const Duration(seconds: 1));
       });
 
-      testWidgets('états vides : « aucune demande à moins de 100 km » + « c\'est calme »', (tester) async {
+      // 663 (PAM) — la limite de candidature est passée à 250 km (donnée par le serveur ; repli de l'app : 250).
+      testWidgets('états vides : « aucune demande à moins de 250 km » + « c\'est calme »', (tester) async {
         _serve(<Map<String, dynamic>>[
           _post('loin', 450, service: service),
           _post('busan', 11254, service: service),
@@ -284,7 +285,7 @@ void main() {
         expect(_k('home617_too_far'), findsOneWidget);
         expect(_k('home640_too_far_tile'), findsOneWidget);
         expect(find.byIcon(Icons.near_me_disabled_rounded), findsOneWidget);
-        expect(find.textContaining('100 km'), findsWidgets);
+        expect(find.textContaining('250 km'), findsWidgets);
         expect(find.text('bob617_nothing_within_max_sub'.tr), findsOneWidget);
         expect(_k('provider_quiet_card'), findsOneWidget);
         expect(_k('home_empty_refresh'), findsOneWidget);

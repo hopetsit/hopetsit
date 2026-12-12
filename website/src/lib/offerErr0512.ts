@@ -24,7 +24,16 @@ export function offerErrPlan0512(code: string, status: number | null, details?: 
       return p("offer_err_limit", "field", true);
     case "DATES_REQUIRED": return p("offer_err_dates", "dates");
     case "OFFER_NO_PRICE": return reason === "price_outdated" ? p("offer_err_outdated", "reload") : p("offer_err_noprice", "talk", true);
-    case "OFFER_REQUEST_CLOSED": return p("offer_err_closed", "field", true);
+    // 663 (lot PRIX) — créneau terminé / demande déjà réservée et payée avec quelqu'un d'autre : dit en clair
+    // (clés `prix663_*` = mots de l'app, lib/i18n/app663.ts) ; autre raison : message d'avant.
+    case "OFFER_REQUEST_CLOSED":
+      if (reason === "slot_over" || reason === "past") return p("prix663_oe_slot_over", "field", true);
+      if (reason === "reserved") return p("prix663_oe_reserved", "field", true);
+      return p("offer_err_closed", "field", true);
+    // 663 — un paiement est en cours de vérification : le prix ne change pas pendant ce temps (réessayer a un sens).
+    case "OFFER_PAYMENT_IN_PROGRESS": return { key: "prix663_oe_paying", act: "none", hideLink: false, retry: true };
+    // 663 — réservation déjà payée : le prix ne change plus.
+    case "OFFER_ALREADY_PAID": return p("prix663_oe_paid", "reload", true);
     case "OFFER_NOT_PENDING": return p("offer_err_gone", "reload", true);
     case "BLOCKED": return p("offer_err_blocked", "field", true);
     case "OFFER_DISABLED": return p("offer_err_off", "field", true);

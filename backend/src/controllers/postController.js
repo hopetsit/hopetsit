@@ -216,6 +216,49 @@ const awaitNotifiedCount613 = (start, ms = 4000) => new Promise((resolve) => {
   } catch (_) { clearTimeout(timer); finish(null); }
 });
 
+// 663 (lot PUSH, 12/12) — coupe-circuits : ALERT_TEXT_663=off (ancien texte), ALERT_EXPIRY_663=off (plus de contrôle
+// du créneau avant l'envoi).
+/** 663 (FINITIONS) — empreinte du créneau d'une demande (jour, heure, mode) : sert à savoir si une modification le change. */
+const slotKey663 = (p) => {
+  const t = (v) => { const d = v ? new Date(v) : null; return d && !Number.isNaN(d.getTime()) ? d.getTime() : ''; };
+  return [t(p.startDate), t(p.endDate), String(p.dateMode || ''), String(p.dayOnly), String(p.startDay || ''), String(p.timeFrom || '')].join('|');
+};
+const alertText663On = () => String(process.env.ALERT_TEXT_663 || '').trim().toLowerCase() !== 'off';
+const alertExpiry663On = () => String(process.env.ALERT_EXPIRY_663 || '').trim().toLowerCase() !== 'off';
+/** Données du créneau pour le texte de l'alerte : fuseau du lieu, heure « HH:MM », « jour seul ». Ne lève jamais. */
+const slotData663 = (post, coords, owner) => {
+  const p = post || {};
+  let tz = '';
+  try {
+    tz = require('../services/applicationReminder615').ownerTimeZone(coords ? { location: coords } : p, owner) || '';
+  } catch (_) { tz = ''; }
+  const tf = String(p.timeFrom || '').trim();
+  return {
+    tz663: tz,
+    timeFrom663: /^([01]?\d|2[0-3]):[0-5]\d$/.test(tf) ? tf : '',
+    dayOnly663: p.dayOnly === true ? '1' : (p.dayOnly === false ? '0' : ''),
+  };
+};
+/**
+ * 663 — raison de NE PAS (ou plus) envoyer l'alerte d'une demande : 'closed', 'hidden', 'attributed',
+ * 'expired' ; '' = envoi permis. Erreur de lecture → '' (dans le doute on prévient, comme avant).
+ */
+const alertBlockedReason663 = async (postId, tz) => {
+  if (!alertExpiry663On() || !postId) return '';
+  try {
+    const p = await require('../models/Post').findById(postId)
+      .select('status hidden bannedAt reservedBy startDate endDate dayOnly startDay endDay').lean();
+    if (!p) return ''; // demande pas (encore) lisible : dans le doute on prévient, comme avant
+    if (p.status === 'closed') return 'closed';
+    if (p.hidden === true || p.bannedAt) return 'hidden';
+    if (p.reservedBy && p.reservedBy.bookingId) return 'attributed';
+    if (require('../utils/alertSlot663').slotExpired663(p, new Date(), { tz })) return 'expired';
+    return '';
+  } catch (_) {
+    return '';
+  }
+};
+
 const notifyNearbyProviders = ({ newPost, postPayload, normalizedServices, owner, ownerId, opts = {} }) => {
     const skipIds = opts.skipIds instanceof Set ? opts.skipIds : new Set();
     const dryRun = opts.dryRun === true;
@@ -313,6 +356,8 @@ const notifyNearbyProviders = ({ newPost, postPayload, normalizedServices, owner
         const alertKey = alert612.alertKeyOf({
           ownerKey: alert612.personKeyOf({ _id: ownerId, email: owner && owner.email }),
           services, city: cityKey, startDate, endDate,
+          // 663 (G1) — l'heure de départ entre dans l'empreinte : une 2e promenade le même jour prévient aussi.
+          slot: (() => { try { return require('../utils/slotWindow663').slotKey(newPost || payload); } catch (_) { return ''; } })(),
         });
         const baseData = {
           postId,
@@ -323,8 +368,26 @@ const notifyNearbyProviders = ({ newPost, postPayload, normalizedServices, owner
           endDate: iso(endDate),
           // 30/11/2026 (build 650) — jours locaux de la demande, lus par le texte de l'alerte ('' = inconnu).
           ...(() => { const d650 = require('../utils/serviceDay650').postDays(newPost || payload); return { startDay: d650.startDay, endDay: d650.endDay }; })(),
+          // 663 (lot PUSH) — créneau du push « Promenade près de chez toi · Départ dans 30 min » : fuseau du lieu,
+          // heure choisie (« HH:MM ») et « jour seul » ; lus par utils/alertSlot663 (texte à l'envoi ET dans la cloche).
+          ...slotData663(newPost || payload, hasPostCoords ? { lat: postLat, lng: postLng } : null, owner),
         };
         const alreadyNotified = new Set();
+        // 663 — la demande est relue au plus toutes les 20 s pendant la diffusion (500 envois peuvent durer).
+        let stopReason663 = '';
+        let liveCheckedAt663 = 0;
+        const stillLive663 = async () => {
+          if (stopReason663) return false;
+          if (Date.now() - liveCheckedAt663 < 20000) return true;
+          liveCheckedAt663 = Date.now();
+          const why = await alertBlockedReason663(newPost && newPost._id, baseData.tz663);
+          if (why) {
+            stopReason663 = why;
+            logger.info(`[alert663] diffusion arrêtée pour la demande ${postId} : ${why}`);
+            return false;
+          }
+          return true;
+        };
 
         // Réservation d'UNE alerte dans le registre (anti-doublon) : null si
         // déjà prévenu (même annonce, ou même demande republiée).
@@ -342,6 +405,8 @@ const notifyNearbyProviders = ({ newPost, postPayload, normalizedServices, owner
         };
         // Envoi d'UNE alerte : réservation dans le registre, puis les 3 canaux.
         const sendOne = async (r, type, claimed = null) => {
+          // 663 — jamais d'envoi tardif : créneau expiré, demande fermée / masquée / attribuée (relu à chaque paquet).
+          if (!dryRun && !(await stillLive663())) { bilan.stopped663 = stopReason663; return false; }
           const ticket = claimed || await claimOne(r, type);
           if (!ticket) return false;
           let result = null;
@@ -350,6 +415,8 @@ const notifyNearbyProviders = ({ newPost, postPayload, normalizedServices, owner
               userId: r.id,
               role: r.role,
               type,
+              // 663 — titre avec le créneau ; ALERT_TEXT_663=off → ancien gabarit « Nouvelle annonce près de chez toi ».
+              ...(type === 'new_request_nearby' && alertText663On() ? { templateType: 'new_request_nearby_663' } : {}),
               data: baseData,
               actor: { role: 'owner', id: ownerId },
               channels: { email: !r.emailOptOut },
@@ -418,6 +485,9 @@ const notifyNearbyProviders = ({ newPost, postPayload, normalizedServices, owner
         const claimed = [];
         const PARALLEL = 6;
         for (let i = 0; i < queue.length; i += PARALLEL) {
+          // 663 — pas de réservation d'alerte pour un créneau déjà expiré / une demande fermée ou attribuée.
+          // eslint-disable-next-line no-await-in-loop
+          if (!dryRun && !(await stillLive663())) { bilan.stopped663 = stopReason663; break; }
           const part = queue.slice(i, i + PARALLEL);
           // eslint-disable-next-line no-await-in-loop
           const tickets = await Promise.all(part.map((r) => claimOne(r, 'new_request_nearby')));
@@ -637,6 +707,15 @@ const createPost = async (req, res) => {
       if (tp) postPayload.targetProvider = tp;
     }
 
+    // 663 (FORMULAIRE, essai de Daniel du 12/12) — départ de promenade déjà passé : app ≥ 663 → refus 400
+    // START_IN_PAST + `suggestedStart` ; app < 663 / site, retard ≤ 15 min → recalé sur « dès que possible ».
+    // Jour seul / gardes non concernés. utils/pastStart663 (coupe-circuit PAST_START_663=off).
+    {
+      const past663 = require('../utils/pastStart663').resolvePastStart({ payload: postPayload, services: normalizedServices, owner, req });
+      if (past663.action === 'refuse') return res.status(400).json(past663.body);
+      if (past663.action === 'shift') logger.info(`[pastStart663] départ recalé (app < 663 / site) ${past663.from.toISOString()} → ${past663.to.toISOString()}`);
+    }
+
     // 1617 (LEO, 16/10) — doublon de publication refusé : même propriétaire,
     // mêmes services, même ville, mêmes jours, demande existante encore ouverte
     // (cas réel : 2 balades identiques à Tallinn le 15/10). utils/duplicateRequest1617.
@@ -645,6 +724,7 @@ const createPost = async (req, res) => {
       const twin = await dup1617.findOpenDuplicate({
         ownerId, services: normalizedServices, city: postPayload.location && (postPayload.location.city || postPayload.location.label),
         startDate: postPayload.startDate, endDate: postPayload.endDate,
+        dayOnly: postPayload.dayOnly, timeFrom: postPayload.timeFrom, // 663 (G1) — deux heures distinctes = deux demandes
       });
       if (twin) return res.status(409).json(dup1617.duplicateResponse(owner, twin.existingPostId));
     }
@@ -665,6 +745,18 @@ const createPost = async (req, res) => {
     // 612 §8 — une demande a toujours un animal : sans cela AUCUN prestataire ne
     // pouvait postuler (mesuré). Fiche minimale créée si le propriétaire n'en a pas.
     await require('../utils/postPet612').attachPetToPayload(postPayload, { owner, animalTypes, breed: req.body && req.body.breed }); // 639 — race facultative (demande rapide)
+    // 663 (BOB, contrôle de ZOE — D14) — deux envois partis en même temps : le 1er contrôle de doublon, fait AVANT la
+    // traduction (qui peut durer plusieurs secondes), les laissait passer tous les deux. On le refait juste avant
+    // l'écriture : la fenêtre passe de plusieurs secondes à quelques millisecondes.
+    {
+      const dup1617 = require('../utils/duplicateRequest1617');
+      const twin = await dup1617.findOpenDuplicate({
+        ownerId, services: normalizedServices, city: postPayload.location && (postPayload.location.city || postPayload.location.label),
+        startDate: postPayload.startDate, endDate: postPayload.endDate,
+        dayOnly: postPayload.dayOnly, timeFrom: postPayload.timeFrom,
+      });
+      if (twin) return res.status(409).json(dup1617.duplicateResponse(owner, twin.existingPostId));
+    }
     const newPost = await Post.create(postPayload);
 
     await newPost.populate('ownerId');
@@ -1079,6 +1171,18 @@ const getPublicRequestPosts = async (req, res) => {
   }
 };
 
+/**
+ * 663 (PAM, 12/12/2026 — ordre de Daniel : rayon 250 km) — la limite de candidature en vigueur, jointe aux deux
+ * listes de demandes d'un prestataire (accueil et PawMap). Coupe-circuit : APPLY_KM_IN_LISTS_663=off (champ absent,
+ * l'app retombe sur son repli de 250 km).
+ */
+const applyMaxKmField663 = () => {
+  try {
+    if (String(process.env.APPLY_KM_IN_LISTS_663 || '').trim().toLowerCase() === 'off') return {};
+    return { applyMaxKm: require('../utils/applicationDistance1610').maxKm() };
+  } catch (_) { return {}; }
+};
+
 const getRequestPosts = async (req, res) => {
   try {
     // 655 — fiche de l'animal : le propriétaire lit ses textes intacts, les autres nettoyés (utils/petCard655).
@@ -1366,6 +1470,9 @@ const getRequestPosts = async (req, res) => {
     res.json({
       posts: enhancedPosts,
       count: enhancedPosts.length,
+      // 663 (PAM) — limite de candidature en vigueur (APPLY_MAX_KM, 250 km par défaut ; 0 = pas de limite) : l'app
+      // la lit ici au lieu de garder un chiffre en dur. Absente si APPLY_KM_IN_LISTS_663=off.
+      ...applyMaxKmField663(),
     });
   } catch (error) {
     logger.error('Fetch request posts error', error);
@@ -1609,7 +1716,8 @@ const getNearbyRequestPosts = async (req, res) => {
     // v573 — jamais ses propres annonces dans « demandes près de moi ».
     const selfIdsNearby = await selfIdSet(req);
     const visible = posts.filter((p) => !selfIdsNearby.has(String(p.ownerId)));
-    res.json({ posts: visible, count: visible.length, radiusKm: maxDistanceKm });
+    // 663 (PAM) — `applyMaxKm` : limite de candidature en vigueur, lue par l'app (plus de « 100 » en dur).
+    res.json({ posts: visible, count: visible.length, radiusKm: maxDistanceKm, ...applyMaxKmField663() });
   } catch (error) {
     logger.error('[posts/requests/nearby] Error', error);
     res.status(500).json({ error: 'Unable to fetch nearby requests.' });
@@ -2188,11 +2296,19 @@ const createPostWithMedia = async (req, res) => {
     // 1617 (LEO, 16/10) — même anti-doublon que createPost (une demande AVEC photo
     // passe par ici). Les médias sont déjà envoyés à Cloudinary à ce stade : le
     // doublon est rare, on préfère un refus net à une 2e annonce en ligne.
+    // 663 (FORMULAIRE) — même refus du départ déjà passé que createPost (demande AVEC photo).
+    if (resolvedPostType === 'request') {
+      const past663 = require('../utils/pastStart663').resolvePastStart({ payload: postPayload, services: normalizedServices, owner, req });
+      if (past663.action === 'refuse') return res.status(400).json(past663.body);
+      if (past663.action === 'shift') logger.info(`[pastStart663] départ recalé (app < 663 / site) ${past663.from.toISOString()} → ${past663.to.toISOString()}`);
+    }
+
     if (resolvedPostType === 'request') {
       const dup1617 = require('../utils/duplicateRequest1617');
       const twin = await dup1617.findOpenDuplicate({
         ownerId, services: normalizedServices, city: postPayload.location && (postPayload.location.city || postPayload.location.label),
         startDate: postPayload.startDate, endDate: postPayload.endDate,
+        dayOnly: postPayload.dayOnly, timeFrom: postPayload.timeFrom, // 663 (G1) — deux heures distinctes = deux demandes
       });
       if (twin) return res.status(409).json(dup1617.duplicateResponse(owner, twin.existingPostId));
     }
@@ -2324,6 +2440,8 @@ const updatePost = async (req, res) => {
     // un champ absent garde sa valeur. On note le mode AVANT pour recalculer les
     // candidatures quand une demande « dates à prévoir » reçoit ses dates.
     const wasTbd620 = require('../utils/pricingEngine620').effectiveDateMode(post) === 'tbd';
+    // 663 (FINITIONS) — créneau AVANT la modification : le contrôle « départ déjà passé » ne joue que s'il change.
+    const slotBefore663 = slotKey663(post);
     // 620b (ZOE, 24/10 — Svitlana : garde → visites) — empreinte « service » AVANT la
     // modification ; si elle change, les candidatures en attente sont recalculées.
     const serviceBefore620b = require('../services/applicationRepricing620').serviceFingerprint(post);
@@ -2438,6 +2556,28 @@ const updatePost = async (req, res) => {
     // v441 — toggle « Afficher le caractère des animaux ».
     if (showAnimalCharacter !== undefined) {
       post.showAnimalCharacter = !(showAnimalCharacter === false || showAnimalCharacter === 'false');
+    }
+
+    // 663 (FINITIONS) — modification : même contrôle « départ déjà passé » qu'à la création (utils/pastStart663),
+    // seulement quand le jour ou l'heure change (une demande déjà commencée reste modifiable pour le reste).
+    // App ≥ 663 → 400 START_IN_PAST ; site / app < 663, retard ≤ 15 min → recalé sur « dès que possible ».
+    // Coupe-circuits : PAST_START_663=off (tout), PAST_START_663_UPDATE=off (la modification seulement).
+    if (String(process.env.PAST_START_663_UPDATE || '').trim().toLowerCase() !== 'off' && slotKey663(post) !== slotBefore663) {
+      const payload663 = {
+        startDate: post.startDate, endDate: post.endDate, dateMode: post.dateMode, dayOnly: post.dayOnly,
+        startDay: post.startDay, endDay: post.endDay, timeFrom: post.timeFrom, timeTo: post.timeTo,
+        location: post.location && typeof post.location.toObject === 'function' ? post.location.toObject() : post.location,
+      };
+      let owner663 = null;
+      try { owner663 = await Owner.findById(ownerId).select('appLocale language country location').lean(); } catch (_) { owner663 = null; }
+      const past663 = require('../utils/pastStart663').resolvePastStart({ payload: payload663, services: post.serviceTypes, owner: owner663, req });
+      if (past663.action === 'refuse') return res.status(400).json(past663.body);
+      if (past663.action === 'shift') {
+        for (const k of ['startDate', 'endDate', 'startDay', 'endDay', 'timeFrom', 'timeTo']) {
+          if (payload663[k] !== undefined) post[k] = payload663[k];
+        }
+        logger.info(`[pastStart663] modification : départ recalé (app < 663 / site) ${past663.from.toISOString()} → ${past663.to.toISOString()}`);
+      }
     }
 
     await post.save();
@@ -2666,6 +2806,8 @@ module.exports = {
   createPost,
   createPostWithMedia,
   notifyNearbyProviders,
+  alertBlockedReason663, // 663 — tests
+  slotData663, // 663 — tests
   listPosts,
   getMediaPosts,
   getRequestPosts,

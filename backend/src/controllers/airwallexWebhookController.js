@@ -480,6 +480,8 @@ const handleAirwallexWebhook = async (req, res) => {
           // interne « Paiement reçu » (crochet du modèle Booking).
           booking.$locals.paymentAlertAmount = { amount: data?.amount, currency: data?.currency };
           const won661 = await claimPaidSave661(booking, { source: 'webhook', intentId: piId });
+          // 663 — écart entre le montant débité et le total : alerte admin seulement (la réservation reste payée).
+          if (won661) require('../services/amountGuard663').checkCharged663(booking, { amount: data?.amount, currency: data?.currency, source: 'webhook', intentId: piId });
           if (!won661) {
             wasAlreadyPaid = true;
             logger.info(`[airwallex.webhook] booking ${booking._id} marquée payée par un autre appel (confirm) pendant ce traitement → aucun effet en double`);
@@ -744,6 +746,7 @@ const handleAirwallexWebhook = async (req, res) => {
                   kind: 'payment_confirmed',
                   bookingId: booking._id.toString(),
                   intentId: piId,
+                  ...require('../utils/paymentBubble663').bubbleSlot663(booking), // 663 — créneau de CETTE réservation
                 },
               });
 
@@ -760,6 +763,7 @@ const handleAirwallexWebhook = async (req, res) => {
                   kind: 'rendezvous_prompt',
                   bookingId: booking._id.toString(),
                   intentId: piId,
+                  ...require('../utils/paymentBubble663').bubbleSlot663(booking), // 663 — créneau de CETTE réservation
                 },
               });
             }
@@ -796,7 +800,9 @@ const handleAirwallexWebhook = async (req, res) => {
               } catch (_) { /* socket non-critique */ }
 
               // Fire NEW_MESSAGE notification to BOTH parties.
-              try {
+              // 663 — sauf quand l'événement a déjà son push dédié (booking_paid / booking_paid_owner) : plus de
+              // « Nouveau message de HoPetSit » en double (utils/systemChatPush663, coupe-circuit SYSTEM_CHAT_PUSH_663=off).
+              if (require('../utils/systemChatPush663').shouldNotifySystemMessage('payment_confirmed')) try {
                 const { sendNotification } = require('../services/notificationSender');
                 const senderName = 'HoPetSit';
                 const previewText = (localizedBody || '').slice(0, 120);

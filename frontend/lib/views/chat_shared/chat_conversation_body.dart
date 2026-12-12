@@ -9,6 +9,7 @@ import 'package:get/get.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/views/chat_shared/chat_bubble.dart';
 import 'package:hopetsit/views/chat_shared/chat_models.dart';
+import 'package:hopetsit/views/chat_shared/chat_open0812.dart';
 import 'package:hopetsit/views/chat_shared/chat_receipt_ticks.dart';
 import 'package:hopetsit/views/chat_shared/chat_session.dart';
 import 'package:hopetsit/views/chat_shared/chat_states.dart';
@@ -157,7 +158,9 @@ class _ChatConversationBodyState extends State<ChatConversationBody>
   }
 
   Widget _systemBubble(BuildContext context, ChatMessageBase m) {
-    return Padding(
+    final slot = m.systemSlotLabel;
+    final bookingId = m.systemBookingId;
+    final bubble = Padding(
       padding: EdgeInsets.symmetric(vertical: 6.h, horizontal: 24.w),
       child: Center(
         child: Container(
@@ -168,17 +171,42 @@ class _ChatConversationBodyState extends State<ChatConversationBody>
             color: widget.theme.softTintStrong(context),
             borderRadius: BorderRadius.circular(14.r),
           ),
-          child: Text(
-            m.systemDisplayText,
-            style: TextStyle(
-              fontSize: 12.sp,
-              fontStyle: FontStyle.italic,
-              color: AppColors.textSecondary(context),
-            ),
-            textAlign: TextAlign.center,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                m.systemDisplayText,
+                style: TextStyle(
+                  fontSize: 12.sp,
+                  fontStyle: FontStyle.italic,
+                  color: AppColors.textSecondary(context),
+                ),
+                textAlign: TextAlign.center,
+              ),
+              // 663 — créneau de CETTE réservation (deux réservations entre les mêmes comptes se distinguent).
+              if (slot.isNotEmpty) ...[
+                SizedBox(height: 3.h),
+                Text(
+                  slot,
+                  style: TextStyle(
+                    fontSize: 11.5.sp,
+                    fontWeight: FontWeight.w700,
+                    color: widget.theme.accent,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ],
           ),
         ),
       ),
+    );
+    // 663 — un appui ouvre la bonne réservation (même routeur que le reste de l'app).
+    if (bookingId.isEmpty) return bubble;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => openBookingDetail0812(bookingId),
+      child: bubble,
     );
   }
 

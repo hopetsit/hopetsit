@@ -99,8 +99,46 @@ const priceData620 = (pricing) => {
     : {};
 };
 
+// 663 (consolidation, cahier de Daniel §3) — titre du push « Nouveau candidat pour ta promenade » / « … pour ta
+// garde », selon le rôle du candidat (promeneur = promenade, gardien = garde). Le prénom et le nombre restent dans le
+// corps. Coupe-circuit : CAND_TITLE_663=off → ancien titre « <Prénom> a répondu ».
+const NEW_CANDIDATE_663 = {
+  walker: { fr: 'Nouveau candidat pour ta promenade', en: 'New applicant for your dog walk', es: 'Nuevo candidato para tu paseo', de: 'Neue Bewerbung für deine Gassi-Runde', it: 'Nuovo candidato per la tua passeggiata', pt: 'Novo candidato para o teu passeio', ko: '산책에 새 지원자가 있어요', ja: 'お散歩に新しい応募があります', pl: 'Nowy kandydat na Twój spacer' },
+  sitter: { fr: 'Nouveau candidat pour ta garde', en: 'New applicant for your pet sitting', es: 'Nuevo candidato para tu cuidado', de: 'Neue Bewerbung für deine Tierbetreuung', it: 'Nuovo candidato per il tuo pet sitting', pt: 'Novo candidato para o teu cuidado', ko: '펫시팅에 새 지원자가 있어요', ja: 'ペットシッターに新しい応募があります', pl: 'Nowy kandydat na Twoją opiekę' },
+};
+const REPLIED_663 = { fr: 'a répondu', en: 'replied', es: 'ha respondido', de: 'hat geantwortet', it: 'ha risposto', pt: 'respondeu', ko: '님이 답했어요', ja: 'さんが応募しました', pl: 'odpowiedział(a)' };
+const candidateTitle663 = (d, locale) => {
+  const lang = Object.prototype.hasOwnProperty.call(REPLIED_663, String(locale || '').slice(0, 2)) ? String(locale).slice(0, 2) : 'fr';
+  if (String(process.env.CAND_TITLE_663 || '').trim().toLowerCase() === 'off') {
+    const name = String(d.candidateName || 'HoPetSit');
+    return lang === 'ko' || lang === 'ja' ? `${name}${REPLIED_663[lang]}` : `${name} ${REPLIED_663[lang]}`;
+  }
+  const role = String(d.providerRole || '').toLowerCase() === 'walker' ? 'walker' : 'sitter';
+  if (shortTitle663On()) return NEW_CANDIDATE_SHORT_663[lang];
+  return NEW_CANDIDATE_663[role][lang];
+};
+
+// 663 (FINITIONS, vu par BOB sur iPhone) — la bannière iOS coupe les titres de plus de ~32 caractères
+// (« Nouveau candidat pour ta promenade » = 34, « Neue Bewerbung für deine Tierbetreuung » = 38). Titre COURT
+// « Nouveau candidat » et « Pour ta promenade · » en tête du corps. Coupe-circuit : PUSH_SHORT_TITLE_663=off.
+const shortTitle663On = () => String(process.env.PUSH_SHORT_TITLE_663 || '').trim().toLowerCase() !== 'off';
+const NEW_CANDIDATE_SHORT_663 = { fr: 'Nouveau candidat', en: 'New applicant', es: 'Nuevo candidato', de: 'Neue Bewerbung', it: 'Nuovo candidato', pt: 'Novo candidato', ko: '새 지원자가 있어요', ja: '新しい応募があります', pl: 'Nowy kandydat' };
+const FOR_YOUR_663 = {
+  walker: { fr: 'Pour ta promenade', en: 'For your dog walk', es: 'Para tu paseo', de: 'Für deine Gassi-Runde', it: 'Per la tua passeggiata', pt: 'Para o teu passeio', ko: '산책 요청', ja: 'お散歩の募集', pl: 'Na Twój spacer' },
+  sitter: { fr: 'Pour ta garde', en: 'For your pet sitting', es: 'Para tu cuidado', de: 'Für deine Tierbetreuung', it: 'Per il tuo pet sitting', pt: 'Para o teu cuidado', ko: '펫시팅 요청', ja: 'ペットシッターの募集', pl: 'Na Twoją opiekę' },
+};
+/** « Pour ta promenade · » (corps), '' quand le titre long est rétabli (coupe-circuit) ou l'ancien titre (CAND_TITLE_663=off). */
+const candidateLead663 = (d, locale) => {
+  if (!shortTitle663On() || String(process.env.CAND_TITLE_663 || '').trim().toLowerCase() === 'off') return '';
+  const lang = Object.prototype.hasOwnProperty.call(REPLIED_663, String(locale || '').slice(0, 2)) ? String(locale).slice(0, 2) : 'fr';
+  const role = String(d.providerRole || '').toLowerCase() === 'walker' ? 'walker' : 'sitter';
+  return `${FOR_YOUR_663[role][lang]} · `;
+};
+
 const enrichPrice620 = (data, locale) => {
   const d = data && typeof data === 'object' ? { ...data } : {};
+  if (!d.candidateTitle663) d.candidateTitle663 = candidateTitle663(d, locale);
+  if (d.candidateLead663 == null) d.candidateLead663 = candidateLead663(d, locale);
   if (d.priceText !== undefined) return d;
   const amount = fmtAmount(d.priceAmount, d.priceCurrency, locale);
   if (!amount) { d.priceText = ''; return d; }
@@ -114,4 +152,4 @@ const enrichPrice620 = (data, locale) => {
   return d;
 };
 
-module.exports = { TEMPLATE, TEMPLATE_STALE, applicationNewData617, firstNameOf, priceData620, enrichPrice620, fmtAmount, ownerUnitRate, UNIT_WORDS };
+module.exports = { candidateTitle663, candidateLead663, NEW_CANDIDATE_663, NEW_CANDIDATE_SHORT_663, FOR_YOUR_663, TEMPLATE, TEMPLATE_STALE, applicationNewData617, firstNameOf, priceData620, enrichPrice620, fmtAmount, ownerUnitRate, UNIT_WORDS };
