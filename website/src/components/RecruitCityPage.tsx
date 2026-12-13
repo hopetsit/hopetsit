@@ -2,7 +2,7 @@ import { TrackedLink } from "@/components/TrackedLink";
 import { CityBreadcrumb, CityLinks } from "@/components/CityLinks";
 import ParisLocalPlaces, { parisEntry, parisFaq } from "@/components/ParisLocalPlaces";
 import type { RecruitCity, RecruitLang } from "@/lib/recruit-cities";
-import UsLocalGuide, { usFaq } from "@/components/UsLocalGuide";
+import UsLocalGuide, { US_RECRUIT_META, usFaq } from "@/components/UsLocalGuide";
 import NycRecruitDetails, { NYC_FAQ, NYC_H1, NYC_META, NycDemandNotice, NycSignupButtons } from "@/components/NycRecruit";
 import RheinRecruitDetails, { isRheinCity, rheinFaq, rheinH1, rheinMeta, RheinDemandNotice, RheinSignupButtons } from "@/components/DeRheinRecruit";
 
@@ -292,6 +292,8 @@ export function recruitMetadata(c: RecruitCity, canonical: string) {
   let description = copy.metaDescription ? copy.metaDescription(c) : copy.intro(c).slice(0, 155);
   // 05/10 (GUS) — New York : page de recrutement prioritaire (demande ouverte à Queens).
   if (c.lang === "en" && c.slug === "new-york") { title = NYC_META.title; description = NYC_META.description; }
+  // 12/12/2026 (GUS) — Seattle et Dallas (pub gardiens) : titre sur « pet sitting / dog walking jobs ».
+  if (c.lang === "en" && US_RECRUIT_META[c.slug]) { title = US_RECRUIT_META[c.slug].title; description = US_RECRUIT_META[c.slug].description; }
   // 06/10 (GUS) — Düsseldorf, Köln, Essen : recrutement (demande ouverte à Düsseldorf pour les fêtes).
   if (isRheinCity(c)) { const m = rheinMeta(c); title = m.title; description = m.description; }
   return {

@@ -19,6 +19,8 @@ type Guide = {
   areas?: { name: string; note: string }[];
   /** 08/12/2026 (GUS) — garde de nuit, garde pendant les vacances, visites (page propriétaire EN). Optionnel. */
   stays?: { title: string; lead: string; points: string[] };
+  /** 12/12/2026 (GUS) — les « jobs » de garde et de promenade de la ville (page recrutement EN). Optionnel. */
+  jobs?: { title: string; lead: string; points: string[] };
 };
 
 const GUIDES: Record<string, Guide> = {
@@ -72,6 +74,19 @@ const GUIDES: Record<string, Guide> = {
     },
   },
   dallas: {
+    // 12/12/2026 (GUS) — même constat que Seattle pour /become-a-pet-sitter/dallas (pub gardiens
+    // Texas) : 5 affichages en 28 j. Bloc « jobs » vrai, aucun chiffre, aucun tarif.
+    jobs: {
+      title: "Pet sitting and dog walking jobs in Dallas",
+      lead: "What Dallas owners ask for on HoPetSit falls into a few kinds of jobs. Pick the ones that fit your week:",
+      points: [
+        "Dog walking jobs: midday walks on workdays for dogs in Uptown, Downtown, Deep Ellum and the M Streets, where many dogs have no yard. From June to September, walks move to early morning and after sunset.",
+        "Cat sitting jobs: drop-in visits once or twice a day for food, fresh water, the litter box and some play. In summer, every visit includes checking that the air conditioning is still running.",
+        "Dog sitting and overnight stays: you sleep at the owner's home while they travel, often a house with a yard in Lakewood, Lake Highlands or Preston Hollow. Check the gate and the fence before letting the dog out alone.",
+        "Getting your first clients: Dallas is spread out, so set your service area around a few neighborhoods close to home to keep driving short, add a clear photo and the services you offer, and verify your identity so owners see the ✓ badge.",
+        "Paperwork: no certificate is needed to sign up on HoPetSit. If pet sitting becomes a regular business for you, check the local business rules that apply to you.",
+      ],
+    },
     hoods: ["Uptown", "Lakewood", "Lower Greenville", "the M Streets", "Oak Cliff and Bishop Arts", "Lake Highlands", "Deep Ellum", "Preston Hollow"],
     walks: [
       { name: "White Rock Lake", note: "the lake loop and its dog park, the east side's favorite walk" },
@@ -128,6 +143,22 @@ const GUIDES: Record<string, Guide> = {
   // et publics seulement (aires sans laisse des Seattle Parks, laisse obligatoire ailleurs,
   // licence chiens ET chats) ; aucun chiffre d'activité, aucun avis, aucun tarif.
   seattle: {
+    // 12/12/2026 (GUS) — /become-a-pet-sitter/seattle reçoit la pub gardiens depuis le 29/11 mais
+    // n'a presque aucun affichage Google (6 en 28 j ; l'article de recrutement Seattle : 1 sur
+    // « dog walking jobs seattle », 31e place), alors que l'article « dog walker jobs NYC » fait
+    // 801 affichages et 11 clics. Le mot « jobs » manquait : bloc vrai sur les types de missions,
+    // aucun chiffre, aucun tarif, aucune promesse de revenus.
+    jobs: {
+      title: "Pet sitting and dog walking jobs in Seattle",
+      lead: "What Seattle owners ask for on HoPetSit falls into a few kinds of jobs. Pick the ones that fit your week:",
+      points: [
+        "Dog walking jobs: midday walks on workdays for dogs that live in apartments, in Capitol Hill, Belltown, South Lake Union or Queen Anne. Walks go on in the rain, so from fall to spring a good raincoat and a towel for the dog are part of the job.",
+        "Cat sitting jobs: drop-in visits once or twice a day for food, fresh water, the litter box and some play. Most are in apartment buildings: get the entry code or key fob details from the owner before the first visit.",
+        "Dog sitting and overnight stays: you sleep at the owner's home while they travel, and keep the dog's walks and meals on schedule. Owners usually look for overnight sitters around the holidays, summer trips and long weekends.",
+        "Getting your first clients: set your service area around the neighborhoods you can reach on foot, by bike, bus or light rail, add a clear photo and the services you offer, and verify your identity so owners see the ✓ badge.",
+        "Paperwork: no certificate is needed to sign up on HoPetSit. If pet sitting becomes a regular business for you, check the City of Seattle and Washington State business licensing rules.",
+      ],
+    },
     hoods: ["Capitol Hill", "Ballard", "Fremont", "Wallingford", "Queen Anne", "Green Lake", "West Seattle", "Columbia City"],
     walks: [
       { name: "Magnuson Park off-leash area", note: "the city's biggest off-leash area, with trails and a stretch of Lake Washington shore" },
@@ -1641,6 +1672,18 @@ export function usGuide(slug: string, lang: string): Guide | null {
   return null;
 }
 
+/** 12/12/2026 (GUS) — titre et description Google des pages de recrutement Seattle et Dallas (pub gardiens). */
+export const US_RECRUIT_META: Record<string, { title: string; description: string }> = {
+  seattle: {
+    title: "Pet Sitting & Dog Walking Jobs in Seattle, WA — Join Free",
+    description: "Become a pet sitter or dog walker in Seattle: dog walks, cat visits and overnight stays near home in Capitol Hill, Ballard or Queen Anne. Your rates, your hours.",
+  },
+  dallas: {
+    title: "Pet Sitting & Dog Walking Jobs in Dallas, TX — Join Free",
+    description: "Become a pet sitter or dog walker in Dallas: dog walks, cat visits and overnight stays near home in Uptown, Lakewood or Oak Cliff. Your rates, your hours.",
+  },
+};
+
 export function usFaq(slug: string, lang: string, mode: Mode): { q: string; a: string }[] {
   return usGuide(slug, lang)?.faq[mode] ?? [];
 }
@@ -1825,6 +1868,20 @@ export default function UsLocalGuide({ slug, lang, name, mode }: { slug: string;
           <p className="mt-3 text-sm leading-relaxed text-ink-muted">{g.stays.lead}</p>
           <ul className="mt-3 space-y-2">
             {g.stays.points.map((t) => (
+              <li key={t} className="flex gap-2 text-sm leading-relaxed text-ink-muted">
+                <span aria-hidden="true" className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-owner" />
+                <span>{t}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {!fr && mode === "recruit" && g.jobs && (
+        <div className="mt-8" aria-labelledby="us-jobs">
+          <h2 id="us-jobs" className="font-display text-2xl font-extrabold text-ink">{g.jobs.title}</h2>
+          <p className="mt-3 text-sm leading-relaxed text-ink-muted">{g.jobs.lead}</p>
+          <ul className="mt-3 space-y-2">
+            {g.jobs.points.map((t) => (
               <li key={t} className="flex gap-2 text-sm leading-relaxed text-ink-muted">
                 <span aria-hidden="true" className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-owner" />
                 <span>{t}</span>
