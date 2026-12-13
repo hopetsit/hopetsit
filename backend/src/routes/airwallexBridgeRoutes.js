@@ -114,6 +114,9 @@ router.get('/checkout', async (req, res) => {
 
   // 665 — page ouverte dans Chrome par l'app Android (« Payer avec Google Pay ») : la page de fin le sait et le dit.
   const tab665 = req.query.tab === '1' ? '&tab=1' : '';
+  // 665 — moyen déjà choisi dans l'app, et langue de l'app (celles qu'Airwallex connaît).
+  const only665 = ['card', 'apple', 'google'].includes(String(req.query.only || '')) ? String(req.query.only) : '';
+  const lang665 = ['fr', 'en', 'es', 'de', 'it', 'pt', 'ko', 'ja', 'pl'].includes(String(req.query.lang || '')) ? String(req.query.lang) : '';
   const successUrl = `${req.protocol}://${req.get('host')}/api/v1/airwallex/checkout/done?status=success${tab665}`;
   const cancelUrl = `${req.protocol}://${req.get('host')}/api/v1/airwallex/checkout/done?status=cancel${tab665}`;
   const failUrl = `${req.protocol}://${req.get('host')}/api/v1/airwallex/checkout/done?status=fail${tab665}`;
@@ -196,6 +199,8 @@ router.get('/checkout', async (req, res) => {
     var CUSTOMER = ${JSON.stringify(customerId)};
     var WALLETS = ${process.env.AIRWALLEX_WALLETS_664 !== 'off'};
     var GPAY_APP = ${process.env.GOOGLE_PAY_ANDROID_APP_665 === 'on'};
+    var ONLY = ${JSON.stringify(only665)}; // choix déjà fait dans l'app : 'card' | 'apple' | 'google' | ''
+    var LANG = ${JSON.stringify(lang665)};
 
     var statusEl = document.getElementById('status');
     var errorEl  = document.getElementById('error');
@@ -266,6 +271,7 @@ router.get('/checkout', async (req, res) => {
           failUrl:    FAILU,
           cancelUrl:  CANCEL,
         };
+        if (LANG) opts.locale = LANG;
         // v568 — « registered user checkout » : avec customer_id, Airwallex
         // affiche les cartes déjà enregistrées (saisie du seul CVC) et
         // propose d'enregistrer la nouvelle carte, case pré-cochée.
@@ -286,12 +292,24 @@ router.get('/checkout', async (req, res) => {
             opts.googlePayRequestOptions = { countryCode: 'HK', buttonType: 'buy', merchantInfo: { merchantName: 'HoPetSit' } };
           }
         }
+        // 665 — le moyen choisi dans l'app d'abord ; la carte reste dessous en secours (téléphone sans Apple Pay /
+        // Google Pay configuré : jamais une page vide). « Carte » : la carte seule.
+        if (ONLY === 'card') {
+          opts.methods = ['card'];
+          delete opts.applePayRequestOptions;
+          delete opts.googlePayRequestOptions;
+        } else if (ONLY === 'apple' && opts.applePayRequestOptions) {
+          opts.methods = ['applepay', 'card'];
+        } else if (ONLY === 'google' && opts.googlePayRequestOptions) {
+          opts.methods = ['googlepay', 'card'];
+        }
         try {
           try {
             await payments.redirectToCheckout(opts);
           } catch (wallet) {
-            if (!WALLETS) throw wallet;
+            if (!WALLETS && !opts.methods) throw wallet;
             // Refusés par Airwallex : la carte reste toujours possible.
+            delete opts.methods;
             delete opts.applePayRequestOptions;
             delete opts.googlePayRequestOptions;
             await payments.redirectToCheckout(opts);
@@ -397,10 +415,11 @@ router.get('/checkout/done', (req, res) => {
 // DANS la fenêtre web de l'app, Google refuse (OR_BIBED_11, vrai téléphone de Daniel, 14/12). L'app ouvre donc la même
 // page de paiement dans Chrome, où Google Pay marche comme sur le site, puis demande ici si c'est payé.
 
-/** Ce que l'app peut proposer. Coupe-circuit sans nouvelle version : GOOGLE_PAY_TAB_665=off. */
+/** Ce que l'app peut proposer. Coupe-circuits sans nouvelle version : GOOGLE_PAY_TAB_665=off, APPLE_PAY_665=off. */
 router.get('/pay-options', (req, res) => {
+  const on = process.env.AIRWALLEX_WALLETS_664 !== 'off';
   res.set('Cache-Control', 'no-store');
-  res.json({ googlePayTab: process.env.AIRWALLEX_WALLETS_664 !== 'off' && process.env.GOOGLE_PAY_TAB_665 !== 'off' });
+  res.json({ googlePayTab: on && process.env.GOOGLE_PAY_TAB_665 !== 'off', applePay: on && process.env.APPLE_PAY_665 !== 'off' });
 });
 
 /** État d'une intention : 'paid' | 'pending' | 'open' | 'cancelled' | 'unknown'. Lecture seule, personne connectée seulement. */

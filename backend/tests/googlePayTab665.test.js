@@ -10,12 +10,11 @@ const app = express(); app.use('/airwallex', r.default || r);
 const st = (id, auth = true) => { const q = request(app).get(`/airwallex/intent-status?intent=${encodeURIComponent(id)}`); return auth ? q.set('authorization', 'Bearer x') : q; };
 
 test('pay-options : allumé par défaut, deux interrupteurs', async () => {
-  expect((await request(app).get('/airwallex/pay-options')).body).toEqual({ googlePayTab: true });
-  for (const k of ['GOOGLE_PAY_TAB_665', 'AIRWALLEX_WALLETS_664']) {
-    process.env[k] = 'off';
-    expect((await request(app).get('/airwallex/pay-options')).body).toEqual({ googlePayTab: false });
-    delete process.env[k];
-  }
+  const opts = async (k) => { if (k) process.env[k] = 'off'; const b = (await request(app).get('/airwallex/pay-options')).body; if (k) delete process.env[k]; return b; };
+  expect(await opts()).toEqual({ googlePayTab: true, applePay: true });
+  expect(await opts('GOOGLE_PAY_TAB_665')).toEqual({ googlePayTab: false, applePay: true });
+  expect(await opts('APPLE_PAY_665')).toEqual({ googlePayTab: true, applePay: false });
+  expect(await opts('AIRWALLEX_WALLETS_664')).toEqual({ googlePayTab: false, applePay: false });
 });
 
 test.each([['SUCCEEDED', 'paid'], ['REQUIRES_PAYMENT_METHOD', 'open'], ['REQUIRES_CUSTOMER_ACTION', 'open'], ['PENDING', 'pending'], ['REQUIRES_CAPTURE', 'pending'], ['CANCELLED', 'cancelled'], [undefined, 'unknown']])('intention %s → %s', async (status, state) => {
