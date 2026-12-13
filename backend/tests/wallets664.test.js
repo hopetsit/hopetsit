@@ -27,21 +27,34 @@ test.each([[undefined, 'true'], ['off', 'false'], ['on', 'true']])('AIRWALLEX_WA
   expect(() => new Function(js)).not.toThrow(); // eslint-disable-line no-new-func
 });
 
-test('refus des portefeuilles par Airwallex → même demande, carte seule', async () => {
+const WV = 'Mozilla/5.0 (Linux; Android 15; SM-S918B; wv) AppleWebKit/537.36 Chrome/143.0 Mobile Safari/537.36';
+const run = async (ua, extra, refuse) => {
   const r = await page('on');
   const js = [...r.body.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]).join('\n');
   const calls = [];
   const el = () => ({ style: {}, addEventListener() {}, appendChild() {}, set textContent(v) {}, set innerHTML(v) {} });
-  let scripts = 0;
   const document = { getElementById: el, querySelector: el, createElement: el, visibilityState: 'hidden', addEventListener() {},
-    head: { appendChild(s) { scripts += 1; setTimeout(() => s.onload && s.onload(), 0); } }, body: el() };
-  const window = { addEventListener() {}, location: {}, AirwallexComponentsSDK: { init: async () => ({ payments: { redirectToCheckout: async (o) => {
-    calls.push({ ...o }); if (o.applePayRequestOptions) throw new Error('wallet not enabled'); } } }) } };
-  new Function('document', 'window', 'setTimeout', js)(document, window, (f, ms) => (ms > 100 ? 0 : setTimeout(f, 0))); // eslint-disable-line no-new-func
+    head: { appendChild(s) { setTimeout(() => s.onload && s.onload(), 0); } }, body: el() };
+  const window = { addEventListener() {}, location: {}, ...extra, AirwallexComponentsSDK: { init: async () => ({ payments: { redirectToCheckout: async (o) => {
+    calls.push({ ...o }); if (refuse && o.applePayRequestOptions) throw new Error('wallet not enabled'); } } }) } };
+  new Function('document', 'window', 'setTimeout', 'navigator', js)(document, window, (f, ms) => (ms > 100 ? 0 : setTimeout(f, 0)), { userAgent: ua }); // eslint-disable-line no-new-func
   await new Promise((s) => setTimeout(s, 60));
-  expect(scripts).toBe(1);
+  return calls;
+};
+
+test('Google Pay : jamais dans la fenêtre web d\'une ancienne app Android ; proposé dans la 664, sur iPhone et dans un navigateur', async () => {
+  expect((await run(WV, {}))[0].googlePayRequestOptions).toBeUndefined();
+  expect((await run(WV, {}))[0].applePayRequestOptions).toBeDefined(); // ignoré par Android, sans effet
+  expect((await run(WV, { PaymentRequest: function PaymentRequest() {} }))[0].googlePayRequestOptions.countryCode).toBe('HK');
+  expect((await run('Mozilla/5.0 (iPhone; CPU iPhone OS 18_3) Mobile/15E148', {}))[0].googlePayRequestOptions).toBeDefined();
+  expect((await run('Mozilla/5.0 (Linux; Android 15) Chrome/143.0 Mobile Safari/537.36', {}))[0].googlePayRequestOptions).toBeDefined();
+});
+
+test('refus des portefeuilles par Airwallex → même demande, carte seule', async () => {
+  const calls = await run('Mozilla/5.0 (iPhone)', {}, true);
   expect(calls).toHaveLength(2);
   expect(calls[0].applePayRequestOptions.countryCode).toBe('HK');
   expect(calls[1].applePayRequestOptions).toBeUndefined();
+  expect(calls[1].googlePayRequestOptions).toBeUndefined();
   expect(calls[1].intent_id).toBe(calls[0].intent_id);
 });

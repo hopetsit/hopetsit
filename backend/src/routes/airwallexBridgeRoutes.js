@@ -274,7 +274,13 @@ router.get('/checkout', async (req, res) => {
         // son compte Airwallex, vérifié le même jour). AIRWALLEX_WALLETS_664=off pour éteindre. Pays = celui du marchand.
         if (WALLETS) {
           opts.applePayRequestOptions = { countryCode: 'HK', buttonType: 'buy', totalPriceLabel: 'HoPetSit' };
-          opts.googlePayRequestOptions = { countryCode: 'HK', buttonType: 'buy', merchantInfo: { merchantName: 'HoPetSit' } };
+          // Dans la fenêtre web d'une app Android, Google Pay ne s'ouvre vraiment que si l'app l'autorise (664 et plus :
+          // window.PaymentRequest existe). Dans une app plus ancienne, le bouton menait à une page de connexion Google,
+          // sans issue : on ne le propose pas, la carte reste.
+          var ANDROID_WEBVIEW = /; wv\\)/.test(navigator.userAgent || '');
+          if (!ANDROID_WEBVIEW || typeof window.PaymentRequest === 'function') {
+            opts.googlePayRequestOptions = { countryCode: 'HK', buttonType: 'buy', merchantInfo: { merchantName: 'HoPetSit' } };
+          }
         }
         try {
           try {
