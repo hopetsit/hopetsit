@@ -42,10 +42,14 @@ const run = async (ua, extra, refuse) => {
   return calls;
 };
 
-test('Google Pay : jamais dans la fenêtre web d\'une ancienne app Android ; proposé dans la 664, sur iPhone et dans un navigateur', async () => {
+test('Google Pay : jamais dans la fenêtre web d\'une app Android (sauf interrupteur) ; proposé sur iPhone et dans un navigateur', async () => {
   expect((await run(WV, {}))[0].googlePayRequestOptions).toBeUndefined();
   expect((await run(WV, {}))[0].applePayRequestOptions).toBeDefined(); // ignoré par Android, sans effet
-  expect((await run(WV, { PaymentRequest: function PaymentRequest() {} }))[0].googlePayRequestOptions.countryCode).toBe('HK');
+  // 14/12 : refus de Google (OR_BIBED_11) tant que l'app n'est pas approuvée chez lui → éteint, sauf interrupteur.
+  const PR = { PaymentRequest: function PaymentRequest() {} };
+  expect((await run(WV, PR))[0].googlePayRequestOptions).toBeUndefined();
+  process.env.GOOGLE_PAY_ANDROID_APP_665 = 'on';
+  try { expect((await run(WV, PR))[0].googlePayRequestOptions.countryCode).toBe('HK'); } finally { delete process.env.GOOGLE_PAY_ANDROID_APP_665; }
   expect((await run('Mozilla/5.0 (iPhone; CPU iPhone OS 18_3) Mobile/15E148', {}))[0].googlePayRequestOptions).toBeDefined();
   expect((await run('Mozilla/5.0 (Linux; Android 15) Chrome/143.0 Mobile Safari/537.36', {}))[0].googlePayRequestOptions).toBeDefined();
 });

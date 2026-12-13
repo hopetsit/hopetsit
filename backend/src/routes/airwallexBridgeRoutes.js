@@ -193,6 +193,7 @@ router.get('/checkout', async (req, res) => {
     // enregistrées (+ case « enregistrer ma carte » pré-cochée).
     var CUSTOMER = ${JSON.stringify(customerId)};
     var WALLETS = ${process.env.AIRWALLEX_WALLETS_664 !== 'off'};
+    var GPAY_APP = ${process.env.GOOGLE_PAY_ANDROID_APP_665 === 'on'};
 
     var statusEl = document.getElementById('status');
     var errorEl  = document.getElementById('error');
@@ -274,11 +275,12 @@ router.get('/checkout', async (req, res) => {
         // son compte Airwallex, vérifié le même jour). AIRWALLEX_WALLETS_664=off pour éteindre. Pays = celui du marchand.
         if (WALLETS) {
           opts.applePayRequestOptions = { countryCode: 'HK', buttonType: 'buy', totalPriceLabel: 'HoPetSit' };
-          // Dans la fenêtre web d'une app Android, Google Pay ne s'ouvre vraiment que si l'app l'autorise (664 et plus :
-          // window.PaymentRequest existe). Dans une app plus ancienne, le bouton menait à une page de connexion Google,
-          // sans issue : on ne le propose pas, la carte reste.
+          // 14/12 (vrai téléphone de Daniel : « Échec de la demande », OR_BIBED_11) : DANS la fenêtre web d'une app
+          // Android, Google refuse tant que l'app (com.cardellihermanos.hopetsit) n'est pas approuvée dans sa console
+          // Google Pay. Le bouton n'y est donc pas proposé (la carte reste) ; dans Chrome, il marche sans cette étape.
+          // Après l'accord de Google : GOOGLE_PAY_ANDROID_APP_665=on.
           var ANDROID_WEBVIEW = /; wv\\)/.test(navigator.userAgent || '');
-          if (!ANDROID_WEBVIEW || typeof window.PaymentRequest === 'function') {
+          if (!ANDROID_WEBVIEW || (GPAY_APP && typeof window.PaymentRequest === 'function')) {
             opts.googlePayRequestOptions = { countryCode: 'HK', buttonType: 'buy', merchantInfo: { merchantName: 'HoPetSit' } };
           }
         }
