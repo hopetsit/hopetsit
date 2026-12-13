@@ -15,6 +15,22 @@ export const metadata: Metadata = {
 };
 
 const POSTS = [
+  // 2026-W50 (marketing hebdo, dimanche) — semaine paire = propriétaires : Paris (hiver) + New York
+  // (rotation USA, semaine 50 mod 8 = 2 = New York).
+  {
+    slug: "promener-son-chien-en-hiver-a-paris",
+    lang: "🇫🇷",
+    title: "Promener son chien en hiver à Paris : nuit qui tombe tôt, froid et sel",
+    excerpt:
+      "Nuit qui tombe à 17 h, trottoirs salés, coussinets gelés : comment adapter la promenade de votre chien à l'hiver parisien, et trouver un promeneur quand vous rentrez tard.",
+  },
+  {
+    slug: "first-puppy-nyc-apartment",
+    lang: "🇺🇸",
+    title: "First Puppy in a New York City Apartment: House Training & First Walks",
+    excerpt:
+      "Elevators, buzzers and no backyard: how to house-train a puppy in a NYC apartment, when it's safe to start walks, and what to do once the daily breaks get hard to fit in.",
+  },
   // 2026-W49 (marketing hebdo, dimanche) — semaine impaire = recrutement : Paris 17e + Seattle
   // (rotation USA du 29/11/2026, priorité Seattle/Dallas de Daniel ; semaine 49 mod 8 = 1 = Seattle).
   {

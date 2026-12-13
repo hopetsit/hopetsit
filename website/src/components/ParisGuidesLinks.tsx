@@ -8,6 +8,8 @@ import Link from "@/components/SiteLink";
 // pas vers eux. Ce bloc relie les 7 guides entre eux depuis chaque article.
 // Ne pas y ajouter de nouvelle page : uniquement des articles déjà en ligne.
 const GUIDES = [
+  // 2026-W50 (marketing hebdo) — promener son chien en hiver à Paris.
+  { href: "/blog/promener-son-chien-en-hiver-a-paris", t: "Promener son chien en hiver à Paris : nuit qui tombe tôt, froid et sel" },
   // 2026-W48 (marketing hebdo) — chien et transports à Paris.
   { href: "/blog/chien-transports-paris", t: "Chien et transports à Paris : métro, bus, taxi, ce qu'il faut savoir" },
   // 2026-W47 (marketing hebdo) — partir au ski avec ou sans son chien.
