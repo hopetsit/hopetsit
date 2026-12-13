@@ -9,6 +9,7 @@
 // l'e-mail. Ouvert depuis l'accueil (carte « Mes candidatures ») et depuis la
 // notification `price_offer_2211` (route `/my-applications`).
 import 'dart:async';
+import 'package:hopetsit/views/shared/my_price665.dart';
 import 'package:hopetsit/utils/km655.dart' show approxKm655;
 import 'package:hopetsit/utils/slot_display663.dart'; // 663 — créneau unique d'une promenade
 
@@ -87,7 +88,11 @@ class MyApplications651Screen extends StatefulWidget {
     this.loader,
     this.answerer,
     this.highlightId,
+    this.pricer665,
   });
+
+  /// Tests : remplace l'appel POST …/my-price (665).
+  final Future<Map<String, dynamic>> Function(String id, double net)? pricer665;
 
   /// 'sitter' | 'walker' (couleur) ; null = rôle actif.
   final String? role;
@@ -214,6 +219,41 @@ class _MyApplications651ScreenState extends State<MyApplications651Screen> {
         title: 'ux651_my_apps_title'.tr,
         message: answerErrorKey651(e).tr,
       );
+    } finally {
+      if (mounted) setState(() => _busy.remove(a.id));
+    }
+    if (mounted) await _load();
+  }
+
+  /// 665 — « Proposer un autre prix » : ma candidature prend mon prix ; si le
+  /// propriétaire attendait une réponse, c'est ma contre-proposition.
+  Future<void> _myPrice665(MyApplication651 a) async {
+    if (_busy.contains(a.id)) return;
+    final double? v = await showMyPriceSheet665(
+      context,
+      accent: _accent,
+      currency: a.currency,
+      currentNet: a.currentNet665,
+      rate: a.commissionRate,
+      minNet: a.minNet665,
+      maxNet: a.maxNet665,
+      ownerFirst: a.ownerFirstName,
+      sendLabel: 'price665_send'.tr,
+    );
+    if (v == null || !mounted) return;
+    setState(() => _busy.add(a.id));
+    try {
+      final send = widget.pricer665 ??
+          (String id, double net) => Get.find<SitterRepository>().proposeMyPrice665(applicationId: id, net: net);
+      await send(a.id, v);
+      priceOfferAnswered655.value++;
+      myApplicationsPing651.value++;
+      CustomSnackbar.showSuccess(
+        title: 'ux651_my_apps_title'.tr,
+        message: 'price665_sent'.tr.replaceAll('{name}', candOwner661(a)),
+      );
+    } catch (e) {
+      CustomSnackbar.showError(title: 'ux651_my_apps_title'.tr, message: myPriceErrorKey665(e).tr);
     } finally {
       if (mounted) setState(() => _busy.remove(a.id));
     }
@@ -409,6 +449,22 @@ class _MyApplications651ScreenState extends State<MyApplications651Screen> {
           if (view.step != ProvStep661.offerReceived)
             _suiviBlock(context, a, name, accent, view, booking),
           if (toAnswer) _offerBox(context, a, name, accent),
+          // 665 — mon prix, tant que le propriétaire n'a pas choisi.
+          if (!toAnswer && a.canPropose665) ...<Widget>[
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: Secondary662(
+                key: ValueKey<String>('price665_mine_${a.id}'),
+                label: (a.currentNet665 == null ? 'price665_propose_first' : 'price665_propose').tr,
+                icon: Icons.edit_rounded,
+                accent: accent,
+                height: U661.hTap,
+                loading: _busy.contains(a.id),
+                onTap: _busy.contains(a.id) ? null : () => _myPrice665(a),
+              ),
+            ),
+          ],
           // 655 (audit P3-30) — la demande et la conversation à un geste.
           if (a.postId.isNotEmpty || a.ownerId.isNotEmpty) ...[
             const SizedBox(height: 12),
@@ -697,6 +753,17 @@ class _MyApplications651ScreenState extends State<MyApplications651Screen> {
             height: U661.hTap,
             onTap: busy ? null : () => _answer(a, false),
           ),
+          if (a.canPropose665) ...<Widget>[
+            const SizedBox(height: 8),
+            Secondary662(
+              key: ValueKey<String>('price665_counter_${a.id}'),
+              label: 'price665_counter'.tr,
+              icon: Icons.edit_rounded,
+              accent: accent,
+              height: U661.hTap,
+              onTap: busy ? null : () => _myPrice665(a),
+            ),
+          ],
           const SizedBox(height: 8),
           Text('suivi661_refuse_hint'.tr, style: G662.caption(context)),
         ],

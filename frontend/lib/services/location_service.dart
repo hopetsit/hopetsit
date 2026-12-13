@@ -6,6 +6,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 import 'package:geocoding/geocoding.dart' as geocoding;
+import 'package:hopetsit/utils/street_address665.dart';
 import 'package:hopetsit/utils/logger.dart';
 
 class LocationService {
@@ -61,7 +62,11 @@ class LocationService {
   /// (ouverture de la PawMap) ; MESURÉ au simulateur : position refusée →
   /// chaque ouverture de la PawMap envoyait l'utilisateur dans les Réglages
   /// du téléphone. Vrai seulement quand l'utilisateur touche un bouton.
-  Future<Position?> getCurrentLocation({bool openSettingsIfBlocked = true}) async {
+  ///
+  /// [precise] : 665 — pour trouver une ADRESSE (bouton « Ma position ») : on
+  /// demande d'abord le GPS fin ; la précision moyenne (~100 m) donnait la rue
+  /// d'à côté. Sans réponse en 8 s : la suite, comme avant.
+  Future<Position?> getCurrentLocation({bool openSettingsIfBlocked = true, bool precise = false}) async {
     try {
       // Check if location services are enabled
       lastFailure = '';
@@ -128,6 +133,21 @@ class LocationService {
         _t('derniere_connue=${lastKnown != null}');
       } catch (e) {
         _t('derniere_connue erreur ${e.runtimeType}');
+      }
+
+      if (precise) {
+        try {
+          final fine = await Geolocator.getCurrentPosition(
+            locationSettings: const LocationSettings(
+              accuracy: LocationAccuracy.best,
+              timeLimit: Duration(seconds: 8),
+            ),
+          );
+          _t('fine OK');
+          return fine;
+        } catch (e) {
+          _t('fine erreur ${e.runtimeType}');
+        }
       }
 
       try {
@@ -218,12 +238,32 @@ class LocationService {
                     ? placemark.subAdministrativeArea!.trim()
                     : (placemark.administrativeArea ?? '').trim();
         if (city.isNotEmpty) {
+          // 665 — la RUE (avec son numéro), jamais un code Plus ni le nom de
+          // la ville. Les fiches suivantes du téléphone la donnent parfois
+          // quand la première ne l'a pas ; sinon OpenStreetMap.
+          String street = '';
+          for (final pm in placemarks.take(4)) {
+            street = streetOfPlacemark665(
+              thoroughfare: pm.thoroughfare,
+              subThoroughfare: pm.subThoroughfare,
+              street: pm.street,
+              city: city,
+              iso: pm.isoCountryCode,
+            );
+            if (street.isNotEmpty) break;
+          }
+          String postal = (placemark.postalCode ?? '').trim();
+          if (street.isEmpty) {
+            final osm = await _reverseWithNominatim(latitude, longitude);
+            street = (osm?['street'] ?? '').toString();
+            if (postal.isEmpty) postal = (osm?['postalCode'] ?? '').toString();
+          }
           return {
             'city': city,
             'country': placemark.country,
             'countryCodeIso': placemark.isoCountryCode,
-            'street': placemark.street,
-            'postalCode': placemark.postalCode,
+            'street': street,
+            'postalCode': postal,
             'administrativeArea': placemark.administrativeArea,
             'latitude': latitude,
             'longitude': longitude,
@@ -272,12 +312,14 @@ class LocationService {
         ['city', 'town', 'village', 'municipality', 'suburb', 'county', 'state'],
       );
       if (city.isEmpty) return null;
-      final road = pick(['road', 'pedestrian', 'footway', 'neighbourhood']);
-      final number = pick(['house_number']);
-      final street = road.isEmpty
-          ? ''
-          : (number.isEmpty ? road : '$number $road');
       final code = pick(['country_code']).toUpperCase();
+      // 665 — l'ordre « numéro + rue » suit le pays (« 12 rue de Lévis »,
+      // « Carrer de Sant Josep, 12 »).
+      final street = joinStreet665(
+        road: pick(['road', 'pedestrian', 'footway', 'neighbourhood']),
+        number: pick(['house_number']),
+        iso: code,
+      );
       return {
         'city': city,
         'country': pick(['country']),
@@ -331,7 +373,7 @@ class LocationService {
   /// Get current user location and city in one call
   Future<Map<String, dynamic>?> getUserLocationWithCity() async {
     try {
-      Position? position = await getCurrentLocation();
+      Position? position = await getCurrentLocation(precise: true);
       if (position == null) return null;
 
       Map<String, dynamic>? address = await getAddressFromCoordinates(

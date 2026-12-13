@@ -20,6 +20,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:hopetsit/views/profile/widgets/my_profiles_card.dart';
 import 'package:hopetsit/views/shared/pet_sheet655.dart';
 import 'package:hopetsit/utils/storage_keys.dart';
 import 'package:hopetsit/views/pet_sitter/home/sitter_homescreen.dart';
@@ -206,6 +207,14 @@ void main() {
         expect(_k('home_hero_rocket'), findsOneWidget);
         expect(_k('home_hero_bell'), findsOneWidget);
         expect(_k('home_hero_change_city'), findsOneWidget);
+        // 665 (Daniel, 14/12) — même pastille que le propriétaire : « Gardien ⌄ ».
+        expect(_k('home_hero_role_switch661'), findsOneWidget);
+        expect(_k('home0812_switch'), findsNothing);
+        await tester.tap(_k('home_hero_role_switch661'));
+        await lotdSettle(tester, frames: 4);
+        expect(find.byType(MyProfilesCard), findsOneWidget);
+        Navigator.of(tester.element(find.byType(MyProfilesCard))).pop();
+        await lotdSettle(tester, frames: 4);
         // 641 — silhouette du bandeau pour les DEUX rôles (gardien : chien et
         // chat ; promeneur : chien en laisse). Patte en filigrane : promeneur seul.
         expect(_k('home640_status_deco'), findsOneWidget);

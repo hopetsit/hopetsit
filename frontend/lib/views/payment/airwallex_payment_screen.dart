@@ -1,3 +1,4 @@
+import 'package:hopetsit/utils/slot_display663.dart';
 import 'package:hopetsit/utils/duration_label656.dart';
 import 'package:hopetsit/services/funnel654.dart';
 import 'package:hopetsit/utils/service_day650.dart';
@@ -358,6 +359,10 @@ class _AirwallexPaymentScreenState extends State<AirwallexPaymentScreen> {
 
   String _dateLabel() {
     final lang = Get.locale?.languageCode ?? 'fr';
+    // 665 — promenade à heure précise : le même créneau que partout
+    // (« Aujourd'hui · 19 h 45–20 h 45 »), plus « Horaire flexible ».
+    final walk665 = walkSlotOfBooking663(widget.booking);
+    if (walk665.isNotEmpty) return walk665;
     final date = _formatDate(widget.booking.date.trim(), lang);
     final time = _formatTime(widget.booking.timeSlot.trim(), lang);
     final duration = widget.booking.duration;

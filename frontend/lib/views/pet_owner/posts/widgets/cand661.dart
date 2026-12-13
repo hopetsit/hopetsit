@@ -522,6 +522,18 @@ class CandCard661 extends StatelessWidget {
                         if (badge != null) badge,
                       ],
                     ),
+                    // 665 — ce prix vient du gardien / promeneur.
+                    if (app.priceOffer?.providerNet665 != null && !stale) ...[
+                      const SizedBox(height: 4),
+                      KeyedSubtree(
+                        key: Key('price665_owner_tag_${app.id}'),
+                        child: Text(
+                          'price665_owner_tag'.tr.replaceAll('{name}', first),
+                          maxLines: 2,
+                          style: T661.caption(context, color: U661.accentDeep(context, owner)).copyWith(fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    ],
                   ],
                   if (payState.isNotEmpty) ...[
                     const SizedBox(height: 10),

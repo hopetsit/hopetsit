@@ -126,6 +126,19 @@ const applicationSchema = new mongoose.Schema(
       },
       previousPricing: { type: mongoose.Schema.Types.Mixed, default: undefined },
     },
+    // 665 — prix proposé par le PRESTATAIRE (services/providerPrice665.js) : ce qu'il veut toucher (net), le total
+    // du propriétaire, l'empreinte de la demande, et le bloc `pricing` d'avant.
+    providerPrice665: {
+      net: { type: Number, default: undefined },
+      total: { type: Number, default: undefined },
+      currency: { type: String, default: undefined },
+      requestKey: { type: String, default: undefined },
+      at: { type: Date, default: undefined },
+      count: { type: Number, default: undefined },
+      // Tous ses prix, dans l'ordre (3 au plus), avec le total d'avant : lecture de l'admin.
+      history: { type: [{ _id: false, net: Number, total: Number, before: { type: Number, default: null }, at: Date }], default: undefined },
+      previousPricing: { type: mongoose.Schema.Types.Mixed, default: undefined },
+    },
     status: {
       type: String,
       enum: ['pending', 'accepted', 'rejected'],

@@ -103,7 +103,7 @@ void main() {
     expect(find.textContaining(RegExp(r'Marc : 10,00\s€ au-dessus de ton budget')), findsOneWidget);
     expect(find.textContaining('Payer 18,00'), findsWidgets);
     // 08/12 — le créneau montre l'heure, et la bonne (20 h reste 20 h).
-    expect(find.textContaining(RegExp(r'20(:00| h)')), findsWidgets);
+    expect(find.textContaining(RegExp(r'20(:00|\sh)')), findsWidgets);
     expect(_intents(), 0, reason: 'aucun paiement lancé sans tap');
     expect(tester.takeException(), isNull);
     await home640Shot(tester, k, 'm0812_recap_light');

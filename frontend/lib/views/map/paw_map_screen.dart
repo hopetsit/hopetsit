@@ -1,3 +1,4 @@
+import 'package:hopetsit/views/shared/my_price665.dart';
 import 'package:hopetsit/widgets/todo_card661.dart' show TodoCard661;
 import 'package:hopetsit/utils/apply_pets655.dart';
 import 'package:hopetsit/views/shared/pet_sheet655.dart';
@@ -8833,6 +8834,26 @@ class _PawMapScreenState extends State<PawMapScreen>
               approx: true,
             );
           },
+          // 665 — le gardien / promeneur propose SON prix, puis la candidature part.
+          onProposePrice665: !_viewerLoggedIn || r.isDatesTbd
+              ? null
+              : () async {
+                  final double? v = await showMyPriceSheet665(
+                    ctx,
+                    accent: PawMapLegend.roleColor(_role),
+                    currency: r.currency,
+                    currentNet: r.budget > 0 ? r.budget : null,
+                    ownerFirst: r.ownerName.trim().split(RegExp(r'\s+')).first,
+                    sendLabel: 'price665_send'.tr,
+                  );
+                  if (v == null || !ctx.mounted) return;
+                  ApplyPrice665.put(r.id, v);
+                  setSheet(() => _proposeStates[r.id] = PawProposeState.busy);
+                  final state = await _proposeServices(r);
+                  ApplyPrice665.put(r.id, null);
+                  if (!ctx.mounted) return;
+                  setSheet(() => _proposeStates[r.id] = state);
+                },
           onPropose: () async {
             if (!_viewerLoggedIn) {
               Navigator.of(ctx).pop();

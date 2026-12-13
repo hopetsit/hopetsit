@@ -14,6 +14,7 @@
 // changé », inchangée).
 
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -429,7 +430,11 @@ class _PayRecapScreen661State extends State<PayRecapScreen661> {
             ),
             const SizedBox(width: U661.s1),
             Expanded(
-              child: Text('pay661_next'.tr, style: G662.caption(context)),
+              // 665 — la suite annonce les vrais choix du téléphone.
+              child: Text(
+                (defaultTargetPlatform == TargetPlatform.iOS ? 'pay665_next_apple' : 'pay665_next_google').tr,
+                style: G662.caption(context),
+              ),
             ),
           ],
         ),

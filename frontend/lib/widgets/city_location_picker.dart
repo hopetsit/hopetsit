@@ -110,6 +110,22 @@ class CityLocationPicker extends StatefulWidget {
   /// (écrans de profil et d'inscription inchangés).
   final bool kit661;
 
+  /// 665 — adresse complète du point choisi sur la CARTE (rue, code postal,
+  /// ville, pays) : l'écran qui a un champ « Adresse » le remplit.
+  final ValueChanged<Map<String, dynamic>>? onAddress665;
+
+  /// 665 — endroit déjà connu : la carte s'ouvre dessus.
+  final double? initialLat665;
+  final double? initialLng665;
+
+  /// 665 — faux quand l'écran a déjà son grand bouton « Remplir avec ma
+  /// position » : une seule action pour la même chose.
+  final bool showAutoChip665;
+
+  /// 665 — faux quand l'écran dit déjà ce qui a été trouvé (la phrase « tu
+  /// seras mis en relation avec des prestataires » est fausse pour un gardien).
+  final bool showDetectedNote665;
+
   const CityLocationPicker({
     super.key,
     required this.cityController,
@@ -120,6 +136,11 @@ class CityLocationPicker extends StatefulWidget {
     this.prominentAuto = false,
     this.accent,
     this.kit661 = false,
+    this.onAddress665,
+    this.initialLat665,
+    this.initialLng665,
+    this.showAutoChip665 = true,
+    this.showDetectedNote665 = true,
   });
 
   /// Client HTTP des suggestions (remplacé dans les tests, jamais en prod).
@@ -214,6 +235,19 @@ class _CityLocationPickerState extends State<CityLocationPicker> {
     }
     if (_suppressNext) {
       _suppressNext = false;
+      return;
+    }
+    // 665 — ville posée par « Ma position » ou le profil : elle est déjà la
+    // bonne, pas de liste de suggestions qui s'ouvre dessous.
+    if (!_focus.hasFocus) {
+      _debounce?.cancel();
+      if (_suggestions.isNotEmpty || _loading || _noResult) {
+        setState(() {
+          _suggestions = [];
+          _loading = false;
+          _noResult = false;
+        });
+      }
       return;
     }
     final q = widget.cityController.text.trim();
@@ -502,6 +536,7 @@ class _CityLocationPickerState extends State<CityLocationPicker> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 // Auto-detect button
+                if (widget.showAutoChip665) ...[
                 _actionChip(
                   icon: Icons.my_location_rounded,
                   key: const Key('city610_auto_chip'),
@@ -513,13 +548,18 @@ class _CityLocationPickerState extends State<CityLocationPicker> {
                       widget.isGettingLocation ? null : widget.onGetLocation,
                 ),
                 SizedBox(width: 8.w),
+                ],
                 // Map picker button
                 _actionChip(
                   icon: Icons.map_outlined,
                   label: 'location_map'.tr,
                   onTap: () async {
                     final result = await Get.to(
-                      () => const LocationPickerMapScreen(),
+                      () => LocationPickerMapScreen(
+                        initialLat: widget.initialLat665,
+                        initialLng: widget.initialLng665,
+                        accent: _accent655,
+                      ),
                     );
                     if (result != null && result is Map<String, dynamic>) {
                       markCityPicked610(widget.cityController,
@@ -531,6 +571,7 @@ class _CityLocationPickerState extends State<CityLocationPicker> {
                         result['latitude'] ?? 0.0,
                         result['longitude'] ?? 0.0,
                       );
+                      widget.onAddress665?.call(result);
                       setState(() {
                         _suggestions = [];
                         _noResult = false;
@@ -833,7 +874,7 @@ class _CityLocationPickerState extends State<CityLocationPicker> {
             ),
           ),
         ],
-        if (widget.detectedCity.isNotEmpty && _suggestions.isEmpty && !_needsPick610) ...[
+        if (widget.showDetectedNote665 && widget.detectedCity.isNotEmpty && _suggestions.isEmpty && !_needsPick610) ...[
           SizedBox(height: 8.h),
           Container(
             padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 9.h),

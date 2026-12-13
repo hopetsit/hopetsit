@@ -9,6 +9,7 @@
 // catalogue grise) : sans photo on affiche l'initiale du prénom sur un aplat à
 // la couleur du rôle.
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:hopetsit/views/shared/my_price665.dart';
 import 'package:hopetsit/widgets/net_image620.dart';
 import 'package:flutter/material.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
@@ -213,6 +214,25 @@ class _OwnerProfileViewScreenState extends State<OwnerProfileViewScreen> {
         : await proposeMyServices(r, role: role);
     if (!mounted) return;
     setState(() => _states[r.id] = next);
+    if (widget.proposer == null && next == OwnerRequestApplyState.sent) {
+      await photoAfterApply665(context, r.id); // 665 — après l'envoi
+    }
+  }
+
+  /// 665 — je donne mon prix, puis la candidature part avec.
+  Future<void> _proposeAtMyPrice665(OwnerActiveRequest r) async {
+    final double? v = await showMyPriceSheet665(
+      context,
+      accent: _viewerRole == 'walker' ? AppColors.walkerAccent : AppColors.sitterAccent,
+      currency: r.currency,
+      currentNet: r.budget > 0 ? r.budget : null,
+      ownerFirst: widget.ownerName.trim().split(RegExp(r'\s+')).first,
+      sendLabel: 'price665_send'.tr,
+    );
+    if (v == null || !mounted) return;
+    ApplyPrice665.put(r.id, v);
+    await _propose(r);
+    ApplyPrice665.put(r.id, null);
   }
 
   /// Message au propriétaire : route du prestataire (`start-by-sitter` /
@@ -345,6 +365,7 @@ class _OwnerProfileViewScreenState extends State<OwnerProfileViewScreen> {
                                   viewerRole: _viewerRole,
                                   states: _states,
                                   onPropose: _propose,
+                                  onProposePrice665: _proposeAtMyPrice665,
                                 ),
                                 SizedBox(height: 14.h),
                               ],

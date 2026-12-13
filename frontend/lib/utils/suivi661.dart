@@ -232,7 +232,9 @@ ProvStep661 _provStepBase661(MyApplication651 a, {BookingModel? booking, DateTim
   }
   if (a.hasPendingOffer) return ProvStep661.offerReceived;
   if (a.otherChosen655) return ProvStep661.otherChosen;
-  if (a.lastOfferStatus == 'accepted' || a.negotiated) return ProvStep661.offerAccepted;
+  if (!a.minePrice665 && (a.lastOfferStatus == 'accepted' || a.negotiated)) return ProvStep661.offerAccepted;
+  // 665 — répondre par mon prix refuse sa proposition : l'étape reste « envoyée, à mon prix ».
+  if (a.minePrice665) return ProvStep661.sent;
   if (a.lastOfferStatus == 'declined') return ProvStep661.offerDeclined;
   return ProvStep661.sent;
 }
@@ -268,6 +270,10 @@ ProvCandView661 providerCandStep661(
 
   switch (step) {
     case ProvStep661.sent:
+      // 665 — c'est MON prix qui est proposé.
+      if (a.minePrice665 && net.isNotEmpty) {
+        return v(r('price665_st_mine'), r('price665_next_mine'), ProvWho661.other, price: price);
+      }
       return v(r('suivi661_st_sent'), r('suivi661_next_sent'), ProvWho661.other, price: price);
     case ProvStep661.offerReceived:
       final o = a.offer!;

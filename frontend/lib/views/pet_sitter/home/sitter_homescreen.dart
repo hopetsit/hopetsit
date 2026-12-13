@@ -1505,6 +1505,11 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
                     show: false,
                     child: HomeHero3110(
                     role: viewerRole,
+                    // 665 (Daniel, 14/12) — le changement de profil est le MÊME
+                    // que chez le propriétaire : « Gardien ⌄ » / « Promeneur ⌄ »
+                    // à côté du nom (la ligne « Profil actif · Changer » de la
+                    // carte du dessous est retirée).
+                    onRoleTap: () => showProfilesSheet0812(context),
                     bottomPadding: 20,
                     name: profileController.userName.value.isNotEmpty
                         ? profileController.userName.value
@@ -1617,8 +1622,7 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
                                 : const SitterBookingsScreen()),
                       ),
                     ),
-                  // 08/12 (lot D, cahier §2) — profil actif écrit + « Changer »,
-                  // rendez-vous en priorité s'il est imminent, disponibilités ·
+                  // 08/12 (lot D, cahier §2) — rendez-vous en priorité s'il est imminent, disponibilités ·
                   // rayon · Mes gains, et « Voir les demandes proches ».
                   Padding(
                     padding: const EdgeInsets.only(top: 12),
@@ -2168,6 +2172,10 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
           gainNote: gainNote661,
           hint: missingRate == null ? '' : gainHintKey646(missingRate).tr,
           ownerFirst: post.owner.name.trim().split(RegExp(r'\s+')).first,
+          // 665 — « Proposer un autre prix » (demande datée seulement).
+          postId: post.isDatesTbd ? '' : post.id,
+          net665: (priceEstimate != null && priceEstimate.net > 0) ? priceEstimate.net : null,
+          currency665: priceCurrency665(post, priceEstimate),
         ),
         onTrackApplication661: _track661,
         onLike: () {

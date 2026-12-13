@@ -39,6 +39,12 @@ test('page de retour : langue du téléphone, jamais « débité » à tort ; l\
   expect((await done('status=fail&tab=1', 'es-ES')).text).toContain('Pago sin terminar');
   expect((await done('status=cancel&tab=1', 'zz')).text).toContain('Payment not completed');
   expect((await done('status=success', 'fr')).text).not.toContain('C\'est payé !');
+  // La langue de l'app prime sur celle de Chrome ; le bouton de retour est toujours là ; retour seul si payé ou annulé.
+  const ok = (await done('status=success&tab=1&lang=de', 'fr')).text;
+  expect(ok).toContain('Bezahlt!'); expect(ok).toContain('href="intent://done#Intent;scheme=hopetsitpay;package=com.cardellihermanos.hopetsit;end"'); expect(ok).toContain('location.href');
+  expect((await done('status=cancel&tab=1', 'fr')).text).toContain('location.href');
+  const ko = (await done('status=fail&tab=1&lang=<x>', 'fr')).text;
+  expect(ko).toContain('Paiement non terminé'); expect(ko).toContain('Revenir dans HoPetSit'); expect(ko).not.toContain('location.href'); expect(ko).not.toContain('<x>');
   const page = (await request(app).get('/airwallex/checkout?intent=int_abcdef&secret=s&currency=EUR&country=FR&tab=1')).text;
   expect(page).toContain('checkout/done?status=success&tab=1');
 });

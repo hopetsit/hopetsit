@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/utils/street_address665.dart';
 import 'package:hopetsit/controllers/edit_walker_profile_controller.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/widgets/app_text.dart';
@@ -209,6 +210,16 @@ class _EditWalkerProfileScreenState extends State<EditWalkerProfileScreen> {
                                   controller.getCurrentLocationFromMaps(),
                               isGettingLocation: controller.isGettingLocation.value,
                               detectedCity: controller.userCity.value,
+                              accent: accent,
+                              initialLat665: controller.userLatitude.value,
+                              initialLng665: controller.userLongitude.value,
+                              // 665 — la carte remplit aussi la rue et le code postal.
+                              onAddress665: (a) {
+                                final street = addressLine665(a, withPostal: false);
+                                if (street.isNotEmpty) controller.addressController.text = street;
+                                final postal = (a['postalCode'] ?? '').toString().trim();
+                                if (postal.isNotEmpty) controller.postalCodeController.text = postal;
+                              },
                               onLocationSelected: (city, latitude, longitude) {
                                 controller.userCity.value = city;
                                 controller.userLatitude.value = latitude;

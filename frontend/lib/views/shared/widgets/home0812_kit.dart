@@ -735,17 +735,17 @@ class ProviderGlanceCard0812 extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            ActiveRoleHeader0812(role: role),
+            // 665 — plus de « Profil actif · Changer » ici : c'est la pastille
+            // de l'en-tête, comme chez le propriétaire.
             if (visit != null) ...<Widget>[
-              const SizedBox(height: 12),
               _VisitRow0812(
                 visit: visit,
                 now: t,
                 accent: accent,
                 priority: isImminent0812(visit, t),
               ),
+              const SizedBox(height: 12),
             ],
-            const SizedBox(height: 12),
             // Rangée COMPACTE (pastilles) : l'accueil du prestataire garde ses
             // annonces près du haut (Daniel, 655).
             // Pastilles à la taille de leur libellé : une langue longue

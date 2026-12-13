@@ -121,6 +121,13 @@ const requestKey = (post) => {
   ].join('|');
 };
 
+/** 665 — prix convenu par les DEUX (proposition du propriétaire acceptée) ; le prix du seul prestataire n'en est pas un. */
+const agreed665 = (app) => {
+  const p = (app && app.pricing) || {};
+  if (p.negotiated2211 !== true) return false;
+  return !(app.providerPrice665 && Number(app.providerPrice665.total) > 0) || require('./providerPrice665').agreed(app);
+};
+
 const commissionRateOf = (pricing) => {
   const r = pricing && pricing.commissionRate;
   return typeof r === 'number' && r >= 0 && r <= 1 ? r : PLATFORM_COMMISSION_RATE;
@@ -180,9 +187,12 @@ const offerView = (pricing, offer) => {
 function negotiatedState(app, post) {
   const p = (app && app.pricing) || {};
   if (p.negotiated2211 !== true) return { negotiated: false, valid: false };
-  const accepted = offersOf(app).filter((o) => o && o.status === 'accepted').pop();
+  // 665 — le prix peut aussi venir du PRESTATAIRE (providerPrice665) : même protection, même empreinte de demande.
+  const own665 = app && app.providerPrice665 && Number(app.providerPrice665.total) > 0 && near(p.totalPrice, app.providerPrice665.total) ? app.providerPrice665 : null;
+  const last2211 = offersOf(app).filter((o) => o && o.status === 'accepted').pop();
+  const accepted = last2211 && near(p.totalPrice, last2211.amount) ? last2211 : (own665 || last2211);
   if (!accepted) return { negotiated: true, valid: false, reason: 'no_offer' };
-  if (!(Number(p.totalPrice) > 0) || !near(p.totalPrice, accepted.amount)) return { negotiated: true, valid: false, reason: 'amount' };
+  if (!(Number(p.totalPrice) > 0) || (accepted !== own665 && !near(p.totalPrice, accepted.amount))) return { negotiated: true, valid: false, reason: 'amount' };
   if (!post || engine.effectiveDateMode(post) === 'tbd') return { negotiated: true, valid: false, reason: 'no_dates' };
   if (String(accepted.requestKey || '') !== requestKey(post)) return { negotiated: true, valid: false, reason: 'request_changed' };
   return { negotiated: true, valid: true };
@@ -204,9 +214,13 @@ function dropNegotiated(appDoc, reason = 'request_changed', now = new Date()) {
     }
   }
   if (appDoc && appDoc.pricing && appDoc.pricing.negotiated2211 === true) {
-    const prev = appDoc.priceOffer2211 && appDoc.priceOffer2211.previousPricing;
+    const prev = (appDoc.providerPrice665 && appDoc.providerPrice665.previousPricing) || (appDoc.priceOffer2211 && appDoc.priceOffer2211.previousPricing);
     appDoc.pricing = { ...(prev && typeof prev === 'object' ? plain(prev) : plain(appDoc.pricing)), negotiated2211: false };
     changed = true;
+  }
+  if (changed && appDoc.providerPrice665 && Number(appDoc.providerPrice665.total) > 0) {
+    appDoc.providerPrice665 = undefined; // 665 — le prix du prestataire valait pour l'ancienne demande
+    if (typeof appDoc.markModified === 'function') appDoc.markModified('providerPrice665');
   }
   if (changed && appDoc.priceOffer2211) {
     appDoc.priceOffer2211.previousPricing = undefined;
@@ -270,13 +284,14 @@ function ownerView(app, now = Date.now(), ctx = null) {
   const status = last ? effectiveStatus(last, now) : null;
   const total = Number(p.totalPrice);
   const priced = p.indicative !== true && p.stale !== true && p.priceToConfirm !== true && total > 0;
-  const canOffer = enabled() && !!app && app.status === 'pending' && !app.archivedAt && priced && list.length < MAX_OFFERS && status !== 'pending' && p.negotiated2211 !== true;
+  const canOffer = enabled() && !!app && app.status === 'pending' && !app.archivedAt && priced && list.length < MAX_OFFERS && status !== 'pending' && !agreed665(app);
   const view = {
     enabled: enabled(),
     canOffer,
     count: list.length,
     max: MAX_OFFERS,
-    status,
+    // 665 — sa proposition a reçu un autre prix en réponse : « il garde son prix » serait faux, rien à dire ici.
+    status: last && last.status === 'declined' && last.reason === 'counter' ? null : status,
     amount: last ? last.amount : null,
     currency: String((last && last.currency) || p.currency || 'EUR').toUpperCase(),
     expiresAt: last && last.expiresAt ? new Date(last.expiresAt).toISOString() : null,
@@ -285,7 +300,9 @@ function ownerView(app, now = Date.now(), ctx = null) {
     // 661 — hausse autorisée : plafond de la proposition (null = baisse seulement, comme avant).
     maxAmount: priced ? maxAmountFor(total) : null,
     canRaise: upEnabled(),
-    negotiated: p.negotiated2211 === true,
+    // 665 — « convenu » = accepté par les deux ; un prix proposé par le prestataire reste négociable.
+    negotiated: agreed665(app),
+    ...(require('./providerPrice665').ownerSide(app) ? { providerPrice: require('./providerPrice665').ownerSide(app) } : {}),
   };
   if (!ctx || !enabled663() || !app) return view;
 
@@ -306,7 +323,7 @@ function ownerView(app, now = Date.now(), ctx = null) {
   else if (ctx.blocker) blocked = closedReason663(ctx.blocker);
   else if (!priced) blocked = 'no_price';
   else if (status === 'pending') blocked = 'pending';
-  else if (p.negotiated2211 === true) blocked = 'negotiated';
+  else if (agreed665(app)) blocked = 'negotiated';
   else if (list.length >= MAX_OFFERS) blocked = 'limit';
   const rate = commissionRateOf(p);
   // Prix actuel : les montants ENREGISTRÉS s'ils retombent sur le total (ce que le paiement utilisera), sinon la formule.
@@ -800,7 +817,8 @@ async function createOffer({ applicationId, ownerId, amount, now = new Date(), d
   if (list.length >= MAX_OFFERS) return fail(409, 'OFFER_LIMIT', 'No more offers for this application.', { reason: 'max', max: MAX_OFFERS });
   // 2211 (BOB, relevé de ZOE) — un prix déjà négocié ne se renégocie pas : sinon le plancher de 40 % se
   // cumulerait (40 % de 40 % = 16 % du prix d'origine). Une seule négociation aboutie par candidature.
-  if (p.negotiated2211 === true) return fail(409, 'OFFER_LIMIT', 'A price has already been agreed for this application.', { reason: 'negotiated', max: MAX_OFFERS });
+  // 665 — un prix proposé par le seul PRESTATAIRE n'est pas un accord : le propriétaire peut répondre par le sien.
+  if (agreed665(app)) return fail(409, 'OFFER_LIMIT', 'A price has already been agreed for this application.', { reason: 'negotiated', max: MAX_OFFERS });
 
   // Valable 48 h, et jamais au-delà : 663 → de la FIN du créneau ; avant → du début du service.
   const startMs = v663
@@ -924,7 +942,9 @@ async function respond({ applicationId, providerId, index, answer, now = new Dat
   const set = { pricing: next, [`${key}.status`]: 'accepted', [`${key}.respondedAt`]: now };
   // L'ancien bloc gardé est celui d'AVANT la 1re négociation (le prix du moteur), jamais un prix déjà négocié.
   const hasPrevious = !!(app.priceOffer2211 && app.priceOffer2211.previousPricing) && p.negotiated2211 === true;
-  if (!hasPrevious) set['priceOffer2211.previousPricing'] = plain(p);
+  // 665 — si le prix actuel venait du prestataire, le bloc d'avant est celui d'avant SON prix.
+  const before665 = p.negotiated2211 === true && app.providerPrice665 ? app.providerPrice665.previousPricing : null;
+  if (!hasPrevious) set['priceOffer2211.previousPricing'] = plain(before665 || p);
 
   if (!chosen) {
     const w = await Application.updateOne(guard, { $set: set });
@@ -986,12 +1006,13 @@ async function onRequestChanged(post) {
   try {
     if (!post || !post._id) return out;
     const Application = require('../models/Application');
-    const apps = await Application.find({ postId: post._id, status: 'pending', 'priceOffer2211.offers.0': { $exists: true } });
+    const apps = await Application.find({ postId: post._id, status: 'pending', $or: [{ 'priceOffer2211.offers.0': { $exists: true } }, { 'providerPrice665.total': { $gt: 0 } }] });
     if (!apps.length) return out;
     const key = requestKey(post);
     const tbd = engine.effectiveDateMode(post) === 'tbd';
     for (const app of apps) {
       const live = offersOf(app).filter((o) => o.status === 'pending' || o.status === 'accepted');
+      if (app.providerPrice665 && Number(app.providerPrice665.total) > 0) live.push(app.providerPrice665); // 665
       if (!live.length || live.every((o) => String(o.requestKey || '') === key)) continue;
       const wasNegotiated = !!(app.pricing && app.pricing.negotiated2211 === true);
       if (!dropNegotiated(app, 'request_changed')) continue;
@@ -1021,8 +1042,9 @@ async function onRequestChanged(post) {
 /** Compteurs par statut + 50 dernières propositions. Ni e-mail, ni téléphone, ni nom. */
 async function adminSummary({ now = new Date(), limit = 50 } = {}) {
   const Application = require('../models/Application');
-  const apps = await Application.find({ 'priceOffer2211.offers.0': { $exists: true } })
-    .select('postId sitterId walkerId status pricing.totalPrice pricing.negotiated2211 pricing.commissionRate priceOffer2211.offers bookingId').lean();
+  // 665 — les prix proposés par le gardien / promeneur aussi (`by: 'provider'`) ; ceux du propriétaire : `by: 'owner'`.
+  const apps = await Application.find({ $or: [{ 'priceOffer2211.offers.0': { $exists: true } }, { 'providerPrice665.history.0': { $exists: true } }] })
+    .select('postId sitterId walkerId status pricing.totalPrice pricing.negotiated2211 pricing.commissionRate priceOffer2211.offers providerPrice665 bookingId').lean();
   const counts = { pending: 0, accepted: 0, declined: 0, expired: 0, cancelled: 0 };
   const rows = [];
   for (const a of apps) {
@@ -1030,12 +1052,13 @@ async function adminSummary({ now = new Date(), limit = 50 } = {}) {
       const status = effectiveStatus(o, now.getTime());
       counts[status] = (counts[status] || 0) + 1;
       rows.push({
-        applicationId: String(a._id), postId: a.postId ? String(a.postId) : null, providerRole: a.walkerId ? 'walker' : 'sitter', index,
+        by: 'owner', applicationId: String(a._id), postId: a.postId ? String(a.postId) : null, providerRole: a.walkerId ? 'walker' : 'sitter', index,
         amount: o.amount, currency: o.currency, originalTotal: o.originalTotal, status, reason: o.reason || '',
         createdAt: o.createdAt || null, expiresAt: o.expiresAt || null, respondedAt: o.respondedAt || null,
         applicationStatus: a.status, negotiated: !!(a.pricing && a.pricing.negotiated2211 === true), currentTotal: a.pricing ? a.pricing.totalPrice : null, hasBooking: !!a.bookingId,
       });
     });
+    for (const r of require('./providerPrice665').adminRows(a)) { counts[r.status] = (counts[r.status] || 0) + 1; rows.push(r); }
   }
   rows.sort((x, y) => new Date(y.createdAt || 0) - new Date(x.createdAt || 0));
   return {

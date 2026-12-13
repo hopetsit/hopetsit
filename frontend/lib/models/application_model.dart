@@ -199,6 +199,9 @@ class PriceOffer2211View {
   final bool canRaise;
   final bool negotiated;
 
+  /// 665 — prix proposé par le PRESTATAIRE (ce qu'il toucherait), null sinon.
+  final double? providerNet665;
+
   /// 655 — échéance de la proposition en attente (instant UTC), null si absente.
   final DateTime? expiresAt;
 
@@ -248,6 +251,7 @@ class PriceOffer2211View {
     this.maxAmount,
     this.canRaise = false,
     this.negotiated = false,
+    this.providerNet665,
     this.expiresAt,
     this.v663 = false,
     this.phase = '',
@@ -279,6 +283,7 @@ class PriceOffer2211View {
       maxAmount: _num644(json['maxAmount']),
       canRaise: json['canRaise'] == true,
       negotiated: json['negotiated'] == true,
+      providerNet665: json['providerPrice'] is Map ? _num644((json['providerPrice'] as Map)['net']) : null,
       expiresAt: DateTime.tryParse((json['expiresAt'] ?? '').toString()),
       v663: json['v663'] == true,
       phase: _low663(json['phase']),
@@ -308,6 +313,7 @@ class PriceOffer2211View {
         maxAmount: maxAmount,
         canRaise: canRaise,
         negotiated: negotiated,
+        providerNet665: providerNet665,
         expiresAt: expiresAt,
         v663: v663,
         phase: because == 'paid' ? 'paid' : phase,

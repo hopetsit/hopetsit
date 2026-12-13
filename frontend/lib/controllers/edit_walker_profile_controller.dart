@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/utils/street_address665.dart';
 import 'package:hopetsit/utils/currency_helper.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:image_picker/image_picker.dart';
@@ -620,9 +621,12 @@ class EditWalkerProfileController extends GetxController {
           markCityPicked610(locationController, userCity.value);
           locationController.text = userCity.value;
         }
-        if (locationData['street'] != null) {
-          addressController.text = locationData['street'] as String;
-        }
+        // 665 — la rue et son numéro, et le code postal ; jamais un champ
+        // vidé (ni un code « V9MG+XX ») quand la rue n'est pas connue.
+        final street665 = addressLine665(locationData, withPostal: false);
+        if (street665.isNotEmpty) addressController.text = street665;
+        final postal665 = (locationData['postalCode'] ?? '').toString().trim();
+        if (postal665.isNotEmpty) postalCodeController.text = postal665;
         CustomSnackbar.showSuccess(
           title: 'location_found_title',
           message: 'location_found_message'.trParams({

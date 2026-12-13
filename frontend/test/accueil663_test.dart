@@ -494,6 +494,20 @@ void main() {
       expect(v.price, '', reason: 'pas de prix inventé quand le propriétaire n\'en a pas donné');
       expect(v.distance, '~8 km');
     });
+    test('665 — garde de plusieurs jours : ses vraies dates, jamais « Dates à convenir »', () {
+      final r = HomeNewRequest663(
+        post: _p(<String, dynamic>{
+          ..._postJson('n5', service: 'pet_sitting', start: DateTime.utc(2026, 12, 16), walkMinutes: null, budget: 40),
+          'startDate': '2026-12-16T00:00:00.000Z', 'endDate': '2026-12-18T00:00:00.000Z',
+          'dayOnly': true, 'startDay': '2026-12-16', 'endDay': '2026-12-18',
+        }),
+        signal: sig('n5'),
+      );
+      final v = newRequestView663(r, lang: 'fr', now: now, myPoint: (lat: kLat, lng: kLng));
+      expect(_n663(v.slot), contains('16'));
+      expect(_n663(v.slot), contains('18 déc'));
+      expect(v.lead, '');
+    });
     test('sans position connue : la distance du signal du serveur', () {
       final r = HomeNewRequest663(
         post: _p(<String, dynamic>{

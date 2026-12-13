@@ -20,6 +20,7 @@
 //     seulement » (noir encre, chevron or) : un appui = redevenir visible.
 
 import 'dart:typed_data';
+import 'package:hopetsit/widgets/ui661.dart';
 import 'package:hopetsit/models/post_model.dart' show PostPet;
 import 'package:hopetsit/views/shared/pet_sheet655.dart';
 import 'package:hopetsit/widgets/net_image620.dart';
@@ -1300,7 +1301,11 @@ class PawMapRequestSheet extends StatelessWidget {
     this.ownerNoCar = false,
     this.foodProvided,
     this.pets = const <PostPet>[],
+    this.onProposePrice665,
   });
+
+  /// 665 — « Proposer un autre prix » avant d'envoyer (null = pas proposé).
+  final VoidCallback? onProposePrice665;
 
   /// Lot 10 — animaux de la demande (serveur 06/12, `pets[]` sur nearby) :
   /// vignette à la place du rond, « Rex · Corgi · 3 ans » en titre, puis la
@@ -1641,6 +1646,19 @@ class PawMapRequestSheet extends StatelessWidget {
                   : null,
               onTap: onPropose,
             ),
+            if (onProposePrice665 != null && proposeState == PawProposeState.idle) ...[
+              SizedBox(height: 8.h),
+              SizedBox(
+                width: double.infinity,
+                child: Secondary661(
+                  key: const ValueKey<String>('request_price665'),
+                  label: 'price665_propose'.tr,
+                  icon: Icons.edit_rounded,
+                  accent: viewerColor,
+                  onTap: onProposePrice665,
+                ),
+              ),
+            ],
             SizedBox(height: 6.h),
             // 655 — « prévenu tout de suite » n'a de sens qu'avant l'envoi.
             if (proposeState == PawProposeState.idle ||

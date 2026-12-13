@@ -201,6 +201,21 @@
                 <data android:pathPrefix="/member" />
             </intent-filter>
         </activity>
+
+        <!-- 665 : retour de Google Pay (onglet Chrome) vers l'app, là où elle en était. -->
+        <activity
+            android:name=".PayReturnActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="hopetsitpay" android:host="done" />
+            </intent-filter>
+        </activity>
         <!-- Google Maps API Key -->
         <!-- v23.1 part 125 — Cette clé EST extraite de l'APK. Elle DOIT être
              restreinte côté Google Cloud Console à `com.cardellihermanos.hopetsit`
@@ -269,6 +284,10 @@
          https://developer.android.com/reference/android/content/Intent#ACTION_PROCESS_TEXT.
          In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
     <queries>
+        <!-- 665 : onglet Chrome posé sur l'app (« Payer avec Google Pay »). -->
+        <intent>
+            <action android:name="android.support.customtabs.action.CustomTabsService"/>
+        </intent>
         <!-- 664 : Google Pay dans la page de paiement Airwallex (README de webview_flutter_android). -->
         <intent>
             <action android:name="org.chromium.intent.action.PAY"/>

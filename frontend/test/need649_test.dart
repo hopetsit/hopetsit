@@ -861,7 +861,8 @@ void main() {
       expect(src.contains('deferPrompt649Listenable.addListener(_onDeferPrompt649)'), isTrue);
       expect(src.contains('deferPrompt649Listenable.removeListener(_onDeferPrompt649)'), isTrue);
       // Aucune autre carte de lib/ n'est montée sous cet écran avec le point
-      // bleu allumé : les 3 autres sont des pages ouvertes à la demande.
+      // bleu allumé : les 2 autres sont des pages ouvertes à la demande (665 :
+      // « Choisis ton adresse » ne l'allume qu'une fois la position accordée).
       final others = <String>[];
       for (final e in Directory('lib').listSync(recursive: true)) {
         if (e is! File || !e.path.endsWith('.dart')) continue;
@@ -874,7 +875,6 @@ void main() {
       others.sort();
       expect(others, <String>[
         'fullscreen_map_screen.dart',
-        'location_picker_map_screen.dart',
         'pets_map_screen.dart',
       ]);
     });

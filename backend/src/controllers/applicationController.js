@@ -747,6 +747,37 @@ const createApplication = async (req, res) => {
     );
     const serviceDate650 = sd650.midnightOf(days650.serviceDay) || parsedDate;
 
+    // 665 (Daniel, 14/12) — le prestataire postule avec SON prix (`proposedNet` = ce qu'il veut toucher). Prix refusé
+    // (bornes, demande sans dates) → 4xx clair et aucune candidature créée. PROVIDER_PRICE_665=off → ignoré.
+    const basePricing665 = {
+      basePrice: pricingBreakdown.basePrice,
+      pricingTier: tierPricing.pricingTier,
+      appliedRate: tierPricing.appliedRate,
+      totalHours: tierPricing.totalHours,
+      totalDays: tierPricing.totalDays,
+      addOns: pricingBreakdown.addOns || [],
+      addOnsTotal: pricingBreakdown.addOnsTotal || 0,
+      totalPrice: pricingBreakdown.totalPrice,
+      commission: pricingBreakdown.commission,
+      netPayout: pricingBreakdown.netPayout,
+      commissionRate: pricingBreakdown.commissionRate,
+      currency: pricingBreakdown.currency,
+      ...(pricing620 ? { quantity: pricing620.quantity, unit: pricing620.unit, indicative: pricing620.indicative === true } : {}),
+      ...(pricing620 && pricing620.stale === true ? { stale: true } : {}), // 2511 — « tarif à venir » (gardien sans tarif à la journée)
+      ...(pricing620 && pricing620.weeklyApplied ? { weeklyApplied: true, weeklyRate: pricing620.weeklyRate, weeks: pricing620.weeks } : {}),
+      ...(pricing620 && pricing620.ownerPrice661 === true ? { ownerPrice661: true } : {}), // 661 — prix fixé par le propriétaire
+    };
+    let own665 = null;
+    const pp665 = require('../services/providerPrice665');
+    if (body.proposedNet != null && body.proposedNet !== '' && pp665.enabled() && post620) {
+      const built = pp665.build({ pricing: basePricing665, net: body.proposedNet, post: post620 });
+      if (!built.ok) return res.status(built.status).json(built.body);
+      if (!built.same) {
+        own665 = built;
+        if (pricing620) pricing620 = { ...pricing620, stale: false, indicative: false }; // il a donné son prix : plus « à venir »
+      }
+    }
+
     const application = await Application.create({
       // Session v16.3b - route to the correct provider field based on role.
       sitterId: providerRole === 'walker' ? null : sitterId,
@@ -773,24 +804,8 @@ const createApplication = async (req, res) => {
       requestFingerprint,
       duration: durationNum,
       locationType: validLocationType,
-      pricing: {
-        basePrice: pricingBreakdown.basePrice,
-        pricingTier: tierPricing.pricingTier,
-        appliedRate: tierPricing.appliedRate,
-        totalHours: tierPricing.totalHours,
-        totalDays: tierPricing.totalDays,
-        addOns: pricingBreakdown.addOns || [],
-        addOnsTotal: pricingBreakdown.addOnsTotal || 0,
-        totalPrice: pricingBreakdown.totalPrice,
-        commission: pricingBreakdown.commission,
-        netPayout: pricingBreakdown.netPayout,
-        commissionRate: pricingBreakdown.commissionRate,
-        currency: pricingBreakdown.currency,
-        ...(pricing620 ? { quantity: pricing620.quantity, unit: pricing620.unit, indicative: pricing620.indicative === true } : {}),
-        ...(pricing620 && pricing620.stale === true ? { stale: true } : {}), // 2511 — « tarif à venir » (gardien sans tarif à la journée)
-        ...(pricing620 && pricing620.weeklyApplied ? { weeklyApplied: true, weeklyRate: pricing620.weeklyRate, weeks: pricing620.weeks } : {}),
-        ...(pricing620 && pricing620.ownerPrice661 === true ? { ownerPrice661: true } : {}), // 661 — prix fixé par le propriétaire
-      },
+      pricing: own665 ? own665.pricing : basePricing665,
+      ...(own665 ? { providerPrice665: own665.block } : {}),
     });
     await application.populate(['ownerId', 'sitterId', 'walkerId']);
 
@@ -1005,7 +1020,7 @@ const listApplications = async (req, res) => {
         // des animaux : `pets[]`, `animalTypes`, `animalCount` à la racine de chaque candidature (AJOUTS ; une
         // lecture groupée des animaux, textes libres nettoyés — le prestataire n'est pas le propriétaire).
         const petCard655 = require('../utils/petCard655');
-        const posts655 = await pd655.postDocsFor(out.map((a) => a && a.postId), 'location ownerId petIds petId animalTypes animalCount');
+        const posts655 = await pd655.postDocsFor(out.map((a) => a && a.postId), 'location ownerId petIds petId animalTypes animalCount dateMode startDate endDate');
         const pets655 = petCard655.enabled() ? await petCard655.petsForPosts655([...posts655.values()]).catch(() => null) : null;
         out = out.map((a) => {
           if (!a) return a;
@@ -1014,6 +1029,8 @@ const listApplications = async (req, res) => {
           return {
             ...a,
             ...(rd655 ? { distanceKm655: post ? rd655(post) : null } : {}),
+            // 665 — « Proposer mon prix » : possible ou non, et entre quelles bornes.
+            providerPrice665View: require('../services/providerPrice665').providerView(a, post),
             ...(list655 ? {
               pets: list655.map((pet) => petCard655.petEntry655(pet, { owner: false })),
               ...petCard655.animalSummary655(post, list655),
@@ -1601,6 +1618,17 @@ const proposePrice2211 = async (req, res) => {
   }
 };
 
+/** 665 — le gardien / promeneur propose SON prix : POST /applications/:id/my-price { net } (services/providerPrice665). */
+const proposeMyPrice665 = async (req, res) => {
+  try {
+    const out = await require('../services/providerPrice665').propose({ applicationId: req.params.id, providerId: req.user?.id, net: req.body ? req.body.net : undefined });
+    return res.status(out.status).json(out.ok ? { ok: true, ...out.body } : out.body);
+  } catch (error) {
+    logger.error('Provider price error', error);
+    return res.status(500).json({ error: 'Unable to send your price. Please try again later.' });
+  }
+};
+
 /**
  * 651 (PAM, ordre de Daniel du 01/12 « build 651 » — défaut vu par ZOE le 30/11) : le GARDIEN / PROMENEUR
  * répond DANS L'APP à la proposition de prix du propriétaire. Avant, seul le lien signé de l'e-mail
@@ -1644,6 +1672,7 @@ const answerPriceOffer651 = async (req, res) => {
 };
 
 module.exports = {
+  proposeMyPrice665,
   answerPriceOffer651,
   proposePrice2211,
   createApplication,

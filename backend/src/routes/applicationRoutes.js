@@ -7,7 +7,7 @@ const {
   cancelApplication,
   cancelSitterSentApplicationRequest,
   proposePrice2211,
-  answerPriceOffer651,
+  proposeMyPrice665, answerPriceOffer651,
 } = require('../controllers/applicationController');
 const { requireAuth, requireRole } = require('../middleware/auth');
 const { attachOwnerFromToken, attachUserFromToken } = require('../middleware/ownerContext');
@@ -256,6 +256,8 @@ router.post('/:id/respond', requireAuth, requireRole('owner'),
 router.post('/:id/price-offer', requireAuth, requireRole('owner'), proposePrice2211);
 // 651 (PAM, 01/12) — le gardien / promeneur répond DANS L'APP à la proposition (même règle que le lien
 // signé de l'e-mail : services/priceOffer2211.respond). Corps { answer: 'accept' | 'decline' }.
+// 665 — le gardien / promeneur propose SON prix (ce qu'il veut toucher) : { net }. PROVIDER_PRICE_665=off → 404.
+router.post('/:id/my-price', requireAuth, requireRole('sitter', 'walker'), proposeMyPrice665);
 router.post('/:id/price-offer/answer', requireAuth, requireRole('sitter', 'walker'), answerPriceOffer651);
 
 /**

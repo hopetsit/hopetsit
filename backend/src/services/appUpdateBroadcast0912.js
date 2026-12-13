@@ -23,7 +23,8 @@ const logger = require('../utils/logger');
  */
 const CAMPAIGNS = {
   '0912': { step: 'app_update_0912', type: 'app_update_0912', target: 660, email: true },
-  664: { step: 'app_update_664', type: 'app_update_664', target: 664, email: false },
+  // 14/12 — jamais envoyée pour la 664 : la 665 (négociation, choix du paiement) la remplace sur les deux stores.
+  664: { step: 'app_update_664', type: 'app_update_664', target: 665, email: false },
 };
 const campaignOf = (c) => CAMPAIGNS[String(c === undefined || c === null || c === '' ? '0912' : c)] || null;
 

@@ -33,6 +33,7 @@ import 'package:country_code_picker/country_code_picker.dart';
 import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:hopetsit/views/pet_owner/reservation_request/widgets/pub662_kit.dart';
+import 'package:hopetsit/widgets/status0912.dart' show Secondary662;
 import 'package:hopetsit/widgets/ui661.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -54,6 +55,7 @@ import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 import 'package:hopetsit/services/location_service.dart';
 import 'package:hopetsit/widgets/city_location_picker.dart';
 import 'package:hopetsit/services/app_log655.dart';
+import 'package:hopetsit/utils/street_address665.dart';
 
 /// Vrai si le téléphone ET l'adresse sont renseignés.
 bool profileHasContactInfo(ProfileModel profile) => profile.hasContactInfo;
@@ -160,6 +162,29 @@ Future<bool> ensureContactInfo(BuildContext context, {required String role}) asy
   return saved == true;
 }
 
+/// 665 — tons de la feuille à la couleur du PROFIL (avant : rouge et orange du
+/// propriétaire chez le gardien et le promeneur). Propriétaire : inchangé.
+class _Tint665 {
+  const _Tint665(this.role);
+  final String role;
+  bool get _own => role == 'owner';
+  Color get _a => profileAccentFor(role);
+  static const Color _night = Color(0xFF1F0F0A);
+  Color surface(BuildContext c) => _own
+      ? P662.surface(c)
+      : Color.lerp(P662.dark(c) ? _night : Colors.white, _a, P662.dark(c) ? 0.13 : 0.05)!;
+  Color field(BuildContext c) => _own
+      ? P662.field(c)
+      : Color.lerp(P662.dark(c) ? _night : Colors.white, _a, P662.dark(c) ? 0.20 : 0.10)!;
+  Color line(BuildContext c) => _own
+      ? P662.fieldLine(c)
+      : Color.lerp(P662.dark(c) ? _night : Colors.white, _a, P662.dark(c) ? 0.45 : 0.32)!;
+  Color soft(BuildContext c) => _own
+      ? P662.soft(c)
+      : Color.lerp(_a, P662.dark(c) ? Colors.white : Colors.black, P662.dark(c) ? 0.65 : 0.45)!;
+  Color action(BuildContext c) => _own ? P662.accentText(c) : P662.on(c, _a);
+}
+
 /// Feuille « Complète tes coordonnées » (utilisable aussi depuis la barre de
 /// complétion du profil). Renvoie true si enregistré.
 Future<bool?> showContactInfoSheet(
@@ -180,7 +205,7 @@ Future<bool?> showContactInfoSheet(
       padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
       child: Container(
         decoration: BoxDecoration(
-          color: P662.surface(ctx),
+          color: _Tint665(role).surface(ctx),
           borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
         ),
         child: SafeArea(
@@ -198,6 +223,10 @@ Future<bool?> showContactInfoSheet(
     ),
   );
 }
+
+/// Position simulée (tests seulement, jamais en prod).
+@visibleForTesting
+Future<Map<String, dynamic>?> Function()? detectForTests665;
 
 class _ContactInfoSheet extends StatefulWidget {
   const _ContactInfoSheet({required this.role, required this.profile});
@@ -221,6 +250,30 @@ class _ContactInfoSheetState extends State<_ContactInfoSheet> {
   double? _pickedLng;
   String _detectedCity = '';
   bool _locating = false;
+
+  /// 665 — adresse posée par « Ma position » ou la carte : elle peut être
+  /// remplacée par la suivante ; une adresse TAPÉE à la main ne l'est jamais.
+  String _autoAddress = '';
+
+  /// 665 — ce qui vient d'être trouvé (sous le champ), '' sinon.
+  String _addressNote = '';
+
+  void _fillAddress(Map<String, dynamic>? a) {
+    final line = addressLine665(a);
+    final typed = _address.text.trim();
+    final mayReplace = typed.isEmpty || typed == _autoAddress;
+    setState(() {
+      if (line.isNotEmpty && mayReplace) {
+        _address.text = line;
+        _autoAddress = line;
+      }
+      _addressNote = line.isEmpty
+          ? (_address.text.trim().isEmpty ? 'addr665_city_only' : '')
+          : (_address.text.trim() == line ? 'addr665_found' : '');
+    });
+    // L'erreur rouge « Entre ton adresse » d'un premier essai s'efface.
+    if (_address.text.trim().isNotEmpty) _formKey.currentState?.validate();
+  }
   final LocationService _locationService = LocationService();
 
   /// 650d — erreur du téléphone affichée SOUS la rangée, sur toute la largeur
@@ -240,7 +293,7 @@ class _ContactInfoSheetState extends State<_ContactInfoSheet> {
     if (_locating) return;
     setState(() => _locating = true);
     try {
-      final data = await _locationService.getUserLocationWithCity();
+      final data = await (detectForTests665 ?? _locationService.getUserLocationWithCity)();
       if (!mounted) return;
       final city = (data?['city'] as String? ?? '').trim();
       if (city.isNotEmpty) {
@@ -251,6 +304,7 @@ class _ContactInfoSheetState extends State<_ContactInfoSheet> {
           _pickedLng = data?['longitude'] as double?;
           _city.text = city;
         });
+        _fillAddress(data);
       } else {
         CustomSnackbar.showWarning(
           title: 'location573_title'.tr,
@@ -376,6 +430,8 @@ class _ContactInfoSheetState extends State<_ContactInfoSheet> {
   }
 
   /// 662 — champ du kit « zéro gris » (crème teinté, contour orange pâle).
+  late final _Tint665 _tint = _Tint665(widget.role);
+
   Widget _field662({
     required TextEditingController controller,
     String? label,
@@ -397,11 +453,27 @@ class _ContactInfoSheetState extends State<_ContactInfoSheet> {
       textCapitalization: textCapitalization,
       validator: validator,
       onChanged: onChanged,
-      cursorColor: P662.owner,
+      cursorColor: profileAccentFor(widget.role),
       style: P662.body(context),
-      decoration: P662.fieldDecoration(context, hint: hint, label: label).copyWith(
-        errorStyle: P662.caption(context, color: P662.error),
-      ),
+      decoration: _decoration665(hint, label),
+    );
+  }
+
+  InputDecoration _decoration665(String? hint, String? label) {
+    final InputDecoration d = P662.fieldDecoration(context, hint: hint, label: label).copyWith(
+      errorStyle: P662.caption(context, color: P662.error),
+    );
+    if (widget.role == 'owner') return d;
+    InputBorder edge(Color color, double w) => OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: color, width: w),
+        );
+    return d.copyWith(
+      fillColor: _tint.field(context),
+      hintStyle: (d.hintStyle ?? P662.body(context)).copyWith(color: _tint.soft(context)),
+      border: edge(_tint.line(context), 1.2),
+      enabledBorder: edge(_tint.line(context), 1.2),
+      focusedBorder: edge(profileAccentFor(widget.role), 1.6),
     );
   }
 
@@ -452,7 +524,7 @@ class _ContactInfoSheetState extends State<_ContactInfoSheet> {
                         const SizedBox(height: 4),
                         Text(
                           isProvider ? 'contact_gate_body_provider'.tr : 'contact_gate_body_owner'.tr,
-                          style: P662.help(context),
+                          style: P662.help(context).copyWith(color: _tint.soft(context)),
                         ),
                       ],
                     ),
@@ -461,12 +533,12 @@ class _ContactInfoSheetState extends State<_ContactInfoSheet> {
                     tooltip: 'common_cancel'.tr,
                     constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                     onPressed: _saving ? null : () => Navigator.of(context).pop(false),
-                    icon: Icon(Icons.close_rounded, color: P662.accentText(context)),
+                    icon: Icon(Icons.close_rounded, color: _tint.action(context)),
                   ),
                 ],
               ),
               SizedBox(height: 20.h),
-              Text('label_mobile_number'.tr, style: P662.strong(context, color: P662.soft(context), size: 13.5)),
+              Text('label_mobile_number'.tr, style: P662.strong(context, color: _tint.soft(context), size: 13.5)),
               const SizedBox(height: 6),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -474,9 +546,9 @@ class _ContactInfoSheetState extends State<_ContactInfoSheet> {
                   Container(
                     constraints: const BoxConstraints(minHeight: 50),
                     decoration: BoxDecoration(
-                      color: P662.field(context),
+                      color: _tint.field(context),
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: P662.fieldLine(context), width: 1.2),
+                      border: Border.all(color: _tint.line(context), width: 1.2),
                     ),
                     child: CountryCodePicker(
                       onChanged: (cc) {
@@ -519,16 +591,39 @@ class _ContactInfoSheetState extends State<_ContactInfoSheet> {
                   ),
                 ),
               SizedBox(height: 14.h),
-              Text('label_address'.tr, style: P662.strong(context, color: P662.soft(context), size: 13.5)),
+              Text('label_address'.tr, style: P662.strong(context, color: _tint.soft(context), size: 13.5)),
               const SizedBox(height: 6),
+              // 665 — « Remplir avec ma position » : un appui remplit la rue, le
+              // code postal et la ville (avant : la ville seule).
+              Secondary662(
+                key: const Key('addr665_use_position'),
+                label: 'addr665_use_position'.tr,
+                icon: Icons.my_location_rounded,
+                accent: accent,
+                loading: _locating,
+                onTap: (_locating || _saving) ? null : _detectCity,
+              ),
+              const SizedBox(height: 10),
               _field662(
-                hint: 'hint_address'.tr,
+                hint: 'addr665_hint'.tr,
                 controller: _address,
                 maxLines: 2,
                 textInputAction: TextInputAction.next,
                 textCapitalization: TextCapitalization.sentences,
                 validator: (v) => (v ?? '').trim().length < 2 ? 'error_address_required'.tr : null,
+                onChanged: (_) {
+                  if (_addressNote.isNotEmpty) setState(() => _addressNote = '');
+                },
               ),
+              if (_addressNote.isNotEmpty)
+                Padding(
+                  padding: EdgeInsets.only(top: 6.h, left: 4.w),
+                  child: Text(
+                    _addressNote.tr,
+                    key: const Key('addr665_note'),
+                    style: P662.caption(context, color: P662.on(context, accent)),
+                  ),
+                ),
               SizedBox(height: 14.h),
               // v610 NEO (Daniel, 04/10) — la ville se CHOISIT dans la liste
               // (ou « Ma position » / carte), jamais du texte libre.
@@ -539,6 +634,11 @@ class _ContactInfoSheetState extends State<_ContactInfoSheet> {
                 onGetLocation: _detectCity,
                 isGettingLocation: _locating,
                 detectedCity: _detectedCity,
+                showAutoChip665: false,
+                showDetectedNote665: false,
+                initialLat665: _pickedLat ?? widget.profile?.latitude,
+                initialLng665: _pickedLng ?? widget.profile?.longitude,
+                onAddress665: _fillAddress,
                 onLocationSelected: (city, lat, lng) {
                   setState(() {
                     _pickedLat = lat;
@@ -552,10 +652,10 @@ class _ContactInfoSheetState extends State<_ContactInfoSheet> {
                 children: [
                   Padding(
                     padding: const EdgeInsets.only(top: 1),
-                    child: Icon(Icons.lock_rounded, size: 15, color: P662.muted(context)),
+                    child: Icon(Icons.lock_rounded, size: 15, color: _tint.soft(context)),
                   ),
                   const SizedBox(width: 6),
-                  Expanded(child: Text('contact_gate_privacy'.tr, style: P662.caption(context))),
+                  Expanded(child: Text('contact_gate_privacy'.tr, style: P662.caption(context, color: _tint.soft(context)))),
                 ],
               ),
               SizedBox(height: 20.h),

@@ -2,7 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:hopetsit/widgets/ui661.dart';
 import 'package:hopetsit/views/pet_sitter/widgets/short_post_card655.dart'
-    show myApplicationPrices655, Apply661, ApplyBar661, ApplyBarState661, applyDuration661, showApplySheet661;
+    show myApplicationPrices655, Apply661, ApplyBar661, ApplyBarState661, applyDuration661, showApplySheet661, priceCurrency665;
 import 'package:hopetsit/utils/owner_price_estimate661.dart';
 import 'package:hopetsit/utils/currency_helper.dart';
 import 'package:hopetsit/utils/map_ui_state.dart' show openMainTabOr;
@@ -325,6 +325,7 @@ class _NotificationPostViewScreenState
         await _loadMyApplication646();
         if (state == OwnerRequestApplyState.sent && mounted) {
           await contactAfterApply655(context, role: role);
+          if (mounted) await photoAfterApply665(context, post.id);
         }
       }
     } on ApiException catch (error) {
@@ -374,6 +375,7 @@ class _NotificationPostViewScreenState
   /// Feuille courte : true = envoyer.
   Future<bool> _confirmApply661(PostModel post) {
     final missing = _missingRateFor(post);
+    final estimate665 = _estimateForPost(post);
     return showApplySheet661(
       context,
       accent: AppColors.activeRoleAccent(),
@@ -387,6 +389,10 @@ class _NotificationPostViewScreenState
       gainNote: _gainNote661(post),
       hint: missing == null ? '' : gainHintKey646(missing).tr,
       ownerFirst: post.owner.name.trim().split(RegExp(r'\s+')).first,
+      // 665 — « Proposer un autre prix » (demande datée seulement).
+      postId: post.isDatesTbd ? '' : post.id,
+      net665: (estimate665 != null && estimate665.net > 0) ? estimate665.net : null,
+      currency665: priceCurrency665(post, estimate665),
     );
   }
 

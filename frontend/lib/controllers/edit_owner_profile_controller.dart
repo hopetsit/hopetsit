@@ -7,6 +7,7 @@ import 'package:hopetsit/data/network/api_exception.dart';
 import 'package:hopetsit/controllers/profile_controller.dart';
 import 'package:hopetsit/controllers/auth_controller.dart';
 import 'package:hopetsit/repositories/user_repository.dart';
+import 'package:hopetsit/utils/street_address665.dart';
 import 'package:hopetsit/utils/postal_code2310.dart';
 import 'package:hopetsit/utils/date_slash_formatter.dart'
     show parseDdMmYyyy, ageInYears;
@@ -541,9 +542,12 @@ class EditOwnerProfileController extends GetxController {
           locationController.text = userCity.value;
         }
 
-        if (locationData['street'] != null) {
-          addressController.text = locationData['street'] as String;
-        }
+        // 665 — la rue et son numéro, et le code postal ; jamais un champ
+        // vidé (ni un code « V9MG+XX ») quand la rue n'est pas connue.
+        final street665 = addressLine665(locationData, withPostal: false);
+        if (street665.isNotEmpty) addressController.text = street665;
+        final postal665 = (locationData['postalCode'] ?? '').toString().trim();
+        if (postal665.isNotEmpty) postalCodeController.text = postal665;
 
         CustomSnackbar.showSuccess(
           title: 'location_found_title',

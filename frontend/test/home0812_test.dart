@@ -276,9 +276,9 @@ void main() {
             lang: lang));
         await tester.pump(const Duration(milliseconds: 50));
         expect(tester.takeException(), isNull);
-        expect(find.text(lang == 'fr' ? 'Profil actif' : 'Aktives Profil'), findsOneWidget);
-        expect(find.text(lang == 'fr' ? 'Promeneur' : 'Gassigeher'), findsWidgets);
-        expect(find.byKey(const ValueKey<String>('home0812_switch')), findsOneWidget);
+        // 665 — le profil et son changement sont dans l'en-tête (pastille).
+        expect(find.text(lang == 'fr' ? 'Profil actif' : 'Aktives Profil'), findsNothing);
+        expect(find.byKey(const ValueKey<String>('home0812_switch')), findsNothing);
         expect(find.byKey(const ValueKey<String>('home0812_tile_availability')), findsOneWidget);
         expect(find.byKey(const ValueKey<String>('home0812_tile_earnings')), findsOneWidget);
         expect(find.text('50 km'), findsOneWidget);
@@ -302,7 +302,6 @@ void main() {
       )));
       await tester.pump(const Duration(milliseconds: 50));
       expect(find.text('Élargir mon rayon'), findsOneWidget);
-      expect(find.text('Gardien'), findsWidgets);
       await tester.tap(find.byKey(const ValueKey<String>('home0812_see_requests')));
       expect(radius, 1);
     });

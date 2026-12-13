@@ -169,7 +169,20 @@ class MyApplication651 {
     this.bookingPaymentStatus = '',
     this.lastOfferStatus = '',
     this.negotiated = false,
+    this.minePrice665 = false,
+    this.canPropose665 = false,
+    this.minNet665,
+    this.maxNet665,
+    this.currentNet665,
   });
+
+  /// 665 — « Proposer mon prix » (`providerPrice665View` du serveur) : le prix
+  /// actuel vient de moi, je peux (re)proposer, et entre quelles bornes.
+  final bool minePrice665;
+  final bool canPropose665;
+  final double? minNet665;
+  final double? maxNet665;
+  final double? currentNet665;
 
   /// 661 (suivi prestataire) — réservation créée quand le propriétaire l'a
   /// choisi(e) ('' sinon) et son état brut (repli quand la liste des
@@ -232,6 +245,7 @@ class MyApplication651 {
       if (p is Map) pet = _str651(p['petName']);
     }
     final pricing = j['pricing'] is Map ? j['pricing'] as Map : const {};
+    final mine665 = j['providerPrice665View'] is Map ? j['providerPrice665View'] as Map : const {};
     final rate = _num651(pricing['commissionRate']);
     final cur = _str651(pricing['currency']).toUpperCase();
     return MyApplication651(
@@ -263,7 +277,13 @@ class MyApplication651 {
       bookingPaymentStatus:
           _bookingField651(j['bookingId'], 'paymentStatus').toLowerCase(),
       lastOfferStatus: _lastOfferStatus651(j['priceOffer2211']),
-      negotiated: pricing['negotiated2211'] == true,
+      // 665 — « prix convenu » : pas un prix que je suis seul(e) à proposer.
+      negotiated: pricing['negotiated2211'] == true && !(mine665['mine'] == true),
+      minePrice665: mine665['mine'] == true,
+      canPropose665: mine665['canPropose'] == true,
+      minNet665: _num651(mine665['minNet']),
+      maxNet665: _num651(mine665['maxNet']),
+      currentNet665: _num651(mine665['currentNet']),
       distanceKm655: serverKm655(j['distanceKm655'] ??
           (j['postId'] is Map ? (j['postId'] as Map)['distanceKm655'] : null)),
     );

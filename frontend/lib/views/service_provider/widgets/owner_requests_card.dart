@@ -4,6 +4,7 @@
 // candidature en UN appui (« Proposer mes services », bouton signature à la
 // couleur du rôle du SPECTATEUR). Widget PUR : l'écran fournit les demandes,
 // les états et le rappel.
+import 'package:hopetsit/widgets/ui661.dart';
 import 'package:hopetsit/utils/units657.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -26,7 +27,11 @@ class OwnerRequestsCard extends StatelessWidget {
     required this.viewerRole,
     required this.states,
     required this.onPropose,
+    this.onProposePrice665,
   });
+
+  /// 665 — « Proposer un autre prix » (null = pas proposé).
+  final void Function(OwnerActiveRequest r)? onProposePrice665;
 
   final List<OwnerActiveRequest> requests;
 
@@ -63,6 +68,7 @@ class OwnerRequestsCard extends StatelessWidget {
               viewerRole: viewerRole,
               state: states[requests[i].id] ?? applyStateFromServer(requests[i].myApplication),
               onPropose: () => onPropose(requests[i]),
+              onProposePrice665: onProposePrice665 == null ? null : () => onProposePrice665!(requests[i]),
             ),
           ],
         ],
@@ -76,12 +82,14 @@ class _RequestTile extends StatelessWidget {
     required this.request,
     required this.viewerRole,
     required this.state,
+    this.onProposePrice665,
     required this.onPropose,
   });
 
   final OwnerActiveRequest request;
   final String viewerRole;
   final OwnerRequestApplyState state;
+  final VoidCallback? onProposePrice665;
   final VoidCallback onPropose;
 
   String _dates(BuildContext context) {
@@ -165,6 +173,19 @@ class _RequestTile extends StatelessWidget {
           enabled: enabled || state == OwnerRequestApplyState.busy,
           onTap: enabled ? onPropose : null,
         ),
+        if (enabled && onProposePrice665 != null && state != OwnerRequestApplyState.busy && request.startDate != null) ...<Widget>[
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            child: Secondary661(
+              key: ValueKey<String>('owner_request_price665_${request.id}'),
+              label: 'price665_propose'.tr,
+              icon: Icons.edit_rounded,
+              accent: color,
+              onTap: onProposePrice665,
+            ),
+          ),
+        ],
       ],
     );
   }

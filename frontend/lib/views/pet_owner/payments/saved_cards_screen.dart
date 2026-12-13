@@ -177,6 +177,7 @@ Future<bool> runAddCardVerificationFlow(
       amount: amount,
       currency: currency,
       customerId: customerId.isEmpty ? null : customerId,
+      googlePay: false, // 665 — ici on enregistre une carte
     );
 
     if (!result.isSuccess) {

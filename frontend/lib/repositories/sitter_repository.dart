@@ -1,3 +1,4 @@
+import 'package:hopetsit/views/shared/my_price665.dart' show ApplyPrice665;
 import 'package:hopetsit/models/owner_active_request.dart';
 import 'dart:io';
 import 'package:hopetsit/data/network/api_client.dart';
@@ -619,6 +620,7 @@ class SitterRepository {
         );
       }
     }
+    final double? proposed665 = ApplyPrice665.take(postId);
     final response = await _apiClient.post(
       ApiEndpoints.applications,
       queryParameters: {'ownerId': ownerId},
@@ -638,6 +640,8 @@ class SitterRepository {
         'basePrice': basePrice,
         if (duration != null) 'duration': duration,
         if (postId != null && postId.trim().isNotEmpty) 'postId': postId,
+        // 665 — « Proposer un autre prix » : ce que je veux toucher.
+        if (proposed665 != null) 'proposedNet': proposed665,
       },
       requiresAuth: true,
     );
@@ -678,6 +682,20 @@ class SitterRepository {
       'Unexpected cancel application request response.',
       details: response,
     );
+  }
+
+  /// 665 — mon prix pour MA candidature (ce que je veux toucher).
+  /// POST /applications/{id}/my-price { net }.
+  Future<Map<String, dynamic>> proposeMyPrice665({
+    required String applicationId,
+    required double net,
+  }) async {
+    final response = await _apiClient.post(
+      '${ApiEndpoints.applications}/$applicationId/my-price',
+      body: {'net': net},
+      requiresAuth: true,
+    );
+    return response is Map ? Map<String, dynamic>.from(response) : <String, dynamic>{};
   }
 
   /// 651 (PAM, 01/12) — le gardien / promeneur répond DANS L'APP à la

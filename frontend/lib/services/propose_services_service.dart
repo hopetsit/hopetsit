@@ -4,7 +4,9 @@
 // (animal de l'annonce, service, date, créneau, mon tarif de base, `postId`).
 // Règles serveur inchangées : 403 `OWN_POST` sur sa propre annonce, doublon
 // d'une candidature en attente → `duplicatePrevented`.
+import 'package:flutter/widgets.dart' show BuildContext;
 import 'package:get/get.dart';
+import 'package:hopetsit/views/profile/widgets/contact_info_gate.dart' show kApplyFirst655;
 import 'package:hopetsit/utils/apply_distance617.dart'; // 663 — refus « trop loin » expliqué
 import 'package:hopetsit/utils/apply_pets655.dart';
 import 'package:hopetsit/views/shared/photo_nudge644.dart';
@@ -74,6 +76,13 @@ Future<double> myBasePrice(SitterRepository repo, String role) async {
   return 0;
 }
 
+/// 665 — après une candidature ENVOYÉE : « Ajoute ta photo » (une fois par
+/// demande, seulement si la photo manque ; le résultat est ignoré).
+Future<void> photoAfterApply665(BuildContext context, String postId) async {
+  if (!kApplyFirst655 || !context.mounted) return;
+  await PhotoNudge644.maybeShow(postId, context: context);
+}
+
 /// Envoie la candidature ; renvoie l'état final du bouton.
 Future<OwnerRequestApplyState> proposeMyServices(OwnerActiveRequest r, {required String role}) async {
   if (!Get.isRegistered<SitterRepository>()) return OwnerRequestApplyState.idle;
@@ -82,7 +91,10 @@ Future<OwnerRequestApplyState> proposeMyServices(OwnerActiveRequest r, {required
     return OwnerRequestApplyState.idle;
   }
   // 644 — « Ajoute ta photo » : une fois par demande, jamais bloquant.
-  await PhotoNudge644.maybeShow(r.id);
+  // 665 (14/12) — APRÈS l'envoi, comme sur l'accueil et la PawMap (règle 655 :
+  // la candidature part au premier geste). Posée avant, quitter l'écran à ce
+  // moment-là perdait la candidature. Voir [photoAfterApply665].
+  if (!kApplyFirst655) await PhotoNudge644.maybeShow(r.id);
   try {
     final repo = Get.find<SitterRepository>();
     // 646 (PAM, 25/11/2026 — ordre de Daniel) : plus de blocage dans l'app

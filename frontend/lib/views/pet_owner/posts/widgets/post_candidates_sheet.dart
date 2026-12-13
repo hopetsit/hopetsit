@@ -2183,6 +2183,15 @@ class _CandidateCard extends StatelessWidget {
                     ],
                   ),
                 ),
+                      // 665 — ce prix vient du gardien / promeneur : on le dit.
+                      if (app.priceOffer?.providerNet665 != null) ...[
+                        SizedBox(height: 3.h),
+                        Text(
+                          'price665_owner_tag'.tr.replaceAll('{name}', app.sitter.name.trim().split(RegExp(r'\s+')).first),
+                          key: Key('price665_owner_tag_sheet_${app.id}'),
+                          style: T661.caption(context, color: U661.accentDeep(context, AppColors.primaryColor)).copyWith(fontWeight: FontWeight.w600),
+                        ),
+                      ],
                       if (detail.isNotEmpty) ...[
                         SizedBox(height: 2.h),
                         OneLine657(child: InterText(

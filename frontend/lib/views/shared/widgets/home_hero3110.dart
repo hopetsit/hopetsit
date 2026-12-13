@@ -157,8 +157,8 @@ class HomeHero3110 extends StatelessWidget {
   final double bottomPadding;
 
   /// 661 — facultatif : la pastille du rôle devient un bouton « Propriétaire
-  /// ⌄ » (zone ≥ 44 px) qui ouvre la liste des 3 profils. null = pastille
-  /// simple, comme avant (accueils gardien / promeneur inchangés).
+  /// ⌄ » (zone ≥ 44 px) qui ouvre la liste des 3 profils. 665 — les trois
+  /// accueils s'en servent ; null = pastille simple.
   final VoidCallback? onRoleTap;
 
   @override
@@ -211,29 +211,60 @@ class HomeHero3110 extends StatelessWidget {
               const SizedBox(height: 1),
               // 631 (ZOE) : le badge passe sous le nom quand les deux ne
               // tiennent pas sur la ligne (« Camill… » coupé sur iPhone 16).
-              Wrap(
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 8,
-                runSpacing: 3,
-                children: <Widget>[
-                  Text(
-                    name,
-                    key: const ValueKey<String>('home_hero_name'),
-                    // 662 — le nom passe sur 2 lignes plutôt que d'être coupé
-                    // (« Camille Du… » à 320 dp).
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: pop3110(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: -0.3,
-                      color: Colors.white,
-                      height: 1.15,
+              // 665 (Daniel, 14/12) — la pastille reste À CÔTÉ du nom chez les
+              // trois profils : quand il manque quelques points (« Promeneur »
+              // est plus long que « Gardien »), la ligne se resserre un peu
+              // (jamais sous 80 %) au lieu de passer dessous.
+              LayoutBuilder(builder: (BuildContext context, BoxConstraints box) {
+                final TextStyle nameStyle = pop3110(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: -0.3,
+                  color: Colors.white,
+                  height: 1.15,
+                );
+                final double need = _textWidth(context, name, nameStyle) +
+                    8 +
+                    _textWidth(context, roleLabelKey(role).tr, _roleLabelStyle) +
+                    (onRoleTap == null ? 34 : 51);
+                final double k = box.maxWidth / need;
+                if (k < 1 && k >= 0.8) {
+                  return FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        Text(name,
+                            key: const ValueKey<String>('home_hero_name'),
+                            maxLines: 1,
+                            softWrap: false,
+                            style: nameStyle),
+                        const SizedBox(width: 8),
+                        // Cible tactile : toujours 44 points à l'écran.
+                        if (onRoleTap == null) _roleBadge() else _roleButton661(minHeight: 44.5 / k),
+                      ],
                     ),
-                  ),
-                  if (onRoleTap == null) _roleBadge() else _roleButton661(),
-                ],
-              ),
+                  );
+                }
+                return Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  runSpacing: 3,
+                  children: <Widget>[
+                    Text(
+                      name,
+                      key: const ValueKey<String>('home_hero_name'),
+                      // 662 — le nom passe sur 2 lignes plutôt que d'être coupé
+                      // (« Camille Du… » à 320 dp).
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: nameStyle,
+                    ),
+                    if (onRoleTap == null) _roleBadge() else _roleButton661(),
+                  ],
+                );
+              }),
             ],
           ),
         ),
@@ -257,8 +288,27 @@ class HomeHero3110 extends StatelessWidget {
     );
   }
 
+  static TextStyle get _roleLabelStyle => pop3110(
+        fontSize: 11,
+        fontWeight: FontWeight.w600,
+        color: Colors.white,
+        height: 1.2,
+      );
+
+  static double _textWidth(BuildContext context, String text, TextStyle style) {
+    final TextPainter p = TextPainter(
+      text: TextSpan(text: text, style: DefaultTextStyle.of(context).style.merge(style)),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final double w = p.width;
+    p.dispose();
+    return w;
+  }
+
   /// 661 — pastille du rôle + chevron, cible tactile de 44 px de haut.
-  Widget _roleButton661() {
+  Widget _roleButton661({double minHeight = 44}) {
     return Semantics(
       button: true,
       label: '${roleLabelKey(role).tr} · ${'h0812_switch_a11y'.tr}',
@@ -270,7 +320,7 @@ class HomeHero3110 extends StatelessWidget {
           borderRadius: BorderRadius.circular(999),
           onTap: onRoleTap,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 44),
+            constraints: BoxConstraints(minHeight: minHeight),
             child: Align(
               widthFactor: 1,
               alignment: Alignment.centerLeft,
@@ -297,20 +347,15 @@ class HomeHero3110 extends StatelessWidget {
           // 642 (ZOE) — libellés longs (polonais « Wyprowadzacz psów ») ou
           // gros caractères : la pastille débordait de la rangée. Le libellé
           // reste ENTIER et rétrécit juste ce qu'il faut pour tenir.
+          // 665 — jamais sous 78 % (avec le chevron, « Wyprowadzacz psów »
+          // tombait à 64 %) : au-delà, deux lignes.
           Flexible(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: AlignmentDirectional.centerStart,
+            child: OneLine657(
               child: Text(
                 roleLabelKey(role).tr,
                 maxLines: 1,
                 softWrap: false,
-                style: pop3110(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.white,
-                  height: 1.2,
-                ),
+                style: _roleLabelStyle,
               ),
             ),
           ),

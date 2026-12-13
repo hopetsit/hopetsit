@@ -2,6 +2,8 @@
 // une carte COURTE (service · animal, dates, « à 2 km », « Tu reçois 600 € »
 // en gros, bouton « Voir ») ; la fiche complète s'ouvre au toucher, en place.
 // Les annonces sont classées de la plus proche à la plus lointaine.
+import 'package:hopetsit/utils/currency_helper.dart';
+import 'package:hopetsit/views/shared/my_price665.dart';
 import 'package:hopetsit/widgets/status0912.dart';
 import 'package:hopetsit/utils/units657.dart';
 import 'package:hopetsit/utils/km655.dart';
@@ -934,6 +936,15 @@ class ApplyBar661 extends StatelessWidget {
   }
 }
 
+/// 665 — devise du prix que je propose : celle de la demande, sinon de mon
+/// estimation, sinon la mienne (euro par défaut). Pure.
+String priceCurrency665(PostModel post, PostPriceEstimate? e) {
+  final String p = post.budgetCurrency.trim().toUpperCase();
+  if (p.isNotEmpty) return p;
+  final String c = (e?.currency ?? '').trim().toUpperCase();
+  return c.isEmpty ? 'EUR' : c;
+}
+
 /// 661 — la feuille COURTE avant l'envoi : ce que je fais, ce que je touche,
 /// ce qui se passe ensuite. Un bouton « Envoyer ma candidature ». Rend `true`
 /// si la personne confirme. Aucun appel réseau ici : c'est l'écran qui envoie.
@@ -950,7 +961,13 @@ Future<bool> showApplySheet661(
   String ownerFirst = '',
   String duration = '',
   String gainNote = '',
+  // 665 — « Proposer un autre prix » : demande concernée ('' = pas proposé),
+  // prix de départ (net), devise.
+  String postId = '',
+  double? net665,
+  String currency665 = 'EUR',
 }) async {
+  ApplyPrice665.put(postId, null); // rien d'un essai précédent
   final bool? ok = await showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
@@ -969,13 +986,17 @@ Future<bool> showApplySheet661(
       ownerFirst: ownerFirst,
       duration: duration,
       gainNote: gainNote,
+      postId: postId,
+      net665: net665,
+      currency665: currency665,
     ),
   );
+  if (ok != true) ApplyPrice665.put(postId, null);
   return ok == true;
 }
 
 /// Contenu de la feuille (testable seul).
-class ApplySheet661 extends StatelessWidget {
+class ApplySheet661 extends StatefulWidget {
   const ApplySheet661({
     super.key,
     required this.accent,
@@ -989,6 +1010,9 @@ class ApplySheet661 extends StatelessWidget {
     this.ownerFirst = '',
     this.duration = '',
     this.gainNote = '',
+    this.postId = '',
+    this.net665,
+    this.currency665 = 'EUR',
   });
 
   final Color accent;
@@ -1002,9 +1026,52 @@ class ApplySheet661 extends StatelessWidget {
   final String ownerFirst;
   final String duration;
   final String gainNote;
+  final String postId;
+  final double? net665;
+  final String currency665;
+
+  @override
+  State<ApplySheet661> createState() => _ApplySheet661State();
+}
+
+class _ApplySheet661State extends State<ApplySheet661> {
+  /// 665 — mon prix pour cette demande ; null = le prix de départ.
+  double? _mine;
+
+  Future<void> _editPrice665() async {
+    final double? v = await showMyPriceSheet665(
+      context,
+      accent: widget.accent,
+      currency: widget.currency665,
+      currentNet: widget.net665,
+      ownerFirst: widget.ownerFirst,
+    );
+    if (v == null || !mounted) return;
+    ApplyPrice665.put(widget.postId, v);
+    setState(() => _mine = v);
+  }
+
+  void _resetPrice665() {
+    ApplyPrice665.put(widget.postId, null);
+    setState(() => _mine = null);
+  }
 
   @override
   Widget build(BuildContext context) {
+    final Color accent = widget.accent;
+    final List<PostPet> pets = widget.pets;
+    final String service = widget.service, date = widget.date, time = widget.time, where = widget.where;
+    final String ownerFirst = widget.ownerFirst, duration = widget.duration;
+    final double? mine = _mine;
+    final String mineText = mine == null ? '' : CurrencyHelper.formatCompact(widget.currency665, mine);
+    final String gain = mine == null ? widget.gain : mineText;
+    final String hint = widget.hint;
+    final String gainNote = mine == null
+        ? widget.gainNote
+        : 'price665_mine_note'
+            .tr
+            .replaceAll('{name}', ownerFirst.trim().isEmpty ? 'ux651_owner_fallback'.tr : ownerFirst.trim())
+            .replaceAll('{total}', CurrencyHelper.format(widget.currency665, ownerTotal665(mine, 0.2, widget.currency665)));
     final String info = ownerFirst.trim().isNotEmpty
         ? 'apply661_sheet_info'.tr.replaceAll('{name}', ownerFirst.trim())
         : 'apply661_sheet_info_anon'.tr;
@@ -1044,6 +1111,29 @@ class ApplySheet661 extends StatelessWidget {
                   hint: hint,
                   gainNote: gainNote,
                 ),
+                // 665 — négocier AVANT d'envoyer : mon prix part avec ma
+                // candidature ; le propriétaire choisit ou répond.
+                if (widget.postId.isNotEmpty) ...<Widget>[
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    child: Secondary661(
+                      key: const ValueKey<String>('price665_open'),
+                      label: (gain.isEmpty ? 'price665_propose_first' : 'price665_propose').tr,
+                      icon: Icons.edit_rounded,
+                      accent: accent,
+                      onTap: _editPrice665,
+                    ),
+                  ),
+                  if (mine != null)
+                    Center(
+                      child: Link661(
+                        key: const ValueKey<String>('price665_reset'),
+                        label: 'price665_back'.tr,
+                        onTap: _resetPrice665,
+                      ),
+                    ),
+                ],
                 const SizedBox(height: 16),
                 Text(info, maxLines: 4, style: T661.secondary(context)),
               ],
@@ -1058,7 +1148,7 @@ class ApplySheet661 extends StatelessWidget {
             children: <Widget>[
               Primary661(
                 key: const ValueKey<String>('apply661_sheet_send'),
-                label: 'apply661_send'.tr,
+                label: mine == null ? 'apply661_send'.tr : 'price665_send_at'.tr.replaceAll('{amount}', mineText),
                 accent: accent,
                 onTap: () => Navigator.of(context).pop(true),
               ),

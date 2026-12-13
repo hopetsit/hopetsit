@@ -33,7 +33,7 @@ import 'package:hopetsit/utils/provider_distance655.dart';
 import 'package:hopetsit/utils/km655.dart';
 import 'package:hopetsit/utils/slot663.dart';
 import 'package:hopetsit/utils/suivi661.dart' show pendingOffers661;
-import 'package:hopetsit/utils/ux651.dart' show MyApplication651;
+import 'package:hopetsit/utils/ux651.dart' show MyApplication651, dateRange651;
 import 'package:hopetsit/views/booking/widgets/booking_hub0812.dart';
 import 'package:hopetsit/widgets/cand_banner655.dart'
     show CandTarget657, candidatesTarget657, sortRecent655;
@@ -491,7 +491,7 @@ List<HomeNewRequest663> pickNewRequests663({
 }) {
   final PostModel p = r.post;
   // Même règle que la fiche de la PawMap : NearbyRequestPost.slotLabel663 (une seule source du créneau).
-  final String slot = NearbyRequestPost(
+  String slot = NearbyRequestPost(
     id: p.id,
     ownerId: p.owner.id,
     ownerName: '',
@@ -518,6 +518,18 @@ List<HomeNewRequest663> pickNewRequests663({
   final DateTime? s = p.startDate;
   if (s != null && !p.isDatesTbd && p.dayOnly != true && slot.isNotEmpty) {
     lead = leadText663(placeWallTime663(s), placeWallTime663(now), lang);
+  }
+  // 665 — garde de plusieurs jours : ses vraies dates (« 16 → 18 déc. »), les
+  // mêmes que sur la fiche ; avant, la carte disait « Dates à convenir ».
+  if (slot.isEmpty && s != null && !p.isDatesTbd && p.dateMode != 'approx') {
+    slot = dateRange651(
+      startDate: s.toIso8601String(),
+      serviceDay: p.startDay,
+      endDate: p.endDate?.toIso8601String(),
+      endDay: p.endDay,
+      dayOnly: p.dayOnly,
+      now: now,
+    );
   }
   final String cur = p.budgetCurrency.trim().isNotEmpty ? p.budgetCurrency.trim().toUpperCase() : 'EUR';
   final String price = p.budget > 0 ? CurrencyHelper.formatCompact(cur, p.budget) : '';
