@@ -112,9 +112,11 @@ router.get('/checkout', async (req, res) => {
     `currency=${currency} country=${country} customer=${customerId || 'none'}`,
   );
 
-  const successUrl = `${req.protocol}://${req.get('host')}/api/v1/airwallex/checkout/done?status=success`;
-  const cancelUrl = `${req.protocol}://${req.get('host')}/api/v1/airwallex/checkout/done?status=cancel`;
-  const failUrl = `${req.protocol}://${req.get('host')}/api/v1/airwallex/checkout/done?status=fail`;
+  // 665 — page ouverte dans Chrome par l'app Android (« Payer avec Google Pay ») : la page de fin le sait et le dit.
+  const tab665 = req.query.tab === '1' ? '&tab=1' : '';
+  const successUrl = `${req.protocol}://${req.get('host')}/api/v1/airwallex/checkout/done?status=success${tab665}`;
+  const cancelUrl = `${req.protocol}://${req.get('host')}/api/v1/airwallex/checkout/done?status=cancel${tab665}`;
+  const failUrl = `${req.protocol}://${req.get('host')}/api/v1/airwallex/checkout/done?status=fail${tab665}`;
 
   // The components-sdk auto-discovers the customer and saved cards from the
   // PaymentIntent's `customer_id` server-side. We just call redirectToCheckout
@@ -379,6 +381,7 @@ router.get('/checkout', async (req, res) => {
 router.get('/checkout/done', (req, res) => {
   const status = String(req.query.status || 'unknown');
   res.set('Content-Type', 'text/html; charset=utf-8');
+  if (req.query.tab === '1') return res.send(donePage665(status, req.get('accept-language')));
   res.send(
     `<!doctype html><meta charset=utf-8>` +
     `<title>HoPetSit</title>` +
@@ -388,6 +391,53 @@ router.get('/checkout/done', (req, res) => {
     `</body>`,
   );
 });
+
+// ─── 665 — Google Pay depuis l'app Android ───────────────────────────────────
+//
+// DANS la fenêtre web de l'app, Google refuse (OR_BIBED_11, vrai téléphone de Daniel, 14/12). L'app ouvre donc la même
+// page de paiement dans Chrome, où Google Pay marche comme sur le site, puis demande ici si c'est payé.
+
+/** Ce que l'app peut proposer. Coupe-circuit sans nouvelle version : GOOGLE_PAY_TAB_665=off. */
+router.get('/pay-options', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json({ googlePayTab: process.env.AIRWALLEX_WALLETS_664 !== 'off' && process.env.GOOGLE_PAY_TAB_665 !== 'off' });
+});
+
+/** État d'une intention : 'paid' | 'pending' | 'open' | 'cancelled' | 'unknown'. Lecture seule, personne connectée seulement. */
+router.get('/intent-status', requireAuth, async (req, res) => {
+  const id = String(req.query.intent || '').trim();
+  res.set('Cache-Control', 'no-store');
+  if (!/^[A-Za-z0-9_-]{6,80}$/.test(id)) return res.status(400).json({ error: 'Invalid intent.', code: 'BAD_INTENT' });
+  try {
+    const pi = await require('../services/airwallexService').retrievePaymentIntent(id);
+    const s = String((pi && pi.status) || '').toUpperCase();
+    const state = { SUCCEEDED: 'paid', CANCELLED: 'cancelled', PENDING: 'pending', REQUIRES_CAPTURE: 'pending' }[s] || (s ? 'open' : 'unknown');
+    return res.json({ state });
+  } catch (e) {
+    logger.warn(`[airwallex.intent-status] ${e && e.message ? e.message : e}`);
+    return res.json({ state: 'unknown' }); // l'app réessaie ; jamais une erreur affichée
+  }
+});
+
+const DONE_665 = {
+  fr: ['C\'est payé !', 'Tu reviens dans HoPetSit tout seul. Sinon, ferme cette page (✕ en haut).', 'Paiement non terminé', 'Ferme cette page (✕ en haut) pour revenir dans HoPetSit. Rien n\'a été débité.'],
+  en: ['Payment done!', 'You go back to HoPetSit automatically. If not, close this page (✕ at the top).', 'Payment not completed', 'Close this page (✕ at the top) to go back to HoPetSit. You have not been charged.'],
+  es: ['¡Pagado!', 'Vuelves a HoPetSit automáticamente. Si no, cierra esta página (✕ arriba).', 'Pago sin terminar', 'Cierra esta página (✕ arriba) para volver a HoPetSit. No se ha cobrado nada.'],
+  de: ['Bezahlt!', 'Du kommst automatisch zu HoPetSit zurück. Falls nicht, schließ diese Seite (✕ oben).', 'Zahlung nicht abgeschlossen', 'Schließ diese Seite (✕ oben), um zu HoPetSit zurückzukehren. Es wurde nichts abgebucht.'],
+  it: ['Pagato!', 'Torni su HoPetSit da solo. Altrimenti chiudi questa pagina (✕ in alto).', 'Pagamento non completato', 'Chiudi questa pagina (✕ in alto) per tornare su HoPetSit. Non è stato addebitato nulla.'],
+  pt: ['Está pago!', 'Voltas ao HoPetSit automaticamente. Se não, fecha esta página (✕ em cima).', 'Pagamento não concluído', 'Fecha esta página (✕ em cima) para voltar ao HoPetSit. Nada foi cobrado.'],
+  ko: ['결제 완료!', '자동으로 HoPetSit으로 돌아가요. 안 되면 이 페이지를 닫아 주세요(위쪽 ✕).', '결제가 완료되지 않았어요', '이 페이지를 닫고(위쪽 ✕) HoPetSit으로 돌아가세요. 청구된 금액은 없습니다.'],
+  ja: ['お支払い完了！', '自動でHoPetSitに戻ります。戻らない場合は、このページを閉じてください（上の✕）。', 'お支払いは完了していません', 'このページを閉じて（上の✕）HoPetSitに戻ってください。請求はありません。'],
+  pl: ['Zapłacone!', 'Wrócisz do HoPetSit automatycznie. Jeśli nie, zamknij tę stronę (✕ u góry).', 'Płatność nieukończona', 'Zamknij tę stronę (✕ u góry), aby wrócić do HoPetSit. Nic nie pobrano.'],
+};
+function donePage665(status, acceptLanguage) {
+  const lang = String(acceptLanguage || '').split(',').map((x) => x.trim().slice(0, 2).toLowerCase()).find((x) => DONE_665[x]) || 'en';
+  const t = DONE_665[lang]; const ok = status === 'success';
+  return `<!doctype html><html lang="${lang}"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>HoPetSit</title>`
+    + '<body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#FBE6DF;font-family:system-ui,sans-serif;color:#2B1712">'
+    + `<main style="max-width:340px;padding:32px;text-align:center"><div style="width:84px;height:84px;margin:0 auto 20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:44px;color:#fff;background:${ok ? '#16A34A' : '#C92A12'}">${ok ? '✓' : '!'}</div>`
+    + `<h1 style="font-size:26px;margin:0 0 10px">${ok ? t[0] : t[2]}</h1><p style="font-size:17px;line-height:1.5;margin:0;color:#6B3A2E">${ok ? t[1] : t[3]}</p></main></body></html>`;
+}
 
 // ─── Diagnostic : returns the user's Airwallex state ─────────────────────────
 //
