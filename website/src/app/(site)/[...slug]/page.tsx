@@ -55,6 +55,10 @@ function webFallbackFor(path: string): { href: string; label: string; direct?: b
   const first = segments[0] ?? "";
   switch (first) {
     case "bookings":
+      // 664 — /bookings/<id> (e-mails, push) ouvre CE dossier sur le site.
+      if (segments[1] && /^[A-Za-z0-9_-]{6,64}$/.test(segments[1])) {
+        return { href: `/bookings?id=${encodeURIComponent(segments[1])}`, label: "slug_lbl_bookings", direct: true };
+      }
       return { href: "/bookings", label: "slug_lbl_bookings" };
     case "chat":
       if (segments[1] && /^[A-Za-z0-9_-]{6,64}$/.test(segments[1])) {
@@ -66,7 +70,7 @@ function webFallbackFor(path: string): { href: string; label: string; direct?: b
       // /book/:postId ou /post/:postId — fallback vers la home
       return { href: "/", label: "slug_lbl_home" };
     case "wallet":
-      return { href: "/dashboard", label: "slug_lbl_dashboard" };
+      return { href: "/invoices", label: "slug_lbl_dashboard" };
     case "subscription":
       return { href: "/pricing", label: "slug_lbl_subs" };
     case "paw-spot":

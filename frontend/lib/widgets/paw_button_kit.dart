@@ -40,6 +40,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/paw_pattern_background.dart' show PawPatternPainter;
 import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -696,26 +697,7 @@ class _PawButtonLabelState extends State<PawButtonLabel> {
 void paintPawShape(Canvas canvas, Paint paint, {double scale = 1.0}) {
   canvas.save();
   canvas.scale(scale);
-  canvas.drawOval(
-    Rect.fromCenter(center: const Offset(0, 5.2), width: 17, height: 14),
-    paint,
-  );
-  const List<List<double>> toes = <List<double>>[
-    <double>[-8.6, -3.6, 4.0, 5.2, -0.42],
-    <double>[-3.0, -9.0, 4.0, 5.4, -0.14],
-    <double>[3.0, -9.0, 4.0, 5.4, 0.14],
-    <double>[8.6, -3.6, 4.0, 5.2, 0.42],
-  ];
-  for (final List<double> t in toes) {
-    canvas.save();
-    canvas.translate(t[0], t[1]);
-    canvas.rotate(t[4]);
-    canvas.drawOval(
-      Rect.fromCenter(center: Offset.zero, width: t[2] * 2, height: t[3] * 2),
-      paint,
-    );
-    canvas.restore();
-  }
+  canvas.drawPath(PawPatternPainter.pawPath, paint); // 664 — même patte que le fond, doigts détachés
   canvas.restore();
 }
 

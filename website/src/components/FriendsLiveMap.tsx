@@ -385,13 +385,13 @@ export default function FriendsLiveMap({
   const center: [number, number] =
     positionsList.length > 0
       ? [positionsList[0].lat, positionsList[0].lng]
-      : [48.8566, 2.3522]; // Paris fallback.
+      : [34, 0]; // 664 — personne en direct : vue de loin, plus de repli sur Paris.
 
   return (
     <div className="relative h-[65vh] min-h-[450px] w-full overflow-hidden rounded-2xl border border-line shadow-card">
       <MapContainer
         center={center}
-        zoom={positionsList.length > 0 ? 13 : 5}
+        zoom={positionsList.length > 0 ? 13 : 3}
         maxZoom={19}
         style={{ height: "100%", width: "100%" }}
         scrollWheelZoom={true}

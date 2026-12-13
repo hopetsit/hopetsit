@@ -1089,6 +1089,23 @@ export async function listWalkers(opts?: {
   return { providers: raw.walkers || [], pagination: raw.pagination };
 }
 
+// 13/12 (664) — « Autour de chez moi » : la liste se demande TOUJOURS avec une origine et un rayon. `/sitters` et
+// `/walkers` sans position (listSitters / listWalkers ci-dessus) sont la liste du MONDE entier, surtout parisienne :
+// ne jamais s'en servir pour une recherche de proximité.
+export async function searchProviders664(
+  kind: "sitter" | "walker",
+  o: { lat: number; lng: number; radiusKm: number },
+): Promise<(ProviderProfile & { distanceKm: number | null })[]> {
+  const qs = new URLSearchParams({ lat: String(o.lat), lng: String(o.lng), radiusInMeters: String(Math.round(o.radiusKm * 1000)) });
+  const raw = await request<{ sitters?: RawNear664[]; walkers?: RawNear664[] }>(`/${kind}s/nearby?${qs.toString()}`);
+  const list = (kind === "walker" ? raw.walkers : raw.sitters) || [];
+  return list.map((p) => {
+    const m = p.distanceInMeters == null ? (p.distance == null || p.distance === "" ? NaN : Number(p.distance) * 1000) : Number(p.distanceInMeters);
+    return { ...p, distanceKm: Number.isFinite(m) ? m / 1000 : null };
+  });
+}
+type RawNear664 = ProviderProfile & { distance?: number | string | null; distanceInMeters?: number | null };
+
 export async function getProvider(
   type: "sitter" | "walker",
   id: string,
@@ -1187,6 +1204,29 @@ export type Booking = {
   houseSittingVenue?: string | null;
   /** 06/12 (serveur 655) — « réserver, payer plus tard » : échéance (status waiting + deadline). */
   payLater2211View?: PayLaterView2211 | null;
+  /** 13/12 (664) — jour du calendrier au lieu du service, « Toute la journée », ouverture du code (serveur 661). */
+  serviceDay?: string;
+  endDay?: string;
+  dayOnly?: boolean | null;
+  dayOnly661?: boolean;
+  /** Durée en minutes (promenade). */
+  duration?: number | null;
+  handoverOpensAt661?: string | null;
+  /** Fuseau du lieu : pas encore renvoyé par GET /bookings/my (lu s'il arrive, sinon déduit — lib/hub664). */
+  timeZone661?: string;
+  /** Code de remise : le serveur ne l'envoie qu'au propriétaire. Le site ne l'affiche qu'à partir de l'ouverture. */
+  handoverCode?: string | null;
+  handover?: {
+    pickupProviderAt?: string | null;
+    pickupOwnerConfirmedAt?: string | null;
+    pickupAutoConfirmedAt?: string | null;
+    returnProviderAt?: string | null;
+    returnOwnerConfirmedAt?: string | null;
+    returnAutoConfirmedAt?: string | null;
+  } | null;
+  timeline?: { step?: string; at?: string | null }[];
+  cancelledAt?: string | null;
+  updatedAt?: string;
   // Souvent populé côté backend pour faciliter l'UI :
   ownerName?: string;
   sitterName?: string;
@@ -1842,11 +1882,42 @@ type ServiceActionResult = {
 };
 
 /** Provider (sitter/walker) : "🐾 J'ai récupéré l'animal" → confirmationStatus=in_progress. */
-export async function startService(bookingId: string): Promise<ServiceActionResult> {
+export async function startService(bookingId: string, code?: string): Promise<ServiceActionResult> {
+  // 13/12 (664) — code de remise à 4 chiffres donné par le propriétaire, comme dans l'app.
   return request<ServiceActionResult>(`/bookings/${bookingId}/service/start`, {
     method: "POST",
-    body: JSON.stringify({}),
+    body: JSON.stringify(code ? { code } : {}),
   });
+}
+
+/** 13/12 (664) — propriétaire : « oui, mon animal a bien été récupéré » (même route que l'app). */
+export async function confirmPickup664(bookingId: string): Promise<ServiceActionResult> {
+  return request<ServiceActionResult>(`/bookings/${bookingId}/handover/confirm-pickup`, { method: "POST", body: JSON.stringify({}) });
+}
+
+// 13/12 (664) — portefeuille du prestataire, en lecture (GET /wallet, la même route que l'app).
+export type WalletView664 = { balance: number; currency: string; pendingAmount: number; pendingEscrowTotal: number };
+export async function getWallet664(): Promise<WalletView664 | null> {
+  try {
+    const r = await request<Partial<WalletView664>>("/wallet");
+    return { balance: Number(r.balance) || 0, currency: String(r.currency || "EUR").toUpperCase(), pendingAmount: Number(r.pendingAmount) || 0, pendingEscrowTotal: Number(r.pendingEscrowTotal) || 0 };
+  } catch {
+    return null; // pas de carte plutôt qu'un montant faux
+  }
+}
+
+// 13/12 (664) — réglages des notifications : la MÊME route que l'app (son + catégories, partagés par les 3 profils).
+export type NotifSound664 = "default" | "frog" | "bark" | "meow" | "tweet" | "vibrate" | "silent";
+/** `email` : recevoir aussi les avis par e-mail (absent = oui). Les codes de connexion et de sécurité partent toujours. */
+export type NotifPrefs664 = { sound: NotifSound664; categories: Record<string, boolean>; email?: boolean };
+export async function getNotifPrefs664(): Promise<NotifPrefs664> {
+  return request<NotifPrefs664>("/users/me/notification-prefs");
+}
+export async function saveNotifEmail664(email: boolean): Promise<NotifPrefs664> {
+  return request<NotifPrefs664>("/users/me/notification-prefs", { method: "PATCH", body: JSON.stringify({ email }) });
+}
+export async function saveNotifSound664(sound: NotifSound664): Promise<NotifPrefs664> {
+  return request<NotifPrefs664>("/users/me/notification-prefs", { method: "PATCH", body: JSON.stringify({ sound }) });
 }
 
 /** Provider (sitter/walker) : "✅ J'ai rendu l'animal" → confirmationStatus=awaiting_confirmation. */

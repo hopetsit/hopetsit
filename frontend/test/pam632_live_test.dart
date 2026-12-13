@@ -211,12 +211,12 @@ void main() {
       // compteur de minutes reste « — » tant que rien n'est confirmé.
       final chrono = find.byKey(const ValueKey<String>('quick_walk_3110_chrono'));
             expect(_qwStatus(t), startsWith('live607_connecting'.tr));
-      expect((t.widget<Text>(chrono)).data, '—');
+      expect((t.widget<Text>(chrono)).data, '--');
       confirmed.value = true;
       await t.pump();
       expect(_qwStatus(t), startsWith('pamc3110_qw_live'.tr));
       // 0 min 40 s : même minute que la barre (« 0 min »).
-      expect((t.widget<Text>(chrono)).data, '0');
+      expect((t.widget<Text>(chrono)).data, '00'); // 664 : MM:SS
       expect(pawWalkBadgeMinutes(start, start.add(const Duration(seconds: 40))), startsWith('0'));
       expect(t.widget<Text>(find.byKey(const ValueKey<String>('quick_walk_3110_secs'))).data, startsWith('40'));
     });
@@ -236,7 +236,7 @@ void main() {
       final txt = t.widget<Text>(find.byKey(const ValueKey<String>('quick_walk_3110_chrono'))).data;
       // 633 : le rond affiche les minutes seules (« 1 » + « MIN »), la barre
       // « 1 min » — même minute au même instant.
-      expect(txt, '1');
+      expect(txt, '01'); // 664 : MM:SS
       expect(pawWalkBadgeMinutes(start, now), startsWith('1 '));
       expect(t.widget<Text>(find.byKey(const ValueKey<String>('quick_walk_3110_secs'))).data, startsWith('55'));
     });

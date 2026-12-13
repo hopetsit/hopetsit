@@ -1,22 +1,32 @@
 "use client";
 
-// v23.1 part 146 — Page "Mes factures".
+// v23.1 part 146 — Page "Mes factures". 664 (13/12, cahier de Daniel §4) — devient « Paiements et factures » : UN seul
+// accès pour le portefeuille (gardien / promeneur, en lecture) et les factures. Liste en cartes : le tableau à 5 colonnes
+// était rogné sur un téléphone.
 // Backend renvoie du HTML imprimable (pas de PDF natif) — l'user fait
 // Ctrl+P pour exporter en PDF depuis le navigateur. Même UX que l'app
 // Flutter (qui génère le PDF localement via le package `pdf`).
 
 import Link from "@/components/SiteLink";
 import { useRouter } from "next/navigation";
-import { Fragment, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useT } from "@/lib/i18n/LanguageProvider";
 import BackLink from "@/components/BackLink";
 import { BillingPartyBlock } from "@/components/BillingInfoSection";
+import { AppIcon } from "@/components/AppIcon";
+import { ROLE_TONE_664 } from "@/components/Hub664";
+import { money664 } from "@/lib/hubText664";
+import { h664 } from "@/lib/i18n/hub664";
+import { d620 } from "@/lib/i18n/dates620";
 import {
   ApiError,
   getInvoiceHtmlUrl,
   getMyInvoices,
   getStoredUser,
+  getWallet664,
   Invoice,
+  type AuthRole,
+  type WalletView664,
 } from "@/lib/api";
 
 export default function InvoicesPage() {
@@ -27,12 +37,17 @@ export default function InvoicesPage() {
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [role, setRole] = useState<AuthRole>("owner");
+  const [wallet, setWallet] = useState<WalletView664 | null>(null);
 
   useEffect(() => {
-    if (!getStoredUser()) {
-      router.replace("/login");
+    const me = getStoredUser();
+    if (!me) {
+      router.replace("/login?redirect=/invoices");
       return;
     }
+    setRole(me.role);
+    if (me.role !== "owner") void getWallet664().then(setWallet);
     (async () => {
       try {
         const list = await getMyInvoices();
@@ -45,11 +60,12 @@ export default function InvoicesPage() {
           router.replace("/login");
           return;
         }
-        setError(e instanceof Error ? e.message : "Failed to load invoices");
+        setError(h664(lang, "refresh_fail"));
       } finally {
         setLoading(false);
       }
     })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router]);
 
   function openInvoice(invoiceId: string) {
@@ -88,112 +104,88 @@ export default function InvoicesPage() {
     );
   }
 
+  const T = ROLE_TONE_664[role];
+  const service = (raw?: string) => {
+    const k = String(raw || "").toLowerCase();
+    const w = d620(lang, `svc_${k === "pet_sitting" ? "house_sitting" : k}`);
+    return !k || w.startsWith("svc_") ? "HoPetSit" : w;
+  };
+  const rows: [string, number][] = wallet ? [["w_held", wallet.pendingEscrowTotal], ["w_out", wallet.pendingAmount]] : [];
+
   return (
-    <div className="mx-auto max-w-3xl px-4 py-12 md:py-16">
-      <div className="mb-6">
-        <BackLink href="/dashboard" label={t("nav_dashboard")} />
+    <div className="mx-auto max-w-3xl px-4 pb-20 pt-8 md:pt-12" data-money-664={role}>
+      <div className="mb-5">
+        <BackLink href="/bookings" label={h664(lang, "title")} />
       </div>
 
-      <h1 className="font-display text-3xl font-extrabold md:text-4xl">
-        {t("dash_card_invoices_title")}
-      </h1>
-      <p className="mt-2 text-ink-muted">
-        {t("invoices_hint")}
-      </p>
-      <p className="mt-2 text-sm text-ink-muted">
+      <h1 className="font-display text-[28px] font-extrabold leading-tight text-[#231715] md:text-4xl">{h664(lang, "money")}</h1>
+
+      {/* Portefeuille du gardien / promeneur : lu sur le serveur (GET /wallet) ; illisible = pas de carte, jamais un 0 inventé. */}
+      {wallet && (
+        <section className="mt-5 rounded-[22px] bg-white p-5" style={{ boxShadow: `inset 0 0 0 1.5px ${T.line}` }} data-wallet-664="">
+          <h2 className="flex items-center gap-2 text-[15px] font-extrabold" style={{ color: T.dark }}><AppIcon name="wallet" size={18} color={T.dark} />{h664(lang, "wallet")}</h2>
+          <p className="mt-2 font-display text-[34px] font-extrabold leading-none text-[#231715]">{money664(wallet.balance, wallet.currency, lang)}</p>
+          <p className="mt-1 text-[14px] font-semibold text-[#6B3F35]">{h664(lang, "w_free")}</p>
+          {rows.filter(([, v]) => v > 0).map(([k, v]) => (
+            <p key={k} className="mt-2.5 flex items-baseline justify-between gap-3 rounded-[14px] px-3.5 py-2.5 text-[15px] font-bold text-[#231715]" style={{ background: T.light }}>
+              <span className="min-w-0">{h664(lang, k)}</span><span className="whitespace-nowrap font-extrabold">{money664(v, wallet.currency, lang)}</span>
+            </p>
+          ))}
+          <Link href="/sitter-setup" className="mt-3 inline-flex min-h-[44px] items-center gap-1.5 text-[15px] font-bold underline underline-offset-4" style={{ color: T.dark }}>{h664(lang, "w_bank")}</Link>
+        </section>
+      )}
+
+      <h2 className="mt-7 font-display text-[21px] font-extrabold text-[#231715]">{h664(lang, "invoices")}</h2>
+      <p className="mt-1 text-[14px] font-semibold text-[#6B3F35]">
         {t("invoices_billing_hint")}{" "}
-        <Link href="/profile#billing" className="font-semibold text-owner-dark underline-offset-2 hover:underline">
+        <Link href="/profile#billing" className="font-bold underline underline-offset-2" style={{ color: T.dark }}>
           {t("billing_add_cta")}
         </Link>
       </p>
 
       {error && (
-        <div className="mt-6 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
+        <div className="mt-4 rounded-[18px] px-4 py-3 text-[15px] font-semibold" style={{ background: "#FBDDD5", color: "#8A1A08" }} role="alert">
           {error}
         </div>
       )}
 
       {invoices.length === 0 ? (
-        <div className="mt-12 rounded-3xl border border-dashed border-line-strong px-6 py-16 text-center">
-          <p className="text-2xl">🧾</p>
-          <p className="mt-3 font-semibold text-ink">{t("invoices_empty_title")}</p>
-          <p className="mt-1 text-sm text-ink-muted">
-            {t("invoices_empty_sub")}
-          </p>
+        error ? null : (
+        <div className="mt-4 rounded-[22px] bg-white px-5 py-9 text-center" style={{ boxShadow: `inset 0 0 0 1.5px ${T.line}` }}>
+          <span className="mx-auto grid h-14 w-14 place-items-center rounded-full" style={{ background: T.light }}><AppIcon name="invoice" size={26} color={T.main} /></span>
+          <p className="mt-3 font-display text-[19px] font-extrabold text-[#231715]">{t("invoices_empty_title")}</p>
+          <p className="mt-1 text-[15px] font-semibold text-[#6B3F35]">{t("invoices_empty_sub")}</p>
         </div>
+        )
       ) : (
-        <div className="mt-8 overflow-hidden rounded-2xl border border-line bg-white shadow-card">
-          <table className="w-full text-sm">
-            <thead className="bg-bg-soft text-xs uppercase tracking-wider text-ink-muted">
-              <tr>
-                <th className="px-4 py-3 text-left font-semibold">{t("invoices_col_number")}</th>
-                <th className="px-4 py-3 text-left font-semibold">{t("invoices_col_date")}</th>
-                <th className="px-4 py-3 text-left font-semibold">{t("invoices_col_description")}</th>
-                <th className="px-4 py-3 text-right font-semibold">{t("invoices_col_amount")}</th>
-                <th className="px-4 py-3"></th>
-              </tr>
-            </thead>
-            <tbody>
-              {invoices.map((inv) => (
-                <Fragment key={inv.id}>
-                <tr className="border-t border-line hover:bg-bg-soft/50">
-                  <td className="px-4 py-3 font-mono text-xs text-ink">
-                    {inv.invoiceNumber}
-                  </td>
-                  <td className="px-4 py-3 text-ink-muted">
-                    {new Date(inv.issuedAt).toLocaleDateString(lang, {
-                      day: "2-digit",
-                      month: "short",
-                      year: "numeric",
-                    })}
-                  </td>
-                  <td className="px-4 py-3 text-ink-muted">
-                    {(inv.serviceType || "HoPetSit").replace(/_/g, " ")}
-                  </td>
-                  <td className="px-4 py-3 text-right font-semibold text-ink">
-                    {Number(inv.total ?? inv.grossAmount ?? 0).toFixed(2)} {inv.currency}
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-3 text-right">
-                    <button
-                      type="button"
-                      onClick={() => setOpenId(openId === inv.id ? null : inv.id)}
-                      aria-expanded={openId === inv.id}
-                      className="mr-2 rounded-full bg-bg-soft px-3 py-1.5 text-xs font-semibold text-ink hover:bg-owner-light hover:text-owner-dark"
-                    >
-                      {t("invoices_details")}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => openInvoice(inv.id)}
-                      className="rounded-full bg-walker px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90"
-                    >
-                      {t("invoices_view_pdf")}
-                    </button>
-                  </td>
-                </tr>
-                {openId === inv.id && (
-                  <tr className="border-t border-line bg-white">
-                    <td colSpan={5} className="px-4 py-4">
-                      <div className="grid gap-3 sm:grid-cols-2">
-                        <BillingPartyBlock
-                          title={t("billing_issuer")}
-                          name={inv.providerName}
-                          billing={inv.issuerBilling}
-                        />
-                        <BillingPartyBlock
-                          title={t("billing_customer")}
-                          name={inv.ownerName}
-                          billing={inv.customerBilling}
-                        />
-                      </div>
-                    </td>
-                  </tr>
-                )}
-                </Fragment>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <ul className="mt-4 space-y-3">
+          {invoices.map((inv) => (
+            <li key={inv.id} className="rounded-[20px] bg-white p-4" style={{ boxShadow: `inset 0 0 0 1.5px ${T.line}` }}>
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-[16px] font-extrabold leading-snug text-[#231715]">{service(inv.serviceType)}</p>
+                  <p className="text-[14px] font-semibold text-[#6B3F35]">{new Date(inv.issuedAt).toLocaleDateString(lang, { day: "numeric", month: "short", year: "numeric" })}</p>
+                  <p className="break-all text-[13px] font-semibold text-[#6B3F35]">{inv.invoiceNumber}</p>
+                </div>
+                <p className="whitespace-nowrap text-[17px] font-extrabold text-[#231715]">{money664(Number(inv.total ?? inv.grossAmount ?? 0), inv.currency, lang)}</p>
+              </div>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button type="button" onClick={() => openInvoice(inv.id)} className="inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 text-[14px] font-bold text-white" style={{ background: T.main }}>
+                  <AppIcon name="download" size={16} color="#fff" />{t("invoices_view_pdf")}
+                </button>
+                <button type="button" onClick={() => setOpenId(openId === inv.id ? null : inv.id)} aria-expanded={openId === inv.id} className="inline-flex min-h-[44px] items-center rounded-full px-4 text-[14px] font-bold" style={{ background: T.light, color: T.dark }}>
+                  {t("invoices_details")}
+                </button>
+              </div>
+              {openId === inv.id && (
+                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                  <BillingPartyBlock title={t("billing_issuer")} name={inv.providerName} billing={inv.issuerBilling} />
+                  <BillingPartyBlock title={t("billing_customer")} name={inv.ownerName} billing={inv.customerBilling} />
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   );

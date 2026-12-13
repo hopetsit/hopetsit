@@ -28,11 +28,14 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'package:hopetsit/models/booking_model.dart';
 import 'package:hopetsit/services/live_map_service.dart';
+import 'package:hopetsit/utils/booking_date_format.dart';
 import 'package:hopetsit/utils/map_ui_state.dart' show openPawMapOnFriend;
 import 'package:hopetsit/utils/time_phrase656.dart';
 import 'package:hopetsit/views/booking/widgets/booking_actions0812.dart';
 import 'package:hopetsit/views/booking/widgets/booking_hub0812.dart';
+import 'package:hopetsit/views/booking/widgets/booking_hub_view0812.dart' show hubSlotLabel0812;
 import 'package:hopetsit/views/booking/widgets/booking_when655.dart';
+import 'package:hopetsit/utils/slot663.dart';
 import 'package:hopetsit/utils/slot_display663.dart';
 import 'package:hopetsit/views/map/pawmap_friend_focus.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
@@ -104,12 +107,19 @@ String rdvCodeOpensText661(BookingModel b, {DateTime? now}) {
   }
   final opens = hub0812CodeOpensAt(b);
   if (opens == null) return '';
-  final o = opens.isUtc ? opens.toLocal() : opens;
-  if (!t.isBefore(o)) return '';
+  if (!t.isBefore(opens)) return '';
+  // 664 (Daniel 13/12) — « demain » et « dès 18 h » à l'heure du LIEU de la
+  // prestation : lu à New York, un rendez-vous du 14 à Paris disait
+  // « aujourd'hui » la veille, voire plus rien.
+  final Duration? off = hubPlaceOffset664(b);
+  final DateTime n = hubWallAt664(t, off);
+  final DateTime o = hubWallAt664(opens, off);
   // 11/12 — rendez-vous sans heure : le code marche tout le jour du
   // rendez-vous ; on annonce le JOUR, sans heure (« Code disponible jeudi »).
-  if (b.isDayOnly661) return rdvCodeOpensDayPhrase661(o, now: t);
-  return rdvCodeOpensPhrase661(o, now: t);
+  if (b.isDayOnly661) {
+    return rdvCodeOpensDayPhrase661(hubServiceDay664(b) ?? o, now: n);
+  }
+  return rdvCodeOpensPhrase661(o, now: n);
 }
 
 /// Rendez-vous sans heure : « Code disponible demain / jeudi / le 17 déc. ».
@@ -150,15 +160,51 @@ String rdvCodeOpensPhrase661(DateTime opensLocal, {DateTime? now}) {
       .replaceAll('{time}', time);
 }
 
+/// 664 — créneau court d'une promenade à heure précise (« Demain · 10 h 30–11 h »),
+/// '' sinon : le jour et « aujourd'hui / demain » au LIEU de la prestation.
+String hubWalkSlot664(BookingModel b, {DateTime? now}) {
+  final span = walkSpanOfBooking663(b);
+  if (span == null) return '';
+  return slotShort663(
+    startDate: hubStart664(b) ?? span.start,
+    walkDurationMinutes: span.minutes,
+    dayOnly: false,
+    now: hubPlaceNow664(b, now: now),
+    lang: _lang661(),
+  );
+}
+
+/// 664 — rendez-vous sans heure : « Toute la journée » pour une garde ;
+/// « dans la journée » pour une promenade (elle ne dure pas toute la journée).
+String hubAllDayText664(BookingModel b) => hubIsWalk664(b)
+    ? 'rdv661_in_the_day'.tr
+    : 'resa664_all_day'.tr;
+
+/// 664 — l'heure d'un rendez-vous d'UN jour, sur une carte ou dans une phrase :
+/// « 9 h – 12 h », « Matin », ou [hubAllDayText664] quand aucune heure n'est
+/// choisie (le créneau « All Day » posé par défaut compris). '' si inconnue.
+String hubDayTime664(BookingModel b) {
+  if (bookingShowsSlot655(b) && BookingDateFormat.namedSlot(b.timeSlot, 'en') != 'All day') {
+    return hubSlotLabel0812(b);
+  }
+  if (b.isDayOnly661 || b.timeSlot.trim().isNotEmpty) return hubAllDayText664(b);
+  return '';
+}
+
+/// Le service est-il une promenade ?
+bool hubIsWalk664(BookingModel b) =>
+    isWalkService663(b.serviceType) || (b.providerRole ?? '').toLowerCase() == 'walker';
+
 /// « 17 déc. 2026 · dans la journée » pour un rendez-vous sans heure (quand
 /// aucun créneau n'est affiché), sinon le libellé habituel des cartes.
 String rdvWhenLine661(BookingModel b, {String Function(BookingModel)? fallback}) {
   // 663 (G2 + D2) — promenade à heure précise : le même créneau que partout (« Aujourd'hui · 19 h 45–20 h 45 »).
-  final walk = walkSlotOfBooking663(b);
+  final walk = hubWalkSlot664(b);
   if (walk.isNotEmpty) return walk;
   final day = bookingWhen655(b);
-  if (b.isDayOnly661 && !bookingMultiDay655(b) && !bookingShowsSlot655(b)) {
-    return day.isEmpty ? 'rdv661_in_the_day'.tr : '$day · ${'rdv661_in_the_day'.tr}';
+  if (!bookingMultiDay655(b) && hubDayTime664(b) == hubAllDayText664(b)) {
+    final String all = hubAllDayText664(b);
+    return day.isEmpty ? all : '$day · $all';
   }
   return fallback != null ? fallback(b) : day;
 }

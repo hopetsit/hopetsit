@@ -66,6 +66,8 @@ const ownerSchema = new mongoose.Schema(
         reviews: { type: Boolean, default: true },
         subscriptions: { type: Boolean, default: true },
       },
+      // 664 (Daniel, 13/12) — « E-mail » oui / non dans Profil › Notifications. Absent = oui.
+      email: { type: Boolean, default: true },
     },
     // v565 §3 — changement d'e-mail par l'utilisateur : nouvelle adresse en
     // attente + code haché (24 h) + horodatage du dernier envoi (1 / 2 min).

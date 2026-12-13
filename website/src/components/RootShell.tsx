@@ -22,6 +22,9 @@ import SiteAnalytics from "@/components/SiteAnalytics";
 // 06/11 (SAM, ordre de Daniel) — pixel Meta après consentement (bandeau fr/en, choix mémorisé).
 import MetaPixel from "@/components/MetaPixel";
 import { RoleWallpaper } from "@/components/RoleWallpaper";
+// 664 (13/12) — bannière HoPetSit en direct (patte, titre, une ligne) + son choisi, pour une personne connectée.
+import LiveBannerGate664 from "@/components/LiveBannerGate664";
+import "@/styles/hub664.css";
 // 17/11 (LEO) — variante du fond du site (A sobre / B animal) : une seule constante, lue ici.
 import { SITE_BG_1711 } from "@/lib/siteBg1711";
 // 11/12 (LEO) — fond « premium chill » du site (feu vert de Daniel) : feuille importée après globals.css,
@@ -223,6 +226,7 @@ export function RootShell({
           <MetaPixel />
           {/* 25/09 — LOT D : fond « à mon animal » (rôle + espèce → globals.css). */}
           <RoleWallpaper />
+          <LiveBannerGate664 />
           <main>{children}</main>
           <Footer />
         </LanguageProvider>

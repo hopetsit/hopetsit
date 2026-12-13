@@ -39,7 +39,7 @@ const isId = (s) => mongoose.Types.ObjectId.isValid(s) && /^[a-f0-9]{24}$/i.test
 async function notifiedFor(postId) {
   const Notification = require('../models/Notification');
   const rows = await Notification.find({ 'data.postId': String(postId), type: { $in: NOTIF_TYPES } })
-    .select('type recipientRole recipientId createdAt readAt')
+    .select('type recipientRole recipientId createdAt readAt autoReadAt')
     .sort({ createdAt: 1 })
     .lean();
   return rows;
@@ -91,7 +91,7 @@ router.get('/:postId/notified', requireAdmin, async (req, res) => {
       serviceTypes: post.serviceTypes || [],
       createdAt: post.createdAt,
       notifiedCount: rows.length,
-      readCount: rows.filter((r) => r.readAt).length,
+      readCount: rows.filter((r) => r.readAt && !r.autoReadAt).length,
       channels,
       notified: rows.map((r) => ({
         type: r.type,
@@ -100,7 +100,7 @@ router.get('/:postId/notified', requireAdmin, async (req, res) => {
         name: (names.get(String(r.recipientId)) || {}).name || '',
         city: (names.get(String(r.recipientId)) || {}).city || '',
         at: r.createdAt,
-        read: !!r.readAt,
+        read: !!r.readAt && !r.autoReadAt, // 664 — lue toute seule ≠ ouverte
         // 612 — distance et canaux, quand le registre connaît cet envoi.
         km: byRecipient.has(String(r.recipientId)) ? byRecipient.get(String(r.recipientId)).km : null,
         via: byRecipient.has(String(r.recipientId)) ? byRecipient.get(String(r.recipientId)).via : null,

@@ -14,6 +14,8 @@ class CustomSnackbar {
   static Map<String, String>? _reverseValueToKey;
   static Map<String, String>? _normalizedValueToKey;
   static const List<(String, String)> _backendKeywordRules = <(String, String)>[
+    ('account suspended', 'blocked664_body'), // 664
+    ('account banned', 'blocked664_body'),
     ('failed to switch role', 'auth_role_switch_failed'),
     ('switch role failed', 'auth_role_switch_failed'),
     ('unable to switch role', 'auth_role_switch_failed'),

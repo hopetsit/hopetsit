@@ -38,7 +38,7 @@ class ApiClient {
   // depuis package_info_plus, sinon constante) et `X-App-Platform` : le
   // serveur s'en sert pour exiger la ville à l'inscription (build ≥ 565)
   // sans casser les anciennes apps.
-  static const String _fallbackAppVersion = '23.1.625+663';
+  static const String _fallbackAppVersion = '23.1.626+664';
   static String _appVersion = _fallbackAppVersion;
   static bool _versionLoading = false;
   static String get appVersion => _appVersion;
@@ -824,6 +824,9 @@ class ApiClient {
     return jsonEncode(body);
   }
 
+  /// 664 — appelé quand le serveur répond « compte suspendu / banni » (posé par AuthController).
+  static void Function(String status)? onAccountBlocked664;
+
   dynamic _decodeResponse(http.Response response,
       {String? method, Uri? uri, String? screen}) {
     final statusCode = response.statusCode;
@@ -838,6 +841,11 @@ class ApiClient {
             status: statusCode,
             serverCode: serverCode655(decodedBody),
             screen: screen);
+      }
+      // 664 — compte suspendu ou banni par l'admin : l'app le dit et déconnecte (avant : des écrans vides en 401).
+      if (statusCode == 401 && decodedBody is Map) {
+        final String st = (decodedBody['status'] ?? '').toString();
+        if (st == 'suspended' || st == 'banned') onAccountBlocked664?.call(st);
       }
       throw ApiException(
         _extractErrorMessage(decodedBody, statusCode),

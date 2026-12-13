@@ -28,6 +28,7 @@ import {
 import { PromoCodeBox } from "@/components/PromoCodeBox";
 import { BillingInfoSection } from "@/components/BillingInfoSection";
 import { VisibilityPills } from "@/components/MapVisibility";
+import { NotifSounds664 } from "@/components/NotifSounds664";
 import { ProfileSkeleton2910 } from "@/components/Skeleton2910";
 
 // v402 — Daniel : "le badge avec le nombre de jours restants des abonnements
@@ -607,6 +608,9 @@ export default function ProfilePage() {
             </label>
           ))}
         </div>
+
+        {/* 13/12 (664) — sons des notifications : même réglage que l'app, enregistré dès le toucher. */}
+        <NotifSounds664 />
 
         {/* 25/09 (586, point 3) — qui me voit sur la carte : 3 pilules, même
             route que l'œil de la PawMap, enregistré dès le toucher. */}

@@ -629,6 +629,12 @@
     "emailSubject": "Deine Rückerstattung wird bearbeitet — HoPetSit",
     "emailBody": "<p>Deine Buchung ist storniert. Die Rückerstattung konnte nicht automatisch rausgehen: Unser Team kümmert sich von Hand darum. Du musst nichts tun.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Buchung ansehen</a></p>"
   },
+  "app_update_664": {
+    "title": "🐾 Aktualisiere HoPetSit",
+    "body": "Die neue Version ist da: übersichtlichere Termine, funktionierende Tiergeräusche und Profile, die wirklich in deiner Nähe sind.",
+    "emailSubject": "Aktualisiere HoPetSit",
+    "emailBody": "<p>Die neue Version ist da: übersichtlichere Termine, funktionierende Tiergeräusche und Profile, die wirklich in deiner Nähe sind.</p>"
+  },
   "app_update_0912": {
     "title": "🐾 Neue HoPetSit-Version",
     "body": "Aktualisiere die App: Kartenzahlungen und das Speichern deiner IBAN sind jetzt auf dem neuesten Stand.",

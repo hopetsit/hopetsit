@@ -424,14 +424,16 @@ class _WalletScreenState extends State<WalletScreen> {
   /// l'écran IBAN ; le portefeuille se recharge au retour.
   Widget _ibanMissingBanner() {
     const amber = Color(0xFFE8920A);
+    // 664 — en mode sombre, ce bloc gardait un fond CLAIR alors que son texte devenait clair aussi : illisible.
+    final Color under = Theme.of(context).brightness == Brightness.dark ? AppColors.card(context) : Colors.white;
     return Container(
       padding: EdgeInsets.all(14.w),
       decoration: BoxDecoration(
         // 662 (ZOE) — ambre OPAQUE : l'ambre translucide posé sur un fond bleu
         // ou vert virait au gris (230,228,229).
-        color: Color.alphaBlend(amber.withValues(alpha: 0.14), Colors.white),
+        color: Color.alphaBlend(amber.withValues(alpha: 0.14), under),
         borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: Color.alphaBlend(amber.withValues(alpha: 0.45), Colors.white)),
+        border: Border.all(color: Color.alphaBlend(amber.withValues(alpha: 0.45), under)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -454,9 +456,9 @@ class _WalletScreenState extends State<WalletScreen> {
           SizedBox(height: 6.h),
           InterText(
             text: 'wallet_iban_missing_body'.tr,
-            fontSize: 12.sp,
+            fontSize: 13.sp,
             height: 1.4,
-            color: AppColors.textSecondary(context),
+            color: AppColors.textSecondaryStrong(context),
             maxLines: 3,
           ),
           SizedBox(height: 10.h),
@@ -561,6 +563,29 @@ class _WalletScreenState extends State<WalletScreen> {
   }
 }
 
+/// 664 — lit un montant écrit à la main : « 9,60 », « 9.60 € », « 1 234,50 », « 1.234,50 », « 1,234.50 ».
+/// null = rien d'écrit, ou illisible. Pure, testée.
+double? parseAmount664(String raw) {
+  String s = raw.replaceAll(RegExp(r'[^0-9.,-]'), '');
+  if (s.isEmpty || s.startsWith('-')) return null;
+  final int comma = s.lastIndexOf(',');
+  final int dot = s.lastIndexOf('.');
+  if (comma >= 0 && dot >= 0) {
+    // Les deux signes : le dernier sépare les centimes, l'autre les milliers.
+    final String thousands = comma > dot ? '.' : ',';
+    s = s.replaceAll(thousands, '').replaceAll(',', '.');
+  } else {
+    final String sep = comma >= 0 ? ',' : '.';
+    final List<String> parts = s.split(sep);
+    if (parts.length > 2 || (parts.length == 2 && parts[1].length == 3 && parts[0] != '0' && parts[0].isNotEmpty)) {
+      s = parts.join(); // « 1.234 » ou « 1.234.567 » : des milliers
+    } else {
+      s = s.replaceAll(',', '.');
+    }
+  }
+  return double.tryParse(s);
+}
+
 /// Bottom sheet : saisie du montant + choix IBAN/PayPal.
 class _WithdrawSheet extends StatefulWidget {
   const _WithdrawSheet({
@@ -590,9 +615,19 @@ class _WithdrawSheet extends StatefulWidget {
 }
 
 class _WithdrawSheetState extends State<_WithdrawSheet> {
-  final TextEditingController _amountCtrl = TextEditingController();
+  // 664 — CAUSE de l'erreur « à traiter » du 13/12 (withdraw_amount_unreadable) : le champ était VIDE, mais son
+  // exemple grisé « 5.00 » se lisait comme un montant déjà écrit. Le solde entier est maintenant écrit d'avance
+  // (modifiable), et un montant illisible se dit SOUS le champ, sans bandeau d'erreur.
+  late final TextEditingController _amountCtrl = TextEditingController(
+      text: widget.balance >= widget.minWithdrawal ? _plain(widget.balance) : '');
   String _method = 'iban';
   bool _processing = false;
+  String _amountError = '';
+
+  String _plain(double v) {
+    // Centimes arrondis vers le BAS : jamais un centime de plus que le solde.
+    return CurrencyHelper.number((v * 100 + 1e-6).floor() / 100);
+  }
 
   @override
   void dispose() {
@@ -601,15 +636,20 @@ class _WithdrawSheetState extends State<_WithdrawSheet> {
   }
 
   Future<void> _submit({required bool mandateJustChecked}) async {
-    final amount = double.tryParse(_amountCtrl.text.replaceAll(',', '.'));
-    if (amount == null || amount < widget.minWithdrawal) {
+    final amount = parseAmount664(_amountCtrl.text);
+    if (amount == null) {
+      setState(() => _amountError = 'wallet664_amount_empty'.tr);
+      return;
+    }
+    if (_amountError.isNotEmpty) setState(() => _amountError = '');
+    if (amount < widget.minWithdrawal) {
       // 09/12 — journal de l'app : la CAUSE part en code court (le message traduit
       // y devenait « texte / texte », impossible de savoir quelle erreur était montrée).
       CustomSnackbar.showError(
         title: 'common_error',
         message: 'wallet_amount_min'
             .trParams({'min': CurrencyHelper.number(widget.minWithdrawal)}), // 624
-        cause: amount == null ? 'withdraw_amount_unreadable' : 'withdraw_amount_min',
+        cause: 'withdraw_amount_min',
       );
       return;
     }
@@ -778,14 +818,15 @@ class _WithdrawSheetState extends State<_WithdrawSheet> {
               label: 'wallet_amount_label'.tr,
               controller: _amountCtrl,
               accent: widget.roleColor,
-              hint: widget.minWithdrawal.toStringAsFixed(2),
+              hint: 'wallet664_amount_hint'.tr,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               prefix: Icon(Icons.payments_rounded, color: widget.roleColor),
               suffix: Padding(
                 padding: EdgeInsets.only(right: 6.w),
                 child: TextButton(
                   onPressed: () => setState(() {
-                    _amountCtrl.text = widget.balance.toStringAsFixed(2);
+                    _amountCtrl.text = _plain(widget.balance);
+                    _amountError = '';
                   }),
                   style: TextButton.styleFrom(
                     foregroundColor: widget.roleColor,
@@ -803,6 +844,17 @@ class _WithdrawSheetState extends State<_WithdrawSheet> {
               ),
             ),
             SizedBox(height: 6.h),
+            if (_amountError.isNotEmpty)
+              Padding(
+                padding: EdgeInsets.only(bottom: 4.h),
+                child: InterText(
+                  key: const ValueKey<String>('wallet664_amount_error'),
+                  text: _amountError,
+                  fontSize: 12.5.sp,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.accentOn(context, AppColors.errorColor),
+                ),
+              ),
             InterText(
               text: 'v565_pay_wallet_min_hint'.trParams({
                 'amount':

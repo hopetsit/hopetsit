@@ -15,6 +15,7 @@ import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatf
 import 'package:flutter/material.dart';
 import 'package:hopetsit/widgets/paw_rank611.dart';
 import 'package:hopetsit/widgets/paw_pins618.dart';
+import 'package:hopetsit/views/map/widgets/walk_premium664.dart';
 import 'package:hopetsit/views/map/widgets/pawmap_route611.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter/scheduler.dart';
@@ -10537,6 +10538,13 @@ class _PawMapScreenState extends State<PawMapScreen>
                             : 'live607_connecting'.tr)
                         : 'pawmap590_walk'.tr,
                     size: 38,
+                    // 664 — la seconde qui avance sur le cadran doré (même horloge que la durée écrite dessous).
+                    second: live && _liveMap.serverConfirmed.value && startedAt != null
+                        ? (clock.isAfter(startedAt) ? clock.difference(startedAt).inSeconds % 60 : 0)
+                        : null,
+                    minutes: live && _liveMap.serverConfirmed.value && startedAt != null
+                        ? (clock.isAfter(startedAt) ? clock.difference(startedAt).inMinutes : 0)
+                        : null,
                     active: walkState != PawLiveButtonState.off,
                     badge: n > 0 ? PawFollowersBadge(count: n) : null,
                     onTap: () => unawaited(_onBaladeTap()),
@@ -10550,6 +10558,24 @@ class _PawMapScreenState extends State<PawMapScreen>
                         left: -3, top: -3, child: PawFollowingDot()),
                 ],
               ),
+              if (WalkPremium664.enabled)
+                // 664 — le chrono est dans le rond ; le statut se lit dessous, sans toucher le cadran.
+                Padding(
+                  padding: const EdgeInsets.only(top: 3),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: WalkStatusPill664(
+                      key: const ValueKey<String>('pawmap_walk_status664'),
+                      on: live,
+                      text: live
+                          ? (_liveMap.serverConfirmed.value
+                              ? 'pawmap590_walk_live'.tr
+                              : 'live607_connecting'.tr)
+                          : 'pawmap590_walk'.tr,
+                    ),
+                  ),
+                )
+              else
               Transform.translate(
                 offset: const Offset(0, -4),
                 // v601 — « En direct » était coupé en « En » à 360 dp

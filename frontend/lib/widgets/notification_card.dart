@@ -16,6 +16,7 @@
 //   • dates/heures dans la langue de l'app (`Get.locale`), plus dans la
 //     locale par défaut du système.
 import 'package:flutter/material.dart';
+import 'package:hopetsit/widgets/paw_glyph664.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -394,19 +395,41 @@ class _NotificationCardState extends State<NotificationCard> {
                     ),
                   ),
                 ),
-                // Pastille ronde teintée + icône pleine.
-                Container(
+                // 664 — la même patte que la bannière et que la barre d'état Android ; l'icône du sujet (candidature,
+                // paiement, message…) reste en petit, en bas à droite.
+                SizedBox(
                   width: 48.w,
                   height: 48.w,
-                  decoration: BoxDecoration(
-                    color: accent.withValues(alpha: dark ? 0.26 : 0.12),
-                    shape: BoxShape.circle,
-                  ),
-                  alignment: Alignment.center,
-                  child: Icon(
-                    _iconForType(notification.type),
-                    color: accent,
-                    size: 23.sp,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Container(
+                        key: const ValueKey<String>('notif_paw664'),
+                        width: 44.w,
+                        height: 44.w,
+                        decoration: BoxDecoration(
+                          color: accent,
+                          borderRadius: BorderRadius.circular(13.r),
+                        ),
+                        alignment: Alignment.center,
+                        child: PawGlyph664(color: Colors.white, size: 27.w),
+                      ),
+                      Positioned(
+                        right: 0,
+                        bottom: 0,
+                        child: Container(
+                          width: 21.w,
+                          height: 21.w,
+                          decoration: BoxDecoration(
+                            color: AppColors.card(context),
+                            shape: BoxShape.circle,
+                            border: Border.all(color: accent.withValues(alpha: 0.35)),
+                          ),
+                          alignment: Alignment.center,
+                          child: Icon(_iconForType(notification.type), color: accent, size: 12.5.sp),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 SizedBox(width: 12.w),

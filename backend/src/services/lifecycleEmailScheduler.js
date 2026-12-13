@@ -215,6 +215,7 @@ function paragraphsFor(tpl, { omitReferral = false } = {}) {
 const baseFilter = {
   isStaff: { $ne: true },
   marketingOptOut: { $ne: true },
+  'notificationPrefs.email': { $ne: false }, // 664 — « E-mail : non » coupe aussi les conseils et relances
 };
 
 /** Un passage : parcourt les règles, envoie au plus `max` e-mails. */

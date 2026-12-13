@@ -13,6 +13,12 @@ import {
   getMyPosts, getMyProfile, getMyRoles, getRequestPosts, getStoredUser, postId as postIdOf, redeemPromo, switchRole,
 } from "@/lib/api";
 import { useSocket, useSocketEvent } from "@/lib/useSocket";
+// 664 (13/12) — mêmes dossiers, mêmes états et même compte d'actions que la page Réservations.
+import { buildHub664 } from "@/lib/hub664";
+import { bookingWhen664 } from "@/lib/hubText664";
+import { saveActionCount664 } from "@/lib/hubCount664";
+import { h664 } from "@/lib/i18n/hub664";
+import { action664, facts664 } from "@/components/Hub664";
 import { disconnectSocket } from "@/lib/socket";
 import NotificationBanner from "@/components/NotificationBanner";
 import { PawMapLogo } from "@/components/PawMapLogo";
@@ -72,12 +78,6 @@ const TINTS: Record<AuthRole, Tint> = {
 const INK = "#231715";
 const INK2 = "#6E4F48";
 
-function bookingDate(b: Booking): number {
-  const d = b.startDate || b.serviceDate || b.date;
-  const tms = d ? new Date(d).getTime() : NaN;
-  return Number.isFinite(tms) ? tms : Infinity;
-}
-
 function money(v: number, currency: string, lang: string): string {
   try {
     return new Intl.NumberFormat(lang, { style: "currency", currency: currency || "EUR", maximumFractionDigits: Number.isInteger(v) ? 0 : 2 }).format(v);
@@ -132,7 +132,8 @@ export default function DashboardPage() {
   const [promoMsg, setPromoMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   const { connected: socketConnected } = useSocket();
-  const [liveToast, setLiveToast] = useState<{ icon: AppIconName; text: string } | null>(null);
+  // 664 — relecture silencieuse quand un avis arrive en direct (les cartes bougent, la page ne clignote pas).
+  const [tick664, setTick664] = useState(0);
   const [premiumLeft, setPremiumLeft] = useState<number | null>(null);
   useEffect(() => {
     (async () => {
@@ -208,7 +209,7 @@ export default function DashboardPage() {
       .catch(() => {})
       .finally(() => { if (alive) setBookingsLoaded(true); });
     return () => { alive = false; };
-  }, [user?.role, user?.id]);
+  }, [user?.role, user?.id, tick664]);
 
   // Mes candidatures (le serveur filtre par rôle : candidats reçus pour un propriétaire,
   // propositions envoyées pour un gardien / promeneur) + mes demandes (propriétaire).
@@ -224,7 +225,7 @@ export default function DashboardPage() {
   useEffect(() => {
     let alive = true;
     if (!user) return;
-    setMainLoaded(false);
+    if (tick664 === 0) setMainLoaded(false);
     const owner = user.role === "owner";
     Promise.all([
       getMyApplications().catch(() => [] as ApplicationItem[]),
@@ -241,25 +242,11 @@ export default function DashboardPage() {
       getMyProfile().then((pr) => { if (alive) setProfile(pr); }).catch(() => {});
     }
     return () => { alive = false; };
-  }, [user?.role, user?.id]);
+  }, [user?.role, user?.id, tick664]);
 
-  const showLiveToast = (icon: AppIconName, text: string) => {
-    setLiveToast({ icon, text });
-    setTimeout(() => setLiveToast(null), 6000);
-  };
-  useSocketEvent<{ bookingId: string; status?: string }>("booking:paid", (data) => {
-    showLiveToast("wallet", `${t("dash_today_to_pay")} ✓ ${data.bookingId.slice(0, 6)}…`);
-  });
-  useSocketEvent<{ bookingId: string; status?: string }>("booking:accepted", (data) => {
-    showLiveToast("check", `${t("dash_card_bookings_title")} ✓ (${data.bookingId.slice(0, 6)}…)`);
-  });
-  useSocketEvent<{ applicationId: string; profileName?: string }>("application:new", (data) => {
-    showLiveToast("megaphone", `${t("dash_today_requests")}${data.profileName ? ` · ${data.profileName}` : ""}`);
-  });
-  useSocketEvent<{ conversationId: string; body: string; senderRole?: string }>("message:new", (data) => {
-    const preview = data.body.length > 40 ? `${data.body.slice(0, 40)}…` : data.body;
-    showLiveToast("chat", `${t("dash_card_messages_title")} : "${preview}"`);
-  });
+  // 664 (13/12) — les quatre petits messages noirs de cette page (« Réservations ✓ (a1b2c3…) ») doublaient la bannière
+  // HoPetSit, désormais sur toutes les pages : UN événement = UNE bannière (components/LiveBanner664).
+  useSocketEvent("notification.new", () => setTick664((n) => n + 1));
 
   useEffect(() => {
     const u = getStoredUser();
@@ -283,17 +270,22 @@ export default function DashboardPage() {
     return Number.isFinite(x.getTime()) ? x.toLocaleDateString(lang, { day: "numeric", month: "short" }) : "";
   };
 
-  // Réservations : à payer, demandes à accepter, en cours, prochaine.
+  // Réservations : à payer, demandes à accepter, en cours, prochaine. 664 — lues par le MÊME classement que la page
+  // Réservations (jours au lieu de la prestation, dossier expiré, payé ou pas) : la même information aux deux endroits.
+  const hub664 = useMemo(() => buildHub664({ role, bookings, apps, posts, now: new Date() }), [role, bookings, apps, posts]);
+  const actions664 = bookingsLoaded && mainLoaded ? hub664.actions.length : 0;
+  useEffect(() => { if (user && bookingsLoaded && mainLoaded) saveActionCount664(user, hub664.actions.length); }, [user, bookingsLoaded, mainLoaded, hub664]);
   const today = useMemo(() => {
-    const startOfDay = new Date(); startOfDay.setHours(0, 0, 0, 0);
-    const toPay = bookings.filter((b) => (b.status === "accepted" || b.status === "agreed") && b.paymentStatus !== "paid");
-    const pendingReq = bookings.filter((b) => b.status === "pending");
-    const live = bookings.find((b) => b.confirmationStatus === "in_progress" || (!!b.serviceStartedAt && !b.serviceEndedAt && b.status !== "completed" && b.status !== "cancelled"));
-    const upcoming = bookings
-      .filter((b) => (b.status === "paid" || b.status === "agreed" || b.status === "accepted") && bookingDate(b) >= startOfDay.getTime())
-      .sort((a, b) => bookingDate(a) - bookingDate(b));
-    return { toPay, pendingReq, live, next: upcoming[0] };
-  }, [bookings]);
+    const of = (sit: string) => hub664.asks.filter((i) => i.situation === sit && i.booking).map((i) => i.booking as Booking);
+    return {
+      toPay: [...of("toPay"), ...of("paymentFailed")],
+      pendingReq: of("requestPending"),
+      live: hub664.rdv.find((i) => i.ongoing)?.booking,
+      next: hub664.rdv.find((i) => !i.ongoing)?.booking,
+      // Le geste attendu sur un rendez-vous (code, remise, retour) ou sur une offre de prix reçue.
+      acts: hub664.actions.filter((i) => i.view === "rdv" || i.situation === "offerToAnswer"),
+    };
+  }, [hub664]);
 
   // Propriétaire : une carte par demande ouverte, avec son statut vrai.
   const reqCards: ReqCard[] = useMemo(() => {
@@ -326,7 +318,7 @@ export default function DashboardPage() {
           ...base, state: paid ? "booked" : "topay", count: mine.length, best: accepted, others: [], chosenName: name,
           price: total && total > 0 ? money(total, cur, lang) : "",
           dates: paid ? fmtDay(accepted.startDate || p.startDate) : base.dates,
-          href: paid ? "/bookings" : `/application/${applicationId(accepted)}`,
+          href: paid ? `/bookings?id=${encodeURIComponent(lb?.id || "")}` : `/application/${applicationId(accepted)}`,
         });
         continue;
       }
@@ -398,10 +390,7 @@ export default function DashboardPage() {
   }
 
   const firstName = user?.name?.split(" ")[0] || t("dash_you");
-  const fmtDate = (b: Booking) => {
-    const d = b.startDate || b.serviceDate || b.date;
-    return d ? new Date(d).toLocaleDateString(lang, { weekday: "short", day: "numeric", month: "short" }) : "";
-  };
+  const fmtDate = (b: Booking) => bookingWhen664(b, { now: new Date(), lang });
   const otherRoles = (["owner", "sitter", "walker"] as AuthRole[]).filter((r) => r !== role);
   // Le profil « frère » le plus utile à proposer : propriétaire pour un prestataire, sinon un rôle déjà activé.
   const suggestRole: AuthRole | null = isProvider ? "owner" : (otherRoles.find((r) => myRoles.includes(r)) || null);
@@ -421,6 +410,11 @@ export default function DashboardPage() {
   // « À faire aujourd'hui » : une action par tuile, tirée des vraies données.
   const todo: { icon: AppIconName; count: number | null; label: string; sub?: string; href: string; cta: string; color: string; light: string }[] = [];
   const OW = { color: ROLE_COLOR.owner, light: "#FBE9E5" };
+  for (const i of today.acts) {
+    const f = facts664(i, role, lang);
+    const a = action664(i, role, lang, f.pet);
+    todo.push({ icon: a.icon, count: null, label: a.label, sub: [f.pet, f.withName].filter(Boolean).join(" · "), href: `/bookings?id=${encodeURIComponent(i.key)}`, cta: dz(lang, "go"), color: tint.dark, light: tint.light });
+  }
   if (isOwner) {
     for (const c of reqCards.filter((x) => x.state === "topay")) {
       todo.push({ icon: "wallet", count: null, label: dz(lang, "todo_pay"), sub: `${c.chosenName} · ${c.svc}`, href: c.href, cta: dz(lang, "pay"), ...OW });
@@ -439,11 +433,11 @@ export default function DashboardPage() {
     }
   }
   if (isProvider && today.pendingReq.length > 0) {
-    todo.push({ icon: "megaphone", count: today.pendingReq.length, label: dz(lang, "todo_answer"), sub: `${today.pendingReq[0].otherParty?.name || ""} ${fmtDate(today.pendingReq[0])}`.trim(), href: "/bookings", cta: dz(lang, "see"), color: tint.dark, light: tint.light });
+    todo.push({ icon: "megaphone", count: today.pendingReq.length, label: dz(lang, "todo_answer"), sub: `${today.pendingReq[0].otherParty?.name || ""} ${fmtDate(today.pendingReq[0])}`.trim(), href: today.pendingReq.length === 1 ? `/bookings?id=${encodeURIComponent(today.pendingReq[0].id)}` : "/bookings?vue=demandes", cta: dz(lang, "see"), color: tint.dark, light: tint.light });
   }
-  if (today.live) {
+  if (today.live && !today.acts.some((i) => i.booking === today.live)) {
     const b = today.live;
-    todo.push({ icon: "map", count: null, label: dz(lang, "todo_live"), sub: `${b.otherParty?.name || ""}`.trim(), href: b.walkerId ? `/walk/${b.id}` : "/map", cta: dz(lang, "see"), color: "#7C3AED", light: "#EDE9FE" });
+    todo.push({ icon: "map", count: null, label: dz(lang, "todo_live"), sub: `${b.otherParty?.name || ""}`.trim(), href: `/bookings?id=${encodeURIComponent(b.id)}`, cta: dz(lang, "see"), color: "#7C3AED", light: "#EDE9FE" });
   }
   if (unreadMsg > 0) {
     todo.push({ icon: "chat", count: unreadMsg, label: dz(lang, "todo_unread"), href: "/chat", cta: dz(lang, "see"), color: ROLE_COLOR.sitter, light: "#E3EFFE" });
@@ -455,9 +449,9 @@ export default function DashboardPage() {
   if (isProvider && nearbyCount && nearbyCount > 0 && !apps.some((a) => a.status === "pending")) {
     todo.push({ icon: "megaphone", count: null, label: dz(lang, "todo_nearby", { n: nearbyCount }), sub: dz(lang, "todo_nearby_sub"), href: "/posts", cta: dz(lang, "see"), color: tint.dark, light: tint.light });
   }
-  if (today.next && today.next !== today.live && !today.toPay.includes(today.next)) {
+  if (today.next && !today.acts.some((i) => i.booking === today.next)) {
     const b = today.next;
-    todo.push({ icon: "calendar", count: null, label: dz(lang, "todo_next"), sub: `${fmtDate(b)} · ${b.otherParty?.name || ""}`.trim(), href: "/bookings", cta: dz(lang, "see"), color: ROLE_COLOR.walker, light: "#DEF7E5" });
+    todo.push({ icon: "calendar", count: null, label: dz(lang, "todo_next"), sub: `${fmtDate(b)} · ${b.otherParty?.name || ""}`.trim(), href: `/bookings?id=${encodeURIComponent(b.id)}`, cta: dz(lang, "see"), color: ROLE_COLOR.walker, light: "#DEF7E5" });
   }
   const todoReady = bookingsLoaded && mainLoaded;
 
@@ -465,7 +459,7 @@ export default function DashboardPage() {
   const mainNav: { href: string; icon: AppIconName; label: string; badge?: number }[] = isOwner
     ? [
         { href: "/posts", icon: "megaphone", label: dz(lang, "nav_requests") },
-        { href: "/bookings", icon: "calendar", label: dz(lang, "nav_bookings") },
+        { href: "/bookings", icon: "calendar", label: h664(lang, "title"), badge: actions664 },
         { href: "/chat", icon: "chat", label: dz(lang, "nav_messages"), badge: unreadMsg },
         { href: "/pets", icon: "pets", label: dz(lang, "nav_pets") },
         { href: "/profile", icon: "shield-check", label: dz(lang, "nav_profile") },
@@ -473,7 +467,7 @@ export default function DashboardPage() {
       ]
     : [
         { href: "/posts", icon: "megaphone", label: dz(lang, "nav_nearby") },
-        { href: "/bookings", icon: "calendar", label: dz(lang, "nav_bookings") },
+        { href: "/bookings", icon: "calendar", label: h664(lang, "title"), badge: actions664 },
         { href: "/chat", icon: "chat", label: dz(lang, "nav_messages"), badge: unreadMsg },
         { href: "/sitter-setup", icon: "settings", label: dz(lang, "nav_rates") },
         { href: "/profile", icon: "shield-check", label: dz(lang, "nav_profile") },
@@ -484,7 +478,7 @@ export default function DashboardPage() {
     { href: "/family", icon: "family", label: t("family_title") },
     { href: "/friends", icon: "friends", label: dz(lang, "nav_friends") },
     { href: "/boutique", icon: "shop", label: t("dash_card_shop_title") },
-    { href: "/invoices", icon: "invoice", label: dz(lang, "nav_invoices") },
+    { href: "/invoices", icon: "wallet", label: h664(lang, "money") },
     { href: "#promo", icon: "ticket", label: dz(lang, "nav_promo") },
   ];
 
@@ -530,13 +524,6 @@ export default function DashboardPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 md:py-10">
       <PageTitle titleKey="page_title_dashboard" />
-      {liveToast && (
-        <div role="status" aria-live="polite" className="fixed left-1/2 top-6 z-50 flex max-w-[92vw] -translate-x-1/2 transform items-center gap-2 rounded-full bg-[#231715] px-5 py-3 text-sm font-medium text-white shadow-lg">
-          <AppIcon name={liveToast.icon} size={16} color="#F4C04A" />
-          <span className="truncate">{liveToast.text}</span>
-        </div>
-      )}
-
       <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[256px_minmax(0,1fr)] lg:gap-8">
         {/* ── MENU ── sur téléphone et tablette il passe APRÈS le contenu (order-2) ; à côté dès 1024 px. */}
         <aside className="order-2 lg:order-none lg:sticky lg:top-6 lg:self-start" aria-label={t("page_title_dashboard")}>
@@ -763,7 +750,7 @@ export default function DashboardPage() {
                       const when = fmtDay(a.startDate || a.serviceDate);
                       return (
                         <li key={applicationId(a)}>
-                          <Link href={a.status === "accepted" ? "/bookings" : "/posts"} className="flex items-center gap-3 py-2.5">
+                          <Link href={`/bookings?id=${encodeURIComponent(applicationId(a))}`} className="flex items-center gap-3 py-2.5">
                             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-xs font-bold text-white" style={{ background: ROLE_COLOR.owner }}>{(owner?.name || "?").slice(0, 1).toUpperCase()}</span>
                             <span className="min-w-0 flex-1">
                               <span className="block text-sm font-bold leading-snug text-[#231715]">{dz(lang, "app_for", { name: (owner?.name || "").split(" ")[0] || "—", svc: svc.startsWith("svc_") ? "" : svc })}</span>

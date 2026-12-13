@@ -5,6 +5,7 @@
 // active à droite), stack vertical sur mobile (clic ouvre la conversation).
 // Temps réel via socket.io : nouveaux messages arrivent live.
 
+import { setOpenConversation664 } from "@/lib/openConversation664";
 import { trackSiteEvent } from "@/components/SiteAnalytics";
 import { c3110 } from "@/lib/i18n/cand3110";
 import Link from "@/components/SiteLink";
@@ -255,6 +256,9 @@ export default function ChatPage() {
       setLoadingMessages(false);
     }
   }
+
+  // 664 — la conversation à l'écran ne déclenche ni bannière ni son (components/LiveBanner664).
+  useEffect(() => { setOpenConversation664(activeId); return () => setOpenConversation664(""); }, [activeId]);
 
   // Cleanup : quitter la room quand on change de conversation.
   useEffect(() => {

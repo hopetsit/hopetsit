@@ -53,6 +53,9 @@ const notificationSchema = new mongoose.Schema(
     body: { type: String, default: '' },
     data: { type: Object, default: {} }, // entity references (postId, conversationId, bookingId, applicationId, etc.)
     readAt: { type: Date, default: null, index: true },
+    // 664 — passée en lue toute seule parce que l'action est faite (services/notificationAutoRead664) : ce n'est
+    // pas une ouverture, les mesures « ont ouvert » de l'admin l'écartent.
+    autoReadAt: { type: Date },
   },
   { timestamps: true }
 );

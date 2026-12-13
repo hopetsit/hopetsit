@@ -669,7 +669,8 @@ class _ServiceTile649 extends StatelessWidget {
       button: true,
       label: 'need649_svc_$service'.tr,
       child: Material(
-        color: Color.alphaBlend(c.withValues(alpha: dark ? 0.16 : 0.08), AppColors.card(context)),
+        // 664 — en clair, la teinte se pose sur du blanc : posée sur la carte rosée, le vert et l'orange viraient au gris.
+        color: Color.alphaBlend(c.withValues(alpha: dark ? 0.16 : 0.10), dark ? AppColors.card(context) : Colors.white),
         borderRadius: br,
         child: InkWell(
           borderRadius: br,

@@ -324,29 +324,41 @@ class PawPatternPainter extends CustomPainter {
     return h & 0x7fffffff;
   }
 
-  /// Une patte centrée sur l'origine, coussinet + 4 doigts.
-  static void _paw(Canvas canvas, Paint paint) {
-    canvas.drawOval(
-      Rect.fromCenter(center: const Offset(0, 5.2), width: 17, height: 14),
-      paint,
-    );
-    const List<List<double>> toes = <List<double>>[
-      <double>[-8.6, -3.6, 4.0, 5.2, -0.42],
-      <double>[-3.0, -9.0, 4.0, 5.4, -0.14],
-      <double>[3.0, -9.0, 4.0, 5.4, 0.14],
-      <double>[8.6, -3.6, 4.0, 5.2, 0.42],
-    ];
-    for (final List<double> t in toes) {
-      canvas.save();
-      canvas.translate(t[0], t[1]);
-      canvas.rotate(t[4]);
-      canvas.drawOval(
-        Rect.fromCenter(center: Offset.zero, width: t[2] * 2, height: t[3] * 2),
-        paint,
-      );
-      canvas.restore();
+  /// Une patte centrée sur l'origine : le dessin de la patte des notifications (paw_glyph664), doigts DÉTACHÉS.
+  ///
+  /// 664 — LES causes des « petits arcs ou traits blanc-gris » vus par Daniel sur tous les écrans des 3 profils :
+  ///   1. les doigts se touchaient entre eux et touchaient le coussinet → une petite fente claire restait enfermée
+  ///      au milieu de chaque patte et se lisait comme un trait (vu sur capture agrandie, 13/12) ;
+  ///   2. là où deux formes translucides se croisaient, la teinte était posée deux fois → un croissant.
+  /// Ici aucune forme n'en touche une autre : rien n'est enfermé, rien n'est peint deux fois.
+  static Path get pawPath => _pawPath;
+  static final Path _pawPath = _buildPaw();
+  static Path _buildPaw() {
+    const double k = 1.42; // dessin de 24 → même encombrement que l'ancienne patte
+    final Path p = Path()
+      ..moveTo(12, 11.2)
+      ..relativeCubicTo(-2.9, 0, -6.1, 3.3, -6.1, 6.2)
+      ..relativeCubicTo(0, 1.7, 1.2, 2.6, 2.7, 2.6)
+      ..relativeCubicTo(1.3, 0, 2.2, -0.7, 3.4, -0.7)
+      ..relativeCubicTo(1.2, 0, 2.1, 0.7, 3.4, 0.7)
+      ..relativeCubicTo(1.5, 0, 2.7, -0.9, 2.7, -2.6)
+      ..cubicTo(18.1, 14.5, 14.9, 11.2, 12, 11.2)
+      ..close();
+    for (final (double x, double y, double rx, double ry) in const <(double, double, double, double)>[
+      (4.9, 10.2, 1.8, 2.3),
+      (9.2, 5.9, 1.9, 2.5),
+      (14.8, 5.9, 1.9, 2.5),
+      (19.1, 10.2, 1.8, 2.3),
+    ]) {
+      p.addOval(Rect.fromCenter(center: Offset(x, y), width: rx * 2, height: ry * 2));
     }
+    final Matrix4 m = Matrix4.identity()
+      ..scaleByDouble(k, k, 1, 1)
+      ..translateByDouble(-12, -12, 0, 1);
+    return p.transform(m.storage);
   }
+
+  static void _paw(Canvas canvas, Paint paint) => canvas.drawPath(_pawPath, paint);
 
   static void _heart(Canvas canvas, Paint paint) {
     final Path p = Path()
@@ -357,93 +369,90 @@ class PawPatternPainter extends CustomPainter {
     canvas.drawPath(p, paint);
   }
 
+  /// 664 — un motif = UN seul tracé : des formes posées l'une sur l'autre se fonçaient là où elles se croisent.
   static void _bone(Canvas canvas, Paint paint) {
+    final Path p = Path()..fillType = PathFillType.nonZero;
     for (final Offset o in const [Offset(-11, -4), Offset(-11, 4), Offset(11, -4), Offset(11, 4)]) {
-      canvas.drawCircle(o, 4.2, paint);
+      p.addOval(Rect.fromCircle(center: o, radius: 4.2));
     }
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(Rect.fromCenter(center: Offset.zero, width: 22, height: 7), const Radius.circular(3.5)),
+    p.addRRect(RRect.fromRectAndRadius(
+        Rect.fromCenter(center: Offset.zero, width: 22, height: 7), const Radius.circular(3.5)));
+    canvas.drawPath(p, paint);
+  }
+
+  // 664 (Daniel, 13/12 : « des petits arcs ou traits blanc-gris dans le fond ») — CAUSE : la couture de la balle,
+  // les fils de la pelote, l'œil du poisson et la nervure de la plume étaient REPEINTS dans la couleur du fond
+  // par-dessus le motif (« creux »), et la laisse, la lune et les fanes étaient des traits courbes. À 9 %
+  // d'opacité le motif s'efface et il ne restait que ces traits clairs. Règle : un motif = des formes PLEINES
+  // d'une seule teinte, jamais un trait, jamais une couleur claire posée dessus.
+  static void _ball(Canvas canvas, Paint paint) {
+    canvas.drawCircle(Offset.zero, 8.5, paint);
+  }
+
+  /// La gamelle (remplace la laisse dessinée en arc).
+  static void _leash(Canvas canvas, Paint paint) {
+    final Path bowl = Path()
+      ..moveTo(-8.5, -4)
+      ..quadraticBezierTo(0, -9.5, 8.5, -4) // les croquettes qui dépassent
+      ..lineTo(9.5, -4)
+      ..quadraticBezierTo(10.6, -4, 10.8, -2.8)
+      ..lineTo(13, 5.2)
+      ..quadraticBezierTo(13.4, 7.5, 11, 7.5)
+      ..lineTo(-11, 7.5)
+      ..quadraticBezierTo(-13.4, 7.5, -13, 5.2)
+      ..lineTo(-10.8, -2.8)
+      ..quadraticBezierTo(-10.6, -4, -9.5, -4)
+      ..close();
+    canvas.drawPath(bowl, paint);
+  }
+
+  static void _fish(Canvas canvas, Paint paint) {
+    final Path fish = Path()
+      ..moveTo(-12, 0)
+      ..quadraticBezierTo(-4, -9, 6, -6)
+      ..quadraticBezierTo(9, -4, 10, -1.5)
+      ..lineTo(16, -6)
+      ..lineTo(16, 6)
+      ..lineTo(10, 1.5)
+      ..quadraticBezierTo(9, 4, 6, 6)
+      ..quadraticBezierTo(-4, 9, -12, 0)
+      ..close();
+    canvas.drawPath(fish, paint);
+  }
+
+  static void _yarn(Canvas canvas, Paint paint) {
+    canvas.drawCircle(Offset.zero, 9, paint);
+  }
+
+  /// Étoile pleine (remplace le croissant de lune, lu comme un petit arc).
+  static void _moon(Canvas canvas, Paint paint) {
+    final Path star = Path();
+    for (int i = 0; i < 10; i++) {
+      final double r = i.isEven ? 10 : 4.6;
+      final double a = -math.pi / 2 + i * math.pi / 5;
+      final Offset o = Offset(r * math.cos(a), r * math.sin(a));
+      i == 0 ? star.moveTo(o.dx, o.dy) : star.lineTo(o.dx, o.dy);
+    }
+    canvas.drawPath(star..close(), paint);
+  }
+
+  static void _carrot(Canvas canvas, Paint paint) {
+    canvas.drawPath(
+      Path()
+        ..moveTo(0, 12)
+        ..lineTo(-5, -8)
+        ..lineTo(-7, -15)
+        ..lineTo(-1.5, -11.5)
+        ..lineTo(0, -17)
+        ..lineTo(1.5, -11.5)
+        ..lineTo(7, -15)
+        ..lineTo(5, -8)
+        ..close(),
       paint,
     );
   }
 
-  static void _ball(Canvas canvas, Paint paint, Paint hole) {
-    canvas.drawCircle(Offset.zero, 9, paint);
-    // La couture d'une balle : une courbe en creux.
-    final Path seam = Path()
-      ..moveTo(-8, -3)
-      ..quadraticBezierTo(0, 6, 8, -3);
-    canvas.drawPath(seam, hole..strokeWidth = 1.8);
-  }
-
-  static void _leash(Canvas canvas, Paint paint) {
-    final Paint stroke = Paint()
-      ..color = paint.color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3
-      ..strokeCap = StrokeCap.round
-      ..isAntiAlias = true;
-    final Path p = Path()
-      ..moveTo(-10, 10)
-      ..cubicTo(-14, -6, 6, -14, 8, -2)
-      ..cubicTo(9, 4, 2, 6, 0, 2);
-    canvas.drawPath(p, stroke);
-    canvas.drawCircle(const Offset(-10, 10), 3.5, paint);
-  }
-
-  static void _fish(Canvas canvas, Paint paint, Paint hole) {
-    final Path body = Path()
-      ..moveTo(-12, 0)
-      ..quadraticBezierTo(-4, -9, 6, -6)
-      ..quadraticBezierTo(11, -3, 12, 0)
-      ..quadraticBezierTo(11, 3, 6, 6)
-      ..quadraticBezierTo(-4, 9, -12, 0)
-      ..close();
-    canvas.drawPath(body, paint);
-    final Path tail = Path()
-      ..moveTo(9, 0)
-      ..lineTo(16, -6)
-      ..lineTo(16, 6)
-      ..close();
-    canvas.drawPath(tail, paint);
-    canvas.drawCircle(const Offset(-6, -1.5), 1.4, hole..style = PaintingStyle.fill);
-  }
-
-  static void _yarn(Canvas canvas, Paint paint, Paint hole) {
-    canvas.drawCircle(Offset.zero, 9, paint);
-    final Paint s = hole
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.4;
-    canvas.drawPath(Path()..moveTo(-7, -4)..quadraticBezierTo(0, 3, 7, -4), s);
-    canvas.drawPath(Path()..moveTo(-7, 3)..quadraticBezierTo(0, -3, 7, 3), s);
-  }
-
-  static void _moon(Canvas canvas, Paint paint) {
-    final Path p = Path()
-      ..addArc(Rect.fromCircle(center: Offset.zero, radius: 9), -math.pi / 2, math.pi)
-      ..arcTo(Rect.fromCircle(center: const Offset(-4, 0), radius: 7), math.pi / 2, -math.pi, false)
-      ..close();
-    canvas.drawPath(p, paint);
-  }
-
-  static void _carrot(Canvas canvas, Paint paint) {
-    final Path body = Path()
-      ..moveTo(-5, -8)
-      ..lineTo(5, -8)
-      ..lineTo(0, 12)
-      ..close();
-    canvas.drawPath(body, paint);
-    final Paint leaf = Paint()
-      ..color = paint.color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.4
-      ..strokeCap = StrokeCap.round;
-    canvas.drawLine(const Offset(-4, -9), const Offset(-7, -15), leaf);
-    canvas.drawLine(const Offset(0, -9), const Offset(0, -16), leaf);
-    canvas.drawLine(const Offset(4, -9), const Offset(7, -15), leaf);
-  }
-
-  static void _feather(Canvas canvas, Paint paint, Paint hole) {
+  static void _feather(Canvas canvas, Paint paint) {
     final Path p = Path()
       ..moveTo(0, -13)
       ..quadraticBezierTo(9, -4, 7, 6)
@@ -452,7 +461,6 @@ class PawPatternPainter extends CustomPainter {
       ..quadraticBezierTo(-9, -4, 0, -13)
       ..close();
     canvas.drawPath(p, paint);
-    canvas.drawLine(const Offset(0, -10), const Offset(0, 14), hole..style = PaintingStyle.stroke..strokeWidth = 1.4);
   }
 
   static void _house(Canvas canvas, Paint paint) {
@@ -469,9 +477,12 @@ class PawPatternPainter extends CustomPainter {
   }
 
   static void _tree(Canvas canvas, Paint paint) {
-    canvas.drawCircle(const Offset(0, -4), 9, paint);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(Rect.fromCenter(center: const Offset(0, 9), width: 4, height: 9), const Radius.circular(2)),
+    canvas.drawPath(
+      Path()
+        ..fillType = PathFillType.nonZero
+        ..addOval(Rect.fromCircle(center: const Offset(0, -4), radius: 9))
+        ..addRRect(RRect.fromRectAndRadius(
+            Rect.fromCenter(center: const Offset(0, 9), width: 4, height: 9), const Radius.circular(2))),
       paint,
     );
   }
@@ -487,12 +498,6 @@ class PawPatternPainter extends CustomPainter {
       ..color = color.withValues(alpha: opacity)
       ..style = PaintingStyle.fill
       ..isAntiAlias = true;
-    // « Creux » : pour dessiner la couture d'une balle ou l'œil d'un poisson
-    // on repeint dans la couleur du fond (ou blanc translucide).
-    final Paint hole = Paint()
-      ..color = (base ?? Colors.white).withValues(alpha: math.min(1.0, opacity * 6))
-      ..isAntiAlias = true;
-
     final List<PawMotif> extras = motifs.where((m) => m != PawMotif.paw && m != PawMotif.heart).toList();
     final bool hearts = motifs.contains(PawMotif.heart);
 
@@ -520,7 +525,9 @@ class PawPatternPainter extends CustomPainter {
         }
         canvas.save();
         canvas.translate(dx, dy);
-        canvas.rotate(m == PawMotif.house || m == PawMotif.tree || m == PawMotif.carrot ? angle * 0.15 : angle);
+        canvas.rotate(m == PawMotif.house || m == PawMotif.tree || m == PawMotif.carrot || m == PawMotif.leash
+            ? (angle - math.pi) * 0.12
+            : angle);
         canvas.scale(scale);
         switch (m) {
           case PawMotif.paw:
@@ -533,16 +540,16 @@ class PawPatternPainter extends CustomPainter {
             _bone(canvas, paint);
             break;
           case PawMotif.ball:
-            _ball(canvas, paint, Paint()..color = hole.color..style = PaintingStyle.stroke..strokeCap = StrokeCap.round..isAntiAlias = true);
+            _ball(canvas, paint);
             break;
           case PawMotif.leash:
             _leash(canvas, paint);
             break;
           case PawMotif.fish:
-            _fish(canvas, paint, Paint()..color = hole.color..isAntiAlias = true);
+            _fish(canvas, paint);
             break;
           case PawMotif.yarn:
-            _yarn(canvas, paint, Paint()..color = hole.color..isAntiAlias = true);
+            _yarn(canvas, paint);
             break;
           case PawMotif.moon:
             _moon(canvas, paint);
@@ -551,7 +558,7 @@ class PawPatternPainter extends CustomPainter {
             _carrot(canvas, paint);
             break;
           case PawMotif.feather:
-            _feather(canvas, paint, Paint()..color = hole.color..isAntiAlias = true);
+            _feather(canvas, paint);
             break;
           case PawMotif.house:
             _house(canvas, paint);

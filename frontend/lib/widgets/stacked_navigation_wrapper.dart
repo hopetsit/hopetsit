@@ -15,7 +15,8 @@ import 'package:hopetsit/controllers/auth_controller.dart';
 import 'package:hopetsit/controllers/bookings_controller.dart';
 import 'package:hopetsit/controllers/sitter_bookings_controller.dart';
 import 'package:hopetsit/controllers/walker_bookings_controller.dart';
-import 'package:hopetsit/views/booking/widgets/booking_hub0812.dart';
+import 'package:hopetsit/controllers/applications_controller.dart';
+import 'package:hopetsit/views/booking/widgets/hub_requests664.dart';
 import 'package:hopetsit/controllers/chat_controller.dart';
 import 'package:hopetsit/controllers/notifications_controller.dart';
 import 'package:hopetsit/controllers/sitter_chat_controller.dart';
@@ -367,7 +368,13 @@ class _StackedNavigationWrapperState extends State<StackedNavigationWrapper>
         );
       }
       if (Get.isRegistered<BookingsController>()) {
-        return hubTodoCount0812(Get.find<BookingsController>().bookings, isOwner: true);
+        // 664 — même nombre que l'onglet « Demandes » : candidats à choisir compris.
+        return hubOwnerActionCount664(
+          Get.find<BookingsController>().bookings,
+          Get.isRegistered<ApplicationsController>()
+              ? Get.find<ApplicationsController>().applications
+              : const [],
+        );
       }
     } catch (e, st) {
       AppLog655.warn(

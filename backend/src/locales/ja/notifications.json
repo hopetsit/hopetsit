@@ -629,6 +629,12 @@
     "emailSubject": "返金を手続き中です — HoPetSit",
     "emailBody": "<p>予約はキャンセルされました。返金が自動で行えなかったため、スタッフが手作業で対応しています。対応は不要です。</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">予約を見る</a></p>"
   },
+  "app_update_664": {
+    "title": "🐾 HoPetSit を更新しましょう",
+    "body": "新しいバージョンが出ました。予約が見やすくなり、動物の音も鳴り、本当に近くのプロフィールが表示されます。",
+    "emailSubject": "HoPetSit を更新しましょう",
+    "emailBody": "<p>新しいバージョンが出ました。予約が見やすくなり、動物の音も鳴り、本当に近くのプロフィールが表示されます。</p>"
+  },
   "app_update_0912": {
     "title": "🐾 HoPetSitの新しいバージョン",
     "body": "アプリをアップデートしてください。カード決済と口座（IBAN）の登録が新しくなりました。",

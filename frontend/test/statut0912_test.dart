@@ -239,7 +239,7 @@ void main() {
       Get.reset();
     });
 
-    testWidgets('carte Réservations (gardien, acceptée non payée) : 2 pastilles, jamais « Candidature envoyée »',
+    testWidgets('carte Réservations (gardien, acceptée non payée) : « Prix accepté », qui doit payer, jamais « Candidature envoyée »',
         (t) async {
       lotdPhone(t);
       final b = BookingModel.fromJson(_paid(_id1, DateTime.now().add(const Duration(days: 2)),
@@ -249,8 +249,9 @@ void main() {
               child: BookingHubCard0812(booking: b, role: 'sitter', accent: const Color(0xFF2563EB), openDetail: (_) {})))));
       await lotdSettle(t);
       expect(t.takeException(), isNull);
-      expect(find.text(_fr('st0912_accepted')), findsOneWidget);
-      expect(find.text(_fr('st0912_await_pay')), findsOneWidget);
+      // 664 — une pastille (le prix est accepté, rien n'est payé) + qui agit.
+      expect(find.text(_fr('resa664_st_price_ok')), findsOneWidget);
+      expect(find.textContaining(_fr('resa664_wait_pay').split('{name}').first.trim()), findsOneWidget);
       expect(find.text(_fr('st0912_sent')), findsNothing);
       // Couleur de la grammaire (rose), pas le bleu du gardien.
       final chip = t.widget<Icon>(find.descendant(

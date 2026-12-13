@@ -67,9 +67,10 @@ void main() {
     expect(size.width, moreOrLessEquals(kQuickWalkSize3110, epsilon: 1e-6));
     expect(size.height, moreOrLessEquals(kQuickWalkSize3110, epsilon: 1e-6));
     // 633 : hors ligne = « HORS LIGNE », compteur « — », pas de secondes.
-    expect(_qwStatus(t), startsWith('pamc3110_qw_offline'.tr));
-    expect(t.widget<Text>(find.byKey(const ValueKey<String>('quick_walk_3110_chrono'))).data, '—');
-    expect(find.byKey(const ValueKey<String>('quick_walk_3110_secs')), findsNothing);
+    expect(_qwStatus(t), startsWith('walk664_off_a11y'.tr));
+    expect(t.widget<Text>(find.byKey(const ValueKey<String>('quick_walk_3110_chrono'))).data, '--');
+    // 664 — maquette de Daniel : « --:-- » hors ligne.
+    expect(t.widget<Text>(find.byKey(const ValueKey<String>('quick_walk_3110_secs'))).data, '--');
     await t.tap(tap);
     await t.pump();
     expect(starts, 1);
@@ -101,8 +102,8 @@ void main() {
     // La balade s'arrête (le service passe à faux) → retour au repos.
     broadcasting.value = false;
     await t.pump();
-    expect(t.widget<Text>(chrono).data, '—');
-    expect(find.byKey(const ValueKey<String>('quick_walk_3110_secs')), findsNothing);
+    expect(t.widget<Text>(chrono).data, '--');
+    expect(t.widget<Text>(find.byKey(const ValueKey<String>('quick_walk_3110_secs'))).data, '--');
     expect(t.takeException(), isNull);
   });
 

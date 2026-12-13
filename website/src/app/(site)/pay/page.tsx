@@ -50,6 +50,8 @@ declare global {
         successUrl?: string;
         failUrl?: string;
         cancelUrl?: string;
+        applePayRequestOptions?: { countryCode: string; buttonType?: string; totalPriceLabel?: string }; // 664
+        googlePayRequestOptions?: { countryCode: string; buttonType?: string; merchantInfo?: { merchantName: string } }; // 664
         logoUrl?: string;
         appearance?: Record<string, unknown>;
       }) => void;
@@ -177,7 +179,7 @@ export default function PayPage() {
         setStatus("redirecting");
 
         // Hands off to https://checkout.airwallex.com/... — full-page redirect.
-        Airwallex.redirectToCheckout({
+        const checkout = {
           env,
           intent_id:    intentId,
           client_secret: clientSecret,
@@ -187,7 +189,18 @@ export default function PayPage() {
           failUrl,
           cancelUrl,
           logoUrl: `${url.origin}/logo.png`,
-        });
+        };
+        // 664 — Apple Pay et Google Pay, en plus de la carte (activés dans le compte Airwallex). Pays = celui du
+        // marchand. S'ils sont refusés, la même page s'ouvre avec la carte seule : le paiement n'est jamais bloqué.
+        try {
+          await Airwallex.redirectToCheckout({
+            ...checkout,
+            applePayRequestOptions: { countryCode: "HK", buttonType: "buy", totalPriceLabel: "HoPetSit" },
+            googlePayRequestOptions: { countryCode: "HK", buttonType: "buy", merchantInfo: { merchantName: "HoPetSit" } },
+          });
+        } catch {
+          await Airwallex.redirectToCheckout(checkout);
+        }
       } catch (e) {
         setStatus("error");
         setErrorMsg(e instanceof Error ? e.message : String(e));
@@ -278,7 +291,7 @@ export default function PayPage() {
                   {p0412(lang, "open_requests")}
                 </Link>
               )}
-              <Link href="/bookings" className="mt-4 text-sm font-semibold underline" style={{ color: "#6E4F48" }}>
+              <Link href="/bookings?vue=demandes" className="mt-4 text-sm font-semibold underline" style={{ color: "#6E4F48" }}>
                 {t("pay_open_bookings")} →
               </Link>
             </div>
@@ -286,7 +299,7 @@ export default function PayPage() {
             <>
               <p className="max-w-sm text-lg font-semibold text-ink">{t("pay_booking_hint")}</p>
               <Link
-                href="/bookings"
+                href="/bookings?vue=demandes"
                 className="mt-5 inline-flex rounded-full bg-[#231715] px-6 py-3 text-sm font-semibold text-white transition hover:bg-black"
               >
                 {t("pay_open_bookings")} →
@@ -301,7 +314,7 @@ export default function PayPage() {
               {/* Seulement avec une session du site : dans la fenêtre de l'app, on ferme simplement la fenêtre. */}
               {ready && user && (
                 <Link
-                  href="/bookings"
+                  href="/bookings?vue=demandes"
                   className="mt-5 inline-flex min-h-[48px] items-center justify-center rounded-full bg-[#231715] px-6 py-3 text-sm font-semibold text-white transition hover:bg-black"
                 >
                   {p0412(lang, "open_bookings")} →

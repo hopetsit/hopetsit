@@ -946,7 +946,12 @@ async function adminList({ days, build, platform, screen, summary } = {}, deps =
       if (r.toTreat && why) { r.toTreat = false; r.minor1012 = why; }
     }
   }
-  rows.sort(sortRows);
+  // 664 — un compte SUSPENDU ou BANNI par l'admin reçoit 401 partout : c'est voulu, ce n'est pas un défaut de l'app
+  // (13/12 : la ligne « accueil propriétaire, ApiException(401) » venait du compte suspendu l'après-midi même).
+  try { await excuseBlockedAccounts664(rows, since24); } catch (_) { /* lecture impossible : la ligne reste « à traiter » */ }
+  // 664 — les lignes « à traiter » d'abord. Avant, la liste (300 lignes au plus, triées par nombre de comptes) les
+  // coupait : l'admin annonçait « 3 à traiter » et n'en montrait aucune sur 7 jours.
+  rows.sort((a, b) => (Number(!!b.toTreat) - Number(!!a.toTreat)) || sortRows(a, b));
   const total = rows.reduce((s, r) => s + r.count, 0);
   const out = {
     enabled: enabled(),
@@ -968,6 +973,34 @@ async function adminList({ days, build, platform, screen, summary } = {}, deps =
   const first = rows.filter((r) => r.toTreat);
   if (summary) return { ...out, top: first.concat(rows.filter((r) => !r.toTreat)).slice(0, 5).map(brief) };
   return { ...out, items: rows.slice(0, 300) };
+}
+
+/** 664 — lignes 401 dont TOUS les comptes sont suspendus ou bannis : « refus voulu », plus « à traiter ». */
+async function excuseBlockedAccounts664(rows, since) {
+  const cand = rows.filter((r) => r.toTreat && (Number(r.status) === 401 || /ApiException\(401\)/.test(String(r.message || ''))));
+  if (!cand.length) return;
+  const { AppLog655 } = require('../models/AppLog655');
+  const occ = await AppLog655.find({ fp: { $in: cand.map((r) => r.fingerprint) }, createdAt: { $gte: since } })
+    .select('fp userId userRole').limit(500).lean();
+  if (occ.length >= 500) return; // trop d'occurrences : ce n'est plus un compte isolé
+  const ids = { owner: new Set(), sitter: new Set(), walker: new Set() };
+  for (const o of occ) if (o.userId && ids[o.userRole]) ids[o.userRole].add(String(o.userId));
+  const models = { owner: '../models/Owner', sitter: '../models/Sitter', walker: '../models/Walker' };
+  const blocked = new Set();
+  for (const role of Object.keys(models)) {
+    if (!ids[role].size) continue;
+    // eslint-disable-next-line no-await-in-loop
+    const docs = await require(models[role]).find({ _id: { $in: [...ids[role]] }, status: { $in: ['suspended', 'banned'] } }).select('_id').lean();
+    for (const d of docs) blocked.add(`${role}:${d._id}`);
+  }
+  for (const r of cand) {
+    const mine = occ.filter((o) => o.fp === r.fingerprint);
+    if (mine.length && mine.every((o) => o.userId && blocked.has(`${o.userRole}:${o.userId}`))) {
+      r.toTreat = false;
+      r.kind = 'expected';
+      r.blocked664 = true;
+    }
+  }
 }
 
 /** GET /admin/app-log-655/:fingerprint — les 50 dernières occurrences. */

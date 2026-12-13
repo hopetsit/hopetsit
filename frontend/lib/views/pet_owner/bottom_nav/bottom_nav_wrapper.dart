@@ -92,7 +92,8 @@ class _BottomNavWrapperState extends State<BottomNavWrapper> {
         return; // onInit vient de lancer les recherches
       }
       if (homeControllerSurvived) {
-        await Get.find<HomeController>().loadSitters();
+        // 664 — dans la zone affichée (avant : la liste du monde entier).
+        await Get.find<HomeController>().reloadNearby664();
       }
     });
   }

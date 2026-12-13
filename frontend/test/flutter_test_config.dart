@@ -46,6 +46,9 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   for (final w in <FontWeight>[FontWeight.w400, FontWeight.w500, FontWeight.w600, FontWeight.w700]) {
     GoogleFonts.fredoka(fontWeight: w);
   }
+  for (final w in <FontWeight>[FontWeight.w700, FontWeight.w800]) {
+    GoogleFonts.plusJakartaSans(fontWeight: w); // 664 — bouton « Balade en direct »
+  }
   try {
     await GoogleFonts.pendingFonts();
   } catch (_) {

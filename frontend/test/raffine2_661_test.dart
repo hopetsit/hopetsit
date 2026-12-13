@@ -149,18 +149,22 @@ void main() {
         await raffine661Shot(t, find.byKey(_kShot), 'r28b_fiche_fin_${_sfx(b)}');
       });
 
-      testWidgets('Réservations › À faire (r24) et › À venir (r26)', (t) async {
+      testWidgets('Réservations › Demandes, à payer (r24)', (t) async {
         lotdResponder = (req) => req.url.path.endsWith('/bookings/my')
             ? <String, dynamic>{
                 'bookings': <Map<String, dynamic>>[_booking('pay1')],
               }
             : _empty;
         await _pump(t, const OwnerBookingsScreen(), b);
+        // 664 — pas encore payée : une demande, pas un rendez-vous.
+        expect(find.byKey(const ValueKey<String>('bh0812_action_pay1')), findsNothing);
+        await t.tap(find.byKey(const ValueKey<String>('booking_tab_requests')));
+        await lotdSettle(t, frames: 4);
         expect(find.byKey(const ValueKey<String>('bh0812_action_pay1')), findsOneWidget);
         await raffine661Shot(t, find.byKey(_kShot), 'r24_resa_a_payer_${_sfx(b)}');
       });
 
-      testWidgets('Réservations › À venir (r26)', (t) async {
+      testWidgets('Réservations › Rendez-vous, payée (r26)', (t) async {
         lotdResponder = (req) => req.url.path.endsWith('/bookings/my')
             ? <String, dynamic>{
                 'bookings': <Map<String, dynamic>>[_booking('paid2', status: 'paid', pay: 'paid', code: '5228')],

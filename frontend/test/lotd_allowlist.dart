@@ -66,4 +66,7 @@ const Map<String, int> kGrayColorsAllowed = <String, int>{
   // le mot « dès » du groupe ouvert est en #7a6f71 (clair) / #a99c9e (sombre),
   // valeurs EXACTES de la maquette (fidélité totale demandée par Daniel).
   'lib/views/map/widgets/pawmap_ring2610.dart': 2,
+  // 664 (13/12) — bouton « Balade en direct », maquette de Daniel renvoyée deux fois (« c'est lui ») : secondes
+  // #A9B8AE et point hors ligne #7E8F86, valeurs EXACTES de la maquette.
+  'lib/views/map/widgets/walk_premium664.dart': 2,
 };

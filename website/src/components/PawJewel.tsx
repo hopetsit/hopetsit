@@ -72,6 +72,8 @@ const ICON_NAMES = [
 const FONT_URLS = [
   `https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@48,600,1,200&icon_names=${ICON_NAMES.join(",")}&display=block`,
   "https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800&display=swap",
+  // 664 — chrono et étiquette du bouton Balade (design de Daniel).
+  "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700;800&display=swap",
 ];
 
 /** Charge les polices de la carte une fois (balises dans <head>). */

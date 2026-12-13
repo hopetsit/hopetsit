@@ -1,11 +1,14 @@
 import 'package:hopetsit/widgets/status0912.dart';
 import 'package:hopetsit/services/perf657.dart';
 import 'package:hopetsit/services/home_alerts663.dart'; // 663 — alertes de l'accueil
+import 'package:hopetsit/services/foreground_alert664.dart'; // 664 — bannière à patte + son, app ouverte
+import 'package:hopetsit/services/notif_sound664.dart'; // 664
 import 'dart:async' show Completer, unawaited;
 import 'dart:convert';
 import 'dart:io' show Platform;
 
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleListener, AppLifecycleState, WidgetsBinding;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -168,10 +171,29 @@ class PushNotificationService extends GetxService {
   /// v566 — vrai sur iOS quand la bannière SYSTÈME s'affiche déjà pour un push reçu
   /// app ouverte (autorisation accordée + setForegroundNotificationPresentationOptions).
   /// Sert à ne pas afficher EN PLUS le bandeau in-app (demandes d'ami / famille).
-  bool get iosShowsSystemBannerInForeground =>
-      !kIsWeb && Platform.isIOS && _systemBannersAuthorized;
+  /// 664 — toujours faux : app ouverte, l'affichage vient de l'app (ForegroundAlert664), jamais du système.
+  bool get iosShowsSystemBannerInForeground => false;
+
+  /// Les notifications du système sont-elles autorisées (app en arrière-plan ou fermée) ?
+  bool get systemBannersAuthorized => _systemBannersAuthorized;
 
   bool _initialized = false;
+
+  AppLifecycleListener? _lifecycle664;
+  bool? _iosSystemShows664;
+
+  /// 664 — iPhone : qui affiche ? App à l'écran = HoPetSit (bandeau à patte, son choisi) ; sinon = iOS.
+  Future<void> _syncIosPresentation664(AppLifecycleState? state) async {
+    final bool system = !ForegroundAlert664.onScreen(state);
+    if (_iosSystemShows664 == system) return;
+    _iosSystemShows664 = system;
+    try {
+      await _messaging.setForegroundNotificationPresentationOptions(alert: system, badge: true, sound: system);
+    } catch (e) {
+      _iosSystemShows664 = null;
+      debugPrint('presentation options failed: $e');
+    }
+  }
 
   // ─── 663 (lot PUSH) — « Recevoir les alertes sur cet appareil après déconnexion » ───
   // Éteint par défaut. Allumé ET notifications autorisées par le téléphone : à la déconnexion, le serveur garde
@@ -313,12 +335,15 @@ class PushNotificationService extends GetxService {
         }
       }
 
-      // iOS: display alerts even when the app is in the foreground.
-      await _messaging.setForegroundNotificationPresentationOptions(
-        alert: true,
-        badge: true,
-        sound: true,
-      );
+      // 664 — iPhone, app OUVERTE : la bannière et le son viennent de l'app (bannière à patte, son choisi), pas du
+      // système. Avant, iOS affichait SA bannière : un mode de concentration la coupait, avec son son, et l'essai
+      // de Daniel du 13/12 ne montrait rien en haut de l'écran. Un seul affichage, un seul son par événement.
+      // Dès que l'app n'est plus à l'écran, c'est iOS qui affiche et qui sonne (sinon : silence total pendant les
+      // secondes où l'on quitte l'app, vu sur iPhone le 13/12).
+      if (!kIsWeb && Platform.isIOS) {
+        await _syncIosPresentation664(WidgetsBinding.instance.lifecycleState);
+        _lifecycle664 ??= AppLifecycleListener(onStateChange: (s) => unawaited(_syncIosPresentation664(s)));
+      }
 
       // Refresh the cached token whenever Firebase rotates it.
       _messaging.onTokenRefresh.listen((String newToken) {
@@ -738,24 +763,19 @@ class PushNotificationService extends GetxService {
       // will still catch up when it arrives.
     }
 
-    // v23.1.317 — Daniel (audit) : éviter le DOUBLE bandeau ami/famille. En 1er
-    // plan, ces types affichent déjà un toast in-app (via le socket
-    // notification.new dans NotificationsController). On ne montre donc PAS en
-    // plus la notif système pour eux → un seul affichage. Le badge + le feed
-    // sont déjà mis à jour au-dessus, donc rien n'est perdu.
-    final fgType = (message.data['type'] ?? message.data['notificationType'] ?? '')
-        .toString()
-        .toLowerCase();
-    if (fgType.startsWith('friend') || fgType.startsWith('family')) {
-      return;
-    }
+    // 664 — APP OUVERTE : une seule porte (bannière à patte + son choisi), partagée avec la prise temps réel.
+    NotifSound664.learnFromServer(message.data['sound']?.toString());
+    final outcome = ForegroundAlert664.show(
+      payload: message.data,
+      title: title,
+      body: body,
+      sound: message.data['sound']?.toString(),
+    );
+    // App en train d'être quittée : sur iPhone, iOS affiche et sonne ; sur Android, on pose la notification ici.
+    if (outcome == AlertOutcome664.hidden && !kIsWeb && Platform.isIOS) return;
+    if (outcome != AlertOutcome664.noScreen && outcome != AlertOutcome664.hidden) return;
+    // Aucun écran prêt (tout premier instant du démarrage) : notification du système, comme avant.
 
-    // v565 — BUG iOS « double bannière » : setForegroundNotificationPresentation
-    // Options(alert: true) fait déjà afficher la bannière SYSTÈME pour tout push
-    // qui porte un bloc `notification`. Appeler `show` en plus en affichait une
-    // deuxième. Sur iOS on ne montre donc PAS de notification locale quand le
-    // push a un bloc notification (les badges sont déjà mis à jour ci-dessus) ;
-    // un push « data-only » reste affiché localement.
     // v568 — Daniel : « mon téléphone ne vibre pas ». App OUVERTE : on vibre
     // nous-mêmes (en plus du canal), sauf si l'utilisateur a choisi
     // « silencieux ». App fermée : c'est le canal Android v2 qui vibre.
@@ -764,9 +784,6 @@ class PushNotificationService extends GetxService {
       if (fgSound != 'silent') unawaited(HapticFeedback.vibrate());
     } catch (_) {}
 
-    if (!kIsWeb && Platform.isIOS && notification != null) {
-      return;
-    }
 
     final String payload = jsonEncode(message.data);
 

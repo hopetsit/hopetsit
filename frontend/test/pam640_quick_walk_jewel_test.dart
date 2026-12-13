@@ -23,6 +23,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/views/map/widgets/walk_premium664.dart';
 import 'package:hopetsit/services/open_on_prefs_3110.dart';
 import 'package:hopetsit/views/map/widgets/pawmap_walk_jewel.dart';
 import 'package:hopetsit/widgets/quick_walk_button_3110.dart';
@@ -107,6 +108,9 @@ Future<({int button, int all})> _rebuilds(WidgetTester t) async {
 }
 
 void main() {
+  // 664 — ce fichier garde le dessin 639 / 640, celui du coupe-circuit (WALK_PREMIUM_664=off).
+  setUpAll(() => WalkPremium664.enabled = false);
+  tearDownAll(() => WalkPremium664.enabled = true);
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUpAll(() async {

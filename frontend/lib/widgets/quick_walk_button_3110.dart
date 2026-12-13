@@ -48,6 +48,7 @@ import 'package:hopetsit/views/map/widgets/pawmap_live_sheet.dart'
     show showPawLiveSheet;
 import 'package:hopetsit/views/map/widgets/pawmap_walk_jewel.dart'
     show PawWalkJewelPainter;
+import 'package:hopetsit/views/map/widgets/walk_premium664.dart'; // 664 — design « Premium »
 import 'package:hopetsit/widgets/paw_tab_bar.dart'
     show kPawTabBarPillHeight, kPawTabBarBottomMargin;
 
@@ -431,8 +432,23 @@ class _QuickWalkJewelState640 extends State<QuickWalkButton3110>
   /// tourne que pendant une balade.
   late final AnimationController _life = AnimationController(
     vsync: this,
-    duration: const Duration(seconds: PawWalkJewelPainter.loopSeconds),
+    duration: Duration(
+        seconds: WalkPremium664.enabled ? WalkPremium664.loopSeconds : PawWalkJewelPainter.loopSeconds),
   );
+
+  /// 664 — passage d'un trait du cadran à l'or (0,35 s), à chaque nouvelle seconde.
+  late final AnimationController _tickC = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 350),
+    value: 1,
+  );
+  bool _reduced664 = false;
+
+  void _nextSecond() {
+    if (!mounted) return;
+    _second.value++;
+    if (WalkPremium664.enabled && !_reduced664) _tickC.forward(from: 0);
+  }
 
   /// Le chrono : seuls ses deux textes écoutent ce compteur.
   final ValueNotifier<int> _second = ValueNotifier<int>(0);
@@ -482,6 +498,7 @@ class _QuickWalkJewelState640 extends State<QuickWalkButton3110>
     _clockSub?.cancel();
     _press.dispose();
     _life.dispose();
+    _tickC.dispose();
     _second.dispose();
     super.dispose();
   }
@@ -508,15 +525,11 @@ class _QuickWalkJewelState640 extends State<QuickWalkButton3110>
     if (live != null) {
       _tick?.cancel();
       _tick = null;
-      _clockSub ??= live.liveNow.listen((_) {
-        if (mounted) _second.value++;
-      });
+      _clockSub ??= live.liveNow.listen((_) => _nextSecond());
     } else {
       _clockSub?.cancel();
       _clockSub = null;
-      _tick ??= Timer.periodic(const Duration(seconds: 1), (_) {
-        if (mounted) _second.value++;
-      });
+      _tick ??= Timer.periodic(const Duration(seconds: 1), (_) => _nextSecond());
     }
   }
 
@@ -592,7 +605,12 @@ class _QuickWalkJewelState640 extends State<QuickWalkButton3110>
           ? 'live607_connecting'.tr
           : (on ? 'pamc3110_qw_live'.tr : 'pamc3110_qw_offline'.tr);
       final bool moving = on && !reduced;
+      _reduced664 = reduced;
       _sync(on: on, moving: moving);
+      if (WalkPremium664.enabled) {
+        return _premium664(
+            on: on, connecting: connecting, moving: moving, timed: timed, start: start, side: side, label: label);
+      }
 
       const double canvas = kQuickWalkCanvas0311;
       const double button = kQuickWalkSize3110;
@@ -684,6 +702,177 @@ class _QuickWalkJewelState640 extends State<QuickWalkButton3110>
         ),
       );
     });
+  }
+
+  // ── 664 — design « Premium » ───────────────────────────────────────────
+  // Même cadre, même rond touchable, mêmes clés, même toucher : seul le dessin change.
+  Widget _premium664({
+    required bool on,
+    required bool connecting,
+    required bool moving,
+    required bool timed,
+    required DateTime? start,
+    required QuickWalkSide3110 side,
+    required String label,
+  }) {
+    const double canvas = kQuickWalkCanvas0311;
+    const double button = kQuickWalkSize3110;
+    const double k = button / 76;
+    Duration elapsed() {
+      final DateTime now = _clock();
+      return now.isAfter(start!) ? now.difference(start) : Duration.zero;
+    }
+
+    String spoken() => connecting
+        ? 'live607_connecting'.tr
+        : timed
+            ? 'walk664_live_a11y'
+                .tr
+                .replaceAll('{m}', '${elapsed().inMinutes}')
+                .replaceAll('{s}', '${elapsed().inSeconds % 60}')
+            : (on ? 'pamc3110_qw_live'.tr : 'walk664_off_a11y'.tr);
+
+    return SizedBox(
+      width: canvas,
+      height: canvas,
+      child: Stack(
+        clipBehavior: Clip.none,
+        alignment: Alignment.center,
+        children: [
+          Positioned(
+            left: -_bleed,
+            right: -_bleed,
+            top: -_bleed,
+            bottom: -_bleed,
+            child: IgnorePointer(
+              child: RepaintBoundary(
+                child: ValueListenableBuilder<int>(
+                  valueListenable: _second,
+                  builder: (BuildContext context, int _, Widget? _) => CustomPaint(
+                    key: const ValueKey<String>('walk664_dial'),
+                    painter: WalkPremiumPainter664(
+                      diameter: button,
+                      live: on,
+                      moving: moving,
+                      second: timed ? elapsed().inSeconds % 60 : null,
+                      press: _press,
+                      life: _life,
+                      tick: _tickC,
+                      paw: !_busy,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          ValueListenableBuilder<int>(
+            valueListenable: _second,
+            builder: (BuildContext context, int _, Widget? child) => Semantics(
+              key: ValueKey<String>('quick_walk_3110_${side.code}'),
+              button: true,
+              excludeSemantics: true,
+              onTap: _onTap,
+              label: '${spoken()} · $label',
+              child: child,
+            ),
+            child: Tooltip(
+              message: label,
+              child: GestureDetector(
+                key: const ValueKey<String>('quick_walk_3110_tap'),
+                behavior: HitTestBehavior.opaque,
+                onTapDown: (_) => _down(),
+                onTapUp: (_) => _up(),
+                onTapCancel: _up,
+                onTap: _onTap,
+                child: SizedBox(
+                  width: button,
+                  height: button,
+                  child: AnimatedBuilder(
+                    animation: _press,
+                    builder: (BuildContext context, Widget? child) => Transform.scale(
+                      scale: 1 - 0.04 * Curves.easeOut.transform(_press.value.clamp(0.0, 1.0)),
+                      child: child,
+                    ),
+                    child: MediaQuery.withNoTextScaling(
+                      child: Stack(
+                        children: [
+                          if (_busy)
+                            const Positioned(
+                              left: button / 2 - 7,
+                              top: button / 2 - 16 * k - 7,
+                              width: 14,
+                              height: 14,
+                              child: CircularProgressIndicator(strokeWidth: 1.8, color: WalkPremium664.gold),
+                            ),
+                          // Statut : au milieu, là où le rond est le plus large, pour tenir en entier.
+                          Positioned(
+                            left: 3.5 * k,
+                            right: 3.5 * k,
+                            top: button / 2 + 2 * k - 6 * k,
+                            height: 12 * k,
+                            child: Center(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    RepaintBoundary(
+                                      child: CustomPaint(
+                                        size: const Size(6 * k, 6 * k),
+                                        painter: WalkDotPainter664(on: on, moving: moving, life: _life),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 3 * k),
+                                    OneLine657(
+                                      child: Text(
+                                        (connecting
+                                                ? 'live607_connecting'.tr
+                                                : (on ? 'walk664_live'.tr : 'walk664_off'.tr))
+                                            .toUpperCase(),
+                                        key: const ValueKey<String>('quick_walk_3110_status'),
+                                        maxLines: 1,
+                                        style: WalkPremium664.jakarta(math.max(7, 8 * k), FontWeight.w800, WalkPremium664.gold, 0.6 * k),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                          // Chrono MM:SS.
+                          Positioned(
+                            left: 9 * k,
+                            right: 9 * k,
+                            top: button / 2 + 17.5 * k - 10 * k,
+                            height: 20 * k,
+                            child: Center(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: ValueListenableBuilder<int>(
+                                  valueListenable: _second,
+                                  builder: (BuildContext context, int _, Widget? _) => WalkChrono664(
+                                    k: k,
+                                    elapsed: timed ? elapsed() : null,
+                                    moving: moving,
+                                    life: _life,
+                                    minutesKey: const ValueKey<String>('quick_walk_3110_chrono'),
+                                    secondsKey: const ValueKey<String>('quick_walk_3110_secs'),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   // Couleurs de texte de la maquette 639 (aucun gris).

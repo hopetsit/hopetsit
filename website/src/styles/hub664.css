@@ -1,0 +1,4 @@
+/* 664 (LEO, 13/12/2026) — bannière HoPetSit en direct : elle descend, une fois, puis ne bouge plus. */
+@keyframes hps-banner-664 { from { opacity: 0; transform: translateY(-14px) scale(.98); } to { opacity: 1; transform: none; } }
+.hps-banner-664 { animation: hps-banner-664 .24s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .hps-banner-664 { animation: none; } }

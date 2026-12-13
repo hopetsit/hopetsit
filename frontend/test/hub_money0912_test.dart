@@ -1,13 +1,12 @@
-// 09/12 (lot F, cahier « Opetit » §3) — Réservations, 3 rôles : bouton
-// LIBELLÉ en haut à droite (« Mon portefeuille » / « Mon wallet ») et, en bas,
-// deux boutons fixes (portefeuille/wallet + « Mes factures »), côte à côte à
-// taille normale, empilés sur petit écran en grand texte. Aucun carrousel,
-// glissement horizontal ni tiroir. Chaque bouton ouvre l'écran d'argent
-// existant du rôle (lecture seule, sans réseau : faux serveur du harnais).
+// 664 (Daniel, 13/12 — cahier §4) — Réservations, 3 rôles : UN seul accès à
+// l'argent, « Paiements et factures », en haut à droite et visible depuis les
+// trois vues ; il ouvre une feuille à deux lignes (wallet / reçus + factures).
+// Plus aucun raccourci répété sous les listes. Chaque ligne ouvre l'écran
+// d'argent existant du rôle (lecture seule, sans réseau : faux serveur du
+// harnais).
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
-import 'package:hopetsit/views/booking/widgets/hub_money0912.dart';
 import 'package:hopetsit/views/invoices/invoices_screen.dart';
 import 'package:hopetsit/views/payment/payments_receipts_screen.dart';
 import 'package:hopetsit/views/pet_owner/booking/owner_bookings_screen.dart';
@@ -18,33 +17,26 @@ import 'package:hopetsit/views/wallet/wallet_screen.dart';
 import 'lotd_harness.dart';
 
 class _Case {
-  const _Case(this.role, this.screen, this.walletLabel, this.walletTarget);
+  const _Case(this.role, this.screen, this.walletTarget, this.walletSub);
   final String role;
   final Widget screen;
-  final String walletLabel;
   final Type walletTarget;
+  final String walletSub;
 }
 
 const List<_Case> _cases = <_Case>[
-  // 661 (ZOE) — le libellé est devenu « Mon wallet » pour les 3 rôles.
-  _Case('owner', OwnerBookingsScreen(), 'Mon wallet', PaymentsReceiptsScreen),
-  _Case('sitter', SitterBookingsScreen(), 'Mon wallet', WalletScreen), // 662 : « Mon wallet »
-  _Case('walker', WalkerBookingsScreen(), 'Mon wallet', WalletScreen),
+  _Case('owner', OwnerBookingsScreen(), PaymentsReceiptsScreen, 'Tes paiements, remboursements et reçus'),
+  _Case('sitter', SitterBookingsScreen(), WalletScreen, 'Tes gains, tes retraits et ton compte bancaire'),
+  _Case('walker', WalkerBookingsScreen(), WalletScreen, 'Tes gains, tes retraits et ton compte bancaire'),
 ];
 
-const _header = ValueKey<String>('m0912_header_wallet');
-const _wallet = ValueKey<String>('m0912_footer_wallet');
-const _invoices = ValueKey<String>('m0912_footer_invoices');
+const _header = ValueKey<String>('m0912_header_money');
+const _sheet = ValueKey<String>('resa664_money_sheet');
+const _wallet = ValueKey<String>('resa664_money_wallet');
+const _invoices = ValueKey<String>('resa664_money_invoices');
 
 void main() {
   setUpAll(() => initializeDateFormatting('fr_FR'));
-
-  test('côte à côte seulement si la place le permet à la taille de texte choisie', () {
-    expect(hubMoneySideBySide0912(353, 1.0), isTrue); // iPhone 393 pt
-    expect(hubMoneySideBySide0912(280, 1.0), isFalse); // 320 pt
-    expect(hubMoneySideBySide0912(353, 1.3), isFalse); // grand texte
-    expect(hubMoneySideBySide0912(600, 1.8), isTrue); // tablette
-  });
 
   for (final c in _cases) {
     group('Réservations — ${c.role}', () {
@@ -63,26 +55,17 @@ void main() {
         await lotdSettle(tester, frames: 8);
       }
 
-      Future<void> reachFooter(WidgetTester tester) async {
-        await tester.scrollUntilVisible(find.byKey(_invoices), 200,
-            scrollable: find.byType(Scrollable).first);
-        await lotdSettle(tester);
-      }
-
-      testWidgets('393 pt : bouton libellé en haut, 2 boutons côte à côte en bas', (tester) async {
+      testWidgets('393 pt : un seul accès libellé, dans les trois vues, rien sous les listes', (tester) async {
         await open(tester);
         expect(tester.takeException(), isNull);
-        expect(find.byKey(_header), findsOneWidget);
-        expect(find.descendant(of: find.byKey(_header), matching: find.text(c.walletLabel)), findsOneWidget);
-        await reachFooter(tester);
-        expect(find.byKey(_wallet), findsOneWidget);
-        expect(find.text('Mes factures'), findsOneWidget);
-        expect(find.byKey(const ValueKey<String>('m0912_money_row')), findsOneWidget);
-        // Même ligne : mêmes ordonnées, l'un à gauche de l'autre.
-        final a = tester.getRect(find.byKey(_wallet));
-        final b = tester.getRect(find.byKey(_invoices));
-        expect((a.top - b.top).abs(), lessThan(1));
-        expect(a.right, lessThanOrEqualTo(b.left));
+        for (final v in <String>['meetings', 'requests', 'history']) {
+          await tester.tap(find.byKey(ValueKey<String>('booking_tab_$v')));
+          await lotdSettle(tester);
+          expect(find.descendant(of: find.byKey(_header), matching: find.text('Paiements et factures')),
+              findsOneWidget, reason: v);
+          expect(find.text('Mon wallet'), findsNothing, reason: v);
+          expect(find.text('Mes factures'), findsNothing, reason: v);
+        }
         // Aucun glissement horizontal possible dans l'écran.
         for (final s in tester.widgetList<Scrollable>(find.byType(Scrollable))) {
           expect(s.axisDirection == AxisDirection.left || s.axisDirection == AxisDirection.right, isFalse);
@@ -90,14 +73,17 @@ void main() {
         expect(tester.takeException(), isNull);
       });
 
-      testWidgets('320 × 640 + texte ×2 : boutons empilés, visibles, sans débordement', (tester) async {
+      testWidgets('320 × 640 + texte ×2 : accès entier, feuille sans débordement', (tester) async {
         await open(tester, w: 320, h: 640, scale: 2.0);
         expect(tester.takeException(), isNull);
-        expect(find.byKey(_header), findsOneWidget);
         final head = tester.getRect(find.byKey(_header));
         expect(head.right, lessThanOrEqualTo(320));
-        await reachFooter(tester);
-        expect(find.byKey(const ValueKey<String>('m0912_money_column')), findsOneWidget);
+        expect(head.height, greaterThanOrEqualTo(44));
+        await tester.tap(find.byKey(_header));
+        await lotdSettle(tester, frames: 6);
+        final sheet = tester.getRect(find.byKey(_sheet));
+        expect(sheet.top, greaterThan(0));
+        expect(sheet.bottom, lessThanOrEqualTo(640.5));
         final a = tester.getRect(find.byKey(_wallet));
         final b = tester.getRect(find.byKey(_invoices));
         expect(a.bottom, lessThanOrEqualTo(b.top), reason: 'empilés');
@@ -106,22 +92,22 @@ void main() {
         expect(tester.takeException(), isNull);
       });
 
-      testWidgets('en haut → écran d’argent du rôle ; « Mes factures » → factures', (tester) async {
+      testWidgets('la feuille ouvre l’écran d’argent du rôle, puis les factures', (tester) async {
         await open(tester);
         await tester.tap(find.byKey(_header));
         await lotdSettle(tester, frames: 6);
-        expect(find.byType(c.walletTarget), findsOneWidget);
-        Navigator.of(tester.element(find.byType(c.walletTarget))).pop();
-        await lotdSettle(tester, frames: 4);
-        await reachFooter(tester);
-        await tester.tap(find.byKey(_invoices));
-        await lotdSettle(tester, frames: 6);
-        expect(find.byType(InvoicesScreen), findsOneWidget);
-        Navigator.of(tester.element(find.byType(InvoicesScreen))).pop();
-        await lotdSettle(tester, frames: 4);
+        expect(find.text(c.walletSub), findsOneWidget);
         await tester.tap(find.byKey(_wallet));
         await lotdSettle(tester, frames: 6);
         expect(find.byType(c.walletTarget), findsOneWidget);
+        expect(find.byKey(_sheet), findsNothing);
+        Navigator.of(tester.element(find.byType(c.walletTarget))).pop();
+        await lotdSettle(tester, frames: 4);
+        await tester.tap(find.byKey(_header));
+        await lotdSettle(tester, frames: 6);
+        await tester.tap(find.byKey(_invoices));
+        await lotdSettle(tester, frames: 6);
+        expect(find.byType(InvoicesScreen), findsOneWidget);
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pump(const Duration(seconds: 7));
       });

@@ -8,7 +8,7 @@
 //   · « Code disponible jeudi dès 16 h » avec heure ; jour seul : « Code disponible jeudi » (le code marche tout le
 //     jour du rendez-vous, jamais la veille, jamais « 2 h avant ») ;
 //   · la fin du parcours (avis + reçu, versement) sur l'accueil et Réservations ;
-//   · l'ouverture de Réservations sur « À venir » ;
+//   · Réservations : payée = Rendez-vous, sans réponse = Demandes (664) ;
 //   · 9 langues × 320 px × texte ×1,5 : aucune exception, aucune clé brute.
 //
 //   RAFFINE661_SHOT=~/hopetsit-social/captures_661/rdv flutter test test/rdv661_test.dart
@@ -277,7 +277,7 @@ void main() {
       expect(handoverErrorText0812(wrong, name: 'Camille'), contains('3'));
     });
 
-    test('Réservations s\'ouvre sur « À venir » quand « À faire » est vide', () {
+    test('664 : payée = Rendez-vous, pas encore acceptée = Demandes', () {
       final up = BookingModel.fromJson(_raw('u1'));
       final waiting = BookingModel.fromJson(<String, dynamic>{
         ..._raw('w1'),
@@ -288,11 +288,12 @@ void main() {
       final g = groupHub0812(<BookingModel>[waiting, up], isOwner: true);
       expect(g.count(Hub0812Section.waiting), 1);
       expect(g.count(Hub0812Section.upcoming), 1);
-      expect(hubDefaultSection0812(g), Hub0812Section.upcoming);
-      // Une action attend : « À faire » d'abord (ZOE 658, inchangé).
       final due = BookingModel.fromJson(_raw('c1', st: _St.codeDue));
-      expect(hubDefaultSection0812(groupHub0812(<BookingModel>[up, due], isOwner: true)),
-          Hub0812Section.todo);
+      final v = groupHub664(<BookingModel>[waiting, up, due], isOwner: true);
+      // Le jour J d'abord ; la demande sans réponse n'est pas un rendez-vous.
+      expect(v.upcoming.map((b) => b.id), <String>['c1', 'u1']);
+      expect(v.requestsWaiting.map((b) => b.id), <String>['w1']);
+      expect(v.todo.map((b) => b.id), <String>['c1']);
     });
 
     test('fin du parcours : la réservation terminée ne reste plus sur l\'accueil (662)', () {
@@ -540,6 +541,8 @@ void main() {
       await _pumpFiche(t, _raw('x1'), role: 'owner');
       final cancel = find.byKey(const ValueKey<String>('bh0812_cancel'));
       await t.scrollUntilVisible(cancel, 300, scrollable: find.byType(Scrollable).first);
+      await t.ensureVisible(cancel); // sinon son centre reste sous le bord bas
+      await lotdSettle(t, frames: 2);
       expect(find.descendant(of: cancel, matching: find.text('Annuler le rendez-vous')), findsOneWidget);
       await t.tap(cancel);
       await lotdSettle(t, frames: 6);

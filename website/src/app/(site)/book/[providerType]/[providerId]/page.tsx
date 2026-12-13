@@ -237,7 +237,7 @@ export default function BookPage() {
         serviceLocation: locationToSend(service, svcLocation),
         meetingPoint: svcLocation === "meeting_point" ? meetingPoint.trim() : undefined,
       });
-      router.push("/bookings");
+      router.push("/bookings?vue=demandes"); // 664 — la demande envoyée est dans « Demandes »
     } catch (e) {
       const msg = e instanceof Error ? e.message : "";
       const code = e instanceof ApiError ? String((e.details as { code?: string } | undefined)?.code || "") : "";

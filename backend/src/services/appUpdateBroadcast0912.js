@@ -16,6 +16,17 @@
 const mongoose = require('mongoose');
 const logger = require('../utils/logger');
 
+/**
+ * 664 (13/12/2026, Daniel : « et envoie un message dans l'app de mettre à jour l'app ») — même outil, nouvelle campagne :
+ * cloche + push, SANS e-mail (il a dit « dans l'app »), aux personnes dont la dernière app connue est < 664.
+ * À lancer seulement quand la 664 est en vente sur les DEUX stores.
+ */
+const CAMPAIGNS = {
+  '0912': { step: 'app_update_0912', type: 'app_update_0912', target: 660, email: true },
+  664: { step: 'app_update_664', type: 'app_update_664', target: 664, email: false },
+};
+const campaignOf = (c) => CAMPAIGNS[String(c === undefined || c === null || c === '' ? '0912' : c)] || null;
+
 const STEP = 'app_update_0912';
 const TYPE = 'app_update_0912';
 const TARGET_BUILD = 660;
@@ -27,7 +38,7 @@ const plain = (stored) => {
 const isInternal = (d) => require('../utils/userCounts').isInternalDoc(d, plain(d.email));
 
 /** Liste des personnes à prévenir (une ligne par personne) + ce qui est écarté et pourquoi. */
-const select = async () => {
+const select = async (camp = CAMPAIGNS['0912']) => {
   const { personGroups } = require('../utils/person3110');
   const M = { owner: require('../models/Owner'), sitter: require('../models/Sitter'), walker: require('../models/Walker') };
   const skipped = {};
@@ -64,20 +75,22 @@ const select = async () => {
     if (members.some((x) => isInternal(x.d))) { skip('test_ou_equipe'); continue; }
     if (members.some((x) => ['suspended', 'banned'].includes(String(x.d.status || '')))) { skip('bloque'); continue; }
     if (!(g.device && g.device.has)) { skip('sans_app'); continue; }
-    if (Number(g.device.appBuild) >= TARGET_BUILD) { skip('deja_a_jour'); continue; }
+    if (Number(g.device.appBuild) >= camp.target) { skip('deja_a_jour'); continue; }
     // Profil d'envoi : celui sous lequel le dernier appareil s'est enregistré (l'app ouverte sur ce profil).
     let best = all[0]; let at = -1;
     for (const x of all) { const t = lastSeenOf(x.role, x.id); if (t > at) { at = t; best = x; } }
     const optOut = members.some((x) => x.d.marketingOptOut === true);
-    targets.push({ role: best.role, id: best.id, allIds: all, email: !optOut, platform: g.device.platform || '', build: Number(g.device.appBuild) || 0 });
+    targets.push({ role: best.role, id: best.id, allIds: all, email: camp.email && !optOut, platform: g.device.platform || '', build: Number(g.device.appBuild) || 0 });
   }
   return { targets, skipped };
 };
 
-const preview = async () => {
-  const { targets, skipped } = await select();
+const preview = async (campaign) => {
+  const camp = campaignOf(campaign);
+  if (!camp) return { reason: 'bad_campaign' };
+  const { targets, skipped } = await select(camp);
   const LifecycleEmail = require('../models/LifecycleEmail');
-  const done = new Set((await LifecycleEmail.find({ step: STEP }).select('userId role').lean()).map((x) => `${x.role}:${x.userId}`));
+  const done = new Set((await LifecycleEmail.find({ step: camp.step }).select('userId role').lean()).map((x) => `${x.role}:${x.userId}`));
   const todo = targets.filter((t) => !t.allIds.some((x) => done.has(`${x.role}:${x.id}`)));
   const byPlatform = {};
   for (const t of todo) byPlatform[t.platform || '?'] = (byPlatform[t.platform || '?'] || 0) + 1;
@@ -86,8 +99,10 @@ const preview = async () => {
 
 let running = false;
 /** Envoie à au plus `limit` personnes pas encore prévenues. `send` remplaçable (tests). */
-const sendBatch = async ({ limit = MAX_PER_CALL, send } = {}) => {
+const sendBatch = async ({ limit = MAX_PER_CALL, send, campaign } = {}) => {
   const out = { sent: 0, pushSent: 0, emailSent: 0, noToken: 0, failed: 0, alreadySent: 0, remaining: 0, push: {}, email: {} };
+  const camp = campaignOf(campaign);
+  if (!camp) return { ...out, reason: 'bad_campaign' };
   const n = Number(limit);
   if (!Number.isInteger(n) || n < 1) return { ...out, reason: 'bad_limit' };
   if (!mongoose.connection || mongoose.connection.readyState !== 1) return { ...out, reason: 'db' };
@@ -97,8 +112,8 @@ const sendBatch = async ({ limit = MAX_PER_CALL, send } = {}) => {
     const notify = typeof send === 'function' ? send : require('./notificationSender').sendNotification;
     const LifecycleEmail = require('../models/LifecycleEmail');
     const { unsubscribeUrlFor } = require('./requestAlert612');
-    const { targets } = await select();
-    const done = new Set((await LifecycleEmail.find({ step: STEP }).select('userId role').lean()).map((x) => `${x.role}:${x.userId}`));
+    const { targets } = await select(camp);
+    const done = new Set((await LifecycleEmail.find({ step: camp.step }).select('userId role').lean()).map((x) => `${x.role}:${x.userId}`));
     const todo = targets.filter((t) => !t.allIds.some((x) => done.has(`${x.role}:${x.id}`)));
     out.alreadySent = targets.length - todo.length;
     const max = Math.min(MAX_PER_CALL, n);
@@ -107,12 +122,12 @@ const sendBatch = async ({ limit = MAX_PER_CALL, send } = {}) => {
       // Réservation AVANT l'envoi (index unique) : jamais deux envois à la même personne.
       try {
         // eslint-disable-next-line no-await-in-loop
-        await LifecycleEmail.create({ userId: t.id, role: t.role, step: STEP, refId: '', skipped: !t.email });
+        await LifecycleEmail.create({ userId: t.id, role: t.role, step: camp.step, refId: '', skipped: !t.email });
       } catch (e) { out.alreadySent += 1; continue; }
       try {
         // eslint-disable-next-line no-await-in-loop
         const r = await notify({
-          userId: t.id, role: t.role, type: TYPE, data: {},
+          userId: t.id, role: t.role, type: camp.type, data: {},
           channels: t.email ? null : { email: false },
           emailExtras: t.email ? { unsubscribeUrl: unsubscribeUrlFor(t.role, t.id) } : null,
         });
@@ -122,7 +137,7 @@ const sendBatch = async ({ limit = MAX_PER_CALL, send } = {}) => {
         if (r && r.email === 'sent') out.emailSent += 1;
         // Détail par cause (sent, prefs_off, no_token, unsubscribed, no_email, failed…) : on voit pourquoi rien ne part.
         const pk = String((r && r.push) || 'none'); out.push[pk] = (out.push[pk] || 0) + 1;
-        const ek = t.email ? String((r && r.email) || 'none') : 'desabonne_marketing'; out.email[ek] = (out.email[ek] || 0) + 1;
+        const ek = t.email ? String((r && r.email) || 'none') : (camp.email ? 'desabonne_marketing' : 'sans_email'); out.email[ek] = (out.email[ek] || 0) + 1;
       } catch (e) {
         out.failed += 1;
         logger.warn(`[appUpdate0912] envoi raté ${t.role}:${t.id} : ${e && e.message ? e.message : e}`);
@@ -136,4 +151,4 @@ const sendBatch = async ({ limit = MAX_PER_CALL, send } = {}) => {
   return out;
 };
 
-module.exports = { select, preview, sendBatch, STEP, TYPE, TARGET_BUILD, MAX_PER_CALL };
+module.exports = { select, preview, sendBatch, CAMPAIGNS, STEP, TYPE, TARGET_BUILD, MAX_PER_CALL };

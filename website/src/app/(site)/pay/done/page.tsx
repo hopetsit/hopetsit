@@ -183,7 +183,7 @@ export default function PayDonePage() {
   const purposeLabel = purpose ? PURPOSE_LABEL[purpose] : null;
   const isBooking = purpose === "booking";
   // Où renvoyer l'utilisateur après l'achat (booking → /bookings).
-  const primaryHref = isBooking ? "/bookings" : "/boutique";
+  const primaryHref = isBooking ? (isOk && bookingId ? `/bookings?id=${encodeURIComponent(bookingId)}` : "/bookings?vue=demandes") : "/boutique"; // 664 : payé = le rendez-vous ; sinon il reste dans Demandes
   const primaryLabel = isBooking ? g("paydone_my_bookings") : g("paydone_back_shop");
   const canRetry = (status === "cancel" || status === "fail") && (isBooking ? !!bookingId : !!purposeLabel);
   async function retryPay() {
@@ -198,8 +198,8 @@ export default function PayDonePage() {
       router.push(payPageHref0412({ intentId: intent.paymentIntentId, secret: intent.clientSecret, currency: cur, bookingId, amount: amountParam }));
     } catch (e) {
       // Session perdue, e-mail à vérifier, réservation libérée… : /bookings sait expliquer chaque cas et relancer « Payer ».
-      if (e instanceof ApiError && e.status === 401) router.push(`/login?redirect=${encodeURIComponent("/bookings")}`);
-      else router.push("/bookings");
+      if (e instanceof ApiError && e.status === 401) router.push(`/login?redirect=${encodeURIComponent("/bookings?vue=demandes")}`);
+      else router.push("/bookings?vue=demandes");
     }
   }
 

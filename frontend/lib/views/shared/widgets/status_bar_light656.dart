@@ -1,3 +1,4 @@
+import 'package:hopetsit/utils/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -21,9 +22,9 @@ class StatusBarLight656 extends StatelessWidget {
         // Android : couleur des icônes ; iOS : luminosité du FOND.
         statusBarIconBrightness: dark ? Brightness.light : Brightness.dark,
         statusBarBrightness: dark ? Brightness.dark : Brightness.light,
-        systemNavigationBarColor: const Color(0xFFFBE6DF),
+        systemNavigationBarColor: AppColors.scaffoldLightForRole(),
         systemNavigationBarIconBrightness: Brightness.dark,
-        systemNavigationBarDividerColor: const Color(0xFFFBE6DF),
+        systemNavigationBarDividerColor: AppColors.scaffoldLightForRole(),
         systemNavigationBarContrastEnforced: true,
       );
 

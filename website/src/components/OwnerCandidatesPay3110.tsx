@@ -966,7 +966,7 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
                 <SignatureButton tone="sitter" icon="chat" label={c3110(lang, "paid_chat", { name: pay.name })} loading={writingId !== null} onClick={() => { const a = items.find((x) => applicationId(x) === pay.appId); if (a) void write(a); }} />
               </div>
               <p className="mt-2 text-center text-[12px] font-semibold" style={{ color: "#6E4F48" }}>
-                <Link href="/bookings" className="underline underline-offset-2">{t("bookings_title")}</Link>
+                <Link href="/bookings?vue=demandes" className="underline underline-offset-2">{t("bookings_title")}</Link>
               </p>
             </>
           ) : (
@@ -1016,7 +1016,7 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
                 {step === "error" && (payError === p0412(lang, "err_already_paid") ? (
                   // 04/12 — déjà payé : réessayer ne sert à rien, on envoie vers les réservations.
                   <div className="mt-2">
-                    <SignatureButton tone="owner" kind="secondary" icon="calendar" label={p0412(lang, "open_bookings")} href="/bookings" />
+                    <SignatureButton tone="owner" kind="secondary" icon="calendar" label={p0412(lang, "open_bookings")} href="/bookings?vue=demandes" />
                   </div>
                 ) : (
                   <div className="mt-2">

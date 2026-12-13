@@ -11,3 +11,5 @@ premier lancement sans réseau, « Failed to load font » dans Crashlytics). Les
 mesurent avec ces mêmes fichiers (test/flutter_test_config.dart).
 
 633 (03/11/2026) — Nunito ExtraBold (800) et Black (900) : bouton « Balade en direct » (design de Daniel). Fichiers officiels Google Fonts (fonts.gstatic.com, SHA-256 vérifiés = table de google_fonts 6.3.3). Licence OFL.
+
+664 (13/12/2026) — Plus Jakarta Sans Bold (700) et ExtraBold (800) : bouton « Balade en direct » (maquette de Daniel du 13/12). Fichiers officiels Google Fonts téléchargés et vérifiés (SHA-256) par google_fonts 6.3.3. Licence OFL.

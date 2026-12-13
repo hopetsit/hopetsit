@@ -46,6 +46,16 @@ export function getSocket(): Socket | null {
     return null;
   }
 
+  // 664 (13/12) — changement de PROFIL (ou nouvelle connexion) : le socket restait identifié avec l'ancien jeton, donc
+  // dans la salle de l'ancien profil ; plus rien n'arrivait en direct jusqu'au rechargement de la page. Même instance
+  // (les écouteurs posés restent), nouvelle identité : `connect` réémet `user:identify`.
+  if (_socket && (_socket.auth as { token?: string } | undefined)?.token !== token) {
+    _socket.auth = { token };
+    _socket.disconnect();
+    _socket.connect();
+    return _socket;
+  }
+
   if (_socket && _socket.connected) {
     return _socket;
   }

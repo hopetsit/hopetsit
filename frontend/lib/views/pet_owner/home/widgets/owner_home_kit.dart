@@ -471,7 +471,13 @@ class OwnerProvidersEmpty extends StatelessWidget {
     required this.onInvite,
     this.widenLabel,
     this.onWiden,
+    this.zoneLabel,
+    this.onZone,
   });
+
+  /// 664 — « Modifier ma zone » (feuille de choix de ville).
+  final String? zoneLabel;
+  final VoidCallback? onZone;
 
   final Color accent;
   final IconData icon;
@@ -555,6 +561,19 @@ class OwnerProvidersEmpty extends StatelessWidget {
                   radius: 16.r,
                   height: 46.h,
                   onTap: onWiden,
+                ),
+              ],
+              if (zoneLabel != null && onZone != null) ...<Widget>[
+                SizedBox(height: 10.h),
+                CustomButton(
+                  key: const ValueKey<String>('zone664_change'),
+                  title: zoneLabel!,
+                  bgColor: Colors.transparent,
+                  borderColor: accent,
+                  textColor: accent,
+                  radius: 16.r,
+                  height: 46.h,
+                  onTap: onZone,
                 ),
               ],
             ],

@@ -50,6 +50,11 @@ const List<Gris662Exception> kExceptions662 = <Gris662Exception>[
       'carte PawPremium noir et or (identité validée)'),
   Gris662Exception('widgets/boost_profile_card.dart', '0xFF3A3028',
       'pastille PawPremium noir et or (identité validée)'),
+  // Bouton « Balade en direct » : maquette de Daniel du 13/12/2026, renvoyée deux fois (« c'est lui »), à suivre
+  // à l'identique. Ivoire des minutes, gris-vert des secondes et du point hors ligne. Ce bouton seulement.
+  Gris662Exception('views/map/widgets/walk_premium664.dart', '0xFFF7F3EA', 'minutes : maquette de Daniel (13/12)'),
+  Gris662Exception('views/map/widgets/walk_premium664.dart', '0xFFA9B8AE', 'secondes : maquette de Daniel (13/12)'),
+  Gris662Exception('views/map/widgets/walk_premium664.dart', '0xFF7E8F86', 'point hors ligne : maquette de Daniel (13/12)'),
 ];
 
 /// Fichiers des autres agents (périmètres du 11/12) qui échouaient encore

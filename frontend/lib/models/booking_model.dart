@@ -490,6 +490,11 @@ class BookingModel {
     // 20 h. On lit désormais AM/PM ; sans heure lisible, l'heure exacte
     // envoyée par le serveur (startDate) fait foi.
     final t = slotTime0812(timeSlot);
+    // 664 — le jour CHOISI par le propriétaire fait foi : la date du serveur est en heure universelle, et une
+    // promenade du 15 à 19 h à Dallas y est déjà le 16 (tout l'affichage avait alors un jour de retard).
+    final chosen = ServiceDay650.clean(serviceDay).isEmpty ? null : DateTime.tryParse(ServiceDay650.clean(serviceDay));
+    if (chosen != null && t != null) return DateTime(chosen.year, chosen.month, chosen.day, t.$1, t.$2);
+    if (chosen != null && isDayOnly661) return DateTime(chosen.year, chosen.month, chosen.day);
     if (t == null) {
       final iso = DateTime.tryParse(date.trim());
       if (iso != null && iso.isUtc && (iso.hour != 0 || iso.minute != 0)) {

@@ -28,6 +28,7 @@ import 'package:get/get.dart';
 import 'package:hopetsit/data/network/api_config.dart';
 import 'package:hopetsit/utils/logger.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+import 'package:webview_flutter_android/webview_flutter_android.dart';
 
 enum AirwallexPaymentOutcome { success, cancelled, failed }
 
@@ -234,8 +235,24 @@ class _AirwallexCheckoutScreenState extends State<_AirwallexCheckoutScreen> {
             '[airwallex] webview error: ${err.errorCode} ${err.description}',
           );
         },
-      ))
-      ..loadRequest(widget.url);
+      ));
+    unawaited(_load664());
+  }
+
+  /// 664 — Google Pay a besoin d'une autorisation de la fenêtre web sur Android (Apple Pay n'en demande pas sur
+  /// iPhone). Sans effet tant que le serveur ne propose pas ces moyens de paiement ; un échec n'empêche jamais la
+  /// page de paiement de s'ouvrir.
+  Future<void> _load664() async {
+    try {
+      final platform = _controller.platform;
+      if (platform is AndroidWebViewController &&
+          await platform.isWebViewFeatureSupported(WebViewFeatureType.paymentRequest)) {
+        await platform.setPaymentRequestEnabled(true);
+      }
+    } catch (e) {
+      AppLogger.logError('[airwallex] payment request indisponible : $e');
+    }
+    if (mounted) await _controller.loadRequest(widget.url);
   }
 
   bool _looksLikeDoneUrl(String url) =>

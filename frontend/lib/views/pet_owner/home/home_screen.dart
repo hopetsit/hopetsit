@@ -52,6 +52,7 @@ import 'package:hopetsit/widgets/custom_confirmation_dialog.dart';
 import 'package:hopetsit/widgets/home_quick_action_bar.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 import 'package:hopetsit/views/notifications/notifications_screen.dart';
+import 'package:hopetsit/services/search_zone664.dart';
 import 'package:hopetsit/utils/home_radius_prefs.dart';
 import 'package:hopetsit/views/shared/widgets/around_me_search_bar.dart';
 import 'package:hopetsit/views/shared/widgets/city_picker_sheet.dart';
@@ -64,7 +65,7 @@ import 'package:hopetsit/controllers/applications_controller.dart';
 import 'package:hopetsit/controllers/bookings_controller.dart';
 import 'package:hopetsit/models/application_model.dart';
 import 'package:hopetsit/models/booking_model.dart';
-import 'package:hopetsit/utils/map_ui_state.dart' show openMainTab, openMainTabOr, openPawMap, kPawMapTabIndex;
+import 'package:hopetsit/utils/map_ui_state.dart' show openMainTab, openMainTabOr, openPawMap, openPawMapAt, kPawMapTabIndex;
 import 'package:hopetsit/utils/profile_completion.dart';
 import 'package:hopetsit/views/pet_owner/home/widgets/owner_main_card661.dart';
 import 'package:hopetsit/views/pet_owner/home/widgets/owner_home662.dart';
@@ -340,6 +341,13 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _openPawMap661() {
+    // 664 — une ville choisie ici : la carte s'ouvre sur la MÊME zone et le même rayon que la liste.
+    final double? lat = _homeController.searchLat.value;
+    final double? lng = _homeController.searchLng.value;
+    if (validPoint664(lat, lng)) {
+      openPawMapAt(lat!, lng!, zoom: zoomForRadius664(_homeController.nearMeRadiusKm.value));
+      return;
+    }
     if (!openMainTab(kPawMapTabIndex)) openPawMap();
   }
 
@@ -874,13 +882,31 @@ class _HomeScreenState extends State<HomeScreen> {
   /// État vide commun aux onglets Gardiens / Promeneurs.
   Widget _buildProvidersEmpty(BuildContext context, {required bool walkers}) {
     final double? next = _nextRadiusStep();
+    // 664 — aucune zone connue (position refusée, pas de ville) : une seule chose à faire, choisir sa ville.
+    final bool noZone = _homeController.zoneSource.value == ZoneSource664.none;
+    if (noZone) {
+      return OwnerProvidersEmpty(
+        accent: walkers ? _kWalkerAccent : _kSitterAccent,
+        icon: Icons.location_on_rounded,
+        title: 'zone664_where_title'.tr,
+        body: 'zone664_where_body'.tr,
+        primaryLabel: 'zone664_choose_city'.tr,
+        onPrimary: () => _showCityPickerSheet(context),
+        inviteTitle: 'ownerhome571_invite_title'.tr,
+        inviteBody: 'ownerhome571_invite_body'.tr,
+        inviteCta: 'ownerhome571_invite_cta'.tr,
+        onInvite: friends_invite.shareFriendsInvite,
+      );
+    }
     return OwnerProvidersEmpty(
       accent: walkers ? _kWalkerAccent : _kSitterAccent,
       icon: walkers ? Icons.directions_walk_rounded : Icons.home_work_rounded,
-      title: walkers
-          ? 'ownerhome571_empty_walkers_title'.tr
-          : 'ownerhome571_empty_sitters_title'.tr,
-      body: 'ownerhome571_empty_body'.tr,
+      title: 'zone664_none_title'.tr, // 664 — « Aucun profil dans ce rayon »
+      body: Units657.text('zone664_none_body'.tr
+          .replaceAll('{zone}', _ownerCityCountryLabel())
+          .replaceAll('{km}', _homeController.nearMeRadiusKm.value.round().toString())),
+      zoneLabel: 'zone664_change'.tr,
+      onZone: () => _showCityPickerSheet(context),
       primaryLabel: 'ownerhome571_empty_cta'.tr,
       onPrimary: () => _openPublishRequest(
         serviceType: walkers ? kServiceWalking : kServiceSitting,
@@ -1002,13 +1028,13 @@ class _HomeScreenState extends State<HomeScreen> {
         );
       }
       // v565 — erreur réseau lisible + « Réessayer ».
-      if (_homeController.lastError.value.isNotEmpty &&
+      if (_homeController.walkersError.value.isNotEmpty &&
           _homeController.walkers.isEmpty) {
         return SliverToBoxAdapter(
           child: BookingErrorState(
             embedded: true,
-            message: _homeController.lastError.value,
-            onRetry: () => _homeController.loadWalkers(),
+            message: _homeController.walkersError.value,
+            onRetry: () => _homeController.reloadNearby664(),
           ),
         );
       }
@@ -1097,6 +1123,10 @@ class _HomeScreenState extends State<HomeScreen> {
     // v565 — recherche ancrée sur le GPS → « Ma position » (la ville du profil
     // ne correspond pas forcément à l'endroit où l'on est).
     if (_homeController.anchoredOnGps.value) return 'home_my_position'.tr;
+    // 664 — le nom affiché est celui de la zone VRAIMENT utilisée (dernière ville choisie, zone du profil).
+    final String used = _homeController.zoneLabel.value.trim();
+    if (used.isNotEmpty) return used;
+    if (_homeController.zoneSource.value == ZoneSource664.none) return 'zone664_choose_city'.tr;
     try {
       final profile =
           _storage.read(StorageKeys.userProfile) as Map<String, dynamic>?;
@@ -1922,13 +1952,13 @@ class _HomeScreenState extends State<HomeScreen> {
         );
       }
       // v565 — erreur réseau lisible + « Réessayer ».
-      if (_homeController.lastError.value.isNotEmpty &&
+      if (_homeController.sittersError.value.isNotEmpty &&
           _homeController.sitters.isEmpty) {
         return SliverToBoxAdapter(
           child: BookingErrorState(
             embedded: true,
-            message: _homeController.lastError.value,
-            onRetry: () => _homeController.loadSitters(),
+            message: _homeController.sittersError.value,
+            onRetry: () => _homeController.reloadNearby664(),
           ),
         );
       }

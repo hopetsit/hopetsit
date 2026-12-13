@@ -12,7 +12,7 @@ import 'package:hopetsit/models/booking_model.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/views/booking/widgets/rdv661.dart'
-    show rdvShortDay661;
+    show hubAllDayText664, rdvShortDay661;
 
 /// v23.1.259 — Carte de confirmation de service (Daniel).
 ///
@@ -212,8 +212,8 @@ class _ServiceConfirmationCardState extends State<ServiceConfirmationCard> {
     final b = widget.booking;
     if (b == null || !b.isDayOnly661) return null;
     final p = b.plannedStart;
-    if (p == null) return 'rdv661_in_the_day'.tr;
-    return '${rdvShortDay661(p)} · ${'rdv661_in_the_day'.tr}';
+    if (p == null) return hubAllDayText664(b);
+    return '${rdvShortDay661(p)} · ${hubAllDayText664(b)}';
   }
 
   static DateTime? _parse(String? iso) =>

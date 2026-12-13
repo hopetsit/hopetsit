@@ -115,3 +115,28 @@ test('limite illisible : rien ne part', async () => {
   const r = await request(app).post('/admin/app-update-0912/send').set(ADMIN).send({ limit: 0 });
   expect(r.body.reason).toBe('bad_limit');
 });
+
+// 664 (13/12/2026, Daniel : « envoie un message dans l'app de mettre à jour l'app ») — même outil, campagne 664.
+test('campagne 664 : toute app < 664 (y compris la 660), cloche + push, AUCUN e-mail, une seule fois ; la 0912 ne bloque pas', async () => {
+  PUSHES.length = 0; MAILS.length = 0;
+  const p = await request(app).get('/admin/app-update-0912/preview?campaign=664').set(ADMIN);
+  expect(p.body.toSend).toBe(3); // Claire 657, Ann 655, Paul 660
+  expect(p.body.withEmail).toBe(0);
+  const r = await request(app).post('/admin/app-update-0912/send').set(ADMIN).send({ limit: 10, campaign: '664' });
+  expect(r.body.sent).toBe(3);
+  await wait(300);
+  expect(PUSHES.flatMap((m) => m.tokens).sort()).toEqual(['tok-ann', 'tok-claire', 'tok-paul']);
+  const claire = PUSHES.find((m) => m.tokens.includes('tok-claire'));
+  expect(claire.notification.title).toMatch(/Mets à jour HoPetSit/);
+  expect(claire.data.route).toBe('/notifications');
+  expect(claire.apns.payload.aps['interruption-level']).toBeUndefined(); // jamais « urgent »
+  expect(PUSHES.find((m) => m.tokens.includes('tok-ann')).notification.title).toMatch(/Update HoPetSit/);
+  expect(MAILS.length).toBe(0);
+  const again = await request(app).post('/admin/app-update-0912/send').set(ADMIN).send({ limit: 10, campaign: '664' });
+  expect(again.body.sent).toBe(0);
+});
+
+test('campagne inconnue : rien ne part', async () => {
+  const r = await request(app).post('/admin/app-update-0912/send').set(ADMIN).send({ limit: 10, campaign: 'xyz' });
+  expect(r.body.reason).toBe('bad_campaign');
+});

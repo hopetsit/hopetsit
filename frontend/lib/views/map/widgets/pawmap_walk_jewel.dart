@@ -19,6 +19,7 @@
 // Rien ici ne décide d'une action : le bouton reçoit son `onTap`.
 
 import 'package:hopetsit/utils/app_colors.dart';
+import 'package:hopetsit/views/map/widgets/walk_premium664.dart'; // 664 — design « Premium »
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -37,7 +38,15 @@ class PawWalkJewel extends StatefulWidget {
     this.live = false,
     this.active = false,
     this.badge,
+    this.second,
+    this.minutes,
   });
+
+  /// 664 — seconde de la balade en cours (0-59) : elle avance sur le cadran doré. null = pas de chrono.
+  final int? second;
+
+  /// 664 — minutes écoulées : le chronomètre MM:SS est écrit dans le rond. null = « --:-- ».
+  final int? minutes;
 
   /// Libellé d'accessibilité (le même que celui passé au `PawJewel`).
   final String label;
@@ -73,7 +82,15 @@ class _PawWalkJewelState extends State<PawWalkJewel>
   /// 5 · 18 · 21 s) : la boucle reprend sans à-coup.
   late final AnimationController _life = AnimationController(
     vsync: this,
-    duration: const Duration(seconds: PawWalkJewelPainter.loopSeconds),
+    duration: Duration(
+        seconds: WalkPremium664.enabled ? WalkPremium664.loopSeconds : PawWalkJewelPainter.loopSeconds),
+  );
+
+  /// 664 — passage d'un trait du cadran à l'or (0,35 s), à chaque nouvelle seconde.
+  late final AnimationController _tick = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 350),
+    value: 1,
   );
 
   bool _held = false;
@@ -90,6 +107,9 @@ class _PawWalkJewelState extends State<PawWalkJewel>
   void didUpdateWidget(covariant PawWalkJewel oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.live != widget.live) _syncLife();
+    if (WalkPremium664.enabled && oldWidget.second != widget.second) {
+      _reduced || widget.second == null ? _tick.value = 1 : _tick.forward(from: 0);
+    }
   }
 
   /// L'horloge ne tourne QUE pendant une balade, et jamais si la personne a
@@ -124,12 +144,16 @@ class _PawWalkJewelState extends State<PawWalkJewel>
   void dispose() {
     _press.dispose();
     _life.dispose();
+    _tick.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final double s = widget.size.w;
+    // 664 — la barre fait 43 de large à l'intérieur : le dessin entier (rond + cadran, 104 / 76) y tient sans être
+    // rogné, aux proportions exactes de la maquette. La zone de toucher ne change pas.
+    final double d = WalkPremium664.enabled ? s * 0.82 : s;
     // Zone tactile ≥ 44 dp (pixels logiques, jamais réduite par ScreenUtil).
     final double tap = s < 44 ? 44 : s;
     // Marge de peinture autour du disque (ombre, feuilles, pattes) : hors
@@ -173,7 +197,18 @@ class _PawWalkJewelState extends State<PawWalkJewel>
                     child: IgnorePointer(
                       child: RepaintBoundary(
                         child: CustomPaint(
-                          painter: PawWalkJewelPainter(
+                          painter: WalkPremium664.enabled
+                              ? WalkPremiumPainter664(
+                                  diameter: d,
+                                  live: widget.live,
+                                  moving: widget.live && !_reduced,
+                                  second: widget.second,
+                                  press: _press,
+                                  life: _life,
+                                  tick: _tick,
+                                  compact: true,
+                                )
+                              : PawWalkJewelPainter(
                             diameter: s,
                             live: widget.live,
                             moving: widget.live && !_reduced,
@@ -185,6 +220,33 @@ class _PawWalkJewelState extends State<PawWalkJewel>
                       ),
                     ),
                   ),
+                  // 664 — le chronomètre, comme sur la maquette (agrandi : le rond fait 38 ici).
+                  if (WalkPremium664.enabled)
+                    Positioned(
+                      left: 5.5,
+                      right: 5.5,
+                      top: s / 2 + d * 9.5 / 76 - 8,
+                      height: 16,
+                      child: IgnorePointer(
+                        child: ExcludeSemantics(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: MediaQuery.withNoTextScaling(
+                              child: WalkChrono664(
+                                key: const ValueKey<String>('pawmap_walk_chrono664'),
+                                k: d / 76,
+                                fontSize: 23,
+                                elapsed: widget.second == null
+                                    ? null
+                                    : Duration(minutes: widget.minutes ?? 0, seconds: widget.second!),
+                                moving: widget.live && !_reduced,
+                                life: _life,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                   if (widget.badge != null)
                     Positioned(top: -5, right: -6, child: widget.badge!),
                 ],

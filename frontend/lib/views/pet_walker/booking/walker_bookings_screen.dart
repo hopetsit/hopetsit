@@ -11,19 +11,15 @@ import 'package:hopetsit/views/booking/widgets/booking_hub_page0812.dart';
 import 'package:hopetsit/views/booking/widgets/booking_hub_view0812.dart';
 // 651 — mes candidatures.
 import 'package:hopetsit/views/pet_sitter/applications/my_applications651_screen.dart';
-// 09/12 (lot F) — « Mon wallet » → « Mes gains » (lot B) ; « Mes factures ».
-import 'package:hopetsit/views/booking/widgets/hub_money0912.dart';
 
 /// « Réservations » côté promeneur.
 ///
-/// 08/12 (lot A, cahier « Opetit » §2/§3/§6) — point de suivi unique : 4
-/// onglets fixes À faire / En attente / À venir / Historique, « En cours »
-/// épinglé, cartes allégées à UNE action (Répondre, Saisir le code, Confirmer
-/// le retour…) ; chronologie, annulation et message dans la fiche. La liste
-/// est lue en entier (plus de filtre serveur) et rangée sur l'appareil ; les
-/// appels (accepter, remise, fin, annulation) sont ceux d'avant
-/// (`booking_actions0812.dart`). 09/12 (lot F) : « Mon wallet » libellé en haut
-/// à droite, « Mon wallet » + « Mes factures » en bas, candidatures en lien.
+/// 664 (Daniel, 13/12 — cahier §4) — trois vues : Rendez-vous (par défaut),
+/// Demandes, Historique ; « Action requise » quand un geste est attendu ; un
+/// seul accès « Paiements et factures » ; « Mes candidatures » dans Demandes.
+/// Chronologie, annulation et message dans la fiche. La liste est lue en
+/// entier et rangée sur l'appareil ; les appels (accepter, remise, fin,
+/// annulation) sont ceux d'avant (`booking_actions0812.dart`).
 class WalkerBookingsScreen extends StatefulWidget {
   const WalkerBookingsScreen({super.key});
 
@@ -68,8 +64,6 @@ class _WalkerBookingsScreenState extends State<WalkerBookingsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // 09/12 (lot F, §3) — « Mon wallet » LIBELLÉ en haut à droite (plus
-    // d'icône seule) et, en bas, « Mon wallet » (Mes gains) + « Mes factures ».
     return BookingHubPage0812(
       role: _role,
       accent: _accent,
@@ -78,8 +72,6 @@ class _WalkerBookingsScreenState extends State<WalkerBookingsScreen> {
       lastError: _bookingsController.lastError,
       onRefresh: () => _bookingsController.loadBookings(),
       openDetail: _openDetail,
-      wallet: hubWalletLink0912(_role),
-      invoices: hubInvoicesLink0912(),
       links: <Hub0812Link>[
         Hub0812Link('applications', 'bh0812_link_applications'.tr,
             Icons.assignment_turned_in_rounded,

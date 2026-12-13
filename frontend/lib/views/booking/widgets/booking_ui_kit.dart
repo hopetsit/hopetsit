@@ -21,6 +21,8 @@
 // Mode sombre : aucune couleur en dur pour les textes et les fonds ; les
 // pastilles de statut sont éclaircies en sombre pour rester lisibles.
 import 'package:cached_network_image/cached_network_image.dart';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:flutter/services.dart';
@@ -370,13 +372,18 @@ class _BookingSegmentedTabsState extends State<BookingSegmentedTabs> {
         borderRadius: BorderRadius.circular(U661.rButton),
         border: Border.all(color: G662.line(context), width: 1),
       ),
-      child: Row(
-        children: <Widget>[
-          for (int i = 0; i < widget.values.length; i++) ...<Widget>[
-            if (i > 0) SizedBox(width: 4.w),
-            Expanded(child: _pill(context, widget.values[i])),
+      // 664 — texte agrandi : +35 % au plus ici, sinon chaque libellé est
+      // réduit à sa façon pour tenir et les onglets n'ont plus la même taille.
+      child: MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.35,
+        child: Row(
+          children: <Widget>[
+            for (int i = 0; i < widget.values.length; i++) ...<Widget>[
+              if (i > 0) SizedBox(width: 4.w),
+              Expanded(child: _pill(context, widget.values[i])),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -429,11 +436,12 @@ class _BookingSegmentedTabsState extends State<BookingSegmentedTabs> {
                     ),
                     child: InterText(
                       text: '$count',
-                      fontSize: 9.5.sp,
+                      // 664 — lisible aussi à 320 px et en sombre.
+                      fontSize: math.max(11.0, 9.5.sp),
                       fontWeight: FontWeight.w800,
                       color: selected
                           ? AppColors.whiteColor
-                          : bookingToneForeground(context, widget.accent),
+                          : G662.deep(context, accent: widget.accent),
                     ),
                   ),
                 ],
@@ -444,7 +452,9 @@ class _BookingSegmentedTabsState extends State<BookingSegmentedTabs> {
               fit: BoxFit.scaleDown,
               child: InterText(
                 text: widget.label(value),
-                fontSize: 11.5.sp,
+                // 664 — jamais sous 12 px sur un petit écran (réduit seulement
+                // si la langue est trop longue pour l'onglet).
+                fontSize: math.max(12.0, 11.5.sp),
                 fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
                 color: fg,
                 maxLines: 1,
@@ -883,28 +893,25 @@ class BookingEmptyState extends StatelessWidget {
           ),
         ),
         SizedBox(height: 18.h),
-        PoppinsText(
-          text: title,
-          fontSize: 16.sp,
-          fontWeight: FontWeight.w700,
-          color: AppColors.textPrimary(context),
-          textAlign: TextAlign.center,
-        ),
+        // 664 — tailles du kit : lisibles sur un petit écran.
+        Text(title,
+            textAlign: TextAlign.center,
+            style: T661.cardTitle(context).copyWith(fontSize: 18)),
         if (subtitle != null) ...[
           SizedBox(height: 6.h),
-          InterText(
-            text: subtitle!,
-            fontSize: 13.sp,
-            color: G662.soft(context),
-            textAlign: TextAlign.center,
-          ),
+          Text(subtitle!,
+              textAlign: TextAlign.center,
+              style: G662.secondary(context).copyWith(fontSize: 15)),
         ],
         if (ctaLabel != null && onCta != null) ...[
           SizedBox(height: 20.h),
           Center(
             child: ActionPillButton(
+              key: const ValueKey<String>('booking_empty_cta'),
               label: ctaLabel!,
               tone: accent,
+              flat661: true,
+              kind: ActionPillKind.outlined,
               onPressed: onCta,
             ),
           ),

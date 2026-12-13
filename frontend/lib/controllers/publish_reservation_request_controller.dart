@@ -2337,7 +2337,7 @@ class PublishReservationRequestController extends GetxController {
       if (Get.isRegistered<HomeController>()) {
         final hc = Get.find<HomeController>();
         try {
-          await hc.loadSitters();
+          await hc.reloadNearby664(); // 664 — avant : la liste de TOUS les gardiens (Paris vu depuis l'Espagne)
         } catch (e, st) {
           AppLog655.warn('LOAD_FAILED', screen: 'publish_reservation_request_controller', error: e, stack: st);
           /* ignore — best effort */

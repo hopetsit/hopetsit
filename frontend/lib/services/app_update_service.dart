@@ -26,6 +26,13 @@ import 'package:hopetsit/services/perf657.dart';
 ///     minimum, écran bloquant avec bouton App Store ; sinon feuille
 ///     « Nouvelle version disponible » (une fois par version, refusable).
 /// Appelé une fois par lancement, après le montage du menu principal.
+/// 664 — faut-il reproposer la mise à jour ? [dismissed] = heure du dernier « Plus tard » (millisecondes).
+/// `true` (écrit par les versions ≤ 663, sans heure) compte comme « jamais daté » : on repropose une fois. Pure.
+bool updateReminderDue664(Object? dismissed, DateTime now, {Duration every = const Duration(days: 3)}) {
+  if (dismissed is! int) return true;
+  return now.millisecondsSinceEpoch - dismissed >= every.inMilliseconds;
+}
+
 class AppUpdateService {
   AppUpdateService._();
   static bool _checked = false;
@@ -152,7 +159,9 @@ class AppUpdateService {
     final dismissKey = 'app_update_dismissed_$latest';
     if (!forced) {
       try {
-        if (box.read(dismissKey) == true) return;
+        // 664 (Daniel, 13/12 : « un message dans l'app de mettre à jour l'app ») — « Plus tard » = dans 3 jours,
+        // plus jamais « plus du tout » pour cette version.
+        if (!updateReminderDue664(box.read(dismissKey), DateTime.now())) return;
       } catch (_) {
         /* noop */
       }
@@ -179,7 +188,7 @@ class AppUpdateService {
       // choix que « Plus tard » : on ne la repropose pas à chaque démarrage.
       if (!forced) {
         try {
-          box.write(dismissKey, true);
+          box.write(dismissKey, DateTime.now().millisecondsSinceEpoch);
         } catch (_) {
           /* noop */
         }
@@ -320,7 +329,7 @@ class AppUpdateService {
                 TextButton(
                   onPressed: () {
                     try {
-                      box.write(dismissKey, true);
+                      box.write(dismissKey, DateTime.now().millisecondsSinceEpoch);
                     } catch (_) {
                       /* noop */
                     }

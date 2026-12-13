@@ -171,6 +171,32 @@ describe('sendNotification', () => {
     expect(sendEmail).toHaveBeenCalledTimes(1);
   });
 
+  test('664 — « E-mail : non » : push et cloche partent, AUCUN e-mail (immédiat, différé, e-mail seul)', async () => {
+    const { sendEmailOnly, normalizeNotificationPrefs } = require('../src/services/notificationSender');
+    mockUser.notificationPrefs = { sound: 'bark', categories: {}, email: false };
+    const r = await sendNotification({ userId: mockUser._id, role: 'owner', type: 'wallet_credited', data: { amount: '24,00', currency: 'EUR' } });
+    expect(createNotificationSafe).toHaveBeenCalledTimes(1);
+    expect(mockSendMulticast).toHaveBeenCalledTimes(1);
+    expect(mockSendMulticast.mock.calls[0][0].apns.payload.aps.sound).toBe('bark.caf');
+    expect(r.email).not.toBe('sent');
+    // message de chat : aucune attente d'e-mail posée ; attente déjà posée avant la coupure : rien ne part
+    await sendNotification({ userId: mockUser._id, role: 'owner', type: 'NEW_MESSAGE', data: { conversationId: CONV, senderName: 'Alex', preview: 'x' } });
+    expect(scheduled).toHaveLength(0);
+    expect(await sendDeferredChatEmail({ userId: mockUser._id, role: 'owner', data: { conversationId: CONV, senderName: 'Alex', preview: 'x' } }))
+      .toEqual({ skipped: true, reason: 'prefs_email_off' });
+    expect(await sendEmailOnly({ userId: mockUser._id, role: 'owner', type: 'wallet_credited', data: {} })).toEqual({ sent: false, reason: 'prefs_email_off' });
+    expect(sendEmail).not.toHaveBeenCalled();
+    // rallumé (ou jamais réglé) : l'e-mail repart
+    for (const prefs of [{ sound: 'bark', categories: {}, email: true }, { sound: 'bark', categories: {} }, null]) {
+      sendEmail.mockClear();
+      mockUser.notificationPrefs = prefs;
+      await sendNotification({ userId: mockUser._id, role: 'owner', type: 'wallet_credited', data: { amount: '24,00', currency: 'EUR' } });
+      expect(sendEmail).toHaveBeenCalledTimes(1);
+    }
+    expect(normalizeNotificationPrefs(null).email).toBe(true);
+    expect(normalizeNotificationPrefs({ email: 'false' }).email).toBe(false);
+  });
+
   test('son silencieux / vibreur → pas de champ sound APNs, canal dédié', async () => {
     mockUser.notificationPrefs = { sound: 'silent', categories: {} };
     await sendNotification({ userId: mockUser._id, role: 'owner', type: 'booking_new', data: {} });

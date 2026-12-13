@@ -163,7 +163,7 @@ async function journeys(posts, { now = new Date(), detail = false } = {}) {
 
   const [notifs, apps] = await Promise.all([
     Notification.find({ 'data.postId': { $in: ids }, type: { $in: NOTIF_TYPES } })
-      .select('data.postId type recipientRole recipientId createdAt readAt').sort({ createdAt: 1 }).lean(),
+      .select('data.postId type recipientRole recipientId createdAt readAt autoReadAt').sort({ createdAt: 1 }).lean(),
     Application.find({ postId: { $in: ids.map(oid) } })
       .select('postId sitterId walkerId status bookingId createdAt updatedAt pricing.totalPrice pricing.currency pricing.indicative pricing.appliedRate pricing.unit pricing.quantity pricing.stale').sort({ createdAt: 1 }).lean(),
   ]);
@@ -263,7 +263,7 @@ async function journeys(posts, { now = new Date(), detail = false } = {}) {
     // 04/10 (BOB) — compter des PERSONNES, pas des notifications : après une
     // relance (resend), 13 promeneurs = 23 notifications pour la même demande.
     const notifiedPeople = new Set(n.map((x) => String(x.recipientId)));
-    const readPeople = new Set(n.filter((x) => x.readAt).map((x) => String(x.recipientId)));
+    const readPeople = new Set(n.filter((x) => x.readAt && !x.autoReadAt).map((x) => String(x.recipientId)));
     const readCount = readPeople.size;
     let color;
     if (a.length) color = 'green';
@@ -346,7 +346,7 @@ async function journeys(posts, { now = new Date(), detail = false } = {}) {
     if (detail) {
       item.notified = n.map((x) => {
         const pr = person(x.recipientRole, x.recipientId);
-        return { id: String(x.recipientId), name: pr.name, role: x.recipientRole, city: pr.city, kind: pr.kind, km: kmTo(p, pr), at: x.createdAt, read: !!x.readAt, readAt: x.readAt || null, targeted: x.type === 'new_request_for_you' };
+        return { id: String(x.recipientId), name: pr.name, role: x.recipientRole, city: pr.city, kind: pr.kind, km: kmTo(p, pr), at: x.createdAt, read: !!x.readAt && !x.autoReadAt, readAt: (!x.autoReadAt && x.readAt) || null, targeted: x.type === 'new_request_for_you' };
       });
       // 612 (ZOE) — prévenus PAR CANAL, lus dans le registre des alertes (null pour
       // une annonce d'avant le 612 : seule la cloche en garde la trace).
@@ -556,7 +556,7 @@ router.get('/owner-alerts', requireAdmin, async (req, res) => {
       .select('name email isStaff fcmTokens').lean()).map((o) => [String(o._id), o]));
     const appIds = apps.map((a) => String(a._id));
     const notifs = await Notification.find({ recipientRole: 'owner', type: 'application_new', 'data.applicationId': { $in: appIds } })
-      .select('data.applicationId readAt createdAt').lean();
+      .select('data.applicationId readAt autoReadAt createdAt').lean();
     const bell = new Map(notifs.map((n) => [String(n.data && n.data.applicationId), n]));
     const regs = await AppEmail.find({ postId: { $in: [...new Set(apps.map((a) => String(a.postId)))].filter(isId).map(oid) } }).lean();
     const reg = new Map(regs.map((r) => [String(r.postId), r]));
@@ -573,7 +573,7 @@ router.get('/owner-alerts', requireAdmin, async (req, res) => {
       const push = Array.isArray(o.fcmTokens) && o.fcmTokens.length > 0;
       sum.applications += 1;
       if (n) sum.bell += 1;
-      if (n && n.readAt) sum.bellRead += 1;
+      if (n && n.readAt && !n.autoReadAt) sum.bellRead += 1;
       if (push) sum.pushPossible += 1;
       sum[email === 'sent' ? 'emailSent' : email === 'queued' ? 'emailQueued' : 'emailMissing'] += 1;
       items.push({
@@ -583,7 +583,7 @@ router.get('/owner-alerts', requireAdmin, async (req, res) => {
         status: a.status,
         owner: String(o.name || '').split(' ')[0],
         bell: !!n,
-        bellRead: !!(n && n.readAt),
+        bellRead: !!(n && n.readAt && !n.autoReadAt),
         pushPossible: push,
         email,
         emailLastSentAt: r ? r.lastSentAt : null,

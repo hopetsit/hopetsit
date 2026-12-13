@@ -385,8 +385,10 @@ void main() {
     });
 
     test('les écrans passent tous par la même fonction (lu dans le source)', () {
-      expect(_src('lib/views/booking/widgets/booking_hub_view0812.dart'), contains('final walk = walkSlotOfBooking663(b);'));
-      expect(_src('lib/views/booking/widgets/rdv661.dart'), contains('final walk = walkSlotOfBooking663(b);'));
+      // 664 — même créneau, jour et « demain » au lieu de la prestation (`hubWalkSlot664`).
+      expect(_src('lib/views/booking/widgets/booking_hub_view0812.dart'), contains('final walk = hubWalkSlot664(b, now: now);'));
+      expect(_src('lib/views/booking/widgets/rdv661.dart'), contains('final walk = hubWalkSlot664(b);'));
+      expect(_src('lib/views/booking/widgets/rdv661.dart'), contains('walkSpanOfBooking663(b)'));
       expect(_src('lib/views/booking/booking_agreement_screen.dart'), contains('final walk663 = walkSlotOfBooking663(_booking);'));
       expect(_src('lib/views/booking/bookings_history_screen.dart'), contains('bookingWhenOrWalk663(booking)'));
       expect(_src('lib/views/pet_owner/booking-application/owner_booking_detail_screen.dart'),

@@ -131,7 +131,10 @@ String postTimeOrWalk663(PostModel post, String fallback, {DateTime? now, String
     final DateTime? iso = DateTime.tryParse(b.date.trim());
     final bool instantHour = iso != null && iso.isUtc && (iso.hour != 0 || iso.minute != 0 || iso.second != 0);
     if (!instantHour) return null;
-    if (rawSlot.isNotEmpty && BookingDateFormat.namedSlot(rawSlot, 'en') != 'All day') return null;
+    // 664 — « flexible » est aussi une valeur posée d'office (par le serveur, quand la candidature n'a pas de
+    // créneau) : l'instant exact fait foi. Vu le 13/12 : promenade 23 h 44–0 h 44 écrite « 13 – 14 déc. · 1 jour ».
+    const byDefault = <String>{'All day', 'Flexible', 'Any time'};
+    if (rawSlot.isNotEmpty && !byDefault.contains(BookingDateFormat.namedSlot(rawSlot, 'en'))) return null;
   }
   int? minutes = (b.duration != null && b.duration! > 0) ? b.duration : null;
   if (minutes == null) {

@@ -33,7 +33,6 @@ import 'package:hopetsit/services/open_on_prefs_3110.dart';
 import 'package:hopetsit/utils/map_ui_state.dart';
 import 'package:hopetsit/utils/suivi661.dart';
 import 'package:hopetsit/utils/ux651.dart';
-import 'package:hopetsit/views/booking/widgets/booking_hub_view0812.dart';
 import 'package:hopetsit/views/pet_sitter/applications/my_applications651_screen.dart';
 import 'package:hopetsit/views/pet_walker/booking/walker_bookings_screen.dart';
 import 'package:hopetsit/widgets/provider_todo661.dart';
@@ -232,6 +231,8 @@ void main() {
           for (final ph in <String>['{name}', '{amount}', '{date}']) {
             if (fr[k]!.contains(ph)) expect(m[k], contains(ph), reason: '$l $k $ph');
           }
+          // 664 — le libellé du bouton vit dans resa664 (« Répondre à l'offre »).
+          if (k == 'suivi661_answer_cta') continue;
           expect(v565For(l)[k], m[k], reason: 'paquet branché ($l $k)');
         }
       }
@@ -269,7 +270,7 @@ void main() {
       expect(openOnAuto661(role: 'walker', todoCount: 0), 0); // 11/12 : Accueil, plus la PawMap
     });
 
-    test('carte « À faire » : « Camille te propose 6,67 € » · « Répondre au prix »', () {
+    test('carte « À faire » : « Camille te propose 6,67 € » · « Répondre à l’offre »', () {
       Get.addTranslations(<String, Map<String, String>>{'fr_FR': v565For('fr')});
       final a = _m(_pendingOfferJson());
       final t = pickTodo661(isOwner: false, bookings: const <BookingModel>[], providerApps: <MyApplication651>[a]);
@@ -414,7 +415,7 @@ void main() {
       await lotdSettle(tester, frames: 8);
     }
 
-    testWidgets('Réservations › À faire : la proposition est là, plus « Rien à faire »', (tester) async {
+    testWidgets('Réservations › Demandes : la proposition est là, « Action requise » la signale', (tester) async {
       lotdResponder = (req) {
         if (req.url.path.endsWith('/bookings/my')) return <String, dynamic>{'bookings': <Object>[]};
         if (req.url.path.endsWith('/applications/my')) {
@@ -425,12 +426,17 @@ void main() {
       ProviderApps661.put('walker', <MyApplication651>[_m(_pendingOfferJson())]);
       await pumpScreen(tester, const WalkerBookingsScreen());
       expect(tester.takeException(), isNull);
+      // 664 — la page s'ouvre sur Rendez-vous : l'accès « Action requise » y
+      // nomme le geste ; la carte est dans Demandes.
+      expect(find.byKey(const ValueKey<String>('resa664_action_access')), findsOneWidget);
+      expect(find.textContaining("Répondre à l'offre"), findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('suivi661_hub_offer_a1')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey<String>('booking_tab_requests')));
+      await lotdSettle(tester, frames: 4);
       expect(find.byKey(const ValueKey<String>('suivi661_hub_offer_a1')), findsOneWidget);
-      expect(find.text('Répondre au prix'), findsOneWidget);
+      expect(find.text("Répondre à l'offre"), findsOneWidget);
       expect(find.textContaining('Camille te propose'), findsOneWidget);
-      expect(find.byKey(const ValueKey<String>('bh0812_empty_todo')), findsNothing);
-      // En-tête : « 1 chose à faire » (plus « Tout est à jour »).
-      expect(hubHeaderSubtitle0812(const <BookingModel>[], role: 'walker'), isNot(v565For('fr')['bh0812_sub_none']));
+      expect(find.byKey(const ValueKey<String>('resa664_empty_requests')), findsNothing);
       _noRawKeys(tester);
     });
 
@@ -489,7 +495,7 @@ void main() {
       OpenOnPrefs3110.openOn.value = OpenOnChoice3110.pawmap;
       await lotdSettle(tester);
       expect(find.byType(TodoCard661), findsOneWidget);
-      expect(find.text('Répondre au prix'), findsOneWidget);
+      expect(find.text("Répondre à l'offre"), findsOneWidget);
       OpenOnPrefs3110.openOn.value = OpenOnChoice3110.auto;
     });
 

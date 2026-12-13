@@ -152,12 +152,12 @@ export default function WalkLiveMap({
   const onUserDrag = useCallback(() => setPaused(true), []);
   const resume = useCallback(() => { setPaused(false); setNonce((n) => n + 1); }, []);
 
-  const center: [number, number] = current ? [current.lat, current.lng] : [48.8566, 2.3522];
+  const center: [number, number] = current ? [current.lat, current.lng] : [34, 0]; // 664 — position inconnue : vue de loin, jamais Paris
 
   return (
     <div data-walk-live="" data-walk-state={!current ? "waiting" : lost ? "lost" : "live"} className="relative h-[60vh] min-h-[400px] w-full overflow-hidden rounded-[28px] border border-[#F1D9CC] shadow-[0_18px_40px_-24px_rgba(124,58,237,0.55)]">
       <style dangerouslySetInnerHTML={{ __html: PAWMAP_KEYFRAMES }} />
-      <MapContainer center={center} zoom={current ? STREET_ZOOM : 11} minZoom={3} maxZoom={19} style={{ height: "100%", width: "100%", background: "#F7EDE4" /* fond chaud pendant le chargement des tuiles (Leaflet met du gris #E5D9D5) */ }} scrollWheelZoom>
+      <MapContainer center={center} zoom={current ? STREET_ZOOM : 3} minZoom={3} maxZoom={19} style={{ height: "100%", width: "100%", background: "#F7EDE4" /* fond chaud pendant le chargement des tuiles (Leaflet met du gris #E5D9D5) */ }} scrollWheelZoom>
         <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" maxZoom={19} />
         <FollowCamera target={current} paused={paused} nonce={nonce} onUserDrag={onUserDrag} />
         {/* 612 §7 — COURTE TRAÎNE (200 derniers mètres, épaisseur 3, violet) qui s'estompe vers

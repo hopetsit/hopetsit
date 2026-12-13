@@ -20,6 +20,7 @@
 //
 // Pas de ScreenUtil ici (tailles fixes, comme le hero 3110) : le kit se teste
 // sans initialisation d'écran.
+import 'package:hopetsit/views/booking/widgets/rdv661.dart' show hubAllDayText664;
 import 'package:hopetsit/views/payment/money_open0812.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
@@ -188,7 +189,7 @@ String visitWhenLabel0812(HomeVisit0812 v, DateTime now, {String? locale}) {
   // (« 22 h 39 » en français, « 8:00 PM » en anglais, « 20:00 Uhr »…).
   // ZOE 661 (phase 4) — rendez-vous sans heure : « dans la journée », jamais « 0 h » (minuit).
   time = v.booking.isDayOnly661
-      ? 'rdv661_in_the_day'.tr
+      ? hubAllDayText664(v.booking) // 664 — garde : « Toute la journée » ; promenade : « Dans la journée »
       : TimePhrase656.clock(s.hour, s.minute, loc);
   try {
     day = DateFormat('EEE d MMM', loc).format(s);

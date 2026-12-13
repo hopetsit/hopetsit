@@ -12,6 +12,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:hopetsit/data/network/api_exception.dart';
 import 'package:hopetsit/utils/server_error_message.dart';
 import 'package:hopetsit/data/network/secure_token_store.dart';
+import 'package:hopetsit/widgets/app_dialog_kit.dart';
 import 'package:hopetsit/repositories/auth_repository.dart';
 // v23.1 part 137 — import nécessaire pour rediriger les new users Google
 // vers la page SignUpAs quand le backend répond 400 ROLE_REQUIRED.
@@ -126,6 +127,7 @@ class AuthController extends GetxController with WidgetsBindingObserver {
   @override
   void onInit() {
     super.onInit();
+    ApiClient.onAccountBlocked664 = _onAccountBlocked664; // 664
     // Load role from storage on initialization
     final storedRole = _storage.read<String>(StorageKeys.userRole);
     _initializeGoogleSignIn();
@@ -2048,7 +2050,7 @@ class AuthController extends GetxController with WidgetsBindingObserver {
       await pc.loadBlockedUsers();
     }
     if (Get.isRegistered<HomeController>()) {
-      await Get.find<HomeController>().loadSitters();
+      await Get.find<HomeController>().reloadNearby664(); // 664
     }
   }
 
@@ -2068,6 +2070,33 @@ class AuthController extends GetxController with WidgetsBindingObserver {
   }
 
   /// Logs out the user by clearing all stored data and navigating to login screen
+  bool _blockedShown664 = false;
+
+  /// 664 — le serveur répond « compte suspendu » : on le dit clairement et on ferme la session, une seule fois.
+  /// Avant, l'app gardait la session et chaque écran échouait en silence (journal de l'admin du 13/12).
+  void _onAccountBlocked664(String status) {
+    if (_blockedShown664) return;
+    _blockedShown664 = true;
+    Future<void>(() async {
+      try {
+        final bool hadSession = (SecureTokenStore.currentToken() ?? '').isNotEmpty;
+        if (hadSession) await logout();
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+        final BuildContext? ctx = Get.overlayContext ?? Get.context;
+        if (ctx == null || !ctx.mounted) return;
+        await showAppConfirmDialog(
+          ctx,
+          title: 'blocked664_title'.tr,
+          message: 'blocked664_body'.tr,
+          confirmLabel: 'common_ok'.tr,
+          icon: Icons.lock_outline_rounded,
+        );
+      } catch (_) {/* l'écran de connexion reste affiché */} finally {
+        _blockedShown664 = false;
+      }
+    });
+  }
+
   Future<void> logout() async {
     // v23.1 part 121 — Daniel : "le bug de qd jme connecte les anciens
     // payment reaparaisse dans la barre de notification est revenue ds

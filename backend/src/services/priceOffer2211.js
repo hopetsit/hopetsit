@@ -664,7 +664,8 @@ async function notifyOwner({ app, accepted, amount, currentTotal, currency, deps
   try {
     const rp = await (deps.push || ns.sendNotification)({
       userId: ownerId, role: 'owner', type: 'application_new', templateType: TEMPLATE_PUSH, channels: { email: false },
-      data: { ...ids, ...text.ownerPushData({ lang, accepted, providerName, amount, currency, v663: enabled663() }) },
+      // 664 — « accepté » = il reste à PAYER : la notification reste non lue jusque-là (notificationAutoRead664).
+      data: { ...ids, offerReply664: accepted ? 'accepted' : 'declined', ...text.ownerPushData({ lang, accepted, providerName, amount, currency, v663: enabled663() }) },
     });
     out.push = pushOutcome0412(rp);
   } catch (e) {

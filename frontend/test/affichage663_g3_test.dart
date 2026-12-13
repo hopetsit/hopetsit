@@ -597,7 +597,7 @@ void main() {
 
     test('prise temps réel : notification.new hors chat → HomeAlerts663.work, avant les sorties « déjà vue »', () {
       final int work = nc.indexOf('if (homeWorkType663(map[\'type\'])) HomeAlerts663.work(');
-      final int dupe = nc.indexOf('if (_markSeenOrDupe(map)) return;');
+      final int dupe = nc.indexOf('if (_markSeenOrDupe(map)) {');
       expect(work, greaterThan(0));
       expect(dupe, greaterThan(work), reason: 'une notification déjà comptée par le push reste un événement');
     });

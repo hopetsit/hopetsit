@@ -26,9 +26,9 @@ import 'package:hopetsit/data/network/api_client.dart';
 import 'package:hopetsit/data/network/secure_token_store.dart';
 import 'package:hopetsit/services/app_badge_service.dart';
 import 'package:hopetsit/services/push_notification_service.dart';
+import 'package:hopetsit/services/foreground_alert664.dart'; // 664
 import 'package:hopetsit/services/socket_service.dart';
 import 'package:hopetsit/utils/logger.dart';
-import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 import 'package:hopetsit/services/app_log655.dart';
 
 /// 663 (G3) — ce type de notification est-il un événement de DOSSIER (à relire sur l'accueil) ? Tout sauf un
@@ -345,7 +345,12 @@ class NotificationsController extends GetxController with WidgetsBindingObserver
           if (homeWorkType663(map['type'])) HomeAlerts663.work((map['type'] ?? '').toString());
           // v20.0.13 — skip if FCM handler already bumped the badge for
           // this notification id.
-          if (_markSeenOrDupe(map)) return;
+          if (_markSeenOrDupe(map)) {
+            // ZOE 664 — message suivant d'une conversation non lue : même notification (compteurs déjà faits), mais
+            // c'est un nouveau message. La porte commune l'affiche une fois, et rien si le push l'a déjà montré.
+            if (ForegroundAlert664.isChat((map['type'] ?? '').toString())) ForegroundAlert664.fromSocket(map);
+            return;
+          }
           // 09/12 (lot E) — même étape (type + réservation) déjà reçue sous
           // une AUTRE notification il y a moins de 5 min : un seul affichage.
           if (StepDedup0912.isDuplicate(map)) return;
@@ -476,29 +481,10 @@ class NotificationsController extends GetxController with WidgetsBindingObserver
           // live_tracking_request_received) : elles restent dans le feed avec
           // Accepter/Refuser + nom + photo. On garde le toast pour les AUTRES
           // events ami/famille (ex. demande ACCEPTÉE = retour positif utile).
-          final isIncomingRequest = lower == 'friend_request_received' ||
-              lower == 'family_invitation_received' ||
-              lower == 'live_tracking_request_received';
-          // v566 — un seul affichage : sur iOS, app ouverte, la bannière SYSTÈME du push
-          // s'affiche déjà pour ces types → pas de bandeau in-app en plus (compteurs et
-          // liste mis à jour ci-dessus). Android : comportement inchangé.
-          var systemBannerShown = false;
-          try {
-            systemBannerShown = Get.isRegistered<PushNotificationService>() &&
-                Get.find<PushNotificationService>().iosShowsSystemBannerInForeground;
-          } catch (_) {/* defensive */}
-          if ((lower.startsWith('friend') || lower.startsWith('family')) &&
-              !isIncomingRequest &&
-              !systemBannerShown) {
-            final bannerTitle = (map['title'] ?? '').toString();
-            final bannerBody = (map['body'] ?? '').toString();
-            if (bannerTitle.isNotEmpty) {
-              CustomSnackbar.showInfo(
-                title: bannerTitle,
-                message: bannerBody,
-              );
-            }
-          }
+          // 664 — bannière à patte, app ouverte, pour TOUS les événements (demandes d'ami, de famille et de suivi
+          // reçues : toujours dans la cloche seulement). Le push passe d'abord ; la prise temps réel n'affiche que
+          // s'il n'est pas arrivé (notifications refusées, pas de jeton) : jamais deux fois.
+          ForegroundAlert664.fromSocket(map);
         } catch (_) {}
       });
     } catch (_) {
@@ -555,6 +541,26 @@ class NotificationsController extends GetxController with WidgetsBindingObserver
         );
       }
     } catch (_) {/* best-effort */}
+  }
+
+  /// 664 — ce qui peut quitter la barre du téléphone : les notifications lues. Un texte porté aussi par une
+  /// notification NON lue n'est jamais retiré (deux « Nouveau candidat » identiques : celle à traiter reste). Pure.
+  static ({Set<String> ids, List<({String title, String body})> contents}) traySweep664(
+      List<AppNotificationModel> items) {
+    final keep = <({String title, String body})>{
+      for (final n in items)
+        if (n.isUnread) (title: n.title, body: n.body),
+    };
+    return (
+      ids: <String>{
+        for (final n in items)
+          if (!n.isUnread && n.id.isNotEmpty) n.id,
+      },
+      contents: <({String title, String body})>[
+        for (final n in items)
+          if (!n.isUnread && !keep.contains((title: n.title, body: n.body))) (title: n.title, body: n.body),
+      ],
+    );
   }
 
   void _onSocketNotificationRead(dynamic data) {
@@ -883,6 +889,12 @@ class NotificationsController extends GetxController with WidgetsBindingObserver
       notifications.assignAll(result.notifications);
       nextCursor.value = result.nextCursor;
       await refreshUnreadCount();
+      // 664 — action faite pendant que l'app était fermée (le serveur a passé la notification en lue) : elle
+      // quitte aussi la barre du téléphone. Les non lues y restent.
+      final sweep664 = traySweep664(notifications);
+      if (unreadCount.value > 0 && sweep664.ids.isNotEmpty) {
+        _dismissSystem(all: false, ids: sweep664.ids, unread: unreadCount.value, contents: sweep664.contents);
+      }
       // v23.1.323 — recale le badge chat sur le vrai total serveur (fire-and-forget).
       syncChatBadgeFromServer();
     } on ApiException catch (e) {

@@ -192,6 +192,7 @@ router.get('/checkout', async (req, res) => {
     // v568 — id du client Airwallex : active l'affichage des cartes
     // enregistrées (+ case « enregistrer ma carte » pré-cochée).
     var CUSTOMER = ${JSON.stringify(customerId)};
+    var WALLETS = ${process.env.AIRWALLEX_WALLETS_664 !== 'off'};
 
     var statusEl = document.getElementById('status');
     var errorEl  = document.getElementById('error');
@@ -269,8 +270,22 @@ router.get('/checkout', async (req, res) => {
           opts.customer_id = CUSTOMER;
           opts.autoSaveCardForFuturePayments = true;
         }
+        // 664 — Apple Pay et Google Pay sur la page Airwallex (demande de Daniel, 13/12 ; les deux sont « Activé » dans
+        // son compte Airwallex, vérifié le même jour). AIRWALLEX_WALLETS_664=off pour éteindre. Pays = celui du marchand.
+        if (WALLETS) {
+          opts.applePayRequestOptions = { countryCode: 'HK', buttonType: 'buy', totalPriceLabel: 'HoPetSit' };
+          opts.googlePayRequestOptions = { countryCode: 'HK', buttonType: 'buy', merchantInfo: { merchantName: 'HoPetSit' } };
+        }
         try {
-          await payments.redirectToCheckout(opts);
+          try {
+            await payments.redirectToCheckout(opts);
+          } catch (wallet) {
+            if (!WALLETS) throw wallet;
+            // Refusés par Airwallex : la carte reste toujours possible.
+            delete opts.applePayRequestOptions;
+            delete opts.googlePayRequestOptions;
+            await payments.redirectToCheckout(opts);
+          }
         } catch (first) {
           // v568 — filet : si le mode « client connu » est refusé, on retombe
           // sur le paiement classique (carte à saisir) plutôt que de bloquer.

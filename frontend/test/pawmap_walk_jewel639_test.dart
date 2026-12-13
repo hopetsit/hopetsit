@@ -18,6 +18,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:hopetsit/views/map/widgets/walk_premium664.dart';
 import 'package:hopetsit/views/map/widgets/pawmap_jewel.dart';
 import 'package:hopetsit/views/map/widgets/pawmap_walk_jewel.dart';
 
@@ -63,6 +64,9 @@ PawJewel _old({Key? key, Widget? badge, VoidCallback? onTap}) => PawJewel(
 );
 
 void main() {
+  // 664 — ce fichier garde le dessin 639 / 640, celui du coupe-circuit (WALK_PREMIUM_664=off).
+  setUpAll(() => WalkPremium664.enabled = false);
+  tearDownAll(() => WalkPremium664.enabled = true);
   testWidgets('même encombrement qu\'un PawJewel(size: 38) posé à côté', (
     WidgetTester tester,
   ) async {

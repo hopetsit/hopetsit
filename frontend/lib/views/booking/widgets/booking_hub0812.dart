@@ -12,6 +12,13 @@
 // carte de service (`widgets/service_confirmation_card.dart`) : aucune règle
 // métier n'est inventée ici.
 //
+// 664 (Daniel, 13/12 — cahier §4) — la page montre TROIS vues (Rendez-vous,
+// Demandes, Historique : [Hub664View], [groupHub664]). Les 4 sections
+// ci-dessous restent la règle « qui doit agir ? », lue aussi par l'accueil
+// (carte « À faire », suivi) : une seule logique pour les deux écrans.
+// « Aujourd'hui », « demain » et « la date est passée » se jugent au FUSEAU DU
+// LIEU de la prestation ([hubPlaceOffset664]), pas à celui du téléphone.
+//
 // Règles de rangement (§2) :
 //   · « En cours » (animal récupéré, retour pas encore confirmé) : carte
 //     ÉPINGLÉE en haut de la section affichée, une seule fois dans la vue ;
@@ -22,8 +29,10 @@
 //   · « Historique » : terminé, annulé, refusé, remboursé, expiré.
 // Échéances les plus proches d'abord ; l'historique, le plus récent d'abord.
 import '../../../models/booking_model.dart';
+import '../../../utils/service_day650.dart';
 
-/// Les 4 sections de la page Réservations (ordre des onglets).
+/// Les 4 sections d'un dossier : qui doit agir ? (Les onglets de la page sont
+/// les 3 vues de [Hub664View].)
 enum Hub0812Section { todo, waiting, upcoming, history }
 
 /// Étape de la progression courte affichée dans la fiche.
@@ -120,7 +129,7 @@ bool _timelineHas(BookingModel b, String step) {
 DateTime? hub0812CodeOpensAt(BookingModel b) {
   final fromServer = b.handoverOpensAt;
   if (fromServer != null) return fromServer;
-  final DateTime? start = b.plannedStart;
+  final DateTime? start = hubStart664(b);
   if (start == null) return null;
   if (b.isDayOnly661) {
     // Jour choisi (calendrier), dès 0 h, heure du téléphone.
@@ -137,9 +146,127 @@ DateTime? hub0812CodeOpensAt(BookingModel b) {
   return start.subtract(kHub0812HandoverWindow);
 }
 
+// ───────────────────── 664 — l'heure du LIEU de la prestation ─────────────────────
+
+/// Décalage horaire (UTC+x) du lieu de la prestation, déduit de ce que le
+/// serveur envoie déjà ; null = inconnu → l'heure du téléphone (cas normal :
+/// les deux personnes sont dans la même ville).
+///
+///   · rendez-vous « jour seul » : le serveur ouvre le code à 0 h AU LIEU le
+///     jour choisi ; jour choisi à 0 h − instant d'ouverture = décalage ;
+///   · rendez-vous avec une heure : le code s'ouvre 2 h avant le début ; heure
+///     écrite au lieu (« 20:00 » le 15) − instant du début = décalage.
+/// Un résultat impossible (hors UTC−12 … UTC+14, pas un quart d'heure) ou
+/// douteux (ancien dossier daté à minuit UTC) est ignoré. Pure.
+Duration? hubPlaceOffset664(BookingModel b) {
+  final DateTime? opens = DateTime.tryParse((b.handoverOpensAt661 ?? '').trim())?.toUtc();
+  if (opens == null) return null;
+  final DateTime? day = ServiceDay650.parse(b.serviceDay) ?? _bareDay664(b);
+  if (day == null) return null;
+  final Duration off;
+  if (b.isDayOnly661) {
+    off = DateTime.utc(day.year, day.month, day.day).difference(opens);
+  } else {
+    final t = BookingModel.slotTime0812(b.timeSlot);
+    if (t == null) return null;
+    final DateTime start = opens.add(kHub0812HandoverWindow);
+    // « 2026-12-20T00:00Z » + « 10:00 » : date sans heure d'un ancien dossier,
+    // pas un vrai instant.
+    if (start.hour == 0 && start.minute == 0 && start.day == day.day) return null;
+    off = DateTime.utc(day.year, day.month, day.day, t.$1, t.$2).difference(start);
+  }
+  final int m = off.inMinutes;
+  if (m < -12 * 60 || m > 14 * 60 || m % 15 != 0) return null;
+  return off;
+}
+
+/// Jour « nu » d'un dossier (minuit UTC = le jour choisi), null si la date
+/// porte une vraie heure ou n'est pas lisible.
+DateTime? _bareDay664(BookingModel b) {
+  final d = DateTime.tryParse(b.date.trim());
+  if (d == null) return null;
+  final bool bare = b.isDayOnly661 || !d.isUtc || ServiceDay650.isMidnightUtc(d);
+  return bare ? DateTime(d.year, d.month, d.day) : null;
+}
+
+/// Instant → heure « au mur » du lieu (année … minute ; aucun fuseau attaché).
+/// Sans décalage connu : l'heure du téléphone. Pure.
+DateTime hubWallAt664(DateTime instant, Duration? offset) {
+  final DateTime w = offset == null ? instant.toLocal() : instant.toUtc().add(offset);
+  return DateTime(w.year, w.month, w.day, w.hour, w.minute, w.second);
+}
+
+/// « Maintenant », à l'heure du lieu de la prestation.
+DateTime hubPlaceNow664(BookingModel b, {DateTime? now}) =>
+    hubWallAt664(now ?? DateTime.now(), hubPlaceOffset664(b));
+
+/// Début prévu, à l'heure du lieu : le JOUR rendu par le serveur
+/// (`serviceDay`) et l'heure du créneau. Une promenade du 15 à 19 h à Dallas
+/// (= le 16 à 1 h UTC) reste le 15. Sans `serviceDay` (dossier ancien) : le
+/// jour de l'instant au lieu, sinon [BookingModel.plannedStart] comme avant.
+DateTime? hubStart664(BookingModel b) {
+  final t = BookingModel.slotTime0812(b.timeSlot);
+  final DateTime? inst = DateTime.tryParse(b.date.trim());
+  final bool realInstant =
+      inst != null && inst.isUtc && !b.isDayOnly661 && !ServiceDay650.isMidnightUtc(inst);
+  final DateTime? day = ServiceDay650.parse(b.serviceDay) ??
+      (realInstant ? ServiceDay650.dayOf(inst, bare: false) : null);
+  if (day == null) return b.plannedStart;
+  if (t != null) return DateTime(day.year, day.month, day.day, t.$1, t.$2);
+  // Créneau sans heure (« Toute la journée ») mais vrai instant de début.
+  if (!realInstant) return day;
+  final DateTime w = hubWallAt664(inst, hubPlaceOffset664(b));
+  return DateTime(day.year, day.month, day.day, w.hour, w.minute);
+}
+
+/// Jour du calendrier du rendez-vous, au lieu de la prestation (minuit, sans
+/// heure) ; null = date inconnue.
+DateTime? hubServiceDay664(BookingModel b) {
+  final DateTime? d = ServiceDay650.parse(b.serviceDay) ?? _bareDay664(b) ?? hub0812Due(b);
+  return d == null ? null : DateTime(d.year, d.month, d.day);
+}
+
+/// Dernier jour du rendez-vous (le même que le début pour un seul jour).
+DateTime? hubEndDay664(BookingModel b) {
+  final DateTime? start = hubServiceDay664(b);
+  DateTime? end = ServiceDay650.parse(b.endDay);
+  if (end == null) {
+    final e = DateTime.tryParse((b.endDate ?? '').trim());
+    if (e != null) {
+      final DateTime w = b.isDayOnly661 || ServiceDay650.isMidnightUtc(e)
+          ? e.toUtc()
+          : hubWallAt664(e, hubPlaceOffset664(b));
+      end = DateTime(w.year, w.month, w.day);
+    }
+  }
+  if (end == null) return start;
+  if (start != null && end.isBefore(start)) return start;
+  return end;
+}
+
+/// Jours entre aujourd'hui AU LIEU et le rendez-vous : 0 = aujourd'hui, 1 =
+/// demain, négatif = passé ; null = date inconnue.
+int? hubDaysAway664(BookingModel b, {DateTime? now}) {
+  final DateTime? day = hubServiceDay664(b);
+  if (day == null) return null;
+  return _dayDiff664(hubPlaceNow664(b, now: now), day);
+}
+
+int _dayDiff664(DateTime a, DateTime b) => DateTime.utc(b.year, b.month, b.day)
+    .difference(DateTime.utc(a.year, a.month, a.day))
+    .inDays;
+
+/// Un rendez-vous payé dont la remise n'a jamais été enregistrée quitte
+/// « Rendez-vous » ce nombre de jours après sa fin (le serveur clôt tout seul
+/// les dossiers normaux 48 h après la fin).
+const int kHub664StaleDays = 3;
+
+/// Une demande sans date lisible et jamais payée est rangée après ce délai.
+const int kHub664UndatedDays = 30;
+
 /// Début prévu (local), sinon la date brute du dossier.
 DateTime? hub0812Due(BookingModel b) {
-  final p = b.plannedStart;
+  final p = hubStart664(b);
   if (p != null) return p;
   final d = DateTime.tryParse(b.date.trim());
   return d?.toLocal();
@@ -191,20 +318,28 @@ Hub0812State classifyHub0812(
   if (st == 'refunded' || pay == 'refunded') {
     return history(Hub0812Situation.refunded, Hub0812Stage.booking);
   }
-  if (st == 'cancelled') {
+  if (st == 'cancelled' || st == 'canceled') {
     return history(
       pay == 'refund' ? Hub0812Situation.refundPending : Hub0812Situation.cancelled,
       Hub0812Stage.booking,
     );
   }
-  if (st == 'rejected') {
+  if (st == 'rejected' || st == 'refused' || st == 'declined') {
     return history(Hub0812Situation.rejected, Hub0812Stage.request);
+  }
+  if (st == 'expired') {
+    return history(Hub0812Situation.expired, Hub0812Stage.request);
+  }
+  // 664 — un ancien dossier « terminé » sans état de paiement (champ absent)
+  // reste TERMINÉ : il passait pour « date passée sans paiement ».
+  if (st == 'completed') {
+    return history(Hub0812Situation.done, Hub0812Stage.done);
   }
 
   final bool paid = pay == 'paid' || st == 'paid';
 
   if (paid) {
-    if (conf == 'confirmed' || st == 'completed') {
+    if (conf == 'confirmed') {
       return history(Hub0812Situation.done, Hub0812Stage.done);
     }
     if (conf == 'disputed') {
@@ -254,9 +389,7 @@ Hub0812State classifyHub0812(
           needsAction: ownerMustConfirm,
         );
       }
-      final DateTime? end = b.plannedEnd;
-      final bool returnDue =
-          end == null || !t.isBefore(end.subtract(kHub0812ReturnWindow));
+      final bool returnDue = _returnDue664(b, t);
       return make(
         returnDue ? Hub0812Section.todo : Hub0812Section.upcoming,
         Hub0812Situation.inProgress,
@@ -264,6 +397,13 @@ Hub0812State classifyHub0812(
         pinned: true,
         needsAction: returnDue,
       );
+    }
+    // 664 — ancien dossier payé dont la remise n'a jamais été enregistrée :
+    // rangé dans l'historique, plus « saisis le code » des mois après.
+    final DateTime? last = hubEndDay664(b);
+    if (last != null &&
+        _dayDiff664(last, hubPlaceNow664(b, now: t)) > kHub664StaleDays) {
+      return history(Hub0812Situation.confirmed, Hub0812Stage.booking);
     }
     // Payée, pas encore récupérée.
     // 661 — l'heure d'ouverture du code donnée par le serveur fait foi
@@ -284,12 +424,11 @@ Hub0812State classifyHub0812(
 
   // ── Pas encore payée ──────────────────────────────────────────────────
   // Jamais payée et le jour du début est passé : dossier expiré.
-  if (due != null) {
-    final DateTime today = DateTime(t.year, t.month, t.day);
-    final DateTime startDay = DateTime(due.year, due.month, due.day);
-    if (startDay.isBefore(today)) {
-      return history(Hub0812Situation.expired, Hub0812Stage.request);
-    }
+  // 664 — « passé » se juge au calendrier du LIEU ; sans date lisible, un
+  // dossier vieux de plus de 30 jours est rangé aussi.
+  final int? away = hubDaysAway664(b, now: t);
+  if (away != null ? away < 0 : _undatedOld664(b, t)) {
+    return history(Hub0812Situation.expired, Hub0812Stage.request);
   }
   if (st == 'pending') {
     return make(
@@ -315,12 +454,38 @@ Hub0812State classifyHub0812(
       needsAction: isOwner,
     );
   }
-  if (st == 'completed') {
-    return history(Hub0812Situation.done, Hub0812Stage.done);
-  }
   // Statut inconnu : on le garde visible, sans action, côté « En attente ».
   return make(Hub0812Section.waiting, Hub0812Situation.requestPending,
       Hub0812Stage.request);
+}
+
+/// Sans date lisible : dossier créé (sinon modifié) il y a trop longtemps ?
+bool _undatedOld664(BookingModel b, DateTime now) {
+  final DateTime? at =
+      DateTime.tryParse(b.createdAt.trim()) ?? DateTime.tryParse(b.updatedAt.trim());
+  return at != null && now.difference(at) > const Duration(days: kHub664UndatedDays);
+}
+
+/// Le retour est-il l'action du prestataire maintenant ? 30 min avant la fin
+/// prévue. Rendez-vous sans heure (664) : la fin est celle du serveur
+/// (`rdvDay661`) — durée de la promenade depuis la remise, sinon 22 h au lieu
+/// le dernier jour — au lieu de « tout de suite après la remise ».
+bool _returnDue664(BookingModel b, DateTime now) {
+  if (b.isDayOnly661) {
+    final int? minutes = b.duration;
+    final DateTime? picked = DateTime.tryParse(
+        (b.handover?.pickupProviderAt ?? b.serviceStartedAt ?? '').trim());
+    if (minutes != null && minutes > 0 && minutes < 12 * 60 && picked != null) {
+      return !now.isBefore(picked.add(Duration(minutes: minutes)).subtract(kHub0812ReturnWindow));
+    }
+    final DateTime? last = hubEndDay664(b);
+    if (last != null) {
+      final DateTime close = DateTime(last.year, last.month, last.day, 22);
+      return !hubPlaceNow664(b, now: now).isBefore(close.subtract(kHub0812ReturnWindow));
+    }
+  }
+  final DateTime? end = b.plannedEnd;
+  return end == null || !now.isBefore(end.subtract(kHub0812ReturnWindow));
 }
 
 /// Dossiers rangés : [pinned] = cartes « En cours » (une seule fois dans la
@@ -396,23 +561,101 @@ int hubTodoCount0812(
   return n;
 }
 
-/// Section à ouvrir par défaut : la première qui contient quelque chose,
-/// dans l'ordre À faire → En attente → À venir → Historique.
-Hub0812Section hubDefaultSection0812(Hub0812Groups g) {
-  // ZOE 658 : si une action attend (badge « À faire » > 0, y compris une carte
-  // « En cours » épinglée), on ouvre « À faire » — sinon l'app s'ouvrait sur
-  // « À venir » alors que l'onglet « À faire » affichait 1.
-  if (g.todoCount > 0 || g.count(Hub0812Section.todo) > 0) {
-    return Hub0812Section.todo;
+// ─────────────────────── 664 — les 3 vues de la page ───────────────────────
+
+/// Les 3 vues de la page Réservations (ordre des onglets). « Rendez-vous »
+/// s'ouvre TOUJOURS en premier.
+enum Hub664View { meetings, requests, history }
+
+/// Vue d'un dossier. Une offre acceptée mais PAS PAYÉE est une demande, jamais
+/// un rendez-vous. Pure.
+Hub664View hubViewOf664(Hub0812State s) {
+  if (s.section == Hub0812Section.history) return Hub664View.history;
+  switch (s.situation) {
+    case Hub0812Situation.requestPending:
+    case Hub0812Situation.toPay:
+    case Hub0812Situation.paymentFailed:
+      return Hub664View.requests;
+    default:
+      return Hub664View.meetings;
   }
-  // 661 (Daniel 11/12) — rien à faire : le rendez-vous payé (« À venir »)
-  // passe avant ce qui attend l'autre personne (« En attente »).
-  for (final s in const <Hub0812Section>[
-    Hub0812Section.upcoming,
-    Hub0812Section.waiting,
-    Hub0812Section.history,
-  ]) {
-    if (g.count(s) > 0) return s;
+}
+
+/// Réservations d'une personne, rangées pour la page. Chaque dossier n'y est
+/// qu'une fois.
+class Hub664Groups {
+  /// « Rendez-vous » : missions en cours (et problème signalé), en haut.
+  final List<BookingModel> ongoing;
+
+  /// « Rendez-vous » : réservations payées à venir, la plus proche d'abord.
+  final List<BookingModel> upcoming;
+
+  /// « Demandes » : à toi d'agir, puis ce qui attend l'autre personne.
+  final List<BookingModel> requestsTodo;
+  final List<BookingModel> requestsWaiting;
+
+  /// « Historique » : le plus récent d'abord.
+  final List<BookingModel> history;
+
+  /// Réservations où la personne doit agir MAINTENANT, toutes vues
+  /// confondues : le jour J d'abord (rendez-vous), puis les demandes.
+  final List<BookingModel> todo;
+
+  const Hub664Groups({
+    this.ongoing = const <BookingModel>[],
+    this.upcoming = const <BookingModel>[],
+    this.requestsTodo = const <BookingModel>[],
+    this.requestsWaiting = const <BookingModel>[],
+    this.history = const <BookingModel>[],
+    this.todo = const <BookingModel>[],
+  });
+
+  bool get noMeeting => ongoing.isEmpty && upcoming.isEmpty;
+}
+
+/// Range toute la liste dans les 3 vues. Pure.
+Hub664Groups groupHub664(
+  Iterable<BookingModel> list, {
+  required bool isOwner,
+  DateTime? now,
+}) {
+  final ongoing = <MapEntry<BookingModel, Hub0812State>>[];
+  final upcoming = <MapEntry<BookingModel, Hub0812State>>[];
+  final todo = <MapEntry<BookingModel, Hub0812State>>[];
+  final waiting = <MapEntry<BookingModel, Hub0812State>>[];
+  final history = <MapEntry<BookingModel, Hub0812State>>[];
+  final seen = <String>{};
+  for (final b in list) {
+    final key = b.id.isNotEmpty ? b.id : identityHashCode(b).toString();
+    if (!seen.add(key)) continue;
+    final s = classifyHub0812(b, isOwner: isOwner, now: now);
+    final e = MapEntry<BookingModel, Hub0812State>(b, s);
+    switch (hubViewOf664(s)) {
+      case Hub664View.history:
+        history.add(e);
+      case Hub664View.requests:
+        (s.needsAction ? todo : waiting).add(e);
+      case Hub664View.meetings:
+        (s.pinned || s.situation == Hub0812Situation.disputed ? ongoing : upcoming).add(e);
+    }
   }
-  return Hub0812Section.todo;
+  int asc(MapEntry<BookingModel, Hub0812State> a, MapEntry<BookingModel, Hub0812State> b) =>
+      _cmpAsc(a.value.due, b.value.due);
+  for (final l in <List<MapEntry<BookingModel, Hub0812State>>>[ongoing, upcoming, todo, waiting]) {
+    l.sort(asc);
+  }
+  history.sort((a, b) => _cmpAsc(b.value.due, a.value.due));
+  List<BookingModel> only(List<MapEntry<BookingModel, Hub0812State>> l) =>
+      l.map((e) => e.key).toList();
+  return Hub664Groups(
+    ongoing: only(ongoing),
+    upcoming: only(upcoming),
+    requestsTodo: only(todo),
+    requestsWaiting: only(waiting),
+    history: only(history),
+    todo: <BookingModel>[
+      for (final e in <MapEntry<BookingModel, Hub0812State>>[...ongoing, ...upcoming, ...todo])
+        if (e.value.needsAction) e.key,
+    ],
+  );
 }

@@ -28,6 +28,9 @@ void main() {
     lotdPhone(tester);
     await tester.pumpWidget(lotdApp(const WalkerBookingsScreen()));
     await lotdSettle(tester, frames: 8);
+    // 664 — pas encore payée : dans « Demandes », plus dans la vue ouverte.
+    await tester.tap(find.byKey(const ValueKey<String>('booking_tab_requests')));
+    await lotdSettle(tester, frames: 4);
     expect(tester.takeException(), isNull);
     expect(find.textContaining('18,00'), findsWidgets);
     expect(find.byWidgetPredicate((w) => w.key is ValueKey<String> &&
@@ -51,12 +54,15 @@ void main() {
     lotdPhone(tester);
     await tester.pumpWidget(lotdApp(const SitterBookingsScreen()));
     await lotdSettle(tester, frames: 8);
+    // 664 — pas encore payée : dans « Demandes », plus dans la vue ouverte.
+    await tester.tap(find.byKey(const ValueKey<String>('booking_tab_requests')));
+    await lotdSettle(tester, frames: 4);
     expect(tester.takeException(), isNull);
     expect(find.byWidgetPredicate((w) => w.key is ValueKey<String> &&
         (w.key as ValueKey<String>).value.startsWith('pay655_due_card_')), findsOneWidget);
     expect(find.textContaining('Paiement attendu avant le'), findsOneWidget);
     // 655 (lot 5) — le nom entier, plus « Camille Dura… » à côté du statut.
-    final name = tester.renderObject<RenderParagraph>(find.text('Camille Durand').first);
+    final name = tester.renderObject<RenderParagraph>(find.text('Avec Camille Durand').first);
     expect(name.didExceedMaxLines, isFalse);
     expect(find.byWidgetPredicate((w) => w.key is ValueKey<String> &&
         (w.key as ValueKey<String>).value.startsWith('bk655_details_')), findsOneWidget);

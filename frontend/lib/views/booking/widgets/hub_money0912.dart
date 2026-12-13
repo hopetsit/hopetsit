@@ -1,28 +1,25 @@
-// 09/12 (lot F, cahier « Opetit » §3) — portefeuille et factures SANS balayage
-// dans Réservations, pour les 3 rôles :
+// 664 (Daniel, 13/12 — cahier §4) — UN seul accès à l'argent dans
+// Réservations, pour les 3 rôles : « Paiements et factures », en haut à
+// droite, visible depuis les trois vues. Il ouvre une feuille à deux lignes :
 //
-//   · en haut à droite : un vrai bouton LIBELLÉ (« Mon portefeuille » côté
-//     propriétaire, « Mon wallet » côté gardien / promeneur) à la place de la
-//     petite icône ;
-//   · en bas du contenu : deux boutons statiques distincts, « Mon portefeuille »
-//     / « Mon wallet » + « Mes factures », côte à côte quand la largeur le
-//     permet, empilés sur un petit écran ou en grand texte. Pas de carrousel,
-//     pas de glissement horizontal, pas de tiroir.
+//   · « Mon wallet » : propriétaire → « Paiements et reçus » (paiements,
+//     remboursements, reçus) ; gardien / promeneur → ses gains, retraits et
+//     compte bancaire ;
+//   · « Mes factures » → `InvoicesScreen` (le serveur ne renvoie que les
+//     factures du compte et du rôle connectés).
 //
-// Branchements (écrans existants, lecture seule, aucun argent ne bouge ici) :
-//   propriétaire → « Paiements et reçus » (paiements, frais, remboursements,
-//   reçus) ; gardien / promeneur → « Mes gains » (wallet, retraits, compte
-//   bancaire) ; « Mes factures » → `InvoicesScreen` (le serveur ne renvoie que
-//   les factures du compte et du rôle connectés).
+// Remplace (09/12, lot F) le bouton « Mon wallet » de l'en-tête ET les deux
+// boutons répétés sous chaque liste. Écrans existants, lecture seule : aucun
+// argent ne bouge ici.
 import 'package:flutter/material.dart';
 import 'package:hopetsit/widgets/ui661.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
+import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/views/booking/widgets/booking_hub_view0812.dart';
+import 'package:hopetsit/views/booking/widgets/hub_requests664.dart' show HubRow664;
 import 'package:hopetsit/views/invoices/invoices_screen.dart';
 import 'package:hopetsit/views/payment/money_open0812.dart';
-import 'package:hopetsit/widgets/one_line657.dart';
 import 'package:hopetsit/widgets/status0912.dart';
 
 bool _isProvider0912(String role) {
@@ -52,10 +49,75 @@ Hub0812Link hubInvoicesLink0912() => Hub0812Link(
       () => Get.to(() => const InvoicesScreen()),
     );
 
-/// Les deux boutons tiennent-ils côte à côte ? Largeur utile ramenée à la
-/// taille de texte choisie par la personne : 300 pt « à taille normale ».
-bool hubMoneySideBySide0912(double maxWidth, double textScale) =>
-    maxWidth / (textScale <= 0 ? 1 : textScale) >= 300;
+/// 664 — l'accès unique « Paiements et factures » du [role].
+Hub0812Link hubMoneyLink664(BuildContext context, String role) => Hub0812Link(
+      'money',
+      'resa664_money'.tr,
+      Icons.receipt_long_rounded,
+      () => showHubMoney664(context, role),
+    );
+
+/// La feuille « Paiements et factures » : deux lignes, un appui.
+Future<void> showHubMoney664(BuildContext context, String role) {
+  final Hub0812Link wallet = hubWalletLink0912(role);
+  final Hub0812Link invoices = hubInvoicesLink0912();
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    builder: (ctx) {
+      Widget row(Hub0812Link l, String sub) => HubRow664(
+            key: ValueKey<String>('resa664_money_${l.keyName}'),
+            icon: l.icon,
+            title: l.label,
+            sub: sub,
+            onTap: () {
+              Navigator.of(ctx).pop();
+              l.onTap();
+            },
+          );
+      return Container(
+        key: const ValueKey<String>('resa664_money_sheet'),
+        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * 0.85),
+        decoration: BoxDecoration(
+          color: G662.bg(ctx),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        child: SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(20, 12, 20, 20 + appBottomInset(ctx)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: G662.outline(ctx).withValues(alpha: 0.45),
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 18),
+              Semantics(
+                header: true,
+                child: Text('resa664_money'.tr, style: T661.screenTitle(ctx).copyWith(fontSize: 20)),
+              ),
+              const SizedBox(height: 14),
+              row(
+                  wallet,
+                  (_isProvider0912(role) ? 'resa664_money_provider_sub' : 'resa664_money_owner_sub')
+                      .tr),
+              const SizedBox(height: 10),
+              row(invoices, 'resa664_money_invoices_sub'.tr),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
 
 /// Bouton libellé de l'en-tête (remplace l'icône seule).
 class HubMoneyHeaderButton0912 extends StatelessWidget {
@@ -66,8 +128,10 @@ class HubMoneyHeaderButton0912 extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Au plus 42 % de la largeur : le titre « Réservations » garde sa place.
-    final double maxW = MediaQuery.sizeOf(context).width * 0.42;
+    // Au plus 46 % de la largeur : le titre « Réservations » garde sa place ;
+    // le libellé tient sur deux lignes, et le texte agrandi est plafonné ici
+    // comme l'est le titre de l'en-tête (la feuille, elle, suit le réglage).
+    final double maxW = MediaQuery.sizeOf(context).width * 0.46;
     return Center(
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: maxW),
@@ -83,16 +147,19 @@ class HubMoneyHeaderButton0912 extends StatelessWidget {
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: U661.hTap),
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
-                    Icon(link.icon, size: 17, color: G662.muted(context)),
-                    const SizedBox(width: 8),
+                    Icon(link.icon, size: 17, color: G662.deep(context)),
+                    const SizedBox(width: 7),
                     Flexible(
                       child: Text(link.label,
+                          maxLines: 2,
+                          textWidthBasis: TextWidthBasis.longestLine,
+                          textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.2),
                           style: T661.caption(context, color: U661.ink(context))
-                              .copyWith(fontSize: 14, fontWeight: FontWeight.w600)),
+                              .copyWith(fontSize: 13, height: 1.2, fontWeight: FontWeight.w600)),
                     ),
                   ],
                 ),
@@ -100,73 +167,6 @@ class HubMoneyHeaderButton0912 extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// Les deux boutons du bas : portefeuille / wallet + factures.
-class HubMoneyButtons0912 extends StatelessWidget {
-  const HubMoneyButtons0912({
-    super.key,
-    required this.wallet,
-    required this.invoices,
-    required this.accent,
-  });
-
-  final Hub0812Link wallet;
-  final Hub0812Link invoices;
-  final Color accent;
-
-  // 661 (PAM, 2e passe) — boutons secondaires du kit (contour fin, texte
-  // anthracite), plus de contour rouge.
-  Widget _button(Hub0812Link l) => Secondary662(
-        key: ValueKey<String>('m0912_footer_${l.keyName}'),
-        label: l.label,
-        icon: l.icon,
-        onTap: l.onTap,
-      );
-
-  @override
-  Widget build(BuildContext context) {
-    final double scale = MediaQuery.textScalerOf(context).scale(14) / 14;
-    return Padding(
-      key: const ValueKey<String>('m0912_money_buttons'),
-      padding: EdgeInsets.only(top: 14.h, bottom: 4.h),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Semantics(
-            header: true,
-            child: OneLine657(
-              child: Text('m0912_money_title'.tr,
-                  maxLines: 1, style: T661.cardTitle(context).copyWith(fontSize: 16)),
-            ),
-          ),
-          SizedBox(height: 8.h),
-          LayoutBuilder(builder: (context, c) {
-            if (hubMoneySideBySide0912(c.maxWidth, scale)) {
-              return Row(
-                key: const ValueKey<String>('m0912_money_row'),
-                children: <Widget>[
-                  Expanded(child: _button(wallet)),
-                  SizedBox(width: 10.w),
-                  Expanded(child: _button(invoices)),
-                ],
-              );
-            }
-            return Column(
-              key: const ValueKey<String>('m0912_money_column'),
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                _button(wallet),
-                SizedBox(height: 10.h),
-                _button(invoices),
-              ],
-            );
-          }),
-        ],
       ),
     );
   }

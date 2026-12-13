@@ -211,14 +211,22 @@ const getProviderCommissionRate = async (req, res) => {
     // Chargés ici (et non en tête) : ce contrôleur est aussi importé par des
     // tests unitaires sans base.
     const Model = role === 'walker' ? require('../models/Walker') : require('../models/Sitter');
-    const provider = await Model.findById(providerId).select('isTopSitter isTopWalker').lean();
+    let provider = await Model.findById(providerId).select('isTopSitter isTopWalker').lean();
+    let roleRead = role;
+    if (!provider) {
+      // 664 — la fiche d'une personne peut être ouverte avec l'id de son AUTRE profil (vu le 13/12 sur l'écran de
+      // paiement, 404 dans le journal de l'app) : on lit l'autre profil avant de conclure.
+      const Other = role === 'walker' ? require('../models/Sitter') : require('../models/Walker');
+      provider = await Other.findById(providerId).select('isTopSitter isTopWalker').lean();
+      if (provider) roleRead = role === 'walker' ? 'sitter' : 'walker';
+    }
     if (!provider) return res.status(404).json({ error: 'Provider not found.' });
-    const isTopProvider = role === 'walker'
+    const isTopProvider = roleRead === 'walker'
       ? provider.isTopWalker === true
       : provider.isTopSitter === true;
     return res.json({
       providerId,
-      role,
+      role: roleRead,
       isTopProvider,
       commissionRate: commissionRateForProvider(isTopProvider),
     });

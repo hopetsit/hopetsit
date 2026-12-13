@@ -9,15 +9,33 @@ import 'package:get/get.dart';
 
 import 'package:hopetsit/controllers/notification_prefs_controller.dart';
 import 'package:hopetsit/utils/app_colors.dart';
+import 'package:hopetsit/views/profile/widgets/notif_diag_card664.dart';
 import 'package:hopetsit/views/profile/widgets/profile_ui_kit.dart';
 import 'package:hopetsit/widgets/app_switch.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/services/push_notification_service.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 
-class NotificationPrefsTab extends StatelessWidget {
+class NotificationPrefsTab extends StatefulWidget {
   final Color accent;
   const NotificationPrefsTab({super.key, required this.accent});
+
+  @override
+  State<NotificationPrefsTab> createState() => _NotificationPrefsTabState();
+}
+
+class _NotificationPrefsTabState extends State<NotificationPrefsTab> {
+  Color get accent => widget.accent;
+
+  @override
+  void initState() {
+    super.initState();
+    // 664 — le contrôleur survit à l'écran : le réglage est relu à CHAQUE ouverture (autre profil, autre téléphone).
+    if (Get.isRegistered<NotificationPrefsController>()) {
+      final c = Get.find<NotificationPrefsController>();
+      WidgetsBinding.instance.addPostFrameCallback((_) => c.load());
+    }
+  }
 
   static const Map<String, IconData> _categoryIcons = {
     'messages': Icons.chat_bubble_rounded,
@@ -62,6 +80,7 @@ class NotificationPrefsTab extends StatelessWidget {
       final err = c.error.value;
       final currentSound = c.sound.value;
       final previewing = c.previewing.value;
+      final emailOn = c.email.value; // 664
       final cats = Map<String, bool>.from(c.categories);
       // 663 — réglage local « alertes après déconnexion » (lu ici, dans la closure de l'Obx).
       final keepAfterLogout = PushNotificationService.keepAfterLogout663.value;
@@ -118,6 +137,25 @@ class NotificationPrefsTab extends StatelessWidget {
                 ),
             ],
           ),
+          // 664 (Daniel, 13/12) — « E-mail » oui / non, pour toutes les notifications.
+          ProfileSectionTitle('email664_section'.tr, icon: Icons.forward_to_inbox_rounded),
+          ProfileGroupCard(
+            children: [
+              ProfileRow(
+                key: const ValueKey<String>('notif_email664'),
+                icon: Icons.mail_rounded,
+                title: 'email664_title'.tr,
+                subtitle: 'email664_sub'.tr,
+                color: accent,
+                showChevron: false,
+                trailing: AppSwitch(
+                  value: emailOn,
+                  accent: accent,
+                  onChanged: saving ? null : c.setEmail,
+                ),
+              ),
+            ],
+          ),
           ProfileSectionTitle('notif_prefs_sound'.tr,
               icon: Icons.volume_up_rounded, animatedIcon: true),
           ProfileGroupCard(
@@ -136,6 +174,18 @@ class NotificationPrefsTab extends StatelessWidget {
                 ),
             ],
           ),
+          // 664 — quand ce son est entendu, puis ce que CE téléphone autorise vraiment.
+          Padding(
+            padding: EdgeInsets.fromLTRB(6.w, 8.h, 6.w, 0),
+            child: InterText(
+              text: 'sound664_when'.tr,
+              fontSize: 12.5.sp,
+              height: 1.4,
+              color: AppColors.textSecondaryStrong(context),
+            ),
+          ),
+          ProfileSectionTitle('diag664_title'.tr, icon: Icons.phone_iphone_rounded),
+          NotifDiagCard664(accent: accent, sound: currentSound),
           // 663 (lot PUSH) — « Recevoir les alertes sur cet appareil après déconnexion » (éteint par défaut).
           ProfileSectionTitle('push663_section'.tr, icon: Icons.phonelink_lock_rounded),
           ProfileGroupCard(

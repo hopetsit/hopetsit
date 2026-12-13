@@ -1,6 +1,7 @@
 import 'package:google_maps_flutter_android/google_maps_flutter_android.dart';
 import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platform_interface.dart';
 import 'dart:async' show TimeoutException, unawaited;
+import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/services/app_log655.dart';
 import 'dart:io'
     show HttpException, SocketException, TlsException, WebSocketException;
@@ -391,12 +392,13 @@ class MyApp extends StatelessWidget {
         // setSystemUIOverlayStyle initial dans main() ne survivait pas a
         // Get.updateLocale() qui recree l'arbre widget.
         return AnnotatedRegion<SystemUiOverlayStyle>(
-          value: const SystemUiOverlayStyle(
+          value: SystemUiOverlayStyle(
             statusBarColor: Colors.transparent,
             statusBarIconBrightness: Brightness.dark,
-            systemNavigationBarColor: Color(0xFFFBE6DF),
+            // 664 — teinte du profil actif : la bande restait rose sous les pages vertes et bleues (vu le 13/12).
+            systemNavigationBarColor: AppColors.scaffoldLightForRole(),
             systemNavigationBarIconBrightness: Brightness.dark,
-            systemNavigationBarDividerColor: Color(0xFFFBE6DF),
+            systemNavigationBarDividerColor: AppColors.scaffoldLightForRole(),
             // v465 — Daniel : « la barre Samsung est transparente, on voit des boutons
     // derrière ». true = la barre système a un fond opaque (scrim) → plus de
     // contenu visible/cliquable derrière elle.

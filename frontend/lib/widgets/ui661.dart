@@ -21,6 +21,8 @@
 // HABILLAGE SEULEMENT : aucun widget de ce fichier ne porte de logique ; les
 // clés de test restent posées par les écrans.
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -163,6 +165,19 @@ class U661 {
       : Color.lerp(accent, Colors.black, 0.28)!;
 
   /// L'accent du profil lisible en texte sur la surface (éclairci en sombre).
+  /// 664 — couleur de lien lisible (contraste ≥ 4,5 sur la surface sombre). Clair : couleur inchangée.
+  static Color linkOn664(BuildContext c, Color color) {
+    if (!dark(c)) return color;
+    final double bg = surface(c).computeLuminance();
+    Color out = color;
+    for (double t = 0.1; t <= 0.8; t += 0.1) {
+      final double l = out.computeLuminance();
+      if ((math.max(l, bg) + 0.05) / (math.min(l, bg) + 0.05) >= 4.5) return out;
+      out = Color.lerp(color, Colors.white, t)!;
+    }
+    return out;
+  }
+
   static Color accentText(BuildContext c, Color accent) =>
       dark(c) ? Color.lerp(accent, Colors.white, 0.38)! : accent;
 
@@ -588,7 +603,9 @@ class Link661 extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color fg = color ?? U661.soft(context);
+    // 664 (Daniel, 13/12 : « les liens bleus sur fond sombre ») — en sombre, une couleur de profil trop foncée
+    // est éclaircie jusqu'à être lisible ; une couleur déjà claire ne bouge pas.
+    final Color fg = color == null ? U661.soft(context) : U661.linkOn664(context, color!);
     return Semantics(
       button: true,
       enabled: onTap != null,

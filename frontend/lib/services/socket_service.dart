@@ -54,6 +54,18 @@ class SocketService {
   /// Checks if socket is connected.
   bool get isConnected => _isConnected;
 
+  /// 664 — début de l'ouverture en cours ; null = aucune.
+  DateTime? _pendingSince;
+  static const Duration _pendingMax = Duration(seconds: 12);
+
+  /// 664 — l'ouverture en cours est-elle encore crédible ? Pure.
+  static bool reuseExisting664(DateTime? pendingSince, DateTime now) =>
+      pendingSince != null && now.difference(pendingSince) < _pendingMax;
+
+  /// 664 — tests : nombre d'instances créées par [connect].
+  @visibleForTesting
+  int createdForTests = 0;
+
   /// Connects to the Socket.IO server.
   ///
   /// v575 — [tokenOverride] permet d'imposer le jeton du handshake sans
@@ -64,6 +76,23 @@ class SocketService {
       AppLogger.logInfo('Socket already connected');
       return;
     }
+    // 664 — JAMAIS deux connexions. Vu au banc le 13/12 : après un changement de profil, `reconnectWithToken` puis un
+    // autre écran appelaient connect() à 0,1 s d'écart ; la seconde prise (jeton de l'ancien profil) remplaçait la
+    // bonne, et plus aucune nouveauté n'arrivait en direct. Une instance existe déjà : en cours d'ouverture, on la
+    // laisse finir ; coupée, on la relance ELLE (ses écouteurs restent en place).
+    if (_socket != null) {
+      if (tokenOverride == null) {
+        if (reuseExisting664(_pendingSince, DateTime.now())) {
+          AppLogger.logInfo('Socket already connecting');
+          return;
+        }
+        _pendingSince = DateTime.now();
+        _socket!.connect();
+        return;
+      }
+      disconnect();
+    }
+    _pendingSince = DateTime.now();
 
     try {
       final token = (tokenOverride != null && tokenOverride.isNotEmpty)
@@ -85,10 +114,15 @@ class SocketService {
       // l'option `auth` qui est la voie officielle socket.io v3+ et que
       // le middleware io.use lit en priorité. setExtraHeaders reste en
       // fallback pour les vieux clients (et les WebView).
+      createdForTests++;
       _socket = io.io(
         socketUrl,
         io.OptionBuilder()
             .setTransports(['websocket'])
+            // 664 — LA racine du « rien n'arrive en direct après un changement de profil » : sans cette ligne, la
+            // bibliothèque rend l'ANCIENNE prise (gardée en cache par adresse), qui se représente au serveur avec
+            // l'ancien jeton — celui de l'autre profil, ou du compte d'avant sur ce téléphone.
+            .enableForceNew()
             .setAuth({'token': token})
             .setExtraHeaders({'Authorization': 'Bearer $token'})
             .enableAutoConnect()
@@ -116,6 +150,7 @@ class SocketService {
 
       _socket!.onConnect((_) {
         _isConnected = true;
+        _pendingSince = null;
         AppLogger.logInfo('Socket connected');
         // Sprint 4 step 4 — identify ourselves for per-user notifications.
         final profile = _storage.read<Map<String, dynamic>>(StorageKeys.userProfile);
@@ -152,6 +187,7 @@ class SocketService {
         AppLogger.logError('Socket connection error', error: error);
       });
     } catch (e) {
+      _pendingSince = null;
       AppLogger.logError('Failed to connect socket', error: e);
       rethrow;
     }
@@ -188,6 +224,7 @@ class SocketService {
       _socket!.dispose();
       _socket = null;
       _isConnected = false;
+      _pendingSince = null;
       AppLogger.logInfo('Socket disconnected and disposed');
     }
   }

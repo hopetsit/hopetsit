@@ -43,6 +43,10 @@ const NOTIFICATION_CATEGORIES = [
 const defaultNotificationPrefs = () => ({
   sound: 'frog', // v565 — Daniel : son grenouille par défaut
   categories: Object.fromEntries(NOTIFICATION_CATEGORIES.map((c) => [c, true])),
+  // 664 (Daniel, 13/12 : « rajoute la ligne e-mail, oui ou non ») — recevoir AUSSI les notifications par e-mail.
+  // Coupé : plus aucun e-mail de notification, de relance ou de conseil ; la cloche et le push restent. Les e-mails de
+  // sécurité (code de connexion, mot de passe, changement d'adresse) ne passent pas par ici et partent toujours.
+  email: true,
 });
 /** Objet complet (défauts + valeurs fournies), tolérant aux entrées partielles. */
 const normalizeNotificationPrefs = (raw) => {
@@ -55,12 +59,13 @@ const normalizeNotificationPrefs = (raw) => {
     if (cats[c] === false || cats[c] === 'false' || cats[c] === 0) out.categories[c] = false;
     else if (cats[c] === true || cats[c] === 'true' || cats[c] === 1) out.categories[c] = true;
   }
+  if (raw.email === false || raw.email === 'false' || raw.email === 0) out.email = false;
   return out;
 };
 /** Vrai si le doc porte des préférences explicites (pas seulement des défauts Mongoose absents). */
 const hasExplicitPrefs = (doc) =>
   !!(doc && doc.notificationPrefs && typeof doc.notificationPrefs === 'object' &&
-    (doc.notificationPrefs.sound || doc.notificationPrefs.categories));
+    (doc.notificationPrefs.sound || doc.notificationPrefs.categories || typeof doc.notificationPrefs.email === 'boolean'));
 
 /**
  * Catégorie d'un type de notification — mappage FIGÉ par le contrat §2 :
@@ -77,6 +82,7 @@ const EXACT_CATEGORY = {
   VISIT_REPORT: 'bookings', new_request_nearby: 'bookings',
   new_request_for_you: 'bookings', // 28/09 (NEO) — « Demander à <prénom> »
   wallet_credited: 'payments', kyc_payment_succeeded: 'payments', REFERRAL_CREDITED: 'payments',
+  app_update_664: 'bookings', // 13/12 — « mets à jour l'app »
   app_update_0912: 'payments', // 09/12 — « mets à jour l'app : paiements CB et IBAN à jour »
   lost_pet_sighting: 'pawmap', sos_pet_nearby: 'pawmap', map_boost_activated: 'pawmap',
   profile_boost_activated: 'pawmap',
@@ -566,6 +572,7 @@ const sendPushBatch = async (list, title, body, data, { userId, role, sound, bad
           ...(snd.apnsSound ? { sound: snd.apnsSound } : {}),
           ...(badge != null ? { badge } : {}),
           ...(collapse ? { 'thread-id': collapse } : {}),
+          ...require('../utils/pushUrgency664').apsUrgency664(data && data.type), // 664 — passe le mode de concentration
         },
       },
     },
@@ -898,6 +905,7 @@ const sendNotification = async ({
     email, prefs, category, categoryEnabled, unsubscribeUrl,
   } = prepared;
   const emailRefused = !!(channels && channels.email === false);
+  const emailOff664 = !!prepared.prefs && prepared.prefs.email === false; // 664 — « E-mail : non »
   // v407 — union des fcmTokens sur les 3 docs de rôle (fix push multi-profils).
   const allTokens = await gatherFcmTokens(user, userId);
   const tokenCount = allTokens.length;
@@ -991,12 +999,17 @@ const sendNotification = async ({
     }
     emitToUser(role, userId, 'notification.new', socketPayload);
   } catch (_) { /* noop */ }
+  // 664 — une étape du dossier vient d'être annoncée (paiement par webhook compris) : les notifications des
+  // étapes déjà faites passent en lues chez cette personne. Regroupé, jamais attendu, jamais bloquant.
+  if (!isChatMessage) {
+    try { require('./notificationAutoRead664').scheduleAutoRead664({ userId, role, delayMs: 2500 }); } catch (_) { /* best-effort */ }
+  }
 
   // v448 — gating email hors-ligne pour les types à fort volume (messages).
   // Si le destinataire a un socket connecté (app ouverte), il voit déjà la
   // notif en direct → on n'envoie PAS l'email (évite le spam + le retard
   // Gmail). Best-effort : en cas de doute, l'email part.
-  let sendEmailNow = Boolean(email) && categoryEnabled && !NO_EMAIL_TYPES.has(String(type)) && !emailRefused;
+  let sendEmailNow = Boolean(email) && categoryEnabled && !NO_EMAIL_TYPES.has(String(type)) && !emailRefused && !emailOff664;
   // v599 (ZOE) — message de chat : si le destinataire A LA CONVERSATION
   // OUVERTE à l'écran (socket présent dans la salle du fil), il lit le message
   // en direct → ni push ni e-mail (la cloche/in-app garde sa trace).
@@ -1029,7 +1042,7 @@ const sendNotification = async ({
   // en base, balayage 1/min, robuste au redémarrage de Render).
   let emailDeferred = null;
   if (isChatMessage && conversationIdForPush) {
-    const wanted = Boolean(email) && categoryEnabled;
+    const wanted = Boolean(email) && categoryEnabled && !emailOff664;
     sendEmailNow = false;
     if (wanted) {
       const n = Number(data && data.unreadForRecipient);
@@ -1160,7 +1173,7 @@ const sendNotification = async ({
         skipped: true,
         reason: emailDeferred && emailDeferred.created
           ? 'deferred_15min'
-          : (emailRefused ? 'unsubscribed' : (prepared.emailBlocked ? `email_blocked:${prepared.emailBlocked}` : (categoryEnabled ? 'no_email' : `prefs_category_off:${category}`))),
+          : (emailOff664 ? 'prefs_email_off' : emailRefused ? 'unsubscribed' : (prepared.emailBlocked ? `email_blocked:${prepared.emailBlocked}` : (categoryEnabled ? 'no_email' : `prefs_category_off:${category}`))),
       }),
   ]);
 
@@ -1253,6 +1266,7 @@ const sendEmailOnly = async ({ userId, role, type, templateType = null, data = {
   const prepared = await prepareNotification({ userId, role, type, rawData: data || {}, templateType });
   if (!prepared) return { sent: false, reason: 'unresolved' };
   if (!prepared.categoryEnabled) return { sent: false, reason: `prefs_category_off:${prepared.category}` };
+  if (prepared.prefs && prepared.prefs.email === false) return { sent: false, reason: 'prefs_email_off' }; // 664
   if (NO_EMAIL_TYPES.has(String(type))) return { sent: false, reason: 'no_email_type' };
   if (prepared.emailBlocked) return { sent: false, reason: `email_blocked:${prepared.emailBlocked}` };
   const to = prepared.email;
@@ -1286,6 +1300,7 @@ const sendDeferredChatEmail = async ({ userId, role, type = 'NEW_MESSAGE', data 
   const prepared = await prepareNotification({ userId, role, type: type || 'NEW_MESSAGE', rawData: data || {} });
   if (!prepared) return { skipped: true, reason: 'unresolved' };
   if (!prepared.categoryEnabled) return { skipped: true, reason: `prefs_category_off:${prepared.category}` };
+  if (prepared.prefs && prepared.prefs.email === false) return { skipped: true, reason: 'prefs_email_off' }; // 664
   const to = prepared.email;
   if (!to || to.length < 4) return { skipped: true, reason: 'no_email' };
   const { isTestEmail } = require('./chatUnreadEmailScheduler599');

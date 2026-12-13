@@ -10,6 +10,7 @@ const {
 const {
   isPersonScope, personProfiles, recipientFilter, personUnread, syncPerson,
 } = require('../utils/notifPerson610');
+const { beforeBell664 } = require('../services/notificationAutoRead664'); // 664 — action faite = notification lue
 
 // v566 — Daniel (18/09) : « quand je mets une notification en lu sur un appareil, les
 // autres doivent se synchroniser ». L'état lu / supprimé vit en base (source de vérité
@@ -50,6 +51,8 @@ const getMyNotifications = async (req, res) => {
     if (!['owner', 'sitter', 'walker'].includes(role)) {
       return res.status(400).json({ error: 'Invalid user role. Expected "owner", "sitter" or "walker".' });
     }
+
+    await beforeBell664({ userId, role }); // 664 — les actions déjà faites ne s'affichent plus comme « à voir »
 
     // Session v16.2 - walker notifications are now first-class (Notification
     // recipientRole enum includes 'walker'). The previous empty-list short
@@ -133,6 +136,8 @@ const getMyUnreadCount = async (req, res) => {
     if (!['owner', 'sitter', 'walker'].includes(role)) {
       return res.status(400).json({ error: 'Invalid user role. Expected "owner", "sitter" or "walker".' });
     }
+
+    await beforeBell664({ userId, role }); // 664
 
     // 610 — `totalUnreadCount` = non lues des 3 profils (cloche + icône de l'app
     // ≥ 610). `unreadCount` reste le profil actif, sauf avec `?scope=person`.

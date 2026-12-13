@@ -1,12 +1,13 @@
 // 08/12 (PAM, lot A) — « Réservations » point de suivi unique.
 //
-// 1. Logique pure (`booking_hub0812.dart`) : chaque dossier est rangé dans
-//    UNE des 4 sections À faire / En attente / À venir / Historique, pour le
-//    propriétaire ET pour le prestataire ; « En cours » est épinglé ; les
-//    échéances les plus proches passent devant ; un même dossier n'apparaît
-//    qu'une fois ; le badge = nombre de dossiers « À faire ».
-// 2. Écrans réels (harnais lotd, sans réseau) : la page du propriétaire ouvre
-//    l'onglet utile, la fiche montre la progression, « Message » et la règle
+// 1. Logique pure (`booking_hub0812.dart`) : pour chaque dossier, qui doit
+//    agir (4 sections, lues par l'accueil), pour le propriétaire ET pour le
+//    prestataire ; « En cours » est épinglé ; les échéances les plus proches
+//    passent devant ; un même dossier n'apparaît qu'une fois ; le badge =
+//    nombre de dossiers « À faire ». Les 3 vues de la page (664) :
+//    test/resa664_test.dart.
+// 2. Écrans réels (harnais lotd, sans réseau) : la page du propriétaire
+//    s'ouvre sur Rendez-vous, l'offre à payer est une demande, la fiche montre la progression, « Message » et la règle
 //    des 72 h AVANT l'annulation.
 import 'dart:convert';
 
@@ -248,24 +249,9 @@ void main() {
       // Badge : 2 à payer + 1 récupération à confirmer.
       expect(g.todoCount, 3);
       expect(hubTodoCount0812(list, isOwner: true, now: _early), 3);
-      expect(hubDefaultSection0812(g), Hub0812Section.todo);
       // Côté prestataire, les mêmes dossiers : seule la demande est à traiter
       // (la promenade en cours ne finit qu'à 21 h).
       expect(hubTodoCount0812(list, isOwner: false, now: _early), 1);
-    });
-
-    test('onglet par défaut : la première section non vide', () {
-      final g = groupHub0812(<BookingModel>[_b('x', status: 'pending')],
-          isOwner: true, now: _early);
-      expect(hubDefaultSection0812(g), Hub0812Section.waiting);
-      final empty = groupHub0812(const <BookingModel>[], isOwner: true, now: _early);
-      expect(hubDefaultSection0812(empty), Hub0812Section.todo);
-    });
-
-    test('onglet par défaut : « À faire » dès qu\'une carte épinglée attend une action (ZOE 658)', () {
-      // Promenade en cours, récupération déclarée : épinglée ET à confirmer.
-      const g = Hub0812Groups(<BookingModel>[], <Hub0812Section, List<BookingModel>>{}, 1);
-      expect(hubDefaultSection0812(g), Hub0812Section.todo);
     });
   });
 
@@ -273,7 +259,7 @@ void main() {
     setUpAll(() => initializeDateFormatting('fr_FR'));
     setUp(() => lotdSetUp(role: 'owner'));
 
-    testWidgets('propriétaire : onglets, carte « À payer », une seule action', (tester) async {
+    testWidgets('propriétaire : 3 vues, offre à payer dans Demandes, une seule action', (tester) async {
       final day = DateTime.now().add(const Duration(days: 12));
       final d = '${day.year}-${day.month.toString().padLeft(2, '0')}-'
           '${day.day.toString().padLeft(2, '0')}';
@@ -289,22 +275,28 @@ void main() {
       await tester.pumpWidget(lotdApp(const OwnerBookingsScreen()));
       await lotdSettle(tester, frames: 8);
       expect(tester.takeException(), isNull);
-      // 4 onglets fixes.
-      for (final t in <String>['À faire', 'En attente', 'À venir', 'Historique']) {
+      // 664 — 3 vues fixes, ouverte sur Rendez-vous ; pas encore payée = une
+      // demande, jamais un rendez-vous.
+      for (final t in <String>['Rendez-vous', 'Demandes', 'Historique']) {
         expect(find.text(t), findsWidgets, reason: t);
       }
-      // Ouverture sur « À faire » : la carte à payer, avec son action unique.
-      expect(find.byKey(const ValueKey<String>('bh0812_card_pay1')), findsOneWidget);
-      expect(find.byKey(const ValueKey<String>('bh0812_card_wait1')), findsNothing);
-      expect(find.byKey(const ValueKey<String>('bh0812_action_pay1')), findsOneWidget);
-      expect(find.textContaining('Payer 21,60'), findsOneWidget);
-      expect(find.text('Lucas Martin'), findsOneWidget);
-      expect(find.text('1 chose à faire'), findsOneWidget);
-      // Onglet « En attente » : la demande, sans action de paiement.
-      await tester.tap(find.byKey(const ValueKey<String>('booking_tab_waiting')));
+      expect(find.byKey(const ValueKey<String>('bh0812_card_pay1')), findsNothing);
+      expect(find.byKey(const ValueKey<String>('resa664_action_access')), findsOneWidget);
+      expect(find.textContaining('Payer pour confirmer'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey<String>('booking_tab_requests')));
       await lotdSettle(tester, frames: 4);
-      expect(find.byKey(const ValueKey<String>('bh0812_card_wait1')), findsOneWidget);
+      // À toi d'agir : la carte à payer, avec son action unique et son total.
+      expect(find.byKey(const ValueKey<String>('bh0812_card_pay1')), findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('bh0812_action_pay1')), findsOneWidget);
+      expect(find.text('Payer pour confirmer'), findsOneWidget);
+      expect(find.textContaining('Total : 21,60'), findsWidgets);
+      expect(find.text('Avec Lucas Martin'), findsWidgets);
+      // Puis ce qui attend l'autre personne, sans action de paiement.
+      await tester.scrollUntilVisible(
+          find.byKey(const ValueKey<String>('bh0812_card_wait1')), 200,
+          scrollable: find.byType(Scrollable).first);
       expect(find.textContaining('En attente de la réponse de Lucas'), findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('bh0812_action_wait1')), findsNothing);
       expect(tester.takeException(), isNull);
     });
   });
@@ -313,7 +305,7 @@ void main() {
     setUpAll(() => initializeDateFormatting('fr_FR'));
     setUp(() => lotdSetUp(role: 'walker'));
 
-    testWidgets('promeneur : demande reçue = « À faire » + « Répondre »', (tester) async {
+    testWidgets('promeneur : demande reçue = Demandes + « Répondre à la demande »', (tester) async {
       final day = DateTime.now().add(const Duration(days: 12));
       final d = '${day.year}-${day.month.toString().padLeft(2, '0')}-'
           '${day.day.toString().padLeft(2, '0')}';
@@ -328,16 +320,20 @@ void main() {
       await tester.pumpWidget(lotdApp(const WalkerBookingsScreen()));
       await lotdSettle(tester, frames: 8);
       expect(tester.takeException(), isNull);
+      expect(find.byKey(const ValueKey<String>('bh0812_card_req1')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey<String>('booking_tab_requests')));
+      await lotdSettle(tester, frames: 4);
       expect(find.byKey(const ValueKey<String>('bh0812_card_req1')), findsOneWidget);
-      expect(find.text('Répondre'), findsOneWidget);
-      expect(find.textContaining('Camille t’envoie une demande'), findsOneWidget);
-      // 09/12 (lot F) : « Mon wallet » libellé en haut ; en bas « Mon wallet »
-      // + « Mes factures » (boutons fixes), puis le lien candidatures.
-      expect(find.byKey(const ValueKey<String>('m0912_header_wallet')), findsOneWidget);
+      expect(find.text('Répondre à la demande'), findsOneWidget);
+      // 664 — plus de phrase qui répète le bouton : le nom est sur la carte.
+      expect(find.text('Nouvelle demande'), findsOneWidget);
+      expect(find.text('Avec Camille Durand'), findsOneWidget);
+      // 664 — un seul accès à l'argent, en haut ; « Mes candidatures » ici.
+      expect(find.byKey(const ValueKey<String>('m0912_header_money')), findsOneWidget);
       await tester.scrollUntilVisible(
-          find.byKey(const ValueKey<String>('bh0812_link_applications')), 200);
-      expect(find.byKey(const ValueKey<String>('m0912_footer_wallet')), findsOneWidget);
-      expect(find.byKey(const ValueKey<String>('m0912_footer_invoices')), findsOneWidget);
+          find.byKey(const ValueKey<String>('bh0812_link_applications')), 200,
+          scrollable: find.byType(Scrollable).first);
+      expect(tester.takeException(), isNull);
     });
   });
 

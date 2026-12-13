@@ -53,6 +53,7 @@ import 'package:hopetsit/views/pet_walker/booking/walker_bookings_screen.dart'; 
 import 'package:hopetsit/views/pet_sitter/widgets/reservation_request_filter_dialog.dart';
 import 'package:hopetsit/views/notifications/notifications_screen.dart';
 import 'package:hopetsit/views/service_provider/owner_profile_view_screen.dart';
+import 'package:hopetsit/services/search_zone664.dart';
 import 'package:hopetsit/utils/home_radius_prefs.dart';
 import 'package:hopetsit/utils/search_radius.dart';
 import 'package:hopetsit/utils/apply_distance617.dart';
@@ -426,7 +427,15 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
       lng ??=
           (profile['lng'] as num?)?.toDouble() ??
           (profile['longitude'] as num?)?.toDouble();
-      if (lat != null && lng != null) {
+      // 664 — dernière ville choisie par la personne d'abord (le téléphone la remplace s'il est localisé).
+      final Zone664? last = SearchZone664.read(_isWalkerViewer ? 'walker' : 'sitter');
+      if (last != null) {
+        _anchorLat = last.lat;
+        _anchorLng = last.lng;
+        _searchCityLabel = last.label;
+        return;
+      }
+      if (validPoint664(lat, lng)) {
         _anchorLat = lat;
         _anchorLng = lng;
       }
@@ -571,7 +580,8 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
 
   List<PostModel> _filterByRadius(List<PostModel> source) {
     final anchor = _effectiveAnchor;
-    if (anchor == null) return source; // pas d'ancre → pas de filtre.
+    // 664 — zone inconnue : avant, TOUTES les demandes du monde passaient. L'écran propose « Choisir ma ville ».
+    if (anchor == null) return const <PostModel>[];
     final radiusKm = _radiusKm.clamp(_kMinRadiusKm, _kMaxRadiusKm);
     // 640 — Daniel, en Espagne avec un rayon de 90 km, voyait une demande du
     // Brésil : une annonce SANS coordonnées passait partout. C'est corrigé au
@@ -797,12 +807,19 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
         _searchCityLabel = '';
         _anchorLat = null;
         _anchorLng = null;
+        SearchZone664.clear(_isWalkerViewer ? 'walker' : 'sitter'); // 664
       } else {
         _searchCityLabel = result.city.trim();
         _anchorLat = result.lat;
         _anchorLng = result.lng;
+        if (validPoint664(result.lat, result.lng)) {
+          SearchZone664.write(_isWalkerViewer ? 'walker' : 'sitter',
+              label: _searchCityLabel, lat: result.lat!, lng: result.lng!);
+        }
       }
     });
+    // 664 — « Utiliser ma position » : on relit le téléphone maintenant (la position gardée peut dater).
+    if (result.useMyPosition) unawaited(_loadUserPosition());
   }
 
   Future<void> _loadUserPosition() async {
@@ -1793,6 +1810,24 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
     required String currentRole,
     required List<PostModel> outOfRange,
   }) {
+    if (_effectiveAnchor == null) {
+      // 664 — ni téléphone localisé, ni ville : on la demande, au lieu de montrer le monde entier.
+      return QuietCard3110(
+        tokens: HomeTokens3110.forRole(_isWalkerViewer ? 'walker' : 'sitter'),
+        title: 'zone664_where_title'.tr,
+        subtitle: 'zone664_where_body_provider'.tr,
+        onRefresh: () => postsController.refreshPosts(),
+        rows: <QuietRow3110>[
+          QuietRow3110(
+            key: const ValueKey<String>('zone664_choose_city'),
+            icon: Icons.location_on_outlined,
+            title: 'zone664_choose_city'.tr,
+            subtitle: 'zone664_choose_city_sub'.tr,
+            onTap: () => _showAroundMeCityPicker(context),
+          ),
+        ],
+      );
+    }
     final nearest = <({PostModel post, double km})>[];
     bool anyTooFar617 = false;
     for (final post in outOfRange) {

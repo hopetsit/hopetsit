@@ -570,8 +570,7 @@ bool touchesMyApplications651(String type) {
   return t.startsWith('application_') ||
       t.startsWith('price_offer') ||
       t.startsWith('pay_later') ||
-      t == 'booking_accepted' ||
-      t == 'booking_mutually_accepted';
+      t.startsWith('booking_'); // 664 — payée, annulée… : la page ouverte se met à jour elle aussi
 }
 
 /// P3 (ZOE 06/12) — incrémenté dès que le prestataire répond à une

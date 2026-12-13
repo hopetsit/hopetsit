@@ -8,6 +8,9 @@ import { LangSwitcher } from "./LangSwitcher";
 import { useT } from "@/lib/i18n/LanguageProvider";
 import { useAuth } from "@/lib/useAuth";
 import { clearAuth } from "@/lib/api";
+// 664 (13/12) — « Réservations » dans le menu du téléphone, avec le nombre d'actions attendues.
+import { AppIcon } from "@/components/AppIcon";
+import { ACTIONS_EVENT_664, readActionCount664 } from "@/lib/hubCount664";
 
 // 31/10 (LEO, décision BOB) — chemin propriétaire à un clic : la page d'arrivée avec le formulaire 1 étape
 // (Paris en français, New York en anglais) ; « Devenir gardien » = inscription classique.
@@ -49,6 +52,13 @@ export function Header() {
   const { user, ready } = useAuth();
   const onAdPage1011 = AD_PAGES_1011.includes((pathname || "").replace(/\/$/, ""));
   const [open, setOpen] = useState(false);
+  const [actions664, setActions664] = useState(0);
+  useEffect(() => {
+    const read = () => setActions664(readActionCount664(user));
+    read();
+    window.addEventListener(ACTIONS_EVENT_664, read);
+    return () => window.removeEventListener(ACTIONS_EVENT_664, read);
+  }, [user]);
 
   const links = [
     { href: "/how-it-works", label: t("nav_how") },
@@ -295,6 +305,16 @@ export function Header() {
           })}
           {ready && user ? (
             <>
+              <Link
+                href="/bookings"
+                onClick={() => setOpen(false)}
+                className="flex min-h-[44px] items-center gap-2 px-2 py-2.5 text-sm font-bold text-ink"
+                data-nav-bookings-664={actions664}
+              >
+                <span className="grid h-6 w-6 place-items-center"><AppIcon name="calendar" size={20} color="#231715" /></span>
+                {t("bookings_title")}
+                {actions664 > 0 && <span className={`grid h-5 min-w-5 place-items-center rounded-full px-1 text-[12px] font-extrabold text-white ${roleColor}`}>{actions664}</span>}
+              </Link>
               <Link
                 href="/dashboard"
                 onClick={() => setOpen(false)}

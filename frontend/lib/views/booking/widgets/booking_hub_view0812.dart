@@ -1,53 +1,64 @@
-// 08/12 (lot A, cahier « Opetit » §2, §3, §6) — rendu de la page
-// « Réservations » commune aux 3 rôles.
+// Réservations, page commune aux 3 rôles : les trois vues et leurs cartes.
 //
-//   · 4 onglets FIXES (BookingSegmentedTabs, pas de glissement — préférence de
-//     Daniel) : À faire / En attente / À venir / Historique ;
-//   · carte « En cours » épinglée en haut de l'onglet affiché (une seule fois) ;
-//   · carte allégée : photo + prénom de l'animal, nom de l'autre personne,
-//     date et heure (même format que la fiche), statut explicite selon le rôle,
-//     UNE action principale ; le reste est dans la fiche ;
-//   · accès secondaires discrets EN BAS de la liste (« Paiements et reçus »,
-//     « Mes gains », « Mes candidatures ») au lieu du haut de l'écran.
-// Rangement et textes : `booking_hub0812.dart` (pur) ; actions :
+// 664 (Daniel, 13/12 — cahier §4 et §5) :
+//   · trois vues FIXES (BookingSegmentedTabs, pas de glissement — préférence
+//     de Daniel) au lieu de quatre onglets : Rendez-vous (toujours ouverte en
+//     premier), Demandes, Historique. Le chiffre d'un onglet = les gestes
+//     attendus dans cette vue, jamais un total ;
+//   · « Action requise » en haut de Rendez-vous, seulement s'il y a quelque
+//     chose à faire ;
+//   · Demandes : « À toi d'agir » d'abord, puis « En attente de l'autre
+//     personne », puis l'accès « Mes candidatures » / « Mes demandes » ;
+//   · carte : la date en premier, le statut, la personne et l'animal,
+//     l'argent, UNE action ; le reste est dans la fiche ;
+//   · chaque vue garde sa position de défilement ; un rafraîchissement ne
+//     remet jamais le squelette de chargement à la place d'une page déjà lue.
+// Rangement : `booking_hub0812.dart` (pur) ; textes : `hub_labels664.dart` ;
+// candidats et candidatures : `hub_requests664.dart` ; gestes :
 // `booking_actions0812.dart` (appels existants).
+import 'dart:async';
+
 import 'package:flutter/material.dart';
-import 'package:hopetsit/widgets/ui661.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
+import 'package:hopetsit/controllers/applications_controller.dart';
+import 'package:hopetsit/models/application_model.dart';
 import 'package:hopetsit/models/booking_model.dart';
-import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/booking_date_format.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/utils/currency_helper.dart';
+import 'package:hopetsit/utils/suivi661.dart';
 import 'package:hopetsit/utils/time_phrase656.dart';
+import 'package:hopetsit/utils/ux651.dart' show MyApplication651;
 import 'package:hopetsit/views/booking/widgets/booking_actions0812.dart';
 import 'package:hopetsit/views/booking/widgets/booking_hub0812.dart';
 import 'package:hopetsit/views/booking/widgets/booking_ui_kit.dart';
 import 'package:hopetsit/views/booking/widgets/booking_when655.dart';
-import 'package:hopetsit/views/shared/pet_sheet655.dart';
-import 'package:hopetsit/widgets/action_banner_kit.dart';
-import 'package:hopetsit/widgets/status0912.dart';
-// 661 (suivi prestataire) — propositions de prix en attente dans « À faire ».
-import 'package:hopetsit/utils/suivi661.dart';
-import 'package:hopetsit/utils/ux651.dart' show MyApplication651;
-import 'package:hopetsit/widgets/todo_card661.dart' show Todo661, TodoCard661;
-import 'package:hopetsit/widgets/app_text.dart';
-import 'package:hopetsit/widgets/pay_due655.dart';
-// 661 (Daniel 11/12) — rendez-vous facile : vocabulaire unique, code « dès 7 h »,
-// suivre en direct, fin du parcours (avis, reçu, versement).
-import 'package:hopetsit/utils/slot_display663.dart';
+import 'package:hopetsit/views/booking/widgets/hub_labels664.dart';
+import 'package:hopetsit/views/booking/widgets/hub_requests664.dart';
 import 'package:hopetsit/views/booking/widgets/rdv661.dart';
 import 'package:hopetsit/views/payment/money_open0812.dart';
+import 'package:hopetsit/views/pet_owner/posts/widgets/post_candidates_sheet.dart';
+import 'package:hopetsit/views/pet_sitter/applications/my_applications651_screen.dart'
+    show MyApplications651Screen;
+import 'package:hopetsit/views/shared/pet_sheet655.dart';
+import 'package:hopetsit/widgets/action_banner_kit.dart';
+import 'package:hopetsit/widgets/cand_banner655.dart'
+    show
+        OwnerReach655,
+        heroReachLine655,
+        loadOwnerReach655,
+        ownerReach655,
+        ownerReachLoaded655,
+        ownerReachSummary655;
+import 'package:hopetsit/widgets/paw_tab_bar.dart' show pawTabBarTotalHeight;
+import 'package:hopetsit/widgets/pay_due655.dart';
+import 'package:hopetsit/widgets/status0912.dart';
+import 'package:hopetsit/widgets/todo_card661.dart' show openOfferAnswer661, refreshTodo661;
+import 'package:hopetsit/widgets/ui661.dart';
 
 bool hubIsOwner0812(String role) => role != 'sitter' && role != 'walker';
-
-bool _isWalkService(BookingModel b) {
-  final s = (b.serviceType ?? '').toLowerCase();
-  if (s.contains('walk')) return true;
-  return (b.providerRole ?? '').toLowerCase() == 'walker';
-}
 
 /// Heure du créneau, au même format partout (liste, fiche, suivi) : le
 /// créneau de 20 h reste 20 h (« 8:00 PM », « 20h00 », « 20 h » compris).
@@ -68,20 +79,21 @@ String hubSlotLabel0812(BookingModel b) {
   return BookingDateFormat.localizedTime(raw);
 }
 
-/// « 27 déc. 2026 · 20:00 » (date seule pour une garde de plusieurs jours).
-String hubWhenLabel0812(BookingModel b) {
+/// La date d'un dossier sur UNE ligne (accueil, fiche, paiement) : « Demain ·
+/// Toute la journée », « 27 déc. 2026 · 20 h », « Aujourd'hui · 19 h 45–20 h 45 ».
+String hubWhenLabel0812(BookingModel b, {DateTime? now}) {
   // 663 (G2 + D2 du contrôle de ZOE) — une promenade à heure précise s'écrit partout pareil (accueil, Réservations,
   // fiche, paiement) : « Aujourd'hui · 19 h 45–20 h 45 », « Sam. 19 déc. · 9 h–10 h » ; passe minuit : « Aujourd'hui ·
   // 23 h–0 h (dim. 13 déc.) », plus « 12 → 13 déc. · 2 jours » ni « sam. 12 déc. 2026 · 19 h 45 ».
-  final walk = walkSlotOfBooking663(b);
+  // 664 — jour et « aujourd'hui / demain » au LIEU de la prestation.
+  final walk = hubWalkSlot664(b, now: now);
   if (walk.isNotEmpty) return walk;
-  final day = bookingWhen655(b);
-  // 661 — rendez-vous sans heure : « 17 déc. 2026 · dans la journée ».
-  if (b.isDayOnly661 && !bookingMultiDay655(b) && !bookingShowsSlot655(b)) {
-    return rdvWhenLine661(b);
-  }
-  if (!bookingShowsSlot655(b)) return day;
-  final slot = hubSlotLabel0812(b);
+  final String rel = hubRelDay664(b, now: now);
+  final bool multi = bookingMultiDay655(b);
+  final String full = bookingWhen655(b);
+  final String day = rel.isEmpty ? full : (multi ? '$rel · $full' : rel);
+  if (multi) return day;
+  final String slot = hubDayTime664(b);
   if (slot.isEmpty) return day;
   return day.isEmpty ? slot : '$day · $slot';
 }
@@ -101,14 +113,17 @@ String hubStatusText0812(BookingModel b, Hub0812State s, {required bool isOwner}
     case Hub0812Situation.paymentFailed:
       return r(isOwner ? 'bh0812_o_pay_failed' : 'bh0812_p_pay_failed');
     case Hub0812Situation.confirmed:
-      return r('bh0812_confirmed');
+      // 664 — ancien dossier rangé : la remise n'a jamais été enregistrée.
+      return r(s.section == Hub0812Section.history ? 'resa664_past_sub' : 'bh0812_confirmed');
     case Hub0812Situation.handoverDue:
-      return r(isOwner ? 'bh0812_o_handover' : 'bh0812_p_handover');
+      if (isOwner) return r('bh0812_o_handover');
+      // 664 — sans heure choisie, ce n'est pas « l'heure », c'est le jour.
+      return r(b.isDayOnly661 ? 'resa664_p_handover_day' : 'bh0812_p_handover');
     case Hub0812Situation.pickupToConfirm:
       return r('bh0812_o_pickup_confirm');
     case Hub0812Situation.inProgress:
       if (isOwner) return r('bh0812_o_in_progress');
-      return r(_isWalkService(b)
+      return r(hubIsWalk664(b)
           ? 'bh0812_p_in_progress_walk'
           : 'bh0812_p_in_progress_sit');
     case Hub0812Situation.returnToConfirm:
@@ -126,7 +141,7 @@ String hubStatusText0812(BookingModel b, Hub0812State s, {required bool isOwner}
     case Hub0812Situation.refundPending:
       return r(isOwner ? 'bh0812_refund_pending' : 'bh0812_p_cancelled');
     case Hub0812Situation.expired:
-      return r('bh0812_expired');
+      return r(hubServiceDay664(b) == null ? 'resa664_expired_undated' : 'bh0812_expired');
   }
 }
 
@@ -145,6 +160,7 @@ String hubNextText0812(BookingModel b, Hub0812State s, {required bool isOwner}) 
     case Hub0812Situation.paymentFailed:
       return r(isOwner ? 'bh0812_n_o_pay_failed' : 'bh0812_n_p_to_pay');
     case Hub0812Situation.confirmed:
+      if (s.section == Hub0812Section.history) return r('resa664_past_next');
       // 661 — jamais « 2 h avant l'heure prévue » : l'heure réelle du code.
       final String opens = rdvCodeOpensText661(b);
       final String base = r(isOwner ? 'bh0812_n_o_confirmed' : 'bh0812_n_p_confirmed');
@@ -322,32 +338,11 @@ Hub0812Action hubPrimaryAction0812(
   }
 }
 
-/// Montant lisible sur la carte : le propriétaire voit ce qu'il paie / a
-/// payé, le prestataire ce qu'il reçoit (net). Vide si inconnu.
-String hubAmountLine0812(BookingModel b, {required bool isOwner}) {
-  final String currency = b.pricing?.currency ?? b.sitter.currency;
-  if (isOwner) {
-    final total = b.totalAmount ?? b.pricing?.totalPrice ?? b.basePrice;
-    if (total == null || total <= 0) return '';
-    final paid = (b.paymentStatus ?? '').toLowerCase() == 'paid';
-    final f = CurrencyHelper.format(currency, total);
-    return paid ? 'bookings_card_you_paid'.trParams({'amount': f}) : f;
-  }
-  final double total = b.totalAmount ?? b.pricing?.totalPrice ?? 0.0;
-  final double net = b.pricing?.netAmount ??
-      b.pricing?.basePrice ??
-      (total > 0 ? total / 1.20 : 0.0);
-  if (net <= 0) return '';
-  return 'bookings_card_you_receive'
-      .trParams({'amount': CurrencyHelper.format(currency, net)});
-}
-
-/// Carte allégée d'un dossier (§2, §6).
+/// Carte d'un dossier : la date, le statut, qui, l'argent, l'action.
 class BookingHubCard0812 extends StatelessWidget {
   final BookingModel booking;
   final String role;
   final Color accent;
-  final bool pinned;
   final void Function(BookingModel) openDetail;
   final DateTime? now;
 
@@ -357,7 +352,6 @@ class BookingHubCard0812 extends StatelessWidget {
     required this.role,
     required this.accent,
     required this.openDetail,
-    this.pinned = false,
     this.now,
   });
 
@@ -366,215 +360,166 @@ class BookingHubCard0812 extends StatelessWidget {
     final bool isOwner = hubIsOwner0812(role);
     final b = booking;
     final s = classifyHub0812(b, isOwner: isOwner, now: now);
-    final labels = hubStatusLabels0912(s.situation, isOwner: isOwner);
-    // 661 (PAM, 2e passe) — le bouton d'une étape prend la couleur du profil
-    // (kit : une seule couleur d'accent) ; la pastille garde la grammaire.
+    final Hub664View view = hubViewOf664(s);
+    final when = hubWhenLines664(b, now: now, withYear: view == Hub664View.history);
+    final StatusLabel0912 status = hubCardStatus664(s, isOwner: isOwner);
+    final String phrase = hubCardPhrase664(b, s, isOwner: isOwner);
+    final String money = hubMoneyLine664(b, s, isOwner: isOwner);
+    final String code =
+        s.situation == Hub0812Situation.confirmed ? rdvCodeOpensText661(b, now: now) : '';
     final pets = bookingPets655(b.pets);
-    final petLine = hubPetLine0812(b);
-    final otherName = (isOwner ? b.sitter.name : b.owner.name).trim();
-    final service = _isWalkService(b)
-        ? 'bh0812_step_walk'.tr
-        : 'bh0812_step_sit'.tr;
+    final String petLine = hubPetLine0812(b);
+    final String otherName = (isOwner ? b.sitter.name : b.owner.name).trim();
+    final String service = (hubIsWalk664(b) ? 'bh0812_step_walk' : 'bh0812_step_sit').tr;
     final action = hubPrimaryAction0812(context, b, s,
         role: role, accent: accent, openDetail: openDetail);
-    final amount = s.situation == Hub0812Situation.toPay && isOwner
-        ? '' // le montant est déjà dans « Payer … »
-        : hubAmountLine0812(b, isOwner: isOwner);
-    final bool showPayDue = s.situation == Hub0812Situation.toPay;
+    final String concrete = hubActionLabel664(b, s, isOwner: isOwner);
+    // Rien à faire sur un rendez-vous : toujours « Voir le rendez-vous ».
+    final String actionLabel = concrete.isNotEmpty
+        ? concrete
+        : (view == Hub664View.meetings && !action.primary ? 'bh0812_a_see'.tr : action.label);
+
+    final bool seeLink = view == Hub664View.meetings && action.primary;
+    final bool receiptLink = isOwner && s.situation == Hub0812Situation.done;
+
+    Widget line(IconData icon, String text, {Key? key}) => Padding(
+          key: key,
+          padding: const EdgeInsets.only(top: 8),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Padding(
+                padding: const EdgeInsets.only(top: 1),
+                child: Icon(icon, size: 18, color: G662.deep(context)),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(text, style: T661.bodyStrong(context).copyWith(fontSize: 14.5)),
+              ),
+            ],
+          ),
+        );
+
+    final Widget button = ActionPillButton(
+      key: ValueKey<String>('${action.keyPrefix}${b.id}'),
+      label: actionLabel,
+      icon: action.icon,
+      tone: accent,
+      kind: action.primary ? ActionPillKind.filled : ActionPillKind.outlined,
+      expand: true,
+      flat661: true,
+      onPressed: action.run,
+    );
 
     return BookingCard(
       key: ValueKey<String>('bh0812_card_${b.id}'),
       accent: accent,
-      margin: EdgeInsets.only(bottom: 14.h),
-      padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 16.h),
+      margin: const EdgeInsets.only(bottom: 14),
+      // Un lien (zone d'appui de 44) porte déjà son propre espace en bas.
+      padding: EdgeInsets.fromLTRB(16, 16, 16, seeLink || receiptLink ? 4 : 16),
       onTap: () => openDetail(b),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          if (pinned) ...<Widget>[
-            Container(
-              key: ValueKey<String>('bh0812_pinned_${b.id}'),
-              padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
-              decoration: BoxDecoration(
-                color: bookingToneSurface(context, accent),
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Container(
-                    width: 7.w,
-                    height: 7.w,
-                    decoration: BoxDecoration(
-                      color: bookingToneForeground(context, accent),
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                  SizedBox(width: 6.w),
-                  InterText(
-                    text: 'bh0812_pinned'.tr,
-                    fontSize: 11.sp,
-                    fontWeight: FontWeight.w800,
-                    color: bookingToneForeground(context, accent),
-                  ),
+          // 1. La date, puis l'heure ou « Toute la journée ».
+          KeyedSubtree(
+            key: ValueKey<String>('bh0812_when_${b.id}'),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(when.day, style: T661.cardTitle(context).copyWith(fontSize: 17, height: 1.25)),
+                if (when.time.isNotEmpty) ...<Widget>[
+                  const SizedBox(height: 2),
+                  Text(when.time,
+                      style: T661.body(context, color: G662.soft(context)).copyWith(fontSize: 15)),
                 ],
-              ),
+              ],
             ),
-            SizedBox(height: 10.h),
-          ],
-          Row(
-            children: <Widget>[
-              if (pets.isNotEmpty)
-                PetThumbStack655(pets: pets, size: 48.w, color: accent)
-              else
-                PetSpeciesArt655(category: '', size: 48.w, color: accent),
-              SizedBox(width: 12.w),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      petLine.isNotEmpty ? petLine : 'bh0812_pet_fallback'.tr,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: T661.cardTitle(context),
-                    ),
-                    SizedBox(height: 2.h),
-                    // Le nom seul dans son texte (jamais coupé par le service).
-                    InterText(
-                      text: otherName.isNotEmpty ? otherName : '—',
-                      fontSize: 12.5.sp,
-                      fontWeight: FontWeight.w600,
-                      color: G662.soft(context),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ),
-              ),
-            ],
           ),
-          SizedBox(height: 12.h),
-          Row(
-            children: <Widget>[
-              Icon(Icons.calendar_today_rounded,
-                  size: 15.sp, color: G662.muted(context)),
-              SizedBox(width: 8.w),
-              Expanded(
-                child: InterText(
-                  key: ValueKey<String>('bh0812_when_${b.id}'),
-                  text: '$service · ${hubWhenLabel0812(b)}',
-                  fontSize: 12.5.sp,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textPrimary(context),
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: 10.h),
-          // 09/12 (lot E) — grammaire de statut commune aux 3 profils :
-          // pastille(s) courte(s) (couleur + icône + libellé), puis la phrase
-          // de détail en gris.
+          const SizedBox(height: 10),
+          // 2. Le statut (un seul mot-clé), puis qui doit agir si besoin.
           Container(
             key: ValueKey<String>('bh0812_status_${b.id}'),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                StatusChips0912(labels: labels),
-                // 662 (ZOE 11/12) — « En cours » / « Terminée » écrits deux
-                // fois : la phrase ne répète plus le mot de la pastille.
-                if (statusDetail662(hubStatusText0812(b, s, isOwner: isOwner),
-                        labels.first.label)
-                    .isNotEmpty) ...<Widget>[
-                  SizedBox(height: 6.h),
-                  InterText(
-                    text: statusDetail662(
-                        hubStatusText0812(b, s, isOwner: isOwner),
-                        labels.first.label),
-                    fontSize: 12.5.sp,
-                    fontWeight: FontWeight.w600,
-                    color: G662.soft(context),
-                  ),
+                HubStatusPill664(status: status),
+                if (phrase.isNotEmpty) ...<Widget>[
+                  const SizedBox(height: 8),
+                  Text(phrase, style: T661.bodyStrong(context).copyWith(fontSize: 14.5)),
                 ],
               ],
             ),
           ),
-          if (amount.isNotEmpty) ...<Widget>[
-            SizedBox(height: 8.h),
-            InterText(
-              text: amount,
-              fontSize: 12.5.sp,
-              fontWeight: FontWeight.w700,
-              color: G662.soft(context),
-            ),
-          ],
-          if (showPayDue)
+          const SizedBox(height: 14),
+          // 3. L'animal et l'autre personne.
+          Row(
+            children: <Widget>[
+              if (pets.isNotEmpty)
+                PetThumbStack655(pets: pets, size: 44, color: accent)
+              else
+                PetSpeciesArt655(category: '', size: 44, color: accent),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      <String>[service, petLine].where((x) => x.isNotEmpty).join(' · '),
+                      style: T661.bodyStrong(context).copyWith(fontSize: 15.5),
+                    ),
+                    if (otherName.isNotEmpty) ...<Widget>[
+                      const SizedBox(height: 2),
+                      Text('rdv661_with'.tr.replaceAll('{name}', otherName),
+                          style: G662.secondary(context).copyWith(fontSize: 14.5)),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+          // 4. Le code et l'argent.
+          if (code.isNotEmpty)
+            line(Icons.key_rounded, code, key: ValueKey<String>('rdv661_card_code_${b.id}')),
+          if (money.isNotEmpty)
+            line(Icons.payments_rounded, money, key: ValueKey<String>('resa664_money_${b.id}')),
+          if (s.situation == Hub0812Situation.toPay)
             PayDue655(
               key: ValueKey<String>('pay655_due_card_${b.id}'),
               payLater: b.payLater,
               provider: !isOwner,
               color: accent,
-              padding: EdgeInsets.only(top: 8.h),
+              padding: const EdgeInsets.only(top: 8),
             ),
-          // 661 — « Code disponible jeudi dès 7 h » au lieu d'un bouton grisé.
-          if (s.situation == Hub0812Situation.confirmed &&
-              rdvCodeOpensText661(b, now: now).isNotEmpty) ...<Widget>[
-            SizedBox(height: 8.h),
-            Row(
-              key: ValueKey<String>('rdv661_card_code_${b.id}'),
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Icon(Icons.key_rounded, size: 15.sp, color: G662.muted(context)),
-                SizedBox(width: 8.w),
-                Expanded(
-                  child: InterText(
-                    text: rdvCodeOpensText661(b, now: now),
-                    fontSize: 12.5.sp,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary(context),
-                  ),
-                ),
-              ],
-            ),
-          ],
-          SizedBox(height: 12.h),
+          const SizedBox(height: 14),
+          // 5. L'action. Étape nouvelle : halo UNE fois, puis contour fixe.
           if (s.needsAction && action.primary)
-            // Étape nouvelle : halo UNE fois, puis contour fixe.
-            // 661 (PAM, 2e passe) — bouton plein À PLAT du kit, couleur du
-            // profil (plus de dégradé orange à pastille d'icône).
             HaloOnce0912(
               haloKey: '${b.id}:${s.situation.name}:${isOwner ? 'o' : 'p'}',
               color: accent,
-              child: ActionPillButton(
-                key: ValueKey<String>('${action.keyPrefix}${b.id}'),
-                label: action.label,
-                icon: action.icon,
-                tone: accent,
-                kind: ActionPillKind.filled,
-                expand: true,
-                flat661: true,
-                onPressed: action.run,
-              ),
+              radius: U661.rButton,
+              child: button,
             )
           else
-            ActionPillButton(
-              key: ValueKey<String>('${action.keyPrefix}${b.id}'),
-              label: action.label,
-              icon: action.icon,
-              tone: accent,
-              kind: action.primary ? ActionPillKind.filled : ActionPillKind.outlined,
-              expand: true,
-              flat661: true,
-              onPressed: action.run,
+            button,
+          // Le rendez-vous reste à un appui quand le bouton fait autre chose.
+          if (seeLink)
+            Center(
+              child: Link662(
+                key: ValueKey<String>('resa664_see_${b.id}'),
+                label: 'bh0812_a_see'.tr,
+                color: G662.deep(context),
+                onTap: () => openDetail(b),
+              ),
             ),
           // 661 — fin du parcours côté propriétaire : le reçu, à côté de l'avis.
-          if (isOwner && s.situation == Hub0812Situation.done)
+          if (receiptLink)
             Center(
               child: Link662(
                 key: ValueKey<String>('rdv661_receipt_${b.id}'),
                 label: 'rdv661_see_receipt'.tr,
                 icon: Icons.receipt_long_rounded,
-                color: U661.ink(context),
+                color: G662.deep(context),
                 onTap: () => openPaymentsAndReceipts(),
               ),
             ),
@@ -584,7 +529,7 @@ class BookingHubCard0812 extends StatelessWidget {
   }
 }
 
-/// Lien secondaire discret en bas de la liste.
+/// Accès vers un autre écran (« Mes candidatures », « Paiements et factures »).
 class Hub0812Link {
   final String keyName;
   final String label;
@@ -593,8 +538,8 @@ class Hub0812Link {
   const Hub0812Link(this.keyName, this.label, this.icon, this.onTap);
 }
 
-/// Page « Réservations » (corps) : onglets + liste. Le Scaffold et l'en-tête
-/// restent dans l'écran de chaque rôle.
+/// Page « Réservations » (corps) : les trois vues. Le Scaffold et l'en-tête
+/// restent dans `booking_hub_page0812.dart`.
 class BookingHubView0812 extends StatefulWidget {
   final String role;
   final Color accent;
@@ -603,11 +548,10 @@ class BookingHubView0812 extends StatefulWidget {
   final RxString lastError;
   final Future<void> Function() onRefresh;
   final void Function(BookingModel) openDetail;
-  final List<Hub0812Link> links;
 
-  /// 09/12 (lot F) — bloc fixe en bas du contenu (« Mon portefeuille » /
-  /// « Mon wallet » + « Mes factures »), avant les liens discrets.
-  final Widget? footer;
+  /// Accès en bas de « Demandes » : « Mes candidatures » (prestataire), « Mes
+  /// demandes » (propriétaire). Nulle part ailleurs.
+  final List<Hub0812Link> links;
 
   const BookingHubView0812({
     super.key,
@@ -619,7 +563,6 @@ class BookingHubView0812 extends StatefulWidget {
     required this.onRefresh,
     required this.openDetail,
     this.links = const <Hub0812Link>[],
-    this.footer,
   });
 
   @override
@@ -627,42 +570,38 @@ class BookingHubView0812 extends StatefulWidget {
 }
 
 class _BookingHubView0812State extends State<BookingHubView0812> {
-  /// null = pas encore choisi par la personne : on ouvre la première section
-  /// qui contient quelque chose.
-  Hub0812Section? _picked;
+  Hub664View _view = Hub664View.meetings;
 
-  static String _value(Hub0812Section s) => s.name;
-  static Hub0812Section _section(String v) =>
-      Hub0812Section.values.firstWhere((s) => s.name == v,
-          orElse: () => Hub0812Section.todo);
+  /// Une lecture a déjà réussi : plus jamais le squelette à la place
+  /// d'une page (il clignotait à chaque relecture d'un compte sans dossier).
+  bool _ready = false;
 
-  static String _label(String v) {
-    switch (_section(v)) {
-      case Hub0812Section.todo:
-        return 'bh0812_tab_todo'.tr;
-      case Hub0812Section.waiting:
-        return 'bh0812_tab_waiting'.tr;
-      case Hub0812Section.upcoming:
-        return 'bh0812_tab_upcoming'.tr;
-      case Hub0812Section.history:
-        return 'bh0812_tab_history'.tr;
-    }
-  }
+  /// Combien de candidatures envoyées on montre avant « Mes candidatures ».
+  static const int _kSentShown = 3;
 
-  static IconData _icon(String v) {
-    switch (_section(v)) {
-      case Hub0812Section.todo:
-        return Icons.touch_app_rounded;
-      case Hub0812Section.waiting:
-        return Icons.hourglass_top_rounded;
-      case Hub0812Section.upcoming:
-        return Icons.event_available_rounded;
-      case Hub0812Section.history:
-        return Icons.history_rounded;
-    }
-  }
+  static const Map<Hub664View, IconData> _icons = <Hub664View, IconData>{
+    Hub664View.meetings: Icons.event_available_rounded,
+    Hub664View.requests: Icons.forum_rounded,
+    Hub664View.history: Icons.history_rounded,
+  };
+
+  static Hub664View _viewOf(String v) =>
+      Hub664View.values.firstWhere((x) => x.name == v, orElse: () => Hub664View.meetings);
 
   bool get _isOwner => hubIsOwner0812(widget.role);
+
+  @override
+  void initState() {
+    super.initState();
+    if (_isOwner) {
+      // Candidats reçus et demandes en ligne : d'ordinaire déjà lus par
+      // l'accueil ; sinon (ouverture directe sur Réservations) on les lit ici.
+      try {
+        if (!Get.isRegistered<ApplicationsController>()) Get.put(ApplicationsController());
+      } catch (_) {/* sans dépôt (test) : la page vit sans candidats */}
+      if (!ownerReachLoaded655.value) unawaited(loadOwnerReach655());
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -671,167 +610,280 @@ class _BookingHubView0812State extends State<BookingHubView0812> {
       final List<BookingModel> all = widget.bookings.toList();
       final bool loading = widget.isLoading.value;
       final String error = widget.lastError.value;
-      // 661 — prestataire : un prix proposé par le propriétaire attend SA
-      // réponse = une action « À faire » (avant : « Rien à faire »).
-      final List<MyApplication651> offers = _isOwner
+      final List<MyApplication651> apps = _isOwner
           ? const <MyApplication651>[]
-          : ProviderApps661.offersFor(widget.role);
-      final g = groupHub0812(all, isOwner: _isOwner);
-      final Hub0812Section sel = _picked ??
-          (offers.isNotEmpty ? Hub0812Section.todo : hubDefaultSection0812(g));
-      final counts = <String, int>{
-        for (final s in Hub0812Section.values)
-          _value(s): s == Hub0812Section.todo
-              ? g.todoCount + offers.length
-              : g.count(s),
-      };
+          : ProviderApps661.appsFor(widget.role);
+      final List<ApplicationModel> received =
+          _isOwner && Get.isRegistered<ApplicationsController>()
+              ? Get.find<ApplicationsController>().applications.toList()
+              : const <ApplicationModel>[];
+      final String? online = _isOwner
+          ? heroReachLine655(Map<String, OwnerReach655>.of(ownerReach655),
+              loaded: ownerReachLoaded655.value, summary: ownerReachSummary655.value)
+          : null;
+      if (!loading && error.isEmpty) _ready = true;
+
+      final g = groupHub664(all, isOwner: _isOwner);
+      final offers = pendingOffers661(apps);
+      final cands = hubCandGroups664(received);
+      final actions =
+          hubActions664(isOwner: _isOwner, groups: g, offers: offers, candidates: cands);
+      final data = _HubData664(
+        groups: g,
+        offers: offers,
+        candidates: cands,
+        sent: hubSentApps664(apps, all),
+        online: online ?? '',
+        actions: actions,
+      );
+      final bool empty = all.isEmpty && apps.isEmpty && received.isEmpty;
+
       return Column(
         children: <Widget>[
           BookingSegmentedTabs(
-            values: Hub0812Section.values.map(_value).toList(),
-            selected: _value(sel),
-            label: _label,
-            icon: _icon,
+            values: <String>[for (final v in Hub664View.values) v.name],
+            selected: _view.name,
+            label: (v) => 'resa664_tab_$v'.tr,
+            icon: (v) => _icons[_viewOf(v)]!,
             accent: widget.accent,
-            counts: counts,
-            onSelected: (v) => setState(() => _picked = _section(v)),
+            counts: <String, int>{
+              for (final v in Hub664View.values)
+                v.name: actions.where((a) => a.view == v).length,
+            },
+            onSelected: (v) => _show(_viewOf(v)),
           ),
           Expanded(
-            child: _body(context, g, sel, all.isEmpty && offers.isEmpty,
-                loading, error, offers),
+            child: loading && empty && !_ready
+                ? BookingLoadingList(accent: widget.accent)
+                : error.isNotEmpty && empty
+                    ? BookingErrorState(message: error, onRetry: () => _refresh664())
+                    : _list(context, data),
           ),
         ],
       );
     });
   }
 
-  Widget _body(BuildContext context, Hub0812Groups g, Hub0812Section sel,
-      bool empty, bool loading, String error,
-      [List<MyApplication651> offers = const <MyApplication651>[]]) {
-    if (loading && empty) return BookingLoadingList(accent: widget.accent);
-    if (error.isNotEmpty && empty) {
-      return BookingErrorState(message: error, onRetry: () => _refresh661());
-    }
-    final list = g.sections[sel] ?? const <BookingModel>[];
-    final List<MyApplication651> shownOffers =
-        sel == Hub0812Section.todo ? offers : const <MyApplication651>[];
-    final children = <Widget>[
-      // 661 — « Camille te propose 6,67 € · Répondre au prix ».
-      for (final a in shownOffers)
-        Padding(
-          key: ValueKey<String>('suivi661_hub_offer_${a.id}'),
-          padding: EdgeInsets.only(bottom: 12.h),
-          child: TodoCard661(todo: Todo661.offer(a), role: widget.role),
-        ),
-      for (final b in g.pinned)
-        BookingHubCard0812(
-          booking: b,
-          role: widget.role,
-          accent: widget.accent,
-          pinned: true,
-          openDetail: widget.openDetail,
-        ),
-      for (final b in list)
-        BookingHubCard0812(
-          booking: b,
-          role: widget.role,
-          accent: widget.accent,
-          openDetail: widget.openDetail,
-        ),
-      // Une carte « En cours » est déjà là : pas d'état vide en dessous.
-      if (list.isEmpty && g.pinned.isEmpty && shownOffers.isEmpty)
-        BookingEmptyState(
-          key: ValueKey<String>('bh0812_empty_${sel.name}'),
-          embedded: true,
-          icon: _icon(sel.name),
-          accent: widget.accent,
-          title: 'bh0812_empty_${sel.name}_t'.tr,
-          subtitle: 'bh0812_empty_${sel.name}_s'.tr,
-        ),
-      if (widget.footer != null) widget.footer!,
-      if (widget.links.isNotEmpty) _links(context),
-    ];
+  void _show(Hub664View v) {
+    if (v != _view) setState(() => _view = v);
+  }
+
+  Widget _list(BuildContext context, _HubData664 d) {
+    final List<Widget> children = switch (_view) {
+      Hub664View.meetings => _meetings(context, d),
+      Hub664View.requests => _requests(context, d),
+      Hub664View.history => _history(context, d),
+    };
     return RefreshIndicator(
       color: widget.accent,
-      onRefresh: _refresh661,
+      onRefresh: _refresh664,
       child: ListView(
+        // Une position de défilement PAR vue, retrouvée au retour.
+        key: PageStorageKey<String>('resa664_list_${_view.name}'),
         physics: const AlwaysScrollableScrollPhysics(),
-        // La barre du bas (menu flottant) ne cache jamais le dernier bouton.
+        // Le menu flottant et sa patte, qui dépasse au milieu, ne couvrent
+        // jamais le dernier bouton.
         padding: EdgeInsets.fromLTRB(
-            20.w, 6.h, 20.w, 110.h + appBottomInset(context)),
+            20, 4, 20, pawTabBarTotalHeight(appBottomInset(context)) + 12),
         children: children,
       ),
     );
   }
 
-  /// Tirer pour rafraîchir : les réservations ET (prestataire) les
-  /// propositions de prix.
-  Future<void> _refresh661() async {
+  Widget _card(BookingModel b) => BookingHubCard0812(
+        booking: b,
+        role: widget.role,
+        accent: widget.accent,
+        openDetail: widget.openDetail,
+      );
+
+  Widget _empty(Hub664View v, {String? ctaLabel, VoidCallback? onCta}) => BookingEmptyState(
+        key: ValueKey<String>('resa664_empty_${v.name}'),
+        embedded: true,
+        icon: _icons[v]!,
+        accent: widget.accent,
+        title: 'resa664_empty_${v.name}_t'.tr,
+        subtitle: (v == Hub664View.requests
+                ? (_isOwner ? 'resa664_empty_requests_o' : 'resa664_empty_requests_p')
+                : 'resa664_empty_${v.name}_s')
+            .tr,
+        ctaLabel: ctaLabel,
+        onCta: onCta,
+      );
+
+  /// Rendez-vous : « Action requise », les missions en cours, puis la suite.
+  List<Widget> _meetings(BuildContext context, _HubData664 d) {
+    final g = d.groups;
+    return <Widget>[
+      if (d.actions.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 14),
+          child: HubActionAccess664(
+            key: const ValueKey<String>('resa664_action_access'),
+            actions: d.actions,
+            onTap: () => _openActions(context, d.actions),
+          ),
+        ),
+      if (g.ongoing.isNotEmpty) ...<Widget>[
+        HubSectionTitle664(text: 'bh0812_pinned'.tr, first: true),
+        for (final b in g.ongoing) _card(b),
+      ],
+      if (g.upcoming.isNotEmpty) ...<Widget>[
+        if (g.ongoing.isNotEmpty) HubSectionTitle664(text: 'resa664_sec_upcoming'.tr),
+        for (final b in g.upcoming) _card(b),
+      ],
+      if (g.noMeeting)
+        _empty(
+          Hub664View.meetings,
+          ctaLabel: d.hasRequests ? 'resa664_see_requests'.tr : null,
+          onCta: d.hasRequests ? () => _show(Hub664View.requests) : null,
+        ),
+    ];
+  }
+
+  /// Demandes : à toi d'agir, puis ce qui attend l'autre personne (avec qui
+  /// doit faire quoi), puis l'accès aux candidatures / demandes.
+  List<Widget> _requests(BuildContext context, _HubData664 d) {
+    final g = d.groups;
+    final choose = d.candidates.where((c) => !c.waits).toList();
+    final asked = d.candidates.where((c) => c.waits).toList();
+    final sent = d.sent.take(_kSentShown).toList();
+    final bool todo = g.requestsTodo.isNotEmpty || d.offers.isNotEmpty || choose.isNotEmpty;
+    final bool waiting = g.requestsWaiting.isNotEmpty || asked.isNotEmpty || sent.isNotEmpty;
+    Widget candCard(HubCandGroup664 c) => HubCandCard664(
+          key: ValueKey<String>('resa664_cand_${c.target.postId}'),
+          group: c,
+          accent: widget.accent,
+          onTap: () => _openCandidates(context, c),
+        );
+    return <Widget>[
+      if (todo) ...<Widget>[
+        HubSectionTitle664(text: 'resa664_sec_you'.tr, first: true),
+        for (final b in g.requestsTodo) _card(b),
+        // 661 — « Camille te propose 6,67 € » · « Répondre à l'offre ».
+        for (final a in d.offers)
+          HubOfferCard664(
+            key: ValueKey<String>('suivi661_hub_offer_${a.id}'),
+            app: a,
+            accent: widget.accent,
+            onTap: () => _openOffer(a),
+          ),
+        for (final c in choose) candCard(c),
+      ],
+      if (waiting) ...<Widget>[
+        HubSectionTitle664(text: 'resa664_sec_other'.tr, first: !todo),
+        for (final b in g.requestsWaiting) _card(b),
+        for (final c in asked) candCard(c),
+        for (final a in sent)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: HubSentApp664(
+              key: ValueKey<String>('resa664_sent_${a.id}'),
+              app: a,
+              onTap: () => openOfferAnswer661(a, role: widget.role),
+            ),
+          ),
+      ],
+      if (!todo && !waiting) _empty(Hub664View.requests),
+      for (final l in widget.links)
+        Padding(
+          padding: const EdgeInsets.only(top: 4, bottom: 10),
+          child: HubRow664(
+            key: ValueKey<String>('bh0812_link_${l.keyName}'),
+            icon: l.icon,
+            title: l.label,
+            sub: _isOwner
+                ? d.online
+                : (d.sent.length > _kSentShown
+                    ? 'resa664_more_sent'.tr.replaceAll('{n}', '${d.sent.length}')
+                    : ''),
+            onTap: l.onTap,
+          ),
+        ),
+    ];
+  }
+
+  List<Widget> _history(BuildContext context, _HubData664 d) => <Widget>[
+        for (final b in d.groups.history) _card(b),
+        if (d.groups.history.isEmpty) _empty(Hub664View.history),
+      ];
+
+  /// « Action requise » : une seule → son dossier ; plusieurs → Demandes, où
+  /// elles sont en tête. Plusieurs remises le même jour (toutes dans
+  /// Rendez-vous, déjà sous les yeux) : la première.
+  Future<void> _openActions(BuildContext context, List<HubAction664> actions) async {
+    final bool inRequests = actions.any((a) => a.view == Hub664View.requests);
+    if (actions.length > 1 && inRequests) {
+      _show(Hub664View.requests);
+      return;
+    }
+    final HubAction664 a = actions.first;
+    switch (a.kind) {
+      case HubActionKind664.booking:
+        widget.openDetail(a.booking!);
+      case HubActionKind664.offer:
+        await _openOffer(a.offer!);
+      case HubActionKind664.candidates:
+        await _openCandidates(context, a.group!);
+    }
+  }
+
+  /// « Mes candidatures », la candidature mise en avant, puis relecture : la
+  /// carte s'efface dès que la réponse est donnée.
+  Future<void> _openOffer(MyApplication651 a) async {
+    await Get.to(() => MyApplications651Screen(role: widget.role, highlightId: a.id));
+    await refreshTodo661(widget.role);
+  }
+
+  /// La feuille des candidats de CETTE demande, puis relecture.
+  Future<void> _openCandidates(BuildContext context, HubCandGroup664 c) async {
+    await PostCandidatesSheet.show(
+      context: context,
+      postId: c.target.postId,
+      highlightApplicationId: c.target.highlightId,
+    );
+    await refreshTodo661(widget.role);
+  }
+
+  /// Tirer pour rafraîchir : les réservations, et ce qui nourrit Demandes
+  /// (candidatures du prestataire ; candidats et demandes du propriétaire).
+  Future<void> _refresh664() async {
     await Future.wait<void>(<Future<void>>[
       widget.onRefresh(),
       if (!_isOwner) ProviderApps661.refresh(widget.role),
+      if (_isOwner && Get.isRegistered<ApplicationsController>())
+        Get.find<ApplicationsController>().loadApplications(),
+      if (_isOwner) loadOwnerReach655(),
     ]);
-  }
-
-  Widget _links(BuildContext context) {
-    final fg = AppColors.accentOn(context, widget.accent);
-    return Padding(
-      padding: EdgeInsets.only(top: 6.h),
-      child: Wrap(
-        alignment: WrapAlignment.center,
-        spacing: 8.w,
-        runSpacing: 8.h,
-        children: <Widget>[
-          for (final l in widget.links)
-            Material(
-              color: widget.accent.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(999),
-              child: InkWell(
-                key: ValueKey<String>('bh0812_link_${l.keyName}'),
-                borderRadius: BorderRadius.circular(999),
-                onTap: l.onTap,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 44),
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        Icon(l.icon, size: 16.sp, color: fg),
-                        SizedBox(width: 6.w),
-                        Flexible(
-                          child: InterText(
-                            text: l.label,
-                            fontSize: 12.5.sp,
-                            fontWeight: FontWeight.w700,
-                            color: fg,
-                          ),
-                        ),
-                        SizedBox(width: 2.w),
-                        Icon(Icons.chevron_right_rounded, size: 16.sp, color: fg),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
   }
 }
 
-/// Sous-titre de l'en-tête : « 2 choses à faire » / « Tout est à jour ».
-String hubHeaderSubtitle0812(Iterable<BookingModel> list, {required String role}) {
-  // 661 — prestataire : + les propositions de prix qui attendent sa réponse
-  // (lu dans l'Obx de l'en-tête : RxList réelle).
-  final bool owner = hubIsOwner0812(role);
-  final n = owner
-      ? hubTodoCount0812(list, isOwner: true)
-      : providerTodoCount661(list, ProviderApps661.appsFor(role));
-  if (n <= 0) return 'bh0812_sub_none'.tr;
-  if (n == 1) return 'bh0812_sub_todo_one'.tr;
-  return 'bh0812_sub_todo_many'.tr.replaceAll('{n}', '$n');
+/// Tout ce que la page montre, déjà rangé.
+class _HubData664 {
+  final Hub664Groups groups;
+  final List<MyApplication651> offers;
+  final List<HubCandGroup664> candidates;
+  final List<MyApplication651> sent;
+
+  /// « 12 gardiens prévenus · 0 candidat » ('' = aucune demande en ligne).
+  final String online;
+  final List<HubAction664> actions;
+  const _HubData664({
+    required this.groups,
+    required this.offers,
+    required this.candidates,
+    required this.sent,
+    required this.online,
+    required this.actions,
+  });
+
+  bool get hasRequests =>
+      groups.requestsTodo.isNotEmpty ||
+      groups.requestsWaiting.isNotEmpty ||
+      offers.isNotEmpty ||
+      candidates.isNotEmpty ||
+      sent.isNotEmpty ||
+      online.isNotEmpty;
 }
 
 /// Progression courte « Demande → Réservation → Promenade → Terminée » (§3).

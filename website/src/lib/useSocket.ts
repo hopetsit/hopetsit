@@ -66,6 +66,8 @@ export function useSocket(): { connected: boolean } {
 export function useSocketEvent<T = unknown>(
   event: string,
   handler: (data: T) => void,
+  /** 664 — pour un composant qui reste monté d'une page à l'autre : se rebrancher après connexion / changement de profil. */
+  authKey = "",
 ): void {
   // useRef pour ne pas ré-attacher si le handler change de référence à chaque
   // render (callback inline).
@@ -102,5 +104,5 @@ export function useSocketEvent<T = unknown>(
       socket.off(event, wrapped);
       unsubscribeConnect();
     };
-  }, [event]);
+  }, [event, authKey]);
 }

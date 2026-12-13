@@ -1842,6 +1842,9 @@ const updateNotificationPrefs = async (req, res) => {
     if (body.categories !== undefined && (typeof body.categories !== 'object' || body.categories === null)) {
       return res.status(400).json({ error: 'categories must be an object.' });
     }
+    if (body.email !== undefined && typeof body.email !== 'boolean') {
+      return res.status(400).json({ error: 'email must be true or false.' }); // 664
+    }
     const doc = await Model.findById(req.user.id).select('email oldId notificationPrefs').lean();
     if (!doc) return res.status(404).json({ error: 'User not found.' });
     // Corps partiel : on part de l'état courant (défauts si absent).
@@ -1849,6 +1852,7 @@ const updateNotificationPrefs = async (req, res) => {
     const merged = normalizeNotificationPrefs({
       sound: body.sound !== undefined ? body.sound : current.sound,
       categories: { ...current.categories, ...(body.categories || {}) },
+      email: body.email !== undefined ? body.email : current.email, // 664
     });
     for (const k of Object.keys(body.categories || {})) {
       if (!NOTIFICATION_CATEGORIES.includes(k)) {
@@ -1861,7 +1865,7 @@ const updateNotificationPrefs = async (req, res) => {
       const M = MODEL_BY_NAME[d.model];
       return M ? M.updateOne({ _id: d.id }, { $set: { notificationPrefs: merged } }) : null;
     }));
-    logger.info(`[notif.prefs] ${req.user.role}:${req.user.id} → sound=${merged.sound} categories=${JSON.stringify(merged.categories)} (${g.docs.length} doc(s))`);
+    logger.info(`[notif.prefs] ${req.user.role}:${req.user.id} → sound=${merged.sound} categories=${JSON.stringify(merged.categories)} email=${merged.email} (${g.docs.length} doc(s))`);
     return res.json(merged);
   } catch (e) {
     logger.error('updateNotificationPrefs error', e);

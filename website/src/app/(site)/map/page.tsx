@@ -29,6 +29,10 @@
 //     Préférences, synchronisé sur le compte).
 // Toutes les fonctions d'avant sont conservées (mêmes handlers, mêmes routes).
 
+import { SignatureButton } from "@/components/SignatureButton";
+import { WALK_CSS_664, WalkButton664, WalkLabel664 } from "@/components/WalkButton664";
+import { around664, h664 } from "@/lib/i18n/hub664";
+import { RequestGuard664, clearPickedZone664, readZones664, savePickedZone664, validPoint664, zoneOfProfile664 } from "@/lib/zone664";
 import { mergeCache2710 } from "@/lib/pawmapGroups2710";
 import dynamic from "next/dynamic";
 import Link from "@/components/SiteLink";
@@ -83,6 +87,7 @@ import {
   getMyFamily,
   getMyFriends,
   getMyPosts,
+  getMyProfile,
   getNearbyMembers,
   getRequestPosts,
   getWorldMembers,
@@ -146,6 +151,20 @@ function roleFromModel(model: string): "walker" | "sitter" | "owner" {
 /** 27/10 — clé d'un centre de requête (~100 m). */
 const coverKey2710 = (lat: number, lng: number) => `${lat.toFixed(3)},${lng.toFixed(3)}`;
 
+const WORLD_664: [number, number] = [34, 0];
+/** Dernier centre de CE compte sur ce navigateur (position de l'appareil ou ville cherchée) ; un autre compte = ignoré. */
+function savedCenter664(): { lat: number; lng: number } | null {
+  try {
+    const p = JSON.parse(window.localStorage.getItem("hopetsit:lastMapCenter") || "null") as { lat?: number; lng?: number; who?: string } | null;
+    if (!p || !validPoint664(p.lat, p.lng)) return null;
+    if (p.who && p.who !== String(getStoredUser()?.email || "").toLowerCase()) return null;
+    return { lat: Number(p.lat), lng: Number(p.lng) };
+  } catch { return null; }
+}
+function saveCenter664(p: { lat: number; lng: number }) {
+  try { window.localStorage.setItem("hopetsit:lastMapCenter", JSON.stringify({ lat: p.lat, lng: p.lng, who: String(getStoredUser()?.email || "").toLowerCase() })); } catch { /* ignore */ }
+}
+
 export default function MapPage() {
   const { t, lang } = useT();
   const router = useRouter();
@@ -162,24 +181,32 @@ export default function MapPage() {
         if (Number.isFinite(qlat) && Number.isFinite(qlng)) return [qlat, qlng];
       } catch {/* ignore */}
       try {
-        const saved = window.localStorage.getItem("hopetsit:lastMapCenter");
-        if (saved) {
-          const p = JSON.parse(saved);
-          if (typeof p?.lat === "number" && typeof p?.lng === "number") return [p.lat, p.lng];
-        }
+        const p = savedCenter664();
+        if (p) return [p.lat, p.lng];
       } catch {/* ignore */}
     }
-    return [48.8566, 2.3522];
+    // 664 (13/12, cahier de Daniel §3) — plus de repli sur Paris : sans zone connue, la carte s'ouvre de loin et la page
+    // DEMANDE la ville (zoneKnown664). Avant, « 12 membres autour de toi » listait des Parisiens à une personne de Murcie.
+    return WORLD_664;
   });
+  const [zoneKnown664, setZoneKnown664] = useState<boolean>(() => {
+    if (typeof window === "undefined") return false;
+    try { const q = new URLSearchParams(window.location.search); if (q.get("city") || (Number.isFinite(parseFloat(q.get("lat") || "")) && Number.isFinite(parseFloat(q.get("lng") || "")))) return true; } catch { /* ignore */ }
+    return !!savedCenter664();
+  });
+  // Nom de la dernière zone choisie (ville cherchée, ville du profil) et son point : « Autour de Lyon », jamais « de toi ».
+  const [zoneName664, setZoneName664] = useState<{ lat: number; lng: number; label: string } | null>(null);
   // 24/09 — le ZOOM aussi est retenu (légende : « retenir aussi le zoom »).
-  const [initialZoom] = useState<number>(() => {
+  const [initialZoom, setInitialZoom] = useState<number>(() => {
     if (typeof window !== "undefined") {
       try {
         const qs = new URLSearchParams(window.location.search);
         const qz = parseFloat(qs.get("z") || "");
         if (Number.isFinite(qz) && qz >= 3 && qz <= 19) return qz;
         const z = parseFloat(window.localStorage.getItem("hopetsit:lastMapZoom") || "");
-        if (Number.isFinite(z) && z >= 3 && z <= 19) return z;
+        if (savedCenter664() && Number.isFinite(z) && z >= 3 && z <= 19) return z;
+        const q = new URLSearchParams(window.location.search);
+        if (!savedCenter664() && !q.get("lat") && !q.get("city")) return 3;
       } catch {/* ignore */}
     }
     return 13;
@@ -716,10 +743,13 @@ export default function MapPage() {
     const lng = parseFloat(hit.lon);
     setCenter([lat, lng]);
     setFocusTarget({ lat, lng, ts: Date.now(), zoom: 12 });
-    try {
-      window.localStorage.setItem("hopetsit:lastMapCenter", JSON.stringify({ lat, lng }));
-      window.localStorage.setItem("hopetsit:lastMapZoom", "12");
-    } catch {/* ignore */}
+    saveCenter664({ lat, lng });
+    try { window.localStorage.setItem("hopetsit:lastMapZoom", "12"); } catch {/* ignore */}
+    // 664 — la ville choisie à la main est retenue pour ce profil et sert aussi à la recherche (/search).
+    const label = q.trim().replace(/^./, (c) => c.toUpperCase());
+    savePickedZone664(getStoredUser(), { lat, lng, label });
+    setZoneName664({ lat, lng, label });
+    setZoneKnown664(true);
     return true;
   }
   async function handleCitySearch(e: React.FormEvent) {
@@ -763,10 +793,31 @@ export default function MapPage() {
       return;
     }
     setMyRole(me.role);
-    if (!("geolocation" in navigator)) {
+    // 664 — position refusée ou introuvable : dernière ville choisie par ce profil, sinon la ville du profil, AVANT de
+    // monter la carte (elle s'ouvre au bon endroit, sans vol). Rien de tout ça = la page demande la ville.
+    let opening = false;
+    const openWithoutGps664 = async () => {
+      if (opening) return;
+      opening = true;
+      let asked = false;
+      try { const q = new URLSearchParams(window.location.search); asked = !!(q.get("city") || q.get("lat")); } catch { /* ignore */ }
+      if (!asked && !savedCenter664()) {
+        const mem = readZones664(me);
+        const z = mem.picked || mem.lastPicked || zoneOfProfile664(await Promise.race([getMyProfile().catch(() => null), new Promise<null>((ok) => setTimeout(() => ok(null), 5000))]));
+        if (z) {
+          setZoneName664({ lat: z.lat, lng: z.lng, label: z.label });
+          setInitialZoom(12);
+          setCenter([z.lat, z.lng]);
+          setZoneKnown664(true);
+        }
+      }
       setLoading(false);
+    };
+    if (!("geolocation" in navigator)) {
+      void openWithoutGps664();
       return;
     }
+    const savedBefore664 = !!savedCenter664();
     let bestAcc = Infinity;
     let firstFix = true;
     const watchId = navigator.geolocation.watchPosition(
@@ -777,17 +828,22 @@ export default function MapPage() {
           const loc = { lat: pos.coords.latitude, lng: pos.coords.longitude };
           setUserLocation(loc);
           setUserAccuracy(Math.round(acc));
-          try { window.localStorage.setItem("hopetsit:lastMapCenter", JSON.stringify(loc)); } catch {/* ignore */}
+          saveCenter664(loc);
+          setZoneKnown664(true);
           if (firstFix) {
             firstFix = false;
             let asked = false;
             try { const q = new URLSearchParams(window.location.search); asked = !!(q.get("city") || q.get("lat")); } catch { /* ignore */ }
-            if (!asked) setCenter([loc.lat, loc.lng]);
+            if (!asked) {
+              // 664 — carte ouverte de loin (aucune zone connue) : on s'approche, pas seulement on se centre.
+              if (!savedBefore664) setInitialZoom(13);
+              setCenter([loc.lat, loc.lng]);
+            }
           }
         }
         setLoading(false);
       },
-      () => { setLoading(false); },
+      () => { void openWithoutGps664(); },
       { timeout: 10000, enableHighAccuracy: true, maximumAge: 0 },
     );
     const stopId = setTimeout(() => navigator.geolocation.clearWatch(watchId), 12000);
@@ -808,14 +864,18 @@ export default function MapPage() {
   }, []);
 
   const fetchTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // 664 — une réponse partie pour l'ancien endroit ne remplace jamais celle du nouveau.
+  const poiGuard664 = useRef(new RequestGuard664());
   const fetchPois = useCallback(
     async (lat: number, lng: number, category: PoiCategory | "all") => {
       if (fetchTimeoutRef.current) clearTimeout(fetchTimeoutRef.current);
+      const n664 = poiGuard664.current.start();
       fetchTimeoutRef.current = setTimeout(async () => {
         setFetching(true);
         setError(null);
         try {
           const list = await getNearbyPois({ lat, lng, maxDistance: 10000, category: category === "all" ? undefined : category });
+          if (!poiGuard664.current.isCurrent(n664)) return;
           // 27/10 — les lieux s'AJOUTENT au cache de la session (avant : remplacés, le groupe de lieux de
           // Paris disparaissait ~1 s en revenant de Lyon, mesuré). Une autre catégorie = liste propre.
           // Zone COUVERTE par cette réponse : 10 km, ou moins si le serveur a coupé à 200 lieux (les plus
@@ -836,40 +896,44 @@ export default function MapPage() {
     [router],
   );
   useEffect(() => {
-    if (loading) return;
+    if (loading || !zoneKnown664) return;
     fetchPois(center[0], center[1], "all");
-  }, [loading, fetchPois, center, reloadTick]);
+  }, [loading, zoneKnown664, fetchPois, center, reloadTick]);
 
   useEffect(() => {
-    if (loading || !showSpots) return;
+    if (loading || !zoneKnown664 || !showSpots) return;
+    let stale = false;
     const tid = setTimeout(async () => {
       try {
-        setSpots(await getNearbyPawSpots({ lat: center[0], lng: center[1], radius: 25000 }));
+        const list = await getNearbyPawSpots({ lat: center[0], lng: center[1], radius: 25000 });
+        if (!stale) setSpots(list);
       } catch (e) {
         if (e instanceof ApiError && e.status === 401) router.replace("/login");
       }
     }, 400);
-    return () => clearTimeout(tid);
-  }, [loading, showSpots, center, router, reloadTick]);
+    return () => { stale = true; clearTimeout(tid); };
+  }, [loading, zoneKnown664, showSpots, center, router, reloadTick]);
 
   useEffect(() => {
-    if (loading || !showReports) return;
+    if (loading || !zoneKnown664 || !showReports) return;
+    let stale = false;
     const tid = setTimeout(async () => {
       try {
         const r = await getNearbyReports({ lat: center[0], lng: center[1], maxDistance: 25000 });
-        setReports(r.reports);
+        if (!stale) setReports(r.reports);
       } catch (e) {
         if (e instanceof ApiError && e.status === 401) router.replace("/login");
       }
     }, 400);
-    return () => clearTimeout(tid);
-  }, [loading, showReports, center, router, reloadTick]);
+    return () => { stale = true; clearTimeout(tid); };
+  }, [loading, zoneKnown664, showReports, center, router, reloadTick]);
 
   const membersSubscribed = !!(benefits?.pawspotActive || benefits?.premiumActive || benefits?.isPremium);
   useEffect(() => {
     // 25/09 — la couche « proches » pour tous (le serveur décide ce qu'il
     // renvoie), comme l'app : sinon un ami ou un gardien proche pouvait manquer.
-    if (loading) { setMembers([]); nearbyCache2710.current.clear(); return; }
+    if (loading || !zoneKnown664) { setMembers([]); nearbyCache2710.current.clear(); return; }
+    let stale = false;
     const tid = setTimeout(async () => {
       try {
         // 27/10 (ordre de Daniel : « les groupes apparaissent ou disparaissent selon les fois ») — MESURÉ :
@@ -879,6 +943,7 @@ export default function MapPage() {
         // session (même identifiant = fiche la plus récente) : l'affichage précédent reste tant que le nouveau
         // n'est pas prêt, et une position précise déjà connue ne redevient jamais floutée.
         const fresh = await getNearbyMembers({ lat: center[0], lng: center[1], radiusInMeters: 25000 });
+        if (stale) return;
         // Zone couverte : 25 km, ou moins si le serveur a coupé un rôle à 80 fiches (les plus proches).
         const byRole = new Map<string, number[]>();
         for (const m of fresh) { const c = m.location?.coordinates; if (!Array.isArray(c) || c.length < 2) continue; const k = String(m.role || ""); (byRole.get(k) || byRole.set(k, []).get(k)!).push(haversineKm(center[0], center[1], c[1], c[0])); }
@@ -891,8 +956,8 @@ export default function MapPage() {
         if (e instanceof ApiError && e.status === 401) router.replace("/login");
       }
     }, 400);
-    return () => clearTimeout(tid);
-  }, [loading, center, router, reloadTick]);
+    return () => { stale = true; clearTimeout(tid); };
+  }, [loading, zoneKnown664, center, router, reloadTick]);
 
   useEffect(() => {
     if (loading) return;
@@ -1120,6 +1185,12 @@ export default function MapPage() {
       .sort((a, b) => a.shownKm - b.shownKm);
   }, [allMembers, center, distanceFrom]);
   const membersAround = membersNear.length;
+  // 664 — « autour de toi » seulement si la carte est VRAIMENT près de ma position ; sinon le nom de la ville choisie, ou
+  // « dans la zone affichée » (carte déplacée à la main).
+  const nearMe664 = !!userLocation && haversineKm(userLocation.lat, userLocation.lng, center[0], center[1]) <= 50;
+  const placeName664 = !nearMe664 && zoneName664?.label && haversineKm(zoneName664.lat, zoneName664.lng, center[0], center[1]) <= 25 ? zoneName664.label : "";
+  const aroundTitle664 = nearMe664 ? t("map_around_title") : placeName664 ? around664(lang, placeName664) : h664(lang, "z_here");
+  const askZone664 = () => { cityInputRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }); cityInputRef.current?.focus({ preventScroll: true }); };
   // Personne DANS la zone visible (les 3 rôles, sans filtre) = état vide.
   const membersInView = useMemo(() => {
     if (!viewBounds) return membersAround;
@@ -1511,6 +1582,8 @@ export default function MapPage() {
   function handleMapMove(c: { lat: number; lng: number }) {
     const distance = Math.sqrt(Math.pow(c.lat - center[0], 2) + Math.pow(c.lng - center[1], 2));
     if (distance > 0.005) setCenter([c.lat, c.lng]);
+    // 664 — sans zone connue, s'approcher à la main vaut un choix : on regarde cet endroit.
+    if (!zoneKnown664) { try { if ((mapRef.current?.getZoom() ?? 0) >= 9) setZoneKnown664(true); } catch { /* */ } }
   }
   function handleZoomChange(z: number) {
     try { localStorage.setItem("hopetsit:lastMapZoom", String(z)); } catch { /* ignore */ }
@@ -1567,7 +1640,10 @@ export default function MapPage() {
     const onFound = (pos: GeolocationPosition) => {
       const loc = { lat: pos.coords.latitude, lng: pos.coords.longitude };
       setUserLocation(loc);
+      setZoneKnown664(true);
       setCenter([loc.lat, loc.lng]);
+      saveCenter664(loc);
+      clearPickedZone664(getStoredUser()); // « ma position » remplace la ville choisie
       setFocusTarget({ ...loc, ts: Date.now(), zoom: 14 });
       setLocating(false);
     };
@@ -1883,6 +1959,21 @@ export default function MapPage() {
         </form>
       </div>
       {cityError && <p className="mt-2 text-right text-xs font-semibold text-[#C92A12]">{t("map_search_city_none")}</p>}
+      {/* 664 — aucune zone connue (position refusée, pas de ville sur le profil) : on demande, on n'invente pas. Au-dessus de
+          la carte : visible sans faire défiler, au téléphone comme sur ordinateur. */}
+      {!zoneKnown664 && (
+        <div className="mt-3 flex flex-col gap-3 rounded-[20px] bg-white p-4 sm:flex-row sm:items-center" style={{ boxShadow: `inset 0 0 0 1.5px ${roleColor}` }} data-zone-ask-664="">
+          <div className="min-w-0 flex-1">
+            <p className="text-[17px] font-extrabold text-[#231715]">{h664(lang, "z_need_t")}</p>
+            <p className="mt-0.5 text-[14px] font-semibold leading-snug text-[#6E4F48]">{h664(lang, "z_map_paris")}</p>
+            {locateMsg && <p className="mt-1 text-[14px] font-bold text-[#9E1F0B]" role="alert">{locateMsg}</p>}
+          </div>
+          <div className="grid grid-cols-2 gap-2 sm:w-[360px]">
+            <SignatureButton tone={roleKey(myRole)} icon="pin" label={h664(lang, "z_choose")} onClick={askZone664} />
+            <SignatureButton tone={roleKey(myRole)} kind="secondary" icon="locate" label={h664(lang, "z_use_me")} loading={locating} onClick={locateMe} className="!min-h-[56px]" />
+          </div>
+        </div>
+      )}
       {error && <div className="mt-3 rounded-xl bg-[#FBE9E5] px-4 py-3 text-sm text-[#9E1F0B]">{error}</div>}
 
       {/* ── 2 COLONNES sur ordinateur : carte | panneau ── */}
@@ -2224,8 +2315,12 @@ export default function MapPage() {
                 if (id === "balade") return getStoredUser() ? (
                   <div key="cap-balade" className="flex flex-col items-center">
                     {myLive.on && <WalkBadge startedAt={myLive.startedAt} followers={myLive.followers} nowTs={nowTs} t={t} />}
-                    <PawJewel palette={myLive.on ? WALK_ON : WALK_OFF} icon="directions_walk" label={`${myLive.on ? t("p601_pawmap590_walk_live") : t("p601_pawmap590_walk")} — ${t("p601_pawmap586_direct_help")}`} onClick={() => setLiveInfoOpen(true)} active={myLive.on} />
-                    <span className="-mt-1 whitespace-nowrap text-[9.5px] font-bold leading-none" style={{ color: myLive.on ? "#2A9A48" : dark ? "#FAEEEA" : "#17141F", fontFamily: "Poppins, Inter, system-ui, sans-serif" }}>{myLive.on ? t("p601_pawmap590_walk_live") : t("p601_pawmap590_walk")}</span>
+                    {/* 664 — nouveau dessin (Daniel) : components/WalkButton664. Même place, même zone de toucher, même action. */}
+                    <WalkButton664 live={myLive.on} startedAt={myLive.startedAt} tap={Math.min(52, 44 / Math.min(1, capsuleScale || 1)) /* barre réduite sur un petit écran : le doigt garde ses 44 px */} onClick={() => setLiveInfoOpen(true)}
+                      title={`${myLive.on ? t("p601_pawmap590_walk_live") : t("p601_pawmap590_walk")} — ${t("p601_pawmap586_direct_help")}`}
+                      status={myLive.on ? t("p601_pawmap590_walk_live") : h664(lang, "walk_st_off")}
+                      aria={(mm, ss) => !myLive.on ? h664(lang, "walk_off") : mm == null ? t("p601_pawmap590_walk_live") : h664(lang, "walk_live", { m: mm, s: ss ?? 0 })} />
+                    <WalkLabel664 live={myLive.on} text={myLive.on ? t("p601_pawmap590_walk_live") : t("p601_pawmap590_walk")} />
                   </div>
                 ) : null;
                 // 25/09 (586, point 3) — ŒIL « qui me voit » : un clic = état
@@ -2483,23 +2578,24 @@ export default function MapPage() {
               </div>
 
               {/* Compteur cliquable → liste des membres. */}
-              <button
+              {zoneKnown664 && <button
                 type="button"
                 onClick={() => { setSidePanel(sidePanel === "members" ? null : "members"); setSheet("full"); }}
                 className={`mt-2 flex w-full items-center gap-3 rounded-xl p-2.5 text-left transition ${sidePanel === "members" ? roleLight : "bg-[#FFF5F0] hover:bg-[#FAF1EC]"}`}
               >
                 <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-white" style={{ background: roleColor }}><AppIcon name="people" size={18} color="#fff" /></span>
                 <span className="min-w-0 flex-1">
-                  <span className={`block text-sm font-bold ${roleTextDark}`}>{membersAround === 1 ? t("map_members_around_1") : t("map_members_around").replace("{count}", String(membersAround))}</span>
+                  <span className={`block text-sm font-bold ${roleTextDark}`} data-members-around-664={nearMe664 ? "me" : placeName664 || "zone"}>{nearMe664 ? (membersAround === 1 ? t("map_members_around_1") : t("map_members_around").replace("{count}", String(membersAround))) : `${aroundTitle664} · ${membersAround}`}</span>
                   <span className="block text-xs text-[#6E4F48]">{t("map_panel_members_title")}</span>
                 </span>
                 <AppIcon name="arrow-right" size={18} color={roleColor} />
-              </button>
+              </button>}
 
-              {/* Carte vide = une action (idée 1). */}
-              {membersInView === 0 && (
-                <div className="mt-2 rounded-xl bg-[#FFF5F0] p-3">
-                  <p className="text-sm font-bold text-[#231715]">{t("map_empty_title")}</p>
+              {/* Carte vide = une action (idée 1). 664 — « Aucun profil dans ce rayon » + « Modifier ma zone ». */}
+              {zoneKnown664 && membersInView === 0 && (
+                <div className="mt-2 rounded-xl bg-[#FFF5F0] p-3" data-zone-empty-664="">
+                  <p className="text-[15px] font-extrabold text-[#231715]">{h664(lang, "z_none_t")}</p>
+                  <button type="button" onClick={askZone664} className="mt-2 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[14px] bg-white px-4 text-sm font-bold" style={{ color: ROLE_TEXT_DARK[roleColor] || roleColor, boxShadow: `inset 0 0 0 1.5px ${roleColor}` }} data-zone-change-664=""><AppIcon name="pin" size={16} color={roleColor} />{h664(lang, "z_change")}</button>
                   {myRole === "owner" ? (
                     <Link href="/posts/create" className="mt-2 flex min-h-[44px] items-center justify-center gap-2 rounded-[14px] bg-owner px-4 text-sm font-bold text-white transition hover:bg-owner-dark">
                       <AppIcon name="megaphone" size={16} color="#fff" />{t("map_empty_owner_cta")}
@@ -2722,7 +2818,12 @@ export default function MapPage() {
                   )}
                   {sidePanel !== "members" && <ModePicker mode={routeMode} onChange={setRouteMode} label={t("map_route_mode_label")} labels={{ walk: t("map_route_mode_walk"), bike: t("map_route_mode_bike"), car: t("map_route_mode_car") }} />}
                   {rows.length === 0 ? (
-                    <p className="mt-3 text-sm text-[#6E4F48]">{t("map_panel_empty")}</p>
+                    sidePanel === "members" ? (
+                      <div className="mt-3">
+                        <p className="text-[15px] font-extrabold text-[#231715]">{h664(lang, "z_none_t")}</p>
+                        <button type="button" onClick={askZone664} className="mt-1 min-h-[44px] text-[14px] font-bold underline underline-offset-4" style={{ color: ROLE_TEXT_DARK[roleColor] || roleColor }}>{h664(lang, "z_change")}</button>
+                      </div>
+                    ) : <p className="mt-3 text-sm text-[#6E4F48]">{t("map_panel_empty")}</p>
                   ) : (
                     <ul className="mt-3 space-y-1.5">
                       {rows.slice(0, 30).map((r) => (
@@ -2756,14 +2857,14 @@ export default function MapPage() {
             })()}
 
             {/* AUTOUR DE TOI : 6 lieux les plus proches. */}
-            {!noneSelected && (() => {
+            {!noneSelected && zoneKnown664 && (() => {
               const from = userLocation ?? { lat: center[0], lng: center[1] };
               const near = visiblePois.map((p) => { const [lng, lat] = p.location.coordinates; return { p, km: haversineKm(from.lat, from.lng, lat, lng) }; }).sort((a, b) => a.km - b.km).slice(0, 6);
               return (
                 <div id="around-list" className="mt-3 scroll-mt-24 rounded-2xl bg-white p-3">
                   <div className="flex items-center gap-2">
                     <span className="grid h-8 w-8 place-items-center rounded-full bg-[#8B5CF6] text-white"><AppIcon name="locate" size={16} color="#fff" /></span>
-                    <h2 className="font-display text-base font-bold text-[#231715]">{t("map_around_title")}</h2>
+                    <h2 className="font-display text-base font-bold text-[#231715]" data-around-title-664="">{aroundTitle664}</h2>
                   </div>
                   <p className="mt-1 text-xs text-[#6E4F48]">{t("map_around_sub")}</p>
                   <ModePicker mode={routeMode} onChange={setRouteMode} label={t("map_route_mode_label")} labels={{ walk: t("map_route_mode_walk"), bike: t("map_route_mode_bike"), car: t("map_route_mode_car") }} />
@@ -2899,7 +3000,7 @@ export default function MapPage() {
       {/* 25/09 (587) — lueur verte qui respire de la pilule « En direct » (fixe si « réduire les animations »). */}
       <style>{`@keyframes hps-live-breathe{0%,100%{box-shadow:0 0 0 3px rgba(22,163,74,.28),0 0 14px 3px rgba(22,163,74,.45)}50%{box-shadow:0 0 0 6px rgba(22,163,74,.22),0 0 26px 9px rgba(22,163,74,.62)}}.hps-live-breathe{animation:hps-live-breathe 1.6s ease-in-out infinite}@media (prefers-reduced-motion: reduce){.hps-live-breathe{animation:none}}`}</style>
       <PawMapFonts />
-      <style>{`${JEWEL_CSS}.hps-rail-scroll::-webkit-scrollbar{display:none}@keyframes hps-dot-pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,255,255,.7)}50%{box-shadow:0 0 0 5px rgba(255,255,255,0)}}.hps-dot-pulse{animation:hps-dot-pulse 1.6s ease-in-out infinite}@media (prefers-reduced-motion: reduce){.hps-dot-pulse{animation:none}}`}</style>
+      <style>{`${JEWEL_CSS}${WALK_CSS_664}.hps-rail-scroll::-webkit-scrollbar{display:none}@keyframes hps-dot-pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,255,255,.7)}50%{box-shadow:0 0 0 5px rgba(255,255,255,0)}}.hps-dot-pulse{animation:hps-dot-pulse 1.6s ease-in-out infinite}@media (prefers-reduced-motion: reduce){.hps-dot-pulse{animation:none}}`}</style>
       <PawMapLegendModal open={legendOpen} onClose={() => setLegendOpen(false)} role={roleKey(myRole)} />
       {/* 26/09 (589) — fenêtre d'annonce (une fois par navigateur). */}
       <PawMapAnnouncement enabled={!loading} dark={dark} />
@@ -3156,7 +3257,7 @@ function keepUnknownIds(saved: string[] | null, next: string[], known: string[])
   }
   return out;
 }
-/** kJewelWalkOn / kJewelWalkOff de l'app : vert en direct, encre chaude à l'arrêt. */
+/** Vert du direct et encre chaude (liste « Modifier la barre »). 664 : le bouton lui-même est dessiné par WalkButton664. */
 const WALK_ON: JewelPalette = ["#7FE39A", "#2E9E48", "#1D7A34"];
 const WALK_OFF: JewelPalette = ["#3A2621", "#231715", "#150D0B"];
 

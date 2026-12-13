@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useT } from "@/lib/i18n/LanguageProvider";
 import { AppIcon, type AppIconName } from "@/components/AppIcon";
+import { PawDisc664 } from "@/components/PawDisc664";
+import { cleanNotifText664, notifRoute664 } from "@/lib/notifRoute664";
 import { useSocketEvent } from "@/lib/useSocket";
 import {
   AppNotification,
@@ -23,61 +25,8 @@ import {
  * les events socket déjà émis (booking:paid / accepted, application:new,
  * notification.new).
  */
-/**
- * v409 — Daniel : "quand on clique sur la notif, ça doit nous amener au bon
- * onglet ou action". Route web cible selon le type + data de la notification.
- * Renvoie null si aucune action pertinente (on se contente de marquer lu).
- */
-function routeForNotification(n: AppNotification): string | null {
-  const ty = (n.type || "").toLowerCase();
-  const d = (n.data || {}) as Record<string, unknown>;
-  const conversationId = typeof d.conversationId === "string" ? d.conversationId : "";
-  const bookingId = typeof d.bookingId === "string" ? d.bookingId : "";
-  const applicationId = typeof d.applicationId === "string" ? d.applicationId : "";
-  const role = getStoredUser()?.role || "";
-
-  // 620b (24/10) — candidature recalculée (dates posées, ou demande passée à un autre service) :
-  // le propriétaire arrive sur la LISTE DES CANDIDATS de sa demande (même écran que l'app 620) ;
-  // un gardien / promeneur arrive sur ses tarifs (« ajoute ton tarif par visite pour rester candidat »)
-  // ou sur ses candidatures.
-  if (ty === "application_pricing_updated" || ty === "application_service_changed" || ty === "post_dates_required" || d.pricing620 === "1" || d.serviceChanged === "1") {
-    if (role === "owner" || ty === "post_dates_required") return applicationId ? `/posts?application=${encodeURIComponent(applicationId)}` : "/posts";
-    if (ty === "application_service_changed") return "/dashboard#rates-620";
-    return "/bookings";
-  }
-
-  // Suivi en direct (PawFollow) — carte dans le chat, sinon page de balade.
-  if (ty.includes("tracking") || ty.includes("pawfollow") || ty.includes("follow")) {
-    if (conversationId) return `/chat?c=${conversationId}`;
-    if (bookingId) return `/walk/${bookingId}`;
-    return "/chat";
-  }
-  // Messages → chat (deep-link conversation).
-  if (ty.includes("message") || ty.includes("chat")) {
-    return conversationId ? `/chat?c=${conversationId}` : "/chat";
-  }
-  // Demandes d'amis → page amis ; autres demandes/candidatures → réservations.
-  if (ty.includes("friend")) return "/friends/live";
-  if (ty.includes("application") || ty.includes("candidat") || ty.includes("request"))
-    return "/bookings";
-  // Paiements / réservations / acceptations / refus / annulations → réservations.
-  if (
-    ty.includes("paid") || ty.includes("payment") || ty.includes("payout") ||
-    ty.includes("booking") || ty.includes("accept") || ty.includes("refus") ||
-    ty.includes("declin") || ty.includes("reject") || ty.includes("cancel")
-  ) {
-    return "/bookings";
-  }
-  // Avis → profil ; abonnements/promo/boost → boutique.
-  if (ty.includes("review") || ty.includes("rating")) return "/profile";
-  if (
-    ty.includes("promo") || ty.includes("subscription") || ty.includes("premium") ||
-    ty.includes("pawspot") || ty.includes("boost")
-  ) {
-    return "/boutique";
-  }
-  return null;
-}
+// 664 (13/12) — où mène un avis : lib/notifRoute664 (la MÊME règle que la bannière en direct : le dossier, la
+// conversation, la page concernée). La patte HoPetSit en tête de chaque ligne, comme dans la bannière.
 
 // 24/09/2026 — LOT B : icônes maison (AppIcon) à la place des emojis (norme
 // NORME_DESIGN.md : zéro emoji dans l'interface), un sens par icône.
@@ -95,8 +44,9 @@ function iconForType(type: string): AppIconName {
 }
 
 export default function NotificationBanner() {
-  const { t } = useT();
+  const { t, lang } = useT();
   const router = useRouter();
+  const role = getStoredUser()?.role || "owner";
   const [items, setItems] = useState<AppNotification[]>([]);
   const [loaded, setLoaded] = useState(false);
   // v411 — Daniel : "le bandeau en liste déroulée gêne". On le replie en une
@@ -172,7 +122,7 @@ export default function NotificationBanner() {
       );
       markNotificationRead(n.id).catch(() => {});
     }
-    const route = routeForNotification(n);
+    const route = notifRoute664(n, getStoredUser()?.role || "");
     if (route) router.push(route);
   }
 
@@ -277,21 +227,21 @@ export default function NotificationBanner() {
                       : "border-owner/20 bg-owner-light/30"
                   }`}
                 >
-                  <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#FAF1EC]"><AppIcon name={iconForType(n.type)} size={16} color="#C92A12" /></span>
+                  <span className="mt-0.5 shrink-0 pb-1 pr-1"><PawDisc664 role={role} size={36} icon={iconForType(n.type)} /></span>
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-2">
-                      <span className="truncate font-semibold text-ink">{n.title}</span>
+                      <span className="truncate font-semibold text-ink">{cleanNotifText664(n.title) || n.title}</span>
                       {!n.readAt && (
                         <span className="h-2 w-2 shrink-0 rounded-full bg-owner" aria-hidden />
                       )}
                     </span>
                     {n.body && (
                       <span className="mt-0.5 block text-sm text-ink-muted line-clamp-2">
-                        {n.body}
+                        {cleanNotifText664(n.body) || n.body}
                       </span>
                     )}
                     <span className="mt-0.5 block text-xs text-ink-soft">
-                      {new Date(n.createdAt).toLocaleString()}
+                      {new Date(n.createdAt).toLocaleString(lang, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
                     </span>
                   </span>
                 </button>

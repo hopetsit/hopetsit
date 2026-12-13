@@ -5,12 +5,11 @@
 //
 // Sauvegarde OPTIMISTE à chaque changement + rollback si le serveur refuse.
 // Aperçu des sons via `audioplayers` sur `assets/sounds/<nom>.m4a`.
-import 'package:audioplayers/audioplayers.dart';
-import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 
 import 'package:hopetsit/data/network/api_client.dart';
+import 'package:hopetsit/services/notif_sound664.dart';
 import 'package:hopetsit/utils/logger.dart';
 import 'package:hopetsit/utils/storage_keys.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
@@ -47,7 +46,6 @@ class NotificationPrefsController extends GetxController {
 
   final ApiClient _api;
   final GetStorage _storage;
-  final AudioPlayer _player = AudioPlayer();
 
   final RxBool loading = false.obs;
   final RxBool saving = false.obs;
@@ -56,6 +54,8 @@ class NotificationPrefsController extends GetxController {
   final RxMap<String, bool> categories = <String, bool>{
     for (final k in categoryKeys) k: true,
   }.obs;
+  /// 664 (Daniel) — recevoir AUSSI les notifications par e-mail. Absent côté serveur (≤ 663) = oui.
+  final RxBool email = true.obs;
   final RxString previewing = ''.obs;
 
   @override
@@ -67,20 +67,24 @@ class NotificationPrefsController extends GetxController {
 
   @override
   void onClose() {
-    _player.dispose();
+    NotifSound664.stop();
     super.onClose();
   }
 
   void _applyCache() {
     try {
       final raw = _storage.read(StorageKeys.notificationPrefsCache);
-      if (raw is Map) _applyJson(Map<String, dynamic>.from(raw));
+      // 664 — copie rangée PAR COMPTE : jamais le réglage de la personne connectée avant.
+      if (raw is Map && (raw['account'] ?? '') == NotifSound664.accountKey()) {
+        _applyJson(Map<String, dynamic>.from(raw));
+      }
     } catch (_) {/* cache facultatif */}
   }
 
   void _applyJson(Map<String, dynamic> json) {
     final s = (json['sound'] ?? '').toString();
     if (sounds.contains(s)) sound.value = s;
+    if (json['email'] is bool) email.value = json['email'] as bool;
     final cats = json['categories'];
     if (cats is Map) {
       for (final k in categoryKeys) {
@@ -90,7 +94,9 @@ class NotificationPrefsController extends GetxController {
     }
     try {
       _storage.write(StorageKeys.notificationPrefsCache, {
+        'account': NotifSound664.accountKey(),
         'sound': sound.value,
+        'email': email.value,
         'categories': Map<String, bool>.from(categories),
       });
     } catch (_) {/* best-effort */}
@@ -135,6 +141,14 @@ class NotificationPrefsController extends GetxController {
     await _patch({'categories': {key: enabled}}, () => categories[key] = previous);
   }
 
+  /// 664 — « E-mail » oui / non (optimiste + rollback). Les e-mails de sécurité partent toujours.
+  Future<void> setEmail(bool on) async {
+    final previous = email.value;
+    if (previous == on) return;
+    email.value = on;
+    await _patch({'email': on}, () => email.value = previous);
+  }
+
   /// Change le son (optimiste + rollback) et le fait entendre.
   Future<void> setSound(String value) async {
     if (!sounds.contains(value)) return;
@@ -148,37 +162,21 @@ class NotificationPrefsController extends GetxController {
     await _patch({'sound': value}, () => sound.value = previous);
   }
 
-  /// Aperçu : bark/meow/tweet = fichier m4a ; vibrate = vibration ;
-  /// default = son système court ; silent = rien.
+  /// « Écouter » — voir services/notif_sound664.dart. Un fichier illisible est DIT (avant : silence).
   Future<void> preview(String value) async {
     previewing.value = value;
-    try {
-      switch (value) {
-        case 'frog':
-        case 'bark':
-        case 'meow':
-        case 'tweet':
-          await _player.stop();
-          await _player.play(AssetSource('sounds/$value.m4a'));
-          break;
-        case 'vibrate':
-          await HapticFeedback.vibrate();
-          break;
-        case 'default':
-          // v567 — le son par défaut est un vrai bip moderne (chime).
-          await _player.stop();
-          await _player.play(AssetSource('sounds/chime.m4a'));
-          await HapticFeedback.lightImpact();
-          break;
-        default:
-          break;
-      }
-    } catch (e) {
-      AppLogger.logError('sound preview failed', error: e);
-    } finally {
-      Future.delayed(const Duration(milliseconds: 900), () {
-        if (previewing.value == value) previewing.value = '';
-      });
+    final ok = await NotifSound664.preview(value);
+    if (!ok) {
+      previewing.value = '';
+      CustomSnackbar.showError(
+        title: 'common_error'.tr,
+        message: 'sound664_preview_error'.tr,
+        cause: 'sound_preview_$value',
+      );
+      return;
     }
+    Future.delayed(const Duration(milliseconds: 1400), () {
+      if (previewing.value == value) previewing.value = '';
+    });
   }
 }

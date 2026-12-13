@@ -7,18 +7,18 @@ import 'package:get/get.dart';
 import 'package:hopetsit/controllers/bookings_controller.dart';
 import 'package:hopetsit/models/booking_model.dart';
 import 'package:hopetsit/views/booking/booking_agreement_screen.dart';
-// 09/12 (lot F) — « Mon portefeuille » → « Paiements et reçus » (lot B) ; « Mes factures ».
-import 'package:hopetsit/views/booking/widgets/hub_money0912.dart';
 import 'package:hopetsit/views/booking/widgets/booking_hub_page0812.dart';
+import 'package:hopetsit/views/booking/widgets/booking_hub_view0812.dart';
+import 'package:hopetsit/views/pet_owner/posts/my_posts_screen.dart';
 
 /// « Réservations » côté propriétaire.
 ///
-/// 08/12 (lot A, cahier « Opetit » §2/§3/§6) — point de suivi unique : 4
-/// onglets fixes À faire / En attente / À venir / Historique, « En cours »
-/// épinglé, cartes allégées à UNE action ; le reste (chronologie, code de
-/// remise, avis, annulation, message) est dans la fiche de réservation.
-/// Toute la logique (statuts serveur, paiement, remise, annulation, avis)
-/// reste celle d'avant : `booking_actions0812.dart` rappelle les mêmes appels.
+/// 664 (Daniel, 13/12 — cahier §4) — trois vues : Rendez-vous (par défaut),
+/// Demandes, Historique ; « Action requise » quand un geste est attendu ; un
+/// seul accès « Paiements et factures » ; « Mes demandes » dans Demandes. Le
+/// reste (chronologie, code de remise, avis, annulation, message) est dans la
+/// fiche. Toute la logique (statuts serveur, paiement, remise, annulation,
+/// avis) reste celle d'avant : `booking_actions0812.dart`.
 class OwnerBookingsScreen extends StatefulWidget {
   const OwnerBookingsScreen({super.key});
 
@@ -64,8 +64,6 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // 09/12 (lot F, §3) — « Mon portefeuille » LIBELLÉ en haut à droite (plus
-    // d'icône seule) et, en bas, « Mon portefeuille » + « Mes factures ».
     return BookingHubPage0812(
       role: 'owner',
       accent: _ownerAccent,
@@ -74,8 +72,10 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
       lastError: _bookingsController.lastError,
       onRefresh: () => _bookingsController.loadBookings(),
       openDetail: _openDetail,
-      wallet: hubWalletLink0912('owner'),
-      invoices: hubInvoicesLink0912(),
+      links: <Hub0812Link>[
+        Hub0812Link('posts', 'resa664_my_requests'.tr, Icons.campaign_rounded,
+            () => Get.to(() => const MyPostsScreen())),
+      ],
     );
   }
 }

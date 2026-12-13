@@ -74,6 +74,9 @@ const Map<String, String> kGris662Exceptions = <String, String>{
   // Card662 s'appuie sur la carte du kit en lui PASSANT ses tons teintés
   // (surface et filet du profil) : aucun neutre du kit n'est lu.
   'lib/widgets/status0912.dart#1': 'Widget build(BuildContext context) => Card661u(',
+  // 664 — rien n'est peint : l'appel donne au kit la couleur du profil (sinon
+  // vignettes et contours restaient rosés sur la page bleue ou verte).
+  'lib/views/booking/widgets/booking_hub_page0812.dart#1': 'U661.bg(context, accent: accent);',
   // Pill662 renvoie la pastille du kit seulement pour le ton « À faire »
   // (jaune doux #FDF1D2 / brun #7A5200), jamais pour le neutre.
   'lib/widgets/status0912.dart#2': 'return Pill661(label: label, tone: tone, icon: icon);',

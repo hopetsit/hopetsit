@@ -54,6 +54,16 @@ const EXCEPTIONS = [
   ["components/PawMapHeroBadge.tsx", "border-white/70", "ondes blanches autour de la pastille PawMap (sur le dégradé plein)"],
 ];
 
+// ── Maquette de Daniel, 13/12/2026 (« c'est lui », à reproduire EXACTEMENT) : le bouton « Balade en direct », et LUI SEUL.
+// [fichier, valeur, raison]. Teintes posées sur le vert sombre du bouton, jamais sur un fond clair. Toute autre page
+// qui écrirait ces valeurs reste refusée.
+const MAQUETTE_1312 = [
+  ["components/WalkButton664.tsx", "#A9B8AE", "maquette de Daniel, 13/12 : secondes du chrono"],
+  ["components/WalkButton664.tsx", "#7E8F86", "maquette de Daniel, 13/12 : point hors ligne"],
+  ["components/WalkButton664.tsx", "#F7F3EA", "maquette de Daniel, 13/12 : minutes du chrono"],
+  ["components/WalkButton664.tsx", "rgb(0,0,0)", "maquette de Daniel, 13/12 : ombres du bouton (aucun aplat)"],
+];
+
 const files = [];
 const walk = (d) => {
   for (const f of readdirSync(d)) {
@@ -89,6 +99,7 @@ const TEXT_CLASS = /\btext-\[#([0-9a-fA-F]{3,6})\]/g;
 const RGB = /rgba?\(\s*(\d{1,3})[\s,_]+(\d{1,3})[\s,_]+(\d{1,3})/g;
 
 const used = new Map();
+const maquette = (rel, v) => { const ok = MAQUETTE_1312.find(([f, c]) => f === rel && c === v); if (ok) used.set(ok, true); return !!ok; };
 for (const f of files) {
   const rel = relative(SRC, f);
   const lines = readFileSync(f, "utf8").split("\n");
@@ -106,6 +117,7 @@ for (const f of files) {
     for (const m of l.matchAll(HEX)) {
       const c = rgbOf(m[1]); const s = spread(c); const H = m[1].toUpperCase();
       if (["FFFFFF", "FFF", "000000", "000"].includes(H)) continue;
+      if (maquette(rel, `#${H}`)) continue;
       if (s <= 8) fail(f, n, `hexadécimal neutre #${H} (écart ${s})`);
       else if (Math.max(...c) >= 60 && Math.min(...c) < 200 && s < 24) fail(f, n, `ton moyen trop peu teinté #${H} (écart ${s} < 24 : filet, pastille ou texte atténué)`);
       else if (Math.min(...c) >= 200 && s < 14) fail(f, n, `fond clair trop peu teinté #${H} (écart ${s} < 14)`);
@@ -121,11 +133,12 @@ for (const f of files) {
     for (const m of l.matchAll(RGB)) {
       const c = [m[1], m[2], m[3]].map(Number); const s = spread(c);
       if (c.every((v) => v === 255)) continue;
+      if (maquette(rel, `rgb(${c.join(",")})`)) continue;
       if (s <= 8) fail(f, n, `rgb neutre rgb(${c.join(",")}) (écart ${s})`);
     }
   });
 }
-for (const e of EXCEPTIONS) if (!used.has(e)) fails.push(`exception devenue inutile (à retirer) : ${e[0]} ${e[1]}`);
+for (const e of [...EXCEPTIONS, ...MAQUETTE_1312]) if (!used.has(e)) fails.push(`exception devenue inutile (à retirer) : ${e[0]} ${e[1]}`);
 
 // ── 6. Jetons ──
 const cfg = readFileSync(join(root, "tailwind.config.ts"), "utf8");
@@ -170,4 +183,4 @@ if (fails.length) {
   for (const x of fails) console.error("  ✗ " + x);
   process.exit(1);
 }
-console.log(`ZÉRO GRIS — OK : ${files.length} fichiers relus, ${EXCEPTIONS.length} exceptions justifiées (toutes utilisées), jetons conformes.`);
+console.log(`ZÉRO GRIS — OK : ${files.length} fichiers relus, ${EXCEPTIONS.length} exceptions justifiées + ${MAQUETTE_1312.length} teintes de la maquette du bouton Balade (toutes utilisées), jetons conformes.`);

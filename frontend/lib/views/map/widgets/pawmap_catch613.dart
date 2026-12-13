@@ -115,7 +115,7 @@ PawPlushWin? pawCatchFromJson613(dynamic j, {DateTime? now}) {
 final AudioContext kPawCatchAudioContext613 = AudioContext(
   iOS: AudioContextIOS(
     category: AVAudioSessionCategory.ambient,
-    options: const {AVAudioSessionOptions.mixWithOthers},
+    options: const {}, // 664 — « mixWithOthers » est interdit avec « ambient » (refusé par le module audio)
   ),
   android: const AudioContextAndroid(
     isSpeakerphoneOn: false,

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart' show Geolocator, LocationPermission;
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:hopetsit/utils/storage_keys.dart';
@@ -16,9 +17,10 @@ import 'package:hopetsit/services/location_service.dart';
 import 'package:hopetsit/utils/home_radius_prefs.dart';
 import 'package:hopetsit/utils/logger.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
-import 'package:hopetsit/services/app_log655.dart';
+import 'package:hopetsit/services/home_position663.dart' show kmBetween663;
+import 'package:hopetsit/services/search_zone664.dart';
 
-class HomeController extends GetxController {
+class HomeController extends GetxController with WidgetsBindingObserver {
   HomeController({
     OwnerRepository? ownerRepository,
     WalkerRepository? walkerRepository,
@@ -45,7 +47,9 @@ class HomeController extends GetxController {
   final RxList<SitterModel> sitters = <SitterModel>[].obs;
   final RxBool isLoadingSitters = false.obs;
   // v565 — dernière erreur de chargement (sitters / walkers), vide = OK.
-  final RxString lastError = ''.obs;
+  // 664 — une par liste : la panne d'un onglet ne s'affiche plus dans l'autre.
+  final RxString sittersError = ''.obs;
+  final RxString walkersError = ''.obs;
 
   // Walkers (same "Promeneurs" tab layout as sitters — the Near Me slider
   // is shared with sitters via nearMeRadiusKm below).
@@ -75,45 +79,50 @@ class HomeController extends GetxController {
   /// du profil : sur un téléphone loin de sa ville, le libellé mentait).
   final RxBool anchoredOnGps = false.obs;
 
+  /// 664 — d'où vient la zone de la dernière recherche, et son nom.
+  final Rx<ZoneSource664> zoneSource = ZoneSource664.phone.obs;
+  final RxString zoneLabel = ''.obs;
+
+  /// 664 — une réponse partie avant un changement de zone, de rayon ou de profil est ignorée.
+  final RequestGuard664 _sittersRun664 = RequestGuard664();
+  final RequestGuard664 _walkersRun664 = RequestGuard664();
+  Zone664? _lastPhone664;
+  DateTime? _lastPhoneAt664;
+
   /// v565 — point d'ancrage de la recherche : ville manuelle, sinon GPS,
   /// sinon coordonnées enregistrées du profil (avant : GPS refusé = liste
   /// vide, alors que le profil connaît la ville).
-  Future<({double lat, double lng})?> _resolveAnchor() async {
+  ///
+  /// 664 — ordre unique (services/search_zone664.dart) : ville choisie → téléphone → DERNIÈRE ville choisie →
+  /// zone du profil → dernière demande. `zoneSource` et `zoneLabel` disent à l'écran ce qui est vraiment utilisé.
+  Future<({double lat, double lng})?> _resolveAnchor(bool Function() stillCurrent) async {
+    final zone = await _resolveZone664();
+    if (!stillCurrent()) return null; // recherche dépassée : ni zone ni nom affichés
+    zoneSource.value = zone?.source ?? ZoneSource664.none;
+    zoneLabel.value = zone?.label ?? '';
+    anchoredOnGps.value = zone?.source == ZoneSource664.phone;
+    if (zone == null) return null;
+    return (lat: zone.lat, lng: zone.lng);
+  }
+
+  Future<Zone664?> _resolveZone664() async {
     final mLat = searchLat.value;
     final mLng = searchLng.value;
-    if (mLat != null && mLng != null) {
-      anchoredOnGps.value = false;
-      return (lat: mLat, lng: mLng);
+    if (validPoint664(mLat, mLng)) {
+      return Zone664(lat: mLat!, lng: mLng!, label: searchCity.value.trim());
     }
+    Zone664? phone;
     try {
       final position = await LocationService()
           .getCurrentLocation(openSettingsIfBlocked: false); // 625 — chargement automatique : jamais les Réglages
       if (position != null) {
-        anchoredOnGps.value = true;
-        return (lat: position.latitude, lng: position.longitude);
+        phone = Zone664(lat: position.latitude, lng: position.longitude, source: ZoneSource664.phone);
+        _lastPhone664 = phone;
+        _lastPhoneAt664 = DateTime.now();
       }
     } catch (_) {/* GPS indisponible */}
-    try {
-      final profile = GetStorage().read(StorageKeys.userProfile) as Map<String, dynamic>?;
-      final loc = profile?['location'];
-      double? lat;
-      double? lng;
-      if (loc is Map) {
-        lat = (loc['lat'] as num?)?.toDouble();
-        lng = (loc['lng'] as num?)?.toDouble();
-        final coords = loc['coordinates'];
-        if ((lat == null || lng == null) && coords is List && coords.length == 2) {
-          lng = (coords[0] as num?)?.toDouble();
-          lat = (coords[1] as num?)?.toDouble();
-        }
-      }
-      lat ??= (profile?['latitude'] as num?)?.toDouble();
-      lng ??= (profile?['longitude'] as num?)?.toDouble();
-      if (lat != null && lng != null) {
-        anchoredOnGps.value = false;
-        return (lat: lat, lng: lng);
-      }
-    } catch (_) {/* profil illisible */}
+    final known = pickZone664(phone: phone, lastPicked: SearchZone664.read('owner'), profile: _profileZone664());
+    if (known != null) return known;
     // 650 (PAM) — compte créé par le parcours court : ni position accordée,
     // ni coordonnées de profil. Dernier repli : la position de SA demande la
     // plus récente (c'est là qu'il cherche un gardien), sinon les onglets
@@ -129,11 +138,36 @@ class HomeController extends GetxController {
       await Future<void>.delayed(const Duration(milliseconds: 500));
       fromPost = anchorFromPosts650();
     }
-    if (fromPost != null) {
-      anchoredOnGps.value = false;
-      return fromPost;
+    if (fromPost == null) return null;
+    return Zone664(lat: fromPost.lat, lng: fromPost.lng, source: ZoneSource664.request);
+  }
+
+  /// Zone enregistrée dans le profil actif (position + nom de la ville).
+  static Zone664? _profileZone664() {
+    try {
+      final profile = GetStorage().read(StorageKeys.userProfile) as Map<String, dynamic>?;
+      final loc = profile?['location'];
+      double? lat;
+      double? lng;
+      String city = '';
+      if (loc is Map) {
+        city = (loc['city'] as String?)?.trim() ?? '';
+        lat = (loc['lat'] as num?)?.toDouble();
+        lng = (loc['lng'] as num?)?.toDouble();
+        final coords = loc['coordinates'];
+        if ((lat == null || lng == null) && coords is List && coords.length == 2) {
+          lng = (coords[0] as num?)?.toDouble();
+          lat = (coords[1] as num?)?.toDouble();
+        }
+      }
+      lat ??= (profile?['latitude'] as num?)?.toDouble();
+      lng ??= (profile?['longitude'] as num?)?.toDouble();
+      if (city.isEmpty) city = (profile?['city'] as String?)?.trim() ?? '';
+      if (!validPoint664(lat, lng)) return null;
+      return Zone664(lat: lat!, lng: lng!, label: city, source: ZoneSource664.profile);
+    } catch (_) {
+      return null; // profil illisible
     }
-    return null;
   }
 
   /// Position de la demande la plus récente du propriétaire (null si aucune).
@@ -166,9 +200,40 @@ class HomeController extends GetxController {
     searchCity.value = city.trim();
     searchLat.value = lat;
     searchLng.value = lng;
+    SearchZone664.write('owner', label: city, lat: lat, lng: lng); // 664 — retenue si le GPS manque plus tard
+    reloadNearby664();
+  }
+
+  /// 664 — recharge gardiens ET promeneurs dans la zone et le rayon affichés. C'est la SEULE façon de
+  /// recharger ces listes : la liste de tous les gardiens du monde n'est plus jamais montrée ici.
+  Future<void> reloadNearby664() async {
     final r = nearMeRadiusKm.value.round();
-    loadNearbySitters(radiusKm: r);
-    loadNearbyWalkers(radiusKm: r);
+    await Future.wait(<Future<void>>[
+      loadNearbySitters(radiusKm: r),
+      loadNearbyWalkers(radiusKm: r),
+    ]);
+  }
+
+  /// 664 — au retour dans l'app : le téléphone a-t-il changé d'endroit (Paris → Espagne) ? Alors on relance.
+  /// Sans effet quand une ville a été choisie à la main, ni plus d'une fois toutes les 2 minutes.
+  Future<void> onAppResumed664() async {
+    if (validPoint664(searchLat.value, searchLng.value)) return;
+    final at = _lastPhoneAt664;
+    if (at != null && DateTime.now().difference(at) < const Duration(minutes: 2)) return;
+    final before = _lastPhone664;
+    try {
+      // ZOE 664 — position pas déjà autorisée : on ne demande RIEN ici. Sur Android la fenêtre système met l'app en
+      // pause puis « au premier plan » : redemander à chaque retour la rouvrait juste après un refus, et tournait en
+      // boucle une fois refusée pour de bon (même règle que services/home_position663.dart).
+      final perm = await Geolocator.checkPermission();
+      if (perm != LocationPermission.whileInUse && perm != LocationPermission.always) return;
+      final p = await LocationService().getCurrentLocation(openSettingsIfBlocked: false);
+      if (p == null) return;
+      _lastPhoneAt664 = DateTime.now();
+      if (before == null || kmBetween663(before.lat, before.lng, p.latitude, p.longitude) > 5) {
+        await reloadNearby664();
+      }
+    } catch (_) {/* position indisponible : la liste reste telle quelle */}
   }
 
   /// Réinitialise la recherche sur la position GPS de l'appareil.
@@ -176,14 +241,19 @@ class HomeController extends GetxController {
     searchCity.value = '';
     searchLat.value = null;
     searchLng.value = null;
-    final r = nearMeRadiusKm.value.round();
-    loadNearbySitters(radiusKm: r);
-    loadNearbyWalkers(radiusKm: r);
+    SearchZone664.clear('owner');
+    reloadNearby664();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) onAppResumed664(); // 664 — Paris le matin, l'Espagne le soir
   }
 
   @override
   void onInit() {
     super.onInit();
+    WidgetsBinding.instance.addObserver(this); // 664
     postController.addListener(_onTextChanged);
     // v23.1 part 240 — on demarre directement en mode nearby 50km plutot
     // que loadSitters() (full list sans distance). Daniel ne veut plus
@@ -198,6 +268,9 @@ class HomeController extends GetxController {
 
   @override
   void onClose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _sittersRun664.invalidate(); // 664 — profil changé : les réponses en route ne comptent plus
+    _walkersRun664.invalidate();
     postController.dispose();
     super.onClose();
   }
@@ -207,34 +280,11 @@ class HomeController extends GetxController {
         postController.text.trim().isNotEmpty || selectedImages.isNotEmpty;
   }
 
-  /// Loads all sitters (default, no location filter)
-  Future<void> loadSitters() async {
-    isLoadingSitters.value = true;
-    lastError.value = '';
-    offersNearMeEnabled.value = false;
-    try {
-      final sittersList = await _ownerRepository.getSitters();
-      sitters.assignAll(sittersList);
-    } on ApiException catch (error) {
-      AppLogger.logError('Failed to load sitters', error: error.message);
-      AppLog655.error('LOAD_FAILED', screen: 'reservations', error: error);
-      lastError.value = error.message;
-      sitters.clear();
-    } catch (error) {
-      AppLogger.logError('Failed to load sitters', error: error);
-      AppLog655.error('LOAD_FAILED', screen: 'reservations', error: error);
-      lastError.value = 'v565_bk_error_generic'.tr;
-      sitters.clear();
-    } finally {
-      isLoadingSitters.value = false;
-    }
-  }
-
   /// FIX #2 — Toggle "Offers Near Me": uses GPS to filter nearby sitters
   Future<void> toggleOffersNearMe(BuildContext context) async {
     if (offersNearMeEnabled.value) {
-      // Turn off → reload all sitters
-      await loadSitters();
+      // 664 — « désactiver » ramenait la liste du monde entier : on garde la zone.
+      await loadNearbySitters(radiusKm: nearMeRadiusKm.value.round());
       return;
     }
     await loadNearbySitters(radiusKm: nearMeRadiusKm.value.round());
@@ -249,10 +299,13 @@ class HomeController extends GetxController {
   /// sans aucun filtre). Desormais : liste vide assumee, l'UI affiche
   /// un empty state.
   Future<void> loadNearbySitters({required int radiusKm}) async {
+    final int run = _sittersRun664.start();
     isLoadingSitters.value = true;
+    sittersError.value = '';
     try {
-      // v565 — ancre : ville manuelle > GPS > coordonnées du profil.
-      final anchor = await _resolveAnchor();
+      // v565 — ancre : ville manuelle > GPS > dernière ville choisie > profil.
+      final anchor = await _resolveAnchor(() => _sittersRun664.isCurrent(run));
+      if (!_sittersRun664.isCurrent(run)) return;
       if (anchor == null) {
         sitters.clear();
         return;
@@ -262,17 +315,18 @@ class HomeController extends GetxController {
         lng: anchor.lng,
         radiusInMeters: radiusKm * 1000,
       );
+      if (!_sittersRun664.isCurrent(run)) return; // zone changée pendant l'attente
       sitters.assignAll(list);
       offersNearMeEnabled.value = true;
       nearMeRadiusKm.value = radiusKm.toDouble();
-    } on ApiException catch (error) {
-      AppLogger.logError('Failed to load nearby sitters', error: error.message);
-      sitters.clear();
     } catch (error) {
+      if (!_sittersRun664.isCurrent(run)) return;
       AppLogger.logError('Failed to load nearby sitters', error: error);
+      // 664 — une panne n'est pas « aucun profil » : l'écran propose « Réessayer ».
+      sittersError.value = error is ApiException && error.message.isNotEmpty ? error.message : 'v565_bk_error_generic'.tr;
       sitters.clear();
     } finally {
-      isLoadingSitters.value = false;
+      if (_sittersRun664.isCurrent(run)) isLoadingSitters.value = false;
     }
   }
 
@@ -281,37 +335,17 @@ class HomeController extends GetxController {
   // Near Me filter reusing the same radius slider.
   // ==========================================================================
 
-  /// Loads all walkers (default, no location filter).
-  Future<void> loadWalkers() async {
-    isLoadingWalkers.value = true;
-    lastError.value = '';
-    try {
-      final list = await _walkerRepository.getAllWalkers();
-      walkers.assignAll(list);
-    } on ApiException catch (error) {
-      AppLogger.logError('Failed to load walkers', error: error.message);
-      AppLog655.error('LOAD_FAILED', screen: 'reservations', error: error);
-      lastError.value = error.message;
-      walkers.clear();
-    } catch (error) {
-      AppLogger.logError('Failed to load walkers', error: error);
-      AppLog655.error('LOAD_FAILED', screen: 'reservations', error: error);
-      lastError.value = 'v565_bk_error_generic'.tr;
-      walkers.clear();
-    } finally {
-      isLoadingWalkers.value = false;
-    }
-  }
-
   /// Loads walkers filtered by GPS distance radius.
   /// v23.1 part 240 — meme fix que loadNearbySitters : on supprime le
   /// fallback-to-full quand la liste est vide (root cause "barre deconne
   /// regarde le profil est a + de 250 kms"). Liste vide assumee.
   Future<void> loadNearbyWalkers({required int radiusKm}) async {
+    final int run = _walkersRun664.start();
     isLoadingWalkers.value = true;
+    walkersError.value = '';
     try {
-      // v565 — ancre : ville manuelle > GPS > coordonnées du profil.
-      final anchor = await _resolveAnchor();
+      final anchor = await _resolveAnchor(() => _walkersRun664.isCurrent(run));
+      if (!_walkersRun664.isCurrent(run)) return;
       if (anchor == null) {
         walkers.clear();
         return;
@@ -321,15 +355,15 @@ class HomeController extends GetxController {
         lng: anchor.lng,
         radiusInMeters: radiusKm * 1000,
       );
+      if (!_walkersRun664.isCurrent(run)) return;
       walkers.assignAll(list);
-    } on ApiException catch (error) {
-      AppLogger.logError('Failed to load nearby walkers', error: error.message);
-      walkers.clear();
     } catch (error) {
+      if (!_walkersRun664.isCurrent(run)) return;
       AppLogger.logError('Failed to load nearby walkers', error: error);
+      walkersError.value = error is ApiException && error.message.isNotEmpty ? error.message : 'v565_bk_error_generic'.tr;
       walkers.clear();
     } finally {
-      isLoadingWalkers.value = false;
+      if (_walkersRun664.isCurrent(run)) isLoadingWalkers.value = false;
     }
   }
 
