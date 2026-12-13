@@ -227,15 +227,12 @@ const createApplication = async (req, res) => {
       // tarif horaire de référence (palier 60, sinon le plus proche).
       const walkPricing = resolveWalkPricing(provider.walkRates, Number(duration));
       const derivedHourly = walkPricing ? walkPricing.hourlyRate : null;
-      if (!derivedHourly || derivedHourly <= 0) {
-        return res.status(400).json({
-          error: refusal2511.refusalText(provider, 'walkRate'), // 2511b — langue du promeneur (avant : anglais)
-          details: 'Open your profile and set a price for 30 min or 60 min walks.',
-          code: 'NO_RATE', // ZOE 0712 — le PROMENEUR sans tarif passe ici (pas par `noRate` plus bas) : même code, sinon le journal garde un « 400 sans code »
-        });
-      }
+      // 665 (14/12, Daniel : « on m'oblige à mettre mes tarifs alors que le proprio a mis un tarif ») — le refus tombait
+      // ICI, avant même de lire la demande : un promeneur sans tarif ne pouvait pas répondre à une demande au prix
+      // fixé. Il est maintenant décidé plus bas, demande connue, comme pour le gardien.
+      noRate2511 = !derivedHourly || derivedHourly <= 0;
       // Sitter-shim so the downstream pricing code keeps working.
-      provider.hourlyRate = derivedHourly;
+      if (!noRate2511) provider.hourlyRate = derivedHourly;
     } else {
       // Default sitter path.
       provider = await Sitter.findById(sitterId);
@@ -296,14 +293,19 @@ const createApplication = async (req, res) => {
     // 661 — demande au prix FIXÉ par le propriétaire : le tarif de profil du prestataire ne sert pas au calcul,
     // donc son absence ne bloque plus la candidature (gardien). La devise est contrôlée plus bas (fixedBase).
     const ownerFixed661 = !!post620 && !tbd620 && require('../utils/ownerPrice661').fixedBase(post620) != null;
-    if (noRate2511 && !ownerFixed661 && !(dayService2511 && confirmOn2511)) {
+    // 665 (Daniel, 14/12 : « tu peux postuler sans tarif ou négocier ») — sans prix fixé ET sans tarif, la candidature
+    // part aussi en « tarif à venir » pour une balade et une visite à domicile (avant : la garde à la journée seulement).
+    // Seule exception : un promeneur sur une garde (ce n'est pas son métier). RATE_LATER_665=off rétablit le refus.
+    const rateLater665 = !/^(off|0|false|no)$/i.test(String(process.env.RATE_LATER_665 || 'on').trim())
+      && confirmOn2511 && !!post620 && !!unit2511b && (providerRole === 'walker' ? unit2511b === 'walk' : true);
+    if (noRate2511 && !ownerFixed661 && !(dayService2511 && confirmOn2511) && !rateLater665) {
       return res.status(400).json({
-        error: refusal2511.refusalText(provider, 'noRate'), // 2511b — langue du gardien (avant : anglais)
-        details: 'Update your profile with a non-zero rate and try again.',
+        error: refusal2511.refusalText(provider, providerRole === 'walker' ? 'walkRate' : 'noRate'), // 2511b — langue du gardien (avant : anglais)
+        details: providerRole === 'walker' ? 'Open your profile and set a price for 30 min or 60 min walks.' : 'Update your profile with a non-zero rate and try again.',
         code: 'NO_RATE', // 0712 — le journal de l'app reconnaît ce refus voulu (avant : 400 sans code = « défaut »)
       });
     }
-    if (visit620 && !ownerFixed661 && !(Number(provider.visitRate) > 0)) {
+    if (visit620 && !ownerFixed661 && !rateLater665 && !(Number(provider.visitRate) > 0)) {
       return res.status(400).json({
         error: refusal2511.refusalText(provider, 'visitRate'), // 2511b — langue du gardien (avant : anglais)
         code: 'VISIT_RATE_REQUIRED',
@@ -524,13 +526,13 @@ const createApplication = async (req, res) => {
         currency: bookingCurrency,
       };
       // 2511 — demande sans dates et gardien sans tarif à la journée : « tarif à venir » aussi (plus de « heure × 8 »).
-      if (!(Number(pricing620.appliedRate) > 0) && dayService2511 && confirmOn2511) pricing620.stale = true;
+      if (!(Number(pricing620.appliedRate) > 0) && ((dayService2511 && confirmOn2511) || rateLater665)) pricing620.stale = true;
       else if (!(Number(pricing620.appliedRate) > 0) && noRate2511) {
         return res.status(400).json({ error: rateRequiredText2511(), code: 'RATE_REQUIRED' });
       }
       tierPricing = { basePrice: null, pricingTier: 'indicative', appliedRate: pricing620.appliedRate, totalHours: 0, totalDays: 0 };
       pricingBreakdown = { basePrice: null, addOns: pricing620.addOns, addOnsTotal: pricing620.addOnsTotal, totalPrice: null, commission: null, netPayout: null, commissionRate: pricing620.commissionRate, currency: bookingCurrency };
-    } else if (post620 && (!visit620 || require('../utils/ownerPrice661').fixedBase(post620, bookingCurrency) != null)) {
+    } else if (post620 && (!visit620 || require('../utils/ownerPrice661').fixedBase(post620, bookingCurrency) != null || (rateLater665 && !(Number(provider.visitRate) > 0)))) {
       // 661 — une visite à domicile dont le prix est FIXÉ par le propriétaire passe aussi par ici (priceApplication).
       // 2610 (ZOE, ordre de Daniel du 26/10 « corrige le bug et les prix de toutes les
       // candidatures ») — CAUSE RACINE des prix faux : sur une demande DATÉE, le prix venait
@@ -553,7 +555,7 @@ const createApplication = async (req, res) => {
       // (même état que lors d'un changement de service : le propriétaire voit « Tarif à venir », rien n'est payable) et
       // il reçoit une notification en 3 gestes. Dès qu'il pose son tarif à la journée, repriceAfterRateChange la recalcule
       // et prévient les deux. RATE_CONFIRM_2511=off rétablit le refus.
-      const rateToConfirm2511 = !priced && dayService2511 && confirmOn2511;
+      const rateToConfirm2511 = !priced && ((dayService2511 && confirmOn2511) || rateLater665);
       if (!priced && !rateToConfirm2511) {
         return res.status(400).json({
           error: rateRequiredText2511(),

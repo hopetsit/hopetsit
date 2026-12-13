@@ -182,7 +182,9 @@ describe('2. createPost : 3 modes de dates + compatibilité 619', () => {
 
 describe('3. Candidature indicative → 409 → dates posées → recalcul → 200', () => {
   test('gardien sans tarif par visite → 400 VISIT_RATE_REQUIRED ; gardien avec tarif → candidature INDICATIVE (12 €/visite, totaux null)', async () => {
+    process.env.RATE_LATER_665 = 'off'; // 665 : le refus n'existe plus que sous coupe-circuit
     const no = await request(app).post(`/applications?ownerId=${S.owner._id}`).set(hdr(S.sitterNoVisit._id, 'sitter')).send({ postId: S.postTbd.id, serviceType: 'home_visit', description: 'Je passe voir Rex.' });
+    delete process.env.RATE_LATER_665;
     expect(no.status).toBe(400);
     expect(no.body.code).toBe('VISIT_RATE_REQUIRED');
     MAILS.length = 0;

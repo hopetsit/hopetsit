@@ -128,10 +128,12 @@ describe('Demande de visites à domicile datée sur 15 jours, 1 visite par jour 
   }, 60000);
 
   test('B. Sohane (aucun tarif par visite) et Sasha (tarif par visite à 0) : candidature refusée VISIT_RATE_REQUIRED', async () => {
+    process.env.RATE_LATER_665 = 'off'; // 665 : le refus n'existe plus que sous coupe-circuit
     const r1 = await apply(S.sohane, S.post.id, 'home_visit');
     expect(r1.status).toBe(400);
     expect(r1.body.code).toBe('VISIT_RATE_REQUIRED');
     const r2 = await apply(S.sasha, S.post.id, 'home_visit');
+    delete process.env.RATE_LATER_665;
     expect(r2.status).toBe(400);
     expect(r2.body.code).toBe('VISIT_RATE_REQUIRED');
   }, 60000);

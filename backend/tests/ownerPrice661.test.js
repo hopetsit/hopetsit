@@ -172,6 +172,26 @@ describe('B. OWNER_PRICE_661=on : le prix de l’annonce fait foi', () => {
     expect(r.status).toBe(201);
     expect((await fresh(String(r.body.application.id || r.body.application._id))).pricing).toMatchObject({ totalPrice: 72, netPayout: 60, ownerPrice661: true });
   }, 60000);
+  test('665 — cas de Daniel (14/12) : PROMENEUR sans aucun tarif, prix fixé à 10 € → candidature envoyée, il touche 10 €', async () => {
+    const w0 = await Walker.create({ password: S.w15.password, city: 'Zone test', country: 'FR', currency: 'EUR', verified: true, location: S.w15.location, appLocale: 'fr', name: 'Sans Tarif', email: 'prix665.sans@example.org', walkRates: [] });
+    const post = (await createPost({ ...WALK, startDate: day(40), endDate: day(40), budget: 10, ownerPriceFixed: true }).expect(201)).body.post;
+    const a = await apply(post, w0, 'walker', { serviceType: 'dog_walking', duration: 30, serviceDate: day(40), startDate: day(40), endDate: day(40) });
+    expect((await fresh(a)).pricing).toMatchObject({ basePrice: 10, netPayout: 10, commission: 2, totalPrice: 12, ownerPrice661: true });
+    // … et le propriétaire peut négocier dessus, puis le choisir.
+    const o = await offer(a, 9.6);
+    expect(o.status).toBeLessThan(300);
+  }, 60000);
+  test('665 — promeneur sans tarif et demande SANS prix fixé : « tarif à venir », jamais un refus ; RATE_LATER_665=off rétablit le refus', async () => {
+    const w1 = await Walker.create({ password: S.w15.password, city: 'Zone test', country: 'FR', currency: 'EUR', verified: true, location: S.w15.location, appLocale: 'fr', name: 'Sans Tarif Deux', email: 'prix665.deux@example.org', walkRates: [] });
+    const post = (await createPost({ ...WALK, startDate: day(41), endDate: day(41) }).expect(201)).body.post;
+    const body = { serviceType: 'dog_walking', duration: 30, serviceDate: day(41), startDate: day(41), endDate: day(41) };
+    process.env.RATE_LATER_665 = 'off';
+    const non = await applyRaw(post, w1, 'walker', body);
+    delete process.env.RATE_LATER_665;
+    expect(non.status).toBe(400); expect(non.body.code).toBe('NO_RATE');
+    const a = await apply(post, w1, 'walker', body);
+    expect((await fresh(a)).pricing).toMatchObject({ stale: true, indicative: true, totalPrice: null, unit: 'walk' });
+  }, 60000);
   test('ancienne annonce (budget indicatif, sans marqueur) : le moteur garde la main (15 € → 18 €)', async () => {
     const post = (await createPost({ ...WALK, startDate: day(25), endDate: day(25), budget: 5 }).expect(201)).body.post;
     expect((await Post.findById(post.id).lean()).ownerPriceFixed661).toBe(false);

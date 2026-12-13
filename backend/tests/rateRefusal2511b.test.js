@@ -4,7 +4,9 @@
 //   3. cloche et e-mail du PROPRIÉTAIRE : une candidature en « tarif à venir » ne dit plus « choisis et paie » ;
 //   5. promeneur sur « garde + balade » : toujours refusé (calcul inchangé), avec un texte clair.
 // VRAIS routeurs, VRAIE base Mongo en mémoire, zone fictive lat -35 / lng -30.
+// 665 (14/12, Daniel) : on ne refuse plus faute de tarif (« tarif à venir »). Les phrases de refus restent celles du coupe-circuit RATE_LATER_665=off.
 process.env.NODE_ENV = 'test';
+process.env.RATE_LATER_665 = 'off';
 process.env.JWT_SECRET = 'test_jwt_secret_'.padEnd(64, 'x');
 process.env.PAYMENT_PROVIDER = 'airwallex';
 process.env.ENCRYPTION_KEY = process.env.ENCRYPTION_KEY || 'fa6e6fa345a9f83cb9f350828e1308f5cb9b7d7750202fb316dce12ed3702113';
