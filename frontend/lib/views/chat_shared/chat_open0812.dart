@@ -310,8 +310,9 @@ class ChatOpen0812 {
         return null;
       }
       if (isBlocked(e)) {
-        CustomSnackbar.showError(
-            title: 'common_error'.tr, message: 'c0812_blocked_user'.tr);
+        // 667 — refus voulu, pas une panne : avertissement, hors du journal.
+        CustomSnackbar.showWarning(
+            title: 'cs_send_failed_title'.tr, message: 'c0812_blocked_user'.tr);
         return null;
       }
       AppLogger.logError('[chat0812] open', error: e);

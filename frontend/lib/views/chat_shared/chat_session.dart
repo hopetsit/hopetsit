@@ -15,6 +15,7 @@ import 'package:hopetsit/services/socket_service.dart';
 import 'package:hopetsit/utils/logger.dart';
 import 'package:hopetsit/views/chat_shared/chat_api.dart';
 import 'package:hopetsit/views/chat_shared/chat_models.dart';
+import 'package:hopetsit/views/chat_shared/chat_open0812.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -389,6 +390,15 @@ mixin ChatSessionMixin<M extends ChatMessageBase,
         CustomSnackbar.showWarning(
           title: 'common_error'.tr,
           message: 'cs_feature_disabled'.tr,
+        );
+        return;
+      }
+      // 667 — l'un des deux a bloqué l'autre : message clair dans la langue de
+      // la personne (avant : « [403] Messaging is disabled… » en anglais).
+      if (ChatOpen0812.isBlocked(e)) {
+        CustomSnackbar.showWarning(
+          title: 'cs_send_failed_title'.tr,
+          message: 'c0812_blocked_user'.tr,
         );
         return;
       }

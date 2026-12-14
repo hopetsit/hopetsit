@@ -636,6 +636,10 @@ async function createBeneficiary({
   // `addressState` : État / province (obligatoire aux USA et au Canada).
   bankDetails,
   addressState,
+  // 14/12 — position du profil [lng, lat] : sert à retrouver la province (Espagne, Italie) si le code postal manque.
+  addressCoordinates,
+  // 14/12 — pays du profil, seulement quand l'adresse envoyée vient du profil (pas de l'écran du compte).
+  residenceCountry,
 }) {
   if (!providerId) throw new Error('providerId is required');
   if (!holderName) throw new Error('holderName is required');
@@ -648,6 +652,17 @@ async function createBeneficiary({
   // v23.1 part 91 — pour SEPA, Airwallex exige le champ `iban` ; on n'envoie
   // `account_number` que pour les comptes non-IBAN (US ACH, UK FPS sans IBAN…).
   const isIbanValue = /^[A-Z]{2}\d{2}/.test(cleanIban);
+
+  // 14/12 — province obligatoire en Espagne et en Italie : déduite du vrai code postal, jamais inventée.
+  const { resolvePayoutAddress } = require('../utils/payoutAddress1412');
+  const resolved = await resolvePayoutAddress({
+    countryCode: addressCountryCode || country || 'ES',
+    city: addressCity,
+    postalCode: String(postalCode || '').trim() || (String(addressLine || '').match(/\b\d{5}\b/) || [])[0] || '',
+    state: addressState,
+    coordinates: addressCoordinates,
+    residenceCountry,
+  });
 
   // v23.1.383 — adresse calculée AVANT l'appel pour pouvoir la joindre au
   // message d'erreur si Airwallex la rejette (diagnostic admin).
@@ -677,7 +692,7 @@ async function createBeneficiary({
     // au Canada) est SAISI par le prestataire dans l'écran « Mon compte
     // bancaire » : aucun défaut inventé (Airwallex refuserait une adresse US
     // sans État de toute façon).
-    const fromProfile = (postalCode || '').toString().trim();
+    const fromProfile = (resolved.postalCode || '').toString().trim();
     const fromAddress =
       (String(addressLine || '').match(/\b\d{4,5}(?:-\d{3})?\b/) || [])[0] || '';
     const re = ZIP_RE[cc];
@@ -685,9 +700,12 @@ async function createBeneficiary({
     const NO_DEFAULT = new Set(['US', 'CA', 'KR', 'JP', 'AU']);
     const zip = candidates.find((z) => (re ? re.test(z) : true))
       || DEFAULT_ZIP[cc] || (NO_DEFAULT.has(cc) ? '' : '1000');
-    const st = String(addressState || '').trim().toUpperCase();
+    const st = resolved.state;
+    let street = String(addressLine || '').trim();
+    // 14/12 — Airwallex exige au moins 5 caractères (« Pego » en a 4) : on complète avec le code postal et la ville.
+    if (street && street.length < 5) street = [street, [zip, String(addressCity || '').trim()].filter(Boolean).join(' ')].filter(Boolean).join(', ');
     return {
-      street_address: String(addressLine || 'Address not provided').trim().slice(0, 100) || 'Address not provided',
+      street_address: street.slice(0, 100) || 'Address not provided',
       city: String(addressCity || 'N/A').trim().slice(0, 50) || 'N/A',
       country_code: cc,
       ...(zip ? { postcode: zip } : {}),

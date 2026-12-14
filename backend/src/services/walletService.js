@@ -339,7 +339,7 @@ async function processPendingWithdrawals(source = 'scheduler') {
         }
         const user = await Model.findById(tx.userId).select(
           'airwallexBeneficiaryId airwallexBeneficiaryCurrency ibanVerified ibanHolder ibanNumber ibanBic '
-          + 'bankAccount name email address postalCode location',
+          + 'bankAccount name email address postalCode location country',
         );
         if (!user) {
           logger.warn(`[wallet.processPendingWithdrawals] user not found ${tx.userId}`);
@@ -417,6 +417,8 @@ async function processPendingWithdrawals(source = 'scheduler') {
               addressCountryCode: bankCountry,
               postalCode: (ba && ba.postcode) || user.postalCode || '',
               addressState: (ba && ba.state) || '',
+              addressCoordinates: user.location && user.location.coordinates,
+              residenceCountry: ba && ba.postcode ? '' : user.country,
             });
             if (ben && ben.id) {
               user.airwallexBeneficiaryId = ben.id;

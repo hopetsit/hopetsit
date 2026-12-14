@@ -949,6 +949,8 @@ async function adminList({ days, build, platform, screen, summary } = {}, deps =
   // 664 — un compte SUSPENDU ou BANNI par l'admin reçoit 401 partout : c'est voulu, ce n'est pas un défaut de l'app
   // (13/12 : la ligne « accueil propriétaire, ApiException(401) » venait du compte suspendu l'après-midi même).
   try { await excuseBlockedAccounts664(rows, since24); } catch (_) { /* lecture impossible : la ligne reste « à traiter » */ }
+  // 14/12 — l'un des deux a bloqué l'autre : le refus d'écrire est voulu, pas un défaut de l'app.
+  try { await excuseBlockedPeers1412(rows, since24); } catch (_) { /* lecture impossible : la ligne reste « à traiter » */ }
   // 664 — les lignes « à traiter » d'abord. Avant, la liste (300 lignes au plus, triées par nombre de comptes) les
   // coupait : l'admin annonçait « 3 à traiter » et n'en montrait aucune sur 7 jours.
   rows.sort((a, b) => (Number(!!b.toTreat) - Number(!!a.toTreat)) || sortRows(a, b));
@@ -1000,6 +1002,42 @@ async function excuseBlockedAccounts664(rows, since) {
       r.kind = 'expected';
       r.blocked664 = true;
     }
+  }
+}
+
+/**
+ * 14/12 — messages refusés parce qu'une des deux personnes a bloqué l'autre. Le bandeau « l'un a bloqué l'autre » se
+ * reconnaît à sa clé. « Non envoyé / texte » est ambigu (toute panne d'envoi donne ce texte jusqu'au build 666) :
+ * excusé seulement si CHAQUE occurrence suit de moins de 24 h un vrai blocage concernant ce compte.
+ */
+const BLOCKED_KEY_1412 = /(^|\W)c0812_blocked_user$/;
+const SEND_FAILED_1412 = /^cs_send_failed_title \/ texte$/;
+async function excuseBlockedPeers1412(rows, since) {
+  const bug = rows.filter((r) => r.toTreat && String(r.code || '') === 'ERROR_SHOWN');
+  for (const r of bug) {
+    if (BLOCKED_KEY_1412.test(String(r.message || '').trim())) { r.toTreat = false; r.kind = 'expected'; r.blockedPeer1412 = true; }
+  }
+  const cand = bug.filter((r) => r.toTreat && SEND_FAILED_1412.test(String(r.message || '').trim()));
+  if (!cand.length) return;
+  const { AppLog655 } = require('../models/AppLog655');
+  const occ = await AppLog655.find({ fp: { $in: cand.map((r) => r.fingerprint) }, createdAt: { $gte: since } })
+    .select('fp userId at createdAt').limit(500).lean();
+  if (!occ.length || occ.length >= 500) return;
+  const ids = [...new Set(occ.map((o) => o.userId).filter(Boolean).map(String))];
+  const DAY = 24 * 3600 * 1000;
+  const blocks = await require('../models/Block').find({
+    $or: [{ blockerId: { $in: ids } }, { blockedId: { $in: ids } }],
+    createdAt: { $gte: new Date(new Date(since).getTime() - DAY) },
+  }).select('blockerId blockedId createdAt').lean();
+  const explained = (o) => {
+    if (!o.userId) return false;
+    const t = occTime0712(o);
+    return blocks.some((b) => [String(b.blockerId), String(b.blockedId)].includes(String(o.userId))
+      && t >= new Date(b.createdAt).getTime() - 60000 && t - new Date(b.createdAt).getTime() <= DAY);
+  };
+  for (const r of cand) {
+    const mine = occ.filter((o) => o.fp === r.fingerprint);
+    if (mine.length && mine.every(explained)) { r.toTreat = false; r.kind = 'expected'; r.blockedPeer1412 = true; }
   }
 }
 

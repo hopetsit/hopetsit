@@ -234,6 +234,8 @@ router.put('/iban', requireAuth, requireProviderRole, async (req, res) => {
           addressCountryCode: addr.countryCode || account.country,
           postalCode: addr.postcode || provider.postalCode || '',
           addressState: addr.state || '',
+          addressCoordinates: provider.location && provider.location.coordinates,
+          residenceCountry: addr.postcode ? '' : provider.country,
         });
         if (ben && ben.id) {
           beneficiaryId = ben.id;
