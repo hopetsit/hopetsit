@@ -220,6 +220,18 @@ const getProviderCommissionRate = async (req, res) => {
       provider = await Other.findById(providerId).select('isTopSitter isTopWalker').lean();
       if (provider) roleRead = role === 'walker' ? 'sitter' : 'walker';
     }
+    if (!provider) {
+      // 667 (14/12) — la PawMap ouvre la fiche d'un ami avec l'id de son profil PROPRIÉTAIRE : on cherche le profil
+      // prestataire de la MÊME personne (le rôle demandé d'abord). Sans ça : 404, et un prestataire Top (15 %) était
+      // affiché avec 20 % de frais.
+      const { docs = [] } = await require('../utils/identityGroup').identityGroup(providerId);
+      for (const r of role === 'walker' ? ['walker', 'sitter'] : ['sitter', 'walker']) {
+        const d = docs.find((x) => x.model === (r === 'walker' ? 'Walker' : 'Sitter'));
+        // eslint-disable-next-line no-await-in-loop
+        provider = d ? await (r === 'walker' ? require('../models/Walker') : require('../models/Sitter')).findById(d.id).select('isTopSitter isTopWalker').lean() : null;
+        if (provider) { roleRead = r; break; }
+      }
+    }
     if (!provider) return res.status(404).json({ error: 'Provider not found.' });
     const isTopProvider = roleRead === 'walker'
       ? provider.isTopWalker === true

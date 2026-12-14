@@ -140,6 +140,12 @@ class ActiveBenefitsRow extends StatefulWidget {
   static Future<void> _doFetch() async {
     try {
       if (!Get.isRegistered<ApiClient>()) return;
+      // 667 — sans compte (mode invité, démarrage) : rien à demander. Avant,
+      // chaque ouverture partait sans jeton et remplissait le journal.
+      if ((_sessionNow() ?? '').isEmpty) {
+        _lastFailed.value = true;
+        return;
+      }
       final api = Get.find<ApiClient>();
       final r = await api.get('/users/me/benefits', requiresAuth: true);
       if (r is Map) {

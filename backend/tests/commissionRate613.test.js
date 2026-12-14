@@ -12,6 +12,12 @@ const mockModel = (name) => ({
 });
 jest.mock('../src/models/Sitter', () => mockModel('Sitter'));
 jest.mock('../src/models/Walker', () => mockModel('Walker'));
+// 667 — même personne : profil propriétaire dddd…01 ↔ promeneur Top bbbb…02 et gardien aaaa…01 ; dddd…02 : propriétaire seul.
+const mockGroups = {
+  dddddddddddddddddddddd01: [{ id: 'dddddddddddddddddddddd01', model: 'Owner' }, { id: 'aaaaaaaaaaaaaaaaaaaaaa01', model: 'Sitter' }, { id: 'bbbbbbbbbbbbbbbbbbbbbb02', model: 'Walker' }],
+  dddddddddddddddddddddd02: [{ id: 'dddddddddddddddddddddd02', model: 'Owner' }],
+};
+jest.mock('../src/utils/identityGroup', () => ({ identityGroup: async (id) => ({ docs: mockGroups[id] || [] }) }));
 
 const { getProviderCommissionRate } = require('../src/controllers/pricingController');
 const { calculateTotalWithAddOns, commissionRateForProvider } = require('../src/utils/pricing');
@@ -42,6 +48,15 @@ test('id invalide → 400, inconnu → 404, rôle inconnu = gardien', async () =
   expect((await call({ providerId: 'x', role: 'sitter' })).statusCode).toBe(400);
   expect((await call({ providerId: 'cccccccccccccccccccccc01', role: 'sitter' })).statusCode).toBe(404);
   expect((await call({ providerId: 'aaaaaaaaaaaaaaaaaaaaaa02', role: 'nimporte' })).body.commissionRate).toBe(0.15);
+});
+
+test('667 — id du profil propriétaire : le taux du profil prestataire de la même personne', async () => {
+  const w = await call({ providerId: 'dddddddddddddddddddddd01', role: 'walker' });
+  expect(w).toMatchObject({ statusCode: 200, body: { role: 'walker', isTopProvider: true, commissionRate: 0.15 } });
+  const s = await call({ providerId: 'dddddddddddddddddddddd01', role: 'sitter' });
+  expect(s).toMatchObject({ statusCode: 200, body: { role: 'sitter', isTopProvider: false, commissionRate: 0.2 } });
+  // Vrai propriétaire sans profil prestataire : toujours 404.
+  expect((await call({ providerId: 'dddddddddddddddddddddd02', role: 'walker' })).statusCode).toBe(404);
 });
 
 test('route branchée : GET /pricing/commission-rate (routeur réel)', async () => {
