@@ -7,6 +7,7 @@ import StoreBadges from "@/components/StoreBadges";
 import { AppIcon, type AppIconName } from "@/components/AppIcon";
 import { PageTitle } from "@/components/PageTitle";
 import { Mascotte } from "@/components/Logo";
+import { HeroScene1412 } from "@/components/HeroScene1412";
 import { useT } from "@/lib/i18n/LanguageProvider";
 import { useAuth } from "@/lib/useAuth";
 import { pawmapShotFor, PhoneFrame, screensPreviewFor } from "@/lib/screens";
@@ -138,7 +139,11 @@ export default function HomePage() {
   ] as const;
 
   // 17/11 — la confiance, en faits VRAIS (jamais « tous vérifiés » : le badge se voit sur les profils qui l'ont).
-  const miniTrust = [a1711(lang, "m_pay"), a1711(lang, "m_cancel"), a1711(lang, "m_id")];
+  const miniTrust: { icon: AppIconName; color: string; label: string }[] = [
+    { icon: "lock", color: "#E53715", label: a1711(lang, "m_pay") },
+    { icon: "clock", color: "#2B6AFD", label: a1711(lang, "m_cancel") },
+    { icon: "shield-check", color: "#078A3C", label: a1711(lang, "m_id") },
+  ];
   const trustCards: { icon: AppIconName; color: string; bg: string; title: string; body: string }[] = [
     { icon: "shield-check", color: ROLE_COLOR.walker, bg: "#D9F8E6", title: a1711(lang, "c_id_title"), body: a1711(lang, "c_id_body") },
     { icon: "lock", color: ROLE_COLOR.owner, bg: "#FFEBDE", title: a1711(lang, "c_pay_title"), body: a1711(lang, "c_pay_body") },
@@ -224,11 +229,11 @@ export default function HomePage() {
               {keepTogether(t("home_hero_title_book"), lang)}
             </h1>
             {/* 17/11 — pourquoi faire confiance, AVANT le formulaire : 3 faits vrais, courts. */}
-            <ul className="mt-4 flex flex-wrap items-center justify-center gap-1.5 text-[12.5px] font-semibold leading-tight text-[#210702] lg:justify-start" data-home-minitrust-1711="">
-              {miniTrust.map((m) => (
-                <li key={m} className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF1E5] px-2.5 py-1.5">
-                  <AppIcon name="check" size={14} color="#078A3C" className="shrink-0" />
-                  {m}
+            <ul className="mt-4 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1.5 text-[12.5px] font-semibold leading-tight text-[#210702] lg:-mr-12 lg:justify-start" data-home-minitrust-1711="">
+              {miniTrust.map((m, i) => (
+                <li key={m.label} className="hps-trust" style={{ ["--tilt" as string]: `${[-1.4, 1.2, -1][i]}deg` }}>
+                  <span className="grid h-[22px] w-[22px] shrink-0 place-items-center rounded-full" style={{ background: m.color }}><AppIcon name={m.icon} size={13} color="#fff" /></span>
+                  {m.label}
                 </li>
               ))}
             </ul>
@@ -271,17 +276,16 @@ export default function HomePage() {
               <StoreBadges className="justify-center lg:justify-start" />
             </div>
           </div>
-          {/* 14/12 — le chiot officiel en grand (il remplace la capture d'écran : les vraies captures de l'app sont
-              plus bas, section « L'app et le site »). Trois étiquettes rappellent les trois profils. */}
-          <div className="hidden w-[400px] self-stretch lg:block xl:w-[480px]" data-home-mascotte-1412="">
-            <div className="sticky top-[84px] pt-6">
-            <span aria-hidden="true" className="absolute left-1/2 top-[234px] h-[380px] w-[380px] -translate-x-1/2 -translate-y-1/2 xl:top-[260px] rounded-full bg-[#FF9A5C] opacity-50 xl:h-[460px] xl:w-[460px]" />
-            <Mascotte size={460} alt="HoPetSit" className="relative mx-auto h-[400px] w-[400px] xl:h-[470px] xl:w-[470px]" />
-            {([["paw", t("role_owner_title"), ROLE_COLOR.owner, "left-0 top-8"], ["home", t("role_sitter_title"), ROLE_COLOR.sitter, "-right-2 top-32"], ["walker", t("role_walker_title"), ROLE_COLOR.walker, "bottom-12 left-0"]] as [AppIconName, string, string, string][]).map(([icon, label, color, pos]) => (
-              <span key={label} className={`absolute ${pos} inline-flex items-center gap-2 rounded-full bg-white py-2 pl-2 pr-4 font-display text-[14px] font-bold text-[#210702] shadow-[0_14px_28px_-16px_rgba(124,34,4,0.7)]`}>
-                <span className="grid h-8 w-8 place-items-center rounded-full" style={{ background: color }}><AppIcon name={icon} size={17} color="#fff" /></span>{label}
-              </span>
-            ))}
+          {/* 14/12 — le chiot officiel en grand (les vraies captures de l'app sont plus bas, section « L'app et le
+              site »), dans sa scène : soleil, empreintes qui marchent, trois profils en autocollants cliquables. */}
+          <div className="hidden w-[400px] self-stretch lg:block xl:w-[500px]" data-home-mascotte-1412="">
+            <div className="sticky top-[84px] pt-4">
+              <HeroScene1412
+                labels={{ owner: t("role_owner_title"), sitter: t("role_sitter_title"), walker: t("role_walker_title") }}
+                sitterHref={sitterHref}
+                onOwner={() => goToForm()}
+                onRole={(r) => trackSiteEvent("cta_click", { label: `home_scene_${r}` })}
+              />
             </div>
           </div>
         </div>

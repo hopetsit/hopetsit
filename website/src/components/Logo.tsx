@@ -41,7 +41,7 @@ export function LogoWithText({ size = 48 }: { size?: number }) {
   return (
     <span className="inline-flex items-center gap-2 font-display font-bold text-ink md:gap-2.5">
       <Logo size={size} className="h-10 w-10 md:h-12 md:w-12" />
-      <span className="text-[19px] tracking-[-0.03em] md:text-[25px]">
+      <span className="text-[19px] tracking-[-0.03em] max-[400px]:text-[17px] md:text-[25px]">
         Ho<span className="text-[#E53715]">Pet</span>Sit
       </span>
     </span>

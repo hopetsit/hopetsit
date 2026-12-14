@@ -236,3 +236,55 @@ html[data-chill][data-role="walker"] .hps-footer { background: #BDEFD1; }
 
 /* Japonais : jamais de coupure au milieu d'un mot dans un titre. */
 .hps-head > h1:lang(ja), h1:lang(ja), h2:lang(ja) { word-break: auto-phrase; }
+
+/* ═══ Scène du premier écran (HeroScene1412) : « autocollants » dessinés comme le logo ═══ */
+@keyframes hps-sun { to { transform: rotate(360deg); } }
+.hps-sun { transform-origin: 250px 250px; animation: hps-sun 90s linear infinite; }
+/* Les empreintes se posent l'une après l'autre, comme un chien qui fait le tour. */
+@keyframes hps-step { 0%, 100% { opacity: 0.28; transform: scale(0.82); } 12% { opacity: 1; transform: scale(1.08); } 45% { opacity: 1; transform: scale(1); } }
+.hps-step { transform-origin: 12px 12px; animation: hps-step 4.48s ease-in-out infinite both; }
+@keyframes hps-toy { 0%, 100% { transform: rotate(-7deg) translateY(0); } 50% { transform: rotate(8deg) translateY(-7px); } }
+.hps-toy { animation: hps-toy 3.8s ease-in-out infinite; }
+
+@keyframes hps-sticker { 0%, 100% { transform: rotate(var(--tilt)) translateY(0); } 50% { transform: rotate(calc(var(--tilt) * 0.35)) translateY(-6px); } }
+.hps-sticker {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 54px;
+  padding: 0 22px 0 66px;
+  border: 3.5px solid #210702;
+  border-radius: 999px;
+  background: #FDF6EE;
+  color: #210702;
+  font-family: var(--hps-font-title);
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  transform: rotate(var(--tilt));
+  animation: hps-sticker 4.8s ease-in-out infinite;
+}
+.hps-sticker-pin { position: absolute; left: -2px; bottom: 3px; height: 72px; transform: rotate(-8deg); transition: transform 0.25s cubic-bezier(0.3, 1.6, 0.5, 1); }
+:is(a, button):hover > .hps-sticker { background: #FFE8D9; }
+:is(a, button):hover > .hps-sticker .hps-sticker-pin { transform: rotate(6deg) scale(1.12); }
+
+/* Bulles de confiance au-dessus du formulaire : même famille, plus petites. */
+.hps-trust { display: inline-flex; align-items: center; gap: 6px; padding: 2px 11px 2px 2px; border: 2px solid #210702; border-radius: 999px; background: #FDF6EE; font-family: var(--hps-font-title); font-weight: 700; letter-spacing: -0.01em; transform: rotate(var(--tilt, 0deg)); }
+@media (prefers-reduced-motion: reduce) { .hps-sun, .hps-step, .hps-toy, .hps-sticker { animation: none; } }
+@media (max-width: 1279px) {
+  .hps-sticker { height: 46px; padding: 0 17px 0 55px; border-width: 3px; font-size: 14.5px; }
+  .hps-sticker-pin { height: 61px; }
+}
+/* Boutons de service du formulaire : Inter (plus étroit), les mots longs tiennent sur une ligne au téléphone. */
+[data-testid="hero-services-1011"] button { font-family: inherit; }
+/* Petits téléphones : l'en-tête et les services tiennent dans les 9 langues (allemand, espagnol, polonais). */
+@media (max-width: 400px) { header [data-entete-3110="actions"] > a:not([data-entete-3110]) { font-family: inherit; letter-spacing: -0.02em; } }
+@media (max-width: 374px) {
+  header [data-entete-3110="actions"] > a:not([data-entete-3110]) { padding-inline: 10px; font-size: 13px; }
+  [data-testid="hero-services-1011"] button { padding-inline: 6px; letter-spacing: -0.03em; }
+}
+@media (max-width: 374px) {
+  header.sticky > div:first-of-type { padding-inline: 8px; gap: 4px; }
+  header [data-entete-3110="actions"] { gap: 3px; }
+  header.sticky a[aria-label="HoPetSit"] > span { gap: 5px; }
+}
