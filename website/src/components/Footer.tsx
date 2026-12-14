@@ -168,6 +168,10 @@ export function Footer() {
         // pages déjà indexées. « pet sitting » (sans ville) est la requête la
         // plus vue du rapport (1 806 affichages/28 j) et n'avait aucune page.
         { href: "/pet-sitting", label: "Find a pet sitter" },
+        // 14/12/2026 (Bob, semaine 51) : même logique que /pet-sitting le
+        // 07/12 — hub national côté propriétaire, en français cette fois.
+        // « garde d'animaux » (sans ville) n'avait aucune page dédiée.
+        { href: "/garde-animaux", label: "Garde d'animaux" },
       ],
     },
   ];

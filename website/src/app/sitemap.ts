@@ -163,6 +163,13 @@ const PUBLIC_PATHS = [
   // requête la plus vue du rapport (1 806 affichages/28 j) et n'avait aucune
   // page dédiée. Relie New York, Seattle, Dallas et les 60+ pages EN déjà en ligne.
   "/pet-sitting",
+  // 14/12/2026 (Bob, semaine 51) — même hub national que /pet-sitting
+  // (semaine 50) mais côté français : /garde-animaux/<ville> est un réseau
+  // de pages déjà en ligne (42/42 pages clés Paris + USA indexées,
+  // kpi-2026-W50.md), mais /garde-animaux (sans ville) n'avait aucune page
+  // dédiée — seul `[city]` existe (dynamicParams=false). Relie Paris et les
+  // grandes villes françaises déjà en ligne.
+  "/garde-animaux",
   "/petsitter/madrid",
   "/villes",
 ];
@@ -197,7 +204,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       path === "/diventare-pet-sitter" ||
       path === "/custodia-animali" ||
       // 07/12/2026 (Bob, semaine 50) — même traitement, hub propriétaire EN.
-      path === "/pet-sitting"
+      path === "/pet-sitting" ||
+      // 14/12/2026 (Bob, semaine 51) — même traitement, hub propriétaire FR.
+      path === "/garde-animaux"
     ) return 0.9;
     if (path.startsWith("/devenir-petsitter/") || path.startsWith("/garde-animaux/")) return 0.8;
     const m = path.match(/^\/(become-a-pet-sitter|pet-sitting)\/([^/]+)$/);
