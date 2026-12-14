@@ -117,10 +117,12 @@ export default function ArticleTokyoDogWalkingGuide() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-16 md:py-24">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <p className="text-sm font-semibold text-owner">暮らしのガイド · 東京 · 犬</p>
-      <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl">
-        東京で犬の散歩代行を頼むには : ドッグシッターの選び方と準備
+      <header className="hps-head">
+        <p>暮らしのガイド · 東京 · 犬</p>
+        <h1>
+        東京で犬の散歩代行を頼むには&nbsp;: ドッグシッターの選び方と準備
       </h1>
+      </header>
       <Image
         src="/blog/tokyo-dog-walking-guide.jpg"
         alt={COVER_ALT}

@@ -110,10 +110,12 @@ export default function ArticleTokyoMovingDayPetCare() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-16 md:py-24">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <p className="text-sm font-semibold text-owner">暮らしのガイド · 東京 · 犬と猫</p>
-      <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl">
-        ペットと引越し : 東京で引越し当日の預け先と新居で落ち着かせるコツ
+      <header className="hps-head">
+        <p>暮らしのガイド · 東京 · 犬と猫</p>
+        <h1>
+        ペットと引越し&nbsp;: 東京で引越し当日の預け先と新居で落ち着かせるコツ
       </h1>
+      </header>
       <Image
         src="/blog/tokyo-moving-day-pet-care.jpg"
         alt={COVER_ALT}

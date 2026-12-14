@@ -67,11 +67,11 @@ export function makeTypeCoinSvg(base: string): string {
 
 // La version OR officielle (spots golden).
 export const GOLDEN_COIN_SVG = makeCoinSvg({
-  ringStart: "#FFE989",
-  ringEnd: "#D99800",
-  inner: "#9A6B00",
-  pawStart: "#FFE066",
-  pawEnd: "#E8A00A",
+  ringStart: "#FFD589",
+  ringEnd: "#C87400",
+  inner: "#864800",
+  pawStart: "#FFC664",
+  pawEnd: "#E28800",
 });
 
 export default function PawSpotGoldCoin({
@@ -91,7 +91,7 @@ export default function PawSpotGoldCoin({
       width={size}
       height={size}
       className={`inline-block align-middle ${className}`}
-      style={{ width: size, height: size, filter: "drop-shadow(0 2px 4px rgba(201,42,18,0.25))" }}
+      style={{ width: size, height: size, filter: "drop-shadow(0 2px 4px rgba(229,55,21,0.25))" }}
     />
   );
 }

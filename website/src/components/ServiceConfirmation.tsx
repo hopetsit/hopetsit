@@ -192,7 +192,7 @@ export function ServiceConfirmationCard({
 
   return (
     <>
-      <div className="mt-3 rounded-2xl border border-owner/20 bg-owner/5 p-4">
+      <div className="mt-3 rounded-2xl border border-[#FFD6BD] bg-[#FFF1E5] p-4">
         <div className="mb-2.5 flex items-center gap-2">
           <span aria-hidden="true">🛡️</span>
           <span className="text-sm font-extrabold text-ink">{t("service_card_header")}</span>
@@ -248,7 +248,7 @@ function ReviewPrompt({ booking }: { booking: Booking }) {
         <button
           type="button"
           onClick={() => openEditor(0)}
-          className="mt-3 flex w-full items-center gap-2 rounded-2xl border border-walker/30 bg-walker-light/60 px-4 py-3 text-left"
+          className="mt-3 flex w-full items-center gap-2 rounded-2xl border border-[#BCEED1] bg-[#E6FAED] px-4 py-3 text-left"
         >
           <span className="text-walker-dark">✓</span>
           <span className="flex gap-0.5 text-amber-400">
@@ -279,7 +279,7 @@ function ReviewPrompt({ booking }: { booking: Booking }) {
 
   return (
     <>
-      <div className="mt-3 rounded-2xl border border-owner/20 bg-owner-light/60 p-4">
+      <div className="mt-3 rounded-2xl border border-[#FFD6BD] bg-[#FFF1E5] p-4">
         <p className="text-sm font-bold text-ink">{t("review_prompt_title")}</p>
         <div className="mt-2.5 flex gap-1.5">
           {Array.from({ length: 5 }).map((_, i) => (

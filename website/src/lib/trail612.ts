@@ -78,11 +78,11 @@ export function appendTrail612(prev: readonly TrailPoint[], lat: number, lng: nu
 // ── 612 §7 (Daniel, 05/10 23 h 19) — pendant le direct : une COURTE TRAÎNE ──
 // Mêmes valeurs que l'app (pawmap_follow612.dart : kPawTrailMeters612,
 // pawShortTrail612, pawFadedTrail612, _walkPolylines) : les 200 derniers
-// mètres, épaisseur 3, violet #7C3AED, 5 morceaux d'opacité 0,12 → 1 du plus
+// mètres, épaisseur 3, violet #FC4076, 5 morceaux d'opacité 0,12 → 1 du plus
 // ancien au plus récent. Nettoyage + lissage AVANT la coupe ; le dernier point
 // est la position de la photo. Le serveur garde le trajet entier.
 export const TRAIL_METERS_612 = 200;
-export const TRAIL_COLOR_612 = "#7C3AED";
+export const TRAIL_COLOR_612 = "#FC4076";
 export const TRAIL_WEIGHT_612 = 3;
 export const TRAIL_PARTS_612 = 5;
 

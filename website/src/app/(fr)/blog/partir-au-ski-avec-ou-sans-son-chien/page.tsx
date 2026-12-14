@@ -85,10 +85,12 @@ export default function ArticlePartirAuSki() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-16 md:py-24">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <p className="text-sm font-semibold text-owner">Guide local · Paris</p>
-      <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl">
+      <header className="hps-head">
+        <p>Guide local · Paris</p>
+        <h1>
         {TITLE}
       </h1>
+      </header>
       <Image
         src="/blog/partir-au-ski-avec-ou-sans-son-chien.jpg"
         alt={COVER_ALT}

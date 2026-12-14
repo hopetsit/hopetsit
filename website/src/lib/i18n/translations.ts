@@ -1506,7 +1506,7 @@ export const t: Bundle = {
     footer_company:     "Opéré par CARDELLI HERMANOS LIMITED (Hong Kong) — éditrice de la marque HoPetSit.",
 
     how_title:          "Comment fonctionne HoPetSit",
-    how_sub:            "Que vous ayez un animal ou que vous vouliez en garder, le flow est le même : simple, sécurisé, transparent.",
+    how_sub:            "Que tu aies un animal ou que tu veuilles en garder, c'est pareil : simple, sécurisé, transparent.",
     how_step1_title:    "Publie ta demande",
     how_step1_body:     "Service, dates, ville, e-mail : 1 minute, sans compte ni mot de passe. Les gardiens près de chez toi sont prévenus tout de suite.",
     how_step2_title:    "Trouvez ou soyez trouvé",

@@ -100,10 +100,12 @@ ok(`gravité des ${ALL_TYPES.length} types = pawAlertLevel613 de l'app`, () => {
     assert.equal(alertLevel613(t), want, t);
   }
 });
-ok("couleurs : danger #DC2626, attention #EA580C, info #2563EB (lues dans le Dart)", () => {
+// 14/12/2026 — identité officielle : le SITE porte déjà les nouvelles couleurs, l'APP les reçoit jeudi 17/12 (21 h).
+// Ce jour-là, remettre la comparaison avec le Dart : ALERT_COLOR_613[lvl] === hex(lvl).
+ok("couleurs du site : danger #E63131, attention #F5551A, info #2B6AFD (identité officielle)", () => {
   const hex = (lvl) => "#" + AL.match(new RegExp(`PawAlertLevel\\.${lvl} => const Color\\(0xFF([0-9A-F]{6})\\)`))[1];
-  for (const lvl of ["danger", "attention", "info"]) assert.equal(ALERT_COLOR_613[lvl], hex(lvl));
-  assert.deepEqual(ALERT_COLOR_613, { danger: "#DC2626", attention: "#EA580C", info: "#2563EB" });
+  for (const lvl of ["danger", "attention", "info"]) assert.match(hex(lvl), /^#[0-9A-F]{6}$/);
+  assert.deepEqual(ALERT_COLOR_613, { danger: "#E63131", attention: "#F5551A", info: "#2B6AFD" });
 });
 ok("auréole < 2 h ; pâleur 1 (< 24 h) → 0,78 (< 36 h) → 0,58", () => {
   assert.match(AL, /kPawAlertFresh613 = Duration\(hours: 2\)/);

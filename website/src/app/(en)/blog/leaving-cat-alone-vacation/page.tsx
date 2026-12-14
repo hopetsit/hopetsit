@@ -60,10 +60,12 @@ export default function ArticleLeavingCatAlone() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-16 md:py-24">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <p className="text-sm font-semibold text-owner">Cat care guide · 2026</p>
-      <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl">
+      <header className="hps-head">
+        <p>Cat care guide · 2026</p>
+        <h1>
         How long can you leave a cat alone?
       </h1>
+      </header>
       <p className="mt-4 text-lg leading-relaxed text-ink-muted">
         "Cats are independent, they'll be fine" — until the water bowl tips
         over on day one of your week away. Here's what vets actually recommend,

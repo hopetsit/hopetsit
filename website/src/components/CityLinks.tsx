@@ -210,7 +210,7 @@ export function CityLinks({ city, mode }: { city: RecruitCity; mode: Mode }) {
     : { href: `${OWNER_PATH_PREFIX[city.lang]}/${city.slug}`, text: t.toOwner(city.name), cls: "text-owner-dark" };
   const hover = mode === "owner" ? "hover:bg-owner-light hover:text-owner-dark" : "hover:bg-sitter-light hover:text-sitter-dark";
   return (
-    <section className="mt-12 border-t border-owner/15 pt-6">
+    <section className="mt-12 border-t border-[#FFD6BD] pt-6">
       {cities.length > 0 && (
         <nav aria-label={t.around(city.name)}>
           <h2 className="font-display text-lg font-extrabold text-ink">{t.around(city.name)}</h2>

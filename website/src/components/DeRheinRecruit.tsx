@@ -56,7 +56,7 @@ export function RheinDemandNotice() {
   if (!rheinDemandOpen()) return null;
   return (
     <ExpiringNotice until={RHEIN_DEMAND_END}>
-      <p className="mt-4 rounded-2xl border border-sitter/25 bg-sitter-light/70 px-4 py-3 text-sm leading-snug text-ink">
+      <p className="mt-4 rounded-2xl border border-[#CBDCFF] bg-[#EDF3FF] px-4 py-3 text-sm leading-snug text-ink">
         <strong className="font-bold">Weihnachten und Neujahr 2026/27:</strong> Eine Tierhalterin aus
         Düsseldorf sucht auf HoPetSit einen Tiersitter für die Feiertage, und in der Region gibt es noch
         wenige Tiersitter, die antworten können.

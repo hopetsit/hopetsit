@@ -102,10 +102,12 @@ export default function ArticleWhatIsDogSitting() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-16 md:py-24">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <p className="text-sm font-semibold text-owner">Owner guide · 2026</p>
-      <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl">
+      <header className="hps-head">
+        <p>Owner guide · 2026</p>
+        <h1>
         Dog sitting explained: how it works and how to find a dog sitter near you
       </h1>
+      </header>
       <Image
         src="/blog/what-is-dog-sitting.jpg"
         alt={COVER_ALT}
@@ -265,7 +267,7 @@ export default function ArticleWhatIsDogSitting() {
           <Link
             key={c.slug}
             href={`/pet-sitting/${c.slug}`}
-            className="rounded-full border border-owner/30 bg-white px-4 py-2 text-sm font-semibold text-owner"
+            className="rounded-full border border-[#FFD6BD] bg-white px-4 py-2 text-sm font-semibold text-owner"
           >
             Dog sitters in {c.name}
           </Link>

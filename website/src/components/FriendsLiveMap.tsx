@@ -58,8 +58,8 @@ function roleFromModel(model: string): "walker" | "sitter" | "owner" {
  * Premium or (contour noir + couronne), PawFollow / Famille violet, PawSpot
  * jaune, sinon la couleur du rôle.
  */
-export const HALO_GOLD = "#F4C04A";
-export const HALO_YELLOW = "#F4D03F";
+export const HALO_GOLD = "#FFB437";
+export const HALO_YELLOW = "#FFAE2E";
 export function subscriptionHaloColor(opts: {
   /** 25/09 (585, bug 11) — PawBoost passe DEVANT tout : turquoise. */
   boosted?: boolean;
@@ -68,7 +68,7 @@ export function subscriptionHaloColor(opts: {
   pawSpot?: boolean;
   role: Role | string;
 }): string {
-  if (opts.boosted) return "#06B6D4";
+  if (opts.boosted) return "#1C53D4";
   if (opts.premium) return HALO_GOLD;
   if (opts.pawFollow) return FAMILY_VIOLET;
   if (opts.pawSpot) return HALO_YELLOW;
@@ -76,15 +76,15 @@ export function subscriptionHaloColor(opts: {
 }
 
 export function haloColor(role: Role): string {
-  if (role === "walker") return "#16A34A";
-  if (role === "sitter") return "#2563EB";
+  if (role === "walker") return "#078A3C";
+  if (role === "sitter") return "#215DEB";
   // family = owner orange par defaut (l'anneau violet signale la famille
   // de toute facon). En pratique role="family" arrive seulement comme
   // fallback historique — la vraie info famille passe par familyIds.
-  return "#C92A12";
+  return "#CF3A0B";
 }
 
-export const FAMILY_VIOLET = "#8B5CF6";
+export const FAMILY_VIOLET = "#FD6B95";
 
 export function makeAvatarIcon(
   role: Role,

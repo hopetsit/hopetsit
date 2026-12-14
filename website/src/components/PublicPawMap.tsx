@@ -71,7 +71,7 @@ function memberIcon(p: PublicProvider, caption: string | null, o: { selected?: b
   // 26/10 (bug « ça clignote ») — même dessin = même icône : aucune réécriture à chaque rendu.
   return cachedIcon2610(`${className}|${ox},${oy}|${html.replace(/animation:hps2610-(pop|bub)[^;]*;/g, "")}`, () => L.divIcon({ className, html, iconSize: [PIN_2610, PIN_2610], iconAnchor: [PIN_2610 / 2 - ox, PIN_2610 / 2 - oy], popupAnchor: [ox, oy - (PIN_2610 / 2 + 3)] }));
 }
-// 1617 — bulle orange #C92A12 translucide + pastille du service (garde / promenade),
+// 1617 — bulle orange #CF3A0B translucide + pastille du service (garde / promenade),
 // pointe sur la position FLOUTÉE (~1 km, floutage serveur). Aucun nom, aucune adresse.
 const MS_WALK_1617 = "M13.5 5.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM9.8 8.9 7 23h2.1l1.8-8 2.1 2v6h2v-7.5l-2.1-2 .6-3c1.3 1.5 3.2 2.5 5.5 2.5v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1L6 8.3V13h2V9.6l1.8-.7z";
 const MS_HOME_1617 = "M12 3 2 12h3v8h5v-6h4v6h5v-8h3L12 3z";
@@ -81,8 +81,8 @@ function requestBubbleIcon(b: PublicRequestBubble, serviceLabel: string, daysLab
   void fromLabel;
   const text = [serviceLabel, daysLabel].filter(Boolean).join(" · ");
   const html = `<div style="position:relative;display:flex;flex-direction:column;align-items:center;">
-    <div style="height:26px;background:rgba(201,42,18,.82);color:#fff;border-radius:9px;padding:0 9px;display:inline-flex;align-items:center;gap:5px;font:700 11.5px/1 Poppins,Inter,system-ui,sans-serif;white-space:nowrap;box-shadow:0 0 0 2px #fff,0 6px 12px -4px rgba(90,40,20,.5);backdrop-filter:blur(2px);">${icon}<span>${text.replace(/</g, "&lt;")}</span></div>
-    <svg viewBox="0 0 12 7" width="12" height="7" style="display:block;margin-top:1px;" aria-hidden="true"><path d="M0 0h12L6 7z" fill="rgba(201,42,18,.82)"/></svg>
+    <div style="height:26px;background:rgba(229,55,21,.82);color:#fff;border-radius:9px;padding:0 9px;display:inline-flex;align-items:center;gap:5px;font:700 11.5px/1 Poppins,Inter,system-ui,sans-serif;white-space:nowrap;box-shadow:0 0 0 2px #fff,0 6px 12px -4px rgba(106,29,4,.5);backdrop-filter:blur(2px);">${icon}<span>${text.replace(/</g, "&lt;")}</span></div>
+    <svg viewBox="0 0 12 7" width="12" height="7" style="display:block;margin-top:1px;" aria-hidden="true"><path d="M0 0h12L6 7z" fill="rgba(229,55,21,.82)"/></svg>
   </div>`;
   return L.divIcon({ className: "hps-l-request-public", html, iconSize: [110, 34], iconAnchor: [55, 34], popupAnchor: [0, -32] });
 }
@@ -413,19 +413,19 @@ export default function PublicPawMap({ center, zoom = 12, height = "60vh", compa
             {/* Marge haute : la fiche ne passe jamais sous les boutons « ? », lune et « Vérifiés ». */}
             <Popup autoPan autoPanPaddingTopLeft={[12, 72]} autoPanPaddingBottomRight={[12, 12]}>
               <div style={{ minWidth: 200, maxWidth: 240 }} data-public-spot="">
-                <div className="break-words text-[15px] font-bold text-[#231715]">{sp.name}</div>
-                <div className="mb-1 text-xs font-semibold text-[#8A5A00]">{spotTypeLabel(sp.type)}{sp.city ? ` · ${sp.city}` : ""}</div>
+                <div className="break-words text-[15px] font-bold text-[#210702]">{sp.name}</div>
+                <div className="mb-1 text-xs font-semibold text-[#793F00]">{spotTypeLabel(sp.type)}{sp.city ? ` · ${sp.city}` : ""}</div>
                 {sp.photoUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={sp.photoUrl} alt="" loading="lazy" style={{ width: "100%", maxHeight: 120, objectFit: "cover", borderRadius: 10 }} />
                 ) : null}
-                <Link href={`/spot/${sp.id}`} className="mt-2 flex min-h-[44px] items-center justify-center gap-2 rounded-[14px] px-4 text-sm font-bold" style={{ background: "linear-gradient(170deg,#45302A,#1B110D)", color: "#F4C04A" }}>
-                  {t("r610_spot_open")}<AppIcon name="arrow-right" size={15} color="#F4C04A" />
+                <Link href={`/spot/${sp.id}`} className="mt-2 flex min-h-[44px] items-center justify-center gap-2 rounded-[14px] px-4 text-sm font-bold" style={{ background: "linear-gradient(135deg,#210702,#210702)", color: "#FFB437" }}>
+                  {t("r610_spot_open")}<AppIcon name="arrow-right" size={15} color="#FFB437" />
                 </Link>
                 {!(ready && user) && (
                   <>
-                    <p className="mt-1.5 text-center text-[11px] leading-snug text-[#6E4F48]">{t("r610_spot_join")}</p>
-                    <Link href={`/signup?next=${encodeURIComponent(`/spot/${sp.id}`)}`} onClick={() => trackSiteEvent("cta_click", { label: "inscription_spot_carte" })} className="mt-1 flex min-h-[40px] items-center justify-center rounded-[14px] bg-[#C92A12] px-4 text-sm font-bold" style={{ color: "#fff" }}>
+                    <p className="mt-1.5 text-center text-[11px] leading-snug text-[#6A3825]">{t("r610_spot_join")}</p>
+                    <Link href={`/signup?next=${encodeURIComponent(`/spot/${sp.id}`)}`} onClick={() => trackSiteEvent("cta_click", { label: "inscription_spot_carte" })} className="mt-1 flex min-h-[40px] items-center justify-center rounded-[14px] bg-[#E53715] px-4 text-sm font-bold" style={{ color: "#fff" }}>
                       {t("nav_signup")}
                     </Link>
                   </>
@@ -442,11 +442,11 @@ export default function PublicPawMap({ center, zoom = 12, height = "60vh", compa
               <div style={{ minWidth: 180, maxWidth: 230 }} data-public-request="">
                 {/* 06/12 (LEO) — l'espèce seulement (jamais une photo ni un prénom sans compte), si le serveur l'envoie. */}
                 {(b.animalTypes?.length || 0) > 0 && <div className="mb-1.5"><PetHeadRow0612 data={petsOf0612(b)} tone="owner" size={40} /></div>}
-                <div className="text-[13px] font-bold text-[#231715]">{p1617(lang, b.service === "walk" ? "bubble_walk" : "bubble_sitting")}{b.days ? ` · ${p1617(lang, "bubble_days").replace("{n}", String(b.days))}` : ""}</div>
+                <div className="text-[13px] font-bold text-[#210702]">{p1617(lang, b.service === "walk" ? "bubble_walk" : "bubble_sitting")}{b.days ? ` · ${p1617(lang, "bubble_days").replace("{n}", String(b.days))}` : ""}</div>
                 {reqPricing[i] && <RequestFromLine622 pricing={reqPricing[i]} />}
-                <div className="mt-1 text-xs leading-snug text-[#6E4F48]">{p1617(lang, "bubble_note")}</div>
+                <div className="mt-1 text-xs leading-snug text-[#6A3825]">{p1617(lang, "bubble_note")}</div>
                 {!(ready && user) && (
-                  <Link href="/signup" onClick={() => trackSiteEvent("cta_click", { label: "inscription_demande_carte_1617" })} className="mt-2 flex min-h-[40px] items-center justify-center rounded-[14px] bg-[#2563EB] px-4 text-sm font-bold" style={{ color: "#fff" }}>
+                  <Link href="/signup" onClick={() => trackSiteEvent("cta_click", { label: "inscription_demande_carte_1617" })} className="mt-2 flex min-h-[40px] items-center justify-center rounded-[14px] bg-[#2B6AFD] px-4 text-sm font-bold" style={{ color: "#fff" }}>
                     {t("map_empty_provider_cta")}
                   </Link>
                 )}
@@ -512,37 +512,37 @@ export default function PublicPawMap({ center, zoom = 12, height = "60vh", compa
                     {p.video && <VideoDot0512 role={p.role} name={p.name || roleLabel[p.role]} onPlay={() => setVidOf(p)} attrs={{ "data-map-play-0612": p.id }} />}
                     </span>
                     <div className="min-w-0">
-                      <div className="truncate text-[15px] font-bold text-[#231715]">{p.name || roleLabel[p.role]}</div>
+                      <div className="truncate text-[15px] font-bold text-[#210702]">{p.name || roleLabel[p.role]}</div>
                       <div className="text-xs font-semibold" style={{ color }}>{roleLabel[p.role]}{p.city ? ` · ${p.city}` : ""}</div>
                     </div>
                   </div>
-                  <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#231715]">
+                  <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#210702]">
                     {p.rating > 0 && (
-                      <span className="inline-flex items-center gap-1 font-bold"><AppIcon name="star" size={13} color="#F4C04A" />{p.rating.toFixed(1)}{p.reviewsCount > 0 ? ` (${p.reviewsCount})` : ""}</span>
+                      <span className="inline-flex items-center gap-1 font-bold"><AppIcon name="star" size={13} color="#FFB437" />{p.rating.toFixed(1)}{p.reviewsCount > 0 ? ` (${p.reviewsCount})` : ""}</span>
                     )}
                     {priceOf(p) && (
                       <span className="font-bold" style={{ color }}>{t("map_member_price_from")} {priceOf(p)}</span>
                     )}
                     {p.identityVerified && <VerifiedPill label={t("v609_verified_short")} />}
                     {p.availableToday && (
-                      <span className="rounded-full bg-[#DEF7E5] px-2 py-0.5 font-semibold text-[#0F7C37]">{t("map_available_today")}</span>
+                      <span className="rounded-full bg-[#D9F8E6] px-2 py-0.5 font-semibold text-[#066230]">{t("map_available_today")}</span>
                     )}
                   </div>
-                  <div className="mt-1 text-[11px] text-[#8A6B64]">{t("map_member_approx").replace("{km}", String(p.approxKm))}</div>
+                  <div className="mt-1 text-[11px] text-[#8B553F]">{t("map_member_approx").replace("{km}", String(p.approxKm))}</div>
                   {/* 28/09 (LEO) — sans compte : « Demander à <prénom> » ouvre la
                       demande (compte créé sur le même écran) ; connecté : Réserver. */}
                   <Link
                     href={ready && user ? href : askHref(p.city, p.role, p.id, lang)}
                     onClick={() => { if (!(ready && user)) trackSiteEvent("cta_click", { label: "demander_carte" }); }}
                     className="mt-3 flex min-h-[44px] items-center justify-center gap-2 rounded-[14px] px-4 text-sm font-bold text-white"
-                    style={{ background: `linear-gradient(90deg, ${p.role === "sitter" ? "#2563EB" : "#15803D"}, ${p.role === "sitter" ? "#1E4FB0" : "#166534"})`, color: "#fff" }}
+                    style={{ background: p.role === "sitter" ? "linear-gradient(135deg,#2B6AFD,#215DEB)" : "linear-gradient(135deg,#0A9A45,#078A3C)", color: "#fff" }}
                   >
                     <span className="grid h-7 w-7 place-items-center rounded-full bg-white"><AppIcon name={ready && user ? "calendar" : "megaphone"} size={15} color={color} /></span>
                     {ready && user ? t("map_member_book") : askLabel(lang, p.name)}
                   </Link>
                   {!(ready && user) && (
                     <>
-                      <p className="mt-1.5 text-center text-[11px] leading-snug text-[#6E4F48]">{askNote(lang, p.city, p.name)}</p>
+                      <p className="mt-1.5 text-center text-[11px] leading-snug text-[#6A3825]">{askNote(lang, p.city, p.name)}</p>
                       <Link
                         href={`/p/${p.role}/${p.id}`}
                         onClick={() => trackSiteEvent("cta_click", { label: "profil_carte" })}
@@ -567,7 +567,7 @@ export default function PublicPawMap({ center, zoom = 12, height = "60vh", compa
           onClick={() => setLegendOpen(true)}
           aria-label={t("legend_btn")}
           title={t("legend_btn")}
-          className="grid h-11 w-11 place-items-center rounded-full bg-white text-[#231715] shadow-lg transition hover:scale-105"
+          className="grid h-11 w-11 place-items-center rounded-full bg-white text-[#210702] shadow-lg transition hover:scale-105"
         >
           <AppIcon name="question" size={22} />
         </button>
@@ -578,27 +578,27 @@ export default function PublicPawMap({ center, zoom = 12, height = "60vh", compa
             aria-label={t("map_dark_mode")}
             title={t("map_dark_mode")}
             aria-pressed={dark}
-            className="grid h-11 w-11 place-items-center rounded-full bg-white text-[#231715] shadow-lg transition hover:scale-105"
+            className="grid h-11 w-11 place-items-center rounded-full bg-white text-[#210702] shadow-lg transition hover:scale-105"
           >
             <AppIcon name={dark ? "sun" : "moon"} size={20} />
           </button>
         )}
         {!compact && (
-          <button type="button" onClick={() => setVerifiedOnly((v) => !v)} aria-pressed={verifiedOnly} data-verified-filter="" className={`inline-flex h-11 items-center gap-1.5 rounded-full px-3 text-xs font-bold shadow-lg transition ${verifiedOnly ? "bg-[#2563EB] text-white" : "bg-white text-[#1E4FB0]"}`}>
+          <button type="button" onClick={() => setVerifiedOnly((v) => !v)} aria-pressed={verifiedOnly} data-verified-filter="" className={`inline-flex h-11 items-center gap-1.5 rounded-full px-3 text-xs font-bold shadow-lg transition ${verifiedOnly ? "bg-[#2B6AFD] text-white" : "bg-white text-[#1B50CC]"}`}>
             <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
             {t("v609_filter_verified")}
           </button>
         )}
         {visibleCount > 0 && (
-          <span className="rounded-full bg-cream/95 px-3 py-2 text-xs font-bold text-[#231715] shadow-lg">
+          <span className="rounded-full bg-cream/95 px-3 py-2 text-xs font-bold text-[#210702] shadow-lg">
             {visibleCount === 1 ? t("map_members_around_1") : t("map_members_around").replace("{count}", String(visibleCount))}
           </span>
         )}
-        {loading && <span className="h-5 w-5 animate-spin rounded-full border-2 border-[#C92A12] border-t-transparent" />}
+        {loading && <span className="h-5 w-5 animate-spin rounded-full border-2 border-[#CF3A0B] border-t-transparent" />}
       </div>
       {/* 1617 — « N propriétaires cherchent un gardien à <ville> cette semaine » : seulement si N ≥ 1. */}
       {reqStats.count >= 1 && reqStats.city && (
-        <div data-testid="requests-stats-1617" data-map-overlay="" className="pointer-events-none absolute left-3 top-[60px] z-[1000] max-w-[calc(100%-24px)] rounded-full px-3.5 py-2 text-xs font-bold text-white shadow-lg" style={{ background: "rgba(201,42,18,.92)" }}>
+        <div data-testid="requests-stats-1617" data-map-overlay="" className="pointer-events-none absolute left-3 top-[60px] z-[1000] max-w-[calc(100%-24px)] rounded-full px-3.5 py-2 text-xs font-bold text-white shadow-lg" style={{ background: "rgba(229,55,21,.92)" }}>
           {statsSentence(lang, reqStats.count, reqStats.city)}
         </div>
       )}
@@ -606,13 +606,13 @@ export default function PublicPawMap({ center, zoom = 12, height = "60vh", compa
       {/* Carte vide = une action (idée 1 validée) : sans gardien autour, on propose la suite. */}
       {empty && (
         <div className="absolute inset-x-3 bottom-3 z-[1000] rounded-[20px] bg-cream/95 p-4 shadow-xl sm:inset-x-auto sm:left-3 sm:max-w-xs">
-          <p className="text-sm font-bold text-[#231715]">{t("map_empty_title")}</p>
+          <p className="text-sm font-bold text-[#210702]">{t("map_empty_title")}</p>
           <div className="mt-2 flex flex-col gap-2">
             <Link href="/posts/create" className="flex min-h-[44px] items-center justify-center gap-2 rounded-[14px] bg-owner px-4 text-sm font-bold text-white transition hover:bg-owner-dark">
               <AppIcon name="megaphone" size={16} color="#fff" />{t("map_empty_owner_cta")}
             </Link>
             <Link href="/signup" className="flex min-h-[44px] items-center justify-center gap-2 rounded-[14px] border-[1.5px] border-sitter px-4 text-sm font-bold text-sitter-dark transition hover:bg-sitter-light">
-              <AppIcon name="home" size={16} color="#1A73E8" />{t("map_empty_provider_cta")}
+              <AppIcon name="home" size={16} color="#2765F7" />{t("map_empty_provider_cta")}
             </Link>
           </div>
         </div>
@@ -622,7 +622,7 @@ export default function PublicPawMap({ center, zoom = 12, height = "60vh", compa
         <Link
           href="/pawmap"
           data-map-overlay=""
-          className="absolute bottom-3 right-3 z-[1000] inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#C92A12] px-5 text-sm font-bold text-white shadow-lg transition hover:bg-[#9E1F0B]"
+          className="absolute bottom-3 right-3 z-[1000] inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#E53715] px-5 text-sm font-bold text-white shadow-lg transition hover:bg-[#CF3A0B]"
         >
           {t("cta_open_pawmap")}
           <AppIcon name="arrow-right" size={16} color="#fff" />
@@ -633,8 +633,8 @@ export default function PublicPawMap({ center, zoom = 12, height = "60vh", compa
       {clusterList && (
         <div className="absolute inset-x-3 bottom-3 z-[1100] max-h-[60%] overflow-y-auto rounded-[20px] bg-white p-3 shadow-xl sm:inset-x-auto sm:left-3 sm:w-80">
           <div className="mb-2 flex items-center justify-between px-1">
-            <p className="text-sm font-bold text-[#231715]">{clusterList.length === 1 ? t("map_members_around_1") : t("map_members_around").replace("{count}", String(clusterList.length))}</p>
-            <button type="button" onClick={() => setClusterList(null)} aria-label={t("common_close")} className="grid h-9 w-9 place-items-center rounded-full bg-[#FAF1EC] text-[#231715]">
+            <p className="text-sm font-bold text-[#210702]">{clusterList.length === 1 ? t("map_members_around_1") : t("map_members_around").replace("{count}", String(clusterList.length))}</p>
+            <button type="button" onClick={() => setClusterList(null)} aria-label={t("common_close")} className="grid h-9 w-9 place-items-center rounded-full bg-[#FFEFE3] text-[#210702]">
               <AppIcon name="close" size={16} />
             </button>
           </div>
@@ -647,7 +647,7 @@ export default function PublicPawMap({ center, zoom = 12, height = "60vh", compa
               return (
                 <li key={`cl-${p.id}`} className="relative">
                   {p.video && <span className="pointer-events-none absolute left-2 top-1.5 z-[1] h-10 w-10"><VideoDot0512 className="pointer-events-auto" role={p.role} name={p.name || roleLabel[p.role]} onPlay={() => setVidOf(p)} attrs={{ "data-map-play-0612": p.id }} /></span>}
-                  <Link href={href} onClick={() => { if (!(ready && user)) trackSiteEvent("cta_click", { label: "profil_grappe" }); }} className="flex min-h-[52px] items-center gap-3 rounded-2xl px-2 py-1.5 transition hover:bg-[#FAF1EC]">
+                  <Link href={href} onClick={() => { if (!(ready && user)) trackSiteEvent("cta_click", { label: "profil_grappe" }); }} className="flex min-h-[52px] items-center gap-3 rounded-2xl px-2 py-1.5 transition hover:bg-[#FFEFE3]">
                     <span className="h-10 w-10 shrink-0 overflow-hidden rounded-full" style={{ border: `2.5px solid ${color}`, background: color }}>
                       {p.avatar ? (
                         // eslint-disable-next-line @next/next/no-img-element
@@ -657,7 +657,7 @@ export default function PublicPawMap({ center, zoom = 12, height = "60vh", compa
                       )}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-bold text-[#231715]">{p.name || roleLabel[p.role]}</span>
+                      <span className="block truncate text-sm font-bold text-[#210702]">{p.name || roleLabel[p.role]}</span>
                       <span className="block text-xs font-semibold" style={{ color }}>{roleLabel[p.role]}{priceOf(p) ? ` · ${t("map_member_price_from")} ${priceOf(p)}` : ""}</span>
                     </span>
                     <AppIcon name="arrow-right" size={16} color={color} />

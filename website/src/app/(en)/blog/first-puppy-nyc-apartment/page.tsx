@@ -71,10 +71,12 @@ export default function ArticleFirstPuppyNyc() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-16 md:py-24">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <p className="text-sm font-semibold text-owner">Practical guide · New York</p>
-      <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl">
+      <header className="hps-head">
+        <p>Practical guide · New York</p>
+        <h1>
         First puppy in a New York City apartment: house training and first walks
       </h1>
+      </header>
       <p className="mt-4 text-lg leading-relaxed text-ink-muted">
         A lot of New Yorkers bring a puppy home right around the holidays, when there's finally a
         stretch of days off to settle them in. A puppy in a walk-up or a doorman building is a

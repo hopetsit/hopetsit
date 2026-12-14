@@ -20,13 +20,13 @@ import {
 } from "@/lib/slot663";
 import { s663 } from "@/lib/i18n/site663";
 
-const OWNER = "#C92A12";
-const OWNER_DARK = "#9E1F0B";
-const OWNER_PALE = "#FBE9E5";
-const LINE = "#EBC0B0";
-const WALKER = "#16A34A";
-const ERR = "#DC2626";
-const ERR_DARK = "#B91C1C";
+const OWNER = "#CF3A0B";
+const OWNER_DARK = "#A82E06";
+const OWNER_PALE = "#FFEBDE";
+const LINE = "#FFC49F";
+const WALKER = "#078A3C";
+const ERR = "#E22F2F";
+const ERR_DARK = "#C82525";
 
 export type WalkWhenProps663 = {
   lang: string;
@@ -62,7 +62,7 @@ function Chip({ on, onClick, children, testId, color = OWNER, icon }: { on: bool
       aria-pressed={on}
       data-testid={testId}
       className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 text-[14px] font-bold leading-tight transition active:scale-[0.97]"
-      style={on ? { background: color, color: "#fff", boxShadow: `inset 0 0 0 1.5px ${color}` } : { background: "#fff", color: "#231715", boxShadow: `inset 0 0 0 1.5px ${LINE}` }}
+      style={on ? { background: color, color: "#fff", boxShadow: `inset 0 0 0 1.5px ${color}` } : { background: "#fff", color: "#210702", boxShadow: `inset 0 0 0 1.5px ${LINE}` }}
     >
       {icon && <AppIcon name={icon} size={16} color={on ? "#fff" : OWNER_DARK} />}
       <span>{children}</span>
@@ -72,8 +72,8 @@ function Chip({ on, onClick, children, testId, color = OWNER, icon }: { on: bool
 
 function Block({ icon, title, error, missing, missKey, children, testId }: { icon: AppIconName; title: string; error?: boolean; missing?: string; missKey?: string; children: React.ReactNode; testId: string }) {
   return (
-    <div data-testid={testId} className="rounded-[18px] p-3" style={{ background: "#FFF6F1", boxShadow: error || missing ? `inset 0 0 0 2px ${ERR}` : `inset 0 0 0 1px ${LINE}` }}>
-      <p className="flex items-center gap-2 text-[14.5px] font-extrabold leading-tight" style={{ color: "#231715" }}>
+    <div data-testid={testId} className="rounded-[18px] p-3" style={{ background: "#FFF6ED", boxShadow: error || missing ? `inset 0 0 0 2px ${ERR}` : `inset 0 0 0 1px ${LINE}` }}>
+      <p className="flex items-center gap-2 text-[14.5px] font-extrabold leading-tight" style={{ color: "#210702" }}>
         <AppIcon name={icon} size={18} color={OWNER_DARK} />
         <span>{title}</span>
       </p>
@@ -154,7 +154,7 @@ export default function WalkWhen663(p: WalkWhenProps663) {
           />
         )}
         {dayDate && (
-          <p data-testid="walk-day-value-663" className="mt-2.5 text-[16.5px] font-extrabold leading-snug" style={{ color: "#231715" }}>
+          <p data-testid="walk-day-value-663" className="mt-2.5 text-[16.5px] font-extrabold leading-snug" style={{ color: "#210702" }}>
             {dayText663(dayDate, now, lang)}
           </p>
         )}
@@ -163,7 +163,7 @@ export default function WalkWhen663(p: WalkWhenProps663) {
       {/* ── Heure de départ ── */}
       <Block icon="clock" title={w663(lang, "form663_start")} error={p.past} missing={p.past ? "" : p.missingTime} missKey="miss-wtime-652" testId="walk-start-663">
         {!hasDay ? (
-          <p className="text-[13.5px] font-semibold leading-snug" style={{ color: "#6E4F48" }}>{w663(lang, "form663_choose_time_hint")}</p>
+          <p className="text-[13.5px] font-semibold leading-snug" style={{ color: "#6A3825" }}>{w663(lang, "form663_choose_time_hint")}</p>
         ) : (
           <>
             <div className="flex flex-wrap gap-2">
@@ -200,7 +200,7 @@ export default function WalkWhen663(p: WalkWhenProps663) {
             {p.past && (
               <div data-testid="walk-past-663" role="alert" className="mt-2.5 rounded-2xl bg-white p-3" style={{ boxShadow: `inset 0 0 0 1.5px ${ERR}` }}>
                 <p className="text-[14.5px] font-extrabold leading-snug" style={{ color: ERR_DARK }}>{w663(lang, "form663_past_title")}</p>
-                <p className="mt-0.5 text-[13.5px] font-semibold leading-snug" style={{ color: "#6E4F48" }}>{w663(lang, "form663_past_body")}</p>
+                <p className="mt-0.5 text-[13.5px] font-semibold leading-snug" style={{ color: "#6A3825" }}>{w663(lang, "form663_past_body")}</p>
                 <div className="mt-2.5 flex flex-wrap gap-2">
                   <Chip on testId="walk-past-asap-663" onClick={() => { setPickTime(false); p.onFixAsap(); }}>{w663(lang, "form663_past_asap", { time: asap })}</Chip>
                   <Chip on={false} testId="walk-past-pick-663" onClick={choosePickTime}>{w663(lang, "form663_past_pick")}</Chip>
@@ -240,17 +240,17 @@ export function PlaceLine663({ lang, city, postal, source, locating, onChange, o
       : source === "profile" ? w663(lang, "form663_place_profile")
         : source === "manual" ? w663(lang, "form663_place_chosen") : "";
   return (
-    <div data-testid="place-line-663" data-place-source={source} className="rounded-[18px] p-3" style={{ background: "#FFF6F1", boxShadow: `inset 0 0 0 1px ${LINE}` }}>
+    <div data-testid="place-line-663" data-place-source={source} className="rounded-[18px] p-3" style={{ background: "#FFF6ED", boxShadow: `inset 0 0 0 1px ${LINE}` }}>
       <div className="flex items-start gap-2.5">
         <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full" style={{ background: OWNER_PALE }}>
           <AppIcon name={source === "gps" ? "locate" : "pin"} size={17} color={OWNER_DARK} />
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-[12px] font-bold uppercase tracking-wide" style={{ color: OWNER_DARK }}>{s663(lang, "place_title")}</p>
-          <p className="text-[15.5px] font-extrabold leading-snug" style={{ color: "#231715" }} data-testid="place-value-663">
+          <p className="text-[15.5px] font-extrabold leading-snug" style={{ color: "#210702" }} data-testid="place-value-663">
             {place || (locating ? w663(lang, "form663_locating") : s663(lang, denied ? "place_denied" : "place_none"))}
           </p>
-          {place && src && <p className="text-[13px] font-semibold leading-snug" style={{ color: "#6E4F48" }} data-testid="place-source-663">{src}</p>}
+          {place && src && <p className="text-[13px] font-semibold leading-snug" style={{ color: "#6A3825" }} data-testid="place-source-663">{src}</p>}
         </div>
         <button type="button" onClick={onChange} data-testid="place-change-663" className="min-h-[44px] shrink-0 px-1 text-[13.5px] font-extrabold underline underline-offset-2" style={{ color: OWNER_DARK }}>
           {s663(lang, "change")}

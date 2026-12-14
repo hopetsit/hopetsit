@@ -347,10 +347,12 @@ export default function RecruitCityPage({ city }: { city: RecruitCity }) {
           propriétaires (fil d'Ariane, titre, ligne verte, 4 preuves, UN bouton),
           adapté à la cible gardien : ce qu'on gagne, pas ce qu'on paie. */}
       <CityBreadcrumb city={city} mode="recruit" />
-      {!paris && <p className="mt-3 text-sm font-semibold text-sitter-dark">{copy.kicker(city)}</p>}
-      <h1 className="mt-1.5 font-display text-[1.6rem] font-extrabold leading-[1.15] tracking-tight text-ink md:mt-2 md:text-4xl">{paris ? `Devenir pet sitter, ${city.name}` : nyc ? NYC_H1 : rhein ? rheinH1(city) : copy.h1(city)}</h1>
+      <header className="hps-head hps-head--ville hps-head--sitter">
+        {!paris && <p>{copy.kicker(city)}</p>}
+        <h1>{paris ? `Devenir pet sitter, ${city.name}` : nyc ? NYC_H1 : rhein ? rheinH1(city) : copy.h1(city)}</h1>
+      </header>
       <p className="mt-4 flex items-start gap-2 text-sm font-semibold text-sitter-dark">
-        <span aria-hidden className="mt-1.5 inline-block h-2 w-2 shrink-0 rounded-full bg-[#16A34A]" />
+        <span aria-hidden className="mt-1.5 inline-block h-2 w-2 shrink-0 rounded-full bg-[#078A3C]" />
         {GAINS[city.lang](city)}
       </p>
       <ul className="mt-5 grid grid-cols-2 gap-2 md:grid-cols-4">
@@ -366,7 +368,7 @@ export default function RecruitCityPage({ city }: { city: RecruitCity }) {
       <p className="mt-2.5 text-center text-xs text-ink-soft">{FREE[city.lang]}</p>
       {!paris && <p className="mt-8 text-base leading-relaxed text-ink-muted md:text-lg">{copy.intro(city)}</p>}
 
-      <div className="mt-10 rounded-2xl border border-sitter/20 bg-sitter-light/60 p-6">
+      <div className="mt-10 rounded-2xl border border-[#CBDCFF] bg-[#EDF3FF] p-6">
         <h2 className="font-display text-xl font-extrabold text-ink">{copy.localTitle(city)}</h2>
         <p className="mt-2 text-sm leading-relaxed text-ink-muted">{city.local}</p>
       </div>

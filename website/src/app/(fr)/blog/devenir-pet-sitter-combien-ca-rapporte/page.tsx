@@ -70,10 +70,12 @@ export default function ArticleDevenirPetSitter() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <p className="text-sm font-semibold text-owner">Guide revenus · 2026</p>
-      <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl">
-        Devenir pet sitter : combien ça rapporte vraiment ?
+      <header className="hps-head">
+        <p>Guide revenus · 2026</p>
+        <h1>
+        Devenir pet sitter&nbsp;: combien ça rapporte vraiment&nbsp;?
       </h1>
+      </header>
       <p className="mt-4 text-lg leading-relaxed text-ink-muted">
         Garder un chat le temps d'un week-end, sortir un chien pendant que son
         maître travaille : le pet sitting est l'un des rares revenus d'appoint

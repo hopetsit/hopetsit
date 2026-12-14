@@ -78,10 +78,12 @@ export default function ArticleNycHolidays() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-16 md:py-24">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <p className="text-sm font-semibold text-owner">Practical guide · New York</p>
-      <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl">
+      <header className="hps-head">
+        <p>Practical guide · New York</p>
+        <h1>
         Pet sitting in New York over Thanksgiving, Christmas and New Year&apos;s
       </h1>
+      </header>
       <p className="mt-4 text-lg leading-relaxed text-ink-muted">
         Between Thanksgiving and New Year&apos;s, half of New York seems to be on a train, a plane or
         the Turnpike. If you share an apartment with a dog or a cat, the question comes back every

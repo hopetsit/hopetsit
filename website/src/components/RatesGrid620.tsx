@@ -18,11 +18,11 @@ import { ApiError, getMyRates620, saveMyRates620 } from "@/lib/api";
 import type { ProviderRates620 } from "@/lib/services620";
 
 const TONE = {
-  sitter: { dark: "#1E4FB0", mid: "#2563EB", pale: "#E3EFFE" },
-  walker: { dark: "#15803D", mid: "#16A34A", pale: "#DEF7E5" },
+  sitter: { dark: "#1B50CC", mid: "#215DEB", pale: "#E6EEFF" },
+  walker: { dark: "#077A38", mid: "#078A3C", pale: "#D9F8E6" },
 } as const;
-const INK = "#231715";
-const INK_SOFT = "#6E4F48";
+const INK = "#210702";
+const INK_SOFT = "#6A3825";
 
 const SYM: Record<string, string> = { EUR: "€", USD: "$", GBP: "£", CHF: "CHF", KRW: "₩", JPY: "¥", PLN: "zł" };
 
@@ -39,7 +39,7 @@ function Field({ id, value, onChange, currency, tone, disabled }: { id: string; 
         disabled={disabled}
         onChange={(e) => onChange(e.target.value)}
         className="w-full rounded-xl border px-3 py-2.5 pr-12 text-sm font-semibold focus:outline-none disabled:opacity-60"
-        style={{ borderColor: "rgba(35,23,21,0.15)", color: INK, background: disabled ? "#FBEFEB" : "#fff" }}
+        style={{ borderColor: "rgba(33,7,2,0.15)", color: INK, background: disabled ? "#FFEFE3" : "#fff" }}
       />
       <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm font-extrabold" style={{ color: tone.dark }}>{SYM[currency] || currency}</span>
     </div>
@@ -48,7 +48,7 @@ function Field({ id, value, onChange, currency, tone, disabled }: { id: string; 
 
 function Row({ icon, title, hint, offered, onOffer, tone, lang, children }: { icon: AppIconName; title: string; hint: string; offered: boolean; onOffer: (v: boolean) => void; tone: { dark: string; mid: string; pale: string }; lang: Lang; children?: React.ReactNode }) {
   return (
-    <li className="rounded-2xl bg-white p-3" style={{ boxShadow: `inset 0 0 0 1.5px ${offered ? tone.mid : "rgba(35,23,21,0.10)"}` }}>
+    <li className="rounded-2xl bg-white p-3" style={{ boxShadow: `inset 0 0 0 1.5px ${offered ? tone.mid : "rgba(33,7,2,0.10)"}` }}>
       {/* À 375 px l'interrupteur passe SOUS le titre (sinon le titre se fait écraser). */}
       <div className="flex flex-wrap items-start gap-x-3 gap-y-1">
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full" style={{ background: offered ? tone.mid : tone.pale }}>
@@ -150,7 +150,7 @@ export function RatesGrid620({ role, lang }: { role: "sitter" | "walker"; lang: 
   }, [loaded]);
 
   return (
-    <form onSubmit={save} id="rates-620" data-testid="rates-grid-620" className="mt-10 scroll-mt-20 rounded-[24px] p-5" style={{ background: "var(--z-tint-soft, #FAF1EC)" }}>
+    <form onSubmit={save} id="rates-620" data-testid="rates-grid-620" className="mt-10 scroll-mt-20 rounded-[24px] p-5" style={{ background: "var(--z-tint-soft, #FFEFE3)" }}>
       <h2 className="flex items-center gap-2 font-display text-2xl font-bold tracking-[-0.02em]" style={{ color: INK }}>
         <AppIcon name="wallet" size={24} color={tone.mid} />
         {d620(lang, "rates_title")}
@@ -185,7 +185,7 @@ export function RatesGrid620({ role, lang }: { role: "sitter" | "walker"; lang: 
                       return (
                         <button key={m} type="button" role="radio" aria-checked={on} data-visit-duration={m} onClick={() => setVisitDur(m)}
                           className="min-h-[42px] flex-1 rounded-xl border text-sm font-semibold"
-                          style={on ? { borderColor: tone.mid, background: tone.pale, color: tone.dark } : { borderColor: "rgba(35,23,21,0.15)", background: "#fff", color: INK }}>
+                          style={on ? { borderColor: tone.mid, background: tone.pale, color: tone.dark } : { borderColor: "rgba(33,7,2,0.15)", background: "#fff", color: INK }}>
                           {d620(lang, `rates_${m}`)}
                         </button>
                       );
@@ -193,7 +193,7 @@ export function RatesGrid620({ role, lang }: { role: "sitter" | "walker"; lang: 
                   </div>
                 </div>
               </Row>
-              <li className="flex items-center gap-3 rounded-2xl bg-white p-3" style={{ boxShadow: "inset 0 0 0 1.5px rgba(35,23,21,0.10)" }} data-testid="rates-daycare-620">
+              <li className="flex items-center gap-3 rounded-2xl bg-white p-3" style={{ boxShadow: "inset 0 0 0 1.5px rgba(33,7,2,0.10)" }} data-testid="rates-daycare-620">
                 <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full" style={{ background: tone.pale }}><AppIcon name="sun" size={20} color={tone.dark} /></span>
                 <div className="min-w-0 flex-1">
                   <p className="text-[15px] font-bold leading-tight" style={{ color: INK }}>{d620(lang, "rates_daycare")}</p>
@@ -215,7 +215,7 @@ export function RatesGrid620({ role, lang }: { role: "sitter" | "walker"; lang: 
         </ul>
       )}
       {msg && (
-        <p role={msg.ok ? "status" : "alert"} className="mt-3 rounded-xl px-3 py-2 text-[13px] font-bold" style={msg.ok ? { background: tone.pale, color: tone.dark } : { background: "#FBE9E5", color: "#9E1F0B" }}>
+        <p role={msg.ok ? "status" : "alert"} className="mt-3 rounded-xl px-3 py-2 text-[13px] font-bold" style={msg.ok ? { background: tone.pale, color: tone.dark } : { background: "#FFEBDE", color: "#A82E06" }}>
           {msg.text}
         </p>
       )}

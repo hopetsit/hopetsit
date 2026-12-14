@@ -1,0 +1,235 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   14/12/2026 — IDENTITÉ OFFICIELLE HOPETSIT (logo et couleurs donnés par Daniel)
+   Dégradé 135° #FD6D1C → #F5551A → #E53715 · brun #210702 · crème #FDF6EE ·
+   rose framboise #FC4076 · rouge #E63131 · bleu #2B6AFD · vert #09B950.
+   « Moderne, chaleureux, premium et ludique ; formes arrondies ; Poppins Bold ;
+   excellente lisibilité ; aucun gris, aucun violet, aucun effet 3D, aucun reflet
+   métallique, aucune bordure extérieure. »
+   Importée EN DERNIER par RootShell : ces jetons l'emportent sur globals.css,
+   zerogris1112.css et chill1112.css (la structure de ces feuilles reste).
+   ═══════════════════════════════════════════════════════════════════════════ */
+:root {
+  --hps-orange-1: #FD6D1C;
+  --hps-orange-2: #F5551A;
+  --hps-orange-3: #E53715;
+  --hps-ink: #210702;
+  --hps-cream: #FDF6EE;
+  --hps-pink: #FC4076;
+  --hps-red: #E63131;
+  --hps-blue: #2B6AFD;
+  --hps-green: #09B950;
+  --hps-grad: linear-gradient(135deg, #FD6D1C 0%, #F5551A 50%, #E53715 100%);
+  /* Boutons : même dégradé, commencé plus bas pour que le texte blanc reste bien lisible. */
+  --hps-grad-btn: linear-gradient(135deg, #F5551A 0%, #E53715 70%);
+  --hps-font-title: var(--font-poppins), Poppins, system-ui, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif;
+}
+
+/* ── Jetons teintés du profil ─────────────────────────────────────────────── */
+:root,
+html[data-role="owner"] {
+  --z-surface: #FFFAF1;
+  --z-surface-rgb: 255 250 241;
+  --z-line: #FFE0CC;
+  --z-line-strong: #FFC7A5;
+  --z-line-bold: #FEA06A;
+  --z-tint-soft: #FFF3E8;
+  --z-tint: #FFE8D9;
+  --z-tint-strong: #FFD6BD;
+  --z-accent: #E53715;
+  --z-placeholder: #8B553F;
+}
+html[data-role="sitter"] {
+  --z-surface: #F1F7FF;
+  --z-surface-rgb: 241 247 255;
+  --z-line: #D5E2FF;
+  --z-line-strong: #B3CAFF;
+  --z-line-bold: #7FA6FF;
+  --z-tint-soft: #EEF4FF;
+  --z-tint: #E2ECFF;
+  --z-tint-strong: #CBDCFF;
+  --z-accent: #2B6AFD;
+}
+html[data-role="walker"] {
+  --z-surface: #F1FFF7;
+  --z-surface-rgb: 241 255 247;
+  --z-line: #C6F0D7;
+  --z-line-strong: #9DE3BC;
+  --z-line-bold: #5CCB8C;
+  --z-tint-soft: #EBFBF1;
+  --z-tint: #D9F7E5;
+  --z-tint-strong: #BCEED1;
+  --z-accent: #078A3C;
+}
+
+/* ── Fond de page : crème officiel, lumière orange douce en haut ──────────── */
+html[data-chill] {
+  --chill-bg: #FDF6EE;
+  --chill-ink: #F5551A;
+  --chill-glow: 255, 226, 205;
+  --chill-line: var(--z-line);
+  --chill-quiet: #FFF1E5;
+  --chill-quiet-line: #FFE0CC;
+  --chill-alpha: 0.055;
+  --chill-head: 253, 246, 238;
+}
+html[data-chill][data-role="sitter"] { --chill-bg: #E3ECFF; --chill-ink: #2B6AFD; --chill-glow: 241, 246, 255; --chill-head: 227, 236, 255; --chill-quiet: #E9F1FF; --chill-quiet-line: #D5E2FF; }
+html[data-chill][data-role="walker"] { --chill-bg: #DDF8E7; --chill-ink: #09B950; --chill-glow: 238, 254, 244; --chill-head: 221, 248, 231; --chill-quiet: #E6FAED; --chill-quiet-line: #C6F0D7; }
+html, body { color: #210702; }
+html[data-chill] header.sticky { background-color: rgba(var(--chill-head), 0.86); }
+html[data-chill] [data-dl-bandeau-3110] { background-color: rgba(255,232,217,0.6); }
+html[data-chill] [data-consent-0611] { background-color: rgba(255,246,238,0.97); box-shadow: 0 6px 18px -12px rgba(124,34,4,0.3); }
+
+/* ── Titres en Poppins Bold partout ───────────────────────────────────────── */
+h1, h2, h3, h4,
+.font-display { font-family: var(--hps-font-title); }
+h1, h2 { letter-spacing: -0.025em; }
+h1, h2, h3 { text-wrap: balance; }
+
+/* ── Boutons : à plat, dégradé officiel, Poppins, jamais de reflet ni de relief ── */
+button, [role="button"], .hps-btn, a[class*="rounded-full"], a[class*="rounded-xl"] { font-family: var(--hps-font-title); }
+:is(a, button, summary, [role="button"]).bg-owner { background-image: var(--hps-grad-btn); }
+:is(a, button, [role="button"]).bg-owner:hover { background-image: linear-gradient(135deg, #E53715 0%, #CF3A0B 100%); }
+:is(a, button, [role="button"]).bg-owner:is(:disabled, [aria-disabled="true"]) { background-image: none; }
+.hps-btn-gloss, .hps-btn-sheen { display: none !important; }
+.hps-btn { box-shadow: 0 10px 22px -12px rgba(124,34,4,0.55); }
+
+/* Repère de mise au point clavier : bleu officiel. */
+*:focus-visible { outline-color: #2B6AFD; }
+
+/* ── Bandeaux de marque (classe .hps-brand) : dégradé officiel, formes rondes ── */
+.hps-brand {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--hps-grad);
+  color: #fff;
+}
+.hps-brand::before,
+.hps-brand::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  background-color: #FFA06A;
+  opacity: 0.38;
+  -webkit-mask: var(--wp-paw-one) center / contain no-repeat;
+  mask: var(--wp-paw-one) center / contain no-repeat;
+}
+.hps-brand::before { width: 190px; height: 196px; top: -46px; right: -34px; transform: rotate(22deg); }
+.hps-brand::after { width: 150px; height: 155px; bottom: -48px; left: -30px; transform: rotate(-20deg); }
+
+/* ── Le chiot : il respire doucement, sans jamais se déformer ─────────────── */
+@keyframes hps-mascotte { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-7px) rotate(-1.6deg); } }
+.hps-mascotte { animation: hps-mascotte 4.6s ease-in-out infinite; transform-origin: 50% 92%; }
+@keyframes hps-app-icon { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.035); } }
+.hps-app-icon { border-radius: 23.5%; box-shadow: none; }
+@media (prefers-reduced-motion: reduce) { .hps-mascotte, .hps-app-icon { animation: none; } }
+
+/* ── Cartes : plus rondes, ombre chaude, sans bordure dure ────────────────── */
+html[data-chill] main [class*="rounded-2xl"].bg-white,
+html[data-chill] main [class*="rounded-3xl"].bg-white { box-shadow: 0 14px 34px -26px rgba(124,34,4,0.45); }
+::selection { background: #FFD2B6; color: #210702; }
+
+/* ── Premier écran de l'accueil : le dégradé commence par l'orange vif, en haut à gauche ── */
+/* `clip` (et non `hidden`) : le chiot peut rester visible à côté du formulaire pendant qu'on descend. */
+@supports (overflow: clip) { .hps-brand-hero { overflow: clip; } }
+.hps-brand-hero { background: linear-gradient(135deg, #FD6D1C 0%, #F5551A 42%, #E53715 100%); }
+.hps-brand-hero::before { width: 300px; height: 310px; top: -70px; right: -60px; }
+.hps-brand-hero::after { width: 260px; height: 268px; bottom: -80px; left: -60px; }
+@media (max-width: 767px) {
+  .hps-brand-hero::before { width: 150px; height: 155px; top: -44px; right: -44px; }
+  .hps-brand-hero::after { width: 150px; height: 155px; bottom: -50px; left: -50px; }
+}
+
+/* ── Panneau de titre (.hps-head) : articles, villes, pages légales ──
+   Sur-titre (p) + titre (h1) en blanc sur le dégradé officiel, le chiot à droite.
+   --sitter / --walker : pages qui recrutent (bleu, vert officiels). */
+.hps-head {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 92px;
+  border-radius: 26px;
+  padding: 18px 88px 20px 20px;
+  background: var(--hps-grad);
+  color: #fff;
+}
+.hps-head::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 170px;
+  height: 176px;
+  right: -34px;
+  top: -50px;
+  transform: rotate(22deg);
+  background-color: #FFA06A;
+  opacity: 0.4;
+  -webkit-mask: var(--wp-paw-one) center / contain no-repeat;
+  mask: var(--wp-paw-one) center / contain no-repeat;
+}
+.hps-head::after {
+  content: "";
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  width: 74px;
+  height: 74px;
+  transform: translateY(-50%);
+  background: url("/mascotte.svg") center / contain no-repeat;
+}
+.hps-head > p { margin: 0; font-family: var(--hps-font-title); font-size: 13.5px; font-weight: 700; color: #fff; }
+.hps-head > h1 { margin: 0; font-size: 1.5rem; line-height: 1.14; font-weight: 800; letter-spacing: -0.025em; color: #fff; text-wrap: balance; overflow-wrap: break-word; }
+.hps-head > p + h1 { margin-top: 5px; }
+.hps-head--sitter { background: linear-gradient(135deg, #4B82FF 0%, #2B6AFD 45%, #215DEB 100%); }
+.hps-head--sitter::before { background-color: #8FB2FF; }
+.hps-head--walker { background: linear-gradient(135deg, #0CB553 0%, #078A3C 70%); }
+.hps-head--walker::before { background-color: #6FDB9B; }
+.hps-head--ville { margin-top: 10px; }
+@media (min-width: 768px) {
+  .hps-head { min-height: 190px; border-radius: 34px; padding: 34px 220px 34px 38px; }
+  .hps-head::before { width: 240px; height: 248px; }
+  .hps-head::after { right: 26px; width: 168px; height: 168px; }
+  .hps-head > p { font-size: 15px; }
+  .hps-head > h1 { font-size: 2.35rem; }
+  .hps-head > p + h1 { margin-top: 8px; }
+}
+
+/* ── Couleur du profil connecté (messages, boutons) ── */
+:root, html[data-role="owner"] { --hps-role-grad: linear-gradient(135deg, #F5551A 0%, #E53715 100%); --hps-role-panel: var(--hps-grad); --hps-role-paw: #FFA06A; }
+html[data-role="sitter"] { --hps-role-grad: linear-gradient(135deg, #2B6AFD 0%, #215DEB 100%); --hps-role-panel: linear-gradient(135deg, #4B82FF 0%, #2B6AFD 45%, #215DEB 100%); --hps-role-paw: #8FB2FF; }
+html[data-role="walker"] { --hps-role-grad: linear-gradient(135deg, #0A9A45 0%, #078A3C 100%); --hps-role-panel: linear-gradient(135deg, #0CB553 0%, #078A3C 70%); --hps-role-paw: #6FDB9B; }
+.hps-role-bg { background: var(--hps-role-grad); }
+.hps-role-tint { background-color: var(--z-tint-soft); }
+.hps-role-line { border-color: var(--z-accent); }
+
+/* ── Bandeau « Bonjour » du tableau de bord ── */
+.hps-hello { position: relative; isolation: isolate; overflow: hidden; border-radius: 28px; padding: 20px 100px 20px 20px; background: var(--hps-role-panel); color: #fff; }
+.hps-hello::before { content: ""; position: absolute; z-index: -1; width: 210px; height: 217px; right: -40px; top: -60px; transform: rotate(22deg); background-color: var(--hps-role-paw); opacity: 0.42; -webkit-mask: var(--wp-paw-one) center / contain no-repeat; mask: var(--wp-paw-one) center / contain no-repeat; }
+.hps-hello::after { content: ""; position: absolute; right: 10px; top: 50%; width: 86px; height: 86px; transform: translateY(-50%); background: url("/mascotte.svg") center / contain no-repeat; }
+@media (min-width: 768px) { .hps-hello { border-radius: 34px; padding: 30px 210px 30px 34px; } .hps-hello::after { right: 28px; width: 158px; height: 158px; } }
+
+/* ── Pied de page : pêche clair, cartes sans bordure ── */
+html[data-chill] .hps-footer, .hps-footer { background: #FFE8D9; border-top: 0; border-radius: 34px 34px 0 0; margin-top: 24px; }
+html[data-chill][data-role="sitter"] .hps-footer { background: #CFDEFF; }
+html[data-chill][data-role="walker"] .hps-footer { background: #BDEFD1; }
+
+/* ── Variantes du panneau de marque (bleu et vert officiels) ── */
+.hps-brand--bleu { background: linear-gradient(135deg, #4B82FF 0%, #2B6AFD 45%, #215DEB 100%); }
+.hps-brand--bleu::before, .hps-brand--bleu::after { background-color: #8FB2FF; }
+.hps-brand--vert { background: linear-gradient(135deg, #0CB553 0%, #078A3C 70%); }
+.hps-brand--vert::before, .hps-brand--vert::after { background-color: #6FDB9B; }
+
+/* Formulaire posé sur le panneau orange : le cadre noir voulu par Daniel (31/10) reste, sans halo crème autour. */
+.hps-brand #publier { box-shadow: 0 0 0 2px #210702, 0 34px 54px -30px rgba(33, 7, 2, 0.55); }
+
+/* Téléphone : panneau de ville plus court, le formulaire reste haut dans l'écran (page d'arrivée de la pub). */
+@media (max-width: 767px) {
+  .hps-head--ville { min-height: 84px; margin-top: 8px; padding: 13px 80px 14px 16px; }
+  .hps-head--ville > h1 { font-size: 1.32rem; }
+  .hps-head--ville::after { width: 66px; height: 66px; right: 9px; }
+  .hps-head--ville + div #publier, .hps-head--ville ~ #publier { margin-top: 14px; }
+}

@@ -122,10 +122,12 @@ export default function ArticleSeoulPetSitterGuide() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-16 md:py-24">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <p className="text-sm font-semibold text-owner">생활 가이드 · 서울</p>
-      <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl">
-        서울 반려견 산책·펫시터 가이드 : 동네에서 믿을 수 있는 돌봄 찾기
+      <header className="hps-head">
+        <p>생활 가이드 · 서울</p>
+        <h1>
+        서울 반려견 산책·펫시터 가이드&nbsp;: 동네에서 믿을 수 있는 돌봄 찾기
       </h1>
+      </header>
       <p className="mt-4 text-lg leading-relaxed text-ink-muted">
         야근이 잦은 평일, 갑자기 잡힌 출장, 고향에 내려가는 명절. 서울에서 강아지와 사는 사람이라면
         누구나 한 번쯤 &ldquo;오늘은 누가 산책을 시켜 주지?&rdquo; 하고 고민합니다. 이 글에서는 서울에서

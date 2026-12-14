@@ -13,27 +13,27 @@
         l'opacité de l'app (6,5 %), couleur du profil.
      2. Les bandes blanches pleine largeur deviennent transparentes : le fond
         se voit partout, une seule matière d'un bout à l'autre de la page.
-     3. Les cartes restent nettes : blanc cassé #FFF5ED, filet #EAE3DB, ombre
+     3. Les cartes restent nettes : blanc cassé #FFF8E9, filet #FFE9C1, ombre
         chaude très douce. C'est elles qui portent le texte (lisibilité).
    ═══════════════════════════════════════════════════════════════════════════ */
 
 html[data-chill] {
-  --chill-bg: #F3E4DB;        /* = U661.bg propriétaire (ivoire F5EEE6 + 5 % orange) */
-  --chill-ink: #C92A12;       /* couleur du motif = couleur du profil */
+  --chill-bg: #FFE1CE;        /* = U661.bg propriétaire (ivoire F5EEE6 + 5 % orange) */
+  --chill-ink: #CF3A0B;       /* couleur du motif = couleur du profil */
   --chill-glow: 255, 247, 240;/* lumière du haut de page */
-  --chill-surface: rgb(var(--z-surface-rgb)); /* crème teintée du profil (zéro gris, 11/12 : #FFF5ED était trop neutre) */
-  --chill-line: var(--z-line); /* filet teinté du profil (zéro gris, 11/12 : #EAE3DB = beige grisé) */
-  --chill-quiet: #FDEEE6;     /* panneau calme posé sur le fond (remplace les pêches écrits en dur) */
-  --chill-quiet-line: #F2D6CA;
+  --chill-surface: rgb(var(--z-surface-rgb)); /* crème teintée du profil (zéro gris, 11/12 : #FFF8E9 était trop neutre) */
+  --chill-line: var(--z-line); /* filet teinté du profil (zéro gris, 11/12 : #FFE9C1 = beige grisé) */
+  --chill-quiet: #FFEDE1;     /* panneau calme posé sur le fond (remplace les pêches écrits en dur) */
+  --chill-quiet-line: #FFD5BC;
   --chill-alpha: 0.065;       /* = U661.patternOpacity (clair) */
   --chill-tile: 220px;
   --chill-head: 243, 228, 219; /* verre des barres (en-tête, barres collées en bas) */
 }
-/* Gardien / promeneur : la formule de l'app (ivoire + 5 % du rôle) donne #EBE7E6 et #EAEADE,
+/* Gardien / promeneur : la formule de l'app (ivoire + 5 % du rôle) donne #FFE7D9 et #FFEAC3,
    qui tirent sur le GRIS à l'écran (mesuré sur la maquette du 11/12). Sur le site : bleu et vert
    pâles francs, même clarté. Signalé à PAM pour l'app. */
-html[data-chill][data-role="sitter"] { --chill-bg: #E8EEF8; --chill-ink: #2563EB; --chill-glow: 240, 246, 255; --chill-head: 232, 238, 248; --chill-quiet: #EFF4FF; --chill-quiet-line: #D9E3F3; }
-html[data-chill][data-role="walker"] { --chill-bg: #E5F1E1; --chill-ink: #16A34A; --chill-glow: 238, 252, 241; --chill-head: 228, 240, 223; --chill-quiet: #EFF9E9; --chill-quiet-line: #D5E6CD; }
+html[data-chill][data-role="sitter"] { --chill-bg: #E5EDFF; --chill-ink: #215DEB; --chill-glow: 240, 246, 255; --chill-head: 232, 238, 248; --chill-quiet: #F1F6FF; --chill-quiet-line: #D3E1FF; }
+html[data-chill][data-role="walker"] { --chill-bg: #D6F7E4; --chill-ink: #078A3C; --chill-glow: 238, 252, 241; --chill-head: 228, 240, 223; --chill-quiet: #E6FBEE; --chill-quiet-line: #B5EFCE; }
 
 /* ── 1. Fond de page ──────────────────────────────────────────────────────── */
 html[data-chill], html[data-chill] body { background-color: var(--chill-bg); }
@@ -75,31 +75,31 @@ html[data-chill] main div.min-h-screen.bg-bg-soft {
 html[data-chill] .hps-hero-1711 {
   background:
     radial-gradient(48% 60% at 12% 0%, rgba(var(--chill-glow), 0.9), rgba(var(--chill-glow), 0) 70%),
-    radial-gradient(40% 50% at 92% 8%, rgba(201, 42, 18, 0.07), rgba(201, 42, 18, 0) 72%) !important;
+    radial-gradient(40% 50% at 92% 8%, rgba(229,55,21,0.07), rgba(229,55,21,0) 72%) !important;
 }
 html[data-chill] .hps-hero-1711::before,
-html[data-chill] .hps-hero-1711::after { background-color: #EBCFC0; }
+html[data-chill] .hps-hero-1711::after { background-color: #FFCCAD; }
 
 /* Formulaire du premier écran : même cadre encre (repère de l'action principale),
    mais le halo pêche (pensé pour l'ancien fond) devient une ombre chaude douce. */
 html[data-chill] [data-hero-card-lisse-3110] {
   background-color: var(--chill-surface);
-  box-shadow: 0 0 0 2px #211613, 0 28px 60px -30px rgba(90, 40, 20, 0.45), 0 2px 0 rgba(255, 255, 255, 0.6) inset;
+  box-shadow: 0 0 0 2px #210702, 0 28px 60px -30px rgba(106,29,4,0.45), 0 2px 0 rgba(255,255,255,0.6) inset;
 }
 
 /* En-tête : verre sable (plus de bandeau blanc en haut de chaque page) */
 html[data-chill] header.sticky {
-  background-color: rgba(243, 228, 219, 0.78);
+  background-color: rgba(255,225,206,0.78);
   border-bottom-color: var(--chill-line);
 }
 html[data-chill][data-role="sitter"] header.sticky,
 html[data-chill][data-role="walker"] header.sticky { background-color: rgba(var(--chill-head), 0.8); }
 html[data-chill] header.sticky nav.bg-white { background-color: transparent; border-top-color: var(--chill-line); }
 /* Bandeau « Télécharger l'app » et bandeau du pixel : posés sur le fond */
-html[data-chill] [data-dl-bandeau-3110] { background-color: rgba(255, 247, 240, 0.55); border-bottom-color: var(--chill-line); }
+html[data-chill] [data-dl-bandeau-3110] { background-color: rgba(255,249,236,0.55); border-bottom-color: var(--chill-line); }
 
 /* Bandeau du pixel Meta (consentement) : verre sable au lieu d'une barre blanche */
-html[data-chill] [data-consent-0611] { background-color: rgba(250, 241, 235, 0.94); border-bottom-color: var(--chill-line); box-shadow: 0 6px 18px -12px rgba(90, 40, 20, 0.3); }
+html[data-chill] [data-consent-0611] { background-color: rgba(255,238,226,0.94); border-bottom-color: var(--chill-line); box-shadow: 0 6px 18px -12px rgba(106,29,4,0.3); }
 
 html[data-chill][data-role="sitter"] [data-consent-0611],
 html[data-chill][data-role="walker"] [data-consent-0611] { background-color: rgba(var(--chill-head), 0.94); }
@@ -116,11 +116,11 @@ html[data-chill] .bg-white { background-color: var(--chill-surface); }
 html[data-chill] .bg-bg-soft:not(section):not(footer) { background-color: var(--chill-quiet); }
 html[data-chill] main [class*="rounded"].bg-white:not([class*="ring-"]),
 html[data-chill] footer [class*="rounded"].bg-white:not([class*="ring-"]) {
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.7) inset, 0 0 0 1px var(--chill-line), 0 10px 30px -18px rgba(90, 40, 20, 0.28);
+  box-shadow: 0 1px 0 rgba(255,255,255,0.7) inset, 0 0 0 1px var(--chill-line), 0 10px 30px -18px rgba(106,29,4,0.28);
 }
 /* les cartes qui ont déjà leur propre liseré coloré (pied de page) le gardent */
 html[data-chill] footer [class*="rounded"].bg-white[style*="inset"] {
-  box-shadow: 0 10px 30px -18px rgba(90, 40, 20, 0.28);
+  box-shadow: 0 10px 30px -18px rgba(106,29,4,0.28);
 }
 /* les petits boutons ronds/pilules blancs ne prennent pas l'ombre de carte */
 html[data-chill] main a.rounded-full.bg-white,
@@ -132,21 +132,21 @@ html[data-chill] footer a.rounded-full.bg-white {
 /* Panneaux « calmes » écrits en dur en pêche (barre latérale du tableau de bord, « À faire »,
    encadrés vides, accordéons…) : même teinte calme, mais celle du PROFIL (bleu chez le gardien,
    vert chez le promeneur) au lieu d'un pêche fixe. Classes exactes : jamais les hover:bg-…. */
-html[data-chill] .bg-\[\#FAF1EC\],
-html[data-chill] .bg-\[\#FCF1EC\],
-html[data-chill] .bg-\[\#FFF5F0\],
-html[data-chill] .bg-\[\#FFF3ED\],
-html[data-chill] .bg-\[\#FFF3EE\],
-html[data-chill] .bg-\[\#FFF5EF\],
-html[data-chill] .bg-\[\#FFF4EF\] { background-color: var(--chill-quiet); }
+html[data-chill] .bg-\[\#FFEFE3\],
+html[data-chill] .bg-\[\#FFF0E5\],
+html[data-chill] .bg-\[\#FFF5EC\],
+html[data-chill] .bg-\[\#FFF3E9\],
+html[data-chill] .bg-\[\#FFF4EA\],
+html[data-chill] .bg-\[\#FFF5EB\],
+html[data-chill] .bg-\[\#FFF5EB\] { background-color: var(--chill-quiet); }
 /* …sauf quand ce pêche est une BANDE pleine largeur (non arrondie : /download, /pricing, /demande,
    /request, /posts/confirmer, /posts/merci, /app/demande) : là, c'est le fond du site qui doit se voir. */
-html[data-chill] main .bg-\[\#FAF1EC\]:not([class*="rounded"]),
-html[data-chill] main .bg-\[\#FFF4EF\]:not([class*="rounded"]),
-html[data-chill] main .bg-\[\#FFF5EF\]:not([class*="rounded"]) { background-color: transparent; }
-html[data-chill] .ring-\[\#F3D8CD\] { --tw-ring-color: var(--chill-quiet-line); }
+html[data-chill] main .bg-\[\#FFEFE3\]:not([class*="rounded"]),
+html[data-chill] main .bg-\[\#FFF5EB\]:not([class*="rounded"]),
+html[data-chill] main .bg-\[\#FFF5EB\]:not([class*="rounded"]) { background-color: transparent; }
+html[data-chill] .ring-\[\#FFD8C0\] { --tw-ring-color: var(--chill-quiet-line); }
 
-/* (11/12, zéro gris) Les grands numéros décoratifs ne sont plus en encre à 10 % : text-[#E7BBAB] dans le code. */
+/* (11/12, zéro gris) Les grands numéros décoratifs ne sont plus en encre à 10 % : text-[#FFBE97] dans le code. */
 
 /* ── Typographie calme : un peu plus d'air sous les grands titres ─────────── */
 html[data-chill] main h1 { letter-spacing: -0.025em; }

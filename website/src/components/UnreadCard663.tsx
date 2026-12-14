@@ -17,9 +17,9 @@ import { firstName663, unreadCardText663, unreadHref663, type UnreadWriter663 } 
 
 type Role = "owner" | "sitter" | "walker";
 const TONE: Record<Role, { main: string; dark: string; pale: string; line: string; grad: string }> = {
-  owner: { main: "#C92A12", dark: "#9E1F0B", pale: "#FBE9E5", line: "#F3D3CB", grad: "linear-gradient(90deg,#C92A12,#9E1F0B)" },
-  sitter: { main: "#1A73E8", dark: "#0E5BC0", pale: "#E3EFFE", line: "#C9DDFB", grad: "linear-gradient(90deg,#2F6FD6,#1E4FB0)" },
-  walker: { main: "#16A34A", dark: "#0F7C37", pale: "#DEF7E5", line: "#BFE8CC", grad: "linear-gradient(90deg,#2FAE4E,#15803D)" },
+  owner: { main: "#CF3A0B", dark: "#A82E06", pale: "#FFEBDE", line: "#FFD7BE", grad: "linear-gradient(135deg,#F5551A,#E53715)" },
+  sitter: { main: "#2765F7", dark: "#1A4FC9", pale: "#E6EEFF", line: "#CCDCFF", grad: "linear-gradient(135deg,#2B6AFD,#215DEB)" },
+  walker: { main: "#078A3C", dark: "#066230", pale: "#D9F8E6", line: "#A9ECC6", grad: "linear-gradient(135deg,#0A9A45,#078A3C)" },
 };
 
 /** Visage d'une personne : sa photo, sinon son initiale, cerclée de la couleur de SON profil. */
@@ -73,8 +73,8 @@ export function UnreadCard663({ lang, role, writers, roleWord }: {
           {writers.slice(0, 3).map((w, i) => <Face key={w.conversationId} w={w} offset={i > 0} />)}
         </span>
       </span>
-      <span className="mt-3 block font-display text-[19px] font-extrabold leading-snug tracking-[-0.01em] text-[#231715] md:text-[21px]" data-unread-title-663="">{t.title}</span>
-      {t.sub && <span className="mt-0.5 block text-[14px] font-semibold leading-snug text-[#6E4F48]" data-unread-sub-663="">{t.sub}</span>}
+      <span className="mt-3 block font-display text-[19px] font-extrabold leading-snug tracking-[-0.01em] text-[#210702] md:text-[21px]" data-unread-title-663="">{t.title}</span>
+      {t.sub && <span className="mt-0.5 block text-[14px] font-semibold leading-snug text-[#6A3825]" data-unread-sub-663="">{t.sub}</span>}
       <span className="mt-3.5 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[16px] px-4 text-center text-[15px] font-extrabold leading-tight text-white" style={{ background: tone.grad }} data-unread-cta-663="">
         {t.cta}
         <AppIcon name="arrow-right" size={16} color="#fff" />

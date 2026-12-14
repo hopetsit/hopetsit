@@ -87,10 +87,12 @@ export default function ArticleCatSittingAmsterdamHolidays() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-16 md:py-24">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <p className="text-sm font-semibold text-owner">Practical guide · Amsterdam · Netherlands</p>
-      <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl">
+      <header className="hps-head">
+        <p>Practical guide · Amsterdam · Netherlands</p>
+        <h1>
         Cat sitting in Amsterdam over the holidays: home visits, keys and fireworks
       </h1>
+      </header>
       <Image
         src="/blog/cat-sitting-amsterdam-holidays.jpg"
         alt={COVER_ALT}

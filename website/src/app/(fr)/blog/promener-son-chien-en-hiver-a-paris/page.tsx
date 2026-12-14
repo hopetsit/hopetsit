@@ -80,10 +80,12 @@ export default function ArticleHiverParis() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-16 md:py-24">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <p className="text-sm font-semibold text-owner">Guide pratique · Paris</p>
-      <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl">
-        Promener son chien en hiver à Paris : nuit qui tombe tôt, froid et sel
+      <header className="hps-head">
+        <p>Guide pratique · Paris</p>
+        <h1>
+        Promener son chien en hiver à Paris&nbsp;: nuit qui tombe tôt, froid et sel
       </h1>
+      </header>
       <p className="mt-4 text-lg leading-relaxed text-ink-muted">
         Entre décembre et février, la nuit tombe à Paris avant la fin de la journée de travail, les
         trottoirs sont salés dès le moindre épisode de verglas et les parcs ferment plus tôt. Pour un

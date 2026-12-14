@@ -34,10 +34,10 @@ import {
   type PawHistory611,
 } from "@/lib/api";
 
-const GOLD = "#B7791F";
-const GOLD_BG = "#FFF6DB";
-const INK = "#231715";
-const SOFT = "#6E4F48";
+const GOLD = "#C57200";
+const GOLD_BG = "#FFF1D6";
+const INK = "#210702";
+const SOFT = "#6A3825";
 const PLUSH_TYPES = ["teddy", "bunny", "kitty", "puppy", "fox"];
 
 export default function PawPointsPage() {
@@ -120,7 +120,7 @@ export default function PawPointsPage() {
       {/* ── SOLDE + MON RANG (connecté) ── */}
       {loggedIn && mine && (
         <section className="mt-8 grid gap-3 md:grid-cols-2" data-pp-balance="">
-          <div className="rounded-[22px] p-5 text-center ring-1 ring-[#F1D9A6]" style={{ background: GOLD_BG }}>
+          <div className="rounded-[22px] p-5 text-center ring-1 ring-[#FFDB98]" style={{ background: GOLD_BG }}>
             <div className="text-[13px] font-bold uppercase tracking-[0.05em]" style={{ color: GOLD }}>{t("pp607_spendable")}</div>
             <div className="mt-1 font-display text-4xl font-extrabold tabular-nums" style={{ color: INK }}>{fmt(spendable)}</div>
           </div>
@@ -131,7 +131,7 @@ export default function PawPointsPage() {
           {/* Mon rang : pleine largeur sous les deux soldes (lisible à 768 px). */}
           <RankProgress611 rank={myRank} className="md:col-span-2" />
           {myPins && (
-            <div className="flex flex-wrap items-center gap-2 rounded-[22px] bg-white p-4 ring-1 ring-[#F1D9A6] md:col-span-2" data-pp-pins="">
+            <div className="flex flex-wrap items-center gap-2 rounded-[22px] bg-white p-4 ring-1 ring-[#FFDB98] md:col-span-2" data-pp-pins="">
               <span className="text-[13px] font-bold uppercase tracking-[0.05em]" style={{ color: GOLD }}>{t("p1910_my_pins")}</span>
               <PinChips1910 pins={myPins} />
             </div>
@@ -146,7 +146,7 @@ export default function PawPointsPage() {
       )}
 
       {msg && (
-        <div role="status" className="mx-auto mt-5 max-w-2xl rounded-2xl px-4 py-3 text-center text-sm font-semibold" style={msg.ok ? { background: "#E8F8EE", color: "#0F5C2B" } : { background: "#FDECE8", color: "#9E1F0B" }}>{msg.text}</div>
+        <div role="status" className="mx-auto mt-5 max-w-2xl rounded-2xl px-4 py-3 text-center text-sm font-semibold" style={msg.ok ? { background: "#E4FAED", color: "#054522" } : { background: "#FFEEE2", color: "#A82E06" }}>{msg.text}</div>
       )}
 
       {/* ── COMMENT GAGNER ── (02/10 : cartes partagées, PawPointsSections) */}
@@ -155,9 +155,9 @@ export default function PawPointsPage() {
           <PpTitle>{t("pp607_earn")}</PpTitle>
           <EarnGrid earn={catalog.earn} lang={lang} t={t} fmt={fmt} />
           {/* 19/10 (618 §A) — Paw Premium double tous les points gagnés. */}
-          <p className="mt-4 flex items-start gap-3 rounded-[20px] p-4 text-[14px] leading-relaxed text-[#FFF5F0]" style={{ background: "linear-gradient(160deg,#2A2219,#18110A)" }} data-pp-x2="">
-            <span className="shrink-0 font-display text-2xl font-extrabold leading-none text-[#FFD34D]" aria-hidden="true">×2</span>
-            <span className="min-w-0"><strong className="text-[#FFD34D]">{t("p1910_premium_t")}</strong> · {t("p1910_premium_b")}</span>
+          <p className="mt-4 flex items-start gap-3 rounded-[20px] p-4 text-[14px] leading-relaxed text-[#FFF5EC]" style={{ background: "linear-gradient(135deg,#210702,#210702)" }} data-pp-x2="">
+            <span className="shrink-0 font-display text-2xl font-extrabold leading-none text-[#FFBB46]" aria-hidden="true">×2</span>
+            <span className="min-w-0"><strong className="text-[#FFBB46]">{t("p1910_premium_t")}</strong> · {t("p1910_premium_b")}</span>
           </p>
         </section>
       )}
@@ -172,24 +172,24 @@ export default function PawPointsPage() {
 
       {/* ── MA COLLECTION DE PELUCHES (PAM) ── */}
       {loggedIn && (
-        <section className="mt-12 rounded-[28px] p-5 md:p-8" style={{ background: "linear-gradient(160deg,#ECFCF1,#FFFFFF 70%)", boxShadow: "inset 0 0 0 1px #BFE8CC, 0 20px 40px -30px #16A34A" }} data-pp-plush="">
+        <section className="mt-12 rounded-[28px] p-5 md:p-8" style={{ background: "linear-gradient(160deg,#ECFCF2,#FFFFFF 70%)", boxShadow: "inset 0 0 0 1px #A9ECC6, 0 20px 40px -30px #078A3C" }} data-pp-plush="">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-display text-2xl font-extrabold tracking-[-0.02em] md:text-[28px]" style={{ color: "#0F5C2B" }}>{ppText(catalog?.collection?.texts.title, lang) || t("plush607_collection_title")} 🧸</h2>
-            {plush && <span className="rounded-full bg-[#16A34A] px-3 py-1 text-[13px] font-extrabold text-white">{t("plush607_total").replace("{count}", String(plush.total))}</span>}
+            <h2 className="font-display text-2xl font-extrabold tracking-[-0.02em] md:text-[28px]" style={{ color: "#054522" }}>{ppText(catalog?.collection?.texts.title, lang) || t("plush607_collection_title")} 🧸</h2>
+            {plush && <span className="rounded-full bg-[#078A3C] px-3 py-1 text-[13px] font-extrabold text-white">{t("plush607_total").replace("{count}", String(plush.total))}</span>}
           </div>
           <div className="mb-5 grid items-center gap-5 md:grid-cols-[minmax(0,1fr)_240px]">
-            <p className="text-sm" style={{ color: "#23352A" }}>{t("plush607_collection_sub")}</p>
+            <p className="text-sm" style={{ color: "#321006" }}>{t("plush607_collection_sub")}</p>
             {/* 02/10 (609) — vidéo « attraper une peluche ». */}
             <PlushVideo />
           </div>
           <PlushShowcase t={t} counts={plush?.counts ?? {}} golden={plush?.golden ?? 0}>
             {plush && (plush.streak > 0 || plush.badges.includes("collector")) && (
               <div className="mt-4 flex flex-wrap gap-2 text-[13px] font-bold">
-                {plush.badges.includes("collector") && <span className="rounded-full px-3 py-1 text-white" style={{ background: "linear-gradient(165deg,#F4C04A,#B07800)" }}>🏅 {t("plush607_collector_badge")}</span>}
-                {plush.streak > 0 && <span className="rounded-full bg-white px-3 py-1" style={{ color: "#0F5C2B" }}>📅 {t("plush607_streak").replace("{days}", String(plush.streak))}</span>}
+                {plush.badges.includes("collector") && <span className="rounded-full px-3 py-1 text-[#210702]" style={{ background: "linear-gradient(135deg,#FFC04F,#FFA91F)" }}>🏅 {t("plush607_collector_badge")}</span>}
+                {plush.streak > 0 && <span className="rounded-full bg-white px-3 py-1" style={{ color: "#054522" }}>📅 {t("plush607_streak").replace("{days}", String(plush.streak))}</span>}
               </div>
             )}
-            {plush && plush.total === 0 && <p className="mt-4 text-sm font-semibold" style={{ color: "#0F5C2B" }}>{t("plush607_collection_empty")}</p>}
+            {plush && plush.total === 0 && <p className="mt-4 text-sm font-semibold" style={{ color: "#054522" }}>{t("plush607_collection_empty")}</p>}
             {/* 19/10 (618 §C) — collection du mois (dès le 01/11/2026). */}
             <MonthlyCollection1910 monthly={monthly} className="mt-4" />
             <p className="mt-4 whitespace-pre-line rounded-[18px] bg-white p-4 text-[13px] font-semibold leading-relaxed" style={{ color: INK }}>{t("help607_plush_bonus")}</p>
@@ -199,7 +199,7 @@ export default function PawPointsPage() {
 
       {/* ── HONNÊTETÉ ── (textes du catalogue) */}
       {catalog?.notes && (
-        <section className="mt-12 space-y-2 rounded-[24px] bg-[#FFF3ED] p-5 ring-1 ring-line" data-pp-notes="">
+        <section className="mt-12 space-y-2 rounded-[24px] bg-[#FFF3E9] p-5 ring-1 ring-line" data-pp-notes="">
           {Object.values(catalog.notes).map((n, i) => (
             <p key={i} className="flex items-start gap-2 text-[13px] leading-snug" style={{ color: INK }}>
               <span aria-hidden="true">🐾</span><span className="min-w-0">{ppText(n, lang)}</span>
@@ -240,7 +240,7 @@ export default function PawPointsPage() {
                   <li key={`${h.key}-${h.at}-${i}`} className="flex items-center gap-3 px-4 py-3" data-hist-row="">
                     <span className="min-w-0 flex-1 break-words text-sm font-semibold" style={{ color: INK }}>{label}</span>
                     <span className="shrink-0 text-[12px]" style={{ color: SOFT }}>{when}</span>
-                    <span className="shrink-0 text-sm font-extrabold tabular-nums" style={{ color: neg ? "#B42318" : GOLD }}>{neg ? "−" : "+"}{fmt(Math.abs(h.points))}</span>
+                    <span className="shrink-0 text-sm font-extrabold tabular-nums" style={{ color: neg ? "#C22323" : GOLD }}>{neg ? "−" : "+"}{fmt(Math.abs(h.points))}</span>
                   </li>
                 );
               })}
@@ -277,7 +277,7 @@ export default function PawPointsPage() {
       )}
 
       <div className="mt-10 text-center">
-        <Link href="/map" className="inline-flex min-h-[48px] items-center gap-2 rounded-full px-7 text-sm font-bold text-white" style={{ background: "linear-gradient(165deg,#E0553F,#C92A12 55%,#A31F0C)" }}>
+        <Link href="/map" className="inline-flex min-h-[48px] items-center gap-2 rounded-full px-7 text-sm font-bold text-white" style={{ background: "linear-gradient(135deg,#F5551A,#E53715)" }}>
           {t("cta_open_pawmap")} →
         </Link>
       </div>

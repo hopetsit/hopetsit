@@ -6,6 +6,7 @@
 // Tout vient du catalogue UNIQUE de ZOE (catalog607, rendu côté serveur puis
 // relu ici) : aucun chiffre en dur. La page membre (/pawpoints) reste privée.
 
+import { PageHero } from "@/components/PageHero";
 import Link from "@/components/SiteLink";
 import { useEffect, useState } from "react";
 import { useT } from "@/lib/i18n/LanguageProvider";
@@ -17,10 +18,10 @@ import { EarnGrid, RewardsGrid, PlushShowcase, PpTitle } from "@/components/PawP
 import { RanksLadder611 } from "@/components/Rank611";
 import { PawNews1910, PodiumPublic1910 } from "@/components/Pins1910";
 
-const GOLD = "#B7791F";
-const GOLD_BG = "#FFF6DB";
-const INK = "#231715";
-const SOFT = "#6E4F48";
+const GOLD = "#C57200";
+const GOLD_BG = "#FFF1D6";
+const INK = "#210702";
+const SOFT = "#6A3825";
 const PLUSH = ["teddy", "bunny", "kitty", "puppy", "fox"];
 
 export function PawPointsGuide({ initial }: { initial: PawCatalog607 | null }) {
@@ -39,13 +40,12 @@ export function PawPointsGuide({ initial }: { initial: PawCatalog607 | null }) {
   const rewards = [...(catalog?.rewards ?? [])].sort((a, b) => a.cost - b.cost);
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10 md:py-14">
+    <>
+    <PageHero title={t("ppg_title")} subtitle={t("ppg_sub")} badge={<>🐾 PawPoints</>} />
+    <div className="mx-auto max-w-5xl px-4 py-8 md:py-12">
       <header className="text-center">
-        <div className="mx-auto mb-3 grid h-16 w-16 place-items-center rounded-[20px] text-4xl" style={{ background: GOLD_BG }} aria-hidden="true">🐾</div>
-        <h1 className="text-balance font-display text-4xl font-extrabold tracking-tight md:text-5xl" style={{ color: INK }}>{t("ppg_title")}</h1>
-        <p className="mx-auto mt-3 max-w-2xl text-base leading-relaxed md:text-lg" style={{ color: SOFT }}>{t("ppg_sub")}</p>
         {catalog?.notes?.activityOnly && (
-          <p className="mx-auto mt-4 inline-flex max-w-2xl items-start gap-2 rounded-2xl bg-[#E8F8EE] px-4 py-2.5 text-left text-sm font-semibold text-[#0F5C2B]" data-ppg-honest="">
+          <p className="mx-auto mt-4 inline-flex max-w-2xl items-start gap-2 rounded-2xl bg-[#E4FAED] px-4 py-2.5 text-left text-sm font-semibold text-[#054522]" data-ppg-honest="">
             <span aria-hidden="true">🔒</span><span className="min-w-0">{ppText(catalog.notes.activityOnly, lang)}</span>
           </p>
         )}
@@ -65,11 +65,11 @@ export function PawPointsGuide({ initial }: { initial: PawCatalog607 | null }) {
         </section>
       )}
 
-      <section className="mt-12 rounded-[28px] p-5 md:p-8" style={{ background: "linear-gradient(160deg,#ECFCF1,#FFFFFF 70%)", boxShadow: "inset 0 0 0 1px #BFE8CC, 0 20px 40px -30px #16A34A" }} data-ppg-plush="">
+      <section className="mt-12 rounded-[28px] p-5 md:p-8" style={{ background: "linear-gradient(160deg,#ECFCF2,#FFFFFF 70%)", boxShadow: "inset 0 0 0 1px #A9ECC6, 0 20px 40px -30px #078A3C" }} data-ppg-plush="">
         <div className="grid items-center gap-6 md:grid-cols-[minmax(0,1fr)_260px]">
           <div className="min-w-0">
-            <h2 className="font-display text-2xl font-extrabold tracking-[-0.02em] md:text-[28px]" style={{ color: "#0F5C2B" }}>{t("ppg_plush_title")} 🧸</h2>
-            <p className="mt-1 whitespace-pre-line text-sm leading-relaxed" style={{ color: "#23352A" }}>{t("help607_plush_body")}</p>
+            <h2 className="font-display text-2xl font-extrabold tracking-[-0.02em] md:text-[28px]" style={{ color: "#054522" }}>{t("ppg_plush_title")} 🧸</h2>
+            <p className="mt-1 whitespace-pre-line text-sm leading-relaxed" style={{ color: "#321006" }}>{t("help607_plush_body")}</p>
           </div>
           {/* 02/10 (609) — vidéo « attraper une peluche » (capture réelle de l'app). */}
           <PlushVideo />
@@ -84,7 +84,7 @@ export function PawPointsGuide({ initial }: { initial: PawCatalog607 | null }) {
       <PawNews1910 className="mt-12" />
 
       {catalog?.notes && (
-        <section className="mt-12 space-y-2 rounded-[24px] bg-[#FFF3ED] p-5 ring-1 ring-line">
+        <section className="mt-12 space-y-2 rounded-[24px] bg-[#FFF3E9] p-5 ring-1 ring-line">
           {Object.values(catalog.notes).map((n, i) => (
             <p key={i} className="flex items-start gap-2 text-[13px] leading-snug" style={{ color: INK }}><span aria-hidden="true">🐾</span><span className="min-w-0">{ppText(n, lang)}</span></p>
           ))}
@@ -101,18 +101,19 @@ export function PawPointsGuide({ initial }: { initial: PawCatalog607 | null }) {
 
       <PodiumPublic1910 className="mt-12" />
 
-      <section className="mt-12 rounded-[28px] bg-[#231715] p-8 text-center md:p-10">
+      <section className="hps-brand mt-12 rounded-[28px] p-8 text-center md:rounded-[40px] md:p-12">
         <h2 className="font-display text-2xl font-bold text-white md:text-3xl">{t("ppg_cta_title")}</h2>
         <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
           {ready && user ? (
-            <Link href="/pawpoints" className="inline-flex min-h-[48px] items-center rounded-full px-7 text-sm font-bold text-white" style={{ background: "linear-gradient(165deg,#F4C04A,#D99A0B 55%,#B07800)" }}>{t("ppg_member_link")} →</Link>
+            <Link href="/pawpoints" className="inline-flex min-h-[48px] items-center rounded-full bg-white px-7 text-sm font-bold text-owner-dark">{t("ppg_member_link")} →</Link>
           ) : (
-            <Link href="/signup" onClick={() => trackSiteEvent("cta_click", { label: "ppg_signup" })} className="inline-flex min-h-[48px] items-center rounded-full px-7 text-sm font-bold text-white" style={{ background: "linear-gradient(165deg,#E0553F,#C92A12 55%,#A31F0C)" }}>{t("ppg_cta_signup")} →</Link>
+            <Link href="/signup" onClick={() => trackSiteEvent("cta_click", { label: "ppg_signup" })} className="inline-flex min-h-[48px] items-center rounded-full bg-white px-7 text-sm font-bold text-owner-dark">{t("ppg_cta_signup")} →</Link>
           )}
-          <Link href="/download" className="inline-flex min-h-[48px] items-center rounded-full bg-white px-7 text-sm font-bold text-[#231715]">{t("s607_app")}</Link>
+          <Link href="/download" className="inline-flex min-h-[48px] items-center rounded-full border-2 border-white px-7 text-sm font-bold text-white">{t("s607_app")}</Link>
         </div>
       </section>
     </div>
+    </>
   );
 }
 

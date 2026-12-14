@@ -5,6 +5,7 @@
 // active à droite), stack vertical sur mobile (clic ouvre la conversation).
 // Temps réel via socket.io : nouveaux messages arrivent live.
 
+import { Mascotte } from "@/components/Logo";
 import { setOpenConversation664 } from "@/lib/openConversation664";
 import { trackSiteEvent } from "@/components/SiteAnalytics";
 import { c3110 } from "@/lib/i18n/cand3110";
@@ -114,8 +115,8 @@ function ReceiptTicks({
       className={`shrink-0 text-[11px] font-bold leading-none tracking-[-0.15em] ${
         read
           ? onColor
-            ? "rounded-full bg-cream/95 px-1 py-px text-[#34B7F1]"
-            : "text-[#34B7F1]"
+            ? "rounded-full bg-cream/95 px-1 py-px text-[#477EFE]"
+            : "text-[#477EFE]"
           : onColor
             ? "text-white/70"
             : "text-ink-muted"
@@ -746,7 +747,7 @@ export default function ChatPage() {
         <button
           type="button"
           onClick={handleOpenNewConvModal}
-          className="inline-flex items-center gap-2 rounded-full bg-walker px-4 py-2 text-sm font-semibold text-white shadow-cta hover:bg-walker-dark"
+          className="inline-flex items-center gap-2 rounded-full hps-role-bg px-5 py-2.5 text-sm font-bold text-white shadow-card"
         >
           <span aria-hidden="true">💬</span>
           <span>{t("chat_new_conversation_btn")}</span>
@@ -778,7 +779,7 @@ export default function ChatPage() {
                 key={c.id}
                 className={`group relative w-full rounded-xl border px-4 py-3 transition ${
                   activeId === c.id
-                    ? "border-walker bg-walker/5"
+                    ? "hps-role-line hps-role-tint"
                     : "border-line bg-white hover:border-line-strong"
                 }`}
               >
@@ -798,7 +799,7 @@ export default function ChatPage() {
                         aria-label={online ? t("chat_online") : t("chat_offline")}
                         title={online ? t("chat_online") : t("chat_offline")}
                         className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${
-                          online ? "bg-emerald-500" : "bg-[#D6C3BE]"
+                          online ? "bg-emerald-500" : "bg-[#FFBF99]"
                         }`}
                       />
                       <span className="truncate">
@@ -808,7 +809,7 @@ export default function ChatPage() {
                       </span>
                     </span>
                     {(c.unreadCount ?? 0) > 0 && (
-                      <span className="rounded-full bg-walker px-2 py-0.5 text-xs font-bold text-white">
+                      <span className="hps-role-bg rounded-full px-2 py-0.5 text-xs font-bold text-white">
                         {c.unreadCount}
                       </span>
                     )}
@@ -869,7 +870,8 @@ export default function ChatPage() {
           data-chat-panel=""
         >
           {!activeId ? (
-            <div className="p-12 text-center text-sm text-ink-muted">
+            <div className="p-10 text-center font-display text-[17px] font-bold text-ink">
+              <Mascotte size={170} className="mx-auto mb-4 h-[170px] w-[170px]" />
               {t("chat_select_conv")}
             </div>
           ) : (
@@ -890,7 +892,7 @@ export default function ChatPage() {
                     <span className="hidden min-w-0 items-center gap-2 md:flex">
                       <span
                         className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${
-                          online ? "bg-emerald-500" : "bg-[#D6C3BE]"
+                          online ? "bg-emerald-500" : "bg-[#FFBF99]"
                         }`}
                       />
                       <span className="truncate text-sm font-semibold text-ink">
@@ -911,7 +913,7 @@ export default function ChatPage() {
                   // lecteurs d'écran), sinon le bouton poussait la page à 410 px.
                   aria-label={t("chat_request_follow")}
                   title={t("chat_request_follow")}
-                  className="inline-flex min-w-0 shrink items-center gap-1.5 rounded-full border border-owner/40 px-3 py-1.5 text-xs font-semibold text-owner transition hover:bg-owner-light/40 disabled:opacity-60"
+                  className="inline-flex min-w-0 shrink items-center gap-1.5 rounded-full border border-owner/40 px-3 py-1.5 text-xs font-semibold text-owner transition hover:bg-[#FFF1E5] disabled:opacity-60"
                 >
                   <span aria-hidden="true">📍</span>
                   <span className="hidden truncate min-[400px]:inline">{t("chat_request_follow")}</span>
@@ -936,17 +938,17 @@ export default function ChatPage() {
                   try { price = new Intl.NumberFormat(lang, { style: "currency", currency: (a.pricing?.currency || "EUR").toUpperCase(), maximumFractionDigits: 2 }).format(total); } catch { price = `${total}`; }
                 }
                 return (
-                  <div className="border-b border-[#F6D9CF] px-4 py-3" style={{ background: "#FFF3EE" }} data-chat-choose-2910="">
-                    <p className="text-[13px] font-bold" style={{ color: "#9E1F0B" }}>{c2610(lang, "chat_title", { name: first })}</p>
+                  <div className="border-b border-[#FFDBC5] px-4 py-3" style={{ background: "#FFF4EA" }} data-chat-choose-2910="">
+                    <p className="text-[13px] font-bold" style={{ color: "#A82E06" }}>{c2610(lang, "chat_title", { name: first })}</p>
                     <Link
                       href={`/application/${applicationId(a)}?choose=1&from=chat`}
                       className="mt-2 flex w-full items-center justify-center rounded-xl px-4 py-2.5 text-center text-[14px] font-extrabold text-white"
-                      style={{ background: "#C92A12" }}
+                      style={{ background: "#E53715" }}
                     >
                       {payable ? `${c2610(lang, "fast_cta", { name: first })} · ${price}` : c2610(lang, "chat_see")}
                     </Link>
                     {payable && (
-                      <p className="mt-1.5 text-center text-[11px] font-semibold" style={{ color: "#15803D" }}>
+                      <p className="mt-1.5 text-center text-[11px] font-semibold" style={{ color: "#077A38" }}>
                         {c2610(lang, "g_escrow")}
                       </p>
                     )}
@@ -995,7 +997,7 @@ export default function ChatPage() {
                                 : t("chat_follow_pending");
                       return (
                         <div key={m.id} className="flex justify-center">
-                          <div className="w-full max-w-[88%] rounded-2xl border border-owner/30 bg-owner-light/30 p-3">
+                          <div className="w-full max-w-[88%] rounded-2xl border border-[#FFD6BD] bg-[#FFF1E5] p-3">
                             <div className="flex items-center gap-2 text-sm font-bold text-owner">
                               <span>📍</span>
                               {t("chat_follow_card_title")}
@@ -1017,7 +1019,7 @@ export default function ChatPage() {
                                   type="button"
                                   disabled={followBusy}
                                   onClick={() => handleRespondFollow(m.id, "accept")}
-                                  className="rounded-full bg-[#16A34A] px-4 py-1.5 text-xs font-semibold text-white disabled:opacity-60"
+                                  className="rounded-full bg-[#078A3C] px-4 py-1.5 text-xs font-semibold text-white disabled:opacity-60"
                                 >
                                   {t("chat_follow_accept")}
                                 </button>
@@ -1063,7 +1065,7 @@ export default function ChatPage() {
                         <div
                           className={`max-w-[75%] rounded-2xl px-4 py-2 text-sm ${
                             mine
-                              ? "bg-walker text-white"
+                              ? "hps-role-bg text-white"
                               : "bg-tint text-ink"
                           }`}
                         >
@@ -1173,7 +1175,7 @@ export default function ChatPage() {
               </div>
               {/* v565 — aperçu « Réponse à … » au-dessus du composeur. */}
               {replyTo && (
-                <div className="flex items-center gap-3 border-t border-line bg-owner-light/60 px-4 py-2">
+                <div className="flex items-center gap-3 border-t border-line bg-[#FFF1E5] px-4 py-2">
                   <div className="min-w-0 flex-1 border-l-4 border-owner pl-3">
                     <div className="text-xs font-semibold text-owner-dark">
                       {t("chat_replying_to")}{" "}
@@ -1238,7 +1240,7 @@ export default function ChatPage() {
                 <button
                   type="submit"
                   disabled={sending || !draft.trim()}
-                  className="rounded-full bg-walker px-5 py-2 text-sm font-semibold text-white disabled:opacity-60"
+                  className="hps-role-bg rounded-full px-5 py-2 text-sm font-semibold text-white disabled:opacity-60"
                 >
                   {t("chat_send")}
                 </button>
@@ -1375,17 +1377,17 @@ export default function ChatPage() {
                   const isPicking = startingChatWith === other.id;
                   const roleColor =
                     role === "walker"
-                      ? "#16A34A"
+                      ? "#078A3C"
                       : role === "sitter"
-                        ? "#2563EB"
-                        : "#C92A12";
+                        ? "#215DEB"
+                        : "#CF3A0B";
                   return (
                     <button
                       key={f.id}
                       type="button"
                       disabled={!!startingChatWith}
                       onClick={() => handlePickFriend(f)}
-                      className="flex w-full items-center gap-3 rounded-xl border border-line bg-white px-3 py-2.5 text-left transition hover:border-walker hover:bg-walker/5 disabled:opacity-50"
+                      className="flex w-full items-center gap-3 rounded-xl border border-line bg-white px-3 py-2.5 text-left transition hover:border-walker hover:bg-[#E6FAED] disabled:opacity-50"
                     >
                       <div
                         className="grid h-10 w-10 flex-shrink-0 place-items-center overflow-hidden rounded-full"

@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import Image from "next/image";
+import { Mascotte } from "@/components/Logo";
+import { PageHero } from "@/components/PageHero";
 import Link from "@/components/SiteLink";
 // 1011 (ZOE) — titre et chapeau en 9 langues (la page reste un composant serveur).
 import Tx1011 from "@/components/Tx1011";
@@ -482,31 +485,73 @@ const POSTS = [
   },
 ];
 
+// 14/12/2026 — couvertures affichées dans la liste (fichiers de /public/blog) ; sans couverture : le chiot.
+const COVERS = new Set<string>([
+  "devenir-pet-sitter-paris-17e",
+  "become-a-pet-sitter-in-seattle",
+  "finding-a-pet-sitter-in-seattle",
+  "chien-transports-paris",
+  "dog-license-nyc",
+  "partir-au-ski-avec-ou-sans-son-chien",
+  "summer-in-nyc-with-a-dog",
+  "jardins-parisiens-ouverts-aux-chiens",
+  "nyc-winter-dog-walks",
+  "cat-sitting-amsterdam-holidays",
+  "chat-dappartement-paris",
+  "cat-sitting-nyc-apartment",
+  "premier-chiot-a-paris",
+  "dog-runs-in-nyc",
+  "seoul-winter-dog-walk",
+  "tokyo-dog-private-sitter",
+  "seoul-dog-daycare-guide",
+  "tokyo-moving-day-pet-care",
+  "seoul-dog-hotel-checklist",
+  "tokyo-long-trip-pet-care",
+  "seoul-dog-boarding-cost",
+  "tokyo-cat-home-visit-sitter",
+  "seoul-dog-boarding-guide",
+  "tokyo-dog-walking-guide",
+  "seoul-cat-sitter-guide",
+  "tokyo-new-year-pet-care",
+  "dog-sitter-paris",
+  "what-is-cat-sitting",
+  "what-is-dog-sitting",
+  "dog-walker-jobs-nyc",
+  "how-much-does-a-pet-sitter-cost-in-dallas",
+  "finding-a-pet-sitter-in-austin",
+  "tarif-promeneur-de-chien-paris",
+  "faire-garder-son-chat-a-paris",
+]);
+
 export default function BlogIndexPage() {
   return (
-    <div className="mx-auto max-w-3xl px-4 py-16 md:py-24">
-      <h1 className="text-center font-display text-4xl font-extrabold tracking-tight text-ink md:text-5xl">
-        <Tx1011 k="blog_h1" />
-      </h1>
-      <p className="mx-auto mt-4 max-w-xl text-center text-lg text-ink-muted">
-        <Tx1011 k="blog_lead" />
-      </p>
-      <div className="mt-14 space-y-6">
-        {POSTS.map((p) => (
-          <Link
-            key={p.slug}
-            href={`/blog/${p.slug}`}
-            className="block rounded-2xl border border-line bg-white p-6 shadow-card transition hover:border-owner/40"
-          >
-            <div className="text-xs text-ink-soft">{p.lang}</div>
-            <h2 className="mt-1 text-lg font-bold text-ink">{p.title}</h2>
-            <p className="mt-2 text-sm leading-relaxed text-ink-muted">{p.excerpt}</p>
-            <span className="mt-3 inline-block text-sm font-semibold text-owner">
-              <Tx1011 k="blog_read" />
-            </span>
-          </Link>
-        ))}
+    <>
+      <PageHero title={<Tx1011 k="blog_h1" />} subtitle={<Tx1011 k="blog_lead" />} />
+      <div className="mx-auto max-w-6xl px-4 py-8 md:py-14">
+        <div className="grid gap-4 sm:grid-cols-2 md:gap-6 lg:grid-cols-3">
+          {POSTS.map((p, i) => (
+            <Link
+              key={p.slug}
+              href={`/blog/${p.slug}`}
+              className="group flex flex-col overflow-hidden rounded-[24px] bg-white shadow-card transition hover:-translate-y-1"
+            >
+              {COVERS.has(p.slug) ? (
+                <Image src={`/blog/${p.slug}.jpg`} alt="" width={1200} height={630} priority={i < 2} sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 380px" className={`aspect-[1200/630] h-auto w-full object-cover ${i > 3 ? "max-sm:hidden" : ""}`} />
+              ) : (
+                <span aria-hidden="true" className={`hps-brand relative block aspect-[1200/630] w-full ${["", "hps-brand--bleu", "hps-brand--vert"][i % 3]} ${i > 3 ? "max-sm:!hidden" : ""}`}><Mascotte size={150} animated={false} className="absolute inset-0 m-auto h-[78%] w-[78%] object-contain" /></span>
+              )}
+              <span className="flex flex-1 flex-col p-5">
+                <span className="text-sm leading-none">{p.lang}</span>
+                <h2 className="mt-2 text-[17px] font-bold leading-snug text-ink">{p.title}</h2>
+                <span className="mt-2 block text-sm leading-relaxed text-ink-muted">{p.excerpt}</span>
+                <span className="mt-auto inline-block pt-4 text-sm font-bold text-owner">
+                  <Tx1011 k="blog_read" />
+                </span>
+              </span>
+            </Link>
+          ))}
+        </div>
       </div>
-    </div>
+    </>
   );
 }

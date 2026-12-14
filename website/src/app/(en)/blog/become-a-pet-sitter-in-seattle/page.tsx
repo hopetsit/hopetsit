@@ -89,10 +89,12 @@ export default function ArticleBecomeAPetSitterSeattle() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <p className="text-sm font-semibold text-owner">City guide · Seattle, WA</p>
-      <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl">
+      <header className="hps-head">
+        <p>City guide · Seattle, WA</p>
+        <h1>
         How to become a pet sitter or dog walker in Seattle
       </h1>
+      </header>
       <Image
         src="/blog/become-a-pet-sitter-in-seattle.jpg"
         alt={COVER_ALT}

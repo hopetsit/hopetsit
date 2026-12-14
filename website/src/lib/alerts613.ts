@@ -1,7 +1,7 @@
 // 07/10/2026 — LEO (613) : épingles d'ALERTE (signalements) du site = celles de l'app 613.
 // Source : frontend/lib/views/map/widgets/pawmap_alerts613.dart (gravité, couleurs, âge)
 // et pawmap_report_pin613.dart + models/map_report_model.dart (emoji, icône de secours).
-// - rond blanc, ANNEAU à la couleur de la gravité : danger #DC2626, attention #EA580C, info #2563EB ;
+// - rond blanc, ANNEAU à la couleur de la gravité : danger #E22F2F, attention #E63815, info #215DEB ;
 // - alerte de moins de 2 h : auréole FIXE de sa couleur (pas de pulsation, comme l'app) ;
 // - elle pâlit en vieillissant : pleine jusqu'à 24 h, 0,78 jusqu'à 36 h, puis 0,58 ;
 // - JAMAIS de rond vide : l'emoji est dessiné une fois dans un canvas ; s'il ne laisse pas
@@ -22,9 +22,9 @@ export function alertLevel613(type: string): AlertLevel613 {
 
 /** Couleurs (aucun gris) — `pawAlertColor613`. */
 export const ALERT_COLOR_613: Record<AlertLevel613, string> = {
-  danger: "#DC2626",
-  attention: "#EA580C",
-  info: "#2563EB",
+  danger: "#E63131",
+  attention: "#F5551A",
+  info: "#2B6AFD",
 };
 
 export const ALERT_FRESH_MS_613 = 2 * 3600 * 1000;
@@ -159,7 +159,7 @@ export function alertPinHtml613(type: string, o: { size?: number; fresh?: boolea
   const ring = Math.max(2, Math.round(3 * k * 10) / 10);
   const halo = fresh
     ? `box-shadow:0 0 0 ${Math.max(2, Math.round(3 * k))}px ${color}33,0 0 ${Math.round(6 * k)}px ${Math.round(3 * k)}px ${color}8C;`
-    : "box-shadow:0 1.5px 4px rgba(90,40,20,.30);";
+    : "box-shadow:0 1.5px 4px rgba(106,29,4,.30);";
   const emoji = reportEmoji613(type);
   const fs = Math.round((fresh ? 24 : 27) * k * 10) / 10;
   const inner = o.emojiOk

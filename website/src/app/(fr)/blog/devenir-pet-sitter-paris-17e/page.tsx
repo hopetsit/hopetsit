@@ -87,10 +87,12 @@ export default function ArticleParis17e() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <p className="text-sm font-semibold text-owner">Guide par quartier · 2026</p>
-      <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl">
+      <header className="hps-head">
+        <p>Guide par quartier · 2026</p>
+        <h1>
         Devenir pet sitter dans le 17e arrondissement de Paris
       </h1>
+      </header>
       <Image
         src="/blog/devenir-pet-sitter-paris-17e.jpg"
         alt={COVER_ALT}

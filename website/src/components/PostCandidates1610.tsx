@@ -12,7 +12,7 @@
 //     Airwallex déjà en place), exactement comme depuis /bookings ;
 //   · les refus du serveur (devise différente, trop loin, déjà traitée) sont
 //     affichés en clair, jamais un code brut.
-// Zéro gris : encres brunes de la charte (#231715, #6E4F48), orange #C92A12.
+// Zéro gris : encres brunes de la charte (#210702, #6A3825), orange #CF3A0B.
 // Tous les hooks sont en tête, avant tout retour conditionnel.
 
 import { useEffect, useRef, useState } from "react";
@@ -57,8 +57,8 @@ import {
 import { applyMaxKm663, tooFarOwner663 } from "@/lib/i18n/site663";
 
 const ROLE = {
-  sitter: { dark: "#1E4FB0", pale: "#DDEAFB" },
-  walker: { dark: "#15803D", pale: "#DCEFE3" },
+  sitter: { dark: "#1B50CC", pale: "#DDE8FF" },
+  walker: { dark: "#077A38", pale: "#CFF5DF" },
 } as const;
 
 function haversineKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
@@ -207,17 +207,17 @@ export function PostCandidates1610({
   const guarantees = (
     <ul className="mt-2 space-y-1" data-guarantees-2910="">
       {freeCancel && (
-        <li className="flex items-start gap-1.5 text-[12px] font-bold leading-snug" style={{ color: "#15803D" }}>
-          <AppIcon name="shield-check" size={14} color="#15803D" />
+        <li className="flex items-start gap-1.5 text-[12px] font-bold leading-snug" style={{ color: "#077A38" }}>
+          <AppIcon name="shield-check" size={14} color="#077A38" />
           <span>{c2610(lang, "g_cancel")}</span>
         </li>
       )}
-      <li className="flex items-start gap-1.5 text-[12px] font-bold leading-snug" style={{ color: "#15803D" }}>
-        <AppIcon name="lock" size={14} color="#15803D" />
+      <li className="flex items-start gap-1.5 text-[12px] font-bold leading-snug" style={{ color: "#077A38" }}>
+        <AppIcon name="lock" size={14} color="#077A38" />
         <span>{c2610(lang, "g_escrow")}</span>
       </li>
       {holidays && (
-        <li className="text-[12px] font-semibold leading-snug" style={{ color: "#9E1F0B" }}>{c2610(lang, "g_holiday")}</li>
+        <li className="text-[12px] font-semibold leading-snug" style={{ color: "#A82E06" }}>{c2610(lang, "g_holiday")}</li>
       )}
     </ul>
   );
@@ -391,28 +391,28 @@ export function PostCandidates1610({
     <section
       ref={sectionRef}
       className="mt-3 scroll-mt-24 rounded-2xl p-3 sm:p-4"
-      style={{ background: "#FFF3EE", boxShadow: "inset 0 0 0 1px #F6D9CF", colorScheme: "light" }}
+      style={{ background: "#FFF4EA", boxShadow: "inset 0 0 0 1px #FFDBC5", colorScheme: "light" }}
       aria-label={c2610(lang, "title")}
       data-candidates-1610={pending}
       data-candidates-2610=""
     >
-      <h3 className="flex flex-wrap items-center gap-1.5 text-[16px] font-extrabold" style={{ color: "#9E1F0B" }}>
-        <AppIcon name="people" size={17} color="#C92A12" />
+      <h3 className="flex flex-wrap items-center gap-1.5 text-[16px] font-extrabold" style={{ color: "#A82E06" }}>
+        <AppIcon name="people" size={17} color="#CF3A0B" />
         {c2610(lang, "title")}
-        <span className="rounded-full bg-white px-2 text-[12px] font-bold" style={{ color: "#9E1F0B" }}>
+        <span className="rounded-full bg-white px-2 text-[12px] font-bold" style={{ color: "#A82E06" }}>
           {visible.length}
         </span>
       </h3>
-      <p className="mt-1 text-[13px] leading-snug" style={{ color: "#6E4F48" }}>{c2610(lang, "sub")}</p>
+      <p className="mt-1 text-[13px] leading-snug" style={{ color: "#6A3825" }}>{c2610(lang, "sub")}</p>
       {!tbd && !fast && pending > 0 && guarantees}
 
       {/* 2710 (SAM, ordre de Daniel « que les propriétaires valident et paient ») — arrivée par le bouton
           « Choisir <prénom> » de l'e-mail : le candidat, son prix total (serveur) et UN bouton qui confirme
           le choix puis ouvre le paiement. Rien si dates à prévoir, tarif à venir ou total absent. */}
       {fast && (
-        <div className="mt-3 rounded-xl bg-white p-3" style={{ boxShadow: "inset 0 0 0 2px #C92A12" }} data-fast-2710="">
-          <p className="text-[16px] font-extrabold leading-snug" style={{ color: "#231715" }}>{c2610(lang, "fast_title", { name: fast.firstName })}</p>
-          <p className="mt-1 text-[13px] leading-snug" style={{ color: "#6E4F48" }}>{c2610(lang, "fast_sub", { name: fast.firstName })}</p>
+        <div className="mt-3 rounded-xl bg-white p-3" style={{ boxShadow: "inset 0 0 0 2px #CF3A0B" }} data-fast-2710="">
+          <p className="text-[16px] font-extrabold leading-snug" style={{ color: "#210702" }}>{c2610(lang, "fast_title", { name: fast.firstName })}</p>
+          <p className="mt-1 text-[13px] leading-snug" style={{ color: "#6A3825" }}>{c2610(lang, "fast_sub", { name: fast.firstName })}</p>
           <div className="mt-2">
             <SignatureButton
               tone="owner"
@@ -426,21 +426,21 @@ export function PostCandidates1610({
             />
           </div>
           {guarantees}
-          <p className="mt-1.5 text-center text-[11px] font-semibold" style={{ color: "#8A6B64" }}>{t("bookings_pay_secure")}</p>
+          <p className="mt-1.5 text-center text-[11px] font-semibold" style={{ color: "#8B553F" }}>{t("bookings_pay_secure")}</p>
           {errors[fast.id] && (
-            <p className="mt-2 rounded-xl px-3 py-2 text-[12px] font-bold" style={{ background: "#FBE9E5", color: "#9E1F0B" }} role="alert">{errors[fast.id]}</p>
+            <p className="mt-2 rounded-xl px-3 py-2 text-[12px] font-bold" style={{ background: "#FFEBDE", color: "#A82E06" }} role="alert">{errors[fast.id]}</p>
           )}
         </div>
       )}
 
       {/* 2610 — « dates à prévoir » : encart en tête, le bouton ouvre DIRECTEMENT le choix des dates. */}
       {tbd && (
-        <div className="mt-3 rounded-xl p-3" style={{ background: "#FBE9E5", boxShadow: "inset 0 0 0 1.5px #C92A12" }} data-testid="tbd-banner-620" data-tbd-2610="">
-          <p className="flex items-start gap-1.5 text-[14px] font-extrabold leading-snug" style={{ color: "#9E1F0B" }}>
-            <AppIcon name="calendar" size={16} color="#9E1F0B" />
+        <div className="mt-3 rounded-xl p-3" style={{ background: "#FFEBDE", boxShadow: "inset 0 0 0 1.5px #CF3A0B" }} data-testid="tbd-banner-620" data-tbd-2610="">
+          <p className="flex items-start gap-1.5 text-[14px] font-extrabold leading-snug" style={{ color: "#A82E06" }}>
+            <AppIcon name="calendar" size={16} color="#A82E06" />
             <span>{c2610(lang, "tbd_title")}</span>
           </p>
-          <p className="mt-1 text-[12px] leading-snug" style={{ color: "#6E4F48" }}>{c2610(lang, "tbd_sub")}</p>
+          <p className="mt-1 text-[12px] leading-snug" style={{ color: "#6A3825" }}>{c2610(lang, "tbd_sub")}</p>
           {!editingDates && (
             <div className="mt-2">
               <SignatureButton tone="owner" icon="calendar" label={c2610(lang, "tbd_cta")} onClick={() => setEditingDates(true)} />
@@ -504,7 +504,7 @@ export function PostCandidates1610({
               ref={isFocus ? focusRef : undefined}
               id={`application-${id}`}
               className="flex min-w-0 flex-col rounded-2xl bg-white p-3"
-              style={{ boxShadow: isFocus ? "0 0 0 2px #C92A12, 0 6px 16px -10px rgba(35,23,21,.35)" : "0 6px 16px -10px rgba(35,23,21,.35)" }}
+              style={{ boxShadow: isFocus ? "0 0 0 2px #CF3A0B, 0 6px 16px -10px rgba(33,7,2,.35)" : "0 6px 16px -10px rgba(33,7,2,.35)" }}
               data-candidate-2610={role}
             >
               <div className="flex items-start gap-3">
@@ -536,7 +536,7 @@ export function PostCandidates1610({
                 <div className="min-w-0 flex-1">
                   {(() => {
                     const pid = String(who?.id || who?._id || "");
-                    const nameEl = <p className="truncate text-[16px] font-extrabold" style={{ color: "#231715" }}>{firstName}</p>;
+                    const nameEl = <p className="truncate text-[16px] font-extrabold" style={{ color: "#210702" }}>{firstName}</p>;
                     return pid ? (
                       <a href={`/p/${role}/${pid}`} target="_blank" rel="noopener" className="block underline-offset-2 hover:underline" onClick={() => trackSiteEvent("cta_click", { label: "cand_profil" })}>
                         {nameEl}
@@ -549,50 +549,50 @@ export function PostCandidates1610({
                       {t(role === "walker" ? "role_walker" : "role_sitter")}
                     </span>
                     {who?.identityVerified && (
-                      <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ background: "#DCEFE3", color: "#15803D" }}>
-                        <AppIcon name="shield-check" size={11} color="#15803D" />
+                      <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ background: "#CFF5DF", color: "#077A38" }}>
+                        <AppIcon name="shield-check" size={11} color="#077A38" />
                         {t("trust_id_title")}
                       </span>
                     )}
                     {isFocus && a.status === "pending" && (
-                      <span className="rounded-full px-2 py-0.5 text-[11px] font-bold text-white" style={{ background: "#C92A12" }}>{t("c1610_new")}</span>
+                      <span className="rounded-full px-2 py-0.5 text-[11px] font-bold text-white" style={{ background: "#E53715" }}>{t("c1610_new")}</span>
                     )}
                   </div>
-                  <p className="mt-1 text-[12px] leading-snug" style={{ color: "#6E4F48" }}>{meta}</p>
+                  <p className="mt-1 text-[12px] leading-snug" style={{ color: "#6A3825" }}>{meta}</p>
                 </div>
               </div>
 
               {/* Prix : total juste, sinon tarif indicatif (dates à prévoir), sinon « tarif à venir » expliqué. */}
-              {(priceLabel || rateLabel || stale) && <div className="mt-2 flex items-baseline justify-between gap-2 rounded-xl px-3 py-2" style={{ background: "#FFF3EE" }}>
+              {(priceLabel || rateLabel || stale) && <div className="mt-2 flex items-baseline justify-between gap-2 rounded-xl px-3 py-2" style={{ background: "#FFF4EA" }}>
                 {priceLabel ? (
                   <>
-                    <span className="text-[11px] font-bold uppercase tracking-wide" style={{ color: "#8A6B64" }}>{c2610(lang, "total")}</span>
+                    <span className="text-[11px] font-bold uppercase tracking-wide" style={{ color: "#8B553F" }}>{c2610(lang, "total")}</span>
                     <span className="text-right">
-                      <span className="block text-[18px] font-extrabold leading-tight" style={{ color: "#9E1F0B" }} data-total-2610="">{priceLabel}</span>
-                      {unitLine && <span className="block text-[11px] font-bold" style={{ color: "#15803D" }} data-weekly-2610="">{unitLine}</span>}
+                      <span className="block text-[18px] font-extrabold leading-tight" style={{ color: "#A82E06" }} data-total-2610="">{priceLabel}</span>
+                      {unitLine && <span className="block text-[11px] font-bold" style={{ color: "#077A38" }} data-weekly-2610="">{unitLine}</span>}
                     </span>
                   </>
                 ) : rateLabel ? (
                   <>
-                    <span className="text-[11px] font-bold uppercase tracking-wide" style={{ color: "#8A6B64" }}>{c2610(lang, "rate")}</span>
-                    <span className="text-[18px] font-extrabold leading-tight" style={{ color: "#9E1F0B" }} data-rate-620={unitRate ?? ""}>{rateLabel}</span>
+                    <span className="text-[11px] font-bold uppercase tracking-wide" style={{ color: "#8B553F" }}>{c2610(lang, "rate")}</span>
+                    <span className="text-[18px] font-extrabold leading-tight" style={{ color: "#A82E06" }} data-rate-620={unitRate ?? ""}>{rateLabel}</span>
                   </>
                 ) : (
                   <>
-                    <span className="text-[11px] font-bold uppercase tracking-wide" style={{ color: "#8A6B64" }}>{c2610(lang, "rate")}</span>
-                    <span className="text-[14px] font-extrabold leading-tight" style={{ color: "#9E1F0B" }} data-stale-620="" data-price-to-confirm-3110={toConfirm ? "" : undefined}>{toConfirm ? toConfirmLabel : c2610(lang, "stale_short")}</span>
+                    <span className="text-[11px] font-bold uppercase tracking-wide" style={{ color: "#8B553F" }}>{c2610(lang, "rate")}</span>
+                    <span className="text-[14px] font-extrabold leading-tight" style={{ color: "#A82E06" }} data-stale-620="" data-price-to-confirm-3110={toConfirm ? "" : undefined}>{toConfirm ? toConfirmLabel : c2610(lang, "stale_short")}</span>
                   </>
                 )}
               </div>}
               {/* « Tarif à venir » toujours expliqué ; un total incohérent (ZOE) n'affiche rien du tout. */}
               {stale && !toConfirm && a.status === "pending" && (
-                <p className="mt-1.5 text-[11.5px] font-semibold leading-snug" style={{ color: "#9E1F0B" }} data-stale-hint-620="">
+                <p className="mt-1.5 text-[11.5px] font-semibold leading-snug" style={{ color: "#A82E06" }} data-stale-hint-620="">
                   {d620(lang, "cand_stale_hint")}
                 </p>
               )}
 
               {a.description && a.description.trim() && (
-                <p className="mt-2 line-clamp-4 whitespace-pre-wrap text-[13px] leading-snug" style={{ color: "#231715" }}>« {a.description.trim()} »</p>
+                <p className="mt-2 line-clamp-4 whitespace-pre-wrap text-[13px] leading-snug" style={{ color: "#210702" }}>« {a.description.trim()} »</p>
               )}
 
               <div className="mt-auto pt-3">
@@ -629,7 +629,7 @@ export function PostCandidates1610({
                       disabled={busyId !== null}
                       onClick={() => respond(a, "reject")}
                       className="min-h-[44px] shrink-0 rounded-full px-3 text-[13px] font-bold underline-offset-2 hover:underline disabled:opacity-60"
-                      style={{ color: "#9E1F0B" }}
+                      style={{ color: "#A82E06" }}
                       aria-label={`${t("c1610_reject")} ${firstName}`}
                     >
                       {t("c1610_reject")}
@@ -639,9 +639,9 @@ export function PostCandidates1610({
                 {/* 2810 — plus de « Choisir sera possible une fois tes dates posées » : Choisir ouvre les dates. */}
 
                 {accepted && bk && !bk.paid && (
-                  <div className="mt-2 rounded-xl p-3" style={{ background: "#FBE9E5" }}>
-                    <p className="flex items-center gap-1.5 text-[13px] font-bold" style={{ color: "#9E1F0B" }}>
-                      <AppIcon name="check" size={15} color="#9E1F0B" />
+                  <div className="mt-2 rounded-xl p-3" style={{ background: "#FFEBDE" }}>
+                    <p className="flex items-center gap-1.5 text-[13px] font-bold" style={{ color: "#A82E06" }}>
+                      <AppIcon name="check" size={15} color="#A82E06" />
                       {t("c1610_booked")}
                     </p>
                     <div className="mt-2">
@@ -655,19 +655,19 @@ export function PostCandidates1610({
                         onClick={() => pay(a)}
                       />
                     </div>
-                    <p className="mt-1.5 text-center text-[11px] font-semibold" style={{ color: "#8A6B64" }}>{t("bookings_pay_secure")}</p>
+                    <p className="mt-1.5 text-center text-[11px] font-semibold" style={{ color: "#8B553F" }}>{t("bookings_pay_secure")}</p>
                   </div>
                 )}
 
                 {a.status === "rejected" && (
-                  <p className="mt-2 rounded-xl px-3 py-2 text-[13px] font-bold" style={{ background: "#FBE9E5", color: "#9E1F0B" }}>
+                  <p className="mt-2 rounded-xl px-3 py-2 text-[13px] font-bold" style={{ background: "#FFEBDE", color: "#A82E06" }}>
                     {t("c1610_rejected")}
                   </p>
                 )}
 
                 {accepted && bk?.paid && (
-                  <p className="mt-2 flex items-center gap-1.5 rounded-xl px-3 py-2 text-[13px] font-bold" style={{ background: "#DCEFE3", color: "#15803D" }}>
-                    <AppIcon name="check" size={15} color="#15803D" />
+                  <p className="mt-2 flex items-center gap-1.5 rounded-xl px-3 py-2 text-[13px] font-bold" style={{ background: "#CFF5DF", color: "#077A38" }}>
+                    <AppIcon name="check" size={15} color="#077A38" />
                     {t("bookings_payment_received")}
                   </p>
                 )}
@@ -679,7 +679,7 @@ export function PostCandidates1610({
                 )}
 
                 {err && (
-                  <p className="mt-2 rounded-xl px-3 py-2 text-[12px] font-bold" style={{ background: "#FBE9E5", color: "#9E1F0B" }} role="alert">
+                  <p className="mt-2 rounded-xl px-3 py-2 text-[12px] font-bold" style={{ background: "#FFEBDE", color: "#A82E06" }} role="alert">
                     {err}
                   </p>
                 )}
@@ -690,7 +690,7 @@ export function PostCandidates1610({
       </ul>
       {/* 26/10 (retour de FLO) : plus de bloc « tout se passe dans l'app / paiement dans l'app » ici —
           faux sur le web, où l'on paie juste au-dessus. */}
-      <p className="mt-3 text-center text-[12px] font-semibold" style={{ color: "#6E4F48" }}>{t("c1610_then_pay")}</p>
+      <p className="mt-3 text-center text-[12px] font-semibold" style={{ color: "#6A3825" }}>{t("c1610_then_pay")}</p>
     </section>
   );
 }

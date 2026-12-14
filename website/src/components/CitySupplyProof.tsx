@@ -281,7 +281,7 @@ export function CitySupplyProof({
     <p className="mt-4 flex items-center gap-2 text-sm font-semibold text-owner-dark">
       <span
         aria-hidden
-        className="inline-block h-2 w-2 shrink-0 rounded-full bg-[#16A34A]"
+        className="inline-block h-2 w-2 shrink-0 rounded-full bg-[#078A3C]"
       />
       {label({ ...n, where })}
     </p>
@@ -301,7 +301,7 @@ export function CitySupplyProof({
             <a
               href={`/p/${f.role}/${f.id}`}
               onClick={clic}
-              className="flex h-full items-center gap-3 rounded-2xl bg-white p-3 shadow-[0_2px_10px_rgba(35,23,21,0.08)] ring-1 ring-owner/10 transition active:scale-[0.98] md:flex-col md:text-center"
+              className="flex h-full items-center gap-3 rounded-2xl bg-white p-3 shadow-[0_2px_10px_rgba(33,7,2,0.08)] ring-1 ring-owner/10 transition active:scale-[0.98] md:flex-col md:text-center"
             >
               <FacePhoto src={vignette(f.photo)} name={f.firstName} walker={walker} />
               <span className="min-w-0 flex-1">
@@ -314,9 +314,9 @@ export function CitySupplyProof({
                   <span className="mt-1 block text-[15px] font-extrabold leading-tight text-owner-dark">{f.price}</span>
                 ) : null}
                 {f.verified ? (
-                  <span className="mt-0.5 block text-[11px] font-semibold leading-tight text-[#0F5C2B]">✓ {roles.verified}</span>
+                  <span className="mt-0.5 block text-[11px] font-semibold leading-tight text-[#054522]">✓ {roles.verified}</span>
                 ) : f.rating > 0 ? (
-                  <span className="mt-0.5 block text-[11px] font-semibold leading-tight text-[#7A5200]">★ {f.rating.toFixed(1)}</span>
+                  <span className="mt-0.5 block text-[11px] font-semibold leading-tight text-[#6C3800]">★ {f.rating.toFixed(1)}</span>
                 ) : null}
               </span>
               <span className={`shrink-0 rounded-full px-3.5 py-2 text-[13px] font-bold text-white ${walker ? "bg-walker-dark" : "bg-sitter-dark"}`}>

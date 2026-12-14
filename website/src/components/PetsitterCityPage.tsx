@@ -46,9 +46,9 @@ export function CityPage({ c }: { c: CityContent }) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <h1 className="font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl">
+      <header className="hps-head"><h1>
         {c.h1}
-      </h1>
+      </h1></header>
       <p className="mt-4 text-lg leading-relaxed text-ink-muted">{c.intro}</p>
 
       <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">{c.servicesTitle}</h2>

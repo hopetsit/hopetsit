@@ -68,10 +68,12 @@ export default function ArticleParis11e() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <p className="text-sm font-semibold text-owner">Guide par quartier · 2026</p>
-      <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl">
+      <header className="hps-head">
+        <p>Guide par quartier · 2026</p>
+        <h1>
         Devenir pet sitter dans le 11e arrondissement de Paris
       </h1>
+      </header>
       <p className="mt-4 text-lg leading-relaxed text-ink-muted">
         Oberkampf, Bastille, République : le 11e est l'arrondissement le plus
         peuplé de Paris, avec des milliers de chiens et de chats qui vivent en

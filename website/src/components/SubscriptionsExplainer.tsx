@@ -21,7 +21,7 @@ export function SubscriptionsExplainer({ compact = false }: { compact?: boolean 
       key: "pf",
       name: "PawFollow",
       logo: "/pawfollow_logo.svg",
-      accent: "#6A34E0",
+      accent: "#C2265A",
       free: t("sub_pf_free"),
       plus: t("sub_pf_plus"),
       price: priceLines.follow,
@@ -30,7 +30,7 @@ export function SubscriptionsExplainer({ compact = false }: { compact?: boolean 
       key: "ps",
       name: "PawSpot",
       logo: "/pawspot_logo.svg",
-      accent: "#E8890A",
+      accent: "#8A4B00",
       free: t("sub_ps_free"),
       plus: t("sub_ps_plus"),
       price: priceLines.spot,
@@ -39,7 +39,7 @@ export function SubscriptionsExplainer({ compact = false }: { compact?: boolean 
       key: "pp",
       name: "PawPremium",
       logo: "/pawpremium_logo.svg",
-      accent: "#B8860B",
+      accent: "#210702",
       free: t("sub_pp_free"),
       plus: t("sub_pp_plus"),
       price: priceLines.premium,
@@ -49,44 +49,44 @@ export function SubscriptionsExplainer({ compact = false }: { compact?: boolean 
   return (
     <section className={compact ? "py-12" : "bg-white py-24"}>
       <div className="mx-auto max-w-6xl px-4">
-        <h2 className="text-center font-display text-3xl font-bold tracking-[-0.02em] text-[#231715] md:text-5xl">
+        <h2 className="text-center font-display text-3xl font-bold tracking-[-0.02em] text-[#210702] md:text-5xl">
           {t("sub_title")}
         </h2>
-        <p className="mx-auto mt-4 max-w-2xl text-center text-lg leading-relaxed text-[#6E4F48]">
+        <p className="mx-auto mt-4 max-w-2xl text-center text-lg leading-relaxed text-[#6A3825]">
           {t("sub_sub")}
         </p>
 
         <div className="mt-12 grid gap-4 md:grid-cols-3">
           {plans.map((p) => (
-            <article key={p.key} className="flex flex-col rounded-[24px] bg-[#FAF1EC] p-7">
+            <article key={p.key} className="flex flex-col rounded-[24px] bg-[#FFEFE3] p-7">
               <div className="flex items-center gap-4">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={p.logo} alt="" width={56} height={56} className="h-14 w-14 shrink-0" />
                 <div>
-                  <h3 className="font-display text-xl font-semibold leading-tight text-[#231715]">{p.name}</h3>
+                  <h3 className="font-display text-xl font-semibold leading-tight text-[#210702]">{p.name}</h3>
                   <p className="mt-0.5 text-sm font-medium" style={{ color: p.accent }}>{p.price}</p>
                 </div>
               </div>
 
               <div className="mt-6 space-y-4">
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-wider text-[#6E4F48]">{t("sub_free_label")}</p>
-                  <p className="mt-1 text-[15px] leading-relaxed text-[#231715]">{p.free}</p>
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[#6A3825]">{t("sub_free_label")}</p>
+                  <p className="mt-1 text-[15px] leading-relaxed text-[#210702]">{p.free}</p>
                   {/* 04/10 (611) — l'itinéraire vers un AMI est gratuit ; celui vers
                       les spots et les lieux reste dans l'abonnement. */}
                   {p.key === "pf" && (
-                    <p className="mt-2 text-[15px] font-semibold leading-relaxed text-[#15803D]" data-free-route="">✓ {t("shop611_route_friends_free")}</p>
+                    <p className="mt-2 text-[15px] font-semibold leading-relaxed text-[#077A38]" data-free-route="">✓ {t("shop611_route_friends_free")}</p>
                   )}
                 </div>
                 <div className="rounded-[16px] bg-white p-4">
                   <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: p.accent }}>
                     {t("sub_plus_label")} {p.name}
                   </p>
-                  <p className="mt-1 text-[15px] leading-relaxed text-[#231715]">{p.plus}</p>
+                  <p className="mt-1 text-[15px] leading-relaxed text-[#210702]">{p.plus}</p>
                 </div>
               </div>
 
-              <Link href="/boutique" className="mt-auto pt-6 text-sm font-semibold text-[#231715] hover:underline">
+              <Link href="/boutique" className="mt-auto pt-6 text-sm font-semibold text-[#210702] hover:underline">
                 {t("sub_cta")} {p.name} →
               </Link>
             </article>

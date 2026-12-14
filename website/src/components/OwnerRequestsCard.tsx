@@ -15,8 +15,8 @@ import { dateModeOf620 } from "@/lib/services620";
 import { hourSlot663, slotNoBreak663, w663 } from "@/lib/slot663";
 import { tooFarProvider663 } from "@/lib/i18n/site663";
 
-const GRAD = { sitter: "linear-gradient(90deg,#2F6FD6,#1E4FB0)", walker: "linear-gradient(90deg,#2FAE4E,#15803D)" } as const;
-const DARK = { sitter: "#1E4FB0", walker: "#15803D" } as const;
+const GRAD = { sitter: "linear-gradient(135deg,#2B6AFD,#215DEB)", walker: "linear-gradient(135deg,#0A9A45,#078A3C)" } as const;
+const DARK = { sitter: "#1B50CC", walker: "#077A38" } as const;
 type St = "idle" | "busy" | "sent" | "sent_rate" | "already" | "accepted" | "rejected" | "error" | "noprice";
 // 2511b — page des tarifs du site (grille « Mes tarifs » du tableau de bord).
 const RATES_HREF = "/dashboard#rates-620";
@@ -91,10 +91,10 @@ export function OwnerRequestsCard({ ownerId, from, onLoaded, postId }: { ownerId
   }
 
   return (
-    <section className="rounded-2xl bg-[#FFF3EE] p-3 ring-1 ring-[#F6D9CF]" aria-label={t("m586_req_title")}>
-      <h3 className="flex items-center gap-1.5 text-[13px] font-bold text-[#9E1F0B]">
-        <AppIcon name="megaphone" size={15} color="#C92A12" />{t("m586_req_title")}
-        <span className="rounded-full bg-white px-1.5 text-[11px] text-[#9E1F0B]">{posts.length}</span>
+    <section className="rounded-2xl bg-[#FFF4EA] p-3 ring-1 ring-[#FFDBC5]" aria-label={t("m586_req_title")}>
+      <h3 className="flex items-center gap-1.5 text-[13px] font-bold text-[#A82E06]">
+        <AppIcon name="megaphone" size={15} color="#CF3A0B" />{t("m586_req_title")}
+        <span className="rounded-full bg-white px-1.5 text-[11px] text-[#A82E06]">{posts.length}</span>
       </h3>
       <ul className="mt-2 space-y-2">
         {posts.map((p) => {
@@ -110,13 +110,13 @@ export function OwnerRequestsCard({ ownerId, from, onLoaded, postId }: { ownerId
           const done = s === "sent" || s === "sent_rate" || s === "already" || s === "accepted";
           return (
             <li key={p.id} className="rounded-xl bg-white p-2.5">
-              <p className="text-[13px] font-bold text-[#231715]">{p.serviceTypes.map(svc).join(" · ") || svc(role === "walker" ? "dog_walking" : "house_sitting")}</p>
-              <p className="mt-0.5 text-[12px] leading-snug text-[#6E4F48]">
+              <p className="text-[13px] font-bold text-[#210702]">{p.serviceTypes.map(svc).join(" · ") || svc(role === "walker" ? "dog_walking" : "house_sitting")}</p>
+              <p className="mt-0.5 text-[12px] leading-snug text-[#6A3825]">
                 {[dates, p.pets.map((x) => x.name).filter(Boolean).join(", "), where].filter(Boolean).join(" · ")}
               </p>
-              {(p.budget ?? 0) > 0 && <p className="mt-0.5 text-[12px] font-bold text-[#9E1F0B]">{t(p.ownerPriceFixed ? "b661_price_fixed" : "m586_req_budget")} : {money(p.budget!, p.budgetCurrency || p.currency)}</p>}
+              {(p.budget ?? 0) > 0 && <p className="mt-0.5 text-[12px] font-bold text-[#A82E06]">{t(p.ownerPriceFixed ? "b661_price_fixed" : "m586_req_budget")} : {money(p.budget!, p.budgetCurrency || p.currency)}</p>}
               {done || s === "rejected" ? (
-                <p className="mt-2 flex min-h-[40px] items-center justify-center gap-1.5 rounded-[14px] px-3 text-center text-[13px] font-bold" style={s === "rejected" ? { background: "#FBE9E5", color: "#9E1F0B" } : { background: role === "walker" ? "#E8F8EE" : "#EAF1FE", color: DARK[role] }}>
+                <p className="mt-2 flex min-h-[40px] items-center justify-center gap-1.5 rounded-[14px] px-3 text-center text-[13px] font-bold" style={s === "rejected" ? { background: "#FFEBDE", color: "#A82E06" } : { background: role === "walker" ? "#E4FAED" : "#EDF3FF", color: DARK[role] }}>
                   {s !== "rejected" && <AppIcon name="check" size={15} color={DARK[role]} />}
                   {t(s === "sent" || s === "sent_rate" ? "m586_req_sent" : s === "already" ? "m586_req_already" : s === "accepted" ? "m586_req_accepted" : "m586_req_rejected")}
                 </p>
@@ -128,7 +128,6 @@ export function OwnerRequestsCard({ ownerId, from, onLoaded, postId }: { ownerId
                   className="relative mt-2 flex min-h-[46px] w-full items-center justify-center gap-2 overflow-hidden rounded-[16px] px-3 text-center text-[14px] font-bold leading-tight text-white transition active:scale-[0.97]"
                   style={{ background: GRAD[role] }}
                 >
-                  <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-white/15" />
                   <span className="relative grid h-7 w-7 shrink-0 place-items-center rounded-full bg-white"><AppIcon name={role === "walker" ? "walker" : "home"} size={15} color={DARK[role]} /></span>
                   <span className="relative">{s === "busy" ? "…" : t("m586_req_offer")}</span>
                 </button>
@@ -139,8 +138,8 @@ export function OwnerRequestsCard({ ownerId, from, onLoaded, postId }: { ownerId
                   <a href={RATES_HREF} className="underline underline-offset-2">{t("m586_req_sent_rate_link")}</a>
                 </p>
               )}
-              {s === "noprice" && <p className="mt-1.5 text-[12px] font-bold text-[#9A3412]">{t("m586_req_no_price")}</p>}
-              {s === "error" && <p className="mt-1.5 text-[12px] font-bold text-[#B42318]" role="alert" data-testid="req-error-663">{why[p.id] || t("m586_req_error")}</p>}
+              {s === "noprice" && <p className="mt-1.5 text-[12px] font-bold text-[#AB2F06]">{t("m586_req_no_price")}</p>}
+              {s === "error" && <p className="mt-1.5 text-[12px] font-bold text-[#C22323]" role="alert" data-testid="req-error-663">{why[p.id] || t("m586_req_error")}</p>}
             </li>
           );
         })}

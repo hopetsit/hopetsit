@@ -53,8 +53,8 @@ import {
 } from "@/lib/bookingEstimate";
 
 const ROLE = {
-  sitter: { accent: "#2563EB", dark: "#1E4FB0", pale: "#DCE8FD", grad: "linear-gradient(135deg,#2F6FD6,#1E4FB0)" },
-  walker: { accent: "#16A34A", dark: "#15803D", pale: "#D9F5E3", grad: "linear-gradient(135deg,#2FAE4E,#15803D)" },
+  sitter: { accent: "#215DEB", dark: "#1B50CC", pale: "#DEE8FF", grad: "linear-gradient(135deg,#2B6AFD,#215DEB)" },
+  walker: { accent: "#078A3C", dark: "#077A38", pale: "#D2F6E1", grad: "linear-gradient(135deg,#0A9A45,#078A3C)" },
 } as const;
 
 const SERVICE_ICON: Record<BookService, AppIconName> = {
@@ -252,14 +252,14 @@ export default function BookPage() {
   }
 
   if (loading) {
-    return <div className="mx-auto max-w-2xl px-4 py-24 text-center text-[#6E4F48]">{t("common_loading")}</div>;
+    return <div className="mx-auto max-w-2xl px-4 py-24 text-center text-[#6A3825]">{t("common_loading")}</div>;
   }
 
   if (!provider) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-24">
         <BackLink href="/search" label={t("book_back_search")} />
-        <p className="mt-6 text-center text-[#6E4F48]">{error || t("book_not_found")}</p>
+        <p className="mt-6 text-center text-[#6A3825]">{error || t("book_not_found")}</p>
       </div>
     );
   }
@@ -279,7 +279,7 @@ export default function BookPage() {
   }));
   const durLabel = (m: number) => (m === 30 ? t("unit_30") : m === 60 ? t("unit_60") : m === 120 ? t("unit_120") : `${m} min`);
   const nights = multiDay && startDate && endDate ? daysBetween(startDate, endDate) : 0;
-  const inputCls = "w-full min-h-[46px] rounded-[14px] border border-[#EAD6CB] bg-white px-3.5 text-sm font-semibold text-[#231715] outline-none transition focus:border-current focus:ring-2";
+  const inputCls = "w-full min-h-[46px] rounded-[14px] border border-[#FFD1B5] bg-white px-3.5 text-sm font-semibold text-[#210702] outline-none transition focus:border-current focus:ring-2";
   const minDate = todayIso();
   const firstName = (provider.name || "").split(" ")[0] || provider.name;
 
@@ -290,7 +290,7 @@ export default function BookPage() {
       </div>
 
       {/* Profil du prestataire. */}
-      <div className="rounded-[26px] p-5 text-white shadow-[0_18px_40px_-18px_rgba(30,79,176,0.55)] md:p-6" style={{ background: c.grad }}>
+      <div className="rounded-[26px] p-5 text-white shadow-[0_18px_40px_-18px_rgba(26,79,201,0.55)] md:p-6" style={{ background: c.grad }}>
         <div className="flex items-start gap-4">
           <div className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-full border-[3px] border-white text-2xl font-bold" style={{ background: c.dark }}>
             {provider.avatar?.url ? (
@@ -329,8 +329,8 @@ export default function BookPage() {
           </div>
         )}
         {(provider.acceptedPetTypes || []).length > 0 && (
-          <div className="rounded-[20px] bg-white p-4 shadow-[0_10px_28px_-18px_rgba(120,53,15,0.4)]">
-            <p className="mb-2 text-sm font-bold text-[#231715]">{providerType === "walker" ? t("book_walked_animals") : t("book_accepted_animals")}</p>
+          <div className="rounded-[20px] bg-white p-4 shadow-[0_10px_28px_-18px_rgba(132,36,4,0.4)]">
+            <p className="mb-2 text-sm font-bold text-[#210702]">{providerType === "walker" ? t("book_walked_animals") : t("book_accepted_animals")}</p>
             <div className="flex flex-wrap gap-1.5">
               {(provider.acceptedPetTypes || []).map((a) => (
                 <span key={a} className="rounded-full px-2.5 py-1 text-xs font-semibold" style={{ background: c.pale, color: c.dark }}>{animalLabels[a] || a}</span>
@@ -340,10 +340,10 @@ export default function BookPage() {
         )}
       </div>
 
-      <h1 className="mt-8 font-display text-2xl font-extrabold text-[#231715] md:text-3xl">{t("book_reservation_details")}</h1>
+      <h1 className="mt-8 font-display text-2xl font-extrabold text-[#210702] md:text-3xl">{t("book_reservation_details")}</h1>
 
       {pets.length === 0 ? (
-        <div className="mt-6 rounded-[20px] bg-[#FFF4E5] px-5 py-4 text-sm text-[#7A3E06]">
+        <div className="mt-6 rounded-[20px] bg-[#FFF5E1] px-5 py-4 text-sm text-[#703A00]">
           {t("book_no_pets")}{" "}
           <Link href="/pets" className="font-bold underline">{t("book_add_pet_cta")}</Link>
         </div>
@@ -361,9 +361,9 @@ export default function BookPage() {
                     onClick={() => togglePet(pet.id)}
                     aria-pressed={on}
                     className="flex min-h-[56px] w-full items-center gap-3 rounded-[16px] border-[1.5px] bg-white px-3 py-2 text-left transition"
-                    style={{ borderColor: on ? c.accent : "#EAD6CB", background: on ? c.pale : "#FFFFFF" }}
+                    style={{ borderColor: on ? c.accent : "#FFD1B5", background: on ? c.pale : "#FFFFFF" }}
                   >
-                    <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md border-2" style={{ borderColor: on ? c.accent : "#D9C2B7", background: on ? c.accent : "#fff" }}>
+                    <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md border-2" style={{ borderColor: on ? c.accent : "#FFBD95", background: on ? c.accent : "#fff" }}>
                       {on && <AppIcon name="check" size={14} color="#fff" />}
                     </span>
                     <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-xl" style={{ background: c.pale }}>
@@ -374,9 +374,9 @@ export default function BookPage() {
                         <AppIcon name="paw" size={20} color={c.dark} />
                       )}
                     </span>
-                    <span className="min-w-0 flex-1 truncate text-sm font-bold text-[#231715]">
+                    <span className="min-w-0 flex-1 truncate text-sm font-bold text-[#210702]">
                       {pet.petName}
-                      {pet.breed && <span className="ml-1 font-medium text-[#6E4F48]">· {pet.breed}</span>}
+                      {pet.breed && <span className="ml-1 font-medium text-[#6A3825]">· {pet.breed}</span>}
                     </span>
                   </button>
                 );
@@ -405,7 +405,7 @@ export default function BookPage() {
             <Field label={t("book_duration_label")}>
               <div className="grid grid-cols-3 gap-2">
                 {durations.map((m) => (
-                  <button key={m} type="button" onClick={() => setDuration(m)} aria-pressed={duration === m} className="min-h-[46px] rounded-[14px] border-[1.5px] px-3 text-sm font-bold transition" style={duration === m ? { background: c.accent, borderColor: c.accent, color: "#fff" } : { background: "#fff", borderColor: "#EAD6CB", color: c.dark }}>
+                  <button key={m} type="button" onClick={() => setDuration(m)} aria-pressed={duration === m} className="min-h-[46px] rounded-[14px] border-[1.5px] px-3 text-sm font-bold transition" style={duration === m ? { background: c.accent, borderColor: c.accent, color: "#fff" } : { background: "#fff", borderColor: "#FFD1B5", color: c.dark }}>
                     {durLabel(m)}
                   </button>
                 ))}
@@ -416,9 +416,9 @@ export default function BookPage() {
           {/* Dates. */}
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label={`${multiDay ? t("book_start_date") : t("book_date")} *`}>
-              <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} min={minDate} className={inputCls} style={{ color: "#231715", borderColor: startDate && blockedDates.has(startDate) ? "#D32F2F" : undefined }} />
-              {startDate && blockedDates.has(startDate) && <p className="mt-1 text-xs font-semibold text-[#B42318]">{t("book_date_unavailable")}</p>}
-              {blockedDates.size > 0 && <p className="mt-1 text-[11px] text-[#8A6B64]">{t("book_unavailable_hint")}</p>}
+              <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} min={minDate} className={inputCls} style={{ color: "#210702", borderColor: startDate && blockedDates.has(startDate) ? "#E22F2F" : undefined }} />
+              {startDate && blockedDates.has(startDate) && <p className="mt-1 text-xs font-semibold text-[#C22323]">{t("book_date_unavailable")}</p>}
+              {blockedDates.size > 0 && <p className="mt-1 text-[11px] text-[#8B553F]">{t("book_unavailable_hint")}</p>}
             </Field>
             {multiDay ? (
               <Field label={`${t("book_end_date")} *`}>
@@ -433,7 +433,7 @@ export default function BookPage() {
           </div>
 
           <Field label={providerType === "walker" ? t("book_message_walker") : t("book_message_sitter")}>
-            <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} placeholder={t("book_message_ph")} className="w-full resize-none rounded-[14px] border border-[#EAD6CB] bg-white px-3.5 py-3 text-sm text-[#231715] outline-none placeholder:text-[#B08F84] focus:ring-2" />
+            <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} placeholder={t("book_message_ph")} className="w-full resize-none rounded-[14px] border border-[#FFD1B5] bg-white px-3.5 py-3 text-sm text-[#210702] outline-none placeholder:text-[#FD7B31] focus:ring-2" />
           </Field>
 
           {/* Prix estimé. */}
@@ -451,11 +451,11 @@ export default function BookPage() {
             </p>
           </div>
 
-          <p className="rounded-[16px] bg-[#FFF4EE] px-4 py-3 text-xs leading-snug text-[#6E4F48]">
+          <p className="rounded-[16px] bg-[#FFF4EA] px-4 py-3 text-xs leading-snug text-[#6A3825]">
             {t("book_info_sent").replace("{name}", firstName)}
           </p>
 
-          {error && <div role="alert" className="rounded-[14px] bg-[#FDE8E4] px-4 py-3 text-sm font-semibold text-[#9E1F0B]">{error}</div>}
+          {error && <div role="alert" className="rounded-[14px] bg-[#FFECDF] px-4 py-3 text-sm font-semibold text-[#A82E06]">{error}</div>}
 
           <SignatureButton
             type="submit"
@@ -475,7 +475,7 @@ export default function BookPage() {
 function Field({ label, children, id }: { label: string; children: React.ReactNode; id?: string }) {
   return (
     <div className="block">
-      <span id={id ? `${id}-label` : undefined} className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#6E4F48]">{label}</span>
+      <span id={id ? `${id}-label` : undefined} className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#6A3825]">{label}</span>
       {children}
     </div>
   );
@@ -483,9 +483,9 @@ function Field({ label, children, id }: { label: string; children: React.ReactNo
 
 function Stat({ value, label }: { value: string; label: string }) {
   return (
-    <div className="rounded-[18px] bg-white p-3 text-center shadow-[0_10px_28px_-18px_rgba(120,53,15,0.4)]">
-      <p className="text-base font-extrabold text-[#231715]">{value}</p>
-      <p className="mt-0.5 text-[11px] leading-tight text-[#6E4F48]">{label}</p>
+    <div className="rounded-[18px] bg-white p-3 text-center shadow-[0_10px_28px_-18px_rgba(132,36,4,0.4)]">
+      <p className="text-base font-extrabold text-[#210702]">{value}</p>
+      <p className="mt-0.5 text-[11px] leading-tight text-[#6A3825]">{label}</p>
     </div>
   );
 }

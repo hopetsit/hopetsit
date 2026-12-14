@@ -3,8 +3,8 @@
 // 25/09/2026 — LOT D : le bouton « signature HoPetSit » du SITE, jumeau du
 // kit de l'app (`frontend/lib/widgets/paw_button_kit.dart`, NORME_DESIGN.md,
 // validée par Daniel le 23/09) :
-//   · principal : dégradé HORIZONTAL du rôle, reflet verre (moitié haute plus
-//     claire), disque blanc à gauche avec l'icône à la couleur du rôle, texte
+//   · principal : dégradé À PLAT du rôle (14/12 : plus de reflet verre ni de reflet
+//     qui passe, charte officielle « aucun effet 3D »), disque blanc à gauche avec l'icône à la couleur du rôle, texte
 //     blanc, 56 px, coins 18, LE PRIX DANS LE BOUTON (« Réserver Léa · 25 € ») ;
 //   · secondaire : fond blanc, contour 1,5 px du rôle, petit disque teinté ;
 //   · lien : texte couleur du rôle, sans cadre ;
@@ -25,13 +25,13 @@ export type SignatureTone = "owner" | "sitter" | "walker" | "follow" | "boost" |
 export type SignatureKind = "primary" | "secondary" | "link";
 
 const TONES: Record<SignatureTone, { a: string; b: string; ink: string; pale: string; text?: string }> = {
-  owner:   { a: "#C92A12", b: "#9E1F0B", ink: "#8A1D0C", pale: "#FCE4DC" },
-  sitter:  { a: "#2F6FD6", b: "#1E4FB0", ink: "#173F8F", pale: "#DDEAFB" },
-  walker:  { a: "#2FAE4E", b: "#15803D", ink: "#0F6B33", pale: "#DCEFE3" },
-  follow:  { a: "#8F5CF2", b: "#6A2FD6", ink: "#4C1FA3", pale: "#E9DDFB" },
-  boost:   { a: "#22C7E3", b: "#0596B5", ink: "#066A80", pale: "#D6F3F9" },
-  premium: { a: "#2B2140", b: "#18110A", ink: "#F4C04A", pale: "#3A3050", text: "#F4C04A" },
-  danger:  { a: "#E0473A", b: "#B71C1C", ink: "#8E1414", pale: "#FADBD8" },
+  owner:   { a: "#F5551A", b: "#E53715", ink: "#A82E06", pale: "#FFE8D9" },
+  sitter:  { a: "#2B6AFD", b: "#215DEB", ink: "#1B50CC", pale: "#E2ECFF" },
+  walker:  { a: "#0A9A45", b: "#078A3C", ink: "#066B32", pale: "#D9F7E5" },
+  follow:  { a: "#FC4076", b: "#E02F68", ink: "#B91D50", pale: "#FFE4EC" },
+  boost:   { a: "#2B6AFD", b: "#1B50CC", ink: "#143FA6", pale: "#E2ECFF" },
+  premium: { a: "#210702", b: "#210702", ink: "#FFB83F", pale: "#FFEBC6", text: "#FFCB70" },
+  danger:  { a: "#E63131", b: "#C22323", ink: "#A31B1B", pale: "#FFE0DC" },
 };
 
 export type SignatureButtonProps = {
@@ -56,7 +56,7 @@ type Print = { id: number; x: number; y: number };
 
 export function SignatureButton({
   label, icon, price, tone = "owner", kind = "primary", href, onClick, disabled, disabledReason,
-  loading, earns, type = "button", className = "", children, ariaLabel,
+  loading, type = "button", className = "", children, ariaLabel,
 }: SignatureButtonProps) {
   const [prints, setPrints] = useState<Print[]>([]);
   const [busy, setBusy] = useState(false);
@@ -96,7 +96,7 @@ export function SignatureButton({
   const style: Record<string, string> = primary
     ? disabled
       ? { background: t.pale, color: t.ink, boxShadow: "none" }
-      : { background: `linear-gradient(90deg, ${t.a}, ${t.b})`, color: t.text || "#ffffff", boxShadow: `0 6px 16px -4px ${t.b}66` }
+      : { background: `linear-gradient(135deg, ${t.a}, ${t.b})`, color: t.text || "#FFFFFF", boxShadow: `0 6px 16px -4px ${t.b}66` }
     : kind === "secondary"
       ? disabled
         ? { background: t.pale, color: t.ink, border: `1.5px solid ${t.pale}` }
@@ -106,7 +106,7 @@ export function SignatureButton({
   const disc = (icon || isBusy) && kind !== "link" ? (
     <span
       className={`hps-btn-disc grid shrink-0 place-items-center rounded-full ${primary ? "h-[34px] w-[34px]" : "h-7 w-7"}`}
-      style={{ background: primary ? "#ffffff" : `${t.a}1f` }}
+      style={{ background: primary ? "#FFFFFF" : `${t.a}1f` }}
       aria-hidden="true"
     >
       {isBusy ? (
@@ -121,14 +121,12 @@ export function SignatureButton({
 
   const inner = (
     <>
-      {primary && !disabled && <span className="hps-btn-gloss" aria-hidden="true" />}
-      {primary && earns && !disabled && <span className="hps-btn-sheen" aria-hidden="true" />}
       {disc}
       <span className="hps-btn-label relative min-w-0 text-center font-display font-bold leading-[1.15]" style={{ fontSize: primary ? 15 : 14 }}>
         {children ?? text}
       </span>
       {prints.map((p) => (
-        <span key={p.id} className="hps-pawprint" style={{ left: p.x, top: p.y, background: primary ? "#ffffff" : t.a }} aria-hidden="true" />
+        <span key={p.id} className="hps-pawprint" style={{ left: p.x, top: p.y, background: primary ? "#FFFFFF" : t.a }} aria-hidden="true" />
       ))}
       {hint && <span className="hps-btn-hint" role="status">{hint}</span>}
     </>

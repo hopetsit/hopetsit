@@ -7,7 +7,7 @@ export default function BackLink({ href, label }: { href: string; label: string 
   return (
     <Link
       href={href}
-      className="group inline-flex items-center gap-2.5 rounded-full border border-owner/25 bg-white py-1.5 pl-1.5 pr-4 text-sm font-bold text-ink shadow-sm transition hover:border-owner/50 hover:text-owner hover:shadow-md"
+      className="group inline-flex items-center gap-2.5 rounded-full border border-[#FFD6BD] bg-white py-1.5 pl-1.5 pr-4 text-sm font-bold text-ink shadow-sm transition hover:border-owner/50 hover:text-owner hover:shadow-md"
     >
       <span
         aria-hidden

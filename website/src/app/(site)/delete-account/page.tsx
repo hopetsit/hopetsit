@@ -41,9 +41,9 @@ export default function DeleteAccountPage() {
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-16 md:py-20">
-      <h1 className="font-display text-3xl font-extrabold text-ink md:text-4xl">
+      <header className="hps-head"><h1>
         {t("del_title")}
-      </h1>
+      </h1></header>
       <p className="mt-3 text-ink-muted">{t("del_subtitle")}</p>
 
       {/* Explication (toujours visible, publique). */}

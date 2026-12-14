@@ -135,7 +135,7 @@ export function SocialButtons({ defaultRole = "owner", city, next }: Props) {
       </button>}
 
       {needCity && (
-        <div className="rounded-2xl border border-line-strong bg-owner-light/40 p-3" data-testid="social-city">
+        <div className="rounded-2xl border border-line-strong bg-[#FFF1E5] p-3" data-testid="social-city">
           <p className="text-sm font-semibold text-ink">{SOCIAL_TXT[lang]?.cityQ ?? SOCIAL_TXT.en.cityQ}</p>
           <div className="mt-2 flex gap-2">
             <input

@@ -70,10 +70,12 @@ export default function ArticleGardeWeekEndParis() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <p className="text-sm font-semibold text-owner">Guide pratique · Paris</p>
-      <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl">
-        Faire garder son chien le week-end à Paris : le mode d'emploi
+      <header className="hps-head">
+        <p>Guide pratique · Paris</p>
+        <h1>
+        Faire garder son chien le week-end à Paris&nbsp;: le mode d'emploi
       </h1>
+      </header>
       <p className="mt-4 text-lg leading-relaxed text-ink-muted">
         Un mariage en province, une envie d'air pur ou simplement deux jours
         pour souffler sans emmener le chien : la garde de week-end est la

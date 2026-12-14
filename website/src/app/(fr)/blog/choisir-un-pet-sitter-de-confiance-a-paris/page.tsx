@@ -71,10 +71,12 @@ export default function ArticleChoisirPetSitterParis() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <p className="text-sm font-semibold text-owner">Guide propriétaires · Paris</p>
-      <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl">
+      <header className="hps-head">
+        <p>Guide propriétaires · Paris</p>
+        <h1>
         Comment choisir un pet sitter de confiance à Paris
       </h1>
+      </header>
       <p className="mt-4 text-lg leading-relaxed text-ink-muted">
         Confier son chien ou son chat à quelqu'un qu'on ne connaît pas, même
         pour une heure de promenade, demande un minimum de garanties. À

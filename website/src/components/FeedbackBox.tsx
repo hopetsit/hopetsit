@@ -41,7 +41,7 @@ export function FeedbackBox({ tone = "owner" }: { tone?: SignatureTone }) {
         type="button"
         onClick={() => { setKind(k); setSent(false); }}
         aria-pressed={on}
-        className={`hps-pill inline-flex min-h-[34px] items-center gap-1.5 rounded-[12px] px-3 text-[13px] font-bold transition ${on ? "text-white" : "text-[#8A1D0C]"}`}
+        className={`hps-pill inline-flex min-h-[34px] items-center gap-1.5 rounded-[12px] px-3 text-[13px] font-bold transition ${on ? "text-white" : "text-[#942905]"}`}
         data-tone={tone}
       >
         <AppIcon name={icon} size={14} color="currentColor" />
@@ -51,14 +51,14 @@ export function FeedbackBox({ tone = "owner" }: { tone?: SignatureTone }) {
   };
 
   return (
-    <section id="idees" className="mt-4 scroll-mt-24 rounded-[24px] bg-[#FAF1EC] p-5" aria-labelledby="fb-title">
-      <h2 id="fb-title" className="flex items-center gap-2 text-sm font-semibold text-[#231715]">
-        <AppIcon name="megaphone" size={18} color="#C92A12" /> {t("fb_title")}
+    <section id="idees" className="mt-4 scroll-mt-24 rounded-[24px] bg-[#FFEFE3] p-5" aria-labelledby="fb-title">
+      <h2 id="fb-title" className="flex items-center gap-2 text-sm font-semibold text-[#210702]">
+        <AppIcon name="megaphone" size={18} color="#CF3A0B" /> {t("fb_title")}
       </h2>
-      <p className="mt-1 text-[13px] text-[#6E4F48]">{t("fb_sub")}</p>
+      <p className="mt-1 text-[13px] text-[#6A3825]">{t("fb_sub")}</p>
       {sent ? (
-        <p className="mt-3 flex items-center gap-2 rounded-[16px] bg-white px-4 py-3 text-sm font-semibold text-[#0F7C37]" role="status">
-          <AppIcon name="check" size={18} color="#0F7C37" /> {t("fb_thanks")}
+        <p className="mt-3 flex items-center gap-2 rounded-[16px] bg-white px-4 py-3 text-sm font-semibold text-[#066230]" role="status">
+          <AppIcon name="check" size={18} color="#066230" /> {t("fb_thanks")}
         </p>
       ) : (
         <>
@@ -72,7 +72,7 @@ export function FeedbackBox({ tone = "owner" }: { tone?: SignatureTone }) {
             rows={3}
             maxLength={4000}
             placeholder={kind === "idea" ? t("fb_placeholder_idea") : t("fb_placeholder_problem")}
-            className="mt-3 w-full resize-y rounded-[16px] border border-line bg-white px-4 py-3 text-sm outline-none focus:border-[#C92A12]"
+            className="mt-3 w-full resize-y rounded-[16px] border border-line bg-white px-4 py-3 text-sm outline-none focus:border-[#CF3A0B]"
             aria-label={t("fb_title")}
           />
           <div className="mt-3 sm:max-w-xs">
@@ -85,7 +85,7 @@ export function FeedbackBox({ tone = "owner" }: { tone?: SignatureTone }) {
               disabledReason={kind === "idea" ? t("fb_too_short_idea") : t("fb_too_short_problem")}
             />
           </div>
-          {error && <p className="mt-2 text-sm text-[#B42318]" role="alert">{error}</p>}
+          {error && <p className="mt-2 text-sm text-[#C22323]" role="alert">{error}</p>}
         </>
       )}
     </section>

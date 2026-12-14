@@ -20,36 +20,36 @@
 html[data-role="owner"] {
   --z-surface: #FFF8F1;          /* carte crème chaude (jamais blanc à plat) */
   --z-surface-rgb: 255 248 241;
-  --z-line: #F5DDD3;             /* filet discret */
-  --z-line-strong: #EBC0B0;      /* filet appuyé (champs, puces) */
-  --z-line-bold: #DE9F89;        /* filet marqué (pointillés, encadrés vides) */
-  --z-tint-soft: #FFF1EA;        /* panneau calme */
-  --z-tint: #FDE6DC;             /* pastille, fond d'icône */
-  --z-tint-strong: #F9D5C7;      /* pastille appuyée, survol */
-  --z-accent: #C92A12;
-  --z-placeholder: #8A6B64;      /* = ink.soft, 4,8:1 */
+  --z-line: #FFDDC8;             /* filet discret */
+  --z-line-strong: #FFC49F;      /* filet appuyé (champs, puces) */
+  --z-line-bold: #FFA26A;        /* filet marqué (pointillés, encadrés vides) */
+  --z-tint-soft: #FFF1E6;        /* panneau calme */
+  --z-tint: #FFE7D8;             /* pastille, fond d'icône */
+  --z-tint-strong: #FFD8C0;      /* pastille appuyée, survol */
+  --z-accent: #CF3A0B;
+  --z-placeholder: #8B553F;      /* = ink.soft, 4,8:1 */
 }
 html[data-role="sitter"] {
-  --z-surface: #F1F6FF;
+  --z-surface: #F1F7FF;
   --z-surface-rgb: 241 246 255;
-  --z-line: #D3E0F7;
-  --z-line-strong: #B2C8F0;
-  --z-line-bold: #86A9E8;
-  --z-tint-soft: #EDF3FE;
-  --z-tint: #E1EBFC;
-  --z-tint-strong: #CCDDFA;
-  --z-accent: #2563EB;
+  --z-line: #D1DFFF;
+  --z-line-strong: #B0C9FF;
+  --z-line-bold: #85ABFF;
+  --z-tint-soft: #EFF4FF;
+  --z-tint: #E2EBFF;
+  --z-tint-strong: #CDDDFF;
+  --z-accent: #215DEB;
 }
 html[data-role="walker"] {
-  --z-surface: #EBF9EE;
+  --z-surface: #E8FBF0;
   --z-surface-rgb: 235 249 238;
-  --z-line: #C9E6D2;
-  --z-line-strong: #A9D8B7;
-  --z-line-bold: #7CC392;
-  --z-tint-soft: #E9F7EC;
-  --z-tint: #D7F0DD;
-  --z-tint-strong: #BFE6CA;
-  --z-accent: #16A34A;
+  --z-line: #B1EECB;
+  --z-line-strong: #8DE4B2;
+  --z-line-bold: #5CD58E;
+  --z-tint-soft: #E4FAED;
+  --z-tint: #CBF4DC;
+  --z-tint-strong: #A7ECC5;
+  --z-accent: #078A3C;
 }
 
 html { accent-color: var(--z-accent); }
@@ -59,29 +59,29 @@ html { accent-color: var(--z-accent); }
 
 /* Le preflight Tailwind pose un gris froid (gray-400) sur les textes d'exemple. */
 input::placeholder,
-textarea::placeholder { color: var(--z-placeholder, #8A6B64); opacity: 1; }
+textarea::placeholder { color: var(--z-placeholder, #8B553F); opacity: 1; }
 
 /* ── Carte Leaflet : contrôles, attributions, bulles, fond de chargement ──── */
 html .leaflet-container { background-color: var(--z-tint-soft); }
 html .leaflet-bar,
-html .leaflet-touch .leaflet-bar { border-color: var(--z-line-strong) !important; box-shadow: 0 6px 16px -8px rgba(90, 40, 20, 0.35); }
+html .leaflet-touch .leaflet-bar { border-color: var(--z-line-strong) !important; box-shadow: 0 6px 16px -8px rgba(106,29,4,0.35); }
 html .leaflet-bar a,
 html .leaflet-bar a:hover,
 html .leaflet-touch .leaflet-bar a {
   background-color: rgb(var(--z-surface-rgb));
-  color: #3A1D14;
+  color: #2A0C04;
   border-bottom-color: var(--z-line);
 }
 html .leaflet-bar a:hover { background-color: var(--z-tint); }
-html .leaflet-bar a.leaflet-disabled { background-color: var(--z-tint-soft); color: #B58E83; }
+html .leaflet-bar a.leaflet-disabled { background-color: var(--z-tint-soft); color: #FE7E36; }
 html .leaflet-control-attribution,
-html .leaflet-container .leaflet-control-attribution { background: rgba(var(--z-surface-rgb) / 0.88) !important; color: #6E4F48; }
+html .leaflet-container .leaflet-control-attribution { background: rgba(var(--z-surface-rgb) / 0.88) !important; color: #6A3825; }
 html .leaflet-control-attribution a { color: var(--z-accent); }
 html .leaflet-popup-content-wrapper,
-html .leaflet-popup-tip { background: rgb(var(--z-surface-rgb)); color: #231715; box-shadow: 0 10px 28px -12px rgba(90, 40, 20, 0.4); }
-html .leaflet-container a.leaflet-popup-close-button { color: #8A6B64; }
+html .leaflet-popup-tip { background: rgb(var(--z-surface-rgb)); color: #210702; box-shadow: 0 10px 28px -12px rgba(106,29,4,0.4); }
+html .leaflet-container a.leaflet-popup-close-button { color: #8B553F; }
 html .leaflet-container a.leaflet-popup-close-button:hover { color: var(--z-accent); }
-html .leaflet-tooltip { background-color: rgb(var(--z-surface-rgb)); color: #231715; border-color: var(--z-line-strong); box-shadow: 0 4px 12px -6px rgba(90, 40, 20, 0.35); }
+html .leaflet-tooltip { background-color: rgb(var(--z-surface-rgb)); color: #210702; border-color: var(--z-line-strong); box-shadow: 0 4px 12px -6px rgba(106,29,4,0.35); }
 html .leaflet-tooltip-top::before { border-top-color: var(--z-line-strong); }
 html .leaflet-tooltip-bottom::before { border-bottom-color: var(--z-line-strong); }
 html .leaflet-tooltip-left::before { border-left-color: var(--z-line-strong); }
@@ -98,7 +98,7 @@ html .leaflet-tooltip-right::before { border-right-color: var(--z-line-strong); 
   display: inline-grid;
   place-content: center;
   margin: 0;
-  border: 1.5px solid var(--z-line-bold, #DE9F89);
+  border: 1.5px solid var(--z-line-bold, #FFA26A);
   border-radius: 5px;
   background: rgb(var(--z-surface-rgb, 255 248 241)) center / 78% no-repeat;
   cursor: pointer;
@@ -106,20 +106,20 @@ html .leaflet-tooltip-right::before { border-right-color: var(--z-line-strong); 
 }
 :where(input[type="radio"]) { border-radius: 50%; }
 :where(input[type="checkbox"]:checked) {
-  background-color: var(--z-accent, #C92A12);
-  border-color: var(--z-accent, #C92A12);
+  background-color: var(--z-accent, #CF3A0B);
+  border-color: var(--z-accent, #CF3A0B);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
 :where(input[type="radio"]:checked) {
-  border-color: var(--z-accent, #C92A12);
-  background-image: radial-gradient(circle, var(--z-accent, #C92A12) 0 45%, transparent 50%);
+  border-color: var(--z-accent, #CF3A0B);
+  background-image: radial-gradient(circle, var(--z-accent, #F5551A) 0 45%, transparent 50%);
   background-size: 100%;
 }
-:where(input[type="checkbox"], input[type="radio"]):focus-visible { outline: 2px solid var(--z-accent, #C92A12); outline-offset: 2px; }
+:where(input[type="checkbox"], input[type="radio"]):focus-visible { outline: 2px solid var(--z-accent, #CF3A0B); outline-offset: 2px; }
 :where(input[type="checkbox"], input[type="radio"]):disabled { opacity: 0.55; cursor: not-allowed; }
 
-/* ── Fond de carte OpenStreetMap : les tuiles standard sont grises (immeubles #E0DFDF, rails…).
-   Un filtre chaud les fait passer au pêche (immeubles ≈ #FFECD5) sans toucher aux épingles ni aux
+/* ── Fond de carte OpenStreetMap : les tuiles standard sont grises (immeubles #FEDECC, rails…).
+   Un filtre chaud les fait passer au pêche (immeubles ≈ #FFEFD0) sans toucher aux épingles ni aux
    bulles (couches à part). Seulement les tuiles OSM claires : jamais la vue satellite (photo) ni les
    tuiles sombres (.hps-dark-tiles, qui ont leur propre filtre). */
 html .leaflet-layer:not(.hps-dark-tiles) img.leaflet-tile[src*="tile.openstreetmap.org"] {

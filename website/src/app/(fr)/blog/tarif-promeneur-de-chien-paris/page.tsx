@@ -126,10 +126,12 @@ export default function ArticleTarifPromeneurParis() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-16 md:py-24">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <p className="text-sm font-semibold text-owner">Guide tarifs · Paris · 2026</p>
-      <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl">
-        Promeneur de chien à Paris : combien coûte une promenade ?
+      <header className="hps-head">
+        <p>Guide tarifs · Paris · 2026</p>
+        <h1>
+        Promeneur de chien à Paris&nbsp;: combien coûte une promenade&nbsp;?
       </h1>
+      </header>
       <Image
         src="/blog/tarif-promeneur-de-chien-paris.jpg"
         alt={COVER_ALT}

@@ -31,11 +31,11 @@ import {
 } from "@/lib/publicEstimate2410";
 import type { Estimate620 } from "@/lib/services620";
 
-const ORANGE = "#C92A12";
-const ORANGE_DARK = "#9E1F0B";
-const ORANGE_PALE = "#FBE9E5";
-const INK = "#231715";
-const INK_SOFT = "#6E4F48";
+const ORANGE = "#CF3A0B";
+const ORANGE_DARK = "#A82E06";
+const ORANGE_PALE = "#FFEBDE";
+const INK = "#210702";
+const INK_SOFT = "#6A3825";
 const DRAFT_KEY = "hopetsit_post_draft_v1";
 
 type Props = {
@@ -156,11 +156,11 @@ export function FromRateCity2410({ name, slug, region, lang }: Props) {
               <div className="mt-1 grid grid-cols-2 gap-2">
                 <label className="block text-xs font-semibold" style={{ color: INK_SOFT }}>
                   {d620(lang, "city_price_from")}
-                  <input type="date" value={start} min={new Date().toISOString().slice(0, 10)} onChange={(e) => setStart(e.target.value)} data-testid="city-date-start" className={field} style={{ borderColor: "rgba(201,42,18,0.3)", background: "#fff", color: INK }} />
+                  <input type="date" value={start} min={new Date().toISOString().slice(0, 10)} onChange={(e) => setStart(e.target.value)} data-testid="city-date-start" className={field} style={{ borderColor: "rgba(229,55,21,0.3)", background: "#fff", color: INK }} />
                 </label>
                 <label className="block text-xs font-semibold" style={{ color: INK_SOFT }}>
                   {d620(lang, "city_price_to")}
-                  <input type="date" value={end} min={start || new Date().toISOString().slice(0, 10)} onChange={(e) => setEnd(e.target.value)} data-testid="city-date-end" className={field} style={{ borderColor: "rgba(201,42,18,0.3)", background: "#fff", color: INK }} />
+                  <input type="date" value={end} min={start || new Date().toISOString().slice(0, 10)} onChange={(e) => setEnd(e.target.value)} data-testid="city-date-end" className={field} style={{ borderColor: "rgba(229,55,21,0.3)", background: "#fff", color: INK }} />
                 </label>
               </div>
               {total && (

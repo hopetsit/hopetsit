@@ -252,10 +252,10 @@ function BookingsInner() {
       </div>
 
       {error && (
-        <div className="mb-4 rounded-[18px] px-4 py-3 text-[15px] font-semibold" style={{ background: "#FBDDD5", color: "#8A1A08" }} role="alert">
+        <div className="mb-4 rounded-[18px] px-4 py-3 text-[15px] font-semibold" style={{ background: "#FFE2D0", color: "#902705" }} role="alert">
           {error}
           {payGone && (
-            <Link href="/posts" className="mt-2 flex min-h-[44px] items-center justify-center rounded-full bg-[#C92A12] px-5 py-2 text-sm font-extrabold text-white">
+            <Link href="/posts" className="mt-2 flex min-h-[44px] items-center justify-center rounded-full bg-[#E53715] px-5 py-2 text-sm font-extrabold text-white">
               {p0412(lang, "open_requests")}
             </Link>
           )}
@@ -278,7 +278,7 @@ function BookingsInner() {
 
       {/* La liste reste montée derrière la fiche : pas de rechargement ni de saut au retour. */}
       <div hidden={!!fiche}>
-        <h1 className="font-display text-[28px] font-extrabold leading-tight text-[#231715] md:text-4xl">{h664(lang, "title")}</h1>
+        <h1 className="font-display text-[28px] font-extrabold leading-tight text-[#210702] md:text-4xl">{h664(lang, "title")}</h1>
 
         <div role="tablist" aria-label={h664(lang, "title")} className="mt-4 grid grid-cols-3 gap-1 rounded-[18px] p-1" style={{ background: T.light }}>
           {tabs.map((x) => {
@@ -296,21 +296,21 @@ function BookingsInner() {
 
         {/* « Action requise » : seulement si CE profil doit agir. */}
         {view === "rdv" && actions > 0 && (
-          <button type="button" onClick={openAction} className="mt-4 flex w-full items-center gap-3 rounded-[20px] p-3.5 text-left" style={{ background: "#FFE9C7", boxShadow: "inset 0 0 0 1.5px #F2B95C" }} data-hub-action-664={actions}>
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full" style={{ background: "#7A3E00" }}><AppIcon name="bell" size={20} color="#fff" /></span>
+          <button type="button" onClick={openAction} className="mt-4 flex w-full items-center gap-3 rounded-[20px] p-3.5 text-left" style={{ background: "#FFEAC2", boxShadow: "inset 0 0 0 1.5px #FFBC48" }} data-hub-action-664={actions}>
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full" style={{ background: "#6C3800" }}><AppIcon name="bell" size={20} color="#fff" /></span>
             <span className="min-w-0 flex-1">
-              <span className="block text-[16px] font-extrabold leading-snug text-[#231715]">{h664(lang, actions === 1 ? "act_one" : "act_many", { n: actions })}</span>
-              <span className="block text-[14px] font-semibold leading-snug" style={{ color: "#6A3A05" }}>
+              <span className="block text-[16px] font-extrabold leading-snug text-[#210702]">{h664(lang, actions === 1 ? "act_one" : "act_many", { n: actions })}</span>
+              <span className="block text-[14px] font-semibold leading-snug" style={{ color: "#653400" }}>
                 {one && oneFacts ? [action664(one, role, lang, oneFacts.pet).label, oneFacts.pet, oneFacts.withName].filter(Boolean).join(" · ") : h664(lang, "act_see")}
               </span>
             </span>
-            <AppIcon name="arrow-right" size={20} color="#7A3E00" className="shrink-0" />
+            <AppIcon name="arrow-right" size={20} color="#6C3800" className="shrink-0" />
           </button>
         )}
 
         {loadFailed && (
-          <div className="mt-4 rounded-[18px] p-4" style={{ background: "#FBDDD5" }} role="alert">
-            <p className="text-[15px] font-semibold" style={{ color: "#8A1A08" }}>{p0412(lang, "bookings_load_fail")}</p>
+          <div className="mt-4 rounded-[18px] p-4" style={{ background: "#FFE2D0" }} role="alert">
+            <p className="text-[15px] font-semibold" style={{ color: "#902705" }}>{p0412(lang, "bookings_load_fail")}</p>
             <div className="mt-3 max-w-xs"><SignatureButton tone={role} kind="secondary" label={p0412(lang, "retry")} onClick={() => refresh()} /></div>
           </div>
         )}
@@ -334,8 +334,8 @@ function BookingsInner() {
         ) : loadFailed ? null : (
           <div className="mt-4 rounded-[22px] bg-white px-5 py-9 text-center" style={{ boxShadow: `inset 0 0 0 1.5px ${T.line}` }} data-hub-empty-664={view}>
             <span className="mx-auto grid h-14 w-14 place-items-center rounded-full" style={{ background: T.light }}><AppIcon name={view === "history" ? "clock" : view === "asks" ? "megaphone" : "calendar"} size={26} color={T.main} /></span>
-            <p className="mt-3 font-display text-[19px] font-extrabold text-[#231715]">{h664(lang, view === "rdv" ? "rdv_empty_t" : view === "asks" ? "asks_empty_t" : "history_empty_t")}</p>
-            <p className="mx-auto mt-1 max-w-sm text-[15px] font-semibold leading-snug" style={{ color: "#6B3F35" }}>
+            <p className="mt-3 font-display text-[19px] font-extrabold text-[#210702]">{h664(lang, view === "rdv" ? "rdv_empty_t" : view === "asks" ? "asks_empty_t" : "history_empty_t")}</p>
+            <p className="mx-auto mt-1 max-w-sm text-[15px] font-semibold leading-snug" style={{ color: "#5F2D1B" }}>
               {h664(lang, view === "rdv" ? "rdv_empty_s" : view === "asks" ? (isOwner ? "asks_empty_o" : "asks_empty_p") : "history_empty_s")}
             </p>
             {view !== "history" && (

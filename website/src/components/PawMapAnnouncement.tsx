@@ -74,15 +74,15 @@ export function PawMapAnnouncement({ enabled, dark = false }: { enabled: boolean
   };
 
   return (
-    <div className="fixed inset-0 z-[3200] flex items-end justify-center bg-[#231715]/55 p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="pm-announce-title" onClick={close}>
+    <div className="fixed inset-0 z-[3200] flex items-end justify-center bg-[#210702]/55 p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="pm-announce-title" onClick={close}>
       <div
-        className="w-full max-w-md overflow-hidden rounded-t-[28px] shadow-[0_24px_60px_-18px_rgba(35,23,21,0.6)] sm:rounded-[28px]"
-        style={{ background: dark ? "#231A22" : "#FFFFFF" }}
+        className="w-full max-w-md overflow-hidden rounded-t-[28px] shadow-[0_24px_60px_-18px_rgba(33,7,2,0.6)] sm:rounded-[28px]"
+        style={{ background: dark ? "#210702" : "#FFFFFF" }}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Bandeau orange dégradé + icône. */}
-        <div className="relative flex items-center gap-3 px-5 pb-4 pt-5" style={{ background: "linear-gradient(90deg,#C92A12 0%,#C92A12 55%,#9E1F0B 100%)" }}>
-          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full" style={{ background: "rgba(255,255,255,0.18)", border: "1.5px solid #FFFFFF", boxShadow: "0 8px 18px -8px rgba(80,14,6,0.7)" }}>
+        <div className="relative flex items-center gap-3 px-5 pb-4 pt-5" style={{ background: "linear-gradient(135deg,#F5551A,#E53715)" }}>
+          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full" style={{ background: "rgba(255,255,255,0.18)", border: "1.5px solid #FFFFFF", boxShadow: "0 8px 18px -8px rgba(80,21,3,0.7)" }}>
             {isLink ? (
               <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#FFFFFF" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M14 4h6v6M20 4l-9 9M18 14v4.5A1.5 1.5 0 0 1 16.5 20h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10" />
@@ -100,13 +100,13 @@ export function PawMapAnnouncement({ enabled, dark = false }: { enabled: boolean
         </div>
         <div className="px-5 pb-6 pt-4 sm:px-6">
           {item.body && (
-            <p className="whitespace-pre-line text-[15px] leading-relaxed [overflow-wrap:anywhere]" style={{ color: dark ? "#F3E4DC" : "#3B2A26" }}>{item.body}</p>
+            <p className="whitespace-pre-line text-[15px] leading-relaxed [overflow-wrap:anywhere]" style={{ color: dark ? "#FFE1CF" : "#391408" }}>{item.body}</p>
           )}
           <button
             type="button"
             onClick={primary}
             className="relative mt-5 inline-flex min-h-[50px] w-full items-center justify-center gap-2 overflow-hidden rounded-[18px] px-5 text-[15px] font-bold text-white transition hover:brightness-105 active:scale-[0.98]"
-            style={{ background: "linear-gradient(90deg,#C92A12,#C92A12 55%,#9E1F0B)", boxShadow: "0 12px 24px -12px #9E1F0B" }}
+            style={{ background: "linear-gradient(135deg,#F5551A,#E53715)", boxShadow: "0 12px 24px -12px #A82E06" }}
           >
             {isLink ? t("p589_announce_open") : t("p589_announce_ok")}
             {isLink && <AppIcon name="arrow-right" size={17} color="#FFFFFF" />}

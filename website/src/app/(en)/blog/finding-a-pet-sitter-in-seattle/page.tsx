@@ -83,8 +83,10 @@ export default function ArticleFindingPetSitterSeattle() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-16 md:py-24">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <p className="text-sm font-semibold text-owner">Owner&apos;s guide · Seattle, WA</p>
-      <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl">{HEADLINE}</h1>
+      <header className="hps-head">
+        <p>Owner&apos;s guide · Seattle, WA</p>
+        <h1>{HEADLINE.replace(/ ([:?!])/g, "\u00A0$1")}</h1>
+      </header>
       <Image
         src="/blog/finding-a-pet-sitter-in-seattle.jpg"
         alt={COVER_ALT}

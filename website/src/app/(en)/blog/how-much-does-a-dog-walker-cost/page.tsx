@@ -58,10 +58,12 @@ export default function ArticleDogWalkerCost() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <p className="text-sm font-semibold text-owner">Pricing guide · 2026</p>
-      <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl">
+      <header className="hps-head">
+        <p>Pricing guide · 2026</p>
+        <h1>
         How much does a dog walker cost in 2026?
       </h1>
+      </header>
       <p className="mt-4 text-lg leading-relaxed text-ink-muted">
         Whether you're stuck at the office or travelling, a dog walker keeps
         your pup happy and healthy. Here's what dog walking really costs, what

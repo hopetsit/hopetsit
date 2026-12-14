@@ -136,24 +136,24 @@ export default function PostalCity652({ code, country, lang, onPick, onRetype, o
         <span className="sr-only">{l653(lang, "cc")}</span>
         <span aria-hidden="true">{flag653(shown)}</span>
         <select value={shown} onChange={(e) => setCcPick(e.target.value)} data-testid="postal-country-653" aria-label={l653(lang, "cc")}
-          className="min-h-[36px] max-w-[70vw] rounded-lg bg-white px-2 py-1 text-[13px] font-bold text-ink" style={{ boxShadow: "inset 0 0 0 1px #EBCFC6" }}>
+          className="min-h-[36px] max-w-[70vw] rounded-lg bg-white px-2 py-1 text-[13px] font-bold text-ink" style={{ boxShadow: "inset 0 0 0 1px #FFCFB1" }}>
           {(COUNTRIES_653 as readonly string[]).includes(shown) ? null : <option value={shown}>{countryName(shown, lang)}</option>}
           {COUNTRIES_653.map((c) => <option key={c} value={c}>{countryName(c, lang)}</option>)}
         </select>
       </label>
       {status === "looking" && (
-        <p className={`mt-1 ${text} font-semibold`} style={{ color: "#6E4F48" }}>{l652(lang, "pc_looking")}</p>
+        <p className={`mt-1 ${text} font-semibold`} style={{ color: "#6A3825" }}>{l652(lang, "pc_looking")}</p>
       )}
       {status === "unknown" && (
         <div data-testid="postal-unknown-652">
-          <p className={`mt-1 ${text} font-bold`} style={{ color: "#B91C1C" }} role="alert">{l653(lang, "unk", { q: clean, country: countryName(cc || shown, lang) })}</p>
+          <p className={`mt-1 ${text} font-bold`} style={{ color: "#C82525" }} role="alert">{l653(lang, "unk", { q: clean, country: countryName(cc || shown, lang) })}</p>
           {elsewhere.length > 0 && (
             <div className="mt-1">
-              <p className={`${text} font-semibold`} style={{ color: "#6E4F48" }}>{l653(lang, "els")}</p>
+              <p className={`${text} font-semibold`} style={{ color: "#6A3825" }}>{l653(lang, "els")}</p>
               <div className="mt-1 flex flex-wrap gap-1.5">
                 {elsewhere.map((p) => (
                   <button key={`${p.city}|${p.country}`} type="button" onClick={() => chooseElsewhere(p)} data-testid="postal-elsewhere-653"
-                    className="min-h-[36px] rounded-full px-3 text-[13px] font-bold" style={{ background: "#FFF3EE", color: "#231715", boxShadow: "inset 0 0 0 1px #EBCFC6" }}>
+                    className="min-h-[36px] rounded-full px-3 text-[13px] font-bold" style={{ background: "#FFF4EA", color: "#210702", boxShadow: "inset 0 0 0 1px #FFCFB1" }}>
                     {flag653(p.country)} {cityCountry653(p.city, p.country, lang)}
                   </button>
                 ))}
@@ -163,20 +163,20 @@ export default function PostalCity652({ code, country, lang, onPick, onRetype, o
         </div>
       )}
       {status === "ok" && place && !listOpen && (
-        <p className={`mt-1 flex flex-wrap items-baseline gap-x-2 ${text} font-bold`} style={{ color: "#15803D" }} data-testid="postal-city-652">
+        <p className={`mt-1 flex flex-wrap items-baseline gap-x-2 ${text} font-bold`} style={{ color: "#077A38" }} data-testid="postal-city-652">
           <span className="min-w-0 break-words">{flag653(place.country)} {cityCountry653(place.city, place.country, lang)}</span>
-          <button type="button" onClick={notThis} className="min-h-[32px] font-bold underline decoration-1 underline-offset-2" style={{ color: "#9E1F0B" }} data-testid="postal-not-this-652">
+          <button type="button" onClick={notThis} className="min-h-[32px] font-bold underline decoration-1 underline-offset-2" style={{ color: "#A82E06" }} data-testid="postal-not-this-652">
             {l652(lang, "pc_not_this")}
           </button>
         </p>
       )}
       {status === "ok" && place && !listOpen && homeAlt.length > 0 && (
         <div className="mt-0.5">
-          <p className={`${text} font-semibold`} style={{ color: "#6E4F48" }}>{l653(lang, "orr")}</p>
+          <p className={`${text} font-semibold`} style={{ color: "#6A3825" }}>{l653(lang, "orr")}</p>
           <div className="mt-1 flex flex-wrap gap-1.5">
             {homeAlt.map((p) => (
               <button key={`${p.city}|${p.country}`} type="button" onClick={() => chooseElsewhere(p)} data-testid="postal-home-alt-653"
-                className="min-h-[36px] rounded-full px-3 text-[13px] font-bold" style={{ background: "#FFF3EE", color: "#231715", boxShadow: "inset 0 0 0 1px #EBCFC6" }}>
+                className="min-h-[36px] rounded-full px-3 text-[13px] font-bold" style={{ background: "#FFF4EA", color: "#210702", boxShadow: "inset 0 0 0 1px #FFCFB1" }}>
                 {flag653(p.country)} {cityCountry653(p.city, p.country, lang)}
               </button>
             ))}
@@ -184,16 +184,16 @@ export default function PostalCity652({ code, country, lang, onPick, onRetype, o
         </div>
       )}
       {retyped && status === "ok" && places.length <= 1 && (
-        <p className={`mt-0.5 ${text} font-semibold`} style={{ color: "#9E1F0B" }}>{l652(lang, "pc_fix")}</p>
+        <p className={`mt-0.5 ${text} font-semibold`} style={{ color: "#A82E06" }}>{l652(lang, "pc_fix")}</p>
       )}
       {status === "ok" && places.length >= 1 && listOpen && (
-        <div className="mt-1 rounded-xl bg-white p-2" style={{ boxShadow: "inset 0 0 0 1.5px #F3D2C8" }} data-testid="postal-list-652">
+        <div className="mt-1 rounded-xl bg-white p-2" style={{ boxShadow: "inset 0 0 0 1.5px #FFD5BB" }} data-testid="postal-list-652">
           {places.length > 1 && <p className={`${text} font-bold text-ink`}>{l652(lang, "pc_many")}</p>}
           <div className="mt-1.5 flex flex-wrap gap-1.5" role="listbox">
             {places.map((p, i) => (
               <button key={`${p.city}|${p.country}`} type="button" role="option" aria-selected={i === chosen} onClick={() => choose(i)}
                 className="min-h-[36px] rounded-full px-3 text-[13px] font-bold"
-                style={i === chosen ? { background: "#C92A12", color: "#fff" } : { background: "#FFF3EE", color: "#231715", boxShadow: "inset 0 0 0 1px #EBCFC6" }}>
+                style={i === chosen ? { background: "#E53715", color: "#fff" } : { background: "#FFF4EA", color: "#210702", boxShadow: "inset 0 0 0 1px #FFCFB1" }}>
                 {places.length === 1 ? "📍 " : ""}{p.city}{p.country !== cc ? ` (${countryName(p.country, lang)})` : ""}
               </button>
             ))}

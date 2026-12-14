@@ -52,10 +52,12 @@ export default function ArticleGarderChienVacances() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <p className="text-sm font-semibold text-owner">Guide pratique</p>
-      <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl">
-        Faire garder son chien pendant les vacances : le guide complet
+      <header className="hps-head">
+        <p>Guide pratique</p>
+        <h1>
+        Faire garder son chien pendant les vacances&nbsp;: le guide complet
       </h1>
+      </header>
       <p className="mt-4 text-lg leading-relaxed text-ink-muted">
         Chaque été, des millions de propriétaires se posent la même question :
         qui va s'occuper du chien ? Voici les trois options qui existent

@@ -7,7 +7,7 @@
 // allemandes en allemand, etc.).
 import type { ReactNode } from "react";
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { Inter, Poppins } from "next/font/google";
 import "@/app/globals.css";
 import type { Lang } from "@/lib/i18n/langs";
 import { LanguageProvider } from "@/lib/i18n/LanguageProvider";
@@ -33,9 +33,13 @@ import { SITE_BG_1711 } from "@/lib/siteBg1711";
 import "@/styles/chill1112.css";
 // 11/12 (LEO) — ZÉRO GRIS (ordre de Daniel) : jetons teintés du profil, valables chill allumé OU coupé.
 import "@/styles/zerogris1112.css";
+// 14/12/2026 — identité officielle (logo et couleurs de Daniel) : importée en dernier, elle l'emporte.
+import "@/styles/identite1412.css";
 import { SITE_CHILL_1112 } from "@/lib/siteChill1112";
 
 const inter = Inter({ subsets: ["latin"], display: "swap" });
+// Poppins Bold : titres et boutons (charte officielle du 14/12).
+const poppins = Poppins({ subsets: ["latin", "latin-ext"], weight: ["600", "700", "800"], display: "swap", variable: "--font-poppins" });
 
 export const rootMetadata: Metadata = {
   metadataBase: new URL("https://hopetsit.com"),
@@ -109,25 +113,25 @@ export const rootMetadata: Metadata = {
   // est de nouveau fidèle : il revient, net à toutes les tailles ; le .ico
   // annonce ses tailles réelles (avec « any », Chrome le préférait au SVG) et
   // le 48 px est la taille que Google demande pour ses résultats.
-  // « ?v=1412 » : les navigateurs gardent un favicon très longtemps ; changer
+  // « ?v=1412b » : les navigateurs gardent un favicon très longtemps ; changer
   // ce numéro à chaque nouveau dessin. L'admin garde le sien.
   icons: {
     icon: [
-      { url: "/favicon.ico?v=1412", sizes: "16x16 32x32 48x48" },
-      { url: "/favicon.svg?v=1412", type: "image/svg+xml", sizes: "any" },
-      { url: "/icon-48.png?v=1412", type: "image/png", sizes: "48x48" },
-      { url: "/icon-32.png?v=1412", type: "image/png", sizes: "32x32" },
-      { url: "/icon-16.png?v=1412", type: "image/png", sizes: "16x16" },
-      { url: "/icon-192.png?v=1412", type: "image/png", sizes: "192x192" },
-      { url: "/icon-512.png?v=1412", type: "image/png", sizes: "512x512" },
+      { url: "/favicon.ico?v=1412b", sizes: "16x16 32x32 48x48" },
+      { url: "/favicon.svg?v=1412b", type: "image/svg+xml", sizes: "any" },
+      { url: "/icon-48.png?v=1412b", type: "image/png", sizes: "48x48" },
+      { url: "/icon-32.png?v=1412b", type: "image/png", sizes: "32x32" },
+      { url: "/icon-16.png?v=1412b", type: "image/png", sizes: "16x16" },
+      { url: "/icon-192.png?v=1412b", type: "image/png", sizes: "192x192" },
+      { url: "/icon-512.png?v=1412b", type: "image/png", sizes: "512x512" },
     ],
-    apple: "/apple-touch-icon.png?v=1412",
-    shortcut: "/favicon.ico?v=1412",
+    apple: "/apple-touch-icon.png?v=1412b",
+    shortcut: "/favicon.ico?v=1412b",
   },
 };
 
 export const rootViewport: Viewport = {
-  themeColor: "#C92A12",
+  themeColor: "#F5551A",
   width: "device-width",
   initialScale: 1,
 };
@@ -144,7 +148,7 @@ export function RootShell({
   children: ReactNode;
 }) {
   return (
-    <html lang={lang} data-lang-lock={locked ? "1" : undefined} data-bg={SITE_BG_1711 === "old" ? undefined : SITE_BG_1711} className={inter.className} {...(SITE_CHILL_1112 ? { "data-chill": "1" } : {})}>
+    <html lang={lang} data-lang-lock={locked ? "1" : undefined} data-bg={SITE_BG_1711 === "old" ? undefined : SITE_BG_1711} className={`${inter.className} ${poppins.variable}`} {...(SITE_CHILL_1112 ? { "data-chill": "1" } : {})}>
       <body className="min-h-screen bg-white text-ink antialiased">
         {/* v23.1.267 — SEO/AEO : données structurées Organization + WebSite. */}
         <script

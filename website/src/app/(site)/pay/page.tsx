@@ -260,7 +260,7 @@ export default function PayPage() {
           {bookingHint && payBookingId && ready ? (
             <div data-pay-booking-1011="" className="flex w-full max-w-sm flex-col items-center">
               <p className="text-xl font-extrabold text-ink">{l1011(lang, "pay_title")}</p>
-              <p className="mt-2 text-sm font-semibold" style={{ color: "#15803D" }}>{l1011(lang, "pay_sub")}</p>
+              <p className="mt-2 text-sm font-semibold" style={{ color: "#077A38" }}>{l1011(lang, "pay_sub")}</p>
               {user && needVerify ? (
                 <div className="mt-5 w-full">
                   <EmailVerifyBox0412 lang={lang} onVerified={() => { setNeedVerify(false); void payThisBooking(); }} onClose={() => setNeedVerify(false)} />
@@ -270,7 +270,7 @@ export default function PayPage() {
                   type="button"
                   onClick={payThisBooking}
                   disabled={payBusy}
-                  className="mt-5 inline-flex min-h-[52px] w-full items-center justify-center rounded-full bg-[#C92A12] px-6 py-3 text-base font-extrabold text-white transition hover:bg-[#9E1F0B] disabled:opacity-70"
+                  className="mt-5 inline-flex min-h-[52px] w-full items-center justify-center rounded-full bg-[#E53715] px-6 py-3 text-base font-extrabold text-white transition hover:bg-[#CF3A0B] disabled:opacity-70"
                 >
                   {payBusy ? l1011(lang, "pay_wait") : l1011(lang, "pay_btn")}
                 </button>
@@ -278,20 +278,20 @@ export default function PayPage() {
                 <>
                   <Link
                     href={`/login?redirect=${encodeURIComponent(`/pay?bookingId=${payBookingId}`)}`}
-                    className="mt-5 inline-flex min-h-[52px] w-full items-center justify-center rounded-full bg-[#C92A12] px-6 py-3 text-base font-extrabold text-white transition hover:bg-[#9E1F0B]"
+                    className="mt-5 inline-flex min-h-[52px] w-full items-center justify-center rounded-full bg-[#E53715] px-6 py-3 text-base font-extrabold text-white transition hover:bg-[#CF3A0B]"
                   >
                     {l1011(lang, "pay_login")}
                   </Link>
                   <p className="mt-2 text-xs text-ink-muted">{l1011(lang, "pay_login_sub")}</p>
                 </>
               )}
-              {payMsg && <p role="alert" className="mt-3 text-sm font-bold" style={{ color: "#9E1F0B" }}>{payMsg}</p>}
+              {payMsg && <p role="alert" className="mt-3 text-sm font-bold" style={{ color: "#A82E06" }}>{payMsg}</p>}
               {payGone && (
-                <Link href="/posts" className="mt-3 inline-flex min-h-[48px] w-full items-center justify-center rounded-full border-2 px-6 py-2.5 text-sm font-extrabold" style={{ borderColor: "#C92A12", color: "#9E1F0B" }}>
+                <Link href="/posts" className="mt-3 inline-flex min-h-[48px] w-full items-center justify-center rounded-full border-2 px-6 py-2.5 text-sm font-extrabold" style={{ borderColor: "#CF3A0B", color: "#A82E06" }}>
                   {p0412(lang, "open_requests")}
                 </Link>
               )}
-              <Link href="/bookings?vue=demandes" className="mt-4 text-sm font-semibold underline" style={{ color: "#6E4F48" }}>
+              <Link href="/bookings?vue=demandes" className="mt-4 text-sm font-semibold underline" style={{ color: "#6A3825" }}>
                 {t("pay_open_bookings")} →
               </Link>
             </div>
@@ -300,7 +300,7 @@ export default function PayPage() {
               <p className="max-w-sm text-lg font-semibold text-ink">{t("pay_booking_hint")}</p>
               <Link
                 href="/bookings?vue=demandes"
-                className="mt-5 inline-flex rounded-full bg-[#231715] px-6 py-3 text-sm font-semibold text-white transition hover:bg-black"
+                className="mt-5 inline-flex rounded-full bg-owner px-6 py-3 text-sm font-semibold text-white transition hover:bg-owner-dark"
               >
                 {t("pay_open_bookings")} →
               </Link>
@@ -315,7 +315,7 @@ export default function PayPage() {
               {ready && user && (
                 <Link
                   href="/bookings?vue=demandes"
-                  className="mt-5 inline-flex min-h-[48px] items-center justify-center rounded-full bg-[#231715] px-6 py-3 text-sm font-semibold text-white transition hover:bg-black"
+                  className="mt-5 inline-flex min-h-[48px] items-center justify-center rounded-full bg-owner px-6 py-3 text-sm font-semibold text-white transition hover:bg-owner-dark"
                 >
                   {p0412(lang, "open_bookings")} →
                 </Link>

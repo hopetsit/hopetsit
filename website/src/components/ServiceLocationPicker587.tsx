@@ -63,7 +63,7 @@ export default function ServiceLocationPicker587({
         data-testid={`svc587-opt-${o}`}
         onClick={() => !fixed && onChange(o)}
         className="flex w-full items-center gap-3 rounded-[14px] border-[1.5px] px-3 py-2.5 text-left transition max-lg:min-h-[52px] disabled:cursor-default"
-        style={selected ? { background: pale, borderColor: accent } : { background: "#FFF6EE", borderColor: "#EAD6CB" }}
+        style={selected ? { background: pale, borderColor: accent } : { background: "#FFF8EA", borderColor: "#FFD1B5" }}
       >
         <span
           className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px]"
@@ -72,8 +72,8 @@ export default function ServiceLocationPicker587({
           <AppIcon name={ICONS[o]} size={19} color={selected ? "#FFFFFF" : dark} />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-sm font-bold" style={{ color: selected ? dark : "#231715" }}>{label}</span>
-          {sub && <span className="block text-xs text-[#6E4F48]">{sub}</span>}
+          <span className="block text-sm font-bold" style={{ color: selected ? dark : "#210702" }}>{label}</span>
+          {sub && <span className="block text-xs text-[#6A3825]">{sub}</span>}
         </span>
         {selected && !fixed && (
           <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full" style={{ background: accent }}>
@@ -102,7 +102,7 @@ export default function ServiceLocationPicker587({
             maxLength={200}
             placeholder={t("svc587_meeting_hint")}
             className="w-full rounded-xl border bg-bg-soft py-2.5 pl-9 pr-3.5 text-sm text-ink focus:outline-none"
-            style={{ borderColor: meetingPoint.trim() ? "#EAD6CB" : accent }}
+            style={{ borderColor: meetingPoint.trim() ? "#FFD1B5" : accent }}
           />
         </div>
       )}

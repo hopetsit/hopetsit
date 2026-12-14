@@ -427,8 +427,8 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
 
   const bias = country === "US" ? { lat: 40.7128, lng: -74.006 } : country === "FR" ? { lat: 48.8566, lng: 2.3522 } : (ui && BIAS_1011[country]) || null;
   // 1011 — bordures : `border-line-strong` (encre à 15 % = gris sur blanc) devient un rose chaud PLEIN quand `polish`.
-  const line = polish ? "border-[#EBCFC6]" : "border-line-strong";
-  const lineSoft = polish ? "border-[#F3D2C8]" : "border-line";
+  const line = polish ? "border-[#FFCFB1]" : "border-line-strong";
+  const lineSoft = polish ? "border-[#FFD5BB]" : "border-line";
   const field = `mt-1 w-full rounded-xl border ${line} bg-white px-3 py-2.5 text-[15px] text-ink focus:border-owner focus:outline-none`;
   const money1011 = ui ? (CUR_1011[country] || { code: "EUR", sign: "€" }) : (country === "US" ? { code: "USD", sign: "$" } : { code: "EUR", sign: "€" });
   const svcId = SERVICES.find((s) => s.id === service)?.svc || "";
@@ -446,14 +446,14 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
   // En 3 étapes : « Continuer » (étape 2) ne marque que les dates ; l'étape 3 n'est jamais rouge avant son bouton.
   const missNow652 = tried652 ? missing652().filter((k) => STEP_OF_652[k] <= tried652) : [];
   const bad652 = (k: Miss652) => missNow652.includes(k);
-  const RED_652 = "!border-[#DC2626] shadow-[0_0_0_1.5px_#DC2626]";
+  const RED_652 = "!border-[#E22F2F] shadow-[0_0_0_1.5px_#E22F2F]";
   const missMsg652 = (k: Miss652) => bad652(k)
-    ? <p className="mt-1 text-[12.5px] font-bold leading-snug" style={{ color: "#B91C1C" }} role="alert" data-testid={`miss-${k}-652`}>{l652(L, `miss_${k}`)}</p>
+    ? <p className="mt-1 text-[12.5px] font-bold leading-snug" style={{ color: "#C82525" }} role="alert" data-testid={`miss-${k}-652`}>{l652(L, `miss_${k}`)}</p>
     : null;
   // Rappel au-dessus d'un bouton : seulement les oublis que ce bouton contrôle (étape 2 = les dates).
   const remind652 = (keys: Miss652[]) => {
     const ks = missNow652.filter((k) => keys.includes(k));
-    return ks.length ? <p className="mt-3 text-center text-[13.5px] font-extrabold" style={{ color: "#B91C1C" }} data-testid="remind-652">{reminder652(L, ks)}</p> : null;
+    return ks.length ? <p className="mt-3 text-center text-[13.5px] font-extrabold" style={{ color: "#C82525" }} data-testid="remind-652">{reminder652(L, ks)}</p> : null;
   };
   // ── 1111 — formulaire en 3 étapes (page de la pub) ──
   const show = (n: 1 | 2 | 3) => !steps || step === n;
@@ -500,21 +500,21 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
     // 31/10 (BOB, sécurité) — un compte existe déjà avec cet e-mail : la demande est gardée en brouillon et
     // ne sera publiée (gardiens prévenus) qu'au clic sur le lien reçu dans la boîte.
     return (
-      <div ref={doneRef} className="mt-3 scroll-mt-24 rounded-3xl bg-white p-5 text-center md:mx-auto md:max-w-md" style={{ boxShadow: "0 0 0 2px #C92A12, 0 14px 30px -18px rgba(35,23,21,.5)" }} data-testid="hero-pending" data-hero-pending-3110="">
-        <p className="text-[22px] font-extrabold leading-tight" style={{ color: "#9E1F0B" }}>✉ {t.pending_title}</p>
+      <div ref={doneRef} className="mt-3 scroll-mt-24 rounded-3xl bg-white p-5 text-center md:mx-auto md:max-w-md" style={{ boxShadow: "0 0 0 2px #CF3A0B, 0 14px 30px -18px rgba(33,7,2,.5)" }} data-testid="hero-pending" data-hero-pending-3110="">
+        <p className="text-[22px] font-extrabold leading-tight" style={{ color: "#A82E06" }}>✉ {t.pending_title}</p>
         <p className="mt-2 text-[15px] font-semibold leading-snug text-ink">{done.existing ? t.pending_body : t.pending_body_new}</p>
-        <p className="mt-3 text-[13px] leading-snug" style={{ color: "#6E4F48" }}>{t.pending_note}</p>
+        <p className="mt-3 text-[13px] leading-snug" style={{ color: "#6A3825" }}>{t.pending_note}</p>
       </div>
     );
   }
   if (done) {
     return (
-      <div ref={doneRef} className="mt-3 scroll-mt-24 rounded-3xl bg-white p-5 text-center md:mx-auto md:max-w-md" style={{ boxShadow: "0 0 0 2px #15803D, 0 14px 30px -18px rgba(35,23,21,.5)" }} data-testid="hero-done" data-hero-done-3110="">
-        <p className="text-[22px] font-extrabold leading-tight" style={{ color: "#15803D" }}>✓ {t.done_title}</p>
+      <div ref={doneRef} className="mt-3 scroll-mt-24 rounded-3xl bg-white p-5 text-center md:mx-auto md:max-w-md" style={{ boxShadow: "0 0 0 2px #077A38, 0 14px 30px -18px rgba(33,7,2,.5)" }} data-testid="hero-done" data-hero-done-3110="">
+        <p className="text-[22px] font-extrabold leading-tight" style={{ color: "#077A38" }}>✓ {t.done_title}</p>
         <p className="mt-2 text-[15px] font-semibold leading-snug text-ink">{done.existing ? t.done_existing : (notified652(L, done.notified, isWalk) ?? t.done_notified(done.notified ?? 0))}</p>
         {/* 663 (FINITIONS) — le créneau réellement enregistré (relu après la publication) ; recalé par le serveur : on le dit. */}
         {done.slot663 && <p className="mx-auto mt-2 inline-block rounded-[14px] bg-owner-light px-3 py-2 text-[14px] font-extrabold leading-snug text-owner-dark" data-testid="hero-done-slot-663">{done.slot663}</p>}
-        {done.slot663 && done.shifted663 && <p className="mt-1 text-[12.5px] font-semibold leading-snug" style={{ color: "#6E4F48" }} data-testid="hero-done-shifted-663">{s663(L, "slot_shifted")}</p>}
+        {done.slot663 && done.shifted663 && <p className="mt-1 text-[12.5px] font-semibold leading-snug" style={{ color: "#6A3825" }} data-testid="hero-done-shifted-663">{s663(L, "slot_shifted")}</p>}
         <p className="mt-2 text-[14px] leading-snug text-ink" data-testid={done.fixed661 ? "hero-done-fixed-661" : undefined}>{done.fixed661 ? x661(L, "done_fixed").replace("{price}", money661(done.fixed661.amount, done.fixed661.currency, L)) : t.done_body}</p>
         {done.sessionOpened ? (
           <>
@@ -537,14 +537,14 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
     );
   }
 
-  // 31/10 (Daniel) — « juste derrière le formulaire, le fond d'écran soit lisse » : carte 100 % opaque (crème #FFF7F3,
+  // 31/10 (Daniel) — « juste derrière le formulaire, le fond d'écran soit lisse » : carte 100 % opaque (crème #FFF7EF,
   // plus aucune patte qui transparaît), marge lisse unie de 20 px (28 px dès md) qui masque le motif autour, halo doux
   // qui fond dans le dégradé, puis ombre portée. Le dégradé + pattes reste sur le reste du héros.
-  // 31/10 soir (Daniel, via BOB) — « un cadre noir autour du formulaire » : 2 px #1C1917 posé en PREMIÈRE ombre (au bord
+  // 31/10 soir (Daniel, via BOB) — « un cadre noir autour du formulaire » : 2 px #210702 posé en PREMIÈRE ombre (au bord
   // de la carte, par-dessus la marge crème) ; aucune incidence sur la mise en page, donc rien ne peut déborder. Les états
   // « vérifie ta boîte mail » / « en ligne » sont d'autres blocs avec leur propre cadre (orange / vert) : jamais deux cadres.
   return (
-    <div id="publier" className="mt-7 scroll-mt-20 rounded-3xl bg-[#FFF4EF] p-4 shadow-[0_0_0_2px_#211613,0_0_0_20px_#FFF3EC,0_0_36px_32px_rgba(255,243,236,0.95),0_32px_56px_-24px_rgba(35,23,21,0.32)] md:mx-auto md:mt-10 md:max-w-md md:shadow-[0_0_0_2px_#211613,0_0_0_28px_#FFF3EC,0_0_44px_40px_rgba(255,243,236,0.95),0_32px_56px_-24px_rgba(35,23,21,0.32)]" data-hero-card-lisse-3110="" data-testid="hero-form" data-hero-form-3110={lang} data-hero-1011="" data-hero-ui-1011={L} ref={formRef} onClickCapture={touch}>
+    <div id="publier" className="mt-7 scroll-mt-20 rounded-3xl bg-[#FFF5EB] p-4 shadow-[0_0_0_2px_#210702,0_0_0_20px_#FFF2E8,0_0_36px_32px_rgba(255,242,232,0.95),0_32px_56px_-24px_rgba(33,7,2,0.32)] md:mx-auto md:mt-10 md:max-w-md md:shadow-[0_0_0_2px_#210702,0_0_0_28px_#FFF2E8,0_0_44px_40px_rgba(255,242,232,0.95),0_32px_56px_-24px_rgba(33,7,2,0.32)]" data-hero-card-lisse-3110="" data-testid="hero-form" data-hero-form-3110={lang} data-hero-1011="" data-hero-ui-1011={L} ref={formRef} onClickCapture={touch}>
       {steps && (
         <div className="mb-2" data-testid="hero-steps-1111" data-step={step}>
           <div className="flex items-center justify-between text-[12px] font-bold text-ink">
@@ -554,23 +554,23 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
             <span>{S.of.replace("{n}", String(step))}</span>
           </div>
           <div className="mt-1 flex gap-1.5" aria-hidden>
-            {[1, 2, 3].map((n) => <span key={n} className="h-1.5 flex-1 rounded-full" style={{ background: n <= step ? "#C92A12" : "#F3D2C8" }} />)}
+            {[1, 2, 3].map((n) => <span key={n} className="h-1.5 flex-1 rounded-full" style={{ background: n <= step ? "#CF3A0B" : "#FFD5BB" }} />)}
           </div>
           <p className="mt-3 text-[19px] font-extrabold leading-tight text-ink">{step === 1 ? S.q1 : step === 2 ? S.q2 : S.q3}</p>
         </div>
       )}
       {show(1) && <p className={steps ? "text-[13.5px] font-semibold leading-snug text-ink" : "text-[15px] font-semibold leading-snug text-ink md:text-base"}>{lead}</p>}
-      {target && <p className="mt-1.5 rounded-xl bg-white px-3 py-1.5 text-[12px] font-bold" style={{ color: "#1E4FB0" }} data-hero-target={target.role}>{t.target_note}</p>}
+      {target && <p className="mt-1.5 rounded-xl bg-white px-3 py-1.5 text-[12px] font-bold" style={{ color: "#1B50CC" }} data-hero-target={target.role}>{t.target_note}</p>}
 
       {/* 1011 — 4 services en 2 × 2 (icône à gauche : deux rangées basses, le bouton reste dans le premier écran). */}
-      <div ref={servicesRef} className={show(1) ? `mt-3 grid ${steps ? "grid-cols-1 gap-2.5" : "grid-cols-2 gap-2"} ${bad652("service") ? "rounded-2xl p-1 shadow-[0_0_0_2px_#DC2626]" : ""}` : "hidden"} role="group" aria-label={ui?.serviceAria || "Service"} data-testid="hero-services-1011">
+      <div ref={servicesRef} className={show(1) ? `mt-3 grid ${steps ? "grid-cols-1 gap-2.5" : "grid-cols-2 gap-2"} ${bad652("service") ? "rounded-2xl p-1 shadow-[0_0_0_2px_#E22F2F]" : ""}` : "hidden"} role="group" aria-label={ui?.serviceAria || "Service"} data-testid="hero-services-1011">
         {SERVICES.map((s) => (
           <button key={s.id} type="button" onClick={() => pick(s.id)} aria-pressed={service === s.id} data-svc={s.id}
             className={`flex ${steps ? "min-h-[58px] gap-3 px-4 py-2" : "min-h-[44px] gap-1 px-1.5 py-1"} items-center rounded-2xl border text-left transition ${service === s.id ? "border-owner bg-owner text-white shadow-card" : `${lineSoft} bg-white text-ink`}`}>
             <span aria-hidden className={`shrink-0 leading-none ${steps ? "text-2xl" : "text-base"}`}>{s.icon}</span>
             <span className="min-w-0">
               <span className={`block font-bold leading-tight ${steps ? "text-[16px]" : "text-[12.5px]"}`}>{ui?.services?.[s.id]?.label || s[lang]}</span>
-              {s.sub && <span className={`block font-semibold leading-tight ${steps ? "text-[12.5px]" : "text-[10.5px]"}`} style={{ color: service === s.id ? "#FFFFFF" : "#6E4F48" }}>{ui?.services?.[s.id]?.sub || s.sub[lang]}</span>}
+              {s.sub && <span className={`block font-semibold leading-tight ${steps ? "text-[12.5px]" : "text-[10.5px]"}`} style={{ color: service === s.id ? "#FFFFFF" : "#6A3825" }}>{ui?.services?.[s.id]?.sub || s.sub[lang]}</span>}
             </span>
           </button>
         ))}
@@ -596,9 +596,9 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
             <input type="time" step={300} value={timeFrom} onChange={(e) => { setErr(""); setPastSrv663(null); setTimeFrom(e.target.value); }} className={`${field} ${walkPastNow663 ? RED_652 : ""}`} data-testid="hero-walk-time-663" />
           </label>
           {walkPastNow663 && (
-            <div className="col-span-2 rounded-xl bg-white p-2.5" style={{ boxShadow: "inset 0 0 0 1.5px #DC2626" }} role="alert" data-testid="hero-walk-past-663">
-              <p className="text-[13px] font-extrabold leading-snug" style={{ color: "#B91C1C" }}>{w663(L, "form663_past_title")}</p>
-              <p className="text-[12px] font-semibold leading-snug" style={{ color: "#6E4F48" }}>{w663(L, "form663_past_body")}</p>
+            <div className="col-span-2 rounded-xl bg-white p-2.5" style={{ boxShadow: "inset 0 0 0 1.5px #E22F2F" }} role="alert" data-testid="hero-walk-past-663">
+              <p className="text-[13px] font-extrabold leading-snug" style={{ color: "#C82525" }}>{w663(L, "form663_past_title")}</p>
+              <p className="text-[12px] font-semibold leading-snug" style={{ color: "#6A3825" }}>{w663(L, "form663_past_body")}</p>
               <button type="button" className="mt-1.5 min-h-[40px] rounded-full bg-owner px-4 text-[13px] font-extrabold text-white" data-testid="hero-walk-asap-663"
                 onClick={() => { const a = asap663; const d = localDay663(a); setPastSrv663(null); setStartDate(d); setEndDate(d); setTimeFrom(`${String(a.getHours()).padStart(2, "0")}:${String(a.getMinutes()).padStart(2, "0")}`); setErr(""); }}>
                 {w663(L, "form663_past_asap", { time: clockOf663(asap663, L) })}
@@ -674,11 +674,11 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
       {/* 1011 — précisions facultatives, repliées : horaires, budget, sans voiture. */}
       <button type="button" onClick={() => { if (!more) once1011("hero_form_preciser"); setMore((v) => !v); }} aria-expanded={more} aria-controls="hero-more-1011" data-testid="hero-more-toggle"
         className="mt-2 flex min-h-[36px] w-full items-center gap-1.5 text-left text-[13px] font-bold text-owner-dark">
-        <span aria-hidden className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white text-[14px] leading-none" style={{ boxShadow: "0 0 0 1.5px #C92A12" }}>{more ? "−" : "+"}</span>
+        <span aria-hidden className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white text-[14px] leading-none" style={{ boxShadow: "0 0 0 1.5px #CF3A0B" }}>{more ? "−" : "+"}</span>
         <span className="underline decoration-1 underline-offset-2">{x661(L, "more")}</span>
       </button>
       {more && (
-        <div id="hero-more-1011" className="mt-1 rounded-2xl bg-white p-3" style={{ boxShadow: "0 0 0 1px #F3D2C8" }} data-testid="hero-more">
+        <div id="hero-more-1011" className="mt-1 rounded-2xl bg-white p-3" style={{ boxShadow: "0 0 0 1px #FFD5BB" }} data-testid="hero-more">
           <div className={isWalk ? "hidden" : "grid grid-cols-2 gap-2"}>
             <label className="block text-xs font-semibold text-ink">{t.time_from}
               <input type="time" step={900} value={timeFrom} onChange={(e) => setTimeFrom(e.target.value)} className={field} data-testid="hero-time-from" />
@@ -689,10 +689,10 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
           </div>
           <div className="mt-2 grid grid-cols-2 items-end gap-2">
             {/* 661 — « Prix de la prestation » (ce que touche le prestataire), facultatif ; récapitulatif juste dessous. */}
-            <label className="block text-xs font-semibold text-ink">{x661(L, "title")} <span style={{ color: "#6E4F48" }}>({t.optional})</span>
+            <label className="block text-xs font-semibold text-ink">{x661(L, "title")} <span style={{ color: "#6A3825" }}>({t.optional})</span>
               <span className="relative block">
                 <input type="text" inputMode="decimal" maxLength={8} value={budget} onChange={(e) => setBudget(e.target.value.replace(/[^0-9.,]/g, ""))} placeholder={x661(L, "hint")} className={`${field} pr-9`} data-testid="hero-budget" />
-                <span aria-hidden className="pointer-events-none absolute inset-y-0 right-3 mt-1 flex items-center text-sm font-extrabold" style={{ color: "#C92A12" }}>{money1011.sign}</span>
+                <span aria-hidden className="pointer-events-none absolute inset-y-0 right-3 mt-1 flex items-center text-sm font-extrabold" style={{ color: "#CF3A0B" }}>{money1011.sign}</span>
               </span>
             </label>
             {/* 639 (CONTRATS §3) — race FACULTATIVE, saisie libre, suggestions selon l'animal choisi. */}
@@ -707,16 +707,16 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
             </label>
           </div>
           {/* 661 — ce que représente ce prix + « Prix de la prestation · Frais de service · Total à payer » dès la saisie. */}
-          <p className="mt-1 text-[12px] leading-snug" style={{ color: "#6E4F48" }} data-testid="hero-price-sub-661">{x661(L, "sub")}</p>
+          <p className="mt-1 text-[12px] leading-snug" style={{ color: "#6A3825" }} data-testid="hero-price-sub-661">{x661(L, "sub")}</p>
           <OwnerPriceSummary661 raw={budget} currency={money1011.code} lang={L} />
           {/* 639 (CONTRATS §2) — « Infos pratiques » : nourriture + voiture, côte à côte (une seule ligne repliée de plus). */}
           <div className="mt-2 grid grid-cols-2 gap-2" data-testid="hero-pratique-639">
             <label className={`flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border ${line} bg-white px-2.5 py-1.5 text-[12.5px] font-bold leading-tight text-ink`}>
-              <input type="checkbox" checked={food === true} onChange={(e) => setFood(e.target.checked)} className="h-4 w-4 shrink-0 accent-[#C92A12]" data-testid="hero-food" />
+              <input type="checkbox" checked={food === true} onChange={(e) => setFood(e.target.checked)} className="h-4 w-4 shrink-0 accent-[#CF3A0B]" data-testid="hero-food" />
               {k1011(L, "f639_food")}
             </label>
             <label className={`flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border ${line} bg-white px-2.5 py-1.5 text-[12.5px] font-bold leading-tight text-ink`}>
-              <input type="checkbox" checked={noCar} onChange={(e) => setNoCar(e.target.checked)} className="h-4 w-4 shrink-0 accent-[#C92A12]" data-testid="hero-nocar" />
+              <input type="checkbox" checked={noCar} onChange={(e) => setNoCar(e.target.checked)} className="h-4 w-4 shrink-0 accent-[#CF3A0B]" data-testid="hero-nocar" />
               {t.no_car}
             </label>
           </div>
@@ -752,7 +752,7 @@ export function ParisHeroForm({ city, lead, note, lang = "fr", country = "FR", c
       {walkRecap663 && <p className="mt-3 rounded-[14px] bg-owner-light px-3 py-2 text-center text-[13px] font-extrabold leading-snug text-owner-dark" data-testid="hero-walk-recap-663">{walkRecap663}</p>}
       <button id="hero-publier" ref={btnRef} type="button" onClick={() => void submit()} disabled={busy} data-testid="hero-continuer"
         className={`mt-3 block w-full ${polish ? "rounded-[18px]" : "rounded-full"} bg-owner px-6 py-4 text-center text-lg font-extrabold text-white shadow-card disabled:opacity-70`}
-        style={polish ? { backgroundImage: "linear-gradient(90deg, #C92A12, #9E1F0B)" } : undefined}>
+        style={polish ? { backgroundImage: "linear-gradient(135deg,#F5551A,#E53715)" } : undefined}>
         {busy ? t.busy : t.cta}
       </button>
       <p className="mt-2 text-center text-xs text-ink-muted">{note}</p>

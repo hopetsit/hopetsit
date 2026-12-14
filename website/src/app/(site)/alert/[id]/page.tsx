@@ -163,7 +163,7 @@ export default async function AlertPage({
         ) : (
           <div
             className="flex h-40 w-full items-center justify-center text-6xl"
-            style={{ background: report.isSos ? "#FBEAE8" : "#FCEDE4" }}
+            style={{ background: report.isSos ? "#FFEDE1" : "#FFEBDE" }}
           >
             {emoji}
           </div>
@@ -174,8 +174,8 @@ export default async function AlertPage({
             className="mb-2 inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-semibold"
             style={
               report.isSos
-                ? { background: "#FBEAE8", color: "#CE3B2C" }
-                : { background: "#FCEDE4", color: "#C92A12" }
+                ? { background: "#FFEDE1", color: "#E83D16" }
+                : { background: "#FFEBDE", color: "#CF3A0B" }
             }
           >
             <span>{emoji}</span>

@@ -84,5 +84,5 @@ export function usePresence(): {
 
 /** Petit point vert / gris, commun aux pages (chat, amis). */
 export function onlineDotClass(online: boolean): string {
-  return online ? "bg-emerald-500" : "bg-[#D6C3BE]";
+  return online ? "bg-emerald-500" : "bg-[#FFBF99]";
 }

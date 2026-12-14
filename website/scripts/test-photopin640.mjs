@@ -19,14 +19,14 @@ const ok = (name, fn) => { fn(); n++; console.log("OK    " + name); };
 const count = (h, re) => (h.match(re) || []).length;
 const PHOTO = "https://exemple.test/photo.jpg";
 
-ok("ami en photo 640 : 56 px, sa photo, halo rose net #ff5ad2, UN cœur en haut à gauche", () => {
+ok("ami en photo 640 : 56 px, sa photo, halo rose net #FD7199, UN cœur en haut à gauche", () => {
   const h = m.photoPinHtml({ name: "Lina", role: "owner", avatar: PHOTO, size: 56, heart: true });
   assert.match(h, /^<div style="position:relative;width:56px;height:56px;">/);
   assert.match(h, /<img src="https:\/\/exemple\.test\/photo\.jpg"/);
   assert.ok(h.includes(m.FRIEND_GLOW_640));
-  assert.match(m.FRIEND_GLOW_640, /0 0 0 3px #fff,0 0 0 7px #ff5ad2/);
+  assert.match(m.FRIEND_GLOW_640, /0 0 0 3px #fff,0 0 0 7px #FD7199/);
   assert.equal(count(h, /data-heart-640=""/g), 1);
-  assert.match(h, /data-heart-640="" style="position:absolute;left:-4px;top:-4px;width:20px;height:20px;border-radius:50%;[^"]*background:linear-gradient\(160deg,#f73cc0,#d9159f\);box-shadow:0 0 0 1\.5px #fff/);
+  assert.match(h, /data-heart-640="" style="position:absolute;left:-4px;top:-4px;width:20px;height:20px;border-radius:50%;[^"]*background:linear-gradient\(135deg,#FC4076,#E02F68\);box-shadow:0 0 0 1\.5px #fff/);
 });
 
 ok("ami et moi : même diamètre (56) quand la carte passe size 56 ; sans size : moi 56, ami 50 (ancien dessin intact)", () => {
@@ -43,7 +43,7 @@ ok("ami et moi : même diamètre (56) quand la carte passe size 56 ; sans size :
 ok("moi : jamais de cœur ni de halo rose, étiquette « Moi » sous le rond", () => {
   const h = m.photoPinHtml({ name: "Dan", role: "owner", avatar: PHOTO, me: true, heart: true, meLabel: "Moi" });
   assert.equal(count(h, /data-heart-640/g), 0);
-  assert.ok(!h.includes("#ff5ad2"));
+  assert.ok(!h.includes("#FD7199"));
   assert.match(h, /top:59px;[^>]*>Moi<\/span>/);
 });
 

@@ -284,8 +284,8 @@ export default function DemandeFlow0811({ lang, defaultCity }: { lang: Lang; def
 
   if (done) {
     return (
-      <div ref={topRef} className={card} style={{ boxShadow: "0 0 0 2px #15803D, 0 14px 30px -18px rgba(35,23,21,.5)" }} data-testid="demande-done-0811">
-        <p className="text-center text-[24px] font-extrabold leading-tight" style={{ color: "#15803D" }}>✓ {t("done_title")}</p>
+      <div ref={topRef} className={card} style={{ boxShadow: "0 0 0 2px #077A38, 0 14px 30px -18px rgba(33,7,2,.5)" }} data-testid="demande-done-0811">
+        <p className="text-center text-[24px] font-extrabold leading-tight" style={{ color: "#077A38" }}>✓ {t("done_title")}</p>
         <p className="mt-2 text-center text-[16px] font-semibold leading-snug text-ink">
           {/* 652 — 0 : « Pas encore de gardien… on te prévient » ; 1-9 : « … peut prendre un peu de temps » ; 10+ :
               « … souvent en quelques heures ». `notified` absent ou demande non publiée : texte d'avant. */}
@@ -293,7 +293,7 @@ export default function DemandeFlow0811({ lang, defaultCity }: { lang: Lang; def
         </p>
         {/* 663 (FINITIONS) — le créneau réellement enregistré ; recalé par le serveur : on le dit. */}
         {done.slot663 && <p className="mt-2 text-center"><span className="inline-block rounded-[14px] bg-owner-light px-3 py-2 text-[14.5px] font-extrabold leading-snug text-owner-dark" data-testid="demande-done-slot-663">{done.slot663}</span></p>}
-        {done.slot663 && done.shifted663 && <p className="mt-1 text-center text-[13px] font-semibold leading-snug" style={{ color: "#6E4F48" }} data-testid="demande-done-shifted-663">{s663(lang, "slot_shifted")}</p>}
+        {done.slot663 && done.shifted663 && <p className="mt-1 text-center text-[13px] font-semibold leading-snug" style={{ color: "#6A3825" }} data-testid="demande-done-shifted-663">{s663(lang, "slot_shifted")}</p>}
         {/* 661 — prix fixé CONFIRMÉ par le serveur : les gardiens postulent à ce prix (jamais affiché sans sa réponse). */}
         {done.fixed661 && (
           <p className="mt-2 text-center text-[15px] font-semibold leading-snug text-ink" data-testid="demande-done-fixed-661">
@@ -313,7 +313,7 @@ export default function DemandeFlow0811({ lang, defaultCity }: { lang: Lang; def
         {done.sms && (
           <div className="mt-4 rounded-2xl border border-line-strong p-4 text-left" data-testid="demande-sms-1011">
             {smsSaved ? (
-              <p className="text-center text-[15px] font-semibold" style={{ color: "#15803D" }} role="status" data-testid="demande-sms-ok">✓ {t("sms_done")}</p>
+              <p className="text-center text-[15px] font-semibold" style={{ color: "#077A38" }} role="status" data-testid="demande-sms-ok">✓ {t("sms_done")}</p>
             ) : (
               <>
                 <p className="text-[16px] font-extrabold leading-snug text-ink">{t("sms_title")}</p>
@@ -323,7 +323,7 @@ export default function DemandeFlow0811({ lang, defaultCity }: { lang: Lang; def
                     className="mt-1 w-full rounded-xl border border-line-strong bg-white px-3 py-3 text-[16px] text-ink focus:border-owner focus:outline-none" data-testid="demande-sms-phone" />
                 </label>
                 <label className="mt-3 flex items-start gap-3 text-[13px] leading-snug text-ink">
-                  <input type="checkbox" checked={smsAgree} onChange={(e) => setSmsAgree(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[#C92A12]" data-testid="demande-sms-box" />
+                  <input type="checkbox" checked={smsAgree} onChange={(e) => setSmsAgree(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[#CF3A0B]" data-testid="demande-sms-box" />
                   <span>{t("sms_consent")}</span>
                 </label>
                 <p className="mt-2 text-[12px] text-ink-muted">
@@ -333,7 +333,7 @@ export default function DemandeFlow0811({ lang, defaultCity }: { lang: Lang; def
                 </p>
                 {smsErr && <p className="mt-2 text-sm font-semibold text-owner-dark" role="alert">{smsErr}</p>}
                 <button type="button" onClick={() => void saveSms()} disabled={!smsReady || smsBusy}
-                  className="mt-3 block w-full rounded-full bg-ink px-6 py-3 text-center text-[15px] font-extrabold text-white disabled:opacity-40" data-testid="demande-sms-cta">
+                  className="mt-3 block w-full rounded-full bg-owner px-6 py-3 text-center text-[15px] font-extrabold text-white disabled:opacity-40" data-testid="demande-sms-cta">
                   {smsBusy ? t("sms_busy") : t("sms_cta")}
                 </button>
               </>
@@ -346,7 +346,7 @@ export default function DemandeFlow0811({ lang, defaultCity }: { lang: Lang; def
 
   if (lead) {
     return (
-      <div ref={topRef} className={card} style={{ boxShadow: "0 0 0 2px #211613, 0 14px 30px -18px rgba(35,23,21,.5)" }} data-testid="demande-code-0811">
+      <div ref={topRef} className={card} style={{ boxShadow: "0 0 0 2px #210702, 0 14px 30px -18px rgba(33,7,2,.5)" }} data-testid="demande-code-0811">
         <p className="text-[20px] font-extrabold leading-tight text-ink">✉ {t("code_title")}</p>
         <p className="mt-2 text-[15px] leading-snug text-ink">{t(lead.postId && !lead.pending ? "code_body_existing" : "code_body", { email: lead.email })}</p>
         <label className="mt-4 block text-xs font-semibold text-ink">{t("code_label")}
@@ -356,7 +356,7 @@ export default function DemandeFlow0811({ lang, defaultCity }: { lang: Lang; def
             className="mt-1 w-full rounded-xl border border-line-strong bg-white px-3 py-3 text-center text-[28px] font-extrabold tracking-[0.4em] text-ink focus:border-owner focus:outline-none" data-testid="demande-code-input" />
         </label>
         {err && <p className="mt-2 text-center text-sm font-semibold text-owner-dark" role="alert">{err}</p>}
-        {!err && info && <p className="mt-2 text-center text-sm font-semibold" style={{ color: "#15803D" }} role="status">{info}</p>}
+        {!err && info && <p className="mt-2 text-center text-sm font-semibold" style={{ color: "#077A38" }} role="status">{info}</p>}
         <button type="button" onClick={() => void check()} disabled={busy} className={bigBtn} data-testid="demande-code-cta">
           {busy ? t("code_busy") : t("code_cta")}
         </button>
@@ -378,7 +378,7 @@ export default function DemandeFlow0811({ lang, defaultCity }: { lang: Lang; def
   return (
     <div ref={topRef} className="scroll-mt-24">
       {pend && (
-        <div className={card} style={{ boxShadow: "0 0 0 2px #211613, 0 14px 30px -18px rgba(35,23,21,.5)" }} data-testid="demande-code-1711">
+        <div className={card} style={{ boxShadow: "0 0 0 2px #210702, 0 14px 30px -18px rgba(33,7,2,.5)" }} data-testid="demande-code-1711">
           <p className="text-[20px] font-extrabold leading-tight text-ink">✉ {t("code_title")}</p>
           <p className="mt-2 break-words text-[15px] leading-snug text-ink">{t("code_body", { email: pend.email })}</p>
           <label className="mt-4 block text-xs font-semibold text-ink">{t("code_label")}
@@ -388,7 +388,7 @@ export default function DemandeFlow0811({ lang, defaultCity }: { lang: Lang; def
               className="mt-1 w-full rounded-xl border border-line-strong bg-white px-3 py-3 text-center text-[28px] font-extrabold tracking-[0.4em] text-ink focus:border-owner focus:outline-none" data-testid="demande-code-input" />
           </label>
           {err && <p className="mt-2 text-center text-sm font-semibold text-owner-dark" role="alert" data-testid="demande-code-err">{err}</p>}
-          {!err && info && <p className="mt-2 text-center text-sm font-semibold" style={{ color: "#15803D" }} role="status">{info}</p>}
+          {!err && info && <p className="mt-2 text-center text-sm font-semibold" style={{ color: "#077A38" }} role="status">{info}</p>}
           <button type="button" onClick={() => void checkFirst()} disabled={working} className={bigBtn} data-testid="demande-code-cta">
             {working ? t("code_busy") : t("code_cta")}
           </button>

@@ -77,10 +77,12 @@ export default function ArticleVoyagerOuFaireGarder() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <p className="text-sm font-semibold text-owner">Guide propriétaires · Paris</p>
-      <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl">
-        Voyager avec son animal ou le faire garder à Paris : comment décider ?
+      <header className="hps-head">
+        <p>Guide propriétaires · Paris</p>
+        <h1>
+        Voyager avec son animal ou le faire garder à Paris&nbsp;: comment décider&nbsp;?
       </h1>
+      </header>
       <p className="mt-4 text-lg leading-relaxed text-ink-muted">
         Un week-end prolongé, des vacances d'été ou un déplacement
         professionnel : la question revient à chaque départ. Emmener son

@@ -121,10 +121,12 @@ export default function ArticleTokyoLongTripPetCare() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-16 md:py-24">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <p className="text-sm font-semibold text-owner">暮らしのガイド · 東京 · 犬と猫</p>
-      <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl">
-        海外旅行や長期出張でペットを預けるには : 東京での長期預かりの選び方
+      <header className="hps-head">
+        <p>暮らしのガイド · 東京 · 犬と猫</p>
+        <h1>
+        海外旅行や長期出張でペットを預けるには&nbsp;: 東京での長期預かりの選び方
       </h1>
+      </header>
       <Image
         src="/blog/tokyo-long-trip-pet-care.jpg"
         alt={COVER_ALT}

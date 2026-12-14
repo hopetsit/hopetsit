@@ -70,10 +70,12 @@ export default function ArticleParis2e() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <p className="text-sm font-semibold text-owner">Guide par quartier · 2026</p>
-      <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl">
+      <header className="hps-head">
+        <p>Guide par quartier · 2026</p>
+        <h1>
         Devenir pet sitter dans le 2e arrondissement de Paris
       </h1>
+      </header>
       <p className="mt-4 text-lg leading-relaxed text-ink-muted">
         Sentier, Bourse, les passages couverts : le 2e est le plus petit
         arrondissement de Paris par sa population, mais l'un des plus denses en

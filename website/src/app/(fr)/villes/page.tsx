@@ -43,7 +43,7 @@ const BIG_CITIES: { href: string; label: string }[] = [
 export default function CitiesHubPage() {
   return (
     <div className="mx-auto max-w-5xl px-4 py-16 md:py-24">
-      <h1 className="font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl">HoPetSit près de chez vous</h1>
+      <header className="hps-head"><h1>HoPetSit près de chez vous</h1></header>
       <p className="mt-4 max-w-2xl text-lg text-ink-muted">
         Pet sitters, promeneurs et propriétaires : la communauté HoPetSit grandit ville par ville. Choisissez la vôtre.
       </p>
@@ -74,7 +74,7 @@ export default function CitiesHubPage() {
               {L.flag} {L.name}
             </h2>
             <div className="mt-4 grid gap-6 md:grid-cols-2">
-              <div className="rounded-2xl border border-owner/20 bg-owner-light/40 p-5">
+              <div className="rounded-2xl border border-[#FFD6BD] bg-[#FFF1E5] p-5">
                 <h3 className="text-sm font-bold uppercase tracking-wider text-owner-dark">{L.owner}</h3>
                 <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-sm">
                   {cities.map((c) => (
@@ -84,7 +84,7 @@ export default function CitiesHubPage() {
                   ))}
                 </ul>
               </div>
-              <div className="rounded-2xl border border-sitter/20 bg-sitter-light/40 p-5">
+              <div className="rounded-2xl border border-[#CBDCFF] bg-[#EDF3FF] p-5">
                 <h3 className="text-sm font-bold uppercase tracking-wider text-sitter-dark">{L.recruit}</h3>
                 <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-sm">
                   {cities.map((c) => (

@@ -18,12 +18,12 @@ export function parsePins1910(raw: unknown): Pins1910 | null {
 
 /** Teintes des pins : métal plein (dégradé clair → foncé), jamais de gris translucide. */
 export const PIN_STYLE = {
-  1: { grad: "linear-gradient(160deg,#FFE58A,#F4C04A 45%,#B7791F)", ink: "#5A3A00", ring: "#8A5A00", key: "p1910_pin_gold" },
-  2: { grad: "linear-gradient(160deg,#FFFFFF,#D9E2EC 45%,#8DA2B8)", ink: "#23364A", ring: "#5E7690", key: "p1910_pin_silver" },
-  3: { grad: "linear-gradient(160deg,#F6C9A0,#CD7F32 50%,#8A4B14)", ink: "#4A2508", ring: "#7A4210", key: "p1910_pin_bronze" },
+  1: { grad: "linear-gradient(160deg,#FFD58A,#FFB030 45%,#B26500)", ink: "#572D00", ring: "#793F00", key: "p1910_pin_gold" },
+  2: { grad: "linear-gradient(160deg,#FFFFFF,#D3E1FF 45%,#7BA4FF)", ink: "#0D2C78", ring: "#205BE5", key: "p1910_pin_silver" },
+  3: { grad: "linear-gradient(160deg,#FFDA97,#F09300 50%,#793F00)", ink: "#512A00", ring: "#793F00", key: "p1910_pin_bronze" },
 } as const;
-/** « 1er Ambassadeur » : violet du rang Ambassadeur (ranks611 : #7A3FB8) + étoile or. */
-export const FIRST_PACK_STYLE = { grad: "linear-gradient(160deg,#B58BEA,#7A3FB8 55%,#4E2381)", ink: "#FFFFFF", ring: "#4E2381", star: "#F4C04A", key: "p1910_pin_first" } as const;
+/** « 1er Ambassadeur » : violet du rang Ambassadeur (ranks611 : #DB2C65) + étoile or. */
+export const FIRST_PACK_STYLE = { grad: "linear-gradient(160deg,#FE9BB7,#E5326B 55%,#A21B4A)", ink: "#FFFFFF", ring: "#981845", star: "#FFB437", key: "p1910_pin_first" } as const;
 
 const STAR_PATH = "M12 2.6l2.8 6.1 6.6.7-5 4.5 1.4 6.5L12 17.1l-5.8 3.3 1.4-6.5-5-4.5 6.6-.7z";
 
@@ -31,10 +31,10 @@ const STAR_PATH = "M12 2.6l2.8 6.1 6.6.7-5 4.5 1.4 6.5L12 17.1l-5.8 3.3 1.4-6.5-
 export function pinDiscHtml(kind: 1 | 2 | 3 | "first", size = 18): string {
   if (kind === "first") {
     const s = FIRST_PACK_STYLE;
-    return `<span data-pin="first" style="display:inline-flex;align-items:center;justify-content:center;width:${size}px;height:${size}px;border-radius:50%;background:${s.grad};border:1.5px solid #fff;box-shadow:0 1px 3px rgba(90,40,20,.4),inset 0 0 0 1px ${s.ring};box-sizing:border-box;"><svg viewBox="0 0 24 24" width="${Math.round(size * 0.66)}" height="${Math.round(size * 0.66)}" aria-hidden="true"><path d="${STAR_PATH}" fill="${s.star}"/></svg></span>`;
+    return `<span data-pin="first" style="display:inline-flex;align-items:center;justify-content:center;width:${size}px;height:${size}px;border-radius:50%;background:${s.grad};border:1.5px solid #fff;box-shadow:0 1px 3px rgba(106,29,4,.4),inset 0 0 0 1px ${s.ring};box-sizing:border-box;"><svg viewBox="0 0 24 24" width="${Math.round(size * 0.66)}" height="${Math.round(size * 0.66)}" aria-hidden="true"><path d="${STAR_PATH}" fill="${s.star}"/></svg></span>`;
   }
   const s = PIN_STYLE[kind];
-  return `<span data-pin="${kind}" style="display:inline-flex;align-items:center;justify-content:center;width:${size}px;height:${size}px;border-radius:50%;background:${s.grad};border:1.5px solid #fff;box-shadow:0 1px 3px rgba(90,40,20,.4),inset 0 0 0 1px ${s.ring};box-sizing:border-box;color:${s.ink};font:800 ${Math.round(size * 0.56)}px/1 Inter,system-ui,sans-serif;">${kind}</span>`;
+  return `<span data-pin="${kind}" style="display:inline-flex;align-items:center;justify-content:center;width:${size}px;height:${size}px;border-radius:50%;background:${s.grad};border:1.5px solid #fff;box-shadow:0 1px 3px rgba(106,29,4,.4),inset 0 0 0 1px ${s.ring};box-sizing:border-box;color:${s.ink};font:800 ${Math.round(size * 0.56)}px/1 Inter,system-ui,sans-serif;">${kind}</span>`;
 }
 
 /**

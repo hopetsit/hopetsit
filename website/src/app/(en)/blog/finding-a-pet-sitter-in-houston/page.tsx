@@ -84,8 +84,10 @@ export default function ArticleFindingPetSitterHouston() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-16 md:py-24">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <p className="text-sm font-semibold text-owner">Houston · Owner guide · October 2026</p>
-      <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl">{HEADLINE}</h1>
+      <header className="hps-head">
+        <p>Houston · Owner guide · October 2026</p>
+        <h1>{HEADLINE.replace(/ ([:?!])/g, "\u00A0$1")}</h1>
+      </header>
       <p className="mt-4 text-lg leading-relaxed text-ink-muted">
         Big yards, sprawling neighborhoods and a long, hot summer: Houston pet care has its own rhythm. Whether
         you need a midday walk, overnight sitting while you travel, or regular visits for a cat, here&apos;s

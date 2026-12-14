@@ -23,11 +23,11 @@ import {
   type PublicPins1910,
 } from "@/lib/pins1910";
 
-const INK = "#231715";
-const SOFT = "#6E4F48";
+const INK = "#210702";
+const SOFT = "#6A3825";
 const PLUSH = ["teddy", "bunny", "kitty", "puppy", "fox"];
 /** Couleur de la collection du mois quand le serveur n'en donne pas : l'orange d'automne de novembre. */
-const MONTH_FALLBACK = "#C2410C";
+const MONTH_FALLBACK = "#C63809";
 
 function Disc({ kind, size }: { kind: 1 | 2 | 3 | "first"; size: number }) {
   return <span className="inline-flex shrink-0" aria-hidden="true" dangerouslySetInnerHTML={{ __html: pinDiscHtml(kind, size) }} />;
@@ -39,7 +39,7 @@ export function PinChips1910({ pins, compact = false, className = "" }: { pins: 
   if (!pins) return null;
   const items: { kind: 1 | 2 | 3 | "first"; label: string; color: string }[] = [];
   if (pins.podium) items.push({ kind: pins.podium, label: t(PIN_STYLE[pins.podium].key), color: PIN_STYLE[pins.podium].ink });
-  if (pins.firstPackLeader) items.push({ kind: "first", label: t(FIRST_PACK_STYLE.key), color: "#4E2381" });
+  if (pins.firstPackLeader) items.push({ kind: "first", label: t(FIRST_PACK_STYLE.key), color: "#981845" });
   if (items.length === 0) return null;
   if (compact) {
     return (
@@ -55,7 +55,7 @@ export function PinChips1910({ pins, compact = false, className = "" }: { pins: 
   return (
     <span className={`inline-flex flex-wrap items-center gap-1.5 ${className}`} data-pins="">
       {items.map((it) => (
-        <span key={String(it.kind)} className="inline-flex min-w-0 items-center gap-1.5 rounded-full bg-white py-0.5 pl-0.5 pr-2.5 text-[12px] font-extrabold leading-tight ring-1 ring-[#F1D9A6]" style={{ color: it.color }}>
+        <span key={String(it.kind)} className="inline-flex min-w-0 items-center gap-1.5 rounded-full bg-white py-0.5 pl-0.5 pr-2.5 text-[12px] font-extrabold leading-tight ring-1 ring-[#FFDB98]" style={{ color: it.color }}>
           <Disc kind={it.kind} size={20} />
           <span className="min-w-0 break-words">{it.label}</span>
         </span>
@@ -73,9 +73,9 @@ export function PawNews1910({ className = "", withLink = false }: { className?: 
       title: t("p1910_month_t"),
       body: t("p1910_month_b"),
       chip: t("p1910_month_soon"),
-      bg: "linear-gradient(160deg,#FFF1E6,#FFFFFF 75%)",
-      ring: "#F6C9A8",
-      titleColor: "#9A3412",
+      bg: "linear-gradient(160deg,#FFF4DE,#FFFFFF 75%)",
+      ring: "#FFC5A2",
+      titleColor: "#AB2F06",
       visual: (
         <span className="flex -space-x-3" aria-hidden="true">
           {PLUSH.map((ty) => (
@@ -90,9 +90,9 @@ export function PawNews1910({ className = "", withLink = false }: { className?: 
       title: t("p1910_pins_t"),
       body: t("p1910_pins_b"),
       chip: null,
-      bg: "linear-gradient(160deg,#FFF6DB,#FFFFFF 75%)",
-      ring: "#F1D9A6",
-      titleColor: "#8A5A00",
+      bg: "linear-gradient(160deg,#FFEFD1,#FFFFFF 75%)",
+      ring: "#FFDB98",
+      titleColor: "#793F00",
       visual: (
         <span className="flex items-center gap-1.5" aria-hidden="true">
           <Disc kind={1} size={34} />
@@ -107,14 +107,14 @@ export function PawNews1910({ className = "", withLink = false }: { className?: 
       title: t("p1910_premium_t"),
       body: t("p1910_premium_b"),
       chip: null,
-      bg: "linear-gradient(160deg,#2A2219,#18110A)",
-      ring: "#4A3A22",
-      titleColor: "#FFD34D",
+      bg: "linear-gradient(135deg,#210702,#210702)",
+      ring: "#633300",
+      titleColor: "#FFBB46",
       visual: (
         <span className="inline-flex items-center gap-2" aria-hidden="true">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/pawpremium_logo.svg" alt="" width={40} height={40} className="h-10 w-10" />
-          <span className="font-display text-3xl font-extrabold text-[#FFD34D]">×2</span>
+          <span className="font-display text-3xl font-extrabold text-[#FFBB46]">×2</span>
         </span>
       ),
     },
@@ -128,14 +128,14 @@ export function PawNews1910({ className = "", withLink = false }: { className?: 
             <div className="flex min-h-[48px] items-center">{c.visual}</div>
             <h3 className="mt-4 text-balance font-display text-xl font-extrabold tracking-[-0.01em]" style={{ color: c.titleColor }}>{c.title}</h3>
             {c.chip && <span className="mt-2 inline-flex w-fit rounded-full px-3 py-1 text-[12px] font-extrabold text-white" style={{ background: MONTH_FALLBACK }}>{c.chip}</span>}
-            <p className="mt-2 text-[14px] leading-relaxed" style={{ color: c.id === "premium" ? "#FFF5F0" : INK }}>{c.body}</p>
+            <p className="mt-2 text-[14px] leading-relaxed" style={{ color: c.id === "premium" ? "#FFF5EC" : INK }}>{c.body}</p>
           </article>
         ))}
       </div>
       <p className="mx-auto mt-4 max-w-2xl text-center text-[13px] font-semibold" style={{ color: SOFT }}>{t("rank611_no_money")}</p>
       {withLink && (
         <div className="mt-5 text-center">
-          <Link href="/pawpoints-guide" className="inline-flex min-h-[44px] items-center rounded-full px-6 text-sm font-bold text-white" style={{ background: "linear-gradient(165deg,#F4C04A,#D99A0B 55%,#B07800)" }}>{t("ppg_link")} →</Link>
+          <Link href="/pawpoints-guide" className="inline-flex min-h-[44px] items-center rounded-full px-6 text-sm font-bold text-[#210702]" style={{ background: "linear-gradient(135deg,#FFC04F,#FFA91F)" }}>{t("ppg_link")} →</Link>
         </div>
       )}
     </section>
@@ -164,7 +164,7 @@ export function PodiumPublic1910({ className = "" }: { className?: string }) {
             <li key={`${p.userId}-${i}`} className="flex items-center gap-3 px-4 py-3" data-podium-row={place}>
               <span title={t(PIN_STYLE[place].key)} aria-label={t(PIN_STYLE[place].key)} role="img" className="inline-flex"><Disc kind={place} size={28} /></span>
               <span className="min-w-0 flex-1 break-words text-sm font-bold" style={{ color: INK }}>{p.name}</span>
-              <span className="shrink-0 text-sm font-extrabold tabular-nums" style={{ color: "#8A5A00" }}>{t("p1910_points").replace("{n}", fmt(p.points))}</span>
+              <span className="shrink-0 text-sm font-extrabold tabular-nums" style={{ color: "#793F00" }}>{t("p1910_points").replace("{n}", fmt(p.points))}</span>
             </li>
           );
         })}
@@ -172,10 +172,10 @@ export function PodiumPublic1910({ className = "" }: { className?: string }) {
           <span className="inline-flex"><Disc kind="first" size={28} /></span>
           {data.firstPackLeader ? (
             <span className="min-w-0 flex-1 break-words text-sm font-bold" style={{ color: INK }}>
-              {data.firstPackLeader.name} <span className="font-extrabold" style={{ color: "#4E2381" }}>· {t("p1910_pin_first")}</span>
+              {data.firstPackLeader.name} <span className="font-extrabold" style={{ color: "#981845" }}>· {t("p1910_pin_first")}</span>
             </span>
           ) : (
-            <span className="min-w-0 flex-1 break-words text-sm font-semibold" style={{ color: "#4E2381" }}>{t("p1910_first_none")}</span>
+            <span className="min-w-0 flex-1 break-words text-sm font-semibold" style={{ color: "#981845" }}>{t("p1910_first_none")}</span>
           )}
         </li>
       </ul>
@@ -212,7 +212,7 @@ export function MonthlyCollection1910({ monthly, className = "" }: { monthly: Mo
             <li key={ty} className="relative" title={t(`help607_plush_names_${i + 1}`)}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={`/plush/${ty}.png`} alt={t(`help607_plush_names_${i + 1}`)} width={52} height={52} className="h-[52px] w-[52px] rounded-full bg-white object-contain p-1" style={{ border: `2.5px ${ok ? "solid" : "dashed"} ${color}` }} />
-              {ok && <span className="absolute -bottom-0.5 -right-0.5 grid h-5 w-5 place-items-center rounded-full border-2 border-white text-[11px] font-black text-white" style={{ background: "#16A34A" }} aria-hidden="true">✓</span>}
+              {ok && <span className="absolute -bottom-0.5 -right-0.5 grid h-5 w-5 place-items-center rounded-full border-2 border-white text-[11px] font-black text-white" style={{ background: "#078A3C" }} aria-hidden="true">✓</span>}
             </li>
           );
         })}

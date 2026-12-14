@@ -77,10 +77,12 @@ export default function ArticleBecomeDogWalker() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-16 md:py-24">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <p className="text-sm font-semibold text-sitter-dark">Career guide · 2026</p>
-      <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl">
+      <header className="hps-head hps-head--sitter">
+        <p>Career guide · 2026</p>
+        <h1>
         How to become a dog walker (and actually get paid for it)
       </h1>
+      </header>
       <p className="mt-4 text-lg leading-relaxed text-ink-muted">
         Love dogs? Have a few free hours? Dog walking is one of the rare side
         gigs that's good for your health, your mood and your bank account. Here's

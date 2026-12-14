@@ -189,7 +189,7 @@ export default function PostsPage() {
       )}
 
       {!isOwner && role && !loading && posts.length > 0 && (
-        <p className="mt-1 text-sm text-[#6E4F48]">{l0512(lang, "feed_sub")}</p>
+        <p className="mt-1 text-sm text-[#6A3825]">{l0512(lang, "feed_sub")}</p>
       )}
 
       {!isOwner && role && (
@@ -478,7 +478,7 @@ function PostCard({
 
       {/* 06/12 — « Où et quand » d'abord (dates, lieu — rendez-vous masqué tant que rien n'est payé —, horaire), puis
           le reste de la demande. L'animal a sa propre fiche, plus de cellule « Animaux ». */}
-      <div className="mt-3 rounded-2xl border border-owner/15 bg-owner/5 p-3" data-post-where-0612="">
+      <div className="mt-3 rounded-2xl border border-[#FFD6BD] bg-[#FFF1E5] p-3" data-post-where-0612="">
         <p className="mb-2 text-xs font-bold uppercase tracking-wide text-owner-dark">{pt0612(lang, "m_where_when")}</p>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {dateRange && <ResCell icon="calendar" label={t("posts_field_dates")} value={dateRange} wide={!!slot663} />}
@@ -491,7 +491,7 @@ function PostCard({
         </div>
       </div>
       {(serviceLabels || foodLabel || budgetLabel || post.notes || (!petData.pets.length && animalsSummary)) && (
-        <div className="mt-2 rounded-2xl border border-owner/15 bg-owner/5 p-3">
+        <div className="mt-2 rounded-2xl border border-[#FFD6BD] bg-[#FFF1E5] p-3">
           <p className="mb-2 text-xs font-bold uppercase tracking-wide text-owner-dark">{t("posts_reservation_title")}</p>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {!petData.pets.length && animalsSummary && <ResCell icon="pets" label={t("posts_field_animals")} value={animalsSummary} />}
@@ -518,7 +518,7 @@ function PostCard({
           <PostDatesEditor620 post={post620} lang={lang} onSaved={(u) => { setDatesNow({ dateMode: u.dateMode, startDate: u.startDate, endDate: u.endDate }); setShowDates(false); }} onCancel={() => setShowDates(false)} startLabel={t("posts_start_label")} endLabel={t("posts_end_label")} />
         ) : (
           <button type="button" onClick={() => setShowDates(true)} data-testid="set-dates-620" className="mt-3 inline-flex min-h-[44px] items-center gap-2 rounded-full border-2 border-owner bg-white px-4 text-sm font-bold text-owner-dark transition hover:bg-owner-light">
-            <AppIcon name="calendar" size={16} color="#C92A12" /> {d620(lang, "cand_set_dates")}
+            <AppIcon name="calendar" size={16} color="#CF3A0B" /> {d620(lang, "cand_set_dates")}
           </button>
         )
       )}
@@ -557,9 +557,9 @@ function PostCard({
               type="button"
               onClick={onContact}
               disabled={contacting || !ownerId}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-[16px] border-2 border-[#F1D9D2] bg-white px-4 text-sm font-bold text-[#231715] transition hover:bg-[#FBE9E5] active:scale-[0.97] disabled:opacity-60"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-[16px] border-2 border-[#FFDAC3] bg-white px-4 text-sm font-bold text-[#210702] transition hover:bg-[#FFEBDE] active:scale-[0.97] disabled:opacity-60"
             >
-              <AppIcon name="chat" size={16} color="#C92A12" />
+              <AppIcon name="chat" size={16} color="#CF3A0B" />
               {contacting ? t("common_loading") : t("posts_contact")}
             </button>
           </div>
@@ -593,9 +593,9 @@ function ProviderRow0512({ post, role, km, gain, open, onToggle, otherChosen }: 
 }) {
   const { t, lang } = useT();
   const id = String(postId(post) || "");
-  const color = role === "walker" ? "#16A34A" : "#2563EB";
-  const dark = role === "walker" ? "#0F7C37" : "#1E4FB0";
-  const light = role === "walker" ? "#E8F8EE" : "#EAF1FE";
+  const color = role === "walker" ? "#078A3C" : "#215DEB";
+  const dark = role === "walker" ? "#066230" : "#1B50CC";
+  const light = role === "walker" ? "#E4FAED" : "#EDF3FF";
   const dtLocale = ({ fr: "fr-FR", en: "en-GB", es: "es-ES", de: "de-DE", it: "it-IT", pt: "pt-PT", pl: "pl-PL", ko: "ko-KR", ja: "ja-JP" } as Record<string, string>)[lang as string] || "fr-FR";
   const svcKey = (post.serviceTypes || [])[0] || "";
   const svc = svcKey === "house_sitting" || svcKey === "pet_sitting" ? t("posts_svc_house_sitting")
@@ -612,27 +612,27 @@ function ProviderRow0512({ post, role, km, gain, open, onToggle, otherChosen }: 
   const dates = slotNoBreak663(hourSlot663(post, { now: new Date(), lang })) || (mode === "tbd" ? d620(lang, "card_tbd") : dateSpan0512(post.startDate, post.endDate, dtLocale));
   const fmtMoney = (v: number, c: string) => { try { return new Intl.NumberFormat(lang, { style: "currency", currency: c, maximumFractionDigits: Number.isInteger(v) ? 0 : 2 }).format(v); } catch { return `${v} ${c}`; } };
   return (
-    <li className="overflow-hidden rounded-[22px] bg-white" style={{ boxShadow: open ? `0 0 0 2px ${color}, 0 8px 22px -14px rgba(35,23,21,.45)` : "0 6px 18px -12px rgba(35,23,21,.4)" }} data-post-row-0512={id} data-post-km={km ?? ""}>
+    <li className="overflow-hidden rounded-[22px] bg-white" style={{ boxShadow: open ? `0 0 0 2px ${color}, 0 8px 22px -14px rgba(33,7,2,.45)` : "0 6px 18px -12px rgba(33,7,2,.4)" }} data-post-row-0512={id} data-post-km={km ?? ""}>
       <button type="button" onClick={onToggle} aria-expanded={open} aria-controls={`post-body-${id}`} className="block w-full min-h-[64px] p-3.5 text-left md:p-4">
         <span className="flex items-start gap-3">
           <PetThumbs0612 pets={petData.pets} species={petData.species} count={petData.count} tone={role} size={60} />
           <span className="min-w-0 flex-1 pt-0.5">
             {petLine ? (
-              <PetHeadText0612 data={petData} className="text-[16px] font-extrabold leading-snug text-[#231715]" attrs={{ "data-post-pet-line-0612": "" }} />
+              <PetHeadText0612 data={petData} className="text-[16px] font-extrabold leading-snug text-[#210702]" attrs={{ "data-post-pet-line-0612": "" }} />
             ) : null}
-            <span className={`block leading-snug ${petLine ? "mt-0.5 text-[14px] font-bold" : "text-[15px] font-bold text-[#231715]"}`} style={petLine ? { color: dark } : undefined}>{svc || t("posts_reservation_title")}</span>
-            <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[13px] font-semibold text-[#6E4F48]">
+            <span className={`block leading-snug ${petLine ? "mt-0.5 text-[14px] font-bold" : "text-[15px] font-bold text-[#210702]"}`} style={petLine ? { color: dark } : undefined}>{svc || t("posts_reservation_title")}</span>
+            <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[13px] font-semibold text-[#6A3825]">
               {/* 663 — le créneau (« Demain, dimanche 13 décembre · 10 h 30–11 h 30 · 1 h ») est long : il passe à la ligne
                   entre deux morceaux, jamais au milieu d'une heure, et n'est jamais coupé par le bord de la carte. */}
               {dates && (
                 <span className="inline-flex min-w-0 items-start gap-1">
-                  <AppIcon name="calendar" size={13} color="#6E4F48" className="mt-[3px] shrink-0" />
+                  <AppIcon name="calendar" size={13} color="#6A3825" className="mt-[3px] shrink-0" />
                   <span className="min-w-0" data-post-dates-663="">
                     {dates.split(" · ").map((part, i) => <span key={i}>{i > 0 ? " · " : ""}<span className={i === 0 && dates.includes(" · ") ? "" : "whitespace-nowrap"}>{part}</span></span>)}
                   </span>
                 </span>
               )}
-              <span className="inline-flex items-center gap-1 whitespace-nowrap" data-post-km-label=""><AppIcon name="pin" size={13} color="#6E4F48" />{km != null ? l0512(lang, "km", { km: km < 1 ? "<1" : Math.round(km) }) : l0512(lang, "km_unknown")}</span>
+              <span className="inline-flex items-center gap-1 whitespace-nowrap" data-post-km-label=""><AppIcon name="pin" size={13} color="#6A3825" />{km != null ? l0512(lang, "km", { km: km < 1 ? "<1" : Math.round(km) }) : l0512(lang, "km_unknown")}</span>
             </span>
           </span>
           <svg className="mt-1 shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={dark} strokeWidth="2.4" strokeLinecap="round" aria-hidden="true" style={{ transform: open ? "rotate(180deg)" : "none", transition: "transform .2s" }}><path d="M6 9l6 6 6-6" /></svg>
@@ -642,13 +642,13 @@ function ProviderRow0512({ post, role, km, gain, open, onToggle, otherChosen }: 
             {gain ? (
               <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-[14px] font-extrabold" style={{ background: light, color: dark }} data-post-gain=""><AppIcon name="wallet" size={15} color={dark} />{l0512(lang, "you_get", { price: fmtMoney(gain.amount, gain.currency) })}</span>
             ) : (
-              <span className="text-[12px] font-semibold text-[#6E4F48]">{l0512(lang, "no_gain")}</span>
+              <span className="text-[12px] font-semibold text-[#6A3825]">{l0512(lang, "no_gain")}</span>
             )}
           </span>
         )}
         {otherChosen && (
-          <span className="mt-2 flex items-start gap-1.5 rounded-2xl px-3 py-2 text-[12.5px] font-bold leading-snug" style={{ marginLeft: 72, background: "#FFF1D6", color: "#8A4B00" }} data-post-other-chosen-655="">
-            <AppIcon name="clock" size={14} color="#8A4B00" /><span>{pt0612(lang, "m_other_chosen")}</span>
+          <span className="mt-2 flex items-start gap-1.5 rounded-2xl px-3 py-2 text-[12.5px] font-bold leading-snug" style={{ marginLeft: 72, background: "#FFEFD1", color: "#793F00" }} data-post-other-chosen-655="">
+            <AppIcon name="clock" size={14} color="#793F00" /><span>{pt0612(lang, "m_other_chosen")}</span>
           </span>
         )}
       </button>
@@ -665,8 +665,8 @@ function ProviderRow0512({ post, role, km, gain, open, onToggle, otherChosen }: 
 function ResCell({ icon, label, value, hidden, wide }: { icon: AppIconName; label: string; value: string; hidden?: boolean; wide?: boolean }) {
   return (
     <div className={`rounded-xl bg-white px-2.5 py-2 ${wide ? "col-span-2" : ""}`} data-meeting-hidden-0612={hidden ? "" : undefined}>
-      <p className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-[#6E4F48]">
-        <AppIcon name={icon} size={13} color="#C92A12" /> {label}
+      <p className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-[#6A3825]">
+        <AppIcon name={icon} size={13} color="#CF3A0B" /> {label}
       </p>
       <p className="mt-0.5 break-words text-sm font-semibold text-ink">{value}</p>
     </div>

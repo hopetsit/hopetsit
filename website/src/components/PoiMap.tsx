@@ -622,10 +622,10 @@ type Focus = {
 
 // §9 — palettes « bijou » des rôles (clair, moyen, foncé) + rose ami.
 const JEWEL_ROLE: Record<string, [string, string, string]> = {
-  owner: ["#D9442C", "#C92A12", "#B8231A"],
-  sitter: ["#8AB8FF", "#3B78E8", "#1F4FBF"],
-  walker: ["#7FE39A", "#2E9E48", "#1D7A34"],
-  friend: ["#F47BB2", "#E35A9A", "#D6377F"],
+  owner: ["#EF4A18", "#CF3A0B", "#C62424"],
+  sitter: ["#9CBBFF", "#457DFE", "#1D55D7"],
+  walker: ["#76DDA1", "#089C45", "#077737"],
+  friend: ["#FE84A7", "#FD5686", "#EA356D"],
 };
 const jewelGrad = (p: [string, string, string]) => `linear-gradient(170deg,${p[0]},${p[1]} 50%,${p[2]})`;
 const ROLE_ORDER = ["owner", "sitter", "walker"] as const;
@@ -657,7 +657,7 @@ function ReportPopupBody({ r, label, onConfirm, labels }: {
   const lost = r.type === "lost_pet";
   return (
     <div className="text-sm" style={{ minWidth: 170 }} data-report-popup={r._id}>
-      <div className="mb-1 font-bold" style={{ color: "#D32F2F" }}>{label}</div>
+      <div className="mb-1 font-bold" style={{ color: "#E22F2F" }}>{label}</div>
       {r.note ? <div className="mb-1 text-xs text-ink-muted">{r.note}</div> : null}
       {count !== null ? <div className="text-xs text-ink-muted">✓ {count}</div> : null}
       {onConfirm && labels && state !== "done" && (
@@ -676,13 +676,13 @@ function ReportPopupBody({ r, label, onConfirm, labels }: {
             }
           }}
           className="mt-2 min-h-[40px] w-full rounded-full px-3 text-[13px] font-bold text-white shadow-sm transition active:scale-[0.98] disabled:opacity-60"
-          style={{ background: lost ? "linear-gradient(180deg,#F0569A,#D6246E)" : "linear-gradient(180deg,#E0553F,#C92A12)" }}
+          style={{ background: lost ? "linear-gradient(135deg,#FC4076,#E02F68)" : "linear-gradient(135deg,#F5551A,#E53715)" }}
         >
           {state === "busy" ? "…" : lost ? labels.lostSeen : labels.confirm}
         </button>
       )}
-      {state === "done" && labels && <div data-report-confirmed="" className="mt-2 text-xs font-semibold" style={{ color: "#15803D" }}>{lost ? labels.lostThanks : labels.extended}</div>}
-      {state === "fail" && labels && <div className="mt-1 text-xs font-semibold" style={{ color: "#B42318" }}>{labels.failed}</div>}
+      {state === "done" && labels && <div data-report-confirmed="" className="mt-2 text-xs font-semibold" style={{ color: "#077A38" }}>{lost ? labels.lostThanks : labels.extended}</div>}
+      {state === "fail" && labels && <div className="mt-1 text-xs font-semibold" style={{ color: "#C22323" }}>{labels.failed}</div>}
     </div>
   );
 }
@@ -733,7 +733,7 @@ function plushIcon(type: string, golden: boolean): L.DivIcon {
   const sz = golden ? 46 : 40;
   const icon = L.divIcon({
     className: "hps-l-plush",
-    html: `<img src="/plush/${key}.png" alt="" width="${sz}" height="${sz}" data-plush="${key}" style="display:block;width:${sz}px;height:${sz}px;object-fit:contain;filter:drop-shadow(0 4px 6px rgba(90,40,20,.35));animation:hps-plush-float 2.6s ease-in-out infinite"/>`,
+    html: `<img src="/plush/${key}.png" alt="" width="${sz}" height="${sz}" data-plush="${key}" style="display:block;width:${sz}px;height:${sz}px;object-fit:contain;filter:drop-shadow(0 4px 6px rgba(106,29,4,.35));animation:hps-plush-float 2.6s ease-in-out infinite"/>`,
     iconSize: [sz, sz],
     iconAnchor: [sz / 2, sz / 2],
     popupAnchor: [0, -sz / 2],
@@ -788,7 +788,7 @@ export default function PoiMap({
   onFollowPause,
   followLabel,
   routePoints = null,
-  routeColor = "#C92A12",
+  routeColor = "#CF3A0B",
   routeSteps = null,
   routeFrom = null,
   joinTo = null,
@@ -1491,13 +1491,13 @@ export default function PoiMap({
               <Popup>
                 <div className="text-sm">
                   <div className="mb-1 font-bold">{poi.title}</div>
-                  <div className="mb-1 text-xs font-semibold" style={{ color: "#6E4F48" }}>{POI_CATEGORY_LABELS[poi.category]?.label}</div>
+                  <div className="mb-1 text-xs font-semibold" style={{ color: "#6A3825" }}>{POI_CATEGORY_LABELS[poi.category]?.label}</div>
                   {poi.address && <div className="text-xs text-ink-muted">{poi.address}</div>}
                   {poi.openingHours && (() => {
                     const st = formatOpenStatus?.(poi.openingHours) ?? null;
                     return (
                       <div className="mt-1 text-xs">
-                        {st && <div className="font-bold" style={{ color: st.open ? "#16A34A" : "#B42318" }}>{st.label}</div>}
+                        {st && <div className="font-bold" style={{ color: st.open ? "#078A3C" : "#C22323" }}>{st.label}</div>}
                         <div className="text-ink-muted">{poi.openingHours}</div>
                       </div>
                     );
@@ -1510,7 +1510,7 @@ export default function PoiMap({
                     </div>
                   )}
                   {dirClose && (
-                    <button type="button" onClick={() => dirClose({ lat, lng })} className="mt-2 rounded-full px-3 py-1 text-xs font-bold text-white" style={{ backgroundColor: "#C92A12" }}>
+                    <button type="button" onClick={() => dirClose({ lat, lng })} className="mt-2 rounded-full px-3 py-1 text-xs font-bold text-white" style={{ backgroundColor: "#E53715" }}>
                       {directionsLabel}
                     </button>
                   )}
@@ -1536,7 +1536,7 @@ export default function PoiMap({
                   <img src={spot.photoUrl} alt="" style={{ width: "100%", maxHeight: 110, objectFit: "cover", borderRadius: 8 }} />
                 ) : null}
                 {dirClose && (
-                  <button type="button" onClick={() => dirClose({ lat: spot.lat, lng: spot.lng })} className="mt-2 rounded-full px-3 py-1 text-xs font-bold text-white" style={{ backgroundColor: "#C92A12" }}>
+                  <button type="button" onClick={() => dirClose({ lat: spot.lat, lng: spot.lng })} className="mt-2 rounded-full px-3 py-1 text-xs font-bold text-white" style={{ backgroundColor: "#E53715" }}>
                     {directionsLabel}
                   </button>
                 )}
@@ -1602,7 +1602,7 @@ export default function PoiMap({
               {openReq.locationLabel && <div className="mt-0.5 text-xs font-semibold text-ink">📍 {openReq.locationLabel}</div>}
               {openReq.body && <div className="mt-1 line-clamp-3 text-xs text-ink-muted">{openReq.body}</div>}
               {!openReq.mine && onOfferService && requestLabels && (
-                <button type="button" onClick={() => onOfferService(openReq.id)} className="mt-2 flex min-h-[40px] w-full items-center justify-center rounded-full px-3 text-xs font-bold text-white" style={{ background: `linear-gradient(90deg, #C92A12, #9E1F0B)` }}>
+                <button type="button" onClick={() => onOfferService(openReq.id)} className="mt-2 flex min-h-[40px] w-full items-center justify-center rounded-full px-3 text-xs font-bold text-white" style={{ background: `linear-gradient(135deg,#F5551A,#E53715)` }}>
                   {requestLabels.offer}
                 </button>
               )}
@@ -1752,7 +1752,7 @@ export default function PoiMap({
               .filter((s) => s.type !== 1 && s.type !== 2 && s.type !== 3)
               .filter((s) => !(joinTo && s.type >= 4 && s.type <= 6))
               .map((s, i) => (
-                <CircleMarker key={`step-${i}`} center={[s.lat, s.lng]} radius={s.type >= 4 && s.type <= 6 ? 7 : 5} pathOptions={{ color: routeColor, weight: 2, fillColor: "#ffffff", fillOpacity: 1 }}>
+                <CircleMarker key={`step-${i}`} center={[s.lat, s.lng]} radius={s.type >= 4 && s.type <= 6 ? 7 : 5} pathOptions={{ color: routeColor, weight: 2, fillColor: "#FFFFFF", fillOpacity: 1 }}>
                   <Tooltip direction="top" offset={[0, -6]}>
                     <span className="text-xs">{stepGlyph(s.type)} {s.instruction}</span>
                   </Tooltip>
@@ -1805,8 +1805,8 @@ function FocusCard({ f, labels, dark, top, faded, onClose, onOpen }: { f: Focus;
   const btnGrad = rolesGrad(f.roles, JEWEL_ROLE[roleKey(f.role)]);
   const btnShadow = JEWEL_ROLE[roleKey(f.role)][1];
   const ringGrad = f.friend ? jewelGrad(pal) : rolesGrad(f.roles, pal);
-  const ink = dark ? "#FAEEEA" : "#1F1511";
-  const sub = dark ? "#B89F98" : "#7E5E56";
+  const ink = dark ? "#FFEEE2" : "#210702";
+  const sub = dark ? "#FE9152" : "#7C4833";
   const [imgOk, setImgOk] = useState(true);
   const glyph = f.icon === "walk" ? ROLE_GLYPH.walker : f.icon === "home" ? ROLE_GLYPH.sitter : ROLE_GLYPH.owner;
   return (
@@ -1817,8 +1817,8 @@ function FocusCard({ f, labels, dark, top, faded, onClose, onOpen }: { f: Focus;
         aria-label={`${f.name}. ${f.info}`}
         className="pointer-events-auto flex w-full max-w-[440px] items-center gap-2 rounded-[22px] p-2"
         style={{
-          background: dark ? "linear-gradient(180deg,rgba(52,36,30,.94),rgba(30,20,16,.92))" : "linear-gradient(180deg,rgba(255,255,255,.96),rgba(252,244,240,.92))",
-          boxShadow: `inset 0 0 0 1px ${dark ? "rgba(255,255,255,.08)" : "rgba(120,40,30,.08)"}, 0 14px 30px -14px rgba(35,18,12,.5)`,
+          background: dark ? "linear-gradient(180deg,rgba(45,14,5,.94),rgba(33,7,2,.92))" : "linear-gradient(180deg,rgba(255,255,255,.96),rgba(255,243,233,.92))",
+          boxShadow: `inset 0 0 0 1px ${dark ? "rgba(255,255,255,.08)" : "rgba(148,41,5,.08)"}, 0 14px 30px -14px rgba(33,7,2,.5)`,
           backdropFilter: "blur(14px)",
           WebkitBackdropFilter: "blur(14px)",
           animation: "hps-focus-in 320ms cubic-bezier(.2,.8,.2,1)",
@@ -1838,7 +1838,7 @@ function FocusCard({ f, labels, dark, top, faded, onClose, onOpen }: { f: Focus;
           <span className="min-w-0 flex-1">
             <span className="flex min-w-0 items-center gap-1.5">
               <span className="truncate text-[14px] font-bold leading-tight" style={{ color: ink, fontFamily: POPPINS }}>{f.name}</span>
-              {f.live && <span aria-hidden="true" className="inline-block h-2 w-2 shrink-0 rounded-full" style={{ background: "#2E9E48" }} />}
+              {f.live && <span aria-hidden="true" className="inline-block h-2 w-2 shrink-0 rounded-full" style={{ background: "#089C45" }} />}
               {f.verified && labels.verified && <VerifiedPill label={labels.verified} small />}
             </span>
             {(f.rank || f.pins) && <span className="mt-[3px] mb-px flex items-center gap-1">{f.rank && <RankPill611 rank={f.rank} mode={dark ? "dark" : "light"} compact />}<PinChips1910 pins={f.pins} compact /></span>}
@@ -1852,13 +1852,12 @@ function FocusCard({ f, labels, dark, top, faded, onClose, onOpen }: { f: Focus;
           className="relative inline-flex h-[34px] shrink-0 items-center overflow-hidden rounded-full px-2 text-[12px] font-bold text-white transition-transform duration-150 hover:-translate-y-px active:scale-95 min-[420px]:pl-3 min-[420px]:pr-1.5"
           style={{ background: btnGrad, boxShadow: `0 5px 10px -4px ${btnShadow}, inset 0 0 0 1.5px rgba(255,255,255,.3)`, fontFamily: POPPINS }}
         >
-          <span aria-hidden="true" className="pointer-events-none absolute inset-x-2 top-[2px] h-[45%] rounded-full" style={{ background: "linear-gradient(180deg,rgba(255,255,255,.45),rgba(255,255,255,0))" }} />
           {/* Téléphone étroit : le chevron seul (le nom garde la place). */}
           <span className="relative hidden min-[420px]:inline">{labels.profile}</span>
           <svg className="relative" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10 7l5 5-5 5" /></svg>
         </button>
         <button type="button" onClick={onClose} aria-label={labels.close} title={labels.close} className="group grid h-11 w-9 shrink-0 place-items-center">
-          <span className="grid h-[30px] w-[30px] place-items-center rounded-full transition-colors" style={{ background: dark ? "#2A2321" : "#FFFFFF", boxShadow: `inset 0 0 0 1px ${dark ? "rgba(255,255,255,.12)" : "rgba(120,40,30,.14)"}` }}>
+          <span className="grid h-[30px] w-[30px] place-items-center rounded-full transition-colors" style={{ background: dark ? "#280B04" : "#FFFFFF", boxShadow: `inset 0 0 0 1px ${dark ? "rgba(255,255,255,.12)" : "rgba(148,41,5,.14)"}` }}>
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true" className="transition-colors" style={{ stroke: sub }}><path d="M7 7l10 10M17 7 7 17" /></svg>
           </span>
         </button>
@@ -1872,18 +1871,18 @@ function FocusCard({ f, labels, dark, top, faded, onClose, onOpen }: { f: Focus;
 // boutons de droite (« Itinéraire » caché par le mode nuit). Une seule carte
 // blanche, posée AU-DESSUS des rails, qui ne déborde jamais.
 
-const ROLE_DARK: Record<string, string> = { owner: "#9E1F0B", sitter: "#1E4FB0", walker: "#15803D" };
+const ROLE_DARK: Record<string, string> = { owner: "#A82E06", sitter: "#1B50CC", walker: "#077A38" };
 const ROLE_GRAD: Record<string, string> = {
-  owner: "linear-gradient(90deg,#C92A12,#9E1F0B)",
-  sitter: "linear-gradient(90deg,#2F6FD6,#1E4FB0)",
-  walker: "linear-gradient(90deg,#2FAE4E,#15803D)",
+  owner: "linear-gradient(135deg,#F5551A,#E53715)",
+  sitter: "linear-gradient(135deg,#2B6AFD,#215DEB)",
+  walker: "linear-gradient(135deg,#0A9A45,#078A3C)",
 };
 
 function Avatar({ src, name, role, size, friend }: { src?: string | null; name: string; role: string; size: number; friend?: boolean }) {
   const key = roleKey(role);
   const color = ROLE_COLOR[key];
   return (
-    <span className="relative grid shrink-0 place-items-center overflow-hidden rounded-full" style={{ width: size, height: size, background: color, border: `3px solid ${friend ? "#F06AA0" : color}`, boxShadow: "0 0 0 2px #fff" }}>
+    <span className="relative grid shrink-0 place-items-center overflow-hidden rounded-full" style={{ width: size, height: size, background: color, border: `3px solid ${friend ? "#FD729A" : color}`, boxShadow: "0 0 0 2px #fff" }}>
       <span className="absolute inset-[18%] block" dangerouslySetInnerHTML={{ __html: ROLE_GLYPH[key] }} />
       {src ? (
         // eslint-disable-next-line @next/next/no-img-element
@@ -1925,13 +1924,13 @@ function PersonSheet({ sheet, setSheet, labels, roleLabels, wantedRoles, distanc
   };
   const roleName = (r: string) => roleLabels[roleKey(r)] || r;
   const close = (
-    <button type="button" onClick={() => setSheet(null)} aria-label={labels.close} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#FAF1EC] text-[#231715] transition hover:bg-[#F3D6CA]">
-      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#231715" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+    <button type="button" onClick={() => setSheet(null)} aria-label={labels.close} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#FFEFE3] text-[#210702] transition hover:bg-[#FFD6BD]">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#210702" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
     </button>
   );
   const back = (to: Sheet) => (
-    <button type="button" onClick={() => setSheet(to)} aria-label={labels.back} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#FAF1EC] transition hover:bg-[#F3D6CA]">
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#231715" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+    <button type="button" onClick={() => setSheet(to)} aria-label={labels.back} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#FFEFE3] transition hover:bg-[#FFD6BD]">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#210702" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
     </button>
   );
 
@@ -1941,18 +1940,18 @@ function PersonSheet({ sheet, setSheet, labels, roleLabels, wantedRoles, distanc
     const price = k !== "owner" && showsPriceBubble(viewerRole, k) ? formatPriceUnit(r.priceFrom, r.currency, r.priceAlt, priceUnits, r.priceUnit) : null;
     return (
       <li>
-        <button type="button" onClick={onSee} className="flex min-h-[60px] w-full items-center gap-3 rounded-2xl bg-[#FFF5F0] px-2.5 py-2 text-left transition hover:bg-[#FAF1EC]">
+        <button type="button" onClick={onSee} className="flex min-h-[60px] w-full items-center gap-3 rounded-2xl bg-[#FFF5EC] px-2.5 py-2 text-left transition hover:bg-[#FFEFE3]">
           <span className="relative shrink-0">
             <Avatar src={m.avatar} name={m.name} role={k} size={42} friend={friend} />
             {/* 06/12 (LEO) — repère vidéo (la ligne entière ouvre la fiche, où on la lit). */}
             {(k === "sitter" || k === "walker") && roleVideo0612(m, k, r.id) && <VideoDot0512 role={k} name={m.name || roleName(k)} attrs={{ "data-map-row-video-0612": r.id }} />}
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-[14px] font-bold text-[#231715]">{firstName(m.name) || roleName(k)}</span>
+            <span className="block truncate text-[14px] font-bold text-[#210702]">{firstName(m.name) || roleName(k)}</span>
             <span className="block truncate text-[12px] font-bold" style={{ color: ROLE_DARK[k] }}>
               {roleName(k)}{price ? ` · ${labels.priceFrom} ${price}` : ""}
             </span>
-            {dist(m) && <span className="block truncate text-[11px] font-semibold text-[#8A6B64]">{dist(m)}</span>}
+            {dist(m) && <span className="block truncate text-[11px] font-semibold text-[#8B553F]">{dist(m)}</span>}
           </span>
           <span className="inline-flex min-h-[36px] shrink-0 items-center rounded-full px-3.5 text-[12px] font-bold text-white" style={{ background: ROLE_GRAD[k] }}>{labels.see}</span>
         </button>
@@ -1971,8 +1970,8 @@ function PersonSheet({ sheet, setSheet, labels, roleLabels, wantedRoles, distanc
         <div className="flex items-center gap-3">
           <Avatar src={m.avatar} name={m.name} role={roles[0]?.role || m.role} size={48} friend={friend} />
           <div className="min-w-0 flex-1">
-            <p className="truncate font-display text-[16px] font-bold text-[#231715]">{m.name}</p>
-            <p className="text-[12px] font-semibold text-[#6E4F48]">{labels.chooseProfile}{friend ? <span className="ml-1.5 rounded-full bg-[#FDE7F0] px-2 py-0.5 text-[11px] font-bold text-[#9D174D]">{labels.friend}</span> : null}</p>
+            <p className="truncate font-display text-[16px] font-bold text-[#210702]">{m.name}</p>
+            <p className="text-[12px] font-semibold text-[#6A3825]">{labels.chooseProfile}{friend ? <span className="ml-1.5 rounded-full bg-[#FFEAF0] px-2 py-0.5 text-[11px] font-bold text-[#A61B4C]">{labels.friend}</span> : null}</p>
           </div>
           {close}
         </div>
@@ -1986,7 +1985,7 @@ function PersonSheet({ sheet, setSheet, labels, roleLabels, wantedRoles, distanc
     body = (
       <>
         <div className="flex items-center gap-3">
-          <p className="min-w-0 flex-1 font-display text-[16px] font-bold text-[#231715]">{labels.profilesHere.replace("{count}", String(rows.length))}</p>
+          <p className="min-w-0 flex-1 font-display text-[16px] font-bold text-[#210702]">{labels.profilesHere.replace("{count}", String(rows.length))}</p>
           {close}
         </div>
         <ul className="mt-3 space-y-1.5">
@@ -2006,24 +2005,24 @@ function PersonSheet({ sheet, setSheet, labels, roleLabels, wantedRoles, distanc
         <div className="flex items-center gap-3">
           <Avatar src={p.avatar} name={p.name} role={k} size={48} friend />
           <div className="min-w-0 flex-1">
-            <p className="truncate font-display text-[16px] font-bold text-[#231715]">{p.name}</p>
-            <p className="text-[12px] font-bold" style={{ color: ROLE_DARK[k] }}>{roleName(k)} <span className="ml-1 rounded-full bg-[#FDE7F0] px-2 py-0.5 text-[11px] font-bold text-[#9D174D]">{labels.friend}</span></p>
+            <p className="truncate font-display text-[16px] font-bold text-[#210702]">{p.name}</p>
+            <p className="text-[12px] font-bold" style={{ color: ROLE_DARK[k] }}>{roleName(k)} <span className="ml-1 rounded-full bg-[#FFEAF0] px-2 py-0.5 text-[11px] font-bold text-[#A61B4C]">{labels.friend}</span></p>
           </div>
           {close}
         </div>
         {liveLabels && (
-          <div className="mt-2.5 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold" style={lost ? { background: "#FFF4E5", color: "#9A3412" } : { background: "#EDE9FE", color: "#5B21B6" }}>
-            <span className="inline-block h-2 w-2 rounded-full" style={{ background: lost ? "#EA580C" : "#7C3AED" }} />
+          <div className="mt-2.5 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold" style={lost ? { background: "#FFF5E1", color: "#AB2F06" } : { background: "#FFECF1", color: "#C52259" }}>
+            <span className="inline-block h-2 w-2 rounded-full" style={{ background: lost ? "#E63815" : "#FC4076" }} />
             {lost ? liveLabels.lost : liveLabels.live} · {liveLabels.ago(age)}
           </div>
         )}
         <div className="mt-3 flex flex-col gap-2">
           {onFollow && liveLabels && (
-            <button type="button" onClick={() => onFollow(p)} className="flex min-h-[48px] items-center justify-center rounded-[16px] px-4 text-[14px] font-bold text-white" style={{ background: "linear-gradient(90deg,#8B5CF6,#6D28D9)" }}>{liveLabels.follow}</button>
+            <button type="button" onClick={() => onFollow(p)} className="flex min-h-[48px] items-center justify-center rounded-[16px] px-4 text-[14px] font-bold text-white" style={{ background: "linear-gradient(135deg,#FC4076,#E02F68)" }}>{liveLabels.follow}</button>
           )}
           <div className="grid grid-cols-2 gap-2">
-            {onDirections && <SecondaryBtn color="#15803D" onClick={() => onDirections({ lat: p.lat, lng: p.lng, friendId: p.userId })}>{labels.directions}</SecondaryBtn>}
-            {onMessage && <SecondaryBtn color="#9D174D" onClick={() => onMessage({ id: p.userId, role: p.role, name: p.name })}>{labels.message}</SecondaryBtn>}
+            {onDirections && <SecondaryBtn color="#077A38" onClick={() => onDirections({ lat: p.lat, lng: p.lng, friendId: p.userId })}>{labels.directions}</SecondaryBtn>}
+            {onMessage && <SecondaryBtn color="#A61B4C" onClick={() => onMessage({ id: p.userId, role: p.role, name: p.name })}>{labels.message}</SecondaryBtn>}
           </div>
         </div>
       </>
@@ -2033,7 +2032,7 @@ function PersonSheet({ sheet, setSheet, labels, roleLabels, wantedRoles, distanc
     <div
       role="dialog"
       aria-modal="false"
-      className="absolute inset-x-2 bottom-2 z-[1200] max-h-[calc(100%-16px)] overflow-y-auto overscroll-contain rounded-[22px] bg-white p-3.5 shadow-[0_18px_44px_-14px_rgba(120,53,15,0.45)] ring-1 ring-line sm:inset-x-auto sm:bottom-3 sm:right-[76px] sm:w-[348px]"
+      className="absolute inset-x-2 bottom-2 z-[1200] max-h-[calc(100%-16px)] overflow-y-auto overscroll-contain rounded-[22px] bg-white p-3.5 shadow-[0_18px_44px_-14px_rgba(132,36,4,0.45)] ring-1 ring-line sm:inset-x-auto sm:bottom-3 sm:right-[76px] sm:w-[348px]"
     >
       {body}
     </div>
@@ -2041,7 +2040,7 @@ function PersonSheet({ sheet, setSheet, labels, roleLabels, wantedRoles, distanc
 }
 
 function SecondaryBtn({ color, onClick, href, children }: { color: string; onClick?: () => void; href?: string; children: React.ReactNode }) {
-  const cls = "flex min-h-[44px] min-w-0 items-center justify-center rounded-[14px] border-[1.5px] bg-white px-2 text-center text-[13px] font-bold leading-tight transition hover:bg-[#FFF5F0]";
+  const cls = "flex min-h-[44px] min-w-0 items-center justify-center rounded-[14px] border-[1.5px] bg-white px-2 text-center text-[13px] font-bold leading-tight transition hover:bg-[#FFF5EC]";
   if (href) return <a href={href} className={cls} style={{ borderColor: color, color }}>{children}</a>;
   return <button type="button" onClick={onClick} className={cls} style={{ borderColor: color, color }}>{children}</button>;
 }
@@ -2118,22 +2117,22 @@ function RoleCard({ m, r, backBtn, closeBtn, labels, roleName, dist, friend, fri
         </span>
         {video0612 && vidOpen0612 && <VideoModal0512 video={video0612} name={m.name || roleName(k)} role={k as "sitter" | "walker"} providerId={r.id} where="map" onClose={() => setVidOpen0612(false)} />}
         <div className="min-w-0 flex-1">
-          <p className="truncate font-display text-[16px] font-bold leading-tight text-[#231715]">{m.name || roleName(k)}</p>
+          <p className="truncate font-display text-[16px] font-bold leading-tight text-[#210702]">{m.name || roleName(k)}</p>
           <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[12px] font-bold" style={{ color: ROLE_DARK[k] }}>
             {roleName(k)}
-            {friend && <span className="rounded-full bg-[#FDE7F0] px-2 py-0.5 text-[11px] font-bold text-[#9D174D]">{labels.friend}</span>}
+            {friend && <span className="rounded-full bg-[#FFEAF0] px-2 py-0.5 text-[11px] font-bold text-[#A61B4C]">{labels.friend}</span>}
           </p>
           {/* 04/10 (611) — rang (Découvreur → Légende), seulement si le serveur l'envoie. */}
           <RankPill611 rank={parseRank611(m.rank)} className="mt-1" />
           {/* 19/10 (618) — pins, seulement si le serveur les envoie. */}
           <PinChips1910 pins={parsePins1910(m.pins)} className="mt-1" />
-          {dist && <p className="mt-0.5 text-[11px] font-semibold text-[#8A6B64]">{dist}</p>}
+          {dist && <p className="mt-0.5 text-[11px] font-semibold text-[#8B553F]">{dist}</p>}
         </div>
         {closeBtn}
       </div>
       {(rating || price || m.identityVerified) && (
-        <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] font-bold text-[#231715]">
-          {rating && <span className="text-[#8A5A00]">{rating}</span>}
+        <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] font-bold text-[#210702]">
+          {rating && <span className="text-[#793F00]">{rating}</span>}
           {price && <span>{labels.priceFrom} {price}</span>}
           {m.identityVerified && <VerifiedPill label={labels.verified} />}
         </div>
@@ -2141,17 +2140,17 @@ function RoleCard({ m, r, backBtn, closeBtn, labels, roleName, dist, friend, fri
       {servicePrices.length > 0 && (
         <ul data-prices-620="" className="mt-2 flex flex-wrap gap-1.5">
           {servicePrices.map((sp) => (
-            <li key={sp.key} className="rounded-full px-2.5 py-1 text-[11px] font-bold" style={{ background: k === "walker" ? "#DEF7E5" : "#E3EFFE", color: ROLE_DARK[k] }}>{sp.text}</li>
+            <li key={sp.key} className="rounded-full px-2.5 py-1 text-[11px] font-bold" style={{ background: k === "walker" ? "#D9F8E6" : "#E6EEFF", color: ROLE_DARK[k] }}>{sp.text}</li>
           ))}
         </ul>
       )}
       {friend && liveLabels && (
-        <div className="mt-2 text-[12px] leading-snug text-[#6E4F48]">
-          {age !== null && <span className="block font-semibold text-[#231715]">{age < 60_000 ? liveLabels.seenNow : liveLabels.seenAgo.replace("{ago}", liveLabels.ago(age))}</span>}
+        <div className="mt-2 text-[12px] leading-snug text-[#6A3825]">
+          {age !== null && <span className="block font-semibold text-[#210702]">{age < 60_000 ? liveLabels.seenNow : liveLabels.seenAgo.replace("{ago}", liveLabels.ago(age))}</span>}
           <span className="block">{liveLabels.notSharing}</span>
         </div>
       )}
-      {m.approx && <p className="mt-1.5 text-[11px] text-[#8A6B64]">{labels.approx.replace("{km}", String(m.approxKm ?? 1))}</p>}
+      {m.approx && <p className="mt-1.5 text-[11px] text-[#8B553F]">{labels.approx.replace("{km}", String(m.approxKm ?? 1))}</p>}
       <div className="mt-3 flex flex-col gap-2">
         {provider ? (
           <>
@@ -2173,28 +2172,27 @@ function RoleCard({ m, r, backBtn, closeBtn, labels, roleName, dist, friend, fri
                   if (await ensureOwnerProfile()) window.location.href = `/posts/create?for=${k}:${r.id}`;
                   else setBookState("error");
                 }}
-                className="relative flex min-h-[50px] items-center justify-center gap-2 overflow-hidden rounded-[16px] px-4 text-center text-[14px] font-bold leading-tight text-white shadow-[0_10px_22px_-10px_rgba(90,40,20,0.55)]"
+                className="relative flex min-h-[50px] items-center justify-center gap-2 overflow-hidden rounded-[16px] px-4 text-center text-[14px] font-bold leading-tight text-white shadow-[0_10px_22px_-10px_rgba(106,29,4,0.55)]"
                 style={{ background: ROLE_GRAD[k], color: "#fff" }}
               >
-                <span className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/25 to-transparent" />
                 <span className="relative">{bookState === "busy" && labels.switchingOwner ? labels.switchingOwner : `${labels.book}${price ? ` · ${labels.priceFrom} ${price}` : ""}`}</span>
               </a>
             )}
-            {!mine && asOwner && labels.bookAsOwner && <p className="-mt-0.5 text-center text-[11px] font-bold text-[#9E1F0B]">{labels.bookAsOwner}</p>}
-            {bookState === "error" && labels.switchOwnerError && <p className="text-center text-[11px] font-bold text-[#B42318]" role="alert">{labels.switchOwnerError}</p>}
+            {!mine && asOwner && labels.bookAsOwner && <p className="-mt-0.5 text-center text-[11px] font-bold text-[#A82E06]">{labels.bookAsOwner}</p>}
+            {bookState === "error" && labels.switchOwnerError && <p className="text-center text-[11px] font-bold text-[#C22323]" role="alert">{labels.switchOwnerError}</p>}
             {!mine && (friend && onMessage ? (
-              <SecondaryBtn color="#9D174D" onClick={() => onMessage({ id: r.id, role: k, name: m.name })}>{labels.message}</SecondaryBtn>
+              <SecondaryBtn color="#A61B4C" onClick={() => onMessage({ id: r.id, role: k, name: m.name })}>{labels.message}</SecondaryBtn>
             ) : msgMember ? (
               <SecondaryBtn color={ROLE_DARK[k]} onClick={msgMember}>{labels.message}</SecondaryBtn>
             ) : null)}
             <div className="grid grid-cols-2 gap-2">
-              {onDirections && pt && (friend || !m.approx) && <SecondaryBtn color="#15803D" onClick={() => onDirections({ lat: pt[0], lng: pt[1], friendId: friend ? r.id : undefined })}>{labels.directions}</SecondaryBtn>}
+              {onDirections && pt && (friend || !m.approx) && <SecondaryBtn color="#077A38" onClick={() => onDirections({ lat: pt[0], lng: pt[1], friendId: friend ? r.id : undefined })}>{labels.directions}</SecondaryBtn>}
               {!friend && !mine && onAddFriend && (
                 <button
                   type="button"
                   disabled={state === "busy" || state === "sent" || state === "already"}
                   onClick={async () => { setState("busy"); setState(await onAddFriend(asRole)); }}
-                  className="flex min-h-[44px] min-w-0 items-center justify-center rounded-[14px] border-[1.5px] border-[#F06AA0] bg-white px-2 text-center text-[13px] font-bold leading-tight text-[#9D174D] disabled:opacity-90"
+                  className="flex min-h-[44px] min-w-0 items-center justify-center rounded-[14px] border-[1.5px] border-[#FD729A] bg-white px-2 text-center text-[13px] font-bold leading-tight text-[#A61B4C] disabled:opacity-90"
                 >
                   {state === "sent" ? labels.sent : state === "already" ? labels.already : state === "error" ? labels.failed : state === "busy" ? "…" : `+ ${labels.addFriend}`}
                 </button>
@@ -2208,9 +2206,9 @@ function RoleCard({ m, r, backBtn, closeBtn, labels, roleName, dist, friend, fri
           <>
             {k === "owner" && !mine && <OwnerRequestsCard ownerId={r.id} onLoaded={setReqCount} />}
             <div className="grid grid-cols-2 gap-2">
-              {onDirections && pt && (friend || !m.approx) && <SecondaryBtn color="#15803D" onClick={() => onDirections({ lat: pt[0], lng: pt[1], friendId: friend ? r.id : undefined })}>{labels.directions}</SecondaryBtn>}
+              {onDirections && pt && (friend || !m.approx) && <SecondaryBtn color="#077A38" onClick={() => onDirections({ lat: pt[0], lng: pt[1], friendId: friend ? r.id : undefined })}>{labels.directions}</SecondaryBtn>}
               {friend && onMessage ? (
-                <SecondaryBtn color="#9D174D" onClick={() => onMessage({ id: r.id, role: k, name: m.name })}>{labels.message}</SecondaryBtn>
+                <SecondaryBtn color="#A61B4C" onClick={() => onMessage({ id: r.id, role: k, name: m.name })}>{labels.message}</SecondaryBtn>
               ) : msgMember && reqCount === 0 ? (
                 <SecondaryBtn color={ROLE_DARK[k]} onClick={msgMember}>{labels.message}</SecondaryBtn>
               ) : !friend && onAddFriend ? (
@@ -2218,7 +2216,7 @@ function RoleCard({ m, r, backBtn, closeBtn, labels, roleName, dist, friend, fri
                   type="button"
                   disabled={state === "busy" || state === "sent" || state === "already"}
                   onClick={async () => { setState("busy"); setState(await onAddFriend(asRole)); }}
-                  className="flex min-h-[44px] min-w-0 items-center justify-center rounded-[14px] border-[1.5px] border-[#F06AA0] bg-white px-2 text-center text-[13px] font-bold leading-tight text-[#9D174D] disabled:opacity-90"
+                  className="flex min-h-[44px] min-w-0 items-center justify-center rounded-[14px] border-[1.5px] border-[#FD729A] bg-white px-2 text-center text-[13px] font-bold leading-tight text-[#A61B4C] disabled:opacity-90"
                 >
                   {state === "sent" ? labels.sent : state === "already" ? labels.already : state === "error" ? labels.failed : state === "busy" ? "…" : `+ ${labels.addFriend}`}
                 </button>
@@ -2229,7 +2227,7 @@ function RoleCard({ m, r, backBtn, closeBtn, labels, roleName, dist, friend, fri
                 type="button"
                 disabled={state === "busy" || state === "sent" || state === "already"}
                 onClick={async () => { setState("busy"); setState(await onAddFriend(asRole)); }}
-                className="flex min-h-[44px] min-w-0 items-center justify-center rounded-[14px] border-[1.5px] border-[#F06AA0] bg-white px-2 text-center text-[13px] font-bold leading-tight text-[#9D174D] disabled:opacity-90"
+                className="flex min-h-[44px] min-w-0 items-center justify-center rounded-[14px] border-[1.5px] border-[#FD729A] bg-white px-2 text-center text-[13px] font-bold leading-tight text-[#A61B4C] disabled:opacity-90"
               >
                 {state === "sent" ? labels.sent : state === "already" ? labels.already : state === "error" ? labels.failed : state === "busy" ? "…" : `+ ${labels.addFriend}`}
               </button>

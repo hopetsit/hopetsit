@@ -133,8 +133,8 @@ const roleChipColor = (role: string) => ROLE_COLOR[roleKey(role)];
 const PoiMap = dynamic(() => import("@/components/PoiMap"), {
   ssr: false,
   loading: () => (
-    <div className="flex h-full min-h-[420px] items-center justify-center rounded-[28px] bg-[#FAF1EC] text-[#6E4F48]">
-      <span className="h-6 w-6 animate-spin rounded-full border-2 border-[#C92A12] border-t-transparent" />
+    <div className="flex h-full min-h-[420px] items-center justify-center rounded-[28px] bg-[#FFEFE3] text-[#6A3825]">
+      <span className="h-6 w-6 animate-spin rounded-full border-2 border-[#CF3A0B] border-t-transparent" />
     </div>
   ),
 });
@@ -373,7 +373,7 @@ export default function MapPage() {
       if (saved === "walk" || saved === "bike" || saved === "car") setRouteModeState(saved);
     } catch { /* stockage indisponible */ }
   }, []);
-  const ROUTE_COLORS: Record<RouteMode, string> = { walk: "#C92A12", bike: "#16A34A", car: "#2563EB" };
+  const ROUTE_COLORS: Record<RouteMode, string> = { walk: "#CF3A0B", bike: "#078A3C", car: "#215DEB" };
   const routeColor = ROUTE_COLORS[routeMode];
 
   // 24/09 — nouveautés d'interface.
@@ -1830,7 +1830,7 @@ export default function MapPage() {
   const visiblePois = useMemo(() => (noneSelected ? [] : selectedCats.length === 0 ? poisHere2710 : poisHere2710.filter((p) => selectedCats.includes(p.category))), [noneSelected, poisHere2710, selectedCats.join(",")]);
   if (loading) {
     return (
-      <div className="mx-auto max-w-5xl px-4 py-24 text-center text-[#6E4F48]">
+      <div className="mx-auto max-w-5xl px-4 py-24 text-center text-[#6A3825]">
         <PageTitle titleKey="page_title_map" />
         {t("map_loading_locating")}
       </div>
@@ -1899,13 +1899,13 @@ export default function MapPage() {
     saveLayers({ members: next.length > 0 }, next);
   }
   const seeChips: { k: string; label: string; on: boolean; fg: string; bg: string; icon: React.ReactNode; toggle: () => void }[] = [
-    { k: "friends", label: t("m586_see_friends"), on: showFriends, fg: "#FFFFFF", bg: "#F06AA0", icon: <AppIcon name="friends" size={15} color="currentColor" />, toggle: () => { const v = !showFriends; setFriendsLayer(v); saveLayers({ friends: v }); } },
+    { k: "friends", label: t("m586_see_friends"), on: showFriends, fg: "#FFFFFF", bg: "#E02F68", icon: <AppIcon name="friends" size={15} color="currentColor" />, toggle: () => { const v = !showFriends; setFriendsLayer(v); saveLayers({ friends: v }); } },
     { k: "owner", label: t("m586_see_owners"), on: memberRoles.includes("owner"), fg: "#FFFFFF", bg: ROLE_COLOR.owner, icon: <AppIcon name="paw" size={15} color="currentColor" />, toggle: () => toggleRole("owner") },
     { k: "sitter", label: t("m586_see_sitters"), on: memberRoles.includes("sitter"), fg: "#FFFFFF", bg: ROLE_COLOR.sitter, icon: <AppIcon name="home" size={15} color="currentColor" />, toggle: () => toggleRole("sitter") },
     { k: "walker", label: t("m586_see_walkers"), on: memberRoles.includes("walker"), fg: "#FFFFFF", bg: ROLE_COLOR.walker, icon: <AppIcon name="walker" size={15} color="currentColor" />, toggle: () => toggleRole("walker") },
-    { k: "places", label: t("m586_see_places"), on: !noneSelected, fg: "#FFFFFF", bg: "#0E7490", icon: <AppIcon name="pin" size={15} color="currentColor" />, toggle: () => { const v = noneSelected; setNoneSelected(!v); setSelectedCats([]); saveLayers({ places: v }); } },
-    { k: "spots", label: t("m586_see_spots"), on: showSpots, fg: "#F4C04A", bg: "#17141F", icon: <AppIcon name="star" size={15} color="currentColor" />, toggle: () => { const v = !showSpots; setShowSpots(v); saveLayers({ pawspots: v }); } },
-    { k: "reports", label: t("m586_see_reports"), on: showReports, fg: "#FFFFFF", bg: "#D32F2F", icon: <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M12 2.8 22.6 21H1.4z" /><path d="M10.9 9h2.2v6h-2.2zM10.9 16.5h2.2v2.2h-2.2z" fill={showReports ? "#D32F2F" : "#FFFFFF"} /></svg>, toggle: () => { const v = !showReports; setShowReports(v); saveLayers({ reports: v }); } },
+    { k: "places", label: t("m586_see_places"), on: !noneSelected, fg: "#FFFFFF", bg: "#123B9C", icon: <AppIcon name="pin" size={15} color="currentColor" />, toggle: () => { const v = noneSelected; setNoneSelected(!v); setSelectedCats([]); saveLayers({ places: v }); } },
+    { k: "spots", label: t("m586_see_spots"), on: showSpots, fg: "#FFB437", bg: "#210702", icon: <AppIcon name="star" size={15} color="currentColor" />, toggle: () => { const v = !showSpots; setShowSpots(v); saveLayers({ pawspots: v }); } },
+    { k: "reports", label: t("m586_see_reports"), on: showReports, fg: "#FFFFFF", bg: "#E22F2F", icon: <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M12 2.8 22.6 21H1.4z" /><path d="M10.9 9h2.2v6h-2.2zM10.9 16.5h2.2v2.2h-2.2z" fill={showReports ? "#E22F2F" : "#FFFFFF"} /></svg>, toggle: () => { const v = !showReports; setShowReports(v); saveLayers({ reports: v }); } },
     { k: "requests", label: t("m586_see_requests"), on: showRequests, fg: "#FFFFFF", bg: ROLE_COLOR.owner, icon: <AppIcon name="megaphone" size={15} color="currentColor" />, toggle: () => { const v = !showRequests; setShowRequests(v); saveLayers({ requests: v }); } },
   ];
   function seeAll(on: boolean) {
@@ -1941,32 +1941,32 @@ export default function MapPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
           <BackLink href="/dashboard" label={t("nav_dashboard")} />
-          <h1 className="flex items-center gap-2.5 font-display text-2xl font-bold tracking-[-0.02em] text-[#231715] md:text-3xl">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl" style={{ background: "linear-gradient(165deg,#F26A46 0%,#C92A12 45%,#C7311F 100%)", boxShadow: "0 6px 16px rgba(221,68,48,0.32)" }}>
+          <h1 className="flex items-center gap-2.5 font-display text-2xl font-bold tracking-[-0.02em] text-[#210702] md:text-3xl">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl" style={{ background: "linear-gradient(165deg,#FD7B31 0%,#F5551A 45%,#D93910 100%)", boxShadow: "0 6px 16px rgba(244,83,26,0.32)" }}>
               <PawMapLogo size={30} title={null} />
             </span>
             <span className="truncate">PawMap</span>
           </h1>
-          {fetching && <span className="text-xs text-[#6E4F48]">{t("map_searching")}</span>}
+          {fetching && <span className="text-xs text-[#6A3825]">{t("map_searching")}</span>}
         </div>
-        <form onSubmit={handleCitySearch} className="flex min-w-0 basis-full items-center gap-2 rounded-full bg-[#FAF1EC] p-1.5 pl-3 sm:max-w-sm sm:flex-1 sm:basis-auto">
-          <AppIcon name="pin" size={18} color="#C92A12" className="shrink-0" />
+        <form onSubmit={handleCitySearch} className="flex min-w-0 basis-full items-center gap-2 rounded-full bg-[#FFEFE3] p-1.5 pl-3 sm:max-w-sm sm:flex-1 sm:basis-auto">
+          <AppIcon name="pin" size={18} color="#CF3A0B" className="shrink-0" />
           <input ref={cityInputRef} value={cityQuery} onChange={(e) => { setCityQuery(e.target.value); setCityError(false); }} placeholder={t("map_search_city_ph")} aria-label={t("map_search_city_ph")} className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-ink-soft" />
-          <button type="submit" disabled={citySearching || !cityQuery.trim()} className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-white transition disabled:cursor-not-allowed" style={cityQuery.trim() || citySearching ? { background: ROLE_GRAD_BTN[roleKey(myRole)], boxShadow: `0 6px 14px -6px ${roleColor}` } : { background: "#FBE3DC" }} aria-label={t("map_search_city_btn")} title={t("map_search_city_btn")}>
+          <button type="submit" disabled={citySearching || !cityQuery.trim()} className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-white transition disabled:cursor-not-allowed" style={cityQuery.trim() || citySearching ? { background: ROLE_GRAD_BTN[roleKey(myRole)], boxShadow: `0 6px 14px -6px ${roleColor}` } : { background: "#FFE6D6" }} aria-label={t("map_search_city_btn")} title={t("map_search_city_btn")}>
             {/* 25/09 (585, lot 2) — plus de rond noir à 40 % (= gris) quand le champ est vide : teinte pâle PLEINE. */}
-            {citySearching ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" /> : <AppIcon name="search" size={18} color={cityQuery.trim() ? "#fff" : "#9E1F0B"} />}
+            {citySearching ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" /> : <AppIcon name="search" size={18} color={cityQuery.trim() ? "#fff" : "#A82E06"} />}
           </button>
         </form>
       </div>
-      {cityError && <p className="mt-2 text-right text-xs font-semibold text-[#C92A12]">{t("map_search_city_none")}</p>}
+      {cityError && <p className="mt-2 text-right text-xs font-semibold text-[#CF3A0B]">{t("map_search_city_none")}</p>}
       {/* 664 — aucune zone connue (position refusée, pas de ville sur le profil) : on demande, on n'invente pas. Au-dessus de
           la carte : visible sans faire défiler, au téléphone comme sur ordinateur. */}
       {!zoneKnown664 && (
         <div className="mt-3 flex flex-col gap-3 rounded-[20px] bg-white p-4 sm:flex-row sm:items-center" style={{ boxShadow: `inset 0 0 0 1.5px ${roleColor}` }} data-zone-ask-664="">
           <div className="min-w-0 flex-1">
-            <p className="text-[17px] font-extrabold text-[#231715]">{h664(lang, "z_need_t")}</p>
-            <p className="mt-0.5 text-[14px] font-semibold leading-snug text-[#6E4F48]">{h664(lang, "z_map_paris")}</p>
-            {locateMsg && <p className="mt-1 text-[14px] font-bold text-[#9E1F0B]" role="alert">{locateMsg}</p>}
+            <p className="text-[17px] font-extrabold text-[#210702]">{h664(lang, "z_need_t")}</p>
+            <p className="mt-0.5 text-[14px] font-semibold leading-snug text-[#6A3825]">{h664(lang, "z_map_paris")}</p>
+            {locateMsg && <p className="mt-1 text-[14px] font-bold text-[#A82E06]" role="alert">{locateMsg}</p>}
           </div>
           <div className="grid grid-cols-2 gap-2 sm:w-[360px]">
             <SignatureButton tone={roleKey(myRole)} icon="pin" label={h664(lang, "z_choose")} onClick={askZone664} />
@@ -1974,7 +1974,7 @@ export default function MapPage() {
           </div>
         </div>
       )}
-      {error && <div className="mt-3 rounded-xl bg-[#FBE9E5] px-4 py-3 text-sm text-[#9E1F0B]">{error}</div>}
+      {error && <div className="mt-3 rounded-xl bg-[#FFEBDE] px-4 py-3 text-sm text-[#A82E06]">{error}</div>}
 
       {/* ── 2 COLONNES sur ordinateur : carte | panneau ── */}
       <div className="mt-4 lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-5">
@@ -1990,8 +1990,8 @@ export default function MapPage() {
                 RETIRÉE, comme dans l'app : pendant une balade, un drapeau vert
                 compact (durée · qui me suit) se pose au-dessus du bouton
                 Balade de la barre de droite. */}
-            <Link href="/friends" data-map-overlay="" onPointerDown={revealControls} title={t("map_friends_btn")} aria-label={t("map_friends_btn")} className={`pointer-events-auto inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-full py-1 text-sm font-bold hover:scale-[1.03] ${compactTop ? "px-1.5" : "pl-1.5 pr-4"}`} style={{ ...glassStyle(dark), color: dark ? "#FBEFE6" : "#231715" }}>
-              <span className="grid h-8 w-8 place-items-center rounded-full" style={{ background: "linear-gradient(165deg,#F48AB4,#E0568B)", border: "1.5px solid #fff" }}><AppIcon name="friends" size={17} color="#fff" /></span>
+            <Link href="/friends" data-map-overlay="" onPointerDown={revealControls} title={t("map_friends_btn")} aria-label={t("map_friends_btn")} className={`pointer-events-auto inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-full py-1 text-sm font-bold hover:scale-[1.03] ${compactTop ? "px-1.5" : "pl-1.5 pr-4"}`} style={{ ...glassStyle(dark), color: dark ? "#FFECDF" : "#210702" }}>
+              <span className="grid h-8 w-8 place-items-center rounded-full" style={{ background: "linear-gradient(135deg,#FC4076,#E02F68)", border: "1.5px solid #fff" }}><AppIcon name="friends" size={17} color="#fff" /></span>
               {!compactTop && t("map_friends_btn")}
             </Link>
           </div>
@@ -2004,7 +2004,7 @@ export default function MapPage() {
               (mêmes pour les 3 rôles, comme l'app) : ? (légende), loupe
               (recherche de ville), Actualiser, Options. */}
           {/* 26/10 (2610, maquette de l'app) — les 4 boutons du haut à droite en couleur PLEINE du
-              rôle actif (propriétaire #f23b16, gardien #1a6cff, promeneur #12b350), 38 px, contour
+              rôle actif (propriétaire #F14E19, gardien #3B75FE, promeneur #089642), 38 px, contour
               blanc 1,5 px, ombre teintée, icône blanche 19 px, appui 94 %. */}
           <div data-map-overlay="" onPointerDown={revealControls} className={`absolute right-2 top-2 z-[1000] flex items-center ${fadeCls}`}>
             <TopBtn2610 role={roleKey(myRole)} icon="question_mark" label={t("legend_btn")} onClick={() => setLegendOpen(true)} />
@@ -2025,9 +2025,9 @@ export default function MapPage() {
             <TopBtn2610 role={roleKey(myRole)} icon="settings" label={t("p589_options")} onClick={openOptions} />
           </div>
           {locateMsg && (
-            <div className="absolute bottom-[270px] right-[72px] z-[1100] max-w-[230px] rounded-2xl bg-white px-3 py-2 text-[12px] font-medium text-[#231715] shadow-[0_10px_26px_-10px_rgba(120,53,15,0.45)]">
+            <div className="absolute bottom-[270px] right-[72px] z-[1100] max-w-[230px] rounded-2xl bg-white px-3 py-2 text-[12px] font-medium text-[#210702] shadow-[0_10px_26px_-10px_rgba(132,36,4,0.45)]">
               {locateMsg}
-              <button type="button" onClick={() => setLocateMsg(null)} className="ml-2 font-bold text-[#C92A12]" aria-label="OK">OK</button>
+              <button type="button" onClick={() => setLocateMsg(null)} className="ml-2 font-bold text-[#CF3A0B]" aria-label="OK">OK</button>
             </div>
           )}
 
@@ -2035,29 +2035,29 @@ export default function MapPage() {
               calcul en cours, résultat (mode, distance, durée), refus
               « abonnement requis » ou erreur — jamais un clic sans effet. */}
           {(routeLoading || route || directionsLocked || directionsError) && !joinText && (
-            <div className="absolute left-3 right-3 top-[64px] z-[1060] rounded-[18px] bg-white p-2.5 shadow-[0_10px_28px_-10px_rgba(35,23,21,0.45)] sm:right-auto sm:top-3 sm:w-[340px]" role="status">
+            <div className="absolute left-3 right-3 top-[64px] z-[1060] rounded-[18px] bg-white p-2.5 shadow-[0_10px_28px_-10px_rgba(33,7,2,0.45)] sm:right-auto sm:top-3 sm:w-[340px]" role="status">
               <div className="flex items-center gap-2">
                 <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full" style={{ background: `${routeColor}1f` }}>
-                  {routeLoading ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-t-transparent" style={{ borderColor: routeColor, borderTopColor: "transparent" }} /> : <AppIcon name="route" size={17} color={directionsLocked ? "#6B21A8" : directionsError ? "#9E1F0B" : routeColor} />}
+                  {routeLoading ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-t-transparent" style={{ borderColor: routeColor, borderTopColor: "transparent" }} /> : <AppIcon name="route" size={17} color={directionsLocked ? "#B81F54" : directionsError ? "#A82E06" : routeColor} />}
                 </span>
-                <div className="min-w-0 flex-1 text-[13px] font-bold leading-tight text-[#231715]">
+                <div className="min-w-0 flex-1 text-[13px] font-bold leading-tight text-[#210702]">
                   {routeLoading
                     ? t("route_computing")
                     : directionsLocked
-                      ? <span style={{ color: "#6B21A8" }}>{t("map_directions_locked")}</span>
+                      ? <span style={{ color: "#B81F54" }}>{t("map_directions_locked")}</span>
                       : directionsError
-                        ? <span style={{ color: "#9E1F0B" }}>{t("map_directions_error")}</span>
+                        ? <span style={{ color: "#A82E06" }}>{t("map_directions_error")}</span>
                         : route && route.distanceMeters != null && route.durationSeconds != null
                           ? t("map_route_distance").replace("{km}", (route.distanceMeters / 1000).toFixed(1)).replace("{min}", formatRouteDuration(route.durationSeconds))
                           : t("map_route_ready")}
                   {routeFrom === "center" && !directionsLocked && !directionsError && (
-                    <span className="mt-0.5 block text-[11px] font-semibold text-[#9A3412]">{t("route_from_center")}</span>
+                    <span className="mt-0.5 block text-[11px] font-semibold text-[#AB2F06]">{t("route_from_center")}</span>
                   )}
                 </div>
-                <button type="button" onClick={clearRoute} aria-label={t("common_close")} className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#FAF1EC]"><AppIcon name="close" size={15} color="#231715" /></button>
+                <button type="button" onClick={clearRoute} aria-label={t("common_close")} className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#FFEFE3]"><AppIcon name="close" size={15} color="#210702" /></button>
               </div>
               {directionsLocked ? (
-                <Link href="/boutique" className="mt-2 flex min-h-[40px] items-center justify-center gap-2 rounded-[12px] px-3 text-xs font-bold text-white" style={{ background: "linear-gradient(90deg,#7C3AED,#6D28D9)" }}>
+                <Link href="/boutique" className="mt-2 flex min-h-[40px] items-center justify-center gap-2 rounded-[12px] px-3 text-xs font-bold text-white" style={{ background: "linear-gradient(135deg,#FC4076,#E02F68)" }}>
                   <AppIcon name="crown" size={15} color="#fff" />{t("map_directions_locked_cta")}
                 </Link>
               ) : routeTarget && !directionsError ? (
@@ -2086,30 +2086,30 @@ export default function MapPage() {
               au-dessus de lui (il ne couvre personne). ✕ efface le trajet et rend la caméra au suivi. */}
           {joinText && !followSheet && (
             <div className="pointer-events-none absolute bottom-[76px] left-[68px] right-[68px] z-[1055] flex justify-center">
-              <div data-join613="" role="status" className="pointer-events-auto flex max-w-full items-center gap-2 rounded-[18px] bg-white py-1.5 pl-2 pr-1.5 shadow-[0_10px_26px_-10px_rgba(35,23,21,0.5)]" style={{ boxShadow: `inset 0 0 0 1.5px ${routeColor}66, 0 10px 26px -10px rgba(35,23,21,0.5)` }}>
+              <div data-join613="" role="status" className="pointer-events-auto flex max-w-full items-center gap-2 rounded-[18px] bg-white py-1.5 pl-2 pr-1.5 shadow-[0_10px_26px_-10px_rgba(33,7,2,0.5)]" style={{ boxShadow: `inset 0 0 0 1.5px ${routeColor}66, 0 10px 26px -10px rgba(33,7,2,0.5)` }}>
                 <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full" style={{ background: `${routeColor}1f` }}><AppIcon name="route" size={17} color={routeColor} /></span>
-                <span data-join613-text="" className="min-w-0 text-[13px] font-bold leading-snug text-[#231715]">{joinText}</span>
-                <button type="button" onClick={clearRoute} aria-label={t("common_close")} className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#FAF1EC]"><AppIcon name="close" size={15} color="#231715" /></button>
+                <span data-join613-text="" className="min-w-0 text-[13px] font-bold leading-snug text-[#210702]">{joinText}</span>
+                <button type="button" onClick={clearRoute} aria-label={t("common_close")} className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#FFEFE3]"><AppIcon name="close" size={15} color="#210702" /></button>
               </div>
             </div>
           )}
           {followed && (
             <div className="pointer-events-none absolute inset-x-0 bottom-5 z-[1050] flex flex-col items-center gap-2 px-[100px] max-[420px]:px-[96px]">
               {followSheet && (
-                <div className="pointer-events-auto w-full max-w-[300px] rounded-[20px] bg-white p-2 shadow-[0_12px_32px_-8px_rgba(76,29,149,0.45)] max-[420px]:-mx-[30px] max-[420px]:w-[calc(100%+60px)]" role="dialog" aria-label={t("live_sheet_title")}>
+                <div className="pointer-events-auto w-full max-w-[300px] rounded-[20px] bg-white p-2 shadow-[0_12px_32px_-8px_rgba(164,27,75,0.45)] max-[420px]:-mx-[30px] max-[420px]:w-[calc(100%+60px)]" role="dialog" aria-label={t("live_sheet_title")}>
                   <div className="grid grid-cols-2 gap-1.5">
-                    <button type="button" onClick={() => { setFollowPaused(false); setFocusTarget({ lat: followed.lat, lng: followed.lng, ts: Date.now(), minZoom: 16 }); setFollowSheet(false); }} className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-[14px] bg-[#EDE9FE] px-2 text-xs font-bold text-[#5B21B6]">
-                      <AppIcon name="locate" size={16} color="#6D28D9" className="shrink-0" />{t("live_recenter")}
+                    <button type="button" onClick={() => { setFollowPaused(false); setFocusTarget({ lat: followed.lat, lng: followed.lng, ts: Date.now(), minZoom: 16 }); setFollowSheet(false); }} className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-[14px] bg-[#FFECF1] px-2 text-xs font-bold text-[#C52259]">
+                      <AppIcon name="locate" size={16} color="#E13069" className="shrink-0" />{t("live_recenter")}
                     </button>
-                    <button type="button" onClick={() => { handleDirections({ lat: followed.lat, lng: followed.lng, friendId: followed.userId }); setFollowSheet(false); }} className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-[14px] bg-[#DCFCE7] px-2 text-xs font-bold text-[#15803D]">
+                    <button type="button" onClick={() => { handleDirections({ lat: followed.lat, lng: followed.lng, friendId: followed.userId }); setFollowSheet(false); }} className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-[14px] bg-[#DCF8E7] px-2 text-xs font-bold text-[#077A38]">
                       {/* 613 — comme l'app : pendant un suivi, « Rejoindre john » (même action : le chemin vers lui). */}
-                      <AppIcon name="route" size={16} color="#15803D" className="shrink-0" /><span data-join613-btn="" className="min-w-0 text-center leading-tight break-words">{joinLabel613(t, followed.name)}</span>
+                      <AppIcon name="route" size={16} color="#077A38" className="shrink-0" /><span data-join613-btn="" className="min-w-0 text-center leading-tight break-words">{joinLabel613(t, followed.name)}</span>
                     </button>
-                    <button type="button" onClick={() => { void openMessage({ id: followed.userId, role: followed.role, name: followed.name }); }} className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-[14px] bg-[#DBEAFE] px-2 text-xs font-bold text-[#1E4FB0]">
-                      <AppIcon name="chat" size={16} color="#1E4FB0" className="shrink-0" />{t("live_message")}
+                    <button type="button" onClick={() => { void openMessage({ id: followed.userId, role: followed.role, name: followed.name }); }} className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-[14px] bg-[#DEE8FF] px-2 text-xs font-bold text-[#1B50CC]">
+                      <AppIcon name="chat" size={16} color="#1B50CC" className="shrink-0" />{t("live_message")}
                     </button>
-                    <button type="button" onClick={stopFollow} className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-[14px] px-2 text-xs font-bold text-[#9E1F0B] ring-1 ring-inset ring-[#F3C4BA]">
-                      <AppIcon name="close" size={16} color="#9E1F0B" className="shrink-0" />{t("live_stop_follow")}
+                    <button type="button" onClick={stopFollow} className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-[14px] px-2 text-xs font-bold text-[#A82E06] ring-1 ring-inset ring-[#FFCDAE]">
+                      <AppIcon name="close" size={16} color="#A82E06" className="shrink-0" />{t("live_stop_follow")}
                     </button>
                   </div>
                 </div>
@@ -2124,9 +2124,9 @@ export default function MapPage() {
                 }}
                 aria-expanded={followSheet}
                 aria-label={t("live_open_sheet")}
-                className="pointer-events-auto inline-flex min-h-[44px] max-w-full items-center gap-2 rounded-full bg-cream/95 py-1 pl-1 pr-3 text-xs font-bold text-[#231715] shadow-[0_8px_24px_-6px_rgba(76,29,149,0.45)] ring-1 ring-[#DDD6FE] backdrop-blur"
+                className="pointer-events-auto inline-flex min-h-[44px] max-w-full items-center gap-2 rounded-full bg-cream/95 py-1 pl-1 pr-3 text-xs font-bold text-[#210702] shadow-[0_8px_24px_-6px_rgba(164,27,75,0.45)] ring-1 ring-[#FFDCE6] backdrop-blur"
               >
-                <span className="relative h-9 w-9 shrink-0 overflow-hidden rounded-full" style={{ border: "2.5px solid #F06AA0", background: ROLE_COLOR[roleKey(followed.role)] }}>
+                <span className="relative h-9 w-9 shrink-0 overflow-hidden rounded-full" style={{ border: "2.5px solid #FD729A", background: ROLE_COLOR[roleKey(followed.role)] }}>
                   {followed.avatar ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={followed.avatar} alt="" className="h-full w-full object-cover" />
@@ -2139,18 +2139,18 @@ export default function MapPage() {
                     ~10 caractères et n'est tronqué que s'il est vraiment long. */}
                 <span data-follow-pill-text="" className="flex min-w-0 items-center gap-2 max-[420px]:flex-col max-[420px]:items-start max-[420px]:gap-0 max-[420px]:leading-tight">
                   <span data-follow-pill-name="" className="min-w-[min(10ch,100%)] max-w-full truncate">{followed.name}</span>
-                  <span className="inline-flex shrink-0 items-center gap-1 max-[420px]:text-[11px]" style={{ color: followed.state === "lost" ? "#C2410C" : "#6D28D9" }}>
-                    <span className={`inline-block h-2 w-2 rounded-full ${followed.state === "lost" ? "" : "animate-pulse"}`} style={{ background: followed.state === "lost" ? "#EA580C" : "#7C3AED" }} />
+                  <span className="inline-flex shrink-0 items-center gap-1 max-[420px]:text-[11px]" style={{ color: followed.state === "lost" ? "#C63809" : "#E13069" }}>
+                    <span className={`inline-block h-2 w-2 rounded-full ${followed.state === "lost" ? "" : "animate-pulse"}`} style={{ background: followed.state === "lost" ? "#E63815" : "#FC4076" }} />
                     {followed.state === "lost" ? t("live_state_lost") : t("live_state_live")} · {formatAgo(followed.lastSeenAt ? nowTs - new Date(followed.lastSeenAt).getTime() : 0, t)}
                   </span>
                 </span>
-                <span className={`shrink-0 text-[#6D28D9] transition-transform ${followSheet ? "rotate-90" : "-rotate-90"}`}><AppIcon name="arrow-right" size={14} color="#6D28D9" /></span>
+                <span className={`shrink-0 text-[#E13069] transition-transform ${followSheet ? "rotate-90" : "-rotate-90"}`}><AppIcon name="arrow-right" size={14} color="#E13069" /></span>
               </button>
             </div>
           )}
           {/* 02/10 (607) — rappel hors Balade, près du bouton Balade (barre de droite). */}
           {plush && !plush.walkActive && plush.nearbyCount > 0 && !plushHintClosed && (
-            <div role="status" data-plush-hint="" className="absolute bottom-[110px] right-[64px] z-[1050] flex max-w-[min(300px,calc(100%-136px))] items-center gap-2 rounded-[18px] py-2 pl-3 pr-1.5 text-[13px] font-bold leading-snug text-white shadow-[0_12px_26px_-12px_rgba(21,128,61,0.9)]" style={{ background: "linear-gradient(165deg,#43B862,#16A34A 55%,#15803D)", border: "1.5px solid #fff" }}>
+            <div role="status" data-plush-hint="" className="absolute bottom-[110px] right-[64px] z-[1050] flex max-w-[min(300px,calc(100%-136px))] items-center gap-2 rounded-[18px] py-2 pl-3 pr-1.5 text-[13px] font-bold leading-snug text-white shadow-[0_12px_26px_-12px_rgba(7,115,54,0.9)]" style={{ background: "linear-gradient(135deg,#0A9A45,#078A3C)", border: "1.5px solid #fff" }}>
               <span className="min-w-0 break-words">{plush.nearbyCount === 1 ? t("plush607_nearby_one") : t("plush607_nearby_other").replace("{n}", String(plush.nearbyCount))}</span>
               <button type="button" onClick={closePlushHint} aria-label={t("common_close")} className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/20 text-white">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M6 18L18 6" /></svg>
@@ -2159,7 +2159,7 @@ export default function MapPage() {
           )}
           {/* 02/10 (607) — bannière de capture « +20 PawPoints ! 🧸 » (dorée : or). */}
           {plushBanner && (
-            <div key={plushBanner.key} role="status" data-plush-banner="" className="pointer-events-none absolute left-1/2 top-16 z-[1200] w-max max-w-[calc(100%-32px)] -translate-x-1/2 rounded-full px-5 py-3 text-center text-[15px] font-extrabold text-white shadow-[0_14px_30px_-12px_rgba(90,40,20,0.6)]" style={{ background: plushBanner.kind === "golden" ? "linear-gradient(165deg,#F4C04A,#D99A0B 55%,#B07800)" : "linear-gradient(165deg,#43B862,#16A34A 55%,#15803D)", border: "2px solid #fff" }}>
+            <div key={plushBanner.key} role="status" data-plush-banner="" className="pointer-events-none absolute left-1/2 top-16 z-[1200] w-max max-w-[calc(100%-32px)] -translate-x-1/2 rounded-full px-5 py-3 text-center text-[15px] font-extrabold text-white shadow-[0_14px_30px_-12px_rgba(106,29,4,0.6)]" style={{ background: plushBanner.kind === "golden" ? "linear-gradient(135deg,#FFC04F,#FFA91F)" : "linear-gradient(135deg,#0A9A45,#078A3C)", border: "2px solid #fff" }}>
               {plushBanner.kind === "daily" ? t("plush607_daily_done") : t(plushBanner.kind === "golden" ? "plush607_golden_won" : "plush607_caught").replace("{points}", String(plushBanner.points))}
               {plushBanner.progress && ` · ${t("plush611_progress").replace("@n", String(plushBanner.progress.n)).replace("@max", String(plushBanner.progress.max))}`}
               {plushBanner.collector != null && ` · ${t("plush607_collector_won").replace("{points}", String(plushBanner.collector))}`}
@@ -2176,8 +2176,8 @@ export default function MapPage() {
           {/* Viseur de placement (Tag spot / Signaler). */}
           {createKind && (
             <div className="pointer-events-none absolute left-1/2 top-1/2 z-[1100] -translate-x-1/2 -translate-y-1/2">
-              <div className="h-5 w-5 rounded-full border-[2.5px] border-white shadow-lg" style={{ backgroundColor: createKind === "spot" ? "#17141F" : "#D32F2F" }} />
-              <div className="absolute left-1/2 top-1/2 h-10 w-10 -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ border: `2px solid ${createKind === "spot" ? "#17141F" : "#D32F2F"}`, opacity: 0.5 }} />
+              <div className="h-5 w-5 rounded-full border-[2.5px] border-white shadow-lg" style={{ backgroundColor: createKind === "spot" ? "#210702" : "#E22F2F" }} />
+              <div className="absolute left-1/2 top-1/2 h-10 w-10 -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ border: `2px solid ${createKind === "spot" ? "#210702" : "#E22F2F"}`, opacity: 0.5 }} />
             </div>
           )}
 
@@ -2236,7 +2236,7 @@ export default function MapPage() {
                   tap={railFit.btn}
                   size={Math.min(38, railFit.btn - 6)}
                   {...(b.child ? { children: b.child } : {})}
-                  badge={b.count ? <span data-pp-rail-count="" className="grid h-[18px] min-w-[18px] place-items-center rounded-full bg-[#16A34A] px-1 text-[10.5px] font-extrabold leading-none text-white ring-2 ring-white">{b.count}</span> : b.dot ? <JewelDot /> : undefined}
+                  badge={b.count ? <span data-pp-rail-count="" className="grid h-[18px] min-w-[18px] place-items-center rounded-full bg-[#078A3C] px-1 text-[10.5px] font-extrabold leading-none text-white ring-2 ring-white">{b.count}</span> : b.dot ? <JewelDot /> : undefined}
                 />
               ))}
               {/* 601 — « Personnaliser mes boutons » (même bouton que l'app). */}
@@ -2272,12 +2272,12 @@ export default function MapPage() {
               {/* 02/10 (607) — mini-peluches : afficher / masquer, seulement pendant MA Balade
                   (hors de la liste personnalisable : la barre de l'app n'a pas ce bouton). */}
               {plush?.walkActive && (
-                <CapsuleBtn key="cap-plush" dark={dark} color="#16A34A" label={t("plush607_layer")} pressed={plushShown} onClick={() => { const v = !plushShown; setPlushShown(v); saveLayers({ plush: v }); }}>
+                <CapsuleBtn key="cap-plush" dark={dark} color="#078A3C" label={t("plush607_layer")} pressed={plushShown} onClick={() => { const v = !plushShown; setPlushShown(v); saveLayers({ plush: v }); }}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <span className="relative grid place-items-center">
                     <img src="/plush/teddy.png" alt="" width={26} height={26} data-plush-toggle={plushShown ? "on" : "off"} style={{ width: 26, height: 26, objectFit: "contain" }} />
                     {/* Éteint = barré (vert plein, jamais une image grisée), comme « tout le monde ». */}
-                    {!plushShown && <svg aria-hidden="true" viewBox="0 0 26 26" width="26" height="26" className="absolute inset-0"><path d="M4 22L22 4" stroke="#fff" strokeWidth="5" strokeLinecap="round" /><path d="M4 22L22 4" stroke="#15803D" strokeWidth="2.6" strokeLinecap="round" /></svg>}
+                    {!plushShown && <svg aria-hidden="true" viewBox="0 0 26 26" width="26" height="26" className="absolute inset-0"><path d="M4 22L22 4" stroke="#fff" strokeWidth="5" strokeLinecap="round" /><path d="M4 22L22 4" stroke="#077A38" strokeWidth="2.6" strokeLinecap="round" /></svg>}
                   </span>
                 </CapsuleBtn>
               )}
@@ -2288,7 +2288,7 @@ export default function MapPage() {
                   </CapsuleBtn>
                 );
                 if (id === "everyone") return (
-                  <CapsuleBtn key="cap-everyone" dark={dark} color="#E8448F" label={showMembers ? t("map_members_hide") : t("map_members_show")} pressed={showMembers} onClick={() => { const v = !showMembers; setShowMembers(v); saveLayers({ everyone: v }); }}>
+                  <CapsuleBtn key="cap-everyone" dark={dark} color="#FC4076" label={showMembers ? t("map_members_hide") : t("map_members_show")} pressed={showMembers} onClick={() => { const v = !showMembers; setShowMembers(v); saveLayers({ everyone: v }); }}>
                     {/* 01/10 (607, décision 4.4) — UN comportement : afficher / masquer
                         tous les membres. Allumé = rose appuyé ; éteint = icône barrée. Même
                         état que l'app (pawMap.layers.everyone, PAM) et mêmes textes. */}
@@ -2333,7 +2333,7 @@ export default function MapPage() {
                   label={`${t("m586_vis_title")} : ${t(visibility === "all" ? "v587_all_t" : visibility === "friends" ? "v587_friends_t" : "v587_hidden_t")} — ${t(visibility === "all" ? "v587_all_d" : visibility === "friends" ? "v587_friends_d" : "v587_hidden_d")}`}
                   pressed={visibility !== "all"}
                   onClick={() => { void changeVisibility(nextMapVisibility(visibility)); }}
-                  badge={visibility === "friends" ? <span className="block h-[9px] w-[9px] rounded-full" style={{ background: "#E8448F", boxShadow: "0 0 0 1.5px #FFFFFF" }} /> : undefined}
+                  badge={visibility === "friends" ? <span className="block h-[9px] w-[9px] rounded-full" style={{ background: "#FC4076", boxShadow: "0 0 0 1.5px #FFFFFF" }} /> : undefined}
                 >
                   {friendsOnlyBusy ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" /> : <EyeIcon state={visibility} />}
                 </CapsuleBtn>
@@ -2343,29 +2343,27 @@ export default function MapPage() {
               {/* 601 — « Modifier la barre de droite » (même bouton que l'app). */}
               <BarEditBtn dark={dark} label={t("p601_pawmap601_capsule_customize")} onClick={() => setCustomizeBar("capsule")} />
               {/* Un trait, puis le BOUTON PRINCIPAL du rôle (libellé dessous). */}
-              <span aria-hidden="true" className="my-1.5 block h-[2px] w-7 rounded-full" style={{ background: dark ? "#5A3B2F" : "#EBD7CC" }} />
+              <span aria-hidden="true" className="my-1.5 block h-[2px] w-7 rounded-full" style={{ background: dark ? "#522414" : "#FFD2B6" }} />
               {isOwner ? (
                 <Link href="/posts/create" title={t("m586_publish_long")} aria-label={t("m586_publish_long")} className="hps-jewel flex flex-col items-center">
                   <span className="grid h-11 w-11 place-items-center">
-                    <span className="hps-jewel-disc relative grid h-10 w-10 place-items-center rounded-full" style={{ background: "linear-gradient(170deg,#D9442C -20%,#C92A12 40%,#B8231A 100%)", boxShadow: "inset 0 0 0 1.5px rgba(255,255,255,.3), inset 0 -3px 5px rgba(23,12,8,.22), 0 0 0 1px rgba(23,12,8,.12), 0 6px 12px -5px #C92A12CC" }}>
-                      <span aria-hidden="true" className="pointer-events-none absolute" style={{ left: 5, right: 5, top: 3, height: "45%", borderRadius: "50% 50% 45% 45%", background: "linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0))" }} />
+                    <span className="hps-jewel-disc relative grid h-10 w-10 place-items-center rounded-full" style={{ background: "linear-gradient(135deg,#F5551A,#E53715)", boxShadow: "inset 0 0 0 1.5px rgba(255,255,255,.3), 0 0 0 1px rgba(33,7,2,.12), 0 6px 12px -5px #CF3A0BCC" }}>
                       <span className="relative grid place-items-center"><PawSymbol name="campaign" size={21} gradient /></span>
-                      <span aria-hidden="true" className="absolute -right-1 -top-1 grid h-[17px] w-[17px] place-items-center rounded-full bg-white" style={{ boxShadow: "inset 0 0 0 1.4px #D8352A, 0 2px 5px -1px rgba(146,31,11,0.45)" }}>
-                        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="#D8352A" strokeWidth="3.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13" /></svg>
+                      <span aria-hidden="true" className="absolute -right-1 -top-1 grid h-[17px] w-[17px] place-items-center rounded-full bg-white" style={{ boxShadow: "inset 0 0 0 1.4px #E22F2F, 0 2px 5px -1px rgba(156,43,5,0.45)" }}>
+                        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="#E22F2F" strokeWidth="3.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13" /></svg>
                       </span>
                     </span>
                   </span>
-                  <span className="whitespace-nowrap px-0.5 text-[9.5px] font-bold leading-none" style={{ color: dark ? "#FFB39E" : ROLE_SOLID_UI.owner, fontFamily: "Poppins, Inter, system-ui, sans-serif" }}>{t("m586_publish")}</span>
+                  <span className="whitespace-nowrap px-0.5 text-[9.5px] font-bold leading-none" style={{ color: dark ? "#FFC5A1" : ROLE_SOLID_UI.owner, fontFamily: "Poppins, Inter, system-ui, sans-serif" }}>{t("m586_publish")}</span>
                 </Link>
               ) : (
                 <Link href="/posts" title={t("map_seek_requests")} aria-label={t("map_seek_requests")} className="hps-jewel flex flex-col items-center">
                   <span className="grid h-11 w-11 place-items-center">
-                    <span className="hps-jewel-disc relative grid h-10 w-10 place-items-center rounded-full" style={{ background: `linear-gradient(170deg,${JEWEL_ROLE[roleKey(myRole)][0]} -20%,${JEWEL_ROLE[roleKey(myRole)][1]} 40%,${JEWEL_ROLE[roleKey(myRole)][2]} 100%)`, boxShadow: `inset 0 0 0 1.5px rgba(255,255,255,.3), inset 0 -3px 5px rgba(23,12,8,.22), 0 0 0 1px rgba(23,12,8,.12), 0 6px 12px -5px ${JEWEL_ROLE[roleKey(myRole)][1]}CC` }}>
-                      <span aria-hidden="true" className="pointer-events-none absolute" style={{ left: 5, right: 5, top: 3, height: "45%", borderRadius: "50% 50% 45% 45%", background: "linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0))" }} />
+                    <span className="hps-jewel-disc relative grid h-10 w-10 place-items-center rounded-full" style={{ background: `linear-gradient(135deg,${JEWEL_ROLE[roleKey(myRole)][0]},${JEWEL_ROLE[roleKey(myRole)][1]})`, boxShadow: `inset 0 0 0 1.5px rgba(255,255,255,.3), 0 0 0 1px rgba(33,7,2,.12), 0 6px 12px -5px ${JEWEL_ROLE[roleKey(myRole)][1]}CC` }}>
                       <span className="relative grid place-items-center"><PawSymbol name="assignment" size={21} gradient /></span>
                     </span>
                   </span>
-                  <span className="whitespace-nowrap font-bold leading-none tracking-[-0.02em]" style={{ fontSize: t("map_seek_requests").length > 9 ? 8 : 9.5, color: dark ? (roleKey(myRole) === "walker" ? "#A7F0BC" : "#BFD4FF") : ROLE_SOLID_UI[roleKey(myRole)], fontFamily: "Poppins, Inter, system-ui, sans-serif" }}>{t("map_seek_requests")}</span>
+                  <span className="whitespace-nowrap font-bold leading-none tracking-[-0.02em]" style={{ fontSize: t("map_seek_requests").length > 9 ? 8 : 9.5, color: dark ? (roleKey(myRole) === "walker" ? "#9DE9BD" : "#C7D8FF") : ROLE_SOLID_UI[roleKey(myRole)], fontFamily: "Poppins, Inter, system-ui, sans-serif" }}>{t("map_seek_requests")}</span>
                 </Link>
               )}
             </div>
@@ -2378,7 +2376,7 @@ export default function MapPage() {
               ouvre le panneau. */}
           {shareToast && (
             <div className="pointer-events-none absolute inset-x-0 top-[64px] z-[1070] flex justify-center px-4" role="status">
-              <span className="rounded-full bg-white px-4 py-2 text-[13px] font-bold text-[#9E1F0B] shadow-[0_10px_26px_-10px_rgba(120,53,15,0.5)]">{t("p589_link_copied")}</span>
+              <span className="rounded-full bg-white px-4 py-2 text-[13px] font-bold text-[#A82E06] shadow-[0_10px_26px_-10px_rgba(132,36,4,0.5)]">{t("p589_link_copied")}</span>
             </div>
           )}
 
@@ -2491,7 +2489,7 @@ export default function MapPage() {
             « Mes abonnements sur la carte », puis les listes. Aucune fonction
             retirée. */}
         <aside
-          className={`fixed inset-x-0 bottom-0 z-[1500] flex flex-col rounded-t-[28px] bg-[#FFF4ED] shadow-[0_-10px_40px_-10px_rgba(35,23,21,0.35)] transition-[height,box-shadow] duration-300 ${sheetH} lg:static lg:z-auto lg:h-[calc(100vh-230px)] lg:min-h-[340px] lg:rounded-[28px] lg:bg-[#FAF1EC] ${optionsFlash ? "lg:shadow-[0_0_0_3px_#C92A12,0_18px_40px_-18px_rgba(185,36,37,0.6)]" : "lg:shadow-none"}`}
+          className={`fixed inset-x-0 bottom-0 z-[1500] flex flex-col rounded-t-[28px] bg-[#FFF3E9] shadow-[0_-10px_40px_-10px_rgba(33,7,2,0.35)] transition-[height,box-shadow] duration-300 ${sheetH} lg:static lg:z-auto lg:h-[calc(100vh-230px)] lg:min-h-[340px] lg:rounded-[28px] lg:bg-[#FFEFE3] ${optionsFlash ? "lg:shadow-[0_0_0_3px_#CF3A0B,0_18px_40px_-18px_rgba(205,39,39,0.6)]" : "lg:shadow-none"}`}
          style={fitH && typeof window !== "undefined" && window.innerWidth >= 1024 ? { height: fitH } : undefined}>
           {/* Poignée (téléphone, tablette) : glisser vers le bas = ranger,
               vers le haut = agrandir ; un clic alterne moitié / plein écran. */}
@@ -2503,16 +2501,16 @@ export default function MapPage() {
             aria-label={sheet === "full" ? t("map_sheet_less") : t("map_sheet_more")}
             className="flex h-5 w-full shrink-0 touch-none items-end justify-center lg:hidden"
           >
-            <span className="block h-1.5 w-12 rounded-full" style={{ background: "#E4B5A6" }} />
+            <span className="block h-1.5 w-12 rounded-full" style={{ background: "#FFB98F" }} />
           </button>
           {/* En-tête : roue orange + « Options de la carte » + croix. */}
           <div className="flex shrink-0 items-center gap-3 px-4 pb-2 pt-2 lg:px-5 lg:pt-5">
-            <span className="relative grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full" style={{ background: "linear-gradient(165deg,#C92A12 0%,#C92A12 50%,#9E1F0B 100%)", border: "1.5px solid #FFFFFF", boxShadow: "0 6px 14px -6px rgba(185,36,37,0.8)" }}>
+            <span className="relative grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full" style={{ background: "linear-gradient(135deg,#F5551A,#E53715)", border: "1.5px solid #FFFFFF", boxShadow: "0 6px 14px -6px rgba(205,39,39,0.8)" }}>
               <GearIcon size={20} />
             </span>
-            <h2 className="min-w-0 flex-1 font-display text-[18px] font-bold leading-tight tracking-[-0.01em] text-[#231715]">{t("p589_options")}</h2>
+            <h2 className="min-w-0 flex-1 font-display text-[18px] font-bold leading-tight tracking-[-0.01em] text-[#210702]">{t("p589_options")}</h2>
             <button type="button" onClick={() => setSheet("closed")} aria-label={t("m586_options_close")} title={t("m586_options_close")} className="grid h-11 w-11 shrink-0 place-items-center rounded-full lg:hidden">
-              <span className="grid h-9 w-9 place-items-center rounded-full bg-[#FBE3DC]"><AppIcon name="close" size={15} color="#9E1F0B" /></span>
+              <span className="grid h-9 w-9 place-items-center rounded-full bg-[#FFE6D6]"><AppIcon name="close" size={15} color="#A82E06" /></span>
             </button>
           </div>
 
@@ -2520,27 +2518,27 @@ export default function MapPage() {
             {/* BOUTON PRINCIPAL : propriétaire → « Publier » ; les 3 profils →
                 la ligne du direct (il se lance dans l'app). */}
             {isOwner && (
-              <Link href="/posts/create" className="mb-2.5 flex min-h-[52px] items-center gap-3 rounded-2xl p-2.5 pr-3 text-left text-white transition hover:brightness-105" style={{ background: "linear-gradient(90deg,#C92A12,#C92A12 55%,#9E1F0B)", boxShadow: "0 12px 24px -14px #9E1F0B" }}>
+              <Link href="/posts/create" className="mb-2.5 flex min-h-[52px] items-center gap-3 rounded-2xl p-2.5 pr-3 text-left text-white transition hover:brightness-105" style={{ background: "linear-gradient(135deg,#F5551A,#E53715)", boxShadow: "0 12px 24px -14px #A82E06" }}>
                 <span className="relative grid h-9 w-9 shrink-0 place-items-center rounded-full" style={{ background: "rgba(255,255,255,0.18)", border: "1.5px solid #FFFFFF" }}><AppIcon name="megaphone" size={18} color="#fff" /></span>
                 <span className="min-w-0 flex-1 text-sm font-bold">{t("m586_publish_long")}</span>
                 <AppIcon name="arrow-right" size={16} color="#FFFFFF" />
               </Link>
             )}
-            <button type="button" onClick={() => setLiveInfoOpen(true)} className="mb-3 flex min-h-[52px] w-full items-center gap-3 rounded-2xl bg-white p-2.5 pr-3 text-left shadow-[0_6px_18px_-14px_rgba(120,53,15,0.6)] transition hover:bg-[#FFF7F1]">
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full" style={{ background: myLive.on ? "linear-gradient(165deg,#22C55E,#16A34A 55%,#15803D)" : "linear-gradient(165deg,#2C2533,#17141F)" }}><LiveIcon size={18} /></span>
+            <button type="button" onClick={() => setLiveInfoOpen(true)} className="mb-3 flex min-h-[52px] w-full items-center gap-3 rounded-2xl bg-white p-2.5 pr-3 text-left shadow-[0_6px_18px_-14px_rgba(132,36,4,0.6)] transition hover:bg-[#FFF6ED]">
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full" style={{ background: myLive.on ? "linear-gradient(135deg,#0A9A45,#078A3C)" : "linear-gradient(135deg,#210702,#210702)" }}><LiveIcon size={18} /></span>
               <span className="min-w-0 flex-1">
-                <span className="block text-sm font-bold" style={{ color: myLive.on ? "#15803D" : "#17141F" }}>{myLive.on ? (myLive.startedAt ? t("m587_live_since").replace("{d}", formatAgo(nowTs - myLive.startedAt, t)) : t("m586_live_on")) : t("m586_live")}</span>
-                <span className="block text-[11px] leading-snug text-[#6E4F48]">{myLive.on ? t("m587_live_on_title") : t("m587_live_app_title")}</span>
+                <span className="block text-sm font-bold" style={{ color: myLive.on ? "#077A38" : "#210702" }}>{myLive.on ? (myLive.startedAt ? t("m587_live_since").replace("{d}", formatAgo(nowTs - myLive.startedAt, t)) : t("m586_live_on")) : t("m586_live")}</span>
+                <span className="block text-[11px] leading-snug text-[#6A3825]">{myLive.on ? t("m587_live_on_title") : t("m587_live_app_title")}</span>
               </span>
-              <AppIcon name="arrow-right" size={16} color="#17141F" />
+              <AppIcon name="arrow-right" size={16} color="#210702" />
             </button>
 
             {/* « Ce que je veux voir » : pastilles d'égale largeur, 2 colonnes. */}
-            <section className="rounded-2xl bg-white p-3 shadow-[0_6px_18px_-14px_rgba(120,53,15,0.6)]" aria-labelledby="see-title">
+            <section className="rounded-2xl bg-white p-3 shadow-[0_6px_18px_-14px_rgba(132,36,4,0.6)]" aria-labelledby="see-title">
               <div className="flex items-center gap-2">
-                <h2 id="see-title" className="min-w-0 flex-1 font-display text-[15px] font-bold text-[#231715]">{t("m586_see_title")}</h2>
-                <button type="button" onClick={() => seeAll(true)} className="min-h-[34px] rounded-xl px-3 text-[12px] font-bold text-[#17141F] transition hover:bg-[#FAF1EC]" style={{ boxShadow: "inset 0 0 0 1.5px #E4C7B8" }}>{t("m586_see_all")}</button>
-                <button type="button" onClick={() => seeAll(false)} className="min-h-[34px] rounded-xl px-3 text-[12px] font-bold text-[#17141F] transition hover:bg-[#FAF1EC]" style={{ boxShadow: "inset 0 0 0 1.5px #E4C7B8" }}>{t("m586_see_none")}</button>
+                <h2 id="see-title" className="min-w-0 flex-1 font-display text-[15px] font-bold text-[#210702]">{t("m586_see_title")}</h2>
+                <button type="button" onClick={() => seeAll(true)} className="min-h-[34px] rounded-xl px-3 text-[12px] font-bold text-[#210702] transition hover:bg-[#FFEFE3]" style={{ boxShadow: "inset 0 0 0 1.5px #FFC4A0" }}>{t("m586_see_all")}</button>
+                <button type="button" onClick={() => seeAll(false)} className="min-h-[34px] rounded-xl px-3 text-[12px] font-bold text-[#210702] transition hover:bg-[#FFEFE3]" style={{ boxShadow: "inset 0 0 0 1.5px #FFC4A0" }}>{t("m586_see_none")}</button>
               </div>
               <div className="mt-2.5 grid grid-cols-2 gap-2">
                 {seeChips.map((c) => (
@@ -2551,28 +2549,28 @@ export default function MapPage() {
                     aria-pressed={c.on}
                     className="flex min-h-[40px] min-w-0 items-center gap-1.5 rounded-xl py-1 pl-1.5 pr-2 text-left text-[12px] font-bold leading-tight transition-all duration-200 ease-out active:scale-[0.97]"
                     style={c.on
-                      ? { background: c.bg, color: c.fg, boxShadow: `0 6px 14px -8px ${c.bg}, inset 0 1px 0 rgba(255,255,255,0.25)` }
-                      : { background: "#FFFFFF", color: c.k === "spots" ? "#17141F" : c.bg, boxShadow: `inset 0 0 0 1.5px ${c.bg}` }}
+                      ? { background: c.bg, color: c.fg, boxShadow: `0 6px 14px -8px ${c.bg}` }
+                      : { background: "#FFFFFF", color: c.k === "spots" ? "#210702" : c.bg, boxShadow: `inset 0 0 0 1.5px ${c.bg}` }}
                   >
-                    <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full" style={c.on ? { background: "rgba(255,255,255,0.22)" } : { background: c.k === "spots" ? "#FFF3D1" : `${c.bg}1A` }}>{c.icon}</span>
+                    <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full" style={c.on ? { background: "rgba(255,255,255,0.22)" } : { background: c.k === "spots" ? "#FFEDCB" : `${c.bg}1A` }}>{c.icon}</span>
                     <span className="min-w-0 [overflow-wrap:anywhere]">{c.label}</span>
                   </button>
                 ))}
               </div>
-              <p className="mt-2 text-[11px] leading-snug text-[#6E4F48]">{t("m586_see_hint")}</p>
+              <p className="mt-2 text-[11px] leading-snug text-[#6A3825]">{t("m586_see_hint")}</p>
             </section>
 
             {/* RACCOURCIS : Amis et Mes abonnements (tuiles), puis les actions,
                 puis les outils en rangée d'icônes colorées. */}
-            <section className="mt-3 rounded-2xl bg-white p-3 shadow-[0_6px_18px_-14px_rgba(120,53,15,0.6)]" aria-labelledby="shortcuts-title">
-              <h2 id="shortcuts-title" className="px-0.5 font-display text-[15px] font-bold text-[#231715]">{t("p589_shortcuts")}</h2>
+            <section className="mt-3 rounded-2xl bg-white p-3 shadow-[0_6px_18px_-14px_rgba(132,36,4,0.6)]" aria-labelledby="shortcuts-title">
+              <h2 id="shortcuts-title" className="px-0.5 font-display text-[15px] font-bold text-[#210702]">{t("p589_shortcuts")}</h2>
               <div className="mt-2.5 grid grid-cols-2 gap-2">
-                <Link href="/friends" className="flex min-h-[48px] min-w-0 items-center gap-2 rounded-xl bg-[#FDEBF3] px-2.5 text-[13px] font-bold text-[#9D174D] transition hover:brightness-[0.98]">
-                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full" style={{ background: "linear-gradient(165deg,#F48AB4,#E0568B)", border: "1.5px solid #fff" }}><AppIcon name="friends" size={16} color="#fff" /></span>
+                <Link href="/friends" className="flex min-h-[48px] min-w-0 items-center gap-2 rounded-xl bg-[#FFEDF2] px-2.5 text-[13px] font-bold text-[#A61B4C] transition hover:brightness-[0.98]">
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full" style={{ background: "linear-gradient(135deg,#FC4076,#E02F68)", border: "1.5px solid #fff" }}><AppIcon name="friends" size={16} color="#fff" /></span>
                   <span className="min-w-0 leading-tight">{t("map_friends_btn")}</span>
                 </Link>
-                <Link href="/subscription" className="flex min-h-[48px] min-w-0 items-center gap-2 rounded-xl bg-[#EFE8FD] px-2.5 text-[13px] font-bold text-[#5B21B6] transition hover:brightness-[0.98]">
-                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full" style={{ background: "linear-gradient(165deg,#9B6BFF,#6A34E0)", border: "1.5px solid #fff" }}><AppIcon name="crown" size={16} color="#fff" /></span>
+                <Link href="/subscription" className="flex min-h-[48px] min-w-0 items-center gap-2 rounded-xl bg-[#FFEAF0] px-2.5 text-[13px] font-bold text-[#C52259] transition hover:brightness-[0.98]">
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full" style={{ background: "linear-gradient(165deg,#FE92B0,#FB3F75)", border: "1.5px solid #fff" }}><AppIcon name="crown" size={16} color="#fff" /></span>
                   <span className="min-w-0 leading-tight">{t("profile_subs_title")}</span>
                 </Link>
               </div>
@@ -2581,20 +2579,20 @@ export default function MapPage() {
               {zoneKnown664 && <button
                 type="button"
                 onClick={() => { setSidePanel(sidePanel === "members" ? null : "members"); setSheet("full"); }}
-                className={`mt-2 flex w-full items-center gap-3 rounded-xl p-2.5 text-left transition ${sidePanel === "members" ? roleLight : "bg-[#FFF5F0] hover:bg-[#FAF1EC]"}`}
+                className={`mt-2 flex w-full items-center gap-3 rounded-xl p-2.5 text-left transition ${sidePanel === "members" ? roleLight : "bg-[#FFF5EC] hover:bg-[#FFEFE3]"}`}
               >
                 <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-white" style={{ background: roleColor }}><AppIcon name="people" size={18} color="#fff" /></span>
                 <span className="min-w-0 flex-1">
                   <span className={`block text-sm font-bold ${roleTextDark}`} data-members-around-664={nearMe664 ? "me" : placeName664 || "zone"}>{nearMe664 ? (membersAround === 1 ? t("map_members_around_1") : t("map_members_around").replace("{count}", String(membersAround))) : `${aroundTitle664} · ${membersAround}`}</span>
-                  <span className="block text-xs text-[#6E4F48]">{t("map_panel_members_title")}</span>
+                  <span className="block text-xs text-[#6A3825]">{t("map_panel_members_title")}</span>
                 </span>
                 <AppIcon name="arrow-right" size={18} color={roleColor} />
               </button>}
 
               {/* Carte vide = une action (idée 1). 664 — « Aucun profil dans ce rayon » + « Modifier ma zone ». */}
               {zoneKnown664 && membersInView === 0 && (
-                <div className="mt-2 rounded-xl bg-[#FFF5F0] p-3" data-zone-empty-664="">
-                  <p className="text-[15px] font-extrabold text-[#231715]">{h664(lang, "z_none_t")}</p>
+                <div className="mt-2 rounded-xl bg-[#FFF5EC] p-3" data-zone-empty-664="">
+                  <p className="text-[15px] font-extrabold text-[#210702]">{h664(lang, "z_none_t")}</p>
                   <button type="button" onClick={askZone664} className="mt-2 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[14px] bg-white px-4 text-sm font-bold" style={{ color: ROLE_TEXT_DARK[roleColor] || roleColor, boxShadow: `inset 0 0 0 1.5px ${roleColor}` }} data-zone-change-664=""><AppIcon name="pin" size={16} color={roleColor} />{h664(lang, "z_change")}</button>
                   {myRole === "owner" ? (
                     <Link href="/posts/create" className="mt-2 flex min-h-[44px] items-center justify-center gap-2 rounded-[14px] bg-owner px-4 text-sm font-bold text-white transition hover:bg-owner-dark">
@@ -2611,16 +2609,16 @@ export default function MapPage() {
               {/* Outils : icône colorée + nom dessous. */}
               <div className="mt-3 grid grid-cols-3 gap-1.5">
                 {([
-                  { k: "share", label: t("p589_share_map"), g1: "#5B9DFF", g2: "#2358D6", on: () => { void shareMap(); }, pressed: undefined as boolean | undefined,
+                  { k: "share", label: t("p589_share_map"), g1: "#749FFF", g2: "#2360EF", on: () => { void shareMap(); }, pressed: undefined as boolean | undefined,
                     icon: <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="#fff" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8" /><path d="M5 12.5v6A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5v-6" /></svg> },
-                  { k: "layers", label: t("p589_layers"), g1: "#3DBF6C", g2: "#188A42", pressed: satellite, on: () => setSatellite((v) => { try { localStorage.setItem("hopetsit:mapSat", v ? "0" : "1"); } catch { /* */ } return !v; }),
+                  { k: "layers", label: t("p589_layers"), g1: "#1DC05F", g2: "#077F39", pressed: satellite, on: () => setSatellite((v) => { try { localStorage.setItem("hopetsit:mapSat", v ? "0" : "1"); } catch { /* */ } return !v; }),
                     icon: <AppIcon name="layers" size={19} color="#fff" /> },
-                  { k: "night", label: t("p589_night"), g1: "#4B3F63", g2: "#17141F", pressed: dark, on: toggleDark,
-                    icon: <AppIcon name={dark ? "sun" : "moon"} size={19} color={dark ? "#FBD38D" : "#fff"} /> },
+                  { k: "night", label: t("p589_night"), g1: "#971845", g2: "#210702", pressed: dark, on: toggleDark,
+                    icon: <AppIcon name={dark ? "sun" : "moon"} size={19} color={dark ? "#FFD589" : "#fff"} /> },
                 ]).map((o) => (
-                  <button key={o.k} type="button" onClick={o.on} aria-pressed={o.pressed} className="flex min-w-0 flex-col items-center gap-1 rounded-xl px-1 py-1.5 transition hover:bg-[#FFF5F0] active:scale-95">
+                  <button key={o.k} type="button" onClick={o.on} aria-pressed={o.pressed} className="flex min-w-0 flex-col items-center gap-1 rounded-xl px-1 py-1.5 transition hover:bg-[#FFF5EC] active:scale-95">
                     <span className="grid h-11 w-11 place-items-center rounded-full" style={{ background: `linear-gradient(165deg,${o.g1},${o.g2})`, border: "1.5px solid #FFFFFF", boxShadow: o.pressed ? `0 0 0 3px #FFFFFF, 0 0 0 5px ${o.g1}` : `0 6px 14px -7px ${o.g2}` }}>{o.icon}</span>
-                    <span className="w-full text-center text-[11px] font-bold leading-tight text-[#3B2A26] [overflow-wrap:anywhere]">{o.label}</span>
+                    <span className="w-full text-center text-[11px] font-bold leading-tight text-[#391408] [overflow-wrap:anywhere]">{o.label}</span>
                   </button>
                 ))}
               </div>
@@ -2635,58 +2633,58 @@ export default function MapPage() {
               const followOwned = premiumOwned || benefits?.pawFollowActive === true || benefits?.familyActive === true;
               const spotOwned = premiumOwned || benefits?.pawspotActive === true;
               const rows: { k: string; logo: string; name: string; sub: string; owned: boolean; on: boolean; color: string; toggle: () => void; shop: string }[] = [
-                { k: "follow", logo: "/pawfollow_logo.svg", name: "PawFollow", sub: t("map_sub_follow_sub"), owned: followOwned, on: showFriends, color: "#7C3AED", shop: "/boutique?tab=pawfollow",
+                { k: "follow", logo: "/pawfollow_logo.svg", name: "PawFollow", sub: t("map_sub_follow_sub"), owned: followOwned, on: showFriends, color: "#B91D50", shop: "/boutique?tab=pawfollow",
                   toggle: () => { const v = !showFriends; setFriendsLayer(v); saveLayers({ friends: v }); } },
-                { k: "spot", logo: "/pawspot_logo.svg", name: "PawSpot", sub: t("map_sub_spot_sub"), owned: spotOwned, on: showSpots, color: "#E8920A", shop: "/boutique?tab=pawspot",
+                { k: "spot", logo: "/pawspot_logo.svg", name: "PawSpot", sub: t("map_sub_spot_sub"), owned: spotOwned, on: showSpots, color: "#854700", shop: "/boutique?tab=pawspot",
                   toggle: () => { const v = !showSpots; setShowSpots(v); saveLayers({ pawspots: v }); } },
                 { k: "premium", logo: "/pawpremium_logo.svg", name: "PawPremium",
                   sub: isStaffSub ? t("map_premium_active_staff") : premiumDays !== null ? t("map_premium_active_days").replace("{days}", String(premiumDays)) : t("map_sub_premium_sub"),
-                  owned: premiumOwned, on: showFriends && showSpots, color: "#17141F", shop: "/boutique?tab=premium",
+                  owned: premiumOwned, on: showFriends && showSpots, color: "#210702", shop: "/boutique?tab=premium",
                   toggle: () => { const v = !(showFriends && showSpots); setFriendsLayer(v); setShowSpots(v); saveLayers({ friends: v, pawspots: v, premium: v }); } },
               ];
               return (
-                <section className="mt-3 rounded-2xl bg-white p-3 shadow-[0_6px_18px_-14px_rgba(120,53,15,0.6)]" aria-labelledby="map-subs-title">
-                  <h2 id="map-subs-title" className="px-1 font-display text-[15px] font-bold text-[#231715]">{t("map_subs_title")}</h2>
+                <section className="mt-3 rounded-2xl bg-white p-3 shadow-[0_6px_18px_-14px_rgba(132,36,4,0.6)]" aria-labelledby="map-subs-title">
+                  <h2 id="map-subs-title" className="px-1 font-display text-[15px] font-bold text-[#210702]">{t("map_subs_title")}</h2>
                   <ul className="mt-2 space-y-1.5">
                     {rows.map((r) => (
-                      <li key={r.k} className="flex min-h-[56px] items-center gap-3 rounded-xl bg-[#FFF5F0] px-2.5 py-2">
+                      <li key={r.k} className="flex min-h-[56px] items-center gap-3 rounded-xl bg-[#FFF5EC] px-2.5 py-2">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img src={r.logo} alt="" width={36} height={36} className="h-9 w-9 shrink-0" />
                         <span className="min-w-0 flex-1">
-                          <span className="block text-sm font-bold text-[#231715]">{r.name}</span>
-                          <span className="block text-[11px] leading-snug text-[#6E4F48]">{r.sub}</span>
+                          <span className="block text-sm font-bold text-[#210702]">{r.name}</span>
+                          <span className="block text-[11px] leading-snug text-[#6A3825]">{r.sub}</span>
                         </span>
                         {r.owned ? (
-                          <button type="button" role="switch" aria-checked={r.on} aria-label={r.name} onClick={r.toggle} className="relative inline-block h-7 w-12 shrink-0 rounded-full transition" style={{ background: r.on ? r.color : "#F0E3DF" }}>
-                            <span className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all ${r.on ? "left-6" : "left-1"}`} style={r.k === "premium" && r.on ? { background: "#F4C04A" } : undefined} />
+                          <button type="button" role="switch" aria-checked={r.on} aria-label={r.name} onClick={r.toggle} className="relative inline-block h-7 w-12 shrink-0 rounded-full transition" style={{ background: r.on ? r.color : "#FFE1CF" }}>
+                            <span className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all ${r.on ? "left-6" : "left-1"}`} style={r.k === "premium" && r.on ? { background: "#FFB437" } : undefined} />
                           </button>
                         ) : (
-                          <Link href={r.shop} className="inline-flex min-h-[36px] shrink-0 items-center rounded-full px-3 text-xs font-bold" style={{ color: r.k === "premium" ? "#8A5A00" : r.color, background: r.k === "premium" ? "#FFF3D1" : r.k === "follow" ? "#EDE9FE" : "#FFF1DC" }}>
+                          <Link href={r.shop} className="inline-flex min-h-[36px] shrink-0 items-center rounded-full px-3 text-xs font-bold" style={{ color: r.k === "premium" ? "#793F00" : r.color, background: r.k === "premium" ? "#FFEDCB" : r.k === "follow" ? "#FFECF1" : "#FFF1D7" }}>
                             {t("map_sub_discover")}
                           </Link>
                         )}
                       </li>
                     ))}
                   </ul>
-                  {layersLocalOnly && <p className="mt-2 px-1 text-[11px] font-semibold text-[#9A3412]">{t("map_sub_saved_local")}</p>}
+                  {layersLocalOnly && <p className="mt-2 px-1 text-[11px] font-semibold text-[#AB2F06]">{t("map_sub_saved_local")}</p>}
                 </section>
               );
             })()}
 
             {/* Amis en direct. */}
-            <div id="live-friends" className="mt-3 scroll-mt-24 rounded-2xl bg-white p-3 shadow-[0_6px_18px_-14px_rgba(120,53,15,0.6)]">
+            <div id="live-friends" className="mt-3 scroll-mt-24 rounded-2xl bg-white p-3 shadow-[0_6px_18px_-14px_rgba(132,36,4,0.6)]">
               <button type="button" onClick={toggleFriendsLayer} className="flex w-full items-center gap-2 text-left">
-                <span className="relative flex h-2.5 w-2.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#16A34A] opacity-75" /><span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#16A34A]" /></span>
-                <span className="text-sm font-semibold text-[#231715]">{t("map_live_friends")}</span>
-                <span className="rounded-full bg-[#FAF1EC] px-2 py-0.5 text-xs font-semibold text-[#231715]">{livePositionsList.length}</span>
-                {friendsLoading && <span className="text-xs text-[#6E4F48]">{t("common_loading")}</span>}
+                <span className="relative flex h-2.5 w-2.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#078A3C] opacity-75" /><span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#078A3C]" /></span>
+                <span className="text-sm font-semibold text-[#210702]">{t("map_live_friends")}</span>
+                <span className="rounded-full bg-[#FFEFE3] px-2 py-0.5 text-xs font-semibold text-[#210702]">{livePositionsList.length}</span>
+                {friendsLoading && <span className="text-xs text-[#6A3825]">{t("common_loading")}</span>}
               </button>
               {showFriends && livePositionsList.length > 0 && (
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {livePositionsList.map((p) => (
                     <button key={`lf-${p.userId}`} type="button" onClick={() => startFollow(p)} className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full border bg-white px-2 text-[11px] font-semibold transition hover:shadow" style={{ borderColor: `${roleChipColor(p.role)}55`, color: roleChipColor(p.role) }}>
                       <span className="grid h-5 w-5 place-items-center rounded-full text-[10px] font-bold text-white" style={{ backgroundColor: roleChipColor(p.role) }}>{(p.name || "?").charAt(0).toUpperCase()}</span>
-                      <span className={`inline-block h-2 w-2 rounded-full ${p.isOnline === false ? "bg-[#C2410C]" : "bg-[#16A34A]"}`} />
+                      <span className={`inline-block h-2 w-2 rounded-full ${p.isOnline === false ? "bg-[#C63809]" : "bg-[#078A3C]"}`} />
                       {p.name} · {t(`role_${p.role}`)}
                     </button>
                   ))}
@@ -2696,11 +2694,11 @@ export default function MapPage() {
                   (floutée) + sa fiche ; Masqué = pastille « pas visible ». */}
               {friendsNotLive.length > 0 && (
                 <>
-                  <p className="mt-3 text-xs font-bold text-[#9D174D]">{t("map_seek_friends")} · {friendsNotLive.length}</p>
+                  <p className="mt-3 text-xs font-bold text-[#A61B4C]">{t("map_seek_friends")} · {friendsNotLive.length}</p>
                   <div className="mt-1.5 flex max-h-40 flex-wrap gap-1.5 overflow-y-auto">
                     {friendsNotLive.map(({ f, spot }) => (
-                      <button key={`fr-${f.id}`} type="button" onClick={() => focusOnFriend(f)} className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full border bg-white px-2 text-[11px] font-semibold transition hover:shadow" style={{ borderColor: spot ? "#F06AA055" : "#F3C4BA", color: spot ? roleChipColor(roleFromModel(f.other.model)) : "#8A6B64" }}>
-                        <span className="grid h-5 w-5 place-items-center rounded-full text-[10px] font-bold text-white" style={{ backgroundColor: spot ? roleChipColor(roleFromModel(f.other.model)) : "#C9A79F" }}>{(f.other.name || "?").charAt(0).toUpperCase()}</span>
+                      <button key={`fr-${f.id}`} type="button" onClick={() => focusOnFriend(f)} className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full border bg-white px-2 text-[11px] font-semibold transition hover:shadow" style={{ borderColor: spot ? "#FD729A55" : "#FFCDAE", color: spot ? roleChipColor(roleFromModel(f.other.model)) : "#8B553F" }}>
+                        <span className="grid h-5 w-5 place-items-center rounded-full text-[10px] font-bold text-white" style={{ backgroundColor: spot ? roleChipColor(roleFromModel(f.other.model)) : "#FFA36B" }}>{(f.other.name || "?").charAt(0).toUpperCase()}</span>
                         {f.other.name || t("common_friend")}
                       </button>
                     ))}
@@ -2712,7 +2710,7 @@ export default function MapPage() {
             {/* 25/09 (586, point 3) — « qui me voit » : les 3 mêmes états que
                 l'œil de la capsule et que /profile (une seule route). */}
             <div className="mt-3 rounded-2xl bg-white p-3">
-              <p className="flex items-center gap-2 text-sm font-semibold text-[#231715]"><span className="text-[#17141F]"><EyeIcon state={visibility} size={18} /></span>{t("m586_vis_title")}</p>
+              <p className="flex items-center gap-2 text-sm font-semibold text-[#210702]"><span className="text-[#210702]"><EyeIcon state={visibility} size={18} /></span>{t("m586_vis_title")}</p>
               <VisibilityPills value={visibility} busy={friendsOnlyBusy} onChange={(v) => { void changeVisibility(v); }} labels={{ all: t("v587_all_t"), friends: t("v587_friends_t"), hidden: t("v587_hidden_t") }} descs={{ all: t("v587_all_d"), friends: t("v587_friends_d"), hidden: t("v587_hidden_d") }} notes={[t("v587_live"), t("v587_where")]} />
             </div>
 
@@ -2725,9 +2723,9 @@ export default function MapPage() {
                     {routeLoading ? "…" : route.distanceMeters != null && route.durationSeconds != null ? t("map_route_distance").replace("{km}", (route.distanceMeters / 1000).toFixed(1)).replace("{min}", formatRouteDuration(route.durationSeconds)) : t("map_route_ready")}
                   </span>
                   {route.steps.length > 1 && (
-                    <button type="button" onClick={() => setShowSteps((v) => !v)} className="rounded-full bg-[#FAF1EC] px-3 py-1 text-xs font-semibold text-[#231715] hover:bg-[#F0E3DF]">{showSteps ? t("map_route_steps_hide") : t("map_route_steps")}</button>
+                    <button type="button" onClick={() => setShowSteps((v) => !v)} className="rounded-full bg-[#FFEFE3] px-3 py-1 text-xs font-semibold text-[#210702] hover:bg-[#FFE1CF]">{showSteps ? t("map_route_steps_hide") : t("map_route_steps")}</button>
                   )}
-                  <button type="button" onClick={clearRoute} className="rounded-full bg-[#FAF1EC] px-3 py-1 text-xs font-semibold text-[#231715] hover:bg-[#F0E3DF]">✕ {t("map_route_clear")}</button>
+                  <button type="button" onClick={clearRoute} className="rounded-full bg-[#FFEFE3] px-3 py-1 text-xs font-semibold text-[#210702] hover:bg-[#FFE1CF]">✕ {t("map_route_clear")}</button>
                 </div>
                 {showSteps && route.steps.length > 1 && (
                   <ol className="mt-2 max-h-48 space-y-1 overflow-y-auto text-xs text-ink">
@@ -2737,7 +2735,7 @@ export default function MapPage() {
                           {s.type >= 4 && s.type <= 6 ? "◉" : s.type >= 9 && s.type <= 11 ? "↱" : s.type >= 14 && s.type <= 16 ? "↰" : s.type === 12 || s.type === 13 ? "↩" : s.type === 26 || s.type === 27 ? "⟳" : "↑"}
                         </span>
                         <span className="flex-1">{s.instruction}</span>
-                        {s.distanceMeters > 0 && <span className="shrink-0 text-[#6E4F48]">{s.distanceMeters >= 1000 ? `${(s.distanceMeters / 1000).toFixed(1)} km` : `${s.distanceMeters} m`}</span>}
+                        {s.distanceMeters > 0 && <span className="shrink-0 text-[#6A3825]">{s.distanceMeters >= 1000 ? `${(s.distanceMeters / 1000).toFixed(1)} km` : `${s.distanceMeters} m`}</span>}
                       </li>
                     ))}
                   </ol>
@@ -2745,19 +2743,19 @@ export default function MapPage() {
               </div>
             )}
             {directionsLocked && (
-              <div className="mt-3 flex flex-wrap items-center gap-2 rounded-2xl px-4 py-3 text-sm" style={{ backgroundColor: "#F3E8FF", color: "#6B21A8" }}>
-                <AppIcon name="crown" size={16} color="#6B21A8" />
+              <div className="mt-3 flex flex-wrap items-center gap-2 rounded-2xl px-4 py-3 text-sm" style={{ backgroundColor: "#FFECF1", color: "#B81F54" }}>
+                <AppIcon name="crown" size={16} color="#B81F54" />
                 <span>{t("map_directions_locked")}</span>
                 <Link href="/boutique" className="font-bold underline">{t("map_directions_locked_cta")}</Link>
               </div>
             )}
-            {directionsError && <div className="mt-3 rounded-2xl bg-[#FBE9E5] px-4 py-3 text-sm text-[#9E1F0B]">{t("map_directions_error")}</div>}
+            {directionsError && <div className="mt-3 rounded-2xl bg-[#FFEBDE] px-4 py-3 text-sm text-[#A82E06]">{t("map_directions_error")}</div>}
 
             {/* Réglages fins : catégories de lieux (repliables). */}
             {!noneSelected && (
               <div className="mt-3 rounded-2xl bg-white p-3">
-                <button type="button" onClick={() => setCatsOpen((v) => !v)} className="flex w-full items-center justify-between text-left text-sm font-semibold text-[#231715]">
-                  <span className="inline-flex items-center gap-2"><AppIcon name="layers" size={16} color="#0F766E" />{t("map_filter_all")} · {visiblePois.length}</span>
+                <button type="button" onClick={() => setCatsOpen((v) => !v)} className="flex w-full items-center justify-between text-left text-sm font-semibold text-[#210702]">
+                  <span className="inline-flex items-center gap-2"><AppIcon name="layers" size={16} color="#0F3083" />{t("map_filter_all")} · {visiblePois.length}</span>
                   <span className={`transition ${catsOpen ? "rotate-90" : ""}`}><AppIcon name="arrow-right" size={16} /></span>
                 </button>
                 {catsOpen && (
@@ -2806,12 +2804,12 @@ export default function MapPage() {
               return (
                 <div id="side-panel" className="mt-3 scroll-mt-24 rounded-2xl bg-white p-3">
                   <div className="flex items-center gap-2">
-                    <h2 className="font-display text-base font-bold text-[#231715]">{title}</h2>
-                    <span className="rounded-full bg-[#FAF1EC] px-2 py-0.5 text-xs font-semibold text-[#231715]">{rows.length}</span>
-                    <button type="button" onClick={() => setSidePanel(null)} className="ml-auto grid h-8 w-8 place-items-center rounded-full bg-[#FAF1EC] text-[#231715]" aria-label={t("map_close")}>×</button>
+                    <h2 className="font-display text-base font-bold text-[#210702]">{title}</h2>
+                    <span className="rounded-full bg-[#FFEFE3] px-2 py-0.5 text-xs font-semibold text-[#210702]">{rows.length}</span>
+                    <button type="button" onClick={() => setSidePanel(null)} className="ml-auto grid h-8 w-8 place-items-center rounded-full bg-[#FFEFE3] text-[#210702]" aria-label={t("map_close")}>×</button>
                   </div>
                   {sidePanel === "members" && (
-                    <button type="button" onClick={toggleVerifiedOnly} aria-pressed={verifiedOnly} data-verified-filter="" className={`mt-2 inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-3 text-[13px] font-bold transition ${verifiedOnly ? "bg-[#2563EB] text-white" : "bg-[#EAF1FE] text-[#1E4FB0]"}`}>
+                    <button type="button" onClick={toggleVerifiedOnly} aria-pressed={verifiedOnly} data-verified-filter="" className={`mt-2 inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-3 text-[13px] font-bold transition ${verifiedOnly ? "bg-[#2B6AFD] text-white" : "bg-[#EDF3FF] text-[#1B50CC]"}`}>
                       <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
                       {t("v609_filter_verified")}
                     </button>
@@ -2820,14 +2818,14 @@ export default function MapPage() {
                   {rows.length === 0 ? (
                     sidePanel === "members" ? (
                       <div className="mt-3">
-                        <p className="text-[15px] font-extrabold text-[#231715]">{h664(lang, "z_none_t")}</p>
+                        <p className="text-[15px] font-extrabold text-[#210702]">{h664(lang, "z_none_t")}</p>
                         <button type="button" onClick={askZone664} className="mt-1 min-h-[44px] text-[14px] font-bold underline underline-offset-4" style={{ color: ROLE_TEXT_DARK[roleColor] || roleColor }}>{h664(lang, "z_change")}</button>
                       </div>
-                    ) : <p className="mt-3 text-sm text-[#6E4F48]">{t("map_panel_empty")}</p>
+                    ) : <p className="mt-3 text-sm text-[#6A3825]">{t("map_panel_empty")}</p>
                   ) : (
                     <ul className="mt-3 space-y-1.5">
                       {rows.slice(0, 30).map((r) => (
-                        <li key={`${sidePanel}-${r.id}`} className="flex items-center gap-2.5 rounded-xl bg-[#FFF5F0] p-2 transition hover:bg-[#FAF1EC]">
+                        <li key={`${sidePanel}-${r.id}`} className="flex items-center gap-2.5 rounded-xl bg-[#FFF5EC] p-2 transition hover:bg-[#FFEFE3]">
                           <button type="button" onClick={() => setFocusTarget({ lat: r.lat, lng: r.lng, ts: Date.now() })} title={t("map_around_show")} className="flex min-w-0 flex-1 items-center gap-2.5 text-left">
                             {r.photo ? (
                               // eslint-disable-next-line @next/next/no-img-element
@@ -2835,12 +2833,12 @@ export default function MapPage() {
                             ) : r.pin ? (
                               <span className="grid h-9 w-9 shrink-0 place-items-center" dangerouslySetInnerHTML={{ __html: r.pin }} />
                             ) : (
-                              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-white" style={{ background: r.color || "#6E4F48" }}><AppIcon name="profile" size={16} color="#fff" /></span>
+                              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-white" style={{ background: r.color || "#6A3825" }}><AppIcon name="profile" size={16} color="#fff" /></span>
                             )}
                             <span className="min-w-0">
-                              <span className="flex min-w-0 items-center gap-1.5"><span className="truncate text-sm font-semibold text-[#231715]">{r.title}</span>{r.friend && <span className="shrink-0 rounded-full bg-[#FDE7F0] px-1.5 py-px text-[10px] font-bold text-[#9D174D]">{t("map_friend_badge")}</span>}{r.verified && <VerifiedPill label={t("v609_verified_short")} small />}</span>
-                              {r.sub && <span className="block truncate text-xs font-semibold" style={{ color: r.color ? ROLE_TEXT_DARK[r.color] || r.color : "#6E4F48" }}>{r.sub}</span>}
-                              <span className="block truncate text-[11px] text-[#8A6B64]">{formatKm(r.km, lang)}{r.meta ? ` · ${r.meta}` : ""}</span>
+                              <span className="flex min-w-0 items-center gap-1.5"><span className="truncate text-sm font-semibold text-[#210702]">{r.title}</span>{r.friend && <span className="shrink-0 rounded-full bg-[#FFEAF0] px-1.5 py-px text-[10px] font-bold text-[#A61B4C]">{t("map_friend_badge")}</span>}{r.verified && <VerifiedPill label={t("v609_verified_short")} small />}</span>
+                              {r.sub && <span className="block truncate text-xs font-semibold" style={{ color: r.color ? ROLE_TEXT_DARK[r.color] || r.color : "#6A3825" }}>{r.sub}</span>}
+                              <span className="block truncate text-[11px] text-[#8B553F]">{formatKm(r.km, lang)}{r.meta ? ` · ${r.meta}` : ""}</span>
                             </span>
                           </button>
                           {r.book ? (
@@ -2863,13 +2861,13 @@ export default function MapPage() {
               return (
                 <div id="around-list" className="mt-3 scroll-mt-24 rounded-2xl bg-white p-3">
                   <div className="flex items-center gap-2">
-                    <span className="grid h-8 w-8 place-items-center rounded-full bg-[#8B5CF6] text-white"><AppIcon name="locate" size={16} color="#fff" /></span>
-                    <h2 className="font-display text-base font-bold text-[#231715]" data-around-title-664="">{aroundTitle664}</h2>
+                    <span className="grid h-8 w-8 place-items-center rounded-full bg-[#FD6B95] text-white"><AppIcon name="locate" size={16} color="#fff" /></span>
+                    <h2 className="font-display text-base font-bold text-[#210702]" data-around-title-664="">{aroundTitle664}</h2>
                   </div>
-                  <p className="mt-1 text-xs text-[#6E4F48]">{t("map_around_sub")}</p>
+                  <p className="mt-1 text-xs text-[#6A3825]">{t("map_around_sub")}</p>
                   <ModePicker mode={routeMode} onChange={setRouteMode} label={t("map_route_mode_label")} labels={{ walk: t("map_route_mode_walk"), bike: t("map_route_mode_bike"), car: t("map_route_mode_car") }} />
                   {near.length === 0 ? (
-                    <p className="mt-3 text-sm text-[#6E4F48]">{t("map_around_empty")}</p>
+                    <p className="mt-3 text-sm text-[#6A3825]">{t("map_around_empty")}</p>
                   ) : (
                     <ul className="mt-3 space-y-1.5">
                       {near.map(({ p, km }) => {
@@ -2877,14 +2875,14 @@ export default function MapPage() {
                         const [lng, lat] = p.location.coordinates;
                         const active = selectedPoi?._id === p._id;
                         return (
-                          <li key={`near-${p._id}`} className={`flex items-center gap-2.5 rounded-xl p-2 transition ${active ? "bg-owner-light" : "bg-[#FFF5F0] hover:bg-[#FAF1EC]"}`}>
+                          <li key={`near-${p._id}`} className={`flex items-center gap-2.5 rounded-xl p-2 transition ${active ? "bg-owner-light" : "bg-[#FFF5EC] hover:bg-[#FFEFE3]"}`}>
                             <button type="button" onClick={() => { setSelectedPoi(p); setFocusTarget({ lat, lng, ts: Date.now() }); }} title={t("map_around_show")} className="flex min-w-0 flex-1 items-center gap-2.5 text-left">
                               <span className="grid h-9 w-9 shrink-0 place-items-center" dangerouslySetInnerHTML={{ __html: placePinHtml(p.category, 22) }} />
                               <span className="min-w-0">
-                                <span className="block truncate text-sm font-semibold text-[#231715]">{p.title}</span>
-                                <span className="block truncate text-xs text-[#6E4F48]">
+                                <span className="block truncate text-sm font-semibold text-[#210702]">{p.title}</span>
+                                <span className="block truncate text-xs text-[#6A3825]">
                                   {km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1)} km`}
-                                  {st && <>{" · "}<span className={st.open ? "text-[#0F7C37]" : "text-[#B42318]"}>{st.label}</span></>}
+                                  {st && <>{" · "}<span className={st.open ? "text-[#066230]" : "text-[#C22323]"}>{st.label}</span></>}
                                 </span>
                               </span>
                             </button>
@@ -2903,25 +2901,25 @@ export default function MapPage() {
               <div className="mt-3 rounded-2xl bg-white p-3">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <div className="text-xs font-semibold uppercase tracking-wider text-[#6E4F48]">{t(CAT_KEY_FOR_LANG[selectedPoi.category])}</div>
+                    <div className="text-xs font-semibold uppercase tracking-wider text-[#6A3825]">{t(CAT_KEY_FOR_LANG[selectedPoi.category])}</div>
                     <h2 className="mt-1 text-base font-bold text-ink">{selectedPoi.title}</h2>
-                    {selectedPoi.address && <p className="mt-1 text-sm text-[#6E4F48]">{selectedPoi.address}</p>}
+                    {selectedPoi.address && <p className="mt-1 text-sm text-[#6A3825]">{selectedPoi.address}</p>}
                   </div>
-                  <button type="button" onClick={() => setSelectedPoi(null)} className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#FAF1EC] text-[#231715]" aria-label={t("map_close")}>×</button>
+                  <button type="button" onClick={() => setSelectedPoi(null)} className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#FFEFE3] text-[#210702]" aria-label={t("map_close")}>×</button>
                 </div>
-                {selectedPoi.description && <p className="mt-2 text-sm text-[#6E4F48]">{selectedPoi.description}</p>}
+                {selectedPoi.description && <p className="mt-2 text-sm text-[#6A3825]">{selectedPoi.description}</p>}
                 <div className="mt-2 flex flex-wrap gap-2 text-xs">
-                  {selectedPoi.phone && <a href={`tel:${selectedPoi.phone}`} className="inline-flex items-center gap-1 rounded-full bg-[#FAF1EC] px-3 py-1 font-medium text-ink"><AppIcon name="phone" size={13} />{selectedPoi.phone}</a>}
-                  {selectedPoi.website && <a href={selectedPoi.website} target="_blank" rel="noopener noreferrer" className="rounded-full bg-[#FAF1EC] px-3 py-1 font-medium text-ink">{t("map_website_action")}</a>}
-                  {selectedPoi.openingHours && <span className="inline-flex items-center gap-1 rounded-full bg-[#FAF1EC] px-3 py-1 text-[#6E4F48]"><AppIcon name="clock" size={13} />{selectedPoi.openingHours}</span>}
+                  {selectedPoi.phone && <a href={`tel:${selectedPoi.phone}`} className="inline-flex items-center gap-1 rounded-full bg-[#FFEFE3] px-3 py-1 font-medium text-ink"><AppIcon name="phone" size={13} />{selectedPoi.phone}</a>}
+                  {selectedPoi.website && <a href={selectedPoi.website} target="_blank" rel="noopener noreferrer" className="rounded-full bg-[#FFEFE3] px-3 py-1 font-medium text-ink">{t("map_website_action")}</a>}
+                  {selectedPoi.openingHours && <span className="inline-flex items-center gap-1 rounded-full bg-[#FFEFE3] px-3 py-1 text-[#6A3825]"><AppIcon name="clock" size={13} />{selectedPoi.openingHours}</span>}
                 </div>
                 {selectedPoi.rating && selectedPoi.rating > 0 && (
-                  <div className="mt-2 text-sm"><span className="font-bold text-[#B8860B]">★ {selectedPoi.rating.toFixed(1)}</span>{selectedPoi.reviewsCount ? <span className="ml-1 text-[#6E4F48]">{t("map_reviews_count").replace("{count}", String(selectedPoi.reviewsCount))}</span> : null}</div>
+                  <div className="mt-2 text-sm"><span className="font-bold text-[#B06300]">★ {selectedPoi.rating.toFixed(1)}</span>{selectedPoi.reviewsCount ? <span className="ml-1 text-[#6A3825]">{t("map_reviews_count").replace("{count}", String(selectedPoi.reviewsCount))}</span> : null}</div>
                 )}
               </div>
             )}
 
-            <p className="mt-3 text-[11px] leading-snug text-[#8A6B64]">{t("map_legend")}</p>
+            <p className="mt-3 text-[11px] leading-snug text-[#8B553F]">{t("map_legend")}</p>
           </div>
         </aside>
       </div>
@@ -2930,9 +2928,9 @@ export default function MapPage() {
       {createKind && (
         <div className="fixed inset-x-0 bottom-0 z-[2000] flex justify-center p-4">
           <div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl">
-            <h3 className="font-display text-lg font-semibold text-[#231715]">{createKind === "spot" ? t("map_tag_spot_cta") : t("map_report_cta")}</h3>
-            <p className="mt-1 text-xs text-[#6E4F48]">{t("map_create_center_hint")}</p>
-            <label className="mt-3 block text-xs font-semibold text-[#6E4F48]">{t("map_type_label")}</label>
+            <h3 className="font-display text-lg font-semibold text-[#210702]">{createKind === "spot" ? t("map_tag_spot_cta") : t("map_report_cta")}</h3>
+            <p className="mt-1 text-xs text-[#6A3825]">{t("map_create_center_hint")}</p>
+            <label className="mt-3 block text-xs font-semibold text-[#6A3825]">{t("map_type_label")}</label>
             <SelectMenu
               className="mt-1"
               ariaLabel={t("map_type_label")}
@@ -2942,19 +2940,19 @@ export default function MapPage() {
               options={createKind === "spot" ? spotOptions.map((tp) => ({ value: tp, label: spotTypeLabels[tp] })) : reportOptions.map((tp) => ({ value: tp, label: reportTypeLabels[tp] || tp }))}
             />
             {createKind === "report" && (
-              <p data-report-hint="" className="mt-1.5 text-xs font-semibold" style={{ color: (REPORT_DANGER as string[]).includes(createType) || (REPORT_FREE as string[]).includes(createType) || createType === "lost_pet" || createType === "found_pet" ? "#15803D" : "#9A3412" }}>{reportHint(createType)}</p>
+              <p data-report-hint="" className="mt-1.5 text-xs font-semibold" style={{ color: (REPORT_DANGER as string[]).includes(createType) || (REPORT_FREE as string[]).includes(createType) || createType === "lost_pet" || createType === "found_pet" ? "#077A38" : "#AB2F06" }}>{reportHint(createType)}</p>
             )}
             {createKind === "spot" && (
               <>
                 <input value={createName} onChange={(e) => setCreateName(e.target.value)} placeholder={t("map_spot_name_ph")} maxLength={80} className="mt-3 w-full rounded-xl border border-line px-3 py-2 text-sm" />
-                <label className="mt-3 block text-xs font-semibold text-[#6E4F48]">{t("map_spot_photo_label")}</label>
+                <label className="mt-3 block text-xs font-semibold text-[#6A3825]">{t("map_spot_photo_label")}</label>
                 <input ref={photoInputRef} type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0] || null; setCreatePhoto(f); setCreatePhotoPreview(f ? URL.createObjectURL(f) : null); }} />
-                <button type="button" onClick={() => photoInputRef.current?.click()} className="mt-1 flex w-full items-center gap-3 rounded-xl border border-dashed border-[#D6C3BE] bg-[#FAF1EC] px-3 py-2 text-left text-xs text-[#6E4F48] transition hover:bg-owner-light">
+                <button type="button" onClick={() => photoInputRef.current?.click()} className="mt-1 flex w-full items-center gap-3 rounded-xl border border-dashed border-[#FFBF99] bg-[#FFEFE3] px-3 py-2 text-left text-xs text-[#6A3825] transition hover:bg-owner-light">
                   {createPhotoPreview ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={createPhotoPreview} alt="" className="h-12 w-12 shrink-0 rounded-lg object-cover" />
                   ) : (
-                    <span className="grid h-12 w-12 shrink-0 place-items-center rounded-lg bg-white text-[#C92A12]"><AppIcon name="download" size={20} /></span>
+                    <span className="grid h-12 w-12 shrink-0 place-items-center rounded-lg bg-white text-[#CF3A0B]"><AppIcon name="download" size={20} /></span>
                   )}
                   <span>{createPhoto ? createPhoto.name : t("map_spot_photo_hint")}</span>
                 </button>
@@ -2963,34 +2961,34 @@ export default function MapPage() {
             <textarea value={createNote} onChange={(e) => setCreateNote(e.target.value)} placeholder={t("map_note_ph")} maxLength={300} rows={2} className="mt-3 w-full rounded-xl border border-line px-3 py-2 text-sm" />
             {/* 611 — alerte « animal perdu » déjà en cours : textes de ZOE, deux sorties. */}
             {createKind === "report" && lostActive && (
-              <div data-lost-active="" role="alert" className="mt-3 rounded-xl border border-[#F2C9BF] bg-[#FFF4F0] p-3">
-                <p className="text-sm font-bold text-[#9E1F0B]">{t("alerts611_active_title")}</p>
-                <p className="mt-1 text-xs leading-relaxed text-[#6E4F48]">{t("alerts611_active_msg")}</p>
-                {lostActive.until && <p className="mt-1 text-xs font-semibold text-[#6E4F48]">{t("alerts611_active_until").replace("@date", fmtNextDate(lostActive.until))}</p>}
+              <div data-lost-active="" role="alert" className="mt-3 rounded-xl border border-[#FFCFB1] bg-[#FFF5EC] p-3">
+                <p className="text-sm font-bold text-[#A82E06]">{t("alerts611_active_title")}</p>
+                <p className="mt-1 text-xs leading-relaxed text-[#6A3825]">{t("alerts611_active_msg")}</p>
+                {lostActive.until && <p className="mt-1 text-xs font-semibold text-[#6A3825]">{t("alerts611_active_until").replace("@date", fmtNextDate(lostActive.until))}</p>}
                 <div className="mt-3 flex flex-col gap-2">
                   {lostActive.id && (
-                    <button type="button" data-lost-close="" onClick={closeActiveLost} disabled={lostClosing} className="min-h-[44px] rounded-full bg-gradient-to-b from-[#E0553F] to-[#C92A12] px-4 text-sm font-bold text-white shadow-sm transition active:scale-[0.98] disabled:opacity-60">
+                    <button type="button" data-lost-close="" onClick={closeActiveLost} disabled={lostClosing} className="min-h-[44px] rounded-full bg-gradient-to-b from-[#FC691C] to-[#E53715] px-4 text-sm font-bold text-white shadow-sm transition active:scale-[0.98] disabled:opacity-60">
                       {lostClosing ? "…" : t("alerts611_close_active")}
                     </button>
                   )}
-                  <Link href="/boutique" data-lost-subs="" className="flex min-h-[44px] items-center justify-center rounded-full border border-[#C92A12] px-4 text-sm font-bold text-[#9E1F0B] transition hover:bg-white">{t("r610_cta_subs")}</Link>
+                  <Link href="/boutique" data-lost-subs="" className="flex min-h-[44px] items-center justify-center rounded-full border border-[#CF3A0B] px-4 text-sm font-bold text-[#A82E06] transition hover:bg-white">{t("r610_cta_subs")}</Link>
                 </div>
                 {lostCloseMsg === "fail" && (
-                  <p className="mt-2 text-xs font-semibold text-[#B42318]" data-lost-close-msg="fail"><b>{t("alerts611_close_failed_title")}</b> · {t("alerts611_close_failed_msg")}</p>
+                  <p className="mt-2 text-xs font-semibold text-[#C22323]" data-lost-close-msg="fail"><b>{t("alerts611_close_failed_title")}</b> · {t("alerts611_close_failed_msg")}</p>
                 )}
               </div>
             )}
             {createKind === "report" && lostCloseMsg === "ok" && (
-              <p data-lost-close-msg="ok" role="status" className="mt-3 rounded-xl bg-[#ECFDF3] p-3 text-xs font-semibold text-[#15803D]"><b>{t("alerts611_closed_title")}</b> · {t("alerts611_closed_msg")}</p>
+              <p data-lost-close-msg="ok" role="status" className="mt-3 rounded-xl bg-[#EDFCF3] p-3 text-xs font-semibold text-[#077A38]"><b>{t("alerts611_closed_title")}</b> · {t("alerts611_closed_msg")}</p>
             )}
             {createErr && (
-              <p className="mt-2 text-xs font-semibold text-[#B42318]" data-create-err="">
+              <p className="mt-2 text-xs font-semibold text-[#C22323]" data-create-err="">
                 {createErr}
                 {createErrShop && <> <Link href="/boutique" className="font-bold underline">{t("r610_cta_subs")}</Link></>}
               </p>
             )}
             <div className="mt-4 flex justify-end gap-2">
-              <button type="button" onClick={() => setCreateKind(null)} disabled={creating} className="rounded-full px-4 py-2 text-sm font-semibold text-[#6E4F48] hover:bg-[#FAF1EC]">{t("map_create_cancel")}</button>
+              <button type="button" onClick={() => setCreateKind(null)} disabled={creating} className="rounded-full px-4 py-2 text-sm font-semibold text-[#6A3825] hover:bg-[#FFEFE3]">{t("map_create_cancel")}</button>
               <button type="button" onClick={submitCreate} disabled={creating} className="rounded-full bg-owner px-5 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-owner-dark disabled:opacity-60">{uploadingPhoto ? t("map_uploading") : creating ? "…" : t("map_create_submit")}</button>
             </div>
           </div>
@@ -2998,7 +2996,7 @@ export default function MapPage() {
       )}
 
       {/* 25/09 (587) — lueur verte qui respire de la pilule « En direct » (fixe si « réduire les animations »). */}
-      <style>{`@keyframes hps-live-breathe{0%,100%{box-shadow:0 0 0 3px rgba(22,163,74,.28),0 0 14px 3px rgba(22,163,74,.45)}50%{box-shadow:0 0 0 6px rgba(22,163,74,.22),0 0 26px 9px rgba(22,163,74,.62)}}.hps-live-breathe{animation:hps-live-breathe 1.6s ease-in-out infinite}@media (prefers-reduced-motion: reduce){.hps-live-breathe{animation:none}}`}</style>
+      <style>{`@keyframes hps-live-breathe{0%,100%{box-shadow:0 0 0 3px rgba(7,139,61,.28),0 0 14px 3px rgba(7,139,61,.45)}50%{box-shadow:0 0 0 6px rgba(7,139,61,.22),0 0 26px 9px rgba(7,139,61,.62)}}.hps-live-breathe{animation:hps-live-breathe 1.6s ease-in-out infinite}@media (prefers-reduced-motion: reduce){.hps-live-breathe{animation:none}}`}</style>
       <PawMapFonts />
       <style>{`${JEWEL_CSS}${WALK_CSS_664}.hps-rail-scroll::-webkit-scrollbar{display:none}@keyframes hps-dot-pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,255,255,.7)}50%{box-shadow:0 0 0 5px rgba(255,255,255,0)}}.hps-dot-pulse{animation:hps-dot-pulse 1.6s ease-in-out infinite}@media (prefers-reduced-motion: reduce){.hps-dot-pulse{animation:none}}`}</style>
       <PawMapLegendModal open={legendOpen} onClose={() => setLegendOpen(false)} role={roleKey(myRole)} />
@@ -3038,17 +3036,17 @@ export default function MapPage() {
         />
       )}
       {liveInfoOpen && (
-        <div className="fixed inset-0 z-[3000] flex items-end justify-center bg-[#231715]/55 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="live-info-title" onClick={() => setLiveInfoOpen(false)}>
+        <div className="fixed inset-0 z-[3000] flex items-end justify-center bg-[#210702]/55 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="live-info-title" onClick={() => setLiveInfoOpen(false)}>
           <div className="w-full max-w-md rounded-t-[28px] bg-white p-5 shadow-2xl sm:rounded-[28px] sm:p-7" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-start gap-3">
-              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full" style={myLive.on ? { background: "linear-gradient(165deg,#22C55E,#16A34A 55%,#15803D)", boxShadow: "0 6px 14px -6px #16A34A" } : { background: "linear-gradient(165deg,#2C2533,#17141F)", boxShadow: "0 6px 14px -6px rgba(90,40,20,0.7)" }}><LiveIcon size={22} /></span>
+              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full" style={myLive.on ? { background: "linear-gradient(135deg,#0A9A45,#078A3C)", boxShadow: "0 6px 14px -6px #078A3C" } : { background: "linear-gradient(135deg,#210702,#210702)", boxShadow: "0 6px 14px -6px rgba(106,29,4,0.7)" }}><LiveIcon size={22} /></span>
               <div className="min-w-0 flex-1">
-                <h2 id="live-info-title" className="font-display text-lg font-bold leading-snug tracking-[-0.01em] text-[#231715]">{t(myLive.on ? "m587_live_on_title" : "m587_live_app_title")}</h2>
-                <p className="mt-1.5 text-sm leading-relaxed text-[#6E4F48]">{t(myLive.on ? "m587_live_on_body" : "m586_live_app_body")}</p>
+                <h2 id="live-info-title" className="font-display text-lg font-bold leading-snug tracking-[-0.01em] text-[#210702]">{t(myLive.on ? "m587_live_on_title" : "m587_live_app_title")}</h2>
+                <p className="mt-1.5 text-sm leading-relaxed text-[#6A3825]">{t(myLive.on ? "m587_live_on_body" : "m586_live_app_body")}</p>
               </div>
             </div>
             <StoreBadges center className="mt-5" />
-            <button type="button" onClick={() => setLiveInfoOpen(false)} className="mt-5 inline-flex min-h-[48px] w-full items-center justify-center rounded-[18px] px-5 text-sm font-bold" style={{ color: ROLE_TEXT_DARK[roleColor] || "#231715", boxShadow: `inset 0 0 0 1.5px ${roleColor}` }}>
+            <button type="button" onClick={() => setLiveInfoOpen(false)} className="mt-5 inline-flex min-h-[48px] w-full items-center justify-center rounded-[18px] px-5 text-sm font-bold" style={{ color: ROLE_TEXT_DARK[roleColor] || "#210702", boxShadow: `inset 0 0 0 1.5px ${roleColor}` }}>
               {t("common_close")}
             </button>
           </div>
@@ -3063,12 +3061,12 @@ export default function MapPage() {
 function TopBtn2610({ role, icon, label, onClick, children }: { role: Role2610; icon: string; label: string; onClick: () => void; children?: React.ReactNode }) {
   const c = ROLE_2610[role];
   // 26/10 (Daniel) — propriétaire : EXACTEMENT l'orange du menu (même jeton MENU_PALETTE que la
-  // barre du site et kPawTabBarPalettes de l'app : #C92A12 → #9E1F0B). Gardien / promeneur : maquette.
+  // barre du site et kPawTabBarPalettes de l'app : #CF3A0B → #A82E06). Gardien / promeneur : maquette.
   const bg = role === "owner" ? `linear-gradient(180deg, ${MENU_PALETTE.owner.top}, ${MENU_PALETTE.owner.bottom})` : c.color;
   const glow = role === "owner" ? MENU_PALETTE.owner.shadow : c.glow;
   return (
     <button type="button" onClick={onClick} aria-label={label} title={label} className="hps2610-btn grid h-[44px] w-[45px] shrink-0 place-items-center">
-      <span data-top-btn-2610={role} className="grid h-[38px] w-[38px] place-items-center rounded-full transition-transform duration-150" style={{ background: bg, boxShadow: `0 3px 8px -2px ${glow}, 0 0 0 1.5px #fff, 0 0 0 2.5px rgba(90,40,20,.12)` }}>
+      <span data-top-btn-2610={role} className="grid h-[38px] w-[38px] place-items-center rounded-full transition-transform duration-150" style={{ background: bg, boxShadow: `0 3px 8px -2px ${glow}, 0 0 0 1.5px #fff, 0 0 0 2.5px rgba(106,29,4,.12)` }}>
         {children ?? (
           <span aria-hidden="true" className="material-symbols-rounded select-none" style={{ fontFamily: "'Material Symbols Rounded'", fontSize: 19, width: 19, height: 19, lineHeight: 1, overflow: "hidden", display: "inline-block", color: "#fff", fontStyle: "normal", whiteSpace: "nowrap", fontVariationSettings: "'FILL' 1, 'wght' 500", WebkitFontSmoothing: "antialiased" }}>{icon}</span>
         )}
@@ -3079,7 +3077,7 @@ function TopBtn2610({ role, icon, label, onClick, children }: { role: Role2610; 
 
 function CategoryChip({ label, pinHtml, active, onClick }: { label: string; pinHtml?: string; active: boolean; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} aria-pressed={active} className={`inline-flex min-h-[32px] items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold transition ${active ? "bg-owner-light text-owner-dark" : "bg-[#FAF1EC] text-[#231715] hover:bg-[#F0E3DF]"}`}>
+    <button type="button" onClick={onClick} aria-pressed={active} className={`inline-flex min-h-[32px] items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold transition ${active ? "bg-owner-light text-owner-dark" : "bg-[#FFEFE3] text-[#210702] hover:bg-[#FFE1CF]"}`}>
       {pinHtml ? <span className="grid h-5 w-4 place-items-center" dangerouslySetInnerHTML={{ __html: pinHtml }} /> : null}
       <span>{label}</span>
     </button>
@@ -3088,11 +3086,11 @@ function CategoryChip({ label, pinHtml, active, onClick }: { label: string; pinH
 
 /** v562 — choix à pied / vélo / voiture, partagé par toutes les listes. */
 function ModePicker({ mode, onChange, label, labels }: { mode: RouteMode; onChange: (m: RouteMode) => void; label: string; labels: Record<RouteMode, string> }) {
-  const colors: Record<RouteMode, string> = { walk: "#C92A12", bike: "#16A34A", car: "#2563EB" };
+  const colors: Record<RouteMode, string> = { walk: "#CF3A0B", bike: "#078A3C", car: "#215DEB" };
   const icons: Record<RouteMode, AppIconName> = { walk: "walker", bike: "route", car: "pin" };
   return (
     <div className="mt-2 flex flex-wrap items-center gap-1.5">
-      {label && <span className="mr-1 text-xs font-semibold text-[#6E4F48]">{label}</span>}
+      {label && <span className="mr-1 text-xs font-semibold text-[#6A3825]">{label}</span>}
       {(["walk", "bike", "car"] as RouteMode[]).map((m) => (
         <button key={m} type="button" aria-pressed={mode === m} onClick={() => onChange(m)} className="inline-flex min-h-[30px] items-center gap-1 rounded-full px-2.5 text-xs font-bold transition" style={{ backgroundColor: mode === m ? colors[m] : `${colors[m]}1a`, color: mode === m ? "#fff" : colors[m] }}>
           <AppIcon name={icons[m]} size={13} color={mode === m ? "#fff" : colors[m]} />
@@ -3163,9 +3161,9 @@ function glassStyle(dark: boolean): React.CSSProperties {
   return barGlass(dark);
 }
 const ROLE_GRAD_BTN: Record<string, string> = {
-  owner: "linear-gradient(165deg,#E0553F,#9E1F0B)",
-  sitter: "linear-gradient(165deg,#3B7BE6,#1E4FB0)",
-  walker: "linear-gradient(165deg,#34B857,#15803D)",
+  owner: "linear-gradient(165deg,#FD6D1C,#E53715)",
+  sitter: "linear-gradient(165deg,#5F90FE,#1E57DC)",
+  walker: "linear-gradient(135deg,#0A9A45,#078A3C)",
 };
 /** 26/09 (589) — roue « réglages » pleine, style iPhone (8 dents, moyeu creux). */
 function GearIcon({ size = 22, color = "#FFFFFF" }: { size?: number; color?: string }) {
@@ -3258,8 +3256,8 @@ function keepUnknownIds(saved: string[] | null, next: string[], known: string[])
   return out;
 }
 /** Vert du direct et encre chaude (liste « Modifier la barre »). 664 : le bouton lui-même est dessiné par WalkButton664. */
-const WALK_ON: JewelPalette = ["#7FE39A", "#2E9E48", "#1D7A34"];
-const WALK_OFF: JewelPalette = ["#3A2621", "#231715", "#150D0B"];
+const WALK_ON: JewelPalette = ["#76DDA1", "#089C45", "#077737"];
+const WALK_OFF: JewelPalette = ["#341107", "#210702", "#210702"];
 
 /**
  * Drapeau Balade (PawWalkBadge de l'app 601) : badge vert compact posé juste
@@ -3280,7 +3278,7 @@ function WalkBadge({ startedAt, followers, nowTs, t }: { startedAt: number | nul
       title={sentence}
       data-walk-badge=""
       className="mb-[3px] flex w-[44px] flex-col items-center rounded-[12px] px-[3px] py-1 text-white"
-      style={{ background: "linear-gradient(170deg,#7FE39A -20%,#2E9E48 45%,#1D7A34 100%)", border: "1.4px solid #FFFFFF", boxShadow: "0 3px 8px rgba(29,122,52,0.35)", fontFamily: "Poppins, Inter, system-ui, sans-serif" }}
+      style={{ background: "linear-gradient(170deg,#6ADA99 -20%,#078039 45%,#06552A 100%)", border: "1.4px solid #FFFFFF", boxShadow: "0 3px 8px rgba(7,119,55,0.35)", fontFamily: "Poppins, Inter, system-ui, sans-serif" }}
     >
       {minTxt === null ? (
         <PawSymbol name="smartphone" size={14} color="#FFFFFF" />
@@ -3302,7 +3300,7 @@ function BarEditBtn({ dark, label, onClick }: { dark: boolean; label: string; on
     <button type="button" onClick={onClick} aria-label={label} title={label} data-bar-edit="" className="hps-jewel grid h-11 w-11 shrink-0 place-items-center">
       <span
         className="hps-jewel-disc inline-flex h-[28px] w-[38px] items-center justify-center gap-px rounded-full"
-        style={{ background: dark ? "linear-gradient(180deg,#3A2620,#2A1B17)" : "linear-gradient(180deg,#FFFFFF,#FFEDE7)", border: "1.5px solid #D8352A", boxShadow: "0 3px 8px rgba(216,53,42,0.28)", color: dark ? "#FFB39E" : "#D8352A" }}
+        style={{ background: dark ? "linear-gradient(135deg,#210702,#210702)" : "linear-gradient(180deg,#FFFFFF,#FFEDE0)", border: "1.5px solid #E22F2F", boxShadow: "0 3px 8px rgba(226,47,47,0.28)", color: dark ? "#FFC5A1" : "#E22F2F" }}
       >
         <PawSymbol name="swap_vert" size={17} />
         <PawSymbol name="edit" size={12} />
@@ -3312,11 +3310,11 @@ function BarEditBtn({ dark, label, onClick }: { dark: boolean; label: string; on
 }
 
 type BarSpec = { id: string; label: string; help: string; icon: string; pal: JewelPalette };
-/** Teinte PLEINE et chaude du fond d'une ligne : les palettes très sombres (œil, signalements) donneraient du gris → terre cuite #8B4A32 (même correctif que l'app 601). */
+/** Teinte PLEINE et chaude du fond d'une ligne : les palettes très sombres (œil, signalements) donneraient du gris → terre cuite #6E3C28 (même correctif que l'app 601). */
 function rowTint(pal: JewelPalette, a: number): string {
   const h = pal[1];
   const lum = (parseInt(h.slice(1, 3), 16) * 299 + parseInt(h.slice(3, 5), 16) * 587 + parseInt(h.slice(5, 7), 16) * 114) / 1000;
-  return mixHex(lum < 80 ? "#8B4A32" : h, "#FFFFFF", a);
+  return mixHex(lum < 80 ? "#6E3C28" : h, "#FFFFFF", a);
 }
 /**
  * Réglage d'une barre (PawRailCustomizeSheet de l'app) : afficher / masquer
@@ -3344,15 +3342,15 @@ function BarCustomizeSheet({ title, sub, fixedNote, specs, order, defaults, allo
     } else onChange([...order, id]);
   };
   return (
-    <div className="fixed inset-0 z-[2100] flex items-end justify-center bg-[#231715]/50 p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label={title} onClick={onClose}>
-      <div className="flex max-h-[88vh] w-full max-w-[460px] flex-col rounded-t-[28px] bg-[#FFF4ED] shadow-[0_-10px_40px_-10px_rgba(35,23,21,0.35)] sm:rounded-[28px]" onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-[2100] flex items-end justify-center bg-[#210702]/50 p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label={title} onClick={onClose}>
+      <div className="flex max-h-[88vh] w-full max-w-[460px] flex-col rounded-t-[28px] bg-[#FFF3E9] shadow-[0_-10px_40px_-10px_rgba(33,7,2,0.35)] sm:rounded-[28px]" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-start gap-3 px-5 pb-2 pt-5">
           <div className="min-w-0 flex-1">
-            <h2 className="font-display text-lg font-bold leading-snug text-[#231715]">{title}</h2>
-            <p className="mt-1 text-[13px] leading-snug text-[#6E4F48]">{sub}</p>
-            {fixedNote && <p className="mt-2 flex items-center gap-1.5 text-[12.5px] font-semibold text-[#3A2621]"><PawSymbol name="push_pin" size={15} color="#C92A12" />{fixedNote}</p>}
+            <h2 className="font-display text-lg font-bold leading-snug text-[#210702]">{title}</h2>
+            <p className="mt-1 text-[13px] leading-snug text-[#6A3825]">{sub}</p>
+            {fixedNote && <p className="mt-2 flex items-center gap-1.5 text-[12.5px] font-semibold text-[#341107]"><PawSymbol name="push_pin" size={15} color="#CF3A0B" />{fixedNote}</p>}
           </div>
-          <button type="button" onClick={onClose} aria-label={t("common_close")} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#FAF1EC] text-[#231715]">
+          <button type="button" onClick={onClose} aria-label={t("common_close")} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#FFEFE3] text-[#210702]">
             <PawSymbol name="close" size={20} />
           </button>
         </div>
@@ -3369,8 +3367,8 @@ function BarCustomizeSheet({ title, sub, fixedNote, specs, order, defaults, allo
                     : <PawSymbol name={r.icon} size={20} color="#FFFFFF" />}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-bold leading-tight text-[#231715]">{r.label}</span>
-                  {r.help && <span className="mt-0.5 block text-[11.5px] leading-snug text-[#6E4F48]">{r.help}</span>}
+                  <span className="block text-sm font-bold leading-tight text-[#210702]">{r.label}</span>
+                  {r.help && <span className="mt-0.5 block text-[11.5px] leading-snug text-[#6A3825]">{r.help}</span>}
                 </span>
                 {on && (
                   <span className="flex shrink-0 flex-col">
@@ -3385,7 +3383,7 @@ function BarCustomizeSheet({ title, sub, fixedNote, specs, order, defaults, allo
                   aria-label={r.label}
                   onClick={() => toggle(r.id)}
                   className="relative h-[30px] w-[50px] shrink-0 rounded-full transition-colors"
-                  style={{ background: on ? r.pal[1] : "#EBD7CC" }}
+                  style={{ background: on ? r.pal[1] : "#FFD2B6" }}
                 >
                   <span className="absolute top-[3px] h-6 w-6 rounded-full bg-white shadow transition-[left]" style={{ left: on ? 23 : 3 }} />
                 </button>
@@ -3394,7 +3392,7 @@ function BarCustomizeSheet({ title, sub, fixedNote, specs, order, defaults, allo
           })}
         </ul>
         <div className="flex gap-2 px-4 pb-5 pt-2">
-          <button type="button" onClick={() => onChange(defaults)} className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-[16px] px-3 text-sm font-bold text-[#9E1F0B]" style={{ boxShadow: "inset 0 0 0 1.5px #C92A12" }}><PawSymbol name="refresh" size={18} color="#C92A12" />{t("p601_pawmap_rail_reset")}</button>
+          <button type="button" onClick={() => onChange(defaults)} className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-[16px] px-3 text-sm font-bold text-[#A82E06]" style={{ boxShadow: "inset 0 0 0 1.5px #CF3A0B" }}><PawSymbol name="refresh" size={18} color="#CF3A0B" />{t("p601_pawmap_rail_reset")}</button>
         </div>
       </div>
     </div>
@@ -3414,7 +3412,7 @@ function BarTab({ side, collapsed, label, onClick, menu, className = "" }: { sid
   // Barre gauche : « < » la range, « > » la ramène ; barre droite : l'inverse.
   // 29/09 (LEO) — même languette que l'app (598, `PawBarCollapseTab`) : fond
   // de verre teinté du rôle (mélange PLEIN, jamais gris), contour + chevron
-  // dans l'orange du MENU (#C92A12 ; éclairci en nuit). Rangée, elle se colle
+  // dans l'orange du MENU (#CF3A0B ; éclairci en nuit). Rangée, elle se colle
   // au bord de l'écran, arrondie du seul côté intérieur (24 × 44).
   const pointLeft = side === "left" ? !collapsed : collapsed;
   // 02/10 (607, Daniel) — intérieur PLEIN à la couleur du menu du rôle
@@ -3450,7 +3448,7 @@ function BarTab({ side, collapsed, label, onClick, menu, className = "" }: { sid
  * intérieur, reflet ; actif = teinte plus forte + liseré de sa couleur.
  */
 function CapsuleBtn({ dark, label, onClick, pressed, color, badge, children }: { dark: boolean; label: string; onClick: () => void; pressed?: boolean; color: string; badge?: React.ReactNode; children: React.ReactNode }) {
-  const base = dark ? "#2A2321" : "#FFFFFF";
+  const base = dark ? "#280B04" : "#FFFFFF";
   const bg = mixHex(color, base, pressed ? (dark ? 0.34 : 0.2) : (dark ? 0.18 : 0.11));
   return (
     <button type="button" onClick={onClick} aria-label={label} title={label} aria-pressed={pressed} className="hps-jewel relative grid h-11 w-11 shrink-0 place-items-center">
@@ -3459,7 +3457,7 @@ function CapsuleBtn({ dark, label, onClick, pressed, color, badge, children }: {
         style={{
           background: bg,
           color: dark ? mixHex(color, "#FFFFFF", 0.55) : color,
-          boxShadow: `inset 0 0 0 ${pressed ? 1.5 : 1}px ${pressed ? color : mixHex(color, base, 0.28)}, inset 0 1px 0 rgba(255,255,255,${dark ? 0.12 : 0.6})`,
+          boxShadow: `inset 0 0 0 ${pressed ? 1.5 : 1}px ${pressed ? color : mixHex(color, base, 0.28)}`,
         }}
       >
         {children}
@@ -3477,10 +3475,10 @@ function mixHex(c: string, base: string, a: number): string {
 }
 // État « actif » d'un interrupteur de la capsule : teinte PLEINE et claire du
 // rôle + icône dans le foncé du rôle (clé = couleur du rôle).
-const ROLE_TEXT_DARK: Record<string, string> = { "#C92A12": "#9E1F0B", "#2563EB": "#1E4FB0", "#16A34A": "#15803D" };
+const ROLE_TEXT_DARK: Record<string, string> = { "#CF3A0B": "#A82E06", "#215DEB": "#1B50CC", "#078A3C": "#077A38" };
 /** Séparateur à peine visible (teinte chaude pleine : pas de gris). */
 function CapsuleSep({ dark }: { dark: boolean }) {
-  return <span aria-hidden="true" className="my-[3px] block h-px w-6" style={{ background: dark ? "#5A3B2F" : "#EBD7CC" }} />;
+  return <span aria-hidden="true" className="my-[3px] block h-px w-6" style={{ background: dark ? "#522414" : "#FFD2B6" }} />;
 }
 
 /** 25/09 (586) — icône « Direct » : point central + ondes. */

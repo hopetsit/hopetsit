@@ -118,10 +118,12 @@ export default function SerCuidadorDeMascotasPage() {
           <li aria-current="page" className="text-ink">Ser cuidador de mascotas</li>
         </ol>
       </nav>
-      <p className="mt-3 text-sm font-semibold text-sitter-dark">España</p>
-      <h1 className="mt-1.5 font-display text-[1.6rem] font-extrabold leading-[1.15] tracking-tight text-ink md:mt-2 md:text-4xl">
+      <header className="hps-head hps-head--ville hps-head--sitter">
+        <p>España</p>
+        <h1>
         Conviértete en cuidador de mascotas — y cobra por querer a los animales
       </h1>
+      </header>
       <p className="mt-4 text-lg leading-relaxed text-ink-muted">
         ¿Estudiante, en teletrabajo, jubilado o simplemente amante de los
         animales? Dueños de perros y gatos cerca de ti buscan a alguien de
@@ -211,7 +213,7 @@ export default function SerCuidadorDeMascotasPage() {
         </Link>
       </div>
 
-      <section className="mt-12 border-t border-owner/15 pt-6">
+      <section className="mt-12 border-t border-[#FFD6BD] pt-6">
         <p className="text-center text-sm md:text-left">
           <TrackedLink href="/cuidado-de-mascotas/madrid" label="maillage" className="font-semibold text-owner-dark underline-offset-4 hover:underline">
             ¿Buscas un cuidador? Encuéntralo en Madrid →

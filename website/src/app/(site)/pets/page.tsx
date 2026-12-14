@@ -239,13 +239,13 @@ function PetCard({
   }
 
   return (
-    <div className="rounded-2xl border border-line bg-white p-5 shadow-card transition" data-pet-card-0612={pet.id} data-pet-focus-0612={focus ? "" : undefined} style={focus ? { boxShadow: "0 0 0 3px #C92A12, 0 14px 30px -18px rgba(201,42,18,.7)" } : undefined}>
+    <div className="rounded-2xl border border-line bg-white p-5 shadow-card transition" data-pet-card-0612={pet.id} data-pet-focus-0612={focus ? "" : undefined} style={focus ? { boxShadow: "0 0 0 3px #CF3A0B, 0 14px 30px -18px rgba(229,55,21,.7)" } : undefined}>
       <div className="flex items-start gap-4">
         <button
           type="button"
           onClick={() => fileInputRef.current?.click()}
           disabled={uploading}
-          className="group relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-[#FDECE7] transition hover:opacity-90"
+          className="group relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-[#FFEEE2] transition hover:opacity-90"
           aria-label={g("pets_photo_aria", { name: pet.petName })}
         >
           {pet.avatar?.url ? (
@@ -443,7 +443,7 @@ function PetFormModal({
                     <option key={b} value={b} />
                   ))}
                 </datalist>
-                <span className="mt-1 block text-xs leading-snug text-[#6E4F48]" data-testid="pet-breed-hint-639">
+                <span className="mt-1 block text-xs leading-snug text-[#6A3825]" data-testid="pet-breed-hint-639">
                   {k1011(lang, "f639_breed_suggest")}
                 </span>
               </>

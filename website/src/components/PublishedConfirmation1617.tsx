@@ -11,7 +11,7 @@
 // « gardiens » → « promeneurs » si la demande est une balade.
 // Tous les hooks en tête (règle de l'équipe : un hook après un retour conditionnel
 // plante la page en production sans que tsc le voie). Zéro gris : encres de la
-// charte (#231715 / #6E4F48), orange #C92A12, vert promeneur #16A34A.
+// charte (#210702 / #6A3825), orange #CF3A0B, vert promeneur #078A3C.
 
 import { useState } from "react";
 import Link from "@/components/SiteLink";
@@ -63,7 +63,7 @@ export default function PublishedConfirmation1617({ info, lang }: { info: Publis
   const [copied, setCopied] = useState(false);
   const n = info.notified;
   const none = n === 0;
-  const accent = info.walk ? "#16A34A" : "#C92A12";
+  const accent = info.walk ? "#078A3C" : "#CF3A0B";
   const url = shareUrlFor(info);
 
   async function share() {
@@ -87,11 +87,11 @@ export default function PublishedConfirmation1617({ info, lang }: { info: Publis
 
   return (
     <div data-testid="published-1617" data-already-663={info.already663 ? "1" : undefined} className="mx-auto max-w-lg px-4 py-10 md:py-24">
-      <div className="rounded-3xl border border-owner/20 bg-white p-7 text-center shadow-card">
+      <div className="rounded-3xl border border-[#FFD6BD] bg-white p-7 text-center shadow-card">
         <span className="mx-auto grid h-16 w-16 place-items-center rounded-full" style={{ background: accent }} aria-hidden="true">
           <AppIcon name={none ? "people" : "check"} size={30} color="#fff" />
         </span>
-        <h1 className="mt-5 font-display text-2xl font-extrabold leading-tight tracking-tight text-[#231715] md:text-3xl">
+        <h1 className="mt-5 font-display text-2xl font-extrabold leading-tight tracking-tight text-[#210702] md:text-3xl">
           {info.already663 ? w663(lang, "form663_already_online") : p1617(lang, "done_title")}
         </h1>
         {info.slot663 && (
@@ -100,19 +100,19 @@ export default function PublishedConfirmation1617({ info, lang }: { info: Publis
           </p>
         )}
         {info.slot663 && info.shifted663 && (
-          <p data-testid="published-shifted-663" className="mt-1.5 text-[13px] font-semibold leading-snug text-[#6E4F48]">{s663(lang, "slot_shifted")}</p>
+          <p data-testid="published-shifted-663" className="mt-1.5 text-[13px] font-semibold leading-snug text-[#6A3825]">{s663(lang, "slot_shifted")}</p>
         )}
         {n !== null && (
-          <p data-testid="notified-sentence" className="mt-3 text-[15px] font-semibold leading-relaxed" style={{ color: none ? "#C92A12" : "#231715" }}>
+          <p data-testid="notified-sentence" className="mt-3 text-[15px] font-semibold leading-relaxed" style={{ color: none ? "#CF3A0B" : "#210702" }}>
             {notified652(lang, n, info.walk)}
           </p>
         )}
         {info.fixed661 && (
-          <p data-testid="fixed-sentence-661" className="mt-2 text-[15px] font-semibold leading-relaxed text-[#231715]">
+          <p data-testid="fixed-sentence-661" className="mt-2 text-[15px] font-semibold leading-relaxed text-[#210702]">
             {x661(lang, "conf_fixed").replace("{price}", money661(info.fixed661.amount, info.fixed661.currency, lang))}
           </p>
         )}
-        {none && <p className="mt-2 text-sm leading-relaxed text-[#6E4F48]">{p1617(lang, "none_hint")}</p>}
+        {none && <p className="mt-2 text-sm leading-relaxed text-[#6A3825]">{p1617(lang, "none_hint")}</p>}
 
         <div className="mt-6 flex flex-col gap-3">
           {none && (
@@ -131,7 +131,7 @@ export default function PublishedConfirmation1617({ info, lang }: { info: Publis
             className={`flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full px-6 text-base font-bold transition ${none ? "border-2 border-owner bg-white text-owner-dark hover:bg-owner-light" : "bg-owner text-white shadow-cta hover:bg-owner-dark"}`}
           >
             {p1617(lang, "see_requests")}
-            <AppIcon name="arrow-right" size={16} color={none ? "#A3220E" : "#fff"} />
+            <AppIcon name="arrow-right" size={16} color={none ? "#B03107" : "#fff"} />
           </Link>
         </div>
       </div>

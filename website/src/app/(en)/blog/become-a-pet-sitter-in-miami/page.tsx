@@ -68,10 +68,12 @@ export default function ArticleMiami() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <p className="text-sm font-semibold text-owner">City guide · 2026</p>
-      <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl">
+      <header className="hps-head">
+        <p>City guide · 2026</p>
+        <h1>
         How to become a pet sitter in Miami
       </h1>
+      </header>
       <p className="mt-4 text-lg leading-relaxed text-ink-muted">
         Brickell, Wynwood, Coral Gables: Miami is a city of condos, frequent
         travelers, and small dogs that rarely get a backyard of their own.

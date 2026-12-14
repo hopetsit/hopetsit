@@ -87,8 +87,10 @@ export default function ArticlePetSittingJobsNewYork() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-16 md:py-24">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <p className="text-sm font-semibold text-sitter-dark">New York · Pay guide · October 2026</p>
-      <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl">{HEADLINE}</h1>
+      <header className="hps-head hps-head--sitter">
+        <p>New York · Pay guide · October 2026</p>
+        <h1>{HEADLINE.replace(/ ([:?!])/g, "\u00A0$1")}</h1>
+      </header>
       <p className="mt-4 text-lg leading-relaxed text-ink-muted">
         New York is expensive for everyone, including dog and cat owners — and that is exactly why a reliable
         sitter is worth paying for. Owners who work long hours or travel need someone they trust to walk the

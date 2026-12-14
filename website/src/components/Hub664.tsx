@@ -28,20 +28,20 @@ import { w663, whenText663 } from "@/lib/slot663";
 import { useT } from "@/lib/i18n/LanguageProvider";
 
 export const ROLE_TONE_664: Record<AuthRole, { main: string; dark: string; light: string; line: string }> = {
-  owner: { main: "#C92A12", dark: "#9E1F0B", light: "#FBE9E5", line: "#F3D3CB" },
-  sitter: { main: "#2563EB", dark: "#0E5BC0", light: "#E3EFFE", line: "#C9DDFB" },
-  walker: { main: "#16A34A", dark: "#0F7C37", light: "#DEF7E5", line: "#BFE8CC" },
+  owner: { main: "#CF3A0B", dark: "#A82E06", light: "#FFEBDE", line: "#FFD7BE" },
+  sitter: { main: "#215DEB", dark: "#1A4FC9", light: "#E6EEFF", line: "#CCDCFF" },
+  walker: { main: "#078A3C", dark: "#066230", light: "#D9F8E6", line: "#A9ECC6" },
 };
 const PILL: Record<Tone664, { bg: string; fg: string; icon: AppIconName }> = {
-  ok: { bg: "#DEF7E5", fg: "#0B6B2E", icon: "check" },
-  live: { bg: "#EAE2FD", fg: "#5B21B6", icon: "paw" },
-  todo: { bg: "#FFE9C7", fg: "#7A3E00", icon: "bell" },
-  wait: { bg: "#E3EFFE", fg: "#0B4FA8", icon: "clock" },
-  bad: { bg: "#FBDDD5", fg: "#8A1A08", icon: "question" },
-  closed: { bg: "#F7E0D8", fg: "#6B3427", icon: "lock" },
+  ok: { bg: "#D9F8E6", fg: "#054E27", icon: "check" },
+  live: { bg: "#FFE5ED", fg: "#C52259", icon: "paw" },
+  todo: { bg: "#FFEAC2", fg: "#6C3800", icon: "bell" },
+  wait: { bg: "#E6EEFF", fg: "#1643B0", icon: "clock" },
+  bad: { bg: "#FFE2D0", fg: "#902705", icon: "question" },
+  closed: { bg: "#FFE1CF", fg: "#572716", icon: "lock" },
 };
-const INK = "#231715";
-const INK2 = "#6B3F35";
+const INK = "#210702";
+const INK2 = "#5F2D1B";
 
 const firstName = (s?: string | null) => String(s || "").trim().split(/\s+/)[0] || "";
 
@@ -116,7 +116,7 @@ function Amount({ i, isOwner, lang }: { i: HubItem664; isOwner: boolean; lang: L
   const closed = i.view === "history";
   const key = isOwner ? (a.paid ? (closed ? "total_paid" : "paid_total") : "total") : a.paid && !closed ? "paid_net" : "net";
   return (
-    <p className="text-[14.5px] font-extrabold leading-snug" style={{ color: a.paid && !closed ? "#0B6B2E" : INK }} data-hub-amount-664={key}>
+    <p className="text-[14.5px] font-extrabold leading-snug" style={{ color: a.paid && !closed ? "#054E27" : INK }} data-hub-amount-664={key}>
       {h664(lang, key, { amount: money664(a.value, a.currency, lang) })}{isOwner && !a.paid && <span className="text-[13px] font-semibold" style={{ color: INK2 }}> · {h664(lang, "fees_in")}</span>}
     </p>
   );
@@ -146,12 +146,12 @@ export function HubCard664({ item, role, now, paying, onOpen, onPay }: {
       )}
       <div className={when ? "mt-2" : ""}><StatusPill664 tone={st.tone} text={st.text} /></div>
       {st.line && <p className="mt-1.5 text-[14px] font-semibold leading-snug" style={{ color: INK2 }} data-hub-line-664="">{st.line}</p>}
-      {due && <p className="mt-1.5 text-[13px] font-bold" style={{ color: "#7A3E00" }} data-paylater-due-0612={isOwner ? "owner" : "provider"}>{v655(lang, isOwner ? "pay_before" : "pay_expected", { date: due })}</p>}
+      {due && <p className="mt-1.5 text-[13px] font-bold" style={{ color: "#6C3800" }} data-paylater-due-0612={isOwner ? "owner" : "provider"}>{v655(lang, isOwner ? "pay_before" : "pay_expected", { date: due })}</p>}
       <div className="mt-3 flex items-center gap-3">
         {(f.pets.pets.length > 0 || f.pets.species.length > 0) && <PetThumbs0612 pets={f.pets.pets} species={f.pets.species} count={f.pets.count} tone={petTone} size={48} />}
         <div className="min-w-0 flex-1">
           {f.pets.pets.length > 0 || f.pets.species.length > 0
-            ? <PetHeadText0612 data={f.pets} className="text-[16px] font-extrabold leading-snug text-[#231715]" />
+            ? <PetHeadText0612 data={f.pets} className="text-[16px] font-extrabold leading-snug text-[#210702]" />
             : f.petName ? <p className="text-[16px] font-extrabold leading-snug" style={{ color: INK }}>{f.petName}</p> : null}
           <p className="text-[14px] font-bold leading-snug" style={{ color: T.dark }} data-hub-who-664="">{[f.service, f.withName].filter(Boolean).join(" · ")}</p>
         </div>
@@ -218,10 +218,10 @@ function HandoverBlock({ item, role, now, name, pet, onDone }: { item: HubItem66
       <label htmlFor="code664" className="text-[14px] font-extrabold" style={{ color: T.dark }}>{h664(lang, "code_input")}</label>
       <div className="mt-2 flex flex-wrap gap-2.5">
         <input id="code664" inputMode="numeric" autoComplete="one-time-code" maxLength={4} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 4))}
-          className="h-14 w-[150px] rounded-[16px] bg-white text-center font-display text-[28px] font-extrabold tracking-[0.2em] text-[#231715] focus:outline-none" style={{ border: `2px solid ${T.main}` }} />
+          className="h-14 w-[150px] rounded-[16px] bg-white text-center font-display text-[28px] font-extrabold tracking-[0.2em] text-[#210702] focus:outline-none" style={{ border: `2px solid ${T.main}` }} />
         <div className="min-w-[150px] flex-1"><SignatureButton tone={role} icon="check" label={h664(lang, "rdv661_validate")} loading={busy} disabled={code.length !== 4} type="submit" /></div>
       </div>
-      {err && <p className="mt-2 text-[14px] font-bold text-[#9E1F0B]" role="alert">{err}</p>}
+      {err && <p className="mt-2 text-[14px] font-bold text-[#A82E06]" role="alert">{err}</p>}
     </form>
   );
 }
@@ -249,7 +249,7 @@ function OfferBlock({ app, role, name, onDone }: { app: ApplicationItem; role: A
         <div className="min-w-[150px] flex-1"><SignatureButton tone={role} icon="check" label={l0512(lang, "offer_accept")} loading={st === "busy"} onClick={() => answer("accept")} /></div>
         <div className="min-w-[150px] flex-1"><SignatureButton tone={role} kind="secondary" label={l0512(lang, "offer_keep")} disabled={st === "busy"} onClick={() => answer("decline")} className="!min-h-[56px]" /></div>
       </div>
-      {st && st !== "busy" && <p className="mt-2 text-[14px] font-bold text-[#9E1F0B]" role="alert">{st === "paying" ? w663(lang, "prix663_prov_err_paying") : st === "paid" ? w663(lang, "prix663_prov_err_paid") : st === "gone" ? l0512(lang, "offer_err_gone") : l0512(lang, "offer_err")}</p>}
+      {st && st !== "busy" && <p className="mt-2 text-[14px] font-bold text-[#A82E06]" role="alert">{st === "paying" ? w663(lang, "prix663_prov_err_paying") : st === "paid" ? w663(lang, "prix663_prov_err_paid") : st === "gone" ? l0512(lang, "offer_err_gone") : l0512(lang, "offer_err")}</p>}
     </div>
   );
 }
@@ -295,12 +295,12 @@ export function HubFiche664({ item, role, now, paying, responding, onBack, onPay
       <button type="button" onClick={onBack} className="inline-flex min-h-[44px] items-center gap-2 rounded-full py-1 pl-1 pr-4 text-[14px] font-bold" style={{ color: T.dark, background: T.light }} data-hub-back-664="">
         <span className="grid h-9 w-9 place-items-center rounded-full bg-white" aria-hidden="true"><AppIcon name="arrow-right" size={16} color={T.dark} className="rotate-180" /></span>{h664(lang, "back")}
       </button>
-      <h2 ref={head} tabIndex={-1} className="mt-4 font-display text-[24px] font-extrabold leading-tight text-[#231715] focus:outline-none">{when ? <When664 text={when} /> : f.service}</h2>
+      <h2 ref={head} tabIndex={-1} className="mt-4 font-display text-[24px] font-extrabold leading-tight text-[#210702] focus:outline-none">{when ? <When664 text={when} /> : f.service}</h2>
       <div className="mt-2"><StatusPill664 tone={st.tone} text={st.text} /></div>
       <div className="mt-4 flex items-center gap-3.5">
         {(f.pets.pets.length > 0 || f.pets.species.length > 0) && <PetThumbs0612 pets={f.pets.pets} species={f.pets.species} count={f.pets.count} tone={petTone} size={60} />}
         <div className="min-w-0 flex-1">
-          {f.pets.pets.length > 0 || f.pets.species.length > 0 ? <PetHeadText0612 data={f.pets} className="text-[18px] font-extrabold leading-snug text-[#231715]" /> : <p className="text-[18px] font-extrabold" style={{ color: INK }}>{f.petName}</p>}
+          {f.pets.pets.length > 0 || f.pets.species.length > 0 ? <PetHeadText0612 data={f.pets} className="text-[18px] font-extrabold leading-snug text-[#210702]" /> : <p className="text-[18px] font-extrabold" style={{ color: INK }}>{f.petName}</p>}
           <p className="text-[15px] font-bold leading-snug" style={{ color: T.dark }}>{[when ? f.service : "", f.withName].filter(Boolean).join(" · ")}</p>
         </div>
       </div>
@@ -325,7 +325,7 @@ export function HubFiche664({ item, role, now, paying, responding, onBack, onPay
         <div className="mt-4">
           <SignatureButton tone="owner" icon="check" label={h664(lang, "pickup_ok", { name: f.name, pet: f.pet || h664(lang, "bh0812_pet_fallback") })} loading={pickBusy}
             onClick={async () => { setPickBusy(true); setPickErr(false); try { await confirmPickup664(b.id); onChanged(); } catch { setPickErr(true); } finally { setPickBusy(false); } }} />
-          {pickErr && <p className="mt-2 text-[14px] font-bold text-[#9E1F0B]" role="alert">{h664(lang, "refresh_fail")}</p>}
+          {pickErr && <p className="mt-2 text-[14px] font-bold text-[#A82E06]" role="alert">{h664(lang, "refresh_fail")}</p>}
         </div>
       )}
       {showService && b && <ServiceConfirmationCard booking={b} role={role} onChanged={onChanged} />}

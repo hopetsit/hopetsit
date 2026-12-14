@@ -47,14 +47,14 @@ export function OpenAppRedirect({ route = "open" }: { route?: string }) {
 
   return (
     <div className="mx-auto flex max-w-md flex-col items-center px-4 py-24 text-center">
-      <div className="h-12 w-12 animate-spin rounded-full border-4 border-line border-t-[#C92A12]" />
+      <div className="h-12 w-12 animate-spin rounded-full border-4 border-line border-t-[#CF3A0B]" />
       <h1 className="mt-8 font-display text-2xl font-extrabold tracking-tight">
         {t("open_app_title")}
       </h1>
       <p className="mt-3 text-ink-muted">{t("open_app_sub")}</p>
       <a
         href="/download"
-        className="mt-8 inline-block rounded-full bg-[#C92A12] px-8 py-3 font-bold text-white shadow-lg shadow-[#C92A12]/30 transition hover:brightness-105"
+        className="mt-8 inline-block rounded-full bg-[#E53715] px-8 py-3 font-bold text-white shadow-lg shadow-[#CF3A0B]/30 transition hover:brightness-105"
       >
         {t("open_app_download")}
       </a>

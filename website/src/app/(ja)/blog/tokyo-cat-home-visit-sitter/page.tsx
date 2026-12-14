@@ -120,10 +120,12 @@ export default function ArticleTokyoCatHomeVisitSitter() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-16 md:py-24">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <p className="text-sm font-semibold text-owner">暮らしのガイド · 東京 · 猫</p>
-      <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl">
-        ペットシッターに家に来てもらう : 東京のマンションで猫の留守番、訪問と預かりの比較
+      <header className="hps-head">
+        <p>暮らしのガイド · 東京 · 猫</p>
+        <h1>
+        ペットシッターに家に来てもらう&nbsp;: 東京のマンションで猫の留守番、訪問と預かりの比較
       </h1>
+      </header>
       <Image
         src="/blog/tokyo-cat-home-visit-sitter.jpg"
         alt={COVER_ALT}

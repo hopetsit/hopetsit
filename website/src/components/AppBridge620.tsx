@@ -14,14 +14,14 @@ import { d620 } from "@/lib/i18n/dates620";
 
 export function AppBridge620({ lang, loggedIn, compact }: { lang: Lang; loggedIn: boolean; compact?: boolean }) {
   return (
-    <section data-testid="app-bridge-620" className={`rounded-2xl ${compact ? "p-3" : "p-4"}`} style={{ background: "#231715" }} aria-label={d620(lang, "app_title")}>
+    <section data-testid="app-bridge-620" className={`hps-brand rounded-2xl ${compact ? "p-3" : "p-4"}`} aria-label={d620(lang, "app_title")}>
       <div className="flex items-start gap-3">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl" style={{ background: "#C92A12" }}>
-          <AppIcon name="phone" size={20} color="#fff" />
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl" style={{ background: "#FFFFFF" }}>
+          <AppIcon name="phone" size={20} color="#E53715" />
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-[15px] font-extrabold leading-tight text-white">{d620(lang, "app_title")}</p>
-          <p className="mt-0.5 text-xs leading-snug" style={{ color: "#F3D9D2" }}>{d620(lang, "app_sub")}</p>
+          <p className="mt-0.5 text-[13.5px] font-semibold leading-snug text-white">{d620(lang, "app_sub")}</p>
         </div>
       </div>
       <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">

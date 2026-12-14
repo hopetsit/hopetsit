@@ -200,10 +200,10 @@ export default function ConfirmLeadPage() {
 
   if (gone) {
     return (
-      <main className="min-h-[70vh] bg-[#FFF5EF] px-4 py-10">
+      <main className="min-h-[70vh] bg-[#FFF5EB] px-4 py-10">
         <div className={card}>
           <h1 className="font-display text-2xl font-extrabold text-ink">{t.gone}</h1>
-          <p className="mt-2 text-[#6E4F48]">{t.goneSub}</p>
+          <p className="mt-2 text-[#6A3825]">{t.goneSub}</p>
           <Link href="/posts/create" className={`${bigBtn} mt-5`}>{t.goneCta}</Link>
         </div>
       </main>
@@ -211,7 +211,7 @@ export default function ConfirmLeadPage() {
   }
 
   if (!lead || opening) {
-    return <main className="min-h-[70vh] bg-[#FFF5EF] px-4 py-10"><div className={`${card} h-64 animate-pulse`} /></main>;
+    return <main className="min-h-[70vh] bg-[#FFF5EB] px-4 py-10"><div className={`${card} h-64 animate-pulse`} /></main>;
   }
 
   if (done || lead.confirmed) {
@@ -219,11 +219,11 @@ export default function ConfirmLeadPage() {
     // le lien de l'e-mail arrive donc le plus souvent sur une demande déjà en ligne.
     const postId = done?.postId || lead.postId || null;
     return (
-      <main className="min-h-[70vh] bg-[#FFF5EF] px-4 py-10">
+      <main className="min-h-[70vh] bg-[#FFF5EB] px-4 py-10">
         <div className={`${card} text-center`}>
           <div className="text-5xl" aria-hidden>🐾</div>
           <h1 className="mt-2 font-display text-3xl font-extrabold text-ink">{done ? t.done : t.already}</h1>
-          <p className="mt-3 text-[#6E4F48]">{done ? t.doneSub(done.notified) : t.alreadySub}</p>
+          <p className="mt-3 text-[#6A3825]">{done ? t.doneSub(done.notified) : t.alreadySub}</p>
           {err && <p role="alert" className="mt-3 text-sm font-semibold text-owner-dark">{err}</p>}
           {datesWarn && <p role="alert" data-testid="dates-warn-0611" className="mt-3 rounded-xl bg-owner-light px-3 py-2 text-sm font-semibold text-owner-dark">{datesWarn}</p>}
           {/* 27/11 (BOB, ordre de Daniel : « il faut les attirer sur l'app, pas le web, c'est là qu'on concrétisera ») —
@@ -232,29 +232,29 @@ export default function ConfirmLeadPage() {
           <Link href="/download?utm_source=email&utm_medium=lead&utm_campaign=app" data-testid="conf-app-2711" onClick={() => trackSiteEvent("cta_click", { label: "conf_app_clic" })} className={`${bigBtn} mt-6`}>
             📲 {t.app}
           </Link>
-          <p className="mt-2 text-xs text-[#6E4F48]">{t.appSub}</p>
+          <p className="mt-2 text-xs text-[#6A3825]">{t.appSub}</p>
           {postId && (
             <button type="button" onClick={() => onSeePost(postId)} disabled={busy} className="mt-3 flex min-h-[48px] w-full items-center justify-center rounded-full border-2 border-owner bg-white px-6 text-base font-bold text-owner-dark transition hover:bg-owner-light disabled:opacity-60">
               {busy ? t.busy : t.see}
             </button>
           )}
-          <p className="mt-4 text-xs text-[#6E4F48]">{t.pwd}</p>
+          <p className="mt-4 text-xs text-[#6A3825]">{t.pwd}</p>
         </div>
       </main>
     );
   }
 
   return (
-    <main className="min-h-[70vh] bg-[#FFF5EF] px-4 py-8">
+    <main className="min-h-[70vh] bg-[#FFF5EB] px-4 py-8">
       <div className={card}>
         <h1 className="font-display text-3xl font-extrabold leading-tight text-ink">{t.hello(lead.firstName)}</h1>
-        <p className="mt-2 text-[#6E4F48]">{t.intro}</p>
+        <p className="mt-2 text-[#6A3825]">{t.intro}</p>
 
-        <div className="mt-5 rounded-2xl border border-owner/30 bg-owner-light p-4">
+        <div className="mt-5 rounded-2xl border border-[#FFD6BD] bg-owner-light p-4">
           <p className="text-lg font-bold text-ink">
             {t.summary(lead.service, lead.animal)}
           </p>
-          <p className="mt-1 text-sm text-[#6E4F48]">📍 {lead.city}{t.when(lead.quand) ? ` · 🗓 ${t.when(lead.quand)}` : ""}</p>
+          <p className="mt-1 text-sm text-[#6A3825]">📍 {lead.city}{t.when(lead.quand) ? ` · 🗓 ${t.when(lead.quand)}` : ""}</p>
         </div>
 
         {/* 0611 (NEO, ordre de Daniel) — les dates, obligatoires, AVANT de publier. */}
@@ -264,26 +264,26 @@ export default function ConfirmLeadPage() {
             <div className="grid grid-cols-2 gap-2">
               <label className="block text-xs font-semibold text-ink">{c2610(lang, "date_label")} *
                 <input type="date" required min={today} value={startDate} onChange={(e) => { setStartDate(e.target.value); setEndDate(e.target.value); setErr(""); }} data-testid="lead-start-0611"
-                  className="mt-1 w-full rounded-xl border border-line bg-[#FFF6F0] px-3 py-2.5 text-[15px] text-ink focus:border-owner focus:outline-none" />
+                  className="mt-1 w-full rounded-xl border border-line bg-[#FFF5EC] px-3 py-2.5 text-[15px] text-ink focus:border-owner focus:outline-none" />
               </label>
               <label className="block text-xs font-semibold text-ink">{c2610(lang, "time_label")} *
                 <input type="time" required step={900} value={walkTime} onChange={(e) => { setWalkTime(e.target.value); setErr(""); }} data-testid="lead-time-0611"
-                  className="mt-1 w-full rounded-xl border border-line bg-[#FFF6F0] px-3 py-2.5 text-[15px] text-ink focus:border-owner focus:outline-none" />
+                  className="mt-1 w-full rounded-xl border border-line bg-[#FFF5EC] px-3 py-2.5 text-[15px] text-ink focus:border-owner focus:outline-none" />
               </label>
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-2">
               <label className="block text-xs font-semibold text-ink">{t.from} *
                 <input type="date" required min={today} value={startDate} onChange={(e) => { const v = e.target.value; setStartDate(v); if (v && (!endDate || endDate < v)) setEndDate(v); setErr(""); }} data-testid="lead-start-0611"
-                  className="mt-1 w-full rounded-xl border border-line bg-[#FFF6F0] px-3 py-2.5 text-[15px] text-ink focus:border-owner focus:outline-none" />
+                  className="mt-1 w-full rounded-xl border border-line bg-[#FFF5EC] px-3 py-2.5 text-[15px] text-ink focus:border-owner focus:outline-none" />
               </label>
               <label className="block text-xs font-semibold text-ink">{t.to} *
                 <input type="date" required min={startDate || today} value={endDate} onChange={(e) => { setEndDate(e.target.value); setErr(""); }} data-testid="lead-end-0611"
-                  className="mt-1 w-full rounded-xl border border-line bg-[#FFF6F0] px-3 py-2.5 text-[15px] text-ink focus:border-owner focus:outline-none" />
+                  className="mt-1 w-full rounded-xl border border-line bg-[#FFF5EC] px-3 py-2.5 text-[15px] text-ink focus:border-owner focus:outline-none" />
               </label>
             </div>
           )}
-          <p className="mt-1.5 text-xs leading-snug text-[#6E4F48]" data-testid="lead-dates-hint-0611">{dr(lang, "hint")}</p>
+          <p className="mt-1.5 text-xs leading-snug text-[#6A3825]" data-testid="lead-dates-hint-0611">{dr(lang, "hint")}</p>
         </fieldset>
 
         {needsLieu && (
@@ -301,7 +301,7 @@ export default function ConfirmLeadPage() {
                   <span className="text-xl" aria-hidden>{icon}</span>
                   <span>
                     <span className="block font-bold text-ink">{label}</span>
-                    <span className="block text-xs text-[#6E4F48]">{sub}</span>
+                    <span className="block text-xs text-[#6A3825]">{sub}</span>
                   </span>
                 </button>
               ))}
@@ -313,8 +313,8 @@ export default function ConfirmLeadPage() {
           {busy ? t.busy : t.cta}
         </button>
         {err && <p role="alert" className="mt-3 text-center text-sm font-semibold text-owner-dark">{err}</p>}
-        <p className="mt-4 text-center text-xs text-[#6E4F48]">{t.noAccount}</p>
-        <p className="mt-1 text-center text-xs text-[#6E4F48]">
+        <p className="mt-4 text-center text-xs text-[#6A3825]">{t.noAccount}</p>
+        <p className="mt-1 text-center text-xs text-[#6A3825]">
           {t.terms} <Link href="/terms" className="font-semibold text-owner-dark underline">{t.termsLink}</Link>{t.termsAfter}
         </p>
       </div>

@@ -32,7 +32,7 @@ import { useSocket } from "@/lib/useSocket";
 function MapLoading() {
   const { t } = useT();
   return (
-    <div className="flex h-[60vh] min-h-[400px] items-center justify-center rounded-[28px] border border-[#F1D9CC] bg-[#FFF4EE] text-sm font-semibold text-[#6E4F48]">
+    <div className="flex h-[60vh] min-h-[400px] items-center justify-center rounded-[28px] border border-[#FFD6BD] bg-[#FFF4EA] text-sm font-semibold text-[#6A3825]">
       {t("map_loading_map")}
     </div>
   );
@@ -50,10 +50,10 @@ function readTrail(v: unknown): TrailPoint[] {
 }
 
 const STATUS_STYLE: Record<string, { bg: string; ink: string }> = {
-  paid: { bg: "#E9F7EE", ink: "#1F7A37" },
-  completed: { bg: "#E9F7EE", ink: "#1F7A37" },
-  cancelled: { bg: "#FDE7E2", ink: "#9E1F0B" },
-  rejected: { bg: "#FDE7E2", ink: "#9E1F0B" },
+  paid: { bg: "#E4FAED", ink: "#077A38" },
+  completed: { bg: "#E4FAED", ink: "#077A38" },
+  cancelled: { bg: "#FFEBDD", ink: "#A82E06" },
+  rejected: { bg: "#FFEBDD", ink: "#A82E06" },
 };
 
 export default function WalkPage() {
@@ -121,7 +121,7 @@ export default function WalkPage() {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-4xl px-4 py-24 text-center font-semibold text-[#6E4F48]">
+      <div className="mx-auto max-w-4xl px-4 py-24 text-center font-semibold text-[#6A3825]">
         {t("common_loading")}
       </div>
     );
@@ -131,7 +131,7 @@ export default function WalkPage() {
     return (
       <div className="mx-auto max-w-4xl px-4 py-24" data-walk-error={error || ""}>
         <BackLink href="/bookings" label={t("dash_card_bookings_title")} />
-        <p className="mt-6 text-center font-semibold text-[#6E4F48]">{t("common_error_generic")}</p>
+        <p className="mt-6 text-center font-semibold text-[#6A3825]">{t("common_error_generic")}</p>
       </div>
     );
   }
@@ -142,7 +142,7 @@ export default function WalkPage() {
   const walkerRole: "walker" | "sitter" = providerLoc?.providerRole || (booking.walkerId ? "walker" : "sitter");
   const statusKey = `booking_status_${booking.status}`;
   const statusLabel = t(statusKey) === statusKey ? "" : t(statusKey);
-  const statusStyle = STATUS_STYLE[booking.status] || { bg: "#FCEDE4", ink: "#9E1F0B" };
+  const statusStyle = STATUS_STYLE[booking.status] || { bg: "#FFEBDE", ink: "#A82E06" };
   let dateLabel = "";
   if (booking.serviceDate) {
     try { dateLabel = new Date(booking.serviceDate).toLocaleDateString(lang, { day: "numeric", month: "short", year: "numeric" }); } catch { dateLabel = ""; }
@@ -154,10 +154,10 @@ export default function WalkPage() {
         <BackLink href="/bookings" label={t("dash_card_bookings_title")} />
       </div>
 
-      <h1 className="break-words font-display text-[26px] font-extrabold leading-tight tracking-[-0.02em] text-[#231715] md:text-4xl">
+      <h1 className="break-words font-display text-[26px] font-extrabold leading-tight tracking-[-0.02em] text-[#210702] md:text-4xl">
         {t("map_following").replace("{name}", walkerName)}
       </h1>
-      <p className="mt-2 text-[15px] leading-snug text-[#3B2A26]">{t("hiw_track_body")}</p>
+      <p className="mt-2 text-[15px] leading-snug text-[#391408]">{t("hiw_track_body")}</p>
 
       <div className="mt-6">
         <WalkLiveMap
@@ -174,10 +174,10 @@ export default function WalkPage() {
         />
       </div>
 
-      <div className="mt-5 flex flex-wrap items-center gap-2.5 rounded-[22px] border border-[#F1D9CC] bg-white px-4 py-3.5 text-sm shadow-[0_14px_30px_-24px_rgba(201,42,18,0.55)]">
-        <span className="rounded-full bg-[#FFF4EE] px-3 py-1 font-mono text-xs font-semibold text-[#6E4F48]">#{booking.id.slice(-6)}</span>
-        <span className="min-w-0 break-words font-bold text-[#231715]">{walkerName}</span>
-        {dateLabel && <span className="font-semibold text-[#6E4F48]">· {dateLabel}</span>}
+      <div className="mt-5 flex flex-wrap items-center gap-2.5 rounded-[22px] border border-[#FFD6BD] bg-white px-4 py-3.5 text-sm shadow-[0_14px_30px_-24px_rgba(229,55,21,0.55)]">
+        <span className="rounded-full bg-[#FFF4EA] px-3 py-1 font-mono text-xs font-semibold text-[#6A3825]">#{booking.id.slice(-6)}</span>
+        <span className="min-w-0 break-words font-bold text-[#210702]">{walkerName}</span>
+        {dateLabel && <span className="font-semibold text-[#6A3825]">· {dateLabel}</span>}
         {statusLabel && (
           <span className="ml-auto rounded-full px-3 py-1 text-xs font-extrabold" style={{ background: statusStyle.bg, color: statusStyle.ink }}>{statusLabel}</span>
         )}

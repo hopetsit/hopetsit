@@ -67,10 +67,12 @@ export default function ArticleSanFrancisco() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <p className="text-sm font-semibold text-owner">City guide · 2026</p>
-      <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl">
+      <header className="hps-head">
+        <p>City guide · 2026</p>
+        <h1>
         How to become a pet sitter in San Francisco
       </h1>
+      </header>
       <p className="mt-4 text-lg leading-relaxed text-ink-muted">
         The Mission, Noe Valley, Golden Gate Park: San Francisco has more dogs
         than kids by some counts, and plenty of owners who commute long hours

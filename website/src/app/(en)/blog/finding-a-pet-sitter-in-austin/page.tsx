@@ -110,10 +110,12 @@ export default function ArticleFindingSitterAustin() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <p className="text-sm font-semibold text-owner">Owner's guide · Austin, TX</p>
-      <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl">
+      <header className="hps-head">
+        <p>Owner's guide · Austin, TX</p>
+        <h1>
         Dog sitting rates in Austin, TX: per day, overnight, and how to find a sitter you trust
       </h1>
+      </header>
       <Image
         src="/blog/finding-a-pet-sitter-in-austin.jpg"
         alt={COVER_ALT}

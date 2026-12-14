@@ -76,28 +76,28 @@ export function AppRoutePage({
 
   return (
     <main className="flex min-h-[70vh] items-center justify-center px-4 py-16">
-      <div className="w-full max-w-md rounded-[24px] bg-[#FAF1EC] p-8 text-center">
+      <div className="w-full max-w-md rounded-[24px] bg-[#FFEFE3] p-8 text-center">
         <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-white text-3xl shadow-sm">
           🐾
         </div>
-        <h1 className="mt-6 font-display text-2xl font-bold tracking-[-0.02em] text-[#231715]">
+        <h1 className="mt-6 font-display text-2xl font-bold tracking-[-0.02em] text-[#210702]">
           {title ?? t("approute_title")}
         </h1>
-        <p className="mt-2 text-sm text-[#6E4F48]">{subtitle ?? t("approute_sub")}</p>
+        <p className="mt-2 text-sm text-[#6A3825]">{subtitle ?? t("approute_sub")}</p>
 
         <div className="mt-6 flex flex-col gap-2">
           {mobile && (
             <button
               type="button"
               onClick={openApp}
-              className="w-full rounded-full bg-[#C92A12] px-6 py-3 text-sm font-semibold text-white transition hover:brightness-105"
+              className="w-full rounded-full bg-[#E53715] px-6 py-3 text-sm font-semibold text-white transition hover:brightness-105"
             >
               {t("approute_open")}
             </button>
           )}
           <Link
             href={target}
-            className="w-full rounded-full bg-[#231715] px-6 py-3 text-sm font-semibold text-white transition hover:bg-black"
+            className="w-full rounded-full bg-owner px-6 py-3 text-sm font-semibold text-white transition hover:bg-owner-dark"
           >
             {webLabel ?? t("approute_web")}
           </Link>
@@ -109,7 +109,7 @@ export function AppRoutePage({
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => trackSiteEvent("store_click", { store: "ios" })}
-            className="rounded-full bg-white py-2.5 text-xs font-semibold text-[#231715] ring-1 ring-line transition hover:bg-[#F0E3DF]"
+            className="rounded-full bg-white py-2.5 text-xs font-semibold text-[#210702] ring-1 ring-line transition hover:bg-[#FFE1CF]"
           >
             App Store
           </a>
@@ -118,14 +118,14 @@ export function AppRoutePage({
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => trackSiteEvent("store_click", { store: "android" })}
-            className="rounded-full bg-white py-2.5 text-xs font-semibold text-[#231715] ring-1 ring-line transition hover:bg-[#F0E3DF]"
+            className="rounded-full bg-white py-2.5 text-xs font-semibold text-[#210702] ring-1 ring-line transition hover:bg-[#FFE1CF]"
           >
             Google Play
           </a>
         </div>
 
         {redirectAfterMs > 0 && (
-          <p className="mt-5 text-xs text-[#6E4F48]">{t("approute_redirecting")}</p>
+          <p className="mt-5 text-xs text-[#6A3825]">{t("approute_redirecting")}</p>
         )}
       </div>
     </main>

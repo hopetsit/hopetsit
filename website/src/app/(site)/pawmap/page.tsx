@@ -30,8 +30,8 @@ import { askHref, askLabel, askNote } from "@/lib/i18n/demander2809";
 const PublicPawMap = dynamic(() => import("@/components/PublicPawMap"), {
   ssr: false,
   loading: () => (
-    <div className="flex h-[60vh] min-h-[420px] items-center justify-center rounded-[28px] bg-[#FAF1EC] text-[#6E4F48]">
-      <span className="h-6 w-6 animate-spin rounded-full border-2 border-[#C92A12] border-t-transparent" />
+    <div className="flex h-[60vh] min-h-[420px] items-center justify-center rounded-[28px] bg-[#FFEFE3] text-[#6A3825]">
+      <span className="h-6 w-6 animate-spin rounded-full border-2 border-[#CF3A0B] border-t-transparent" />
     </div>
   ),
 });
@@ -162,7 +162,7 @@ export default function PawMapPage() {
   if (loggedIn) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center bg-white">
-        <span className="h-7 w-7 animate-spin rounded-full border-2 border-[#C92A12] border-t-transparent" aria-label="PawMap" />
+        <span className="h-7 w-7 animate-spin rounded-full border-2 border-[#CF3A0B] border-t-transparent" aria-label="PawMap" />
       </div>
     );
   }
@@ -173,17 +173,17 @@ export default function PawMapPage() {
       {/* ── 1. EN-TÊTE COURT ── logo sur sa tuile, titre, puis LA CARTE. */}
       <div className="mx-auto max-w-6xl px-4 pb-6 pt-10 text-center md:pt-14">
         <PawMapHeroBadge />
-        <h1 className="mt-5 font-display text-[2.2rem] font-bold leading-[1.05] tracking-[-0.03em] text-[#231715] md:text-5xl">
+        <h1 className="mt-5 font-display text-[2.2rem] font-bold leading-[1.05] tracking-[-0.03em] text-[#210702] md:text-5xl">
           {t("pawmap_public_title")}
         </h1>
-        <p className="mx-auto mt-4 max-w-2xl text-base text-[#6E4F48] md:text-lg">{t("pawmap_public_sub")}</p>
+        <p className="mx-auto mt-4 max-w-2xl text-base text-[#6A3825] md:text-lg">{t("pawmap_public_sub")}</p>
 
         {/* Recherche de ville + « Autour de moi » — même géocodeur que l'app. */}
         <form
           onSubmit={(e) => { e.preventDefault(); if (cityQuery.trim()) void geocode(cityQuery); }}
-          className="mx-auto mt-6 flex max-w-xl items-center gap-2 rounded-full bg-[#FAF1EC] p-1.5 pl-4"
+          className="mx-auto mt-6 flex max-w-xl items-center gap-2 rounded-full bg-[#FFEFE3] p-1.5 pl-4"
         >
-          <AppIcon name="pin" size={20} color="#C92A12" className="shrink-0" />
+          <AppIcon name="pin" size={20} color="#CF3A0B" className="shrink-0" />
           <input
             value={cityQuery}
             onChange={(e) => { setCityQuery(e.target.value); setSearchError(false); }}
@@ -196,22 +196,22 @@ export default function PawMapPage() {
             onClick={locateMe}
             aria-label={t("map_locate_btn")}
             title={t("map_locate_btn")}
-            className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-[#C92A12] transition hover:bg-owner-light"
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-[#CF3A0B] transition hover:bg-owner-light"
           >
-            {locating ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-[#C92A12] border-t-transparent" /> : <AppIcon name="locate" size={20} />}
+            {locating ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-[#CF3A0B] border-t-transparent" /> : <AppIcon name="locate" size={20} />}
           </button>
           <button
             type="submit"
             disabled={searching || !cityQuery.trim()}
-            className="min-h-[40px] shrink-0 rounded-full bg-[#231715] px-4 text-sm font-semibold text-white transition hover:bg-black disabled:cursor-not-allowed disabled:bg-[#D98A78] disabled:hover:bg-[#D98A78]"
+            className="min-h-[40px] shrink-0 rounded-full bg-owner px-4 text-sm font-semibold text-white transition hover:bg-owner-dark disabled:cursor-not-allowed disabled:bg-[#FFD2B6] disabled:text-[#A82E06] disabled:hover:bg-[#FFD2B6]"
           >
             {searching ? "…" : t("map_search_city_btn")}
           </button>
         </form>
-        {searchError && <p className="mt-2 text-xs font-semibold text-[#C92A12]">{t("map_search_city_none")}</p>}
+        {searchError && <p className="mt-2 text-xs font-semibold text-[#CF3A0B]">{t("map_search_city_none")}</p>}
 
         {supply && (supply.sitters > 0 || supply.walkers > 0) && (
-          <p className="mt-4 inline-flex flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-full bg-[#FAF1EC] px-4 py-2 text-sm font-semibold text-[#231715]">
+          <p className="mt-4 inline-flex flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-full bg-[#FFEFE3] px-4 py-2 text-sm font-semibold text-[#210702]">
             <span className="inline-flex items-center gap-1.5" style={{ color: ROLE_COLOR.sitter }}>
               <AppIcon name="home" size={16} color={ROLE_COLOR.sitter} />
               {supply.sitters === 1 ? t("pawmap_public_sitters_1") : t("pawmap_public_sitters").replace("{count}", String(supply.sitters))}
@@ -220,7 +220,7 @@ export default function PawMapPage() {
               <AppIcon name="walker" size={16} color={ROLE_COLOR.walker} />
               {supply.walkers === 1 ? t("pawmap_public_walkers_1") : t("pawmap_public_walkers").replace("{count}", String(supply.walkers))}
             </span>
-            {cityLabel && <span className="text-[#6E4F48]">· {cityLabel}</span>}
+            {cityLabel && <span className="text-[#6A3825]">· {cityLabel}</span>}
           </p>
         )}
       </div>
@@ -228,7 +228,7 @@ export default function PawMapPage() {
       {/* ── 2. LA CARTE (vraie) ── */}
       <div className="mx-auto max-w-6xl px-4">
         <PublicPawMap center={center} zoom={12} focusKey={focusKey} height="min(62vh, 620px)" onProviders={setProviders} />
-        <p className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-center text-xs text-[#6E4F48]">
+        <p className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-center text-xs text-[#6A3825]">
           <span className="inline-flex items-center gap-1.5"><AppIcon name="lock" size={14} />{t("pawmap_public_privacy")}</span>
           {!(ready && user) && (
             <Link href="/signup" className="inline-flex items-center gap-1 font-semibold text-owner hover:underline">
@@ -241,8 +241,8 @@ export default function PawMapPage() {
       {/* ── 3. LES PLUS PROCHES ── fiches courtes, « Réserver » en 2 clics. */}
       {nearest.length > 0 && (
         <div className="mx-auto max-w-6xl px-4 pt-10">
-          <h2 className="font-display text-2xl font-bold tracking-[-0.02em] text-[#231715] md:text-3xl">{t("pawmap_public_nearest")}</h2>
-          <p className="mt-2 text-sm text-[#6E4F48]">{askNote(lang, cityLabel)}</p>
+          <h2 className="font-display text-2xl font-bold tracking-[-0.02em] text-[#210702] md:text-3xl">{t("pawmap_public_nearest")}</h2>
+          <p className="mt-2 text-sm text-[#6A3825]">{askNote(lang, cityLabel)}</p>
           <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {nearest.map((p) => {
               const color = ROLE_COLOR[p.role];
@@ -251,7 +251,7 @@ export default function PawMapPage() {
               // prestataire pré-remplie, compte créé sur le même écran.
               const ville = cityLabel || p.city;
               return (
-                <li key={p.id} className="rounded-[20px] bg-[#FAF1EC] p-4">
+                <li key={p.id} className="rounded-[20px] bg-[#FFEFE3] p-4">
                   <Link href={`/p/${p.role}/${p.id}`} onClick={() => trackSiteEvent("cta_click", { label: "profil_liste" })} className="flex items-center gap-3">
                     {p.avatar ? (
                       // eslint-disable-next-line @next/next/no-img-element
@@ -262,7 +262,7 @@ export default function PawMapPage() {
                       </span>
                     )}
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-bold text-[#231715]">{p.name || roleLabel[p.role]}</span>
+                      <span className="block truncate text-sm font-bold text-[#210702]">{p.name || roleLabel[p.role]}</span>
                       <span className="block truncate text-xs font-semibold" style={{ color }}>
                         {roleLabel[p.role]}
                         {p.rating > 0 ? ` · ${p.rating.toFixed(1)} ★` : ""}
@@ -271,7 +271,7 @@ export default function PawMapPage() {
                     </span>
                     {price && (
                       <span className="shrink-0 text-right leading-tight">
-                        <span className="block text-[10px] font-semibold uppercase tracking-wide text-[#6E4F48]">{t("map_member_price_from")}</span>
+                        <span className="block text-[10px] font-semibold uppercase tracking-wide text-[#6A3825]">{t("map_member_price_from")}</span>
                         <span className="block font-display text-lg font-bold tabular-nums" style={{ color }}>{price}</span>
                       </span>
                     )}
@@ -281,7 +281,7 @@ export default function PawMapPage() {
                     onClick={() => trackSiteEvent("cta_click", { label: "demander_liste" })}
                     title={askNote(lang, ville, p.name)}
                     className="mt-3 flex min-h-[44px] items-center justify-center gap-2 rounded-[14px] px-4 text-sm font-bold text-white transition active:scale-[0.97]"
-                    style={{ background: `linear-gradient(90deg, ${p.role === "sitter" ? "#2563EB" : "#15803D"}, ${p.role === "sitter" ? "#1E4FB0" : "#166534"})`, color: "#fff" }}
+                    style={{ background: p.role === "sitter" ? "linear-gradient(135deg,#2B6AFD,#215DEB)" : "linear-gradient(135deg,#0A9A45,#078A3C)", color: "#fff" }}
                   >
                     <AppIcon name="megaphone" size={16} color="#fff" />
                     <span className="truncate">{askLabel(lang, p.name)}</span>
@@ -295,29 +295,29 @@ export default function PawMapPage() {
 
       <div className="mx-auto max-w-6xl px-4 py-16 md:py-20">
         {/* ── 4. CE QU'ON TROUVE AUSSI (dans l'app et sur /map connecté) ── */}
-        <h2 className="text-center font-display text-2xl font-bold tracking-[-0.02em] text-[#231715] md:text-4xl">
+        <h2 className="text-center font-display text-2xl font-bold tracking-[-0.02em] text-[#210702] md:text-4xl">
           {t("pawmap_categories")}
         </h2>
-        <p className="mx-auto mt-3 max-w-2xl text-center text-sm text-[#6E4F48] md:text-base">{t("pawmap_public_places_note")}</p>
+        <p className="mx-auto mt-3 max-w-2xl text-center text-sm text-[#6A3825] md:text-base">{t("pawmap_public_places_note")}</p>
         <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3">
           {cats.map((c) => (
-            <div key={c.label} className="flex min-w-0 items-center gap-3 rounded-[18px] bg-[#FAF1EC] p-3.5">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-[#C92A12]"><AppIcon name={c.icon} size={20} /></span>
+            <div key={c.label} className="flex min-w-0 items-center gap-3 rounded-[18px] bg-[#FFEFE3] p-3.5">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-[#CF3A0B]"><AppIcon name={c.icon} size={20} /></span>
               {/* 30/09 (605) — « Haustierfreundliche Hotels » (de) débordait de 19 px à 375 px. */}
-              <span className="min-w-0 hyphens-auto text-sm font-semibold text-[#231715] [overflow-wrap:anywhere]">{c.label}</span>
+              <span className="min-w-0 hyphens-auto text-sm font-semibold text-[#210702] [overflow-wrap:anywhere]">{c.label}</span>
             </div>
           ))}
         </div>
 
         {/* ── 5. COMMENT ÇA MARCHE (3 étapes) ── */}
-        <h2 className="mt-16 text-center font-display text-2xl font-bold tracking-[-0.02em] text-[#231715] md:text-4xl">
+        <h2 className="mt-16 text-center font-display text-2xl font-bold tracking-[-0.02em] text-[#210702] md:text-4xl">
           {t("nav_how")}
         </h2>
         <div className="mt-8 grid gap-4 md:grid-cols-3">
           {[t("pawmap_step1"), t("pawspot_desc"), t("pawmap_pawpoints_desc")].map((body, i) => (
-            <div key={i} className="rounded-[24px] bg-[#FAF1EC] p-6">
+            <div key={i} className="rounded-[24px] bg-[#FFEFE3] p-6">
               <span className="font-display text-sm font-semibold tracking-widest text-owner">0{i + 1}</span>
-              <p className="mt-3 text-[15px] leading-relaxed text-[#231715]">{body}</p>
+              <p className="mt-3 text-[15px] leading-relaxed text-[#210702]">{body}</p>
             </div>
           ))}
         </div>
@@ -329,15 +329,15 @@ export default function PawMapPage() {
         <PawNews1910 className="mt-16" withLink />
 
         {/* ── 6. PAWPREMIUM + APP ── une seule bande, pas de doublon. */}
-        <section className="mt-16 flex flex-col items-center gap-6 rounded-[28px] bg-[#231715] p-8 text-center md:flex-row md:p-12 md:text-left">
+        <section className="mt-16 flex flex-col items-center gap-6 rounded-[28px] bg-[#210702] p-8 text-center md:flex-row md:p-12 md:text-left">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/pawpremium_logo.svg" alt="PawPremium" width={72} height={72} className="shrink-0" />
           <div className="flex-1">
-            <h2 className="font-display text-2xl font-bold tracking-[-0.02em] text-[#FFD34D]">PawPremium</h2>
-            <p className="mx-auto mt-2 max-w-xl text-[15px] leading-relaxed text-[#FFF5F0] md:mx-0">{t("pawpremium_subtitle")}</p>
+            <h2 className="font-display text-2xl font-bold tracking-[-0.02em] text-[#FFBB46]">PawPremium</h2>
+            <p className="mx-auto mt-2 max-w-xl text-[15px] leading-relaxed text-[#FFF5EC] md:mx-0">{t("pawpremium_subtitle")}</p>
           </div>
           <div className="flex shrink-0 flex-col gap-2 sm:flex-row md:flex-col">
-            <Link href="/boutique" className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-white px-6 text-sm font-semibold text-[#231715] transition hover:bg-[#F0E3DF]">
+            <Link href="/boutique" className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-white px-6 text-sm font-semibold text-[#210702] transition hover:bg-[#FFE1CF]">
               {t("pawpremium_cta")}
             </Link>
             <Link href="/download" className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-owner px-6 text-sm font-semibold text-white transition hover:bg-owner-dark">

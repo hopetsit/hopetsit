@@ -27,7 +27,7 @@ const HEART_0512 = (fill: string) => `<svg width="12" height="12" viewBox="0 0 2
 
 export const MAX_ZOOM_0512 = 14;
 
-const ROLE_COLOR: Record<CandPin0512["role"], string> = { sitter: "#2563EB", walker: "#16A34A" };
+const ROLE_COLOR: Record<CandPin0512["role"], string> = { sitter: "#215DEB", walker: "#078A3C" };
 
 /** Hachage FNV-1a 32 bits : même id → même décalage. */
 function hash0512(s: string): number {
@@ -53,7 +53,7 @@ function esc(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
 }
 
-const HOME_SVG = `<svg width="38" height="38" viewBox="0 0 38 38" xmlns="http://www.w3.org/2000/svg"><circle cx="19" cy="19" r="17" fill="#C92A12" stroke="#fff" stroke-width="3"/><path d="M11 18.5 19 11.5l8 7V27a1 1 0 0 1-1 1h-4.5v-5.5h-5V28H12a1 1 0 0 1-1-1z" fill="#fff"/></svg>`;
+const HOME_SVG = `<svg width="38" height="38" viewBox="0 0 38 38" xmlns="http://www.w3.org/2000/svg"><circle cx="19" cy="19" r="17" fill="#CF3A0B" stroke="#fff" stroke-width="3"/><path d="M11 18.5 19 11.5l8 7V27a1 1 0 0 1-1 1h-4.5v-5.5h-5V28H12a1 1 0 0 1-1-1z" fill="#fff"/></svg>`;
 
 function FitAll({ points }: { points: [number, number][] }) {
   const map = useMap();
@@ -141,7 +141,7 @@ export default function CandidatesMap0512({
 }) {
   useEffect(() => { onShown?.(); }, [onShown]);
   const homeIcon = useMemo(
-    () => L.divIcon({ className: "hps-cand-home-0512", html: `<span title="${esc(homeLabel)}" style="display:block;filter:drop-shadow(0 3px 6px rgba(35,23,21,.35))">${HOME_SVG}</span>`, iconSize: [38, 38], iconAnchor: [19, 19] }),
+    () => L.divIcon({ className: "hps-cand-home-0512", html: `<span title="${esc(homeLabel)}" style="display:block;filter:drop-shadow(0 3px 6px rgba(33,7,2,.35))">${HOME_SVG}</span>`, iconSize: [38, 38], iconAnchor: [19, 19] }),
     [homeLabel],
   );
   const placed = useMemo(() => pins.map((p) => ({ ...p, ...fuzz0512(p.lat, p.lng, p.id) })), [pins]);
@@ -150,9 +150,9 @@ export default function CandidatesMap0512({
       placed.map((p) => {
         const c = ROLE_COLOR[p.role];
         const style = p.active
-          ? `background:${c};color:#fff;box-shadow:0 0 0 2px #fff,0 4px 10px rgba(35,23,21,.35);`
-          : `background:#fff;color:#231715;box-shadow:inset 0 0 0 2px ${c},0 4px 10px rgba(35,23,21,.28);`;
-        const html = `<span data-cand-pin-0512="${esc(p.id)}" data-active="${p.active ? "1" : "0"}" style="display:inline-flex;align-items:center;justify-content:center;transform:translate(-50%,-50%);white-space:nowrap;cursor:pointer;min-height:30px;padding:0 10px;border-radius:999px;font:800 13px/1 Nunito,system-ui,sans-serif;${style}" data-fav="${p.fav ? "1" : "0"}">${p.fav ? HEART_0512(p.active ? "#fff" : "#C92A12") : ""}${esc(p.label)}</span>`;
+          ? `background:${c};color:#fff;box-shadow:0 0 0 2px #fff,0 4px 10px rgba(33,7,2,.35);`
+          : `background:#fff;color:#210702;box-shadow:inset 0 0 0 2px ${c},0 4px 10px rgba(33,7,2,.28);`;
+        const html = `<span data-cand-pin-0512="${esc(p.id)}" data-active="${p.active ? "1" : "0"}" style="display:inline-flex;align-items:center;justify-content:center;transform:translate(-50%,-50%);white-space:nowrap;cursor:pointer;min-height:30px;padding:0 10px;border-radius:999px;font:800 13px/1 Nunito,system-ui,sans-serif;${style}" data-fav="${p.fav ? "1" : "0"}">${p.fav ? HEART_0512(p.active ? "#fff" : "#CF3A0B") : ""}${esc(p.label)}</span>`;
         return L.divIcon({ className: "hps-cand-pin-0512", html, iconSize: [0, 0], iconAnchor: [0, 0] });
       }),
     [placed],
@@ -166,7 +166,7 @@ export default function CandidatesMap0512({
         zoom={13}
         minZoom={3}
         maxZoom={MAX_ZOOM_0512}
-        style={{ height: "100%", width: "100%", background: "#FBE9E5" }}
+        style={{ height: "100%", width: "100%", background: "#FFEBDE" }}
         zoomControl={false}
         scrollWheelZoom={false}
         attributionControl={false}

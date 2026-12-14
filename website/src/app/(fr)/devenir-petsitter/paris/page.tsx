@@ -164,12 +164,14 @@ export default function DevenirPetsitterParisPage() {
       />
       {/* 29/09 (SAM) — fil d'Ariane + maillage, comme les autres pages villes. */}
       <CityBreadcrumb city={PARIS_CITY} mode="recruit" />
-      <p className="mt-3 text-sm font-semibold text-sitter-dark">Paris & Île-de-France</p>
-      <h1 className="mt-1.5 font-display text-[1.6rem] font-extrabold leading-[1.15] tracking-tight text-ink md:mt-2 md:text-4xl">
+      <header className="hps-head hps-head--ville hps-head--sitter">
+        <p>Paris & Île-de-France</p>
+        <h1>
         Devenez pet sitter à Paris — et soyez payé pour aimer les animaux
       </h1>
+      </header>
       <p className="mt-4 flex items-start gap-2 text-sm font-semibold text-sitter-dark">
-        <span aria-hidden className="mt-1.5 inline-block h-2 w-2 shrink-0 rounded-full bg-[#16A34A]" />
+        <span aria-hidden className="mt-1.5 inline-block h-2 w-2 shrink-0 rounded-full bg-[#078A3C]" />
         Gardes 20 à 30 € par jour · promenades 12 à 20 € — vous fixez vos tarifs
       </p>
       <p className="mt-4 text-lg leading-relaxed text-ink-muted">

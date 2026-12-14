@@ -43,7 +43,7 @@ function UserIcon({ size = 18 }: { size?: number }) {
     </svg>
   );
 }
-const NAV_TXT = "text-[#6E4F48]"; // brun chaud plein (contraste 7,5:1 sur blanc) — jamais une encre à opacité réduite (= gris)
+const NAV_TXT = "text-[#6A3825]"; // brun chaud plein (contraste 7,5:1 sur blanc) — jamais une encre à opacité réduite (= gris)
 
 export function Header() {
   const { t, lang } = useT();
@@ -130,7 +130,7 @@ export function Header() {
                 href={l.href}
                 aria-current={current ? "page" : undefined}
                 className={`whitespace-nowrap rounded-full px-3 py-2 text-[14px] font-semibold transition ${
-                  current ? "bg-owner-light text-owner-dark" : `${NAV_TXT} hover:bg-[#FAF1EC] hover:text-ink`
+                  current ? "bg-owner-light text-owner-dark" : `${NAV_TXT} hover:bg-[#FFEFE3] hover:text-ink`
                 }`}
               >
                 {l.label}
@@ -144,7 +144,7 @@ export function Header() {
               aria-expanded={moreOpen}
               onClick={() => setMoreOpen((v) => !v)}
               className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-2 text-[14px] font-semibold transition ${
-                moreOpen || moreLinks.some(isCurrent) ? "bg-owner-light text-owner-dark" : `${NAV_TXT} hover:bg-[#FAF1EC] hover:text-ink`
+                moreOpen || moreLinks.some(isCurrent) ? "bg-owner-light text-owner-dark" : `${NAV_TXT} hover:bg-[#FFEFE3] hover:text-ink`
               }`}
             >
               {MORE[lang] || MORE.en}
@@ -153,14 +153,14 @@ export function Header() {
               </svg>
             </button>
             {moreOpen && (
-              <div role="menu" className="absolute left-1/2 top-full z-50 mt-2 w-52 -translate-x-1/2 overflow-hidden rounded-2xl border border-[#F1DED6] bg-white p-1.5 shadow-card">
+              <div role="menu" className="absolute left-1/2 top-full z-50 mt-2 w-52 -translate-x-1/2 overflow-hidden rounded-2xl border border-[#FFDCC7] bg-white p-1.5 shadow-card">
                 {moreLinks.map((l) => (
                   <Link
                     key={l.href}
                     href={l.href}
                     role="menuitem"
                     onClick={() => setMoreOpen(false)}
-                    className={`block whitespace-nowrap rounded-xl px-3 py-2.5 text-[14px] font-semibold ${isCurrent(l) ? "bg-owner-light text-owner-dark" : "text-ink hover:bg-[#FAF1EC]"}`}
+                    className={`block whitespace-nowrap rounded-xl px-3 py-2.5 text-[14px] font-semibold ${isCurrent(l) ? "bg-owner-light text-owner-dark" : "text-ink hover:bg-[#FFEFE3]"}`}
                   >
                     {l.label}
                   </Link>
@@ -176,7 +176,7 @@ export function Header() {
           <LangSwitcher />
 
           {/* 31/10 soir (Daniel via BOB) — « Se connecter » doit se voir et se comprendre : « je me connecte à mon compte ».
-              Pilule blanche à contour sombre #211613 + icône personne (dès 768 px) ; sur téléphone, l'icône seule,
+              Pilule blanche à contour sombre #210702 + icône personne (dès 768 px) ; sur téléphone, l'icône seule,
               toujours visible dans la barre. Connecté : « 👤 <Prénom> » → mon espace. « Devenir gardien » passe en simple lien,
               pour ne jamais avoir deux boutons identiques côte à côte ; « Publier ma demande » reste le seul bouton plein. */}
           {!ready ? (
@@ -185,7 +185,7 @@ export function Header() {
             <>
               <Link
                 href="/dashboard"
-                className="hidden items-center gap-2 whitespace-nowrap rounded-full border-[1.5px] border-[#211613] bg-white py-[5px] pl-[5px] pr-4 text-[14px] font-bold text-[#211613] transition hover:bg-[#FAF1EC] md:inline-flex"
+                className="hidden items-center gap-2 whitespace-nowrap rounded-full border-[1.5px] border-[#210702] bg-white py-[5px] pl-[5px] pr-4 text-[14px] font-bold text-[#210702] transition hover:bg-[#FFEFE3] md:inline-flex"
                 title={user.email}
                 data-entete-3110="compte"
               >
@@ -225,7 +225,7 @@ export function Header() {
               {/* « Se connecter » : pilule blanche, contour sombre, icône personne. */}
               <Link
                 href="/login"
-                className="hidden items-center gap-1.5 whitespace-nowrap rounded-full border-[1.5px] border-[#211613] bg-white py-[7px] pl-3 pr-4 text-[14px] font-bold text-[#211613] transition hover:bg-[#FAF1EC] md:inline-flex"
+                className="hidden items-center gap-1.5 whitespace-nowrap rounded-full border-[1.5px] border-[#210702] bg-white py-[7px] pl-3 pr-4 text-[14px] font-bold text-[#210702] transition hover:bg-[#FFEFE3] md:inline-flex"
                 data-entete-3110="connexion"
               >
                 <UserIcon size={17} />
@@ -236,7 +236,7 @@ export function Header() {
                 href="/login"
                 aria-label={t("nav_login")}
                 title={t("nav_login")}
-                className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-[1.5px] border-[#211613] bg-white text-[#211613] after:absolute after:-inset-0.5 after:content-[''] md:hidden"
+                className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-[1.5px] border-[#210702] bg-white text-[#210702] after:absolute after:-inset-0.5 after:content-[''] md:hidden"
                 data-entete-3110="connexion-icone"
               >
                 <UserIcon size={19} />
@@ -287,7 +287,7 @@ export function Header() {
       </div>
 
       {open && (
-        <nav className="border-t border-[#F1DED6] bg-white px-4 py-2 min-[1240px]:hidden">
+        <nav className="border-t border-[#FFDCC7] bg-white px-4 py-2 min-[1240px]:hidden">
           {/* v458 — bouton « Ouvrir la PawMap » retiré du menu (barre du haut)
               pour l'instant. */}
           {links.map((l) => {
@@ -311,7 +311,7 @@ export function Header() {
                 className="flex min-h-[44px] items-center gap-2 px-2 py-2.5 text-sm font-bold text-ink"
                 data-nav-bookings-664={actions664}
               >
-                <span className="grid h-6 w-6 place-items-center"><AppIcon name="calendar" size={20} color="#231715" /></span>
+                <span className="grid h-6 w-6 place-items-center"><AppIcon name="calendar" size={20} color="#210702" /></span>
                 {t("bookings_title")}
                 {actions664 > 0 && <span className={`grid h-5 min-w-5 place-items-center rounded-full px-1 text-[12px] font-extrabold text-white ${roleColor}`}>{actions664}</span>}
               </Link>

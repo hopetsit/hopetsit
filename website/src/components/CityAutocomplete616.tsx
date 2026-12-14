@@ -280,7 +280,7 @@ export default function CityAutocomplete616({ lang, label, placeholder, value, c
             </span>
           ) : loading ? (
             <span aria-label={c616(lang, "searching")} className="absolute inset-y-0 right-3 flex items-center">
-              <span className="h-4 w-4 animate-spin rounded-full border-2 border-owner/30 border-t-owner" />
+              <span className="h-4 w-4 animate-spin rounded-full border-2 border-[#FFD6BD] border-t-owner" />
             </span>
           ) : null}
           {showList && (
@@ -289,7 +289,7 @@ export default function CityAutocomplete616({ lang, label, placeholder, value, c
               role="listbox"
               aria-label={c616(lang, "list_label")}
               data-testid="city616-list"
-              className="absolute left-0 right-0 top-full z-30 mt-1 overflow-hidden rounded-2xl border border-owner/20 bg-white py-1 shadow-card"
+              className="absolute left-0 right-0 top-full z-30 mt-1 overflow-hidden rounded-2xl border border-[#FFD6BD] bg-white py-1 shadow-card"
             >
               {items.map((s, i) => (
                 <li
@@ -311,12 +311,12 @@ export default function CityAutocomplete616({ lang, label, placeholder, value, c
                   <svg width="16" height="16" viewBox="0 0 24 24" className="shrink-0 text-owner" fill="currentColor" aria-hidden><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z" /></svg>
                   <span className="min-w-0">
                     <span className="font-semibold">{s.city}</span>
-                    <span className="text-[#6E4F48]">{s.label.slice(s.city.length)}</span>
+                    <span className="text-[#6A3825]">{s.label.slice(s.city.length)}</span>
                   </span>
                 </li>
               ))}
               {noResult && !items.length && (
-                <li className="px-3.5 py-2.5 text-sm text-[#6E4F48]">{c616(lang, "no_result")}</li>
+                <li className="px-3.5 py-2.5 text-sm text-[#6A3825]">{c616(lang, "no_result")}</li>
               )}
             </ul>
           )}
@@ -326,10 +326,10 @@ export default function CityAutocomplete616({ lang, label, placeholder, value, c
           data-testid="city616-gps"
           onClick={locateMe}
           disabled={geoBusy}
-          className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-owner bg-owner-light px-4 text-sm font-semibold text-owner-dark transition-colors hover:bg-[#F7D9D2] disabled:opacity-80"
+          className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-owner bg-owner-light px-4 text-sm font-semibold text-owner-dark transition-colors hover:bg-[#FFDEC9] disabled:opacity-80"
         >
           {geoBusy ? (
-            <span className="h-4 w-4 animate-spin rounded-full border-2 border-owner/30 border-t-owner" aria-hidden />
+            <span className="h-4 w-4 animate-spin rounded-full border-2 border-[#FFD6BD] border-t-owner" aria-hidden />
           ) : (
             <svg width="16" height="16" viewBox="0 0 24 24" className="shrink-0 text-owner" fill="currentColor" aria-hidden><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z" /></svg>
           )}

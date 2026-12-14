@@ -8,14 +8,14 @@
 }
 
 html, body {
-  background: #ffffff;
-  color: #231715;
+  background: #FFFFFF;
+  color: #210702;
   -webkit-font-smoothing: antialiased;
 }
 
 /* Gentle global focus ring (accessibility) */
 *:focus-visible {
-  outline: 2px solid #1A73E8;
+  outline: 2px solid #2765F7;
   outline-offset: 2px;
   border-radius: 6px;
 }
@@ -52,7 +52,7 @@ a[class*="rounded-xl"]:hover {
 button.lang-switch:hover,
 button.lang-switch:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 2px rgba(201, 42, 18, 0.28), 0 4px 14px rgba(90, 40, 20, 0.08);
+  box-shadow: 0 0 0 2px rgba(229,55,21,0.28), 0 4px 14px rgba(106,29,4,0.08);
 }
 .lang-menu button:hover,
 .lang-menu button:focus-visible,
@@ -108,8 +108,8 @@ html.lang-switching body {
    pulse, au lieu de la punaise PawMap dessinée. Discret : 3 % d'amplitude,
    3,2 s par cycle. Respecte prefers-reduced-motion. */
 @keyframes hps-app-icon {
-  0%, 100% { transform: scale(1);    box-shadow: 0 10px 26px -12px rgba(201, 42, 18, 0.55); }
-  50%      { transform: scale(1.035); box-shadow: 0 16px 34px -12px rgba(201, 42, 18, 0.75); }
+  0%, 100% { transform: scale(1);    box-shadow: 0 10px 26px -12px rgba(229,55,21,0.55); }
+  50%      { transform: scale(1.035); box-shadow: 0 16px 34px -12px rgba(229,55,21,0.75); }
 }
 .hps-app-icon {
   animation: hps-app-icon 3.2s ease-in-out infinite;
@@ -134,13 +134,13 @@ html.lang-switching body {
       toutes les 6 s (earns), empreinte de patte au clic, pilules de choix.
    ═══════════════════════════════════════════════════════════════════════════ */
 :root {
-  --wp-bg: #FFF7F1;      /* visiteur : crème très pâle, jamais gris */
-  --wp-ink: #C92A12;     /* motifs : couleur du rôle (orange par défaut) */
+  --wp-bg: #FFF6ED;      /* visiteur : crème très pâle, jamais gris */
+  --wp-ink: #CF3A0B;     /* motifs : couleur du rôle (orange par défaut) */
   --wp-alpha: 0.075;
 }
-html[data-role="owner"]  { --wp-bg: #FFF1EC; --wp-ink: #C92A12; }
-html[data-role="sitter"] { --wp-bg: #EAF2FD; --wp-ink: #2563EB; }
-html[data-role="walker"] { --wp-bg: #E9F9ED; --wp-ink: #16A34A; }
+html[data-role="owner"]  { --wp-bg: #FFF2E8; --wp-ink: #CF3A0B; }
+html[data-role="sitter"] { --wp-bg: #ECF2FF; --wp-ink: #215DEB; }
+html[data-role="walker"] { --wp-bg: #E6FBEE; --wp-ink: #078A3C; }
 
 html, body { background: var(--wp-bg); }
 body { position: relative; z-index: 0; }
@@ -186,7 +186,7 @@ html[data-wp="auto"][data-pet="bird"]   body::before { --wp-mask: var(--wp-bird)
 html[data-wp="auto"][data-pet="rabbit"] body::before { --wp-mask: var(--wp-rabbit); }
 html[data-wp="auto"][data-pet="mix"]    body::before { --wp-mask: var(--wp-dog); }
 @media (prefers-color-scheme: dark) {
-  html[data-theme="dark"] { --wp-bg: #241916; --wp-alpha: 0.10; }
+  html[data-theme="dark"] { --wp-bg: #210702; --wp-alpha: 0.10; }
 }
 
 /* ── Bouton signature ────────────────────────────────────────────────────── */
@@ -222,15 +222,15 @@ html[data-wp="auto"][data-pet="mix"]    body::before { --wp-mask: var(--wp-dog);
 .hps-spin { animation: hps-spin .9s linear infinite; }
 .hps-btn-hint {
   position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%);
-  white-space: nowrap; background: #231715; color: #fff; font-size: 12px; font-weight: 600;
+  white-space: nowrap; background: #210702; color: #fff; font-size: 12px; font-weight: 600;
   padding: 6px 10px; border-radius: 10px; pointer-events: none;
 }
-.hps-pill { background: #FCE4DC; }
-.hps-pill[aria-pressed="true"] { background: linear-gradient(90deg, #C92A12, #9E1F0B); }
-.hps-pill[data-tone="sitter"] { background: #DDEAFB; color: #173F8F; }
-.hps-pill[data-tone="sitter"][aria-pressed="true"] { background: linear-gradient(90deg, #2F6FD6, #1E4FB0); color: #fff; }
-.hps-pill[data-tone="walker"] { background: #DCEFE3; color: #0F6B33; }
-.hps-pill[data-tone="walker"][aria-pressed="true"] { background: linear-gradient(90deg, #2FAE4E, #15803D); color: #fff; }
+.hps-pill { background: #FFE7D7; }
+.hps-pill[aria-pressed="true"] { background: linear-gradient(135deg,#F5551A,#E53715); }
+.hps-pill[data-tone="sitter"] { background: #DDE8FF; color: #143EA4; }
+.hps-pill[data-tone="sitter"][aria-pressed="true"] { background: linear-gradient(135deg,#2B6AFD,#215DEB); color: #fff; }
+.hps-pill[data-tone="walker"] { background: #CFF5DF; color: #055228; }
+.hps-pill[data-tone="walker"][aria-pressed="true"] { background: linear-gradient(90deg, #07883C, #055228); color: #fff; }
 @media (prefers-reduced-motion: reduce) {
   .hps-btn-sheen, .hps-pawprint { animation: none; display: none; }
   .hps-btn { transition: none; }
@@ -261,9 +261,9 @@ html[data-wp="auto"][data-pet="mix"]    body::before { --wp-mask: var(--wp-dog);
 }
 
 /* ── Variante A : sobre et lumineux ─────────────────────────────────────── */
-html[data-bg="a"] { --wp-bg: #FFF5EE; --wp-glow1: 255, 221, 202; --wp-glow2: 255, 237, 213; }
-html[data-bg="a"][data-role="sitter"] { --wp-bg: #F1FAFF; --wp-glow1: 212, 228, 252; --wp-glow2: 226, 240, 255; }
-html[data-bg="a"][data-role="walker"] { --wp-bg: #F0FFF5; --wp-glow1: 206, 237, 216; --wp-glow2: 226, 246, 231; }
+html[data-bg="a"] { --wp-bg: #FFF4EA; --wp-glow1: 255, 221, 202; --wp-glow2: 255, 237, 213; }
+html[data-bg="a"][data-role="sitter"] { --wp-bg: #F1F7FF; --wp-glow1: 212, 228, 252; --wp-glow2: 226, 240, 255; }
+html[data-bg="a"][data-role="walker"] { --wp-bg: #F1FFF7; --wp-glow1: 206, 237, 216; --wp-glow2: 226, 246, 231; }
 html[data-bg="a"] body {
   background:
     radial-gradient(min(900px, 130vw) 460px at 0% 0%, rgba(var(--wp-glow1), 0.85), rgba(var(--wp-glow1), 0) 72%) no-repeat,
@@ -273,9 +273,9 @@ html[data-bg="a"] body {
 html[data-bg="a"] body::before { display: none; }
 
 /* ── Variante B : chaleureux, « animal » ────────────────────────────────── */
-html[data-bg="b"] { --wp-bg: #FFF4EC; --wp-motif: #FBDFD0; --wp-top: #FFE6D7; }
-html[data-bg="b"][data-role="sitter"] { --wp-bg: #EEF4FE; --wp-motif: #D5E3FA; --wp-top: #E0EBFD; }
-html[data-bg="b"][data-role="walker"] { --wp-bg: #EBFBF0; --wp-motif: #CFE9D8; --wp-top: #DFF2E6; }
+html[data-bg="b"] { --wp-bg: #FFF2E8; --wp-motif: #FFDFCB; --wp-top: #FFE5D5; }
+html[data-bg="b"][data-role="sitter"] { --wp-bg: #F0F5FF; --wp-motif: #D5E2FF; --wp-top: #E2EBFF; }
+html[data-bg="b"][data-role="walker"] { --wp-bg: #EAFBF1; --wp-motif: #BBF0D2; --wp-top: #D5F7E3; }
 html[data-bg="b"] body {
   background: linear-gradient(180deg, var(--wp-top) 0, var(--wp-bg) 520px) no-repeat, var(--wp-bg);
 }
@@ -298,16 +298,16 @@ html[data-bg="b"] body::before {
 html:not([data-bg]) .hps-hero-wave-1711 { display: block; }
 html[data-bg="a"] .hps-hero-1711 {
   background:
-    radial-gradient(62% 58% at 90% 6%, rgba(255, 211, 190, 0.8), rgba(255, 211, 190, 0) 70%),
-    radial-gradient(52% 52% at 0% 0%, rgba(255, 232, 204, 0.95), rgba(255, 232, 204, 0) 72%),
-    linear-gradient(180deg, #FFF3EA 0%, #FFF5EE 82%, rgba(255, 250, 246, 0) 100%);
+    radial-gradient(62% 58% at 90% 6%, rgba(255,214,189,0.8), rgba(255,214,189,0) 70%),
+    radial-gradient(52% 52% at 0% 0%, rgba(255,235,198,0.95), rgba(255,235,198,0) 72%),
+    linear-gradient(180deg, #FFF5E2 0%, #FFF7E6 82%, rgba(255,251,242,0) 100%);
 }
 html[data-bg="b"] .hps-hero-1711 {
   background:
-    radial-gradient(42% 46% at 8% 4%, rgba(255, 170, 110, 0.5), rgba(255, 170, 110, 0) 72%),
-    radial-gradient(46% 52% at 94% 10%, rgba(216, 60, 40, 0.24), rgba(216, 60, 40, 0) 72%),
-    radial-gradient(42% 38% at 6% 88%, rgba(244, 192, 74, 0.24), rgba(244, 192, 74, 0) 72%),
-    linear-gradient(180deg, #FFD9C4 0%, #FFE8DA 48%, #FFF4EC 100%);
+    radial-gradient(42% 46% at 8% 4%, rgba(255,166,113,0.5), rgba(255,166,113,0) 72%),
+    radial-gradient(46% 52% at 94% 10%, rgba(236,68,23,0.24), rgba(236,68,23,0) 72%),
+    radial-gradient(42% 38% at 6% 88%, rgba(255,180,55,0.24), rgba(255,180,55,0) 72%),
+    linear-gradient(180deg, #FFD9C2 0%, #FFE6D6 48%, #FFF6E4 100%);
 }
 /* B : deux grandes empreintes posées dans les coins (jamais derrière le titre ni le formulaire). */
 html[data-bg="b"] .hps-hero-1711::before,
@@ -316,7 +316,7 @@ html[data-bg="b"] .hps-hero-1711::after {
   position: absolute;
   z-index: -1;
   pointer-events: none;
-  background-color: #FFC7AD;
+  background-color: #FFCCAD;
   -webkit-mask: var(--wp-paw-one) center / contain no-repeat;
   mask: var(--wp-paw-one) center / contain no-repeat;
 }

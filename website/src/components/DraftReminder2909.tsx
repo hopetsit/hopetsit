@@ -56,10 +56,10 @@ export default function DraftReminder2909() {
 
   return (
     <div data-testid="draft-reminder-2909" className="mx-auto mt-3 w-full max-w-5xl px-4">
-      <div className="flex flex-col gap-3 rounded-2xl border border-owner/30 bg-owner-light p-4 sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-3 rounded-2xl border border-[#FFD6BD] bg-owner-light p-4 sm:flex-row sm:items-center">
         <div className="min-w-0 flex-1">
           <p className="font-display text-base font-extrabold text-owner-dark">{pr(lang, "draft_title")}</p>
-          <p className="mt-0.5 text-sm leading-snug text-[#6E4F48]">{pr(lang, "draft_sub")}</p>
+          <p className="mt-0.5 text-sm leading-snug text-[#6A3825]">{pr(lang, "draft_sub")}</p>
         </div>
         <div className="flex shrink-0 items-center gap-3">
           <Link

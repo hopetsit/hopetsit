@@ -16,7 +16,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { API_BASE } from "@/lib/api";
 
-const MiniMap = dynamic(() => import("@/components/MiniMapPick3110"), { ssr: false, loading: () => <div className="h-full w-full animate-pulse" style={{ background: "#FBE9E5" }} /> });
+const MiniMap = dynamic(() => import("@/components/MiniMapPick3110"), { ssr: false, loading: () => <div className="h-full w-full animate-pulse" style={{ background: "#FFEBDE" }} /> });
 
 export type PlacePick = { city: string; lat: number; lng: number; countryCode?: string; admin?: string };
 type Suggestion = { name: string; admin?: string; country?: string; countryCode?: string; label?: string; lat: number; lng: number };
@@ -111,22 +111,22 @@ export function PlacePicker3110({ lang, value, onChange, pick, setPick, inputCla
         />
       </label>
       {open && list.length > 0 && (
-        <ul className="absolute left-0 right-0 z-[1200] mt-1 overflow-hidden rounded-xl bg-white" style={{ boxShadow: "0 12px 28px -12px rgba(35,23,21,.45), inset 0 0 0 1px #F6D9CF" }} role="listbox" data-place-list-3110={list.length}>
+        <ul className="absolute left-0 right-0 z-[1200] mt-1 overflow-hidden rounded-xl bg-white" style={{ boxShadow: "0 12px 28px -12px rgba(33,7,2,.45), inset 0 0 0 1px #FFDBC5" }} role="listbox" data-place-list-3110={list.length}>
           {list.map((s, i) => (
             <li key={`${s.name}|${s.label}|${i}`}>
               <button type="button" role="option" aria-selected={false} onMouseDown={(e) => e.preventDefault()} onClick={() => choose(s)}
-                className="flex w-full items-baseline justify-between gap-2 px-3 py-2.5 text-left hover:bg-[#FFF3EE]">
+                className="flex w-full items-baseline justify-between gap-2 px-3 py-2.5 text-left hover:bg-[#FFF4EA]">
                 <span className="text-[14px] font-bold text-ink">{s.name}</span>
-                <span className="truncate text-[12px]" style={{ color: "#6E4F48" }}>{s.label || [s.admin, s.country].filter(Boolean).join(", ")}</span>
+                <span className="truncate text-[12px]" style={{ color: "#6A3825" }}>{s.label || [s.admin, s.country].filter(Boolean).join(", ")}</span>
               </button>
             </li>
           ))}
         </ul>
       )}
       {!pick && typed && searched && list.length === 0 && value.trim().length >= 3 && (
-        <p className="mt-1 text-[11px] font-semibold" style={{ color: "#9E1F0B" }}>{t.none}</p>
+        <p className="mt-1 text-[11px] font-semibold" style={{ color: "#A82E06" }}>{t.none}</p>
       )}
-      {!pick && typed && !searched && <p className="mt-1 text-[11px]" style={{ color: "#8A6B64" }}>{t.hint}</p>}
+      {!pick && typed && !searched && <p className="mt-1 text-[11px]" style={{ color: "#8B553F" }}>{t.hint}</p>}
     </div>
   );
 }
@@ -137,12 +137,12 @@ export function PlaceMapConfirm3110({ lang, pick, setPick, txt }: { lang: "fr" |
   if (!pick) return null;
   return (
     <div className="mt-2" data-place-map-3110="">
-      <div className="h-[200px] overflow-hidden rounded-xl" style={{ boxShadow: "inset 0 0 0 1.5px #F6D9CF" }}>
+      <div className="h-[200px] overflow-hidden rounded-xl" style={{ boxShadow: "inset 0 0 0 1.5px #FFDBC5" }}>
         <MiniMap lat={pick.lat} lng={pick.lng} onMove={(lat, lng) => setPick({ ...pick, lat, lng })} />
       </div>
-      <p className="mt-1 flex items-start justify-between gap-2 text-[11px] leading-snug" style={{ color: "#6E4F48" }}>
+      <p className="mt-1 flex items-start justify-between gap-2 text-[11px] leading-snug" style={{ color: "#6A3825" }}>
         <span>{t.pin}</span>
-        <span className="shrink-0 rounded-full bg-white px-2 py-0.5 font-bold" style={{ color: "#15803D" }} data-place-coords-3110={`${pick.lat.toFixed(4)},${pick.lng.toFixed(4)}`}>✓ {t.picked}</span>
+        <span className="shrink-0 rounded-full bg-white px-2 py-0.5 font-bold" style={{ color: "#077A38" }} data-place-coords-3110={`${pick.lat.toFixed(4)},${pick.lng.toFixed(4)}`}>✓ {t.picked}</span>
       </p>
     </div>
   );

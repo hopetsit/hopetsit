@@ -119,10 +119,12 @@ export default function BoroughPage({ params }: { params: { borough: string } })
   return (
     <div className="mx-auto max-w-3xl px-4 pb-16 pt-7 md:pb-24 md:pt-16">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <p className="text-sm font-semibold text-owner">
+      <header className="hps-head">
+      <p>
         <Link href="/pet-sitting/new-york#districts" className="underline-offset-2 hover:underline">New York</Link> › {d.en}
       </p>
-      <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl">Pet sitters in {d.en}</h1>
+      <h1>Pet sitters in {d.en}</h1>
+      </header>
       <p className="mt-4 text-lg leading-relaxed text-ink-muted">{t.lead}</p>
       <OwnerSignupCta label="Post my request" city={`${d.en}, New York`} className="mt-6 inline-block rounded-full bg-owner px-7 py-3 text-sm font-bold text-white" />
 

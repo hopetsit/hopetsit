@@ -89,9 +89,9 @@ function Switch639({ testId, on, onToggle, title, sub }: { testId: string; on: b
     >
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-semibold text-ink">{title}</span>
-        <span className="block text-xs leading-snug text-[#6E4F48]">{sub}</span>
+        <span className="block text-xs leading-snug text-[#6A3825]">{sub}</span>
       </span>
-      <span aria-hidden className="relative inline-block h-7 w-12 shrink-0 rounded-full transition" style={{ background: on ? "#C92A12" : "#F0E3DF" }}>
+      <span aria-hidden className="relative inline-block h-7 w-12 shrink-0 rounded-full transition" style={{ background: on ? "#CF3A0B" : "#FFE1CF" }}>
         <span className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all ${on ? "left-6" : "left-1"}`} />
       </span>
     </button>
@@ -969,8 +969,8 @@ export default function CreatePostPage() {
   // 652 — cadres rouges et messages (calculés en direct ; rien tant que « Continuer » n'a pas été appuyé).
   const missNow652 = tried652 ? missing652() : [];
   const bad652 = (k: Miss652) => missNow652.includes(k);
-  const RING_652 = "rounded-2xl shadow-[0_0_0_2px_#DC2626] p-2 -m-2";
-  const RED_652 = "!border-[#DC2626] shadow-[0_0_0_1.5px_#DC2626]";
+  const RING_652 = "rounded-2xl shadow-[0_0_0_2px_#E22F2F] p-2 -m-2";
+  const RED_652 = "!border-[#E22F2F] shadow-[0_0_0_1.5px_#E22F2F]";
   // 663 — mots des oublis d'une promenade (jour, heure de départ, heure passée, durée) à côté de ceux du 652.
   const missText663 = (k: Miss652) => k === "wday" ? s663(lang, "miss_day") : k === "wtime" ? s663(lang, "miss_time") : k === "wdur" ? s663(lang, "miss_duration")
     : k === "wpast" ? w663(lang, "form663_past_title") : l652(lang, `miss_${k}`);
@@ -981,7 +981,7 @@ export default function CreatePostPage() {
     return keys.length === 1 ? l652(lang, "more_1", { what }) : l652(lang, "more_n", { n: keys.length, what });
   };
   const missMsg652 = (k: Miss652) => bad652(k)
-    ? <p className="mt-1.5 text-[13px] font-bold leading-snug" style={{ color: "#B91C1C" }} role="alert" data-testid={`miss-${k}-652`}>{missText663(k)}</p>
+    ? <p className="mt-1.5 text-[13px] font-bold leading-snug" style={{ color: "#C82525" }} role="alert" data-testid={`miss-${k}-652`}>{missText663(k)}</p>
     : null;
   // 663 — jour LOCAL d'aujourd'hui pour le calendrier (le jour UTC est faux autour de minuit).
   const todayLocal663 = localDay663(now663);
@@ -999,7 +999,7 @@ export default function CreatePostPage() {
       <h1 className="text-center font-display text-[26px] font-extrabold leading-tight tracking-tight md:text-4xl">
         {f2(lang, "title")}
       </h1>
-      <p className="mt-2 text-center text-sm leading-snug text-[#6E4F48]">{f2(lang, "sub")}</p>
+      <p className="mt-2 text-center text-sm leading-snug text-[#6A3825]">{f2(lang, "sub")}</p>
       {step !== "code" && (
         <p data-testid="etape-indicateur" className="mt-4 text-center text-xs font-extrabold uppercase tracking-wide text-owner-dark">
           {f2(lang, "step_of").replace("{n}", String(etape))}
@@ -1010,10 +1010,10 @@ export default function CreatePostPage() {
         <form
           onSubmit={onVerify}
           data-testid="guest-code"
-          className="mt-10 space-y-4 rounded-3xl border border-owner/20 bg-white p-7 shadow-card"
+          className="mt-10 space-y-4 rounded-3xl border border-[#FFD6BD] bg-white p-7 shadow-card"
         >
           <h2 className="text-center font-display text-xl font-extrabold text-ink">{gp(lang, "code_title")}</h2>
-          <p className="text-center text-sm leading-relaxed text-[#6E4F48]">
+          <p className="text-center text-sm leading-relaxed text-[#6A3825]">
             {gp(lang, "code_sub").replace("{email}", pendingEmail)}
           </p>
           <div>
@@ -1044,7 +1044,7 @@ export default function CreatePostPage() {
               {gp(lang, "code_change")}
             </button>
           </div>
-          <p className="text-center text-xs text-[#6E4F48]">{gp(lang, "code_spam")} {gp(lang, "code_kept")}</p>
+          <p className="text-center text-xs text-[#6A3825]">{gp(lang, "code_spam")} {gp(lang, "code_kept")}</p>
           {info && <p className="text-center text-sm font-semibold text-owner-dark">{info}</p>}
           {err && <p className="text-center text-sm text-owner-dark">{err}</p>}
         {dupId !== null && (
@@ -1065,17 +1065,17 @@ export default function CreatePostPage() {
         {etape === 1 && (<>
         {/* 28/09 soir — demande adressée à un prestataire précis. */}
         {target && targetName && (
-          <div data-testid="target-provider" className="flex items-start gap-3 rounded-2xl border border-owner/25 bg-owner-light p-4">
+          <div data-testid="target-provider" className="flex items-start gap-3 rounded-2xl border border-[#FFD6BD] bg-owner-light p-4">
             <span
               className="grid h-10 w-10 shrink-0 place-items-center rounded-full font-display text-base font-extrabold text-white"
-              style={{ background: target.role === "walker" ? "linear-gradient(90deg,#15803D,#166534)" : "linear-gradient(90deg,#2563EB,#1E4FB0)" }}
+              style={{ background: target.role === "walker" ? "linear-gradient(135deg,#0A9A45,#078A3C)" : "linear-gradient(135deg,#2B6AFD,#215DEB)" }}
               aria-hidden
             >
               {targetName.charAt(0).toUpperCase()}
             </span>
             <div className="min-w-0 flex-1">
               <p className="font-display text-base font-extrabold text-owner-dark">{gp(lang, "for_title").replace("{name}", targetName)}</p>
-              <p className="mt-0.5 text-xs leading-snug text-[#6E4F48]">{gp(lang, "for_sub").replace("{name}", targetName)}</p>
+              <p className="mt-0.5 text-xs leading-snug text-[#6A3825]">{gp(lang, "for_sub").replace("{name}", targetName)}</p>
               <button
                 type="button"
                 onClick={() => { setTarget(null); setTargetName(""); }}
@@ -1151,9 +1151,9 @@ export default function CreatePostPage() {
             meetingPoint={meetingPoint}
             onChange={(v) => setSvcLocation(v)}
             onMeetingPoint={setMeetingPoint}
-            accent="#C92A12"
-            dark="#9E1F0B"
-            pale="#FBE9E5"
+            accent="#CF3A0B"
+            dark="#A82E06"
+            pale="#FFEBDE"
           />
           {missMsg652("place")}
           </div>
@@ -1178,14 +1178,14 @@ export default function CreatePostPage() {
                     data-mode={m}
                     onClick={() => setDateMode(m)}
                     className="flex min-h-[56px] items-center gap-3 rounded-2xl border px-3 py-2.5 text-left transition"
-                    style={on ? { borderColor: "#C92A12", background: "#FBE9E5" } : { borderColor: "rgba(35,23,21,0.15)", background: "#fff" }}
+                    style={on ? { borderColor: "#CF3A0B", background: "#FFEBDE" } : { borderColor: "rgba(33,7,2,0.15)", background: "#fff" }}
                   >
-                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full" style={{ background: on ? "#C92A12" : "#FBE9E5" }}>
-                      <AppIcon name={m === "exact" ? "calendar" : "clock"} size={16} color={on ? "#fff" : "#9E1F0B"} />
+                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full" style={{ background: on ? "#CF3A0B" : "#FFEBDE" }}>
+                      <AppIcon name={m === "exact" ? "calendar" : "clock"} size={16} color={on ? "#fff" : "#A82E06"} />
                     </span>
                     <span className="min-w-0">
-                      <span className="block text-sm font-bold leading-tight" style={{ color: on ? "#9E1F0B" : "#231715" }}>{d620(lang, `mode_${m}`)}</span>
-                      <span className="block text-xs leading-snug text-[#6E4F48]">{d620(lang, `mode_${m}_sub`)}</span>
+                      <span className="block text-sm font-bold leading-tight" style={{ color: on ? "#A82E06" : "#210702" }}>{d620(lang, `mode_${m}`)}</span>
+                      <span className="block text-xs leading-snug text-[#6A3825]">{d620(lang, `mode_${m}_sub`)}</span>
                     </span>
                   </button>
                 );
@@ -1198,7 +1198,7 @@ export default function CreatePostPage() {
         {isWalk ? (
         // 663 — promenade : Jour / Heure de départ / Durée, trois blocs séparés (mêmes mots et mêmes règles que l'app).
         <div data-testid="dates-walk-0611">
-          <p className="mb-2 text-[13px] font-semibold leading-snug text-[#6E4F48]" data-testid="walk-help-663">{w663(lang, "form663_help_walk")}</p>
+          <p className="mb-2 text-[13px] font-semibold leading-snug text-[#6A3825]" data-testid="walk-help-663">{w663(lang, "form663_help_walk")}</p>
           <WalkWhen663
             lang={lang}
             now={now663}
@@ -1245,7 +1245,7 @@ export default function CreatePostPage() {
         )}
         {/* 0611 (NEO, texte dicté par Daniel) — pourquoi les dates sont obligatoires, sous le champ. */}
         {missMsg652("dates")}
-        <p data-testid="dates-hint-0611" className="mt-2 text-xs leading-snug text-[#6E4F48]">{dr(lang, "hint")}</p>
+        <p data-testid="dates-hint-0611" className="mt-2 text-xs leading-snug text-[#6A3825]">{dr(lang, "hint")}</p>
         </div>
 
         {/* 639 (contrat §2) — heures de début et de fin, FACULTATIVES, juste sous les dates.
@@ -1255,7 +1255,7 @@ export default function CreatePostPage() {
           <p className="block text-sm font-medium text-ink">{k1011(lang, "f639_hours_title")}</p>
           <div className="mt-1.5 grid grid-cols-2 gap-3">
             <label className="block min-w-0">
-              <span className="block text-xs font-semibold text-[#6E4F48]">{k1011(lang, "time_from")}</span>
+              <span className="block text-xs font-semibold text-[#6A3825]">{k1011(lang, "time_from")}</span>
               <input
                 type="time"
                 step={900}
@@ -1266,7 +1266,7 @@ export default function CreatePostPage() {
               />
             </label>
             <label className="block min-w-0">
-              <span className="block text-xs font-semibold text-[#6E4F48]">{k1011(lang, "time_to")}</span>
+              <span className="block text-xs font-semibold text-[#6A3825]">{k1011(lang, "time_to")}</span>
               <input
                 type="time"
                 step={900}
@@ -1404,7 +1404,7 @@ export default function CreatePostPage() {
           </p>
         )}
         {missNow652.length > 0 && (
-          <p data-testid="remind-652" className="text-center text-[14px] font-extrabold" style={{ color: "#B91C1C" }}>{reminder663(missNow652)}</p>
+          <p data-testid="remind-652" className="text-center text-[14px] font-extrabold" style={{ color: "#C82525" }}>{reminder663(missNow652)}</p>
         )}
         <SlotRecap663 text={recap663} />
         <button
@@ -1425,10 +1425,10 @@ export default function CreatePostPage() {
 
         {/* 28/09 (NEO) — le compte, sur le même écran que la demande. */}
         {invite && (
-          <div data-testid="guest-account" className="space-y-4 rounded-2xl border border-owner/25 bg-owner-light p-5">
+          <div data-testid="guest-account" className="space-y-4 rounded-2xl border border-[#FFD6BD] bg-owner-light p-5">
             <div>
               <p className="font-display text-base font-extrabold text-owner-dark">{gp(lang, "acc_title")}</p>
-              <p className="mt-0.5 text-xs leading-snug text-[#6E4F48]">{gp(lang, "acc_sub")}</p>
+              <p className="mt-0.5 text-xs leading-snug text-[#6A3825]">{gp(lang, "acc_sub")}</p>
             </div>
             <div>
               <label htmlFor="acc-name" className="block text-sm font-medium text-ink">{gp(lang, "acc_name")}</label>
@@ -1451,7 +1451,7 @@ export default function CreatePostPage() {
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/>{showPwd && <line x1="2" y1="2" x2="22" y2="22"/>}</svg>
                 </button>
               </div>
-              <p className="mt-1 text-xs leading-snug text-[#6E4F48]">{gp(lang, "acc_pwd_hint")}</p>
+              <p className="mt-1 text-xs leading-snug text-[#6A3825]">{gp(lang, "acc_pwd_hint")}</p>
             </div>
             <label className="flex items-start gap-2.5 text-sm text-ink">
               <input type="checkbox" checked={acceptTerms} onChange={(e) => setAcceptTerms(e.target.checked)}
@@ -1476,7 +1476,7 @@ export default function CreatePostPage() {
         >
           <span>
             <span className="block text-sm font-semibold text-ink">{f2(lang, "details_toggle")}</span>
-            <span className="block text-xs text-[#6E4F48]">{f2(lang, "details_sub")}</span>
+            <span className="block text-xs text-[#6A3825]">{f2(lang, "details_sub")}</span>
           </span>
           <span aria-hidden className="text-owner-dark">{details ? "−" : "+"}</span>
         </button>
@@ -1486,7 +1486,7 @@ export default function CreatePostPage() {
         <div data-testid="budget587">
           {/* 661 — « Prix de la prestation » (ce que touche le prestataire) ; facultatif, récapitulatif dès la saisie. */}
           <label htmlFor="budget587" className="block text-sm font-medium text-ink">{x661(lang, "title")}</label>
-          <p className="mt-0.5 text-xs leading-snug text-[#6E4F48]">{x661(lang, "sub")} {x661(lang, "empty")}</p>
+          <p className="mt-0.5 text-xs leading-snug text-[#6A3825]">{x661(lang, "sub")} {x661(lang, "empty")}</p>
           <div className="relative mt-1.5">
             <input
               id="budget587"
@@ -1498,7 +1498,7 @@ export default function CreatePostPage() {
               placeholder={x661(lang, "hint")}
               className="w-full rounded-xl border border-line-strong bg-bg-soft py-2.5 pl-3.5 pr-14 text-sm font-semibold text-ink focus:border-owner focus:outline-none"
             />
-            <span className="pointer-events-none absolute inset-y-0 right-3.5 flex items-center text-sm font-extrabold text-[#C92A12]">{({ EUR: "€", USD: "$", GBP: "£", CHF: "CHF", KRW: "₩", JPY: "¥" } as Record<string, string>)[budgetCur] || budgetCur}</span>
+            <span className="pointer-events-none absolute inset-y-0 right-3.5 flex items-center text-sm font-extrabold text-[#CF3A0B]">{({ EUR: "€", USD: "$", GBP: "£", CHF: "CHF", KRW: "₩", JPY: "¥" } as Record<string, string>)[budgetCur] || budgetCur}</span>
           </div>
           <OwnerPriceSummary661 raw={budget} currency={budgetCur} lang={lang} />
         </div>
@@ -1580,7 +1580,7 @@ export default function CreatePostPage() {
           {busy ? t("posts_publishing") : invite ? gp(lang, "acc_cta") : t("posts_submit")}
         </button>
         {invite && (
-          <p className="text-center text-sm text-[#6E4F48]">
+          <p className="text-center text-sm text-[#6A3825]">
             {t("signup_have")}{" "}
             <Link
               href={`/login?next=${encodeURIComponent("/posts/create")}`}

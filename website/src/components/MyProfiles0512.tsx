@@ -13,8 +13,8 @@ import { getFavorites0512, getViewedProviders0512, removeViewedProvider661, clea
 import { TONE_0512, VideoDot0512 } from "@/components/V655";
 import { useFavs0512, loadFavs0512 } from "@/lib/favStore0512";
 
-const INK = "#231715";
-const INK2 = "#6E4F48";
+const INK = "#210702";
+const INK2 = "#6A3825";
 const live = (s: string) => s === "pending" || s === "accepted";
 export function hrefOf0512(e: ProfileEntry655): string {
   const c = e.candidacies.find((x) => live(x.status));
@@ -33,7 +33,7 @@ function Card({ e, lang, fav, row, onRemove }: { e: ProfileEntry655; lang: strin
   return (
     <li className="relative w-[132px] shrink-0 snap-start">
       <Link href={hrefOf0512(e)} onClick={() => trackSiteEvent("cta_click", { label: `accueil_profils_ouvert_${row}` })} data-profile-card-0512={c ? "cand" : "profil"}
-        className="flex h-full flex-col items-center rounded-[20px] bg-white px-2.5 pb-3 pt-3 text-center transition hover:-translate-y-0.5" style={{ boxShadow: "inset 0 0 0 1px #F1E2DC, 0 6px 16px -12px rgba(35,23,21,.4)" }}>
+        className="flex h-full flex-col items-center rounded-[20px] bg-white px-2.5 pb-3 pt-3 text-center transition hover:-translate-y-0.5" style={{ boxShadow: "inset 0 0 0 1px #FFE0CD, 0 6px 16px -12px rgba(33,7,2,.4)" }}>
         <span className="relative">
           {p?.avatar ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -41,7 +41,7 @@ function Card({ e, lang, fav, row, onRemove }: { e: ProfileEntry655; lang: strin
           ) : (
             <span className="grid h-16 w-16 place-items-center rounded-full text-xl font-bold text-white" style={{ background: tone.dark }}>{name.slice(0, 1).toUpperCase()}</span>
           )}
-          {fav && <span className="absolute -right-1 -top-1 grid h-6 w-6 place-items-center rounded-full bg-white" style={{ boxShadow: "0 2px 6px rgba(35,23,21,.25)" }}><AppIcon name="heart-fill" size={13} color="#C92A12" /></span>}
+          {fav && <span className="absolute -right-1 -top-1 grid h-6 w-6 place-items-center rounded-full bg-white" style={{ boxShadow: "0 2px 6px rgba(33,7,2,.25)" }}><AppIcon name="heart-fill" size={13} color="#CF3A0B" /></span>}
           {p?.video && <VideoDot0512 role={e.providerRole} name={name} />}
         </span>
         <span className="mt-2 block w-full text-[14px] font-extrabold leading-tight" style={{ color: INK }}>{name}</span>
@@ -50,7 +50,7 @@ function Card({ e, lang, fav, row, onRemove }: { e: ProfileEntry655; lang: strin
           {p && p.rating > 0 ? `★ ${p.rating.toFixed(1)}` : p?.city || ""}
         </span>
         {c ? (
-          <span className="mt-1.5 block rounded-full px-2 py-0.5 text-[12px] font-extrabold" style={{ background: "#FBE9E5", color: "#9E1F0B" }} data-profile-price-0512="">
+          <span className="mt-1.5 block rounded-full px-2 py-0.5 text-[12px] font-extrabold" style={{ background: "#FFEBDE", color: "#A82E06" }} data-profile-price-0512="">
             {c.total != null ? money(c.total, c.currency, lang) : v655(lang, "price_soon")}
           </span>
         ) : null}
@@ -61,7 +61,7 @@ function Card({ e, lang, fav, row, onRemove }: { e: ProfileEntry655; lang: strin
         <button type="button" onClick={onRemove} data-viewed-remove-661={e.providerId}
           aria-label={v655(lang, "viewed_remove_name", { name })} title={v655(lang, "viewed_remove")}
           className="absolute left-0.5 top-0.5 grid h-9 w-9 place-items-center rounded-full">
-          <span className="grid h-6 w-6 place-items-center rounded-full text-white" style={{ background: "rgba(90,40,20,.78)", boxShadow: "0 0 0 1.5px #fff, 0 2px 6px rgba(35,23,21,.25)" }}>
+          <span className="grid h-6 w-6 place-items-center rounded-full text-white" style={{ background: "rgba(106,29,4,.78)", boxShadow: "0 0 0 1.5px #fff, 0 2px 6px rgba(33,7,2,.25)" }}>
             <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
           </span>
         </button>
@@ -115,9 +115,9 @@ export function MyProfiles0512() {
     return () => { alive = false; };
   }, []);
   const toastEl = toast ? (
-    <div role="status" aria-live="polite" data-viewed-toast-661="" className="fixed inset-x-4 bottom-24 z-50 mx-auto flex max-w-md items-center gap-3 rounded-2xl px-4 py-3 text-[14px] font-semibold text-white" style={{ background: "#231715", boxShadow: "0 10px 30px -10px rgba(35,23,21,.6)" }}>
+    <div role="status" aria-live="polite" data-viewed-toast-661="" className="fixed inset-x-4 bottom-24 z-50 mx-auto flex max-w-md items-center gap-3 rounded-2xl px-4 py-3 text-[14px] font-semibold text-white" style={{ background: "#210702", boxShadow: "0 10px 30px -10px rgba(33,7,2,.6)" }}>
       <span className="min-w-0 flex-1">{toast.text}</span>
-      {toast.undo && <button type="button" onClick={toast.undo} data-viewed-undo-661="" className="shrink-0 rounded-full px-3 py-1 font-extrabold" style={{ color: "#FFB4A6" }}>{v655(lang, "viewed_undo")}</button>}
+      {toast.undo && <button type="button" onClick={toast.undo} data-viewed-undo-661="" className="shrink-0 rounded-full px-3 py-1 font-extrabold" style={{ color: "#FFC9A8" }}>{v655(lang, "viewed_undo")}</button>}
     </div>
   ) : null;
   if (favs === null || viewed === null) return toastEl;
@@ -128,9 +128,9 @@ export function MyProfiles0512() {
     { key: "vu" as const, title: v655(lang, "row_viewed"), list: viewed },
   ].filter((r) => r.list.length > 0 || (r.key === "fav" && favState.status !== "off")); // préférés coupés : pas d'invitation à toucher un cœur absent
   return (
-    <section className="rounded-[24px] p-4 md:p-5" style={{ background: "#FFF3EE", boxShadow: "inset 0 0 0 1px #F6D9CF" }} data-my-profiles-0512={`${favs.length}/${viewed.length}`} aria-labelledby="myprofiles-title">
+    <section className="rounded-[24px] p-4 md:p-5" style={{ background: "#FFF4EA", boxShadow: "inset 0 0 0 1px #FFDBC5" }} data-my-profiles-0512={`${favs.length}/${viewed.length}`} aria-labelledby="myprofiles-title">
       <div className="flex items-start gap-3">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white"><AppIcon name="heart-fill" size={18} color="#C92A12" /></span>
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white"><AppIcon name="heart-fill" size={18} color="#CF3A0B" /></span>
         <div className="min-w-0">
           <h2 id="myprofiles-title" className="font-display text-xl font-bold tracking-[-0.02em]" style={{ color: INK }}>{v655(lang, "profiles_title")}</h2>
           <p className="mt-0.5 text-[13px] leading-snug" style={{ color: INK2 }}>{v655(lang, "profiles_sub")}</p>
@@ -138,8 +138,8 @@ export function MyProfiles0512() {
       </div>
       {rows.map((r) => (
         <div key={r.key} className="mt-4" data-my-profiles-row={r.key}>
-          <h3 className="flex items-center gap-1.5 text-[13px] font-extrabold uppercase tracking-wide text-[#9E1F0B]">
-            <AppIcon name={r.key === "fav" ? "heart" : "clock"} size={14} color="#C92A12" />{r.title}
+          <h3 className="flex items-center gap-1.5 text-[13px] font-extrabold uppercase tracking-wide text-[#A82E06]">
+            <AppIcon name={r.key === "fav" ? "heart" : "clock"} size={14} color="#CF3A0B" />{r.title}
             {r.list.length > 0 && <span className="rounded-full bg-white px-1.5 text-[11px]">{r.list.length}</span>}
           </h3>
           {r.list.length === 0 ? (
@@ -150,7 +150,7 @@ export function MyProfiles0512() {
               {r.key === "vu" && (
                 <li className="w-[104px] shrink-0 snap-start">
                   <button type="button" onClick={clearAll} data-viewed-clear-661=""
-                    className="flex h-full w-full flex-col items-center justify-center gap-2 rounded-[20px] px-2 py-3 text-center text-[12px] font-extrabold" style={{ color: INK2, boxShadow: "inset 0 0 0 1.2px #EBD6CF" }}>
+                    className="flex h-full w-full flex-col items-center justify-center gap-2 rounded-[20px] px-2 py-3 text-center text-[12px] font-extrabold" style={{ color: INK2, boxShadow: "inset 0 0 0 1.2px #FFD4BA" }}>
                     <span className="grid h-10 w-10 place-items-center rounded-full bg-white"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={INK2} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5" /></svg></span>
                     {v655(lang, "viewed_clear_all")}
                   </button>

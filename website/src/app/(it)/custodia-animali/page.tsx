@@ -84,10 +84,12 @@ export default function CustodiaAnimaliPage() {
           <li aria-current="page" className="text-ink">Custodia animali</li>
         </ol>
       </nav>
-      <p className="mt-3 text-sm font-semibold text-owner-dark">Italia</p>
-      <h1 className="mt-1.5 font-display text-[1.6rem] font-extrabold leading-[1.15] tracking-tight text-ink md:mt-2 md:text-4xl">
+      <header className="hps-head hps-head--ville">
+        <p>Italia</p>
+        <h1>
         Pet sitter in Italia: custodia di cani, gatti e passeggiate
       </h1>
+      </header>
       <p className="mt-4 text-lg leading-relaxed text-ink-muted">
         Weekend, vacanze, giornate di lavoro infinite: in tutta Italia,
         HoPetSit ti mette in contatto con pet sitter e dog walker vicino a te.
@@ -181,7 +183,7 @@ export default function CustodiaAnimaliPage() {
         </Link>
       </div>
 
-      <section className="mt-12 border-t border-sitter/15 pt-6">
+      <section className="mt-12 border-t border-[#CBDCFF] pt-6">
         <p className="text-center text-sm md:text-left">
           <TrackedLink href={`${RECRUIT_PATH_PREFIX.it}/roma`} label="maillage" className="font-semibold text-sitter-dark underline-offset-4 hover:underline">
             Ami gli animali? Diventa pet sitter a Roma →

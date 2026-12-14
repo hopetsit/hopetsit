@@ -18,7 +18,7 @@ export function EyeIcon({ state, size = 20 }: { state: MapVisibility; size?: num
         </>
       )}
       {state === "friends" && (
-        <path d="M18.2 14.6c-.9-.9-2.4-.3-2.4.9 0 1.5 2.4 3 2.4 3s2.4-1.5 2.4-3c0-1.2-1.5-1.8-2.4-.9z" fill="#F06AA0" stroke="#FFFFFF" strokeWidth="1.2" />
+        <path d="M18.2 14.6c-.9-.9-2.4-.3-2.4.9 0 1.5 2.4 3 2.4 3s2.4-1.5 2.4-3c0-1.2-1.5-1.8-2.4-.9z" fill="#FD729A" stroke="#FFFFFF" strokeWidth="1.2" />
       )}
     </svg>
   );
@@ -42,7 +42,7 @@ export function VisibilityPills({ value, busy, onChange, labels, descs, notes }:
             disabled={busy}
             onClick={() => { if (!on) onChange(o); }}
             className="flex min-h-[40px] items-center justify-center gap-1 rounded-xl px-1.5 py-1 text-center text-[12px] font-bold leading-tight transition"
-            style={on ? { background: "#17141F", color: "#FFFFFF" } : { background: "#FFFFFF", color: "#17141F", boxShadow: "inset 0 0 0 1.5px #E4C7B8" }}
+            style={on ? { background: "linear-gradient(135deg,#F5551A,#E53715)", color: "#FFFFFF" } : { background: "#FFFFFF", color: "#210702", boxShadow: "inset 0 0 0 1.5px #FFC4A0" }}
           >
             <EyeIcon state={o} size={15} />
             <span>{labels[o]}</span>
@@ -53,13 +53,13 @@ export function VisibilityPills({ value, busy, onChange, labels, descs, notes }:
     {descs && (
       <ul className="mt-2 space-y-1.5" data-testid="vis587-explain">
         {opts.map((o) => (
-          <li key={o} className="flex items-start gap-1.5 text-[12px] leading-snug" style={{ color: value === o ? "#231715" : "#6E4F48" }}>
-            <span className="mt-[1px] shrink-0" style={{ color: o === "friends" ? "#F06AA0" : o === "all" ? "#2563EB" : "#17141F" }}><EyeIcon state={o} size={14} /></span>
-            <span><strong className="font-extrabold" style={{ color: value === o ? "#C92A12" : "#231715" }}>{labels[o]}</strong> — {descs[o]}</span>
+          <li key={o} className="flex items-start gap-1.5 text-[12px] leading-snug" style={{ color: value === o ? "#210702" : "#6A3825" }}>
+            <span className="mt-[1px] shrink-0" style={{ color: o === "friends" ? "#FD729A" : o === "all" ? "#215DEB" : "#210702" }}><EyeIcon state={o} size={14} /></span>
+            <span><strong className="font-extrabold" style={{ color: value === o ? "#CF3A0B" : "#210702" }}>{labels[o]}</strong> — {descs[o]}</span>
           </li>
         ))}
         {(notes || []).map((n) => (
-          <li key={n} className="text-[11.5px] font-semibold leading-snug text-[#6E4F48]">{n}</li>
+          <li key={n} className="text-[11.5px] font-semibold leading-snug text-[#6A3825]">{n}</li>
         ))}
       </ul>
     )}

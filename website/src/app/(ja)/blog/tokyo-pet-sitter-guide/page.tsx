@@ -122,10 +122,12 @@ export default function ArticleTokyoPetSitterGuide() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-16 md:py-24">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <p className="text-sm font-semibold text-owner">暮らしのガイド · 東京</p>
-      <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl">
-        東京でペットシッターを頼むときのポイント : 選び方と準備
+      <header className="hps-head">
+        <p>暮らしのガイド · 東京</p>
+        <h1>
+        東京でペットシッターを頼むときのポイント&nbsp;: 選び方と準備
       </h1>
+      </header>
       <p className="mt-4 text-lg leading-relaxed text-ink-muted">
         残業が続く平日、急な出張、お盆や年末年始の帰省。東京で犬と暮らしていると、「今日は誰に散歩を頼もう」と悩む日が必ずあります。この記事では、東京でペットシッターや散歩代行を探すときに知っておきたいお世話の形、散歩の場所、守るべきルール、そして信頼できる人の選び方をまとめました。
       </p>

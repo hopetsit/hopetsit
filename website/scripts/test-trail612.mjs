@@ -49,8 +49,8 @@ ok("appendTrail612 : pas de doublon, plafond", () => {
 });
 const len = (pts) => pts.slice(1).reduce((s, p, i) => s + meters612(pts[i], p), 0);
 const long = Array.from({ length: 80 }, (_, i) => [37.85 + i * 8 * M, -1.42]); // 632 m
-ok("valeurs de PAM : 200 m, violet #7C3AED, épaisseur 3", () => {
-  assert.equal(TRAIL_METERS_612, 200); assert.equal(TRAIL_COLOR_612, "#7C3AED"); assert.equal(TRAIL_WEIGHT_612, 3);
+ok("valeurs de PAM : 200 m, violet #FC4076, épaisseur 3", () => {
+  assert.equal(TRAIL_METERS_612, 200); assert.equal(TRAIL_COLOR_612, "#FC4076"); assert.equal(TRAIL_WEIGHT_612, 3);
 });
 ok("traîne = les 200 derniers mètres, coupée pile, finit au dernier point", () => {
   const t = shortTrail612(long);

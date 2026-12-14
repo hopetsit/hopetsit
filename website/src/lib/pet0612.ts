@@ -5,10 +5,10 @@ import { pt0612 } from "@/lib/i18n/pet0612";
 export type PetTone0612 = "owner" | "sitter" | "walker";
 export type Species0612 = "dog" | "cat" | "bird" | "nac" | "reptile" | "other";
 
-export const PET_TONE_0612: Record<PetTone0612, { c: string; dark: string; light: string; mid: string }> = {
-  owner: { c: "#C92A12", dark: "#9E1F0B", light: "#FDECE7", mid: "#F6C9BC" },
-  sitter: { c: "#2563EB", dark: "#1D4ED8", light: "#EAF1FE", mid: "#BFD3FB" },
-  walker: { c: "#16A34A", dark: "#15803D", light: "#E8F8EE", mid: "#B8E8C8" },
+export const PET_TONE_0612: Record<PetTone0612, { c: string; dark: string; light: string; mid: string; grad: string; g1: string; g2: string }> = {
+  owner: { c: "#CF3A0B", dark: "#A82E06", light: "#FFEEE2", mid: "#FFD0B2", grad: "linear-gradient(135deg,#F5551A,#E53715)", g1: "#FD6D1C", g2: "#E53715" },
+  sitter: { c: "#215DEB", dark: "#215DEB", light: "#EDF3FF", mid: "#C4D6FF", grad: "linear-gradient(135deg,#2B6AFD,#215DEB)", g1: "#4B82FF", g2: "#215DEB" },
+  walker: { c: "#078A3C", dark: "#077A38", light: "#E4FAED", mid: "#A4EAC2", grad: "linear-gradient(135deg,#0A9A45,#078A3C)", g1: "#0CB553", g2: "#078A3C" },
 };
 
 export type PetView0612 = {

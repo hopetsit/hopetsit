@@ -130,12 +130,14 @@ export default function DevenirPetsitterPage() {
           <li aria-current="page" className="text-ink">Devenir pet sitter</li>
         </ol>
       </nav>
-      <p className="mt-3 text-sm font-semibold text-sitter-dark">France entière</p>
-      <h1 className="mt-1.5 font-display text-[1.6rem] font-extrabold leading-[1.15] tracking-tight text-ink md:mt-2 md:text-4xl">
+      <header className="hps-head hps-head--ville hps-head--sitter">
+        <p>France entière</p>
+        <h1>
         Devenez pet sitter — et soyez payé pour aimer les animaux
       </h1>
+      </header>
       <p className="mt-4 flex items-start gap-2 text-sm font-semibold text-sitter-dark">
-        <span aria-hidden className="mt-1.5 inline-block h-2 w-2 shrink-0 rounded-full bg-[#16A34A]" />
+        <span aria-hidden className="mt-1.5 inline-block h-2 w-2 shrink-0 rounded-full bg-[#078A3C]" />
         Gardes 15 à 30 € par jour · promenades 9 à 20 € — vous fixez vos tarifs
       </p>
       <p className="mt-4 text-lg leading-relaxed text-ink-muted">
@@ -224,7 +226,7 @@ export default function DevenirPetsitterPage() {
         </Link>
       </div>
 
-      <section className="mt-12 border-t border-owner/15 pt-6">
+      <section className="mt-12 border-t border-[#FFD6BD] pt-6">
         <p className="text-center text-sm md:text-left">
           <TrackedLink href="/garde-animaux/paris" label="maillage" className="font-semibold text-owner-dark underline-offset-4 hover:underline">
             Vous êtes propriétaire ? Trouver un pet sitter à Paris →

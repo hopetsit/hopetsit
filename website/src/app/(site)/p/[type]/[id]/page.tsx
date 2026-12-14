@@ -84,8 +84,8 @@ function profilePoint0512(loc: Fiche["location"]): LatLng | null {
 }
 
 const ROLE = {
-  sitter: { c: "#2563EB", dark: "#1E4FB0", g1: "#2563EB", g2: "#1E4FB0", light: "#EAF1FE", ink: "#173E8C", icon: "home" as const },
-  walker: { c: "#16A34A", dark: "#15803D", g1: "#15803D", g2: "#166534", light: "#E8F8EE", ink: "#0F5C2B", icon: "walker" as const },
+  sitter: { c: "#215DEB", dark: "#1B50CC", g1: "#215DEB", g2: "#1B50CC", light: "#EDF3FF", ink: "#133DA1", icon: "home" as const },
+  walker: { c: "#078A3C", dark: "#077A38", g1: "#077A38", g2: "#055329", light: "#E4FAED", ink: "#054522", icon: "walker" as const },
 };
 
 // 25/09 (586, point 9) — /p/owner/:id : fiche propriétaire (demandes en cours
@@ -112,19 +112,19 @@ function OwnerSharePage({ id }: { id: string }) {
   }
   return (
     <div className="mx-auto max-w-lg px-4 py-8 md:py-14">
-      <section className="rounded-[28px] bg-white p-6 text-center shadow-[0_18px_50px_-22px_rgba(35,23,21,0.35)] ring-1 ring-line">
-        <span className="mx-auto grid h-20 w-20 place-items-center rounded-full" style={{ background: "linear-gradient(160deg,#C92A12,#9E1F0B)", boxShadow: "0 0 0 3px #fff, 0 0 0 6px #C92A12" }}>
+      <section className="rounded-[28px] bg-white p-6 text-center shadow-[0_18px_50px_-22px_rgba(33,7,2,0.35)] ring-1 ring-line">
+        <span className="mx-auto grid h-20 w-20 place-items-center rounded-full" style={{ background: "linear-gradient(160deg,#F5551A,#E53715)", boxShadow: "0 0 0 3px #fff, 0 0 0 6px #CF3A0B" }}>
           <AppIcon name="paw" size={34} color="#fff" />
         </span>
-        <h1 className="mt-4 font-display text-[1.5rem] font-bold leading-tight tracking-[-0.02em] text-[#231715]">{t("m586_owner_title")}</h1>
+        <h1 className="mt-4 font-display text-[1.5rem] font-bold leading-tight tracking-[-0.02em] text-[#210702]">{t("m586_owner_title")}</h1>
         <div className="mt-5 text-left">
           {ready && provider && <OwnerRequestsCard ownerId={id} onLoaded={setCount} />}
         </div>
-        {ready && !provider && <p className="mt-2 text-sm text-[#6E4F48]">{t("m586_req_login")}</p>}
-        {ready && provider && count === 0 && <p className="mt-1 text-sm text-[#6E4F48]">{t("m586_req_none")}</p>}
+        {ready && !provider && <p className="mt-2 text-sm text-[#6A3825]">{t("m586_req_login")}</p>}
+        {ready && provider && count === 0 && <p className="mt-1 text-sm text-[#6A3825]">{t("m586_req_none")}</p>}
         {ready && (count === 0 || !provider) && (
-          <button type="button" onClick={onMessage} disabled={busy} className="mx-auto mt-4 flex min-h-[44px] items-center justify-center gap-2 rounded-[16px] border-[1.5px] border-[#C92A12] bg-white px-5 text-sm font-bold text-[#9E1F0B] transition active:scale-[0.97]">
-            <AppIcon name="chat" size={17} color="#C92A12" />{t("prov_message")}
+          <button type="button" onClick={onMessage} disabled={busy} className="mx-auto mt-4 flex min-h-[44px] items-center justify-center gap-2 rounded-[16px] border-[1.5px] border-[#CF3A0B] bg-white px-5 text-sm font-bold text-[#A82E06] transition active:scale-[0.97]">
+            <AppIcon name="chat" size={17} color="#CF3A0B" />{t("prov_message")}
           </button>
         )}
       </section>
@@ -284,7 +284,7 @@ function ProviderSharePage() {
   if (etat === "absent" || !fiche) {
     return (
       <div className="mx-auto max-w-md px-4 py-24 text-center">
-        <p className="text-sm text-[#6E4F48]">{t("provider_not_found")}</p>
+        <p className="text-sm text-[#6A3825]">{t("provider_not_found")}</p>
         <Link href="/" className="mt-6 inline-block rounded-full bg-owner px-6 py-3 text-sm font-semibold text-white">
           HoPetSit
         </Link>
@@ -295,7 +295,7 @@ function ProviderSharePage() {
   return (
     <div className="mx-auto max-w-lg px-4 py-8 md:py-14">
       {/* ── EN-TÊTE ── photo, prénom, ville, badges, puis LES DEUX BOUTONS. */}
-      <section className="relative rounded-[28px] bg-white p-6 text-center shadow-[0_18px_50px_-22px_rgba(35,23,21,0.35)] ring-1 ring-line">
+      <section className="relative rounded-[28px] bg-white p-6 text-center shadow-[0_18px_50px_-22px_rgba(33,7,2,0.35)] ring-1 ring-line">
         <div className="relative mx-auto h-24 w-24">
           {photo ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -311,25 +311,25 @@ function ProviderSharePage() {
         </div>
 
         {connecte && !mine && <FavHeart0512 id={id} role={type} name={prenom} where="profil" label size={40} className="mt-3" />}
-        <h1 className="mt-4 font-display text-[1.75rem] font-bold leading-tight tracking-[-0.02em] text-[#231715]">{prenom}</h1>
+        <h1 className="mt-4 font-display text-[1.75rem] font-bold leading-tight tracking-[-0.02em] text-[#210702]">{prenom}</h1>
         <p className="mt-1 text-sm font-semibold" style={{ color: r.dark }}>
-          {t(type === "walker" ? "role_walker" : "role_sitter")}{ville ? <span className="font-medium text-[#6E4F48]"> · {ville}</span> : null}
+          {t(type === "walker" ? "role_walker" : "role_sitter")}{ville ? <span className="font-medium text-[#6A3825]"> · {ville}</span> : null}
         </p>
         {distKm != null && !mine && (
-          <p className="mt-1 inline-flex items-center gap-1 text-[13px] font-bold text-[#6E4F48]" data-prof-km-0512=""><AppIcon name="pin" size={14} color={r.c} />{c3110(lang, "prof_km", { km: distKm })}</p>
+          <p className="mt-1 inline-flex items-center gap-1 text-[13px] font-bold text-[#6A3825]" data-prof-km-0512=""><AppIcon name="pin" size={14} color={r.c} />{c3110(lang, "prof_km", { km: distKm })}</p>
         )}
 
         <div className="mt-3 flex flex-wrap items-center justify-center gap-2 text-xs font-semibold">
           {rang && <RankPill611 rank={rang} />}
           <PinChips1910 pins={parsePins1910(fiche.pins)} />
           {(fiche.isTopSitter || fiche.isTopWalker) && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF6DB] px-3 py-1 text-[#7A5200]"><AppIcon name="star" size={13} color="#C58A00" />{t("provider_top")}</span>
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF1D6] px-3 py-1 text-[#6C3800]"><AppIcon name="star" size={13} color="#B26500" />{t("provider_top")}</span>
           )}
           {avis > 0 && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF6DB] px-3 py-1 text-[#231715]"><AppIcon name="star" size={13} color="#E0A100" />{note.toFixed(1)} · {avis}</span>
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF1D6] px-3 py-1 text-[#210702]"><AppIcon name="star" size={13} color="#D07A00" />{note.toFixed(1)} · {avis}</span>
           )}
           {fiche.identityVerified && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#E8F8EE] px-3 py-1 text-[#0F5C2B]"><AppIcon name="shield-check" size={13} color="#16A34A" />{t("trust_id_title")}</span>
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#E4FAED] px-3 py-1 text-[#054522]"><AppIcon name="shield-check" size={13} color="#078A3C" />{t("trust_id_title")}</span>
           )}
         </div>
 
@@ -343,7 +343,7 @@ function ProviderSharePage() {
         <Link
           href={askHref(ville, type, id, lang)}
           onClick={() => trackSiteEvent("cta_click", { label: "demander_profil" })}
-          className="relative mt-6 flex min-h-[56px] w-full items-center justify-center gap-3 overflow-hidden rounded-[18px] px-5 text-[15px] font-bold text-white shadow-[0_12px_28px_-10px_rgba(90,40,20,0.45)] transition active:scale-[0.97]"
+          className="relative mt-6 flex min-h-[56px] w-full items-center justify-center gap-3 overflow-hidden rounded-[18px] px-5 text-[15px] font-bold text-white shadow-[0_12px_28px_-10px_rgba(106,29,4,0.45)] transition active:scale-[0.97]"
           style={{ background: `linear-gradient(90deg, ${r.g1}, ${r.g2})`, color: "#fff" }}
         >
           <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-white/15" />
@@ -353,7 +353,7 @@ function ProviderSharePage() {
             {des && <span className="block text-[12px] font-semibold opacity-90">{t("map_member_price_from")} {formatMoney(paid(des.value), devise, lang)}/{t(des.unitKey)}</span>}
           </span>
         </Link>
-        <p className="mt-2 text-[12px] leading-snug text-[#6E4F48]">{askNote(lang, ville, prenom)}</p>
+        <p className="mt-2 text-[12px] leading-snug text-[#6A3825]">{askNote(lang, ville, prenom)}</p>
         <div className="mt-3 flex items-center justify-center gap-2">
           <Link
             href={lienReserver}
@@ -380,18 +380,18 @@ function ProviderSharePage() {
             <Link
               href={`/application/${cand.appId}?from=profil`}
               onClick={() => trackSiteEvent("cta_click", { label: "prof_cand_choisir" })}
-              className="relative flex min-h-[56px] w-full items-center justify-center gap-3 overflow-hidden rounded-[18px] px-5 text-[15px] font-bold text-white shadow-[0_12px_28px_-10px_rgba(90,40,20,0.45)] transition active:scale-[0.97]"
-              style={{ background: "linear-gradient(90deg, #C92A12, #9E1F0B)", color: "#fff" }}
+              className="relative flex min-h-[56px] w-full items-center justify-center gap-3 overflow-hidden rounded-[18px] px-5 text-[15px] font-bold text-white shadow-[0_12px_28px_-10px_rgba(106,29,4,0.45)] transition active:scale-[0.97]"
+              style={{ background: "linear-gradient(135deg,#F5551A,#E53715)", color: "#fff" }}
               data-prof-cand-choose=""
             >
               <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-white/15" />
-              <span className="relative grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white"><AppIcon name="wallet" size={18} color="#C92A12" /></span>
+              <span className="relative grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white"><AppIcon name="wallet" size={18} color="#CF3A0B" /></span>
               <span className="relative text-balance leading-tight">
                 {cand.accepted ? c3110(lang, "pay") : c3110(lang, "prof_choose", { name: prenom })}
                 {cand.total != null ? <span className="whitespace-nowrap"> · {money0512(cand.total, cand.currency, lang)}</span> : null}
               </span>
             </Link>
-            <p className="mt-2 text-[12px] leading-snug text-[#6E4F48]">{c3110(lang, "prof_note", { name: prenom })}</p>
+            <p className="mt-2 text-[12px] leading-snug text-[#6A3825]">{c3110(lang, "prof_note", { name: prenom })}</p>
             <div className="mt-3 grid grid-cols-2 gap-2">
               <Link
                 href={`/application/${cand.appId}?ask=1&from=profil`}
@@ -405,10 +405,10 @@ function ProviderSharePage() {
               <Link
                 href={`/application/${cand.appId}?from=profil`}
                 onClick={() => trackSiteEvent("cta_click", { label: "prof_cand_retour" })}
-                className="flex min-h-[48px] min-w-0 items-center justify-center gap-2 rounded-[16px] border-[1.5px] border-[#C92A12] bg-white px-2.5 text-sm font-bold text-[#9E1F0B] transition active:scale-[0.97]"
+                className="flex min-h-[48px] min-w-0 items-center justify-center gap-2 rounded-[16px] border-[1.5px] border-[#CF3A0B] bg-white px-2.5 text-sm font-bold text-[#A82E06] transition active:scale-[0.97]"
                 data-prof-cand-back=""
               >
-                <AppIcon name="arrow-right" size={16} color="#C92A12" style={{ transform: "rotate(180deg)" }} /><span className="whitespace-nowrap">{c3110(lang, "prof_back")}</span>
+                <AppIcon name="arrow-right" size={16} color="#CF3A0B" style={{ transform: "rotate(180deg)" }} /><span className="whitespace-nowrap">{c3110(lang, "prof_back")}</span>
               </Link>
             </div>
           </div>
@@ -418,7 +418,7 @@ function ProviderSharePage() {
           href={lienReserver}
           onClick={onBook}
           aria-busy={bookBusy}
-          className="relative mt-6 flex min-h-[56px] w-full items-center justify-center gap-3 overflow-hidden rounded-[18px] px-5 text-[15px] font-bold text-white shadow-[0_12px_28px_-10px_rgba(90,40,20,0.45)] transition active:scale-[0.97]"
+          className="relative mt-6 flex min-h-[56px] w-full items-center justify-center gap-3 overflow-hidden rounded-[18px] px-5 text-[15px] font-bold text-white shadow-[0_12px_28px_-10px_rgba(106,29,4,0.45)] transition active:scale-[0.97]"
           style={{ background: `linear-gradient(90deg, ${r.g1}, ${r.g2})`, color: "#fff" }}
         >
           <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-white/15" />
@@ -426,11 +426,11 @@ function ProviderSharePage() {
           <span className="relative text-balance leading-tight">{bookBusy ? t("m586_switching_owner") : libelleReserver}</span>
         </Link>
         {asOwnerNote && (
-          <p className="mt-2 inline-flex items-center justify-center gap-1.5 text-[12px] font-bold text-[#9E1F0B]">
-            <AppIcon name="paw" size={13} color="#C92A12" />{t("m586_book_as_owner")}
+          <p className="mt-2 inline-flex items-center justify-center gap-1.5 text-[12px] font-bold text-[#A82E06]">
+            <AppIcon name="paw" size={13} color="#CF3A0B" />{t("m586_book_as_owner")}
           </p>
         )}
-        {switchErr && <p className="mt-1 text-[12px] font-bold text-[#B42318]" role="alert">{t("m586_switch_owner_error")}</p>}
+        {switchErr && <p className="mt-1 text-[12px] font-bold text-[#C22323]" role="alert">{t("m586_switch_owner_error")}</p>}
         <button
           type="button"
           onClick={onMessage}
@@ -442,7 +442,7 @@ function ProviderSharePage() {
           {t("prov_message")}
         </button>
         </>)}
-        <p className="mt-3 text-xs leading-relaxed text-[#6E4F48]">{t("provider_reassure")}</p>
+        <p className="mt-3 text-xs leading-relaxed text-[#6A3825]">{t("provider_reassure")}</p>
       </section>
 
       {/* ── TARIFS ── juste sous l'en-tête, lignes vides jamais affichées. */}
@@ -455,7 +455,7 @@ function ProviderSharePage() {
           <ul className="mt-3 divide-y" style={{ borderColor: `${r.c}22` }}>
             {lignes.map((l) => (
               <li key={l.key} className="flex items-center justify-between gap-3 py-2.5" style={{ borderColor: `${r.c}22` }}>
-                <span className="text-sm font-medium text-[#231715]">{t(l.labelKey)}</span>
+                <span className="text-sm font-medium text-[#210702]">{t(l.labelKey)}</span>
                 <span className="font-display text-base font-bold tabular-nums" style={{ color: r.ink }}>{formatMoney(paid(l.value), devise, lang)}</span>
               </li>
             ))}
@@ -464,16 +464,16 @@ function ProviderSharePage() {
       )}
 
       {fiche.bio && (
-        <section className="mt-4 rounded-[24px] bg-[#FFF5F0] p-5 ring-1 ring-line">
-          <p className="whitespace-pre-line text-left text-sm leading-relaxed text-[#3A2A26]">{fiche.bio}</p>
+        <section className="mt-4 rounded-[24px] bg-[#FFF5EC] p-5 ring-1 ring-line">
+          <p className="whitespace-pre-line text-left text-sm leading-relaxed text-[#381308]">{fiche.bio}</p>
         </section>
       )}
 
       {/* 05/12 (audit #20) — les 2-3 derniers avis lisibles : prénom, date, note, texte. */}
       {derniersAvis.length > 0 && (
         <section className="mt-4 rounded-[24px] bg-white p-5 ring-1 ring-line" data-prof-reviews-0512="">
-          <h2 className="flex items-center gap-2 font-display text-lg font-bold text-[#231715]">
-            <AppIcon name="star" size={18} color="#E0A100" />{c3110(lang, "prof_reviews")}
+          <h2 className="flex items-center gap-2 font-display text-lg font-bold text-[#210702]">
+            <AppIcon name="star" size={18} color="#D07A00" />{c3110(lang, "prof_reviews")}
           </h2>
           <ul className="mt-2 divide-y divide-line">
             {derniersAvis.map((rv, i) => {
@@ -481,12 +481,12 @@ function ProviderSharePage() {
               const note = Math.max(0, Math.min(5, Math.round(Number(rv.rating) || 0)));
               return (
                 <li key={rv.id || i} className="py-3 text-left">
-                  <p className="flex flex-wrap items-center gap-x-2 text-[13px] font-bold text-[#231715]">
+                  <p className="flex flex-wrap items-center gap-x-2 text-[13px] font-bold text-[#210702]">
                     <span>{who}</span>
-                    {note > 0 && <span className="inline-flex items-center gap-0.5 text-[#7A5200]" aria-label={`${note}/5`}><AppIcon name="star" size={12} color="#E0A100" />{note}/5</span>}
-                    {avisDate(rv.createdAt) && <span className="font-semibold text-[#6E4F48]">· {avisDate(rv.createdAt)}</span>}
+                    {note > 0 && <span className="inline-flex items-center gap-0.5 text-[#6C3800]" aria-label={`${note}/5`}><AppIcon name="star" size={12} color="#D07A00" />{note}/5</span>}
+                    {avisDate(rv.createdAt) && <span className="font-semibold text-[#6A3825]">· {avisDate(rv.createdAt)}</span>}
                   </p>
-                  {String(rv.comment || "").trim() && <p className="mt-1 whitespace-pre-line text-[13px] leading-relaxed text-[#3A2A26]">{String(rv.comment).trim().slice(0, 400)}</p>}
+                  {String(rv.comment || "").trim() && <p className="mt-1 whitespace-pre-line text-[13px] leading-relaxed text-[#381308]">{String(rv.comment).trim().slice(0, 400)}</p>}
                 </li>
               );
             })}
@@ -494,7 +494,7 @@ function ProviderSharePage() {
         </section>
       )}
 
-      <p className="mt-6 text-center text-xs text-[#6E4F48]">
+      <p className="mt-6 text-center text-xs text-[#6A3825]">
         <Link href="/" className="font-semibold text-owner-dark">HoPetSit</Link>
       </p>
     </div>

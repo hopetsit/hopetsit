@@ -10,7 +10,7 @@ import type { CandPin0512 } from "@/components/CandidatesMap0512";
 
 const CandidatesMap0512 = dynamic(() => import("@/components/CandidatesMap0512"), {
   ssr: false,
-  loading: () => <div className="h-full w-full animate-pulse" style={{ background: "#FBE9E5" }} />,
+  loading: () => <div className="h-full w-full animate-pulse" style={{ background: "#FFEBDE" }} />,
 });
 
 class MapBoundary0512 extends Component<{ children: ReactNode }, { failed: boolean }> {
@@ -35,10 +35,10 @@ export function CandidatesMapBox0512(props: {
   return (
     <MapBoundary0512>
       <div className="mt-2" data-cand-map-0512={props.pins.length}>
-        <div className="relative isolate h-[152px] overflow-hidden rounded-2xl bg-white md:h-[240px]" style={{ boxShadow: "0 6px 16px -10px rgba(35,23,21,.35)" }}>
+        <div className="relative isolate h-[152px] overflow-hidden rounded-2xl bg-white md:h-[240px]" style={{ boxShadow: "0 6px 16px -10px rgba(33,7,2,.35)" }}>
           <CandidatesMap0512 {...mapProps} />
         </div>
-        <p className="mt-1.5 text-[11px] font-semibold leading-snug" style={{ color: "#6E4F48" }}>{note}</p>
+        <p className="mt-1.5 text-[11px] font-semibold leading-snug" style={{ color: "#6A3825" }}>{note}</p>
       </div>
     </MapBoundary0512>
   );

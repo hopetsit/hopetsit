@@ -15,8 +15,8 @@ export function PawMemberBadge({ size = 24 }: { size?: number }) {
     >
       <defs>
         <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#F06AA0" />
-          <stop offset="100%" stopColor="#E0568B" />
+          <stop offset="0%" stopColor="#FD729A" />
+          <stop offset="100%" stopColor="#FC4F80" />
         </linearGradient>
       </defs>
       <circle cx="24" cy="24" r="22" fill={`url(#${id})`} stroke="#fff" strokeWidth="3" />

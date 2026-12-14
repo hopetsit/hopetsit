@@ -101,10 +101,12 @@ export default function ArticlePremierChiotParis() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-16 md:py-24">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <p className="text-sm font-semibold text-owner">Guide pratique · Paris</p>
-      <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl">
-        Premier chiot à Paris : propreté en appartement et premières sorties
+      <header className="hps-head">
+        <p>Guide pratique · Paris</p>
+        <h1>
+        Premier chiot à Paris&nbsp;: propreté en appartement et premières sorties
       </h1>
+      </header>
       <Image
         src="/blog/premier-chiot-a-paris.jpg"
         alt={COVER_ALT}

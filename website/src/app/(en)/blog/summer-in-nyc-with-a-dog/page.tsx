@@ -77,10 +77,12 @@ export default function ArticleSummerInNycWithADog() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-16 md:py-24">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <p className="text-sm font-semibold text-owner">Practical guide · New York</p>
-      <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl">
+      <header className="hps-head">
+        <p>Practical guide · New York</p>
+        <h1>
         {HEADLINE}
       </h1>
+      </header>
       <Image
         src="/blog/summer-in-nyc-with-a-dog.jpg"
         alt={COVER_ALT}

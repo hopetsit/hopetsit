@@ -71,10 +71,12 @@ export default function ArticleParis18e() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <p className="text-sm font-semibold text-owner">Guide par quartier · 2026</p>
-      <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl">
+      <header className="hps-head">
+        <p>Guide par quartier · 2026</p>
+        <h1>
         Devenir pet sitter dans le 18e arrondissement de Paris
       </h1>
+      </header>
       <p className="mt-4 text-lg leading-relaxed text-ink-muted">
         Montmartre, Jules-Joffrin, la Goutte-d'Or : le 18e est un arrondissement
         à part, fait de quartiers de voisinage où l'on se croise souvent dans

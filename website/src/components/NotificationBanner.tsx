@@ -169,7 +169,7 @@ export default function NotificationBanner() {
         className="flex w-full items-center justify-between px-4 py-3 text-left transition hover:bg-bg-soft"
       >
         <span className="flex items-center gap-2 font-display text-base font-extrabold text-ink">
-          <AppIcon name="bell" size={18} color="#C92A12" />
+          <AppIcon name="bell" size={18} color="#CF3A0B" />
           {t("notif_banner_title")}
           {unread.length > 0 && (
             <span className="rounded-full bg-owner px-2 py-0.5 text-xs font-bold text-white">
@@ -224,7 +224,7 @@ export default function NotificationBanner() {
                   className={`flex w-full items-start gap-3 rounded-xl border py-2.5 pl-3 pr-9 text-left transition hover:bg-bg-soft ${
                     n.readAt
                       ? "border-transparent bg-bg-soft/40"
-                      : "border-owner/20 bg-owner-light/30"
+                      : "border-[#FFD6BD] bg-[#FFF1E5]"
                   }`}
                 >
                   <span className="mt-0.5 shrink-0 pb-1 pr-1"><PawDisc664 role={role} size={36} icon={iconForType(n.type)} /></span>

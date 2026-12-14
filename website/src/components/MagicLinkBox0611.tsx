@@ -8,7 +8,7 @@
 // ton e-mail et appuie sur le bouton ». MÊME écran quel que soit le résultat (compte connu ou pas :
 // le serveur ne révèle rien). Le serveur envoie le même lien signé `k=` que nos e-mails candidats.
 // Repères : magic_vu (encart affiché), magic_envoye (demande acceptée par le serveur).
-// Zéro gris : encres brunes de la charte (#231715, #6E4F48), orange #C92A12. Hooks en tête.
+// Zéro gris : encres brunes de la charte (#210702, #6A3825), orange #CF3A0B. Hooks en tête.
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { AppIcon } from "@/components/AppIcon";
@@ -63,26 +63,26 @@ export function MagicLinkBox0611({ next, lang, onHasPassword, defaultEmail = "" 
   const busy = state === "busy";
 
   return (
-    <div className="rounded-2xl bg-white p-4 md:p-5" style={{ boxShadow: "0 0 0 2px #C92A12, 0 14px 30px -18px rgba(35,23,21,.5)", colorScheme: "light" }} data-magic0611={state}>
-      <p className="flex items-start gap-2 text-[18px] font-extrabold leading-tight md:text-[20px]" style={{ color: "#231715" }}>
-        <span className="mt-0.5 shrink-0"><AppIcon name="lock" size={20} color="#C92A12" /></span>
+    <div className="rounded-2xl bg-white p-4 md:p-5" style={{ boxShadow: "0 0 0 2px #CF3A0B, 0 14px 30px -18px rgba(33,7,2,.5)", colorScheme: "light" }} data-magic0611={state}>
+      <p className="flex items-start gap-2 text-[18px] font-extrabold leading-tight md:text-[20px]" style={{ color: "#210702" }}>
+        <span className="mt-0.5 shrink-0"><AppIcon name="lock" size={20} color="#CF3A0B" /></span>
         <span>{t("magic_title")}</span>
       </p>
       {state === "sent" ? (
         <div className="mt-3" data-magic0611-sent="">
-          <p className="flex items-center gap-2 text-[17px] font-extrabold" style={{ color: "#15803D" }}>
-            <AppIcon name="check" size={20} color="#15803D" />{t("magic_sent_title")}
+          <p className="flex items-center gap-2 text-[17px] font-extrabold" style={{ color: "#077A38" }}>
+            <AppIcon name="check" size={20} color="#077A38" />{t("magic_sent_title")}
           </p>
-          <p className="mt-1 text-[14px] leading-snug" style={{ color: "#231715" }}>{t("magic_sent_sub")}</p>
-          <p className="mt-1 text-[13px] font-semibold" style={{ color: "#6E4F48" }}>{email.trim().toLowerCase()}</p>
-          <button type="button" className="mt-3 min-h-[40px] text-[13px] font-bold underline-offset-2 hover:underline" style={{ color: "#9E1F0B" }} onClick={() => setState("idle")}>
+          <p className="mt-1 text-[14px] leading-snug" style={{ color: "#210702" }}>{t("magic_sent_sub")}</p>
+          <p className="mt-1 text-[13px] font-semibold" style={{ color: "#6A3825" }}>{email.trim().toLowerCase()}</p>
+          <button type="button" className="mt-3 min-h-[40px] text-[13px] font-bold underline-offset-2 hover:underline" style={{ color: "#A82E06" }} onClick={() => setState("idle")}>
             {t("magic_resend")}
           </button>
         </div>
       ) : (
         <form onSubmit={send} className="mt-2" noValidate>
-          <p className="text-[14px] leading-snug" style={{ color: "#6E4F48" }}>{t("magic_sub")}</p>
-          <label className="mt-3 block text-[13px] font-bold" style={{ color: "#231715" }} htmlFor="magic0611-email">{t("magic_email")}</label>
+          <p className="text-[14px] leading-snug" style={{ color: "#6A3825" }}>{t("magic_sub")}</p>
+          <label className="mt-3 block text-[13px] font-bold" style={{ color: "#210702" }} htmlFor="magic0611-email">{t("magic_email")}</label>
           <input
             id="magic0611-email"
             ref={inputRef}
@@ -93,12 +93,12 @@ export function MagicLinkBox0611({ next, lang, onHasPassword, defaultEmail = "" 
             onChange={(e) => { setEmail(e.target.value); if (state === "bad") setState("idle"); }}
             disabled={busy}
             className="mt-1.5 w-full rounded-xl bg-white px-3.5 py-3 text-[16px] focus:outline-none"
-            style={{ color: "#231715", boxShadow: state === "bad" ? "0 0 0 2px #C92A12" : "inset 0 0 0 1px #E3B7AC" }}
+            style={{ color: "#210702", boxShadow: state === "bad" ? "0 0 0 2px #CF3A0B" : "inset 0 0 0 1px #FFBC94" }}
             placeholder="prenom@exemple.com"
           />
-          {state === "bad" && <p className="mt-1.5 text-[13px] font-bold" style={{ color: "#9E1F0B" }} role="alert">{t("magic_bad_email")}</p>}
-          {state === "again" && <p className="mt-1.5 text-[13px] font-bold" style={{ color: "#9E1F0B" }} role="alert">{t("magic_again")}</p>}
-          {state === "error" && <p className="mt-1.5 text-[13px] font-bold" style={{ color: "#9E1F0B" }} role="alert">{t("error")}</p>}
+          {state === "bad" && <p className="mt-1.5 text-[13px] font-bold" style={{ color: "#A82E06" }} role="alert">{t("magic_bad_email")}</p>}
+          {state === "again" && <p className="mt-1.5 text-[13px] font-bold" style={{ color: "#A82E06" }} role="alert">{t("magic_again")}</p>}
+          {state === "error" && <p className="mt-1.5 text-[13px] font-bold" style={{ color: "#A82E06" }} role="alert">{t("error")}</p>}
           <div className="mt-3">
             <SignatureButton tone="owner" icon="arrow-right" type="submit" label={busy ? t("magic_sending") : t("magic_send")} loading={busy} />
           </div>
@@ -106,7 +106,7 @@ export function MagicLinkBox0611({ next, lang, onHasPassword, defaultEmail = "" 
       )}
       {onHasPassword && (
         <p className="mt-3 text-center text-[13px]">
-          <button type="button" className="min-h-[40px] font-bold underline-offset-2 hover:underline" style={{ color: "#6E4F48" }} onClick={onHasPassword} data-magic0611-pwd="">
+          <button type="button" className="min-h-[40px] font-bold underline-offset-2 hover:underline" style={{ color: "#6A3825" }} onClick={onHasPassword} data-magic0611-pwd="">
             {t("magic_pwd")}
           </button>
         </p>

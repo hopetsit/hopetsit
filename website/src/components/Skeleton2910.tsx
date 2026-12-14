@@ -18,7 +18,7 @@ function Line({ w, h = 12, tone }: { w: string; h?: number; tone: string }) {
 export function FicheSkeleton2910({ tone, ring }: { tone: string; ring: string }) {
   return (
     <div className="mx-auto max-w-lg px-4 py-8 md:py-14 motion-safe:animate-pulse" aria-busy="true" aria-live="polite" data-skeleton-2910="fiche">
-      <section className="rounded-[28px] bg-white p-6 text-center shadow-[0_18px_50px_-22px_rgba(35,23,21,0.35)] ring-1 ring-line">
+      <section className="rounded-[28px] bg-white p-6 text-center shadow-[0_18px_50px_-22px_rgba(33,7,2,0.35)] ring-1 ring-line">
         <span aria-hidden className="mx-auto block h-24 w-24 rounded-full" style={{ background: tone, boxShadow: `0 0 0 3px #fff, 0 0 0 6px ${ring}` }} />
         <div className="mt-4 flex justify-center"><Line w="42%" h={26} tone={tone} /></div>
         <div className="mt-2 flex justify-center"><Line w="55%" h={14} tone={tone} /></div>
@@ -41,7 +41,7 @@ export function FicheSkeleton2910({ tone, ring }: { tone: string; ring: string }
           ))}
         </div>
       </section>
-      <section className="mt-4 rounded-[24px] bg-[#FFF5F0] p-5 ring-1 ring-line">
+      <section className="mt-4 rounded-[24px] bg-[#FFF5EC] p-5 ring-1 ring-line">
         <div className="space-y-2"><Line w="100%" h={11} tone={tone} /><Line w="95%" h={11} tone={tone} /><Line w="88%" h={11} tone={tone} /><Line w="60%" h={11} tone={tone} /></div>
       </section>
     </div>
@@ -50,7 +50,7 @@ export function FicheSkeleton2910({ tone, ring }: { tone: string; ring: string }
 
 /** « Mon profil » (tableau de bord) : en-tête, photo, abonnements, code promo, puis le formulaire. */
 export function ProfileSkeleton2910({ fields = 9 }: { fields?: number }) {
-  const tone = "#FAF1EC";
+  const tone = "#FFEFE3";
   return (
     <div className="mx-auto max-w-2xl px-4 py-12 md:py-16 motion-safe:animate-pulse" aria-busy="true" aria-live="polite" data-skeleton-2910="profil">
       <div className="mb-6 flex items-center justify-between"><Line w="140px" h={20} tone={tone} /><Line w="72px" h={24} tone={tone} /></div>

@@ -111,10 +111,12 @@ export default function ArticleSeoulDogDaycareGuide() {
   return (
     <div className="mx-auto max-w-3xl break-keep px-4 py-16 md:py-24">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <p className="text-sm font-semibold text-owner">생활 가이드 · 서울 · 강아지</p>
-      <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl">
-        강아지 유치원과 낮 돌봄 : 서울 직장인 보호자를 위한 선택 가이드
+      <header className="hps-head">
+        <p>생활 가이드 · 서울 · 강아지</p>
+        <h1>
+        강아지 유치원과 낮 돌봄&nbsp;: 서울 직장인 보호자를 위한 선택 가이드
       </h1>
+      </header>
       <Image
         src="/blog/seoul-dog-daycare-guide.jpg"
         alt={COVER_ALT}

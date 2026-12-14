@@ -71,12 +71,12 @@ import { point3110, sortCandidates3110, totalOf3110 } from "@/lib/cand3110";
 
 type Tint = { bg: string; light: string; dark: string; line: string; hoverBg: string; hoverText: string; currentBg: string; currentText: string };
 const TINTS: Record<AuthRole, Tint> = {
-  owner: { bg: "bg-owner", light: "#FBE9E5", dark: "#9E1F0B", line: "#F3D3CB", hoverBg: "hover:bg-owner-light", hoverText: "hover:text-owner-dark", currentBg: "bg-owner-light", currentText: "text-owner-dark" },
-  sitter: { bg: "bg-sitter", light: "#E3EFFE", dark: "#0E5BC0", line: "#C9DDFB", hoverBg: "hover:bg-sitter-light", hoverText: "hover:text-sitter-dark", currentBg: "bg-sitter-light", currentText: "text-sitter-dark" },
-  walker: { bg: "bg-walker", light: "#DEF7E5", dark: "#0F7C37", line: "#BFE8CC", hoverBg: "hover:bg-walker-light", hoverText: "hover:text-walker-dark", currentBg: "bg-walker-light", currentText: "text-walker-dark" },
+  owner: { bg: "bg-owner", light: "#FFEBDE", dark: "#A82E06", line: "#FFD7BE", hoverBg: "hover:bg-owner-light", hoverText: "hover:text-owner-dark", currentBg: "bg-owner-light", currentText: "text-owner-dark" },
+  sitter: { bg: "bg-sitter", light: "#E6EEFF", dark: "#1A4FC9", line: "#CCDCFF", hoverBg: "hover:bg-sitter-light", hoverText: "hover:text-sitter-dark", currentBg: "bg-sitter-light", currentText: "text-sitter-dark" },
+  walker: { bg: "bg-walker", light: "#D9F8E6", dark: "#066230", line: "#A9ECC6", hoverBg: "hover:bg-walker-light", hoverText: "hover:text-walker-dark", currentBg: "bg-walker-light", currentText: "text-walker-dark" },
 };
-const INK = "#231715";
-const INK2 = "#6E4F48";
+const INK = "#210702";
+const INK2 = "#6A3825";
 
 function money(v: number, currency: string, lang: string): string {
   try {
@@ -342,7 +342,7 @@ export default function DashboardPage() {
   }, [isOwner, posts, apps, bookings, lang]);
 
   if (loading) {
-    return <div className="mx-auto max-w-md px-4 py-24 text-center text-[#6E4F48]">{t("common_loading")}</div>;
+    return <div className="mx-auto max-w-md px-4 py-24 text-center text-[#6A3825]">{t("common_loading")}</div>;
   }
 
   function logout() {
@@ -409,7 +409,7 @@ export default function DashboardPage() {
 
   // « À faire aujourd'hui » : une action par tuile, tirée des vraies données.
   const todo: { icon: AppIconName; count: number | null; label: string; sub?: string; href: string; cta: string; color: string; light: string }[] = [];
-  const OW = { color: ROLE_COLOR.owner, light: "#FBE9E5" };
+  const OW = { color: ROLE_COLOR.owner, light: "#FFEBDE" };
   for (const i of today.acts) {
     const f = facts664(i, role, lang);
     const a = action664(i, role, lang, f.pet);
@@ -437,10 +437,10 @@ export default function DashboardPage() {
   }
   if (today.live && !today.acts.some((i) => i.booking === today.live)) {
     const b = today.live;
-    todo.push({ icon: "map", count: null, label: dz(lang, "todo_live"), sub: `${b.otherParty?.name || ""}`.trim(), href: `/bookings?id=${encodeURIComponent(b.id)}`, cta: dz(lang, "see"), color: "#7C3AED", light: "#EDE9FE" });
+    todo.push({ icon: "map", count: null, label: dz(lang, "todo_live"), sub: `${b.otherParty?.name || ""}`.trim(), href: `/bookings?id=${encodeURIComponent(b.id)}`, cta: dz(lang, "see"), color: "#FC4076", light: "#FFECF1" });
   }
   if (unreadMsg > 0) {
-    todo.push({ icon: "chat", count: unreadMsg, label: dz(lang, "todo_unread"), href: "/chat", cta: dz(lang, "see"), color: ROLE_COLOR.sitter, light: "#E3EFFE" });
+    todo.push({ icon: "chat", count: unreadMsg, label: dz(lang, "todo_unread"), href: "/chat", cta: dz(lang, "see"), color: ROLE_COLOR.sitter, light: "#E6EEFF" });
   }
   const profileIncomplete = isProvider && !!profile && (!profile.avatar?.url || (profile.bio || "").trim().length < 20);
   if (profileIncomplete) {
@@ -451,7 +451,7 @@ export default function DashboardPage() {
   }
   if (today.next && !today.acts.some((i) => i.booking === today.next)) {
     const b = today.next;
-    todo.push({ icon: "calendar", count: null, label: dz(lang, "todo_next"), sub: `${fmtDate(b)} · ${b.otherParty?.name || ""}`.trim(), href: `/bookings?id=${encodeURIComponent(b.id)}`, cta: dz(lang, "see"), color: ROLE_COLOR.walker, light: "#DEF7E5" });
+    todo.push({ icon: "calendar", count: null, label: dz(lang, "todo_next"), sub: `${fmtDate(b)} · ${b.otherParty?.name || ""}`.trim(), href: `/bookings?id=${encodeURIComponent(b.id)}`, cta: dz(lang, "see"), color: ROLE_COLOR.walker, light: "#D9F8E6" });
   }
   const todoReady = bookingsLoaded && mainLoaded;
 
@@ -484,10 +484,10 @@ export default function DashboardPage() {
 
   const statusLine = (c: ReqCard): { text: string; color: string; icon: AppIconName } => {
     switch (c.state) {
-      case "booked": return { text: c.dates ? dz(lang, "st_booked", { name: c.chosenName, svc: c.svc.toLowerCase(), date: c.dates }) : dz(lang, "st_booked_nodate", { name: c.chosenName }), color: "#0F7C37", icon: "check" };
-      case "topay": return { text: dz(lang, "st_topay", { name: c.chosenName }), color: "#9E1F0B", icon: "wallet" };
-      case "cands": return { text: dz(lang, c.count === 1 ? "st_cands_one" : "st_cands_many", { n: c.count }), color: "#9E1F0B", icon: "people" };
-      case "dates": return { text: `${dz(lang, c.count === 1 ? "st_cands_one" : "st_cands_many", { n: c.count })} · ${dz(lang, "st_dates")}`, color: "#9E1F0B", icon: "calendar" };
+      case "booked": return { text: c.dates ? dz(lang, "st_booked", { name: c.chosenName, svc: c.svc.toLowerCase(), date: c.dates }) : dz(lang, "st_booked_nodate", { name: c.chosenName }), color: "#066230", icon: "check" };
+      case "topay": return { text: dz(lang, "st_topay", { name: c.chosenName }), color: "#A82E06", icon: "wallet" };
+      case "cands": return { text: dz(lang, c.count === 1 ? "st_cands_one" : "st_cands_many", { n: c.count }), color: "#A82E06", icon: "people" };
+      case "dates": return { text: `${dz(lang, c.count === 1 ? "st_cands_one" : "st_cands_many", { n: c.count })} · ${dz(lang, "st_dates")}`, color: "#A82E06", icon: "calendar" };
       default: return { text: dz(lang, "st_none"), color: INK2, icon: "clock" };
     }
   };
@@ -515,10 +515,10 @@ export default function DashboardPage() {
   };
 
   const appPill = (s: string) => {
-    if (s === "accepted") return { text: dz(lang, "app_accepted"), bg: "#DEF7E5", fg: "#0F7C37" };
-    if (s === "rejected") return { text: dz(lang, "app_rejected"), bg: "#F6E7E2", fg: "#7A4A40" };
-    if (s === "cancelled") return { text: dz(lang, "app_cancelled"), bg: "#F6E7E2", fg: "#7A4A40" };
-    return { text: dz(lang, "app_pending"), bg: "#FFF1DC", fg: "#8A4B00" };
+    if (s === "accepted") return { text: dz(lang, "app_accepted"), bg: "#D9F8E6", fg: "#066230" };
+    if (s === "rejected") return { text: dz(lang, "app_rejected"), bg: "#FFE7D7", fg: "#6D3B27" };
+    if (s === "cancelled") return { text: dz(lang, "app_cancelled"), bg: "#FFE7D7", fg: "#6D3B27" };
+    return { text: dz(lang, "app_pending"), bg: "#FFF1D7", fg: "#793F00" };
   };
 
   return (
@@ -527,13 +527,13 @@ export default function DashboardPage() {
       <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[256px_minmax(0,1fr)] lg:gap-8">
         {/* ── MENU ── sur téléphone et tablette il passe APRÈS le contenu (order-2) ; à côté dès 1024 px. */}
         <aside className="order-2 lg:order-none lg:sticky lg:top-6 lg:self-start" aria-label={t("page_title_dashboard")}>
-          <div className="rounded-[24px] bg-[#FAF1EC] p-4">
+          <div className="rounded-[26px] bg-white p-4 shadow-card">
             <div className="flex items-center gap-3 px-1">
               <div className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${tint.bg} text-white`}>
                 <AppIcon name={roleIcon(role)} size={20} color="#fff" />
               </div>
               <div className="min-w-0">
-                <div className="truncate text-sm font-semibold text-[#231715]">{firstName}</div>
+                <div className="truncate font-display text-[15px] font-bold text-[#210702]">{firstName}</div>
                 <div className="text-xs font-semibold" style={{ color: tint.dark }}>{user?.role ? t(`dash_role_${user.role}`) : ""}</div>
               </div>
             </div>
@@ -543,10 +543,10 @@ export default function DashboardPage() {
             </nav>
 
             <details className="group/more mt-1">
-              <summary className="flex min-h-[40px] cursor-pointer list-none items-center gap-3 rounded-xl px-3 text-sm font-medium text-[#231715] transition hover:bg-white [&::-webkit-details-marker]:hidden">
+              <summary className="flex min-h-[40px] cursor-pointer list-none items-center gap-3 rounded-xl px-3 text-sm font-medium text-[#210702] transition hover:bg-white [&::-webkit-details-marker]:hidden">
                 <span className="grid h-7 w-7 place-items-center"><AppIcon name="layers" size={18} color={INK} /></span>
                 <span className="flex-1 whitespace-nowrap">{dz(lang, "nav_more")}</span>
-                <span className="text-[#9E6B5F] transition group-open/more:rotate-90">›</span>
+                <span className="text-[#945F49] transition group-open/more:rotate-90">›</span>
               </summary>
               <div className="mt-0.5 grid grid-cols-1 gap-0.5 pl-2 sm:grid-cols-2 lg:grid-cols-1">
                 {moreNav.map((n) => <SideLink key={n.href} href={n.href} icon={n.icon} label={n.label} tint={tint} small />)}
@@ -554,21 +554,21 @@ export default function DashboardPage() {
             </details>
 
             <div className="mt-3 border-t border-line pt-3">
-              <p className="px-1 text-[11px] font-bold uppercase tracking-wide text-[#8A6A62]">{t("dash_switch_role_title")}</p>
+              <p className="px-1 text-[11px] font-bold uppercase tracking-wide text-[#8A543E]">{t("dash_switch_role_title")}</p>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {otherRoles.map((r) => (
-                  <button key={r} type="button" onClick={() => handleSwitchRole(r)} disabled={switchingRole !== null} className="inline-flex min-h-[34px] items-center gap-1.5 whitespace-nowrap rounded-full bg-white px-3 text-xs font-semibold text-[#231715] transition hover:bg-[#F0E3DF] disabled:opacity-60">
+                  <button key={r} type="button" onClick={() => handleSwitchRole(r)} disabled={switchingRole !== null} className="inline-flex min-h-[34px] items-center gap-1.5 whitespace-nowrap rounded-full bg-[#FFF1E5] px-3 text-xs font-semibold text-[#210702] transition hover:bg-[#FFE1CF] disabled:opacity-60">
                     <AppIcon name={roleIcon(r)} size={14} color={ROLE_COLOR[r]} />
                     {switchingRole === r ? "…" : `${myRoles.includes(r) ? "✓ " : "+ "}${t(`dash_role_${r}`)}`}
                   </button>
                 ))}
               </div>
-              {switchMsg && <p className="mt-2 text-xs text-[#6E4F48]">{switchMsg}</p>}
+              {switchMsg && <p className="mt-2 text-xs text-[#6A3825]">{switchMsg}</p>}
             </div>
 
             <div className="mt-3 border-t border-line pt-3">
-              <div className="truncate px-1 text-xs text-[#6E4F48]">{user?.email}</div>
-              <button onClick={logout} className="mt-2 inline-flex min-h-[40px] w-full items-center justify-center gap-2 rounded-full bg-white px-4 text-sm font-semibold text-[#231715] transition hover:bg-[#F0E3DF]">
+              <div className="truncate px-1 text-xs text-[#6A3825]">{user?.email}</div>
+              <button onClick={logout} className="mt-2 inline-flex min-h-[40px] w-full items-center justify-center gap-2 rounded-full bg-[#FFF1E5] px-4 text-sm font-semibold text-[#210702] transition hover:bg-[#FFE1CF]">
                 <AppIcon name="logout" size={16} />{t("dash_logout")}
               </button>
             </div>
@@ -582,33 +582,34 @@ export default function DashboardPage() {
           <UnreadCard663 lang={lang} role={role} writers={unreadFor663(unread663, role)}
             roleWord={(r) => { const s = dz(lang, `role_${r}`); return s.charAt(0).toUpperCase() + s.slice(1); }} />
           {/* Accueil : bonjour + la phrase vraie du moment. L'app n'est qu'une petite ligne. */}
-          <section className="rounded-[28px] bg-white p-5 md:p-7" style={{ boxShadow: `inset 0 0 0 1.5px ${tint.line}` }} data-dash="hello">
+          {/* 14/12 — identité officielle : bandeau au dégradé du profil (orange / bleu / vert), le chiot à droite. */}
+          <section className="hps-hello" data-dash="hello" data-hello-1412={role}>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-              <h1 className="font-display text-[26px] font-bold leading-tight tracking-[-0.02em] text-[#231715] md:text-4xl">
+              <h1 className="font-display text-[26px] font-extrabold leading-tight tracking-[-0.02em] text-white md:text-[2.6rem]">
                 {dz(lang, "hello", { name: firstName })}
               </h1>
-              <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold" style={{ background: tint.light, color: tint.dark }}>
+              <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-white px-3 py-1 text-xs font-bold" style={{ color: tint.dark }}>
                 <AppIcon name={roleIcon(role)} size={14} color={tint.dark} />{user?.role ? t(`dash_role_${user.role}`) : ""}
               </span>
               {socketConnected && (
-                <span className="ml-auto inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F7C37]">
-                  <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-[#16A34A]" aria-hidden="true" />{dz(lang, "live")}
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-bold text-[#066230]">
+                  <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-[#078A3C]" aria-hidden="true" />{dz(lang, "live")}
                 </span>
               )}
             </div>
-            {heroSub && <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-[#6E4F48]">{heroSub}</p>}
+            {heroSub && <p className="mt-2 max-w-2xl text-[16px] font-medium leading-snug text-white md:text-[17px]">{heroSub}</p>}
             <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
               {suggestRole && (
                 <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
-                  {myRoles.includes(suggestRole) && <span className="text-[13px] font-semibold text-[#6E4F48]">{dz(lang, "switch_to", { role: roleWord(suggestRole) })}</span>}
-                  <button type="button" onClick={() => handleSwitchRole(suggestRole)} disabled={switchingRole !== null} className="inline-flex min-h-[36px] items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[13px] font-bold transition disabled:opacity-60" style={{ background: TINTS[suggestRole].light, color: TINTS[suggestRole].dark }} data-dash="switch">
+                  {myRoles.includes(suggestRole) && <span className="text-[14px] font-semibold text-white">{dz(lang, "switch_to", { role: roleWord(suggestRole) })}</span>}
+                  <button type="button" onClick={() => handleSwitchRole(suggestRole)} disabled={switchingRole !== null} className="inline-flex min-h-[36px] items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[13px] font-bold transition disabled:opacity-60" style={{ background: "#fff", color: TINTS[suggestRole].dark }} data-dash="switch">
                     <AppIcon name={roleIcon(suggestRole)} size={14} color={TINTS[suggestRole].dark} />
                     {myRoles.includes(suggestRole) ? dz(lang, "switch_cta", { role: roleWord(suggestRole) }) : dz(lang, "switch_add", { role: roleWord(suggestRole) })}
                   </button>
                 </span>
               )}
-              <Link href="/download" className="inline-flex items-center gap-1.5 whitespace-nowrap text-[13px] font-semibold" style={{ color: tint.dark }}>
-                <AppIcon name="phone" size={14} color={tint.dark} />{dz(lang, "also_app")}
+              <Link href="/download" className="inline-flex items-center gap-1.5 whitespace-nowrap text-[14px] font-bold text-white underline-offset-4 hover:underline">
+                <AppIcon name="phone" size={14} color="#fff" />{dz(lang, "also_app")}
               </Link>
             </div>
           </section>
@@ -619,25 +620,25 @@ export default function DashboardPage() {
           {isOwner && (
             <section className="mt-4" data-dash="requests">
               {!mainLoaded ? (
-                <div className="rounded-[24px] bg-[#FAF1EC] p-5 text-sm text-[#6E4F48]" aria-busy="true">{dz(lang, "loading")}</div>
+                <div className="rounded-[24px] bg-[#FFEFE3] p-5 text-sm text-[#6A3825]" aria-busy="true">{dz(lang, "loading")}</div>
               ) : reqCards.length === 0 ? (
-                <div className="relative overflow-hidden rounded-[28px] p-6 text-white md:p-8" style={{ background: "linear-gradient(135deg,#D83C28 0%,#B92425 100%)" }} data-dash="empty">
-                  <AppIcon name="paw" size={120} color="#E8705F" className="pointer-events-none absolute -right-4 -top-4 rotate-12" />
+                <div className="relative overflow-hidden rounded-[28px] p-6 text-white md:p-8" style={{ background: "linear-gradient(135deg,#F5551A,#E53715)" }} data-dash="empty">
+                  <AppIcon name="paw" size={120} color="#FE8A49" className="pointer-events-none absolute -right-4 -top-4 rotate-12" />
                   <h2 className="relative font-display text-2xl font-bold tracking-[-0.02em] md:text-3xl">{dz(lang, "empty_title")}</h2>
-                  <p className="relative mt-2 max-w-xl text-[15px] leading-relaxed text-[#FFF3EF]">{dz(lang, "empty_sub")}</p>
-                  <Link href="/posts/create" className="relative mt-5 inline-flex min-h-[52px] items-center justify-center gap-2 whitespace-nowrap rounded-full bg-white px-7 text-base font-extrabold text-[#9E1F0B] shadow-[0_6px_18px_rgba(120,20,8,0.25)] transition hover:-translate-y-0.5">
-                    <AppIcon name="megaphone" size={18} color="#C92A12" />{dz(lang, "empty_cta")}
+                  <p className="relative mt-2 max-w-xl text-[15px] leading-relaxed text-[#FFF5EB]">{dz(lang, "empty_sub")}</p>
+                  <Link href="/posts/create" className="relative mt-5 inline-flex min-h-[52px] items-center justify-center gap-2 whitespace-nowrap rounded-full bg-white px-7 text-base font-extrabold text-[#A82E06] shadow-[0_6px_18px_rgba(125,34,4,0.25)] transition hover:-translate-y-0.5">
+                    <AppIcon name="megaphone" size={18} color="#CF3A0B" />{dz(lang, "empty_cta")}
                   </Link>
-                  <p className="relative mt-3 text-xs font-semibold text-[#FFE1D8]">{dz(lang, "empty_note")}</p>
+                  <p className="relative mt-3 text-xs font-semibold text-[#FFE6D6]">{dz(lang, "empty_note")}</p>
                 </div>
               ) : (
                 <>
                   <div className="flex flex-wrap items-end justify-between gap-2">
                     <div>
-                      <h2 className="font-display text-xl font-bold tracking-[-0.02em] text-[#231715] md:text-2xl">{dz(lang, "my_requests")}</h2>
-                      <p className="text-[13px] text-[#6E4F48]">{dz(lang, "my_requests_sub")}</p>
+                      <h2 className="font-display text-xl font-bold tracking-[-0.02em] text-[#210702] md:text-2xl">{dz(lang, "my_requests")}</h2>
+                      <p className="text-[13px] text-[#6A3825]">{dz(lang, "my_requests_sub")}</p>
                     </div>
-                    <Link href="/posts/create" className="inline-flex min-h-[36px] items-center gap-1.5 whitespace-nowrap rounded-full bg-[#FBE9E5] px-3 text-[13px] font-bold text-[#9E1F0B] transition hover:bg-[#F7D9D2]">
+                    <Link href="/posts/create" className="inline-flex min-h-[36px] items-center gap-1.5 whitespace-nowrap rounded-full bg-[#FFEBDE] px-3 text-[13px] font-bold text-[#A82E06] transition hover:bg-[#FFDEC9]">
                       <span aria-hidden="true">+</span>{dz(lang, "new_request")}
                     </Link>
                   </div>
@@ -648,15 +649,15 @@ export default function DashboardPage() {
                       const best = c.best;
                       const bw = best ? applicationProvider(best).who : null;
                       return (
-                        <li key={c.pid} className="rounded-[24px] bg-white p-4 md:p-5" style={{ boxShadow: `inset 0 0 0 1.5px ${c.state === "booked" ? "#BFE8CC" : "#F3D3CB"}` }} data-dash-state={c.state}>
+                        <li key={c.pid} className="rounded-[24px] bg-white p-4 md:p-5" style={{ boxShadow: `inset 0 0 0 1.5px ${c.state === "booked" ? "#A9ECC6" : "#FFD7BE"}` }} data-dash-state={c.state}>
                           <div className="flex items-start gap-3" data-dash-req-pet-0612="">
                             {(c.petData.pets.length > 0 || c.petData.species.length > 0) && <PetThumbs0612 pets={c.petData.pets} species={c.petData.species} count={c.petData.count} tone="owner" size={52} />}
                             <div className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
                               <div className="min-w-0">
-                                {(c.petData.pets.length > 0 || c.petData.species.length > 0) && <PetHeadText0612 data={c.petData} className="text-[16px] font-extrabold leading-snug text-[#231715]" />}
-                                <p className={c.petData.pets.length || c.petData.species.length ? "text-[14px] font-bold text-[#9E1F0B]" : "text-[15px] font-bold text-[#231715]"}>{c.svc}</p>
+                                {(c.petData.pets.length > 0 || c.petData.species.length > 0) && <PetHeadText0612 data={c.petData} className="text-[16px] font-extrabold leading-snug text-[#210702]" />}
+                                <p className={c.petData.pets.length || c.petData.species.length ? "text-[14px] font-bold text-[#A82E06]" : "text-[15px] font-bold text-[#210702]"}>{c.svc}</p>
                               </div>
-                              {c.state !== "booked" && <p className="inline-flex min-w-0 items-start gap-1 text-xs font-semibold leading-snug text-[#6E4F48]" data-dash-req-dates-663=""><AppIcon name="calendar" size={13} color={INK2} className="mt-px shrink-0" /><span className="min-w-0">{c.dates}</span></p>}
+                              {c.state !== "booked" && <p className="inline-flex min-w-0 items-start gap-1 text-xs font-semibold leading-snug text-[#6A3825]" data-dash-req-dates-663=""><AppIcon name="calendar" size={13} color={INK2} className="mt-px shrink-0" /><span className="min-w-0">{c.dates}</span></p>}
                             </div>
                           </div>
                           {c.petData.pets.slice(0, 2).map((pp) => <PetNudge0612 key={pp.id} pet={pp} />)}
@@ -667,11 +668,11 @@ export default function DashboardPage() {
                           )}
                           {/* 05/12 (audit P1 n°5) — « 12 personnes prévenues · 2 candidats → Voir mes candidats » (chiffres du serveur). */}
                           {c.reach && (c.state === "none" || c.state === "cands" || c.state === "dates") && (
-                            <p className="mt-1.5 flex items-start gap-1.5 text-[13px] font-bold leading-snug text-[#231715]" data-dash-reach={`${c.reach.notified}/${c.reach.candidates}`}>
-                              <AppIcon name="people" size={15} color="#C92A12" className="mt-[1px] shrink-0" />
+                            <p className="mt-1.5 flex items-start gap-1.5 text-[13px] font-bold leading-snug text-[#210702]" data-dash-reach={`${c.reach.notified}/${c.reach.candidates}`}>
+                              <AppIcon name="people" size={15} color="#CF3A0B" className="mt-[1px] shrink-0" />
                               <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                               {c.reach.notified === 0 && c.reach.candidates === 0 ? (
-                                <span className="font-semibold text-[#6E4F48]">{l0512(lang, "reach_none")}</span>
+                                <span className="font-semibold text-[#6A3825]">{l0512(lang, "reach_none")}</span>
                               ) : c.reach.notified === 0 ? (
                                 // 05/12 (ZOE) — jamais « 0 personnes prévenues · 1 candidat » : seulement les candidats.
                                 <span>{c.reach.candidates === 1 ? l0512(lang, "reach_cands_one") : l0512(lang, "reach_cands_many", { n: c.reach.candidates })}</span>
@@ -682,7 +683,7 @@ export default function DashboardPage() {
                                 })}</span>
                               )}
                               {c.reach.candidates > 0 && c.state === "none" && (
-                                <Link href="/posts" className="whitespace-nowrap text-[#9E1F0B] underline underline-offset-2">{l0512(lang, "reach_cta")} →</Link>
+                                <Link href="/posts" className="whitespace-nowrap text-[#A82E06] underline underline-offset-2">{l0512(lang, "reach_cta")} →</Link>
                               )}
                               </span>
                             </p>
@@ -692,14 +693,14 @@ export default function DashboardPage() {
                               <div className="flex min-w-0 flex-1 items-center gap-3">
                                 <Avatar a={best} size={44} />
                                 <div className="min-w-0">
-                                  <p className="flex items-center gap-1.5 truncate text-sm font-bold text-[#231715]">
+                                  <p className="flex items-center gap-1.5 truncate text-sm font-bold text-[#210702]">
                                     {(bw?.name || "").split(" ")[0]}
-                                    {(c.state === "cands" || c.state === "dates") && c.count > 1 && <span className="whitespace-nowrap rounded-full bg-[#FBE9E5] px-2 py-0.5 text-[10px] font-bold uppercase text-[#9E1F0B]">{dz(lang, "best")}</span>}
+                                    {(c.state === "cands" || c.state === "dates") && c.count > 1 && <span className="whitespace-nowrap rounded-full bg-[#FFEBDE] px-2 py-0.5 text-[10px] font-bold uppercase text-[#A82E06]">{dz(lang, "best")}</span>}
                                   </p>
-                                  <p className="flex flex-wrap items-center gap-x-2 text-xs text-[#6E4F48]">
-                                    {bw?.rating ? <span className="text-[#8A4B00]">★ {Number(bw.rating).toFixed(1)}</span> : null}
-                                    {bw?.identityVerified ? <span className="inline-flex items-center gap-0.5 text-[#0F7C37]"><AppIcon name="shield-check" size={12} color="#0F7C37" />{dz(lang, "verified")}</span> : null}
-                                    {c.price ? <span className="font-bold text-[#231715]">{dz(lang, "total", { price: c.price })}</span> : null}
+                                  <p className="flex flex-wrap items-center gap-x-2 text-xs text-[#6A3825]">
+                                    {bw?.rating ? <span className="text-[#793F00]">★ {Number(bw.rating).toFixed(1)}</span> : null}
+                                    {bw?.identityVerified ? <span className="inline-flex items-center gap-0.5 text-[#066230]"><AppIcon name="shield-check" size={12} color="#066230" />{dz(lang, "verified")}</span> : null}
+                                    {c.price ? <span className="font-bold text-[#210702]">{dz(lang, "total", { price: c.price })}</span> : null}
                                   </p>
                                 </div>
                                 {c.others.length > 0 && (
@@ -712,11 +713,11 @@ export default function DashboardPage() {
                             {!best && <div className="flex-1" />}
                             <Link
                               href={c.href}
-                              className={`inline-flex min-h-[48px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-full px-5 text-[15px] font-extrabold transition hover:-translate-y-0.5 sm:w-auto ${primary ? "text-white shadow-[0_6px_16px_rgba(201,42,18,0.28)]" : ""}`}
-                              style={primary ? { background: "linear-gradient(90deg,#D83C28,#B92425)" } : { background: c.state === "booked" ? "#DEF7E5" : "#FBE9E5", color: c.state === "booked" ? "#0F7C37" : "#9E1F0B" }}
+                              className={`inline-flex min-h-[48px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-full px-5 text-[15px] font-extrabold transition hover:-translate-y-0.5 sm:w-auto ${primary ? "text-white shadow-[0_6px_16px_rgba(229,55,21,0.28)]" : ""}`}
+                              style={primary ? { background: "linear-gradient(135deg,#F5551A,#E53715)" } : { background: c.state === "booked" ? "#D9F8E6" : "#FFEBDE", color: c.state === "booked" ? "#066230" : "#A82E06" }}
                               data-dash-cta={c.state}
                             >
-                              {ctaOf(c)}<AppIcon name="arrow-right" size={16} color={primary ? "#fff" : c.state === "booked" ? "#0F7C37" : "#9E1F0B"} />
+                              {ctaOf(c)}<AppIcon name="arrow-right" size={16} color={primary ? "#fff" : c.state === "booked" ? "#066230" : "#A82E06"} />
                             </Link>
                           </div>
                         </li>
@@ -735,12 +736,12 @@ export default function DashboardPage() {
           {isProvider && (
             <section className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]" data-dash="provider">
               <div className="rounded-[24px] bg-white p-4 md:p-5" style={{ boxShadow: `inset 0 0 0 1.5px ${tint.line}` }}>
-                <h2 className="font-display text-xl font-bold tracking-[-0.02em] text-[#231715]">{dz(lang, "my_apps")}</h2>
-                <p className="text-[13px] text-[#6E4F48]">{dz(lang, "my_apps_sub")}</p>
+                <h2 className="font-display text-xl font-bold tracking-[-0.02em] text-[#210702]">{dz(lang, "my_apps")}</h2>
+                <p className="text-[13px] text-[#6A3825]">{dz(lang, "my_apps_sub")}</p>
                 {!mainLoaded ? (
-                  <p className="mt-3 text-sm text-[#6E4F48]" aria-busy="true">{t("common_loading")}</p>
+                  <p className="mt-3 text-sm text-[#6A3825]" aria-busy="true">{t("common_loading")}</p>
                 ) : apps.length === 0 ? (
-                  <p className="mt-3 rounded-2xl bg-[#FAF1EC] p-4 text-sm text-[#231715]">{dz(lang, "my_apps_empty")}</p>
+                  <p className="mt-3 rounded-2xl bg-[#FFEFE3] p-4 text-sm text-[#210702]">{dz(lang, "my_apps_empty")}</p>
                 ) : (
                   <ul className="mt-3 divide-y divide-line">
                     {apps.slice(0, 6).map((a) => {
@@ -753,14 +754,14 @@ export default function DashboardPage() {
                           <Link href={`/bookings?id=${encodeURIComponent(applicationId(a))}`} className="flex items-center gap-3 py-2.5">
                             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-xs font-bold text-white" style={{ background: ROLE_COLOR.owner }}>{(owner?.name || "?").slice(0, 1).toUpperCase()}</span>
                             <span className="min-w-0 flex-1">
-                              <span className="block text-sm font-bold leading-snug text-[#231715]">{dz(lang, "app_for", { name: (owner?.name || "").split(" ")[0] || "—", svc: svc.startsWith("svc_") ? "" : svc })}</span>
-                              <span className="block text-xs leading-snug text-[#6E4F48]">{[a.petName, when].filter(Boolean).join(" · ")}</span>
+                              <span className="block text-sm font-bold leading-snug text-[#210702]">{dz(lang, "app_for", { name: (owner?.name || "").split(" ")[0] || "—", svc: svc.startsWith("svc_") ? "" : svc })}</span>
+                              <span className="block text-xs leading-snug text-[#6A3825]">{[a.petName, when].filter(Boolean).join(" · ")}</span>
                             </span>
                             <span className="shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-bold" style={{ background: pill.bg, color: pill.fg }}>{pill.text}</span>
                           </Link>
                           {a.status === "pending" && a.otherChosen655 === true && (
-                            <p className="mb-2 flex items-start gap-1.5 rounded-xl px-3 py-2 text-[12px] font-bold leading-snug" style={{ background: "#FFF1D6", color: "#8A4B00" }} data-dash-other-chosen-655="">
-                              <AppIcon name="clock" size={13} color="#8A4B00" /><span>{pt0612(lang, "m_other_chosen")}</span>
+                            <p className="mb-2 flex items-start gap-1.5 rounded-xl px-3 py-2 text-[12px] font-bold leading-snug" style={{ background: "#FFEFD1", color: "#793F00" }} data-dash-other-chosen-655="">
+                              <AppIcon name="clock" size={13} color="#793F00" /><span>{pt0612(lang, "m_other_chosen")}</span>
                             </p>
                           )}
                           {(() => {
@@ -769,7 +770,7 @@ export default function DashboardPage() {
                             const ans = offerAns[id];
                             const po = pendingOffer0512(a);
                             if (ans === "ok" || ans === "no" || ans === "gone" || ans === "paid") {
-                              return <p className="mb-2 rounded-xl px-3 py-2 text-[12px] font-bold" style={ans === "ok" ? { background: "#DEF7E5", color: "#0F7C37" } : { background: "var(--z-tint-soft, #FAF1EC)", color: "#6E4F48" }} data-dash-offer-done={ans}>
+                              return <p className="mb-2 rounded-xl px-3 py-2 text-[12px] font-bold" style={ans === "ok" ? { background: "#D9F8E6", color: "#066230" } : { background: "var(--z-tint-soft, #FFEFE3)", color: "#6A3825" }} data-dash-offer-done={ans}>
                                 {ans === "ok" ? l0512(lang, "offer_done_ok") : ans === "no" ? l0512(lang, "offer_done_no", { name: (owner?.name || "").split(" ")[0] || "—" }) : ans === "paid" ? w663(lang, "prix663_prov_err_paid") : l0512(lang, "offer_err_gone")}
                               </p>;
                             }
@@ -796,17 +797,17 @@ export default function DashboardPage() {
                                 {/* 663 (G7) — d'abord ce que LE PRESTATAIRE reçoit (« Camille te propose 8,00 € »), puis son prix actuel
                                     (« Au lieu de 6,00 €. ») : mots de l'app. Le total payé par le propriétaire (frais compris) n'est plus
                                     la première chose lue. */}
-                                <p className="mt-0.5 text-[14px] font-extrabold leading-snug text-[#231715]" data-dash-offer-net-663="">{w663(lang, "ux655_offer_title_net", { name: (owner?.name || "").split(" ")[0] || "—", amount: money(po.net, po.currency, lang) })}</p>
-                                {po.currentNet != null && Math.abs(po.currentNet - po.net) >= 0.005 && <p className="mt-0.5 text-[13px] font-semibold leading-snug text-[#231715]" data-dash-offer-instead-663="">{w663(lang, "ux655_offer_instead", { current: money(po.currentNet, po.currency, lang) })}</p>}
+                                <p className="mt-0.5 text-[14px] font-extrabold leading-snug text-[#210702]" data-dash-offer-net-663="">{w663(lang, "ux655_offer_title_net", { name: (owner?.name || "").split(" ")[0] || "—", amount: money(po.net, po.currency, lang) })}</p>
+                                {po.currentNet != null && Math.abs(po.currentNet - po.net) >= 0.005 && <p className="mt-0.5 text-[13px] font-semibold leading-snug text-[#210702]" data-dash-offer-instead-663="">{w663(lang, "ux655_offer_instead", { current: money(po.currentNet, po.currency, lang) })}</p>}
                                 {/* 663 — proposition reçue APRÈS le choix : « Ta candidature est déjà retenue. Camille te propose un autre prix avant de payer. » (sous le prix, comme l'app) */}
-                                {a.status === "accepted" && <p className="mt-0.5 text-[12px] font-semibold leading-snug text-[#6E4F48]" data-prix663-prov-chosen="">{w663(lang, "prix663_prov_chosen", { name: (owner?.name || "").split(" ")[0] || "—" })}</p>}
-                                {until && <p className="mt-0.5 text-[12px] font-semibold text-[#6E4F48]">{l0512(lang, "offer_until", { date: until })}</p>}
+                                {a.status === "accepted" && <p className="mt-0.5 text-[12px] font-semibold leading-snug text-[#6A3825]" data-prix663-prov-chosen="">{w663(lang, "prix663_prov_chosen", { name: (owner?.name || "").split(" ")[0] || "—" })}</p>}
+                                {until && <p className="mt-0.5 text-[12px] font-semibold text-[#6A3825]">{l0512(lang, "offer_until", { date: until })}</p>}
                                 <div className="mt-2 flex flex-wrap gap-2">
                                   <SignatureButton tone={role === "walker" ? "walker" : "sitter"} icon="check" label={l0512(lang, "offer_accept")} loading={ans === "busy"} disabled={ans === "busy"} onClick={() => void answer("accept")} className="min-w-0 flex-[1_1_auto] whitespace-nowrap" />
                                   <SignatureButton tone={role === "walker" ? "walker" : "sitter"} kind="secondary" label={l0512(lang, "offer_keep")} disabled={ans === "busy"} onClick={() => void answer("decline")} className="min-w-0 flex-[1_1_auto] whitespace-nowrap !px-3" />
                                 </div>
-                                {ans === "err" && <p className="mt-1.5 text-[12px] font-bold text-[#9E1F0B]" role="alert">{l0512(lang, "offer_err")}</p>}
-                                {ans === "paying" && <p className="mt-1.5 text-[12px] font-bold text-[#9E1F0B]" role="alert" data-prix663-prov-paying="">{w663(lang, "prix663_prov_err_paying")}</p>}
+                                {ans === "err" && <p className="mt-1.5 text-[12px] font-bold text-[#A82E06]" role="alert">{l0512(lang, "offer_err")}</p>}
+                                {ans === "paying" && <p className="mt-1.5 text-[12px] font-bold text-[#A82E06]" role="alert" data-prix663-prov-paying="">{w663(lang, "prix663_prov_err_paying")}</p>}
                               </div>
                             );
                           })()}
@@ -818,7 +819,7 @@ export default function DashboardPage() {
               </div>
               <div className="flex flex-col rounded-[24px] p-4 md:p-5" style={{ background: tint.light }}>
                 <h2 className="font-display text-xl font-bold tracking-[-0.02em]" style={{ color: tint.dark }}>{dz(lang, "nearby_title")}</h2>
-                <p className="mt-1 text-sm text-[#231715]">{nearbyCount ? dz(lang, nearbyCount === 1 ? "nearby_sub_1" : "nearby_sub_n", { n: nearbyCount }) : dz(lang, "nearby_sub_0")}</p>
+                <p className="mt-1 text-sm text-[#210702]">{nearbyCount ? dz(lang, nearbyCount === 1 ? "nearby_sub_1" : "nearby_sub_n", { n: nearbyCount }) : dz(lang, "nearby_sub_0")}</p>
                 {/* 06/12 — les 3 premières demandes, l'animal d'abord (photo + « Rex · Corgi · 3 ans ») ; toucher = la demande ouverte. */}
                 {nearbyList.length > 0 && (
                   <ul className="mt-3 space-y-2" data-dash-nearby-0612="">
@@ -831,10 +832,10 @@ export default function DashboardPage() {
                       const dates = slotNoBreak663(hourSlot663(p, { now: new Date(), lang })) || (tbd ? dz(lang, "dates_tbd") : [fmtDay(p.startDate), fmtDay(p.endDate)].filter(Boolean).filter((x, i, arr) => arr.indexOf(x) === i).join(" → "));
                       return (
                         <li key={id}>
-                          <Link href={`/posts?open=${encodeURIComponent(id)}`} className="flex items-center gap-3 rounded-[18px] bg-white p-2.5 transition hover:-translate-y-px" style={{ boxShadow: "0 6px 16px -12px rgba(35,23,21,.5)" }} data-dash-nearby-row-0612={id}>
+                          <Link href={`/posts?open=${encodeURIComponent(id)}`} className="flex items-center gap-3 rounded-[18px] bg-white p-2.5 transition hover:-translate-y-px" style={{ boxShadow: "0 6px 16px -12px rgba(33,7,2,.5)" }} data-dash-nearby-row-0612={id}>
                             <PetThumbs0612 pets={d.pets} species={d.species} count={d.count} tone={role === "walker" ? "walker" : "sitter"} size={46} />
                             <span className="min-w-0 flex-1">
-                              <span className="block truncate text-[15px] font-extrabold text-[#231715]">{line || svc}</span>
+                              <span className="block truncate text-[15px] font-extrabold text-[#210702]">{line || svc}</span>
                               {/* 663 — le créneau exact est long : il passe à la ligne au lieu d'être coupé par « … ». */}
                               <span className="block text-[12.5px] font-bold leading-snug" style={{ color: tint.dark }} data-dash-nearby-dates-663="">{[line ? svc : "", dates].filter(Boolean).join(" · ")}</span>
                             </span>
@@ -859,14 +860,14 @@ export default function DashboardPage() {
 
           {/* ── À FAIRE AUJOURD'HUI ── (masqué pour un propriétaire sans demande : la grande carte EST l'action) */}
           {!(isOwner && mainLoaded && reqCards.length === 0 && todo.length === 0) && (
-          <section className="mt-4 rounded-[24px] bg-[#FAF1EC] p-4 md:p-5" data-dash="todo">
+          <section className="mt-4 rounded-[24px] bg-[#FFEFE3] p-4 md:p-5" data-dash="todo">
             <div className="flex items-center gap-2">
               <span className="grid h-8 w-8 place-items-center rounded-full text-white" style={{ background: accent }}><AppIcon name="check" size={16} color="#fff" /></span>
-              <h2 className="font-display text-lg font-bold tracking-[-0.02em] text-[#231715]">{dz(lang, "todo_title")}</h2>
-              <span className="ml-auto hidden text-xs font-semibold text-[#6E4F48] sm:inline">{new Date().toLocaleDateString(lang, { weekday: "long", day: "numeric", month: "long" })}</span>
+              <h2 className="font-display text-lg font-bold tracking-[-0.02em] text-[#210702]">{dz(lang, "todo_title")}</h2>
+              <span className="ml-auto hidden text-xs font-semibold text-[#6A3825] sm:inline">{new Date().toLocaleDateString(lang, { weekday: "long", day: "numeric", month: "long" })}</span>
             </div>
             {todo.length === 0 ? (
-              <p className="mt-3 rounded-2xl bg-white p-4 text-sm text-[#231715]">{todoReady ? dz(lang, "todo_none") : t("common_loading")}</p>
+              <p className="mt-3 rounded-2xl bg-white p-4 text-sm text-[#210702]">{todoReady ? dz(lang, "todo_none") : t("common_loading")}</p>
             ) : (
               <ul className="mt-3 grid grid-cols-1 gap-2 lg:grid-cols-2">
                 {todo.map((it, i) => (
@@ -879,10 +880,10 @@ export default function DashboardPage() {
                         )}
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block text-sm font-bold leading-tight text-[#231715]">{it.label}</span>
-                        {it.sub && <span className="mt-0.5 block text-xs leading-snug text-[#6E4F48]">{it.sub}</span>}
+                        <span className="block text-sm font-bold leading-tight text-[#210702]">{it.label}</span>
+                        {it.sub && <span className="mt-0.5 block text-xs leading-snug text-[#6A3825]">{it.sub}</span>}
                       </span>
-                      <span className="shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-bold text-white" style={{ background: it.color }}>{it.cta}</span>
+                      <span className="shrink-0 whitespace-nowrap rounded-full px-3.5 py-2 font-display text-xs font-bold text-white" style={{ background: "var(--hps-role-grad)" }}>{it.cta}</span>
                     </Link>
                   </li>
                 ))}
@@ -896,24 +897,24 @@ export default function DashboardPage() {
           {isProvider && <VehicleToggle1011 role={role as "sitter" | "walker"} lang={lang} className="mt-3" />}
 
           {/* PawMap : la raison de venir sur grand écran (une seule carte, pas de doublon du menu). */}
-          <Link href="/map" className={`group mt-4 flex items-center gap-4 rounded-[24px] bg-[#FAF1EC] p-4 text-[#231715] transition md:p-5 ${tint.hoverBg}`}>
+          <Link href="/map" className={`group mt-4 flex items-center gap-4 rounded-[24px] bg-[#FFEFE3] p-4 text-[#210702] transition md:p-5 ${tint.hoverBg}`}>
             <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-white"><PawMapLogo size={34} title={null} /></span>
             <span className="min-w-0 flex-1">
               <span className="block text-base font-semibold">{dz(lang, "map_title")}</span>
-              <span className="block text-sm text-[#6E4F48]">{dz(lang, "map_sub")}</span>
+              <span className="block text-sm text-[#6A3825]">{dz(lang, "map_sub")}</span>
             </span>
             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white transition group-hover:translate-x-1"><AppIcon name="arrow-right" size={18} color={tint.dark} /></span>
           </Link>
 
           {premiumLeft != null && (
-            <Link href="/boutique" className="group mt-3 flex items-center gap-3 rounded-[20px] bg-[#FFF8E6] p-3.5 transition hover:bg-[#FFF1CC]" style={{ boxShadow: "inset 0 0 0 1.5px #F4D98A" }} data-dash="premium">
+            <Link href="/boutique" className="group mt-3 flex items-center gap-3 rounded-[20px] bg-[#FFF5E2] p-3.5 transition hover:bg-[#FFEBC6]" style={{ boxShadow: "inset 0 0 0 1.5px #FFD17F" }} data-dash="premium">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/pawpremium_logo.svg" alt="" width={34} height={34} />
               <span className="min-w-0 flex-1">
-                <span className="block text-sm font-bold text-[#6B4A00]">PawPremium</span>
-                <span className="block text-xs leading-snug text-[#8A6100]">{dz(lang, "premium_sub", { left: premiumLeft < 0 ? dz(lang, "unlimited") : dz(lang, "days", { n: premiumLeft }) })}</span>
+                <span className="block text-sm font-bold text-[#623300]">PawPremium</span>
+                <span className="block text-xs leading-snug text-[#793F00]">{dz(lang, "premium_sub", { left: premiumLeft < 0 ? dz(lang, "unlimited") : dz(lang, "days", { n: premiumLeft }) })}</span>
               </span>
-              <span className="whitespace-nowrap text-xs font-bold text-[#8A6100]">{dz(lang, "premium_cta")} ›</span>
+              <span className="whitespace-nowrap text-xs font-bold text-[#793F00]">{dz(lang, "premium_cta")} ›</span>
             </Link>
           )}
 
@@ -926,21 +927,21 @@ export default function DashboardPage() {
 
           {/* Code promo et « Une idée ? » : repliés, en bas. */}
           <div className="mt-6 grid gap-3 lg:grid-cols-2">
-            <details id="promo" className="scroll-mt-24 rounded-[20px] bg-[#FAF1EC] p-4 [&_summary::-webkit-details-marker]:hidden">
-              <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-[#231715]">
-                <AppIcon name="ticket" size={16} color={accent} />{dz(lang, "promo_q")}<span className="ml-auto text-[#9E6B5F]">›</span>
+            <details id="promo" className="scroll-mt-24 rounded-[20px] bg-[#FFEFE3] p-4 [&_summary::-webkit-details-marker]:hidden">
+              <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-[#210702]">
+                <AppIcon name="ticket" size={16} color={accent} />{dz(lang, "promo_q")}<span className="ml-auto text-[#945F49]">›</span>
               </summary>
               <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-                <input type="text" value={promoCode} onChange={(e) => setPromoCode(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") handleApplyPromo(); }} placeholder={dz(lang, "promo_ph")} aria-label={dz(lang, "promo_ph")} className="min-w-0 flex-1 rounded-full border border-line bg-white px-4 py-2.5 text-sm tracking-wide text-[#231715] outline-none placeholder:text-[#9E6B5F] focus:border-[#C92A12]" />
+                <input type="text" value={promoCode} onChange={(e) => setPromoCode(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") handleApplyPromo(); }} placeholder={dz(lang, "promo_ph")} aria-label={dz(lang, "promo_ph")} className="min-w-0 flex-1 rounded-full border border-line bg-white px-4 py-2.5 text-sm tracking-wide text-[#210702] outline-none placeholder:text-[#945F49] focus:border-[#CF3A0B]" />
                 <div className="shrink-0 sm:w-40">
                   <SignatureButton label={t("promo_apply")} icon="ticket" tone={role} onClick={handleApplyPromo} disabled={!promoCode.trim()} loading={promoBusy} />
                 </div>
               </div>
-              {promoMsg && <p className={`mt-3 text-sm ${promoMsg.ok ? "text-[#0F7C37]" : "text-[#B42318]"}`}>{promoMsg.text}</p>}
+              {promoMsg && <p className={`mt-3 text-sm ${promoMsg.ok ? "text-[#066230]" : "text-[#C22323]"}`}>{promoMsg.text}</p>}
             </details>
-            <details className="rounded-[20px] bg-[#FAF1EC] p-4 [&_summary::-webkit-details-marker]:hidden">
-              <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-[#231715]">
-                <AppIcon name="megaphone" size={16} color={accent} />{dz(lang, "feedback_q")}<span className="ml-auto text-[#9E6B5F]">›</span>
+            <details className="rounded-[20px] bg-[#FFEFE3] p-4 [&_summary::-webkit-details-marker]:hidden">
+              <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-[#210702]">
+                <AppIcon name="megaphone" size={16} color={accent} />{dz(lang, "feedback_q")}<span className="ml-auto text-[#945F49]">›</span>
               </summary>
               <div className="-mx-1 [&>section]:mt-2 [&>section]:bg-white">
                 <FeedbackBox tone={role} />
@@ -960,12 +961,12 @@ function SideLink({ href, icon, label, badge, tint, small }: { href: string; ico
     <Link
       href={href}
       aria-current={current ? "page" : undefined}
-      className={`group flex ${small ? "min-h-[36px]" : "min-h-[40px]"} items-center gap-3 rounded-xl px-3 py-1 text-sm font-medium transition ${current ? `${tint.currentBg} ${tint.currentText}` : `text-[#231715] ${tint.hoverBg} ${tint.hoverText}`}`}
+      className={`group flex ${small ? "min-h-[36px]" : "min-h-[40px]"} items-center gap-3 rounded-xl px-3 py-1 text-sm font-medium transition ${current ? `${tint.currentBg} ${tint.currentText}` : `text-[#210702] ${tint.hoverBg} ${tint.hoverText}`}`}
     >
       <span className="relative grid h-7 w-7 shrink-0 place-items-center">
         <AppIcon name={icon} size={small ? 17 : 19} color={current ? tint.dark : "currentColor"} />
         {badge && badge > 0 ? (
-          <span className="absolute -right-2 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#C92A12] px-1 text-[10px] font-bold text-white">{badge > 99 ? "99+" : badge}</span>
+          <span className="absolute -right-2 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#E53715] px-1 text-[10px] font-bold text-white">{badge > 99 ? "99+" : badge}</span>
         ) : null}
       </span>
       <span className="min-w-0 flex-1 leading-tight">{label}</span>

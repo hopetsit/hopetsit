@@ -48,14 +48,14 @@ export default function PricingPage() {
             {tiers.map((tier) => (
               <div
                 key={tier.title}
-                className="group relative overflow-hidden rounded-[28px] bg-[#FAF1EC] p-9"
+                className="group relative overflow-hidden rounded-[28px] bg-[#FFEFE3] p-9"
               >
                                 <div className="relative">
                   <div className="flex items-center gap-3">
                     <span className={`grid h-12 w-12 place-items-center rounded-full bg-white text-2xl`}>{tier.emoji}</span>
-                    <h2 className="text-sm font-semibold uppercase tracking-wider text-[#6E4F48]">{tier.title}</h2>
+                    <h2 className="text-sm font-semibold uppercase tracking-wider text-[#6A3825]">{tier.title}</h2>
                   </div>
-                  <div className="mt-6 font-display text-4xl font-bold tracking-[-0.02em] text-[#231715] md:text-5xl">
+                  <div className="mt-6 font-display text-4xl font-bold tracking-[-0.02em] text-[#210702] md:text-5xl">
                     {tier.price}
                   </div>
                   <ul className="mt-7 space-y-3">
@@ -70,7 +70,7 @@ export default function PricingPage() {
                   </ul>
                   <Link
                     href={tier.href}
-                    className="mt-8 inline-flex w-full items-center justify-center rounded-full bg-[#231715] px-6 py-3 text-sm font-semibold text-white transition hover:bg-black"
+                    className="mt-8 inline-flex w-full items-center justify-center rounded-full bg-owner px-6 py-3 text-sm font-semibold text-white transition hover:bg-owner-dark"
                   >
                     {t("nav_signup")} →
                   </Link>
@@ -79,19 +79,19 @@ export default function PricingPage() {
             ))}
           </div>
 
-          <p className="mx-auto mt-8 max-w-3xl text-center text-sm leading-relaxed text-[#6E4F48]">
+          <p className="mx-auto mt-8 max-w-3xl text-center text-sm leading-relaxed text-[#6A3825]">
             {t("pricing_note")}
           </p>
 
           {/* v565 (point 27) — entrée discrète « J'ai un code » sur les tarifs. */}
           <div className="mx-auto mt-6 flex max-w-xl flex-col items-center gap-3 text-center">
-            <p className="text-sm text-[#6E4F48]">{t("promo_pricing_hint")}</p>
+            <p className="text-sm text-[#6A3825]">{t("promo_pricing_hint")}</p>
             <PromoCodeBox collapsible className="w-full text-left" />
           </div>
         </div>
       </section>
 
-      <div className="bg-[#FAF1EC]">
+      <div className="bg-[#FFEFE3]">
         <div className="mx-auto max-w-6xl px-4 pt-20">
           <SectionTitle>{t("hiw_subs_title")}</SectionTitle>
         </div>
@@ -104,15 +104,15 @@ export default function PricingPage() {
 
       {/* ── PawPremium ── v562 : bande noire sobre. */}
       <section className="px-4 py-20">
-        <div className="mx-auto flex max-w-4xl flex-col items-center gap-8 rounded-[28px] bg-[#231715] p-10 text-center md:flex-row md:p-14 md:text-left">
+        <div className="mx-auto flex max-w-4xl flex-col items-center gap-8 rounded-[28px] bg-[#210702] p-10 text-center md:flex-row md:p-14 md:text-left">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/pawpremium_logo.svg" alt="PawPremium" width={88} height={88} className="shrink-0" />
           <div className="flex-1">
-            <h2 className="font-display text-2xl font-bold tracking-[-0.02em] text-[#FFD34D] md:text-3xl">PawPremium</h2>
+            <h2 className="font-display text-2xl font-bold tracking-[-0.02em] text-[#FFBB46] md:text-3xl">PawPremium</h2>
             <p className="mx-auto mt-3 max-w-xl text-[15px] leading-relaxed text-white/75 md:mx-0">{t("home_pawpremium_blurb")}</p>
-            <p className="mt-3 text-sm font-semibold text-[#FFD34D]">{priceLines.premium}</p>
+            <p className="mt-3 text-sm font-semibold text-[#FFBB46]">{priceLines.premium}</p>
           </div>
-          <Link href="/boutique" className="shrink-0 rounded-full bg-white px-7 py-3.5 text-sm font-semibold text-[#231715] transition hover:bg-[#F0E3DF]">
+          <Link href="/boutique" className="shrink-0 rounded-full bg-white px-7 py-3.5 text-sm font-semibold text-[#210702] transition hover:bg-[#FFE1CF]">
             {t("pawpremium_cta")} →
           </Link>
         </div>

@@ -97,10 +97,12 @@ export default function ArticleSeoulWinterDogWalk() {
   return (
     <div className="mx-auto max-w-3xl break-keep px-4 py-16 md:py-24">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <p className="text-sm font-semibold text-owner">생활 가이드 · 서울 · 강아지</p>
-      <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl">
-        겨울철 강아지 산책 : 서울에서 추위와 제설제로부터 발을 지키는 법
+      <header className="hps-head">
+        <p>생활 가이드 · 서울 · 강아지</p>
+        <h1>
+        겨울철 강아지 산책&nbsp;: 서울에서 추위와 제설제로부터 발을 지키는 법
       </h1>
+      </header>
       <Image
         src="/blog/seoul-winter-dog-walk.jpg"
         alt={COVER_ALT}

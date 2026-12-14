@@ -81,10 +81,12 @@ export default function ArticleChatAppartementParis() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-16 md:py-24">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <p className="text-sm font-semibold text-owner">Guide chat · Paris</p>
-      <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl">
-        Chat d&apos;appartement à Paris : visite à domicile ou garde ailleurs ?
+      <header className="hps-head">
+        <p>Guide chat · Paris</p>
+        <h1>
+        Chat d&apos;appartement à Paris&nbsp;: visite à domicile ou garde ailleurs&nbsp;?
       </h1>
+      </header>
       <Image
         src="/blog/chat-dappartement-paris.jpg"
         alt={COVER_ALT}

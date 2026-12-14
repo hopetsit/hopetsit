@@ -155,9 +155,9 @@ export default function WalkLiveMap({
   const center: [number, number] = current ? [current.lat, current.lng] : [34, 0]; // 664 — position inconnue : vue de loin, jamais Paris
 
   return (
-    <div data-walk-live="" data-walk-state={!current ? "waiting" : lost ? "lost" : "live"} className="relative h-[60vh] min-h-[400px] w-full overflow-hidden rounded-[28px] border border-[#F1D9CC] shadow-[0_18px_40px_-24px_rgba(124,58,237,0.55)]">
+    <div data-walk-live="" data-walk-state={!current ? "waiting" : lost ? "lost" : "live"} className="relative h-[60vh] min-h-[400px] w-full overflow-hidden rounded-[28px] border border-[#FFD6BD] shadow-[0_18px_40px_-24px_rgba(251,64,118,0.55)]">
       <style dangerouslySetInnerHTML={{ __html: PAWMAP_KEYFRAMES }} />
-      <MapContainer center={center} zoom={current ? STREET_ZOOM : 3} minZoom={3} maxZoom={19} style={{ height: "100%", width: "100%", background: "#F7EDE4" /* fond chaud pendant le chargement des tuiles (Leaflet met du gris #E5D9D5) */ }} scrollWheelZoom>
+      <MapContainer center={center} zoom={current ? STREET_ZOOM : 3} minZoom={3} maxZoom={19} style={{ height: "100%", width: "100%", background: "#FFF1D7" /* fond chaud pendant le chargement des tuiles (Leaflet met du gris #FFD4BA) */ }} scrollWheelZoom>
         <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" maxZoom={19} />
         <FollowCamera target={current} paused={paused} nonce={nonce} onUserDrag={onUserDrag} />
         {/* 612 §7 — COURTE TRAÎNE (200 derniers mètres, épaisseur 3, violet) qui s'estompe vers
@@ -169,17 +169,17 @@ export default function WalkLiveMap({
       </MapContainer>
 
       {/* État du direct */}
-      <div data-walk-status="" role="status" className="absolute right-3 top-3 z-[400] max-w-[calc(100%-5rem)] rounded-full border-[1.5px] border-white px-3 py-1.5 text-xs font-bold shadow-[0_8px_18px_-10px_rgba(35,23,21,0.6)]" style={{ background: !current ? "#FFF4EE" : lost ? "#FFF4E5" : "#E9F7EE", color: !current ? "#6E4F48" : lost ? "#9A3412" : "#1F7A37" }}>
+      <div data-walk-status="" role="status" className="absolute right-3 top-3 z-[400] max-w-[calc(100%-5rem)] rounded-full border-[1.5px] border-white px-3 py-1.5 text-xs font-bold shadow-[0_8px_18px_-10px_rgba(33,7,2,0.6)]" style={{ background: !current ? "#FFF4EA" : lost ? "#FFF5E1" : "#E4FAED", color: !current ? "#6A3825" : lost ? "#AB2F06" : "#077A38" }}>
         {!current ? (
           <span>{t("service_card_owner_not_started")}</span>
         ) : lost ? (
           <span className="inline-flex items-center gap-1.5">
-            <span aria-hidden="true" className="inline-block h-2 w-2 shrink-0 rounded-full bg-[#EA580C]" />
+            <span aria-hidden="true" className="inline-block h-2 w-2 shrink-0 rounded-full bg-[#E63815]" />
             <span className="min-w-0 break-words">{lostLabel} · {t("friend_seen_ago").replace("{ago}", formatAgo((ageS || 0) * 1000, t))}</span>
           </span>
         ) : (
           <span className="inline-flex items-center gap-1.5">
-            <span aria-hidden="true" className="inline-block h-2 w-2 shrink-0 animate-pulse rounded-full bg-[#16A34A] motion-reduce:animate-none" />
+            <span aria-hidden="true" className="inline-block h-2 w-2 shrink-0 animate-pulse rounded-full bg-[#078A3C] motion-reduce:animate-none" />
             {t("dash_live")}
           </span>
         )}
@@ -190,8 +190,8 @@ export default function WalkLiveMap({
           type="button"
           data-walk-resume=""
           onClick={resume}
-          className="absolute bottom-6 left-1/2 z-[400] inline-flex min-h-[44px] -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-[18px] border-[1.5px] border-white px-4 text-[13px] font-extrabold text-white shadow-[0_10px_22px_-10px_rgba(124,58,237,0.9)]"
-          style={{ background: "linear-gradient(90deg,#8B5CF6,#7C3AED 55%,#5B21B6)" }}
+          className="absolute bottom-6 left-1/2 z-[400] inline-flex min-h-[44px] -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-[18px] border-[1.5px] border-white px-4 text-[13px] font-extrabold text-white shadow-[0_10px_22px_-10px_rgba(251,64,118,0.9)]"
+          style={{ background: "linear-gradient(135deg,#FC4076,#E02F68)" }}
         >
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none" /><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3" /></svg>
           {t("map_follow_resume")}

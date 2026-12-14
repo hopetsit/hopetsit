@@ -100,8 +100,10 @@ export default function ArticleHaustiersitterJobsDuesseldorf() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-16 md:py-24">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <p className="text-sm font-semibold text-sitter-dark">Düsseldorf · Köln · Essen · Oktober 2026</p>
-      <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl">{HEADLINE}</h1>
+      <header className="hps-head hps-head--sitter">
+        <p>Düsseldorf · Köln · Essen · Oktober 2026</p>
+        <h1>{HEADLINE.replace(/ ([:?!])/g, "\u00A0$1")}</h1>
+      </header>
       <p className="mt-4 text-lg leading-relaxed text-ink-muted">
         Lange Arbeitstage, Pendeln nach Köln oder ins Ruhrgebiet, Urlaub über die Feiertage: Viele Hunde- und
         Katzenhalter in Düsseldorf brauchen jemanden, dem sie ihr Tier anvertrauen können. Wenn du Tiere magst
@@ -111,7 +113,7 @@ export default function ArticleHaustiersitterJobsDuesseldorf() {
 
       {rheinDemandOpen() && (
         <ExpiringNotice until={RHEIN_DEMAND_END}>
-          <p className="mt-6 rounded-2xl border border-sitter/25 bg-sitter-light/70 px-4 py-3 text-sm leading-snug text-ink">
+          <p className="mt-6 rounded-2xl border border-[#CBDCFF] bg-[#EDF3FF] px-4 py-3 text-sm leading-snug text-ink">
             <strong className="font-bold">Weihnachten und Neujahr 2026/27:</strong> Eine Tierhalterin aus
             Düsseldorf sucht auf HoPetSit einen Tiersitter für die Feiertage, und in der Region gibt es noch
             wenige Tiersitter, die antworten können.

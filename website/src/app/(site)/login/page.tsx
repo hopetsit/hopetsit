@@ -1,5 +1,6 @@
 "use client";
 
+import { Mascotte } from "@/components/Logo";
 import Link from "@/components/SiteLink";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -75,7 +76,8 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="mx-auto max-w-md px-4 py-16 md:py-24">
+    <div className="mx-auto max-w-md px-4 pb-12 pt-6 md:pb-20 md:pt-12">
+      <Mascotte size={104} className="mx-auto mb-2 h-[84px] w-[84px] md:h-[104px] md:w-[104px]" />
       <h1 className="text-center font-display text-3xl font-extrabold tracking-tight md:text-4xl">
         {t("login_title")}
       </h1>

@@ -112,8 +112,10 @@ export default function ArticleDogWalkerJobsNyc() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-16 md:py-24">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <p className="text-sm font-semibold text-sitter-dark">New York · Career guide · Updated November 2026</p>
-      <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl">{HEADLINE}</h1>
+      <header className="hps-head hps-head--sitter">
+        <p>New York · Career guide · Updated November 2026</p>
+        <h1>{HEADLINE.replace(/ ([:?!])/g, "\u00A0$1")}</h1>
+      </header>
       <Image
         src="/blog/dog-walker-jobs-nyc.jpg"
         alt={COVER_ALT}
@@ -130,7 +132,7 @@ export default function ArticleDogWalkerJobsNyc() {
         is how to start, what owners expect and how to land your first regular clients.
       </p>
 
-      <div className="mt-6 rounded-2xl border border-sitter/25 bg-sitter-light/70 p-4 text-sm leading-relaxed text-ink">
+      <div className="mt-6 rounded-2xl border border-[#CBDCFF] bg-[#EDF3FF] p-4 text-sm leading-relaxed text-ink">
         <strong>Right now:</strong> an owner in Queens has an open pet sitting request on
         HoPetSit and few sitters or walkers live nearby.{" "}
         <Link href="/become-a-pet-sitter/new-york" className="font-semibold text-sitter-dark underline">

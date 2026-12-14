@@ -69,10 +69,12 @@ export default function ArticleChienSeulJourneeParis() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <p className="text-sm font-semibold text-owner">Guide propriétaire · Paris</p>
-      <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl">
-        Chien seul toute la journée à Paris : la solution de la promenade de midi
+      <header className="hps-head">
+        <p>Guide propriétaire · Paris</p>
+        <h1>
+        Chien seul toute la journée à Paris&nbsp;: la solution de la promenade de midi
       </h1>
+      </header>
       <p className="mt-4 text-lg leading-relaxed text-ink-muted">
         8 h de bureau, un trajet dans chaque sens, et un chien seul dans un
         appartement parisien depuis le matin : c'est le quotidien de la

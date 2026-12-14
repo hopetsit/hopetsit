@@ -14,12 +14,12 @@ import { reportPlan0512 } from "@/lib/video0512";
 import { loadFavs0512, toggleFav0512, useFavs0512 } from "@/lib/favStore0512";
 
 export const TONE_0512 = {
-  sitter: { c: "#2563EB", dark: "#1D4ED8", pale: "#EAF1FE" },
-  walker: { c: "#16A34A", dark: "#15803D", pale: "#E8F8EE" },
+  sitter: { c: "#215DEB", dark: "#215DEB", pale: "#EDF3FF", grad: "linear-gradient(135deg,#2B6AFD,#215DEB)" },
+  walker: { c: "#078A3C", dark: "#077A38", pale: "#E4FAED", grad: "linear-gradient(135deg,#0A9A45,#078A3C)" },
 } as const;
-const OWNER = "#C92A12";
-const INK = "#231715";
-const INK2 = "#6E4F48";
+const OWNER = "#CF3A0B";
+const INK = "#210702";
+const INK2 = "#6A3825";
 
 const mmss = (s: number) => `0:${String(Math.max(0, Math.min(59, Math.round(s)))).padStart(2, "0")}`;
 
@@ -56,7 +56,7 @@ export function VideoDot0512({ role, name, onPlay, size = 22, className = "", at
   const { lang } = useT();
   const tone = TONE_0512[role];
   const disc = (
-    <span className="grid place-items-center rounded-full" style={{ width: size, height: size, background: tone.dark, boxShadow: "0 0 0 2px #fff, 0 3px 8px -3px rgba(35,23,21,.5)" }}>
+    <span className="grid place-items-center rounded-full" style={{ width: size, height: size, background: tone.dark, boxShadow: "0 0 0 2px #fff, 0 3px 8px -3px rgba(33,7,2,.5)" }}>
       <AppIcon name="play" size={Math.round(size * 0.45)} color="#fff" style={{ marginLeft: 1 }} />
     </span>
   );
@@ -65,7 +65,7 @@ export function VideoDot0512({ role, name, onPlay, size = 22, className = "", at
   return (
     <button type="button" aria-label={v655(lang, "vid_play", { name })} data-video-dot-0512="play" {...attrs}
       onClick={(e) => { e.preventDefault(); e.stopPropagation(); onPlay(); }}
-      className={`${pos} transition active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C92A12]`}>
+      className={`${pos} transition active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CF3A0B]`}>
       {disc}
     </button>
   );
@@ -97,12 +97,12 @@ export function VideoModal0512({ video, name, role, providerId, where, onClose }
   if (!mounted) return null;
   return createPortal(
     <div role="dialog" aria-modal="true" aria-label={v655(lang, "vid_play", { name })} data-video-modal-0512={where}
-      className="fixed inset-0 z-[5000] flex items-end justify-center p-3 sm:items-center" style={{ background: "rgba(35,23,21,.62)" }}
+      className="fixed inset-0 z-[5000] flex items-end justify-center p-3 sm:items-center" style={{ background: "rgba(33,7,2,.62)" }}
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="relative max-h-[94vh] w-full max-w-[380px] overflow-y-auto rounded-[26px] bg-[#FFF3EB] px-3 pb-3 pt-12" style={{ boxShadow: "0 24px 60px -20px rgba(90,40,20,.6)" }}>
+      <div className="relative max-h-[94vh] w-full max-w-[380px] overflow-y-auto rounded-[26px] bg-[#FFF2E7] px-3 pb-3 pt-12" style={{ boxShadow: "0 24px 60px -20px rgba(106,29,4,.6)" }}>
         <p className="absolute left-4 top-3.5 max-w-[calc(100%-72px)] truncate text-[15px] font-extrabold" style={{ color: INK }}>{name}</p>
         <button ref={closeRef} type="button" onClick={onClose} aria-label={v655(lang, "vid_close")} data-video-modal-close=""
-          className="absolute right-2 top-2 grid h-11 w-11 place-items-center rounded-full bg-white" style={{ boxShadow: "inset 0 0 0 1px #EAD6CB" }}>
+          className="absolute right-2 top-2 grid h-11 w-11 place-items-center rounded-full bg-white" style={{ boxShadow: "inset 0 0 0 1px #FFD1B5" }}>
           <AppIcon name="close" size={16} color={INK} />
         </button>
         <PresentationVideo0512 video={video} name={name} role={role} providerId={providerId} where={where} start={start} />
@@ -149,10 +149,10 @@ export function PresentationVideo0512({ video, name, role, providerId, where, st
     }
   }
 
-  if (gone) return <p className={`mx-auto max-w-[340px] rounded-2xl bg-white px-4 py-3 text-center text-[13px] font-bold ${className}`} style={{ color: INK2, boxShadow: "inset 0 0 0 1px #EAD6CB" }} data-video-0512="gone">{repMsg}</p>;
+  if (gone) return <p className={`mx-auto max-w-[340px] rounded-2xl bg-white px-4 py-3 text-center text-[13px] font-bold ${className}`} style={{ color: INK2, boxShadow: "inset 0 0 0 1px #FFD1B5" }} data-video-0512="gone">{repMsg}</p>;
   return (
     <div className={className} data-video-0512={where}>
-      <div className="relative mx-auto aspect-[4/5] w-full max-w-[340px] overflow-hidden rounded-[20px]" style={{ background: INK, boxShadow: "0 10px 28px -14px rgba(35,23,21,.55)" }}>
+      <div className="relative mx-auto aspect-[4/5] w-full max-w-[340px] overflow-hidden rounded-[20px]" style={{ background: INK, boxShadow: "0 10px 28px -14px rgba(33,7,2,.55)" }}>
         {playing && !broken ? (
           // eslint-disable-next-line jsx-a11y/media-has-caption
           <video key={attempt} src={video.url} poster={video.thumbUrl || undefined} controls autoPlay playsInline preload="none" className="absolute inset-0 h-full w-full object-contain"
@@ -172,8 +172,8 @@ export function PresentationVideo0512({ video, name, role, providerId, where, st
               // eslint-disable-next-line @next/next/no-img-element
               <img src={video.thumbUrl} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
             ) : null}
-            <span aria-hidden className="absolute inset-0" style={{ background: "linear-gradient(180deg, rgba(35,23,21,0) 45%, rgba(35,23,21,.72) 100%)" }} />
-            <span className="absolute left-1/2 top-1/2 grid h-16 w-16 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-white transition-transform group-hover:scale-105 group-active:scale-95" style={{ boxShadow: "0 8px 24px -8px rgba(90,40,20,.6)" }}>
+            <span aria-hidden className="absolute inset-0" style={{ background: "linear-gradient(180deg, rgba(33,7,2,0) 45%, rgba(33,7,2,.72) 100%)" }} />
+            <span className="absolute left-1/2 top-1/2 grid h-16 w-16 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-white transition-transform group-hover:scale-105 group-active:scale-95" style={{ boxShadow: "0 8px 24px -8px rgba(106,29,4,.6)" }}>
               <AppIcon name="play" size={26} color={tone.c} style={{ marginLeft: 3 }} />
             </span>
             <span className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-2">
@@ -193,15 +193,15 @@ export function PresentationVideo0512({ video, name, role, providerId, where, st
           ) : null
         )}
         {(rep === "open" || rep === "busy") && (
-          <div className="mt-1 rounded-2xl bg-white p-3 text-left" style={{ boxShadow: "inset 0 0 0 1px #EAD6CB" }} data-video-report-0512="open">
+          <div className="mt-1 rounded-2xl bg-white p-3 text-left" style={{ boxShadow: "inset 0 0 0 1px #FFD1B5" }} data-video-report-0512="open">
             <label className="block text-[12px] font-bold" style={{ color: INK }}>{v655(lang, "vid_report")}
               <textarea value={repText} onChange={(e) => setRepText(e.target.value.slice(0, 300))} maxLength={300} rows={2} placeholder={v655(lang, "vid_report_ph")}
-                className="mt-1 w-full resize-none rounded-xl border border-[#EAD6CB] bg-white px-3 py-2 text-[13px] font-normal outline-none focus:ring-2 focus:ring-[#C92A12]/40" />
+                className="mt-1 w-full resize-none rounded-xl border border-[#FFD1B5] bg-white px-3 py-2 text-[13px] font-normal outline-none focus:ring-2 focus:ring-[#CF3A0B]/40" />
             </label>
-            {repMsg && <p className="mt-1 text-[12px] font-bold text-[#9E1F0B]" role="alert">{repMsg}</p>}
+            {repMsg && <p className="mt-1 text-[12px] font-bold text-[#A82E06]" role="alert">{repMsg}</p>}
             <div className="mt-2 flex flex-wrap gap-2">
               <button type="button" disabled={rep === "busy"} onClick={() => void sendReport()} className="inline-flex min-h-[40px] flex-[1_1_auto] items-center justify-center rounded-[14px] px-3 text-[13px] font-extrabold text-white disabled:opacity-60" style={{ background: OWNER }}>{rep === "busy" ? "…" : v655(lang, "vid_report_send")}</button>
-              <button type="button" onClick={() => { setRep("closed"); setRepText(""); setRepMsg(""); }} className="inline-flex min-h-[40px] flex-[1_1_auto] items-center justify-center rounded-[14px] bg-white px-3 text-[13px] font-bold" style={{ color: INK, boxShadow: "inset 0 0 0 1.5px #EAD6CB" }}>{v655(lang, "vid_report_cancel")}</button>
+              <button type="button" onClick={() => { setRep("closed"); setRepText(""); setRepMsg(""); }} className="inline-flex min-h-[40px] flex-[1_1_auto] items-center justify-center rounded-[14px] bg-white px-3 text-[13px] font-bold" style={{ color: INK, boxShadow: "inset 0 0 0 1.5px #FFD1B5" }}>{v655(lang, "vid_report_cancel")}</button>
             </div>
           </div>
         )}
@@ -225,12 +225,12 @@ export function FavHeart0512({ id, role, name, where, label = false, size = 44, 
       <button type="button" aria-pressed={on} disabled={busy} aria-label={v655(lang, on ? "fav_remove" : "fav_add", { name })} data-fav-0512={on ? "on" : "off"}
         onClick={async (e) => { e.stopPropagation(); e.preventDefault(); setErr(false); const ok = await toggleFav0512(id, role, where); if (!ok) setErr(true); }}
         className={`inline-flex items-center justify-center gap-1.5 rounded-full transition active:scale-90 ${label ? "px-3.5" : ""}`}
-        style={quiet ? { minHeight: size, minWidth: size, background: "transparent", color: OWNER } : { minHeight: size, minWidth: size, background: on ? "#FBE9E5" : "#fff", color: OWNER, boxShadow: on ? "inset 0 0 0 1.5px #F3C9BE" : "inset 0 0 0 1.5px #EAD6CB" }}>
+        style={quiet ? { minHeight: size, minWidth: size, background: "transparent", color: OWNER } : { minHeight: size, minWidth: size, background: on ? "#FFEBDE" : "#fff", color: OWNER, boxShadow: on ? "inset 0 0 0 1.5px #FFCFB1" : "inset 0 0 0 1.5px #FFD1B5" }}>
         {/* quiet : cible tactile pleine, dessin discret (ligne repliée des candidats). */}
-        <AppIcon name={on ? "heart-fill" : "heart"} size={quiet ? 19 : Math.round(size * 0.45)} color={on ? OWNER : quiet ? "#D77A66" : OWNER} />
+        <AppIcon name={on ? "heart-fill" : "heart"} size={quiet ? 19 : Math.round(size * 0.45)} color={on ? OWNER : quiet ? "#FE823C" : OWNER} />
         {label && <span className="whitespace-nowrap text-[13px] font-extrabold">{v655(lang, on ? "fav_kept" : "fav_keep")}</span>}
       </button>
-      {err && <span role="alert" className="absolute right-0 top-full z-10 mt-1 whitespace-nowrap rounded-lg bg-white px-2 py-1 text-[11px] font-bold text-[#9E1F0B] shadow">{v655(lang, "fav_err")}</span>}
+      {err && <span role="alert" className="absolute right-0 top-full z-10 mt-1 whitespace-nowrap rounded-lg bg-white px-2 py-1 text-[11px] font-bold text-[#A82E06] shadow">{v655(lang, "fav_err")}</span>}
     </span>
   );
 }

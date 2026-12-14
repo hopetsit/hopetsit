@@ -119,10 +119,12 @@ export default function ArticleTokyoNewYearPetCare() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-16 md:py-24">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <p className="text-sm font-semibold text-owner">暮らしのガイド · 東京 · 年末年始</p>
-      <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl">
-        年末年始に犬・猫を預けるには : 東京で早めに準備すること
+      <header className="hps-head">
+        <p>暮らしのガイド · 東京 · 年末年始</p>
+        <h1>
+        年末年始に犬・猫を預けるには&nbsp;: 東京で早めに準備すること
       </h1>
+      </header>
       <Image
         src="/blog/tokyo-new-year-pet-care.jpg"
         alt={COVER_ALT}

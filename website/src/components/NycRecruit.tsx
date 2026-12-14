@@ -24,7 +24,7 @@ export const NYC_META = {
 /** Bandeau « vraie demande » du premier écran. Daté, à retirer s'il n'est plus vrai. */
 export function NycDemandNotice() {
   return (
-    <p className="mt-4 rounded-2xl border border-sitter/25 bg-sitter-light/70 px-4 py-3 text-sm leading-snug text-ink">
+    <p className="mt-4 rounded-2xl border border-[#CBDCFF] bg-[#EDF3FF] px-4 py-3 text-sm leading-snug text-ink">
       <strong className="font-bold">October 2026:</strong> a New York owner in Queens has an
       open pet sitting request on HoPetSit right now, and very few sitters live nearby to answer
       it.

@@ -57,10 +57,12 @@ export default function ArticlePrixPetSitter() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <p className="text-sm font-semibold text-owner">Guide tarifs · 2026</p>
-      <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl">
-        Combien coûte un pet sitter en 2026 ?
+      <header className="hps-head">
+        <p>Guide tarifs · 2026</p>
+        <h1>
+        Combien coûte un pet sitter en 2026&nbsp;?
       </h1>
+      </header>
       <p className="mt-4 text-lg leading-relaxed text-ink-muted">
         Vous partez en week-end ou en vacances et vous cherchez quelqu'un pour
         garder votre chien ou votre chat ? Voici les fourchettes de prix

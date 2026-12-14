@@ -23,8 +23,8 @@ import { PET_TONE_0612, ageText0612, petHead0612, petHeadParts0612, petNames0612
 // ── Illustrations des espèces (dessin maison, aux couleurs du rôle) ─────────────────────────────────────────────
 function SpeciesArt({ species, tone, size }: { species: Species0612; tone: PetTone0612; size: number }) {
   const T = PET_TONE_0612[tone];
-  const ink = "#231715";
-  const cream = "#FFF3ED";
+  const ink = "#210702";
+  const cream = "#FFF3E9";
   const gid = `g0612-${tone}`;
   const art: Record<Species0612, JSX.Element> = {
     dog: (
@@ -37,16 +37,16 @@ function SpeciesArt({ species, tone, size }: { species: Species0612; tone: PetTo
         <circle cx="26.7" cy="31.3" r=".7" fill="#fff" /><circle cx="38.7" cy="31.3" r=".7" fill="#fff" />
         <ellipse cx="32" cy="39.5" rx="3.4" ry="2.5" fill={ink} />
         <path d="M32 42v2.2M28.6 44.2c1.6 1.8 5.2 1.8 6.8 0" stroke={ink} strokeWidth="1.6" strokeLinecap="round" fill="none" />
-        <path d="M30.6 45.4c0 2.4 2.8 2.4 2.8 0z" fill="#F2789B" />
+        <path d="M30.6 45.4c0 2.4 2.8 2.4 2.8 0z" fill="#FE80A3" />
       </g>
     ),
     cat: (
       <g>
         <path d="M18 30 17 13l11 9zM46 30l1-17-11 9z" fill={cream} />
-        <path d="M19.5 25.5 19 17l5.5 4.5zM44.5 25.5l.5-8.5-5.5 4.5z" fill="#F4A9BC" />
+        <path d="M19.5 25.5 19 17l5.5 4.5zM44.5 25.5l.5-8.5-5.5 4.5z" fill="#FFAFC5" />
         <ellipse cx="32" cy="36" rx="16" ry="14.5" fill={cream} />
         <path d="M25.5 33.5c0-2 2.6-2 2.6 0M35.9 33.5c0-2 2.6-2 2.6 0" stroke={ink} strokeWidth="2" strokeLinecap="round" fill="none" />
-        <path d="M30.2 38.5h3.6l-1.8 2.2z" fill="#E86A8E" />
+        <path d="M30.2 38.5h3.6l-1.8 2.2z" fill="#FD6B95" />
         <path d="M32 40.7v1.6M29 43.4c1.4 1.2 4.6 1.2 6 0" stroke={ink} strokeWidth="1.5" strokeLinecap="round" fill="none" />
         <path d="M14 37.5l9 1.2M14.5 42l8.6-1.4M50 37.5l-9 1.2M49.5 42l-8.6-1.4" stroke={T.dark} strokeWidth="1.3" strokeLinecap="round" />
       </g>
@@ -55,22 +55,22 @@ function SpeciesArt({ species, tone, size }: { species: Species0612; tone: PetTo
       <g>
         <ellipse cx="31" cy="37" rx="15" ry="14" fill={cream} />
         <path d="M22 37c4-6 12-7 15-1-4 6-11 7-15 1z" fill={T.mid} />
-        <path d="M45 31l8 3-8 3z" fill="#F5A524" />
+        <path d="M45 31l8 3-8 3z" fill="#FBA117" />
         <circle cx="38" cy="30.5" r="2.2" fill={ink} /><circle cx="38.7" cy="29.8" r=".7" fill="#fff" />
         <path d="M27 22c1-4 5-6 8-4-3 0-5 2-5 5" fill={T.dark} />
-        <path d="M27 50.5v4M34 50.5v4" stroke="#F5A524" strokeWidth="2" strokeLinecap="round" />
+        <path d="M27 50.5v4M34 50.5v4" stroke="#FBA117" strokeWidth="2" strokeLinecap="round" />
       </g>
     ),
     nac: (
       <g>
         <ellipse cx="25.5" cy="17" rx="4.6" ry="12" fill={cream} transform="rotate(-10 25.5 17)" />
         <ellipse cx="38.5" cy="17" rx="4.6" ry="12" fill={cream} transform="rotate(10 38.5 17)" />
-        <ellipse cx="25.5" cy="17.5" rx="2.2" ry="8.5" fill="#F4A9BC" transform="rotate(-10 25.5 17.5)" />
-        <ellipse cx="38.5" cy="17.5" rx="2.2" ry="8.5" fill="#F4A9BC" transform="rotate(10 38.5 17.5)" />
+        <ellipse cx="25.5" cy="17.5" rx="2.2" ry="8.5" fill="#FFAFC5" transform="rotate(-10 25.5 17.5)" />
+        <ellipse cx="38.5" cy="17.5" rx="2.2" ry="8.5" fill="#FFAFC5" transform="rotate(10 38.5 17.5)" />
         <ellipse cx="32" cy="38" rx="14" ry="13" fill={cream} />
         <circle cx="26.5" cy="35" r="2.1" fill={ink} /><circle cx="37.5" cy="35" r="2.1" fill={ink} />
         <circle cx="27.1" cy="34.4" r=".7" fill="#fff" /><circle cx="38.1" cy="34.4" r=".7" fill="#fff" />
-        <path d="M30.4 40.2h3.2L32 42z" fill="#E86A8E" />
+        <path d="M30.4 40.2h3.2L32 42z" fill="#FD6B95" />
         <path d="M32 42v1.8M29.4 45c1.3 1 3.9 1 5.2 0" stroke={ink} strokeWidth="1.4" strokeLinecap="round" fill="none" />
       </g>
     ),
@@ -96,8 +96,8 @@ function SpeciesArt({ species, tone, size }: { species: Species0612; tone: PetTo
     <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" data-pet-art-0612={species} style={{ display: "block" }}>
       <defs>
         <linearGradient id={gid} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor={T.mid} />
-          <stop offset="1" stopColor={T.c} />
+          <stop offset="0" stopColor={T.g1} />
+          <stop offset="1" stopColor={T.g2} />
         </linearGradient>
       </defs>
       <rect width="64" height="64" fill={`url(#${gid})`} />
@@ -113,7 +113,7 @@ export function PetPhoto0612({ pet, species, tone, size, radius = 16, ring = tru
   const src = !broken ? pet?.photos[0] || "" : "";
   return (
     <span className="relative block shrink-0 overflow-hidden" data-pet-thumb-0612={src ? "photo" : "art"}
-      style={{ width: size, height: size, borderRadius: radius, boxShadow: ring ? "0 0 0 2px #fff, 0 6px 14px -8px rgba(35,23,21,.55)" : undefined, background: PET_TONE_0612[tone].light }}>
+      style={{ width: size, height: size, borderRadius: radius, boxShadow: ring ? "0 0 0 2px #fff, 0 6px 14px -8px rgba(33,7,2,.55)" : undefined, background: PET_TONE_0612[tone].light }}>
       {src ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={src} alt="" className="h-full w-full object-cover" loading="lazy" onError={() => setBroken(true)} />
@@ -179,11 +179,11 @@ export function useSpeciesLabel0612() {
 // ── Fiche complète ────────────────────────────────────────────────────────────────────────────────────────────
 type Chip = { key: string; label: string; icon: AppIconName; fg: string; bg: string };
 
-const GOOD = { fg: "#15803D", bg: "#E8F8EE" };
-const WARN = { fg: "#8A4B00", bg: "#FFF1D6" };
-const NO = { fg: "#9E1F0B", bg: "#FDECE7" };
+const GOOD = { fg: "#077A38", bg: "#E4FAED" };
+const WARN = { fg: "#793F00", bg: "#FFEFD1" };
+const NO = { fg: "#A82E06", bg: "#FFEEE2" };
 /** « non précisé » : ton chaud et discret, jamais un gris. */
-const UNK = { fg: "#7A4A2E", bg: "#FBF1EA" };
+const UNK = { fg: "#63311F", bg: "#FFEEE2" };
 
 export function PetSheet0612({ pet, tone }: { pet: PetView0612; tone: PetTone0612 }) {
   const { lang } = useT();
@@ -243,7 +243,7 @@ export function PetSheet0612({ pet, tone }: { pet: PetView0612; tone: PetTone061
   const bioLong = pet.bio.length > 220;
 
   return (
-    <section className="overflow-hidden rounded-[24px] bg-white" style={{ boxShadow: `0 0 0 1px ${T.mid}, 0 18px 40px -26px rgba(35,23,21,.55)` }} data-pet-sheet-0612={pet.id} aria-label={L("m_sheet_title").replace("{name}", name)}>
+    <section className="overflow-hidden rounded-[24px] bg-white" style={{ boxShadow: `0 0 0 1px ${T.mid}, 0 18px 40px -26px rgba(33,7,2,.55)` }} data-pet-sheet-0612={pet.id} aria-label={L("m_sheet_title").replace("{name}", name)}>
       <div className="md:grid md:grid-cols-[minmax(0,44%)_1fr]">
         {/* Photo généreuse (ou illustration de l'espèce), galerie en dessous. */}
         <div className="relative">
@@ -257,12 +257,12 @@ export function PetSheet0612({ pet, tone }: { pet: PetView0612; tone: PetTone061
               {photos.length > 1 && <span className="absolute left-3 top-3 rounded-full bg-cream/95 px-2.5 py-1 text-[12px] font-extrabold shadow" style={{ color: T.dark }}>{cur + 1} / {photos.length}</span>}
             </button>
           ) : (
-            <div className="grid aspect-[16/9] w-full place-items-center md:aspect-auto md:h-full md:min-h-[220px]" style={{ background: `linear-gradient(135deg, ${T.mid}, ${T.c})` }} data-pet-art-big-0612="">
-              <span className="block overflow-hidden rounded-[28px]" style={{ boxShadow: "0 12px 30px -14px rgba(35,23,21,.6), 0 0 0 3px #fff" }}><SpeciesArt species={pet.species} tone={tone} size={120} /></span>
+            <div className="grid aspect-[16/9] w-full place-items-center md:aspect-auto md:h-full md:min-h-[220px]" style={{ background: T.grad }} data-pet-art-big-0612="">
+              <span className="block overflow-hidden rounded-[28px]" style={{ boxShadow: "0 12px 30px -14px rgba(33,7,2,.6), 0 0 0 3px #fff" }}><SpeciesArt species={pet.species} tone={tone} size={120} /></span>
             </div>
           )}
           {photos.length > 1 && (
-            <div className="flex gap-2 overflow-x-auto px-3 pb-1 pt-2 md:absolute md:inset-x-0 md:bottom-0 md:bg-gradient-to-t md:from-[#231715]/60 md:pb-3" data-pet-gallery-0612={photos.length}>
+            <div className="flex gap-2 overflow-x-auto px-3 pb-1 pt-2 md:absolute md:inset-x-0 md:bottom-0 md:bg-gradient-to-t md:from-[#210702]/60 md:pb-3" data-pet-gallery-0612={photos.length}>
               {photos.map((u, i) => (
                 <button key={u} type="button" onClick={() => setCur(i)} aria-label={pt0612(lang, "m_photo_n", { i: i + 1, n: photos.length })} aria-pressed={i === cur}
                   className="h-14 w-14 shrink-0 overflow-hidden rounded-[12px] transition" style={{ boxShadow: i === cur ? `0 0 0 2.5px ${T.c}` : "0 0 0 1.5px #fff" }}>
@@ -276,22 +276,22 @@ export function PetSheet0612({ pet, tone }: { pet: PetView0612; tone: PetTone061
 
         <div className="p-4 md:p-5">
           <p className="text-[11px] font-extrabold uppercase tracking-[.12em]" style={{ color: T.dark }}>{pt0612(lang, "m_sheet_title", { name })}</p>
-          <h3 className="mt-0.5 font-display text-[24px] font-extrabold leading-tight tracking-[-0.02em] text-[#231715] md:text-[26px]" style={{ overflowWrap: "anywhere" }}>{name}</h3>
+          <h3 className="mt-0.5 font-display text-[24px] font-extrabold leading-tight tracking-[-0.02em] text-[#210702] md:text-[26px]" style={{ overflowWrap: "anywhere" }}>{name}</h3>
           <p className="mt-0.5 text-[14px] font-bold" style={{ color: T.dark }}>{[speciesLabel(pet.species), pet.breed].filter(Boolean).join(" · ")}</p>
           {facts.length > 0 && (
             <ul className="mt-2.5 flex flex-wrap gap-1.5" data-pet-facts-0612="">
-              {facts.map((f) => <li key={f.key} className="rounded-full px-3 py-1 text-[13px] font-bold text-[#231715]" style={{ background: T.light }}>{f.text}</li>)}
+              {facts.map((f) => <li key={f.key} className="rounded-full px-3 py-1 text-[13px] font-bold text-[#210702]" style={{ background: T.light }}>{f.text}</li>)}
             </ul>
           )}
 
           {care.length > 0 && (
-            <div className="mt-3 rounded-[16px] p-3" style={{ background: "#FFF4D6", boxShadow: "inset 0 0 0 1.5px #F5C451" }} data-pet-care-0612="">
-              <p className="flex items-center gap-1.5 text-[12px] font-extrabold uppercase tracking-wide" style={{ color: "#7A4B00" }}>
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#7A4B00" strokeWidth="2.4" strokeLinecap="round"><path d="M12 3 2.5 20h19zM12 10v4.5M12 17.2h.01" /></svg>
+            <div className="mt-3 rounded-[16px] p-3" style={{ background: "#FFEFD1", boxShadow: "inset 0 0 0 1.5px #FFB83F" }} data-pet-care-0612="">
+              <p className="flex items-center gap-1.5 text-[12px] font-extrabold uppercase tracking-wide" style={{ color: "#6C3800" }}>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#6C3800" strokeWidth="2.4" strokeLinecap="round"><path d="M12 3 2.5 20h19zM12 10v4.5M12 17.2h.01" /></svg>
                 {L("m_to_know")}
               </p>
               <ul className="mt-1.5 space-y-1">
-                {care.map((c) => <li key={c.label} className="text-[14px] leading-snug text-[#231715]"><span className="font-extrabold">{c.label} :</span> {c.text}</li>)}
+                {care.map((c) => <li key={c.label} className="text-[14px] leading-snug text-[#210702]"><span className="font-extrabold">{c.label} :</span> {c.text}</li>)}
               </ul>
             </div>
           )}
@@ -308,7 +308,7 @@ export function PetSheet0612({ pet, tone }: { pet: PetView0612; tone: PetTone061
 
           {character.length > 0 && (
             <div className="mt-3">
-              <p className="text-[12px] font-extrabold uppercase tracking-wide text-[#6E4F48]">{L("m_character")}</p>
+              <p className="text-[12px] font-extrabold uppercase tracking-wide text-[#6A3825]">{L("m_character")}</p>
               <ul className="mt-1 flex flex-wrap gap-1.5" data-pet-traits-0612="">
                 {character.map((c) => <li key={c} className="rounded-full bg-white px-2.5 py-1 text-[12.5px] font-bold" style={{ color: T.dark, boxShadow: `inset 0 0 0 1.5px ${T.mid}` }}>{c}</li>)}
               </ul>
@@ -317,14 +317,14 @@ export function PetSheet0612({ pet, tone }: { pet: PetView0612; tone: PetTone061
 
           {habits.length > 0 && (
             <div className="mt-3">
-              <p className="text-[12px] font-extrabold uppercase tracking-wide text-[#6E4F48]">{L("m_habits")}</p>
-              <ul className="mt-1 space-y-0.5">{habits.map((h) => <li key={h} className="text-[13.5px] font-semibold text-[#231715]">{h}</li>)}</ul>
+              <p className="text-[12px] font-extrabold uppercase tracking-wide text-[#6A3825]">{L("m_habits")}</p>
+              <ul className="mt-1 space-y-0.5">{habits.map((h) => <li key={h} className="text-[13.5px] font-semibold text-[#210702]">{h}</li>)}</ul>
             </div>
           )}
 
           {pet.bio && (
             <div className="mt-3">
-              <p className={`whitespace-pre-wrap text-[14px] leading-relaxed text-[#3B2A26] ${bioLong && !more ? "line-clamp-4" : ""}`} style={{ overflowWrap: "anywhere" }} data-pet-bio-0612="">{pet.bio}</p>
+              <p className={`whitespace-pre-wrap text-[14px] leading-relaxed text-[#391408] ${bioLong && !more ? "line-clamp-4" : ""}`} style={{ overflowWrap: "anywhere" }} data-pet-bio-0612="">{pet.bio}</p>
               {bioLong && (
                 <button type="button" onClick={() => setMore((m) => !m)} className="mt-1 text-[13px] font-extrabold underline underline-offset-2" style={{ color: T.dark }} aria-expanded={more}>
                   {more ? "−" : "+"} {L(more ? "m_close" : "m_read_more")}
@@ -364,11 +364,11 @@ export function PetLightbox0612({ photos, start, name, onClose }: { photos: stri
   }, [mounted, n]);
   if (!mounted) return null;
   return createPortal(
-    <div className="fixed inset-0 z-[5100] flex flex-col" style={{ background: "#160D0B" }} role="dialog" aria-modal="true" aria-label={pt0612(lang, "m_photo_open", { name })} data-pet-lightbox-0612="" onClick={() => closeRef.current()}>
+    <div className="fixed inset-0 z-[5100] flex flex-col" style={{ background: "#210702" }} role="dialog" aria-modal="true" aria-label={pt0612(lang, "m_photo_open", { name })} data-pet-lightbox-0612="" onClick={() => closeRef.current()}>
       <div className="flex items-center justify-between px-4 pb-2 pt-[max(12px,env(safe-area-inset-top))] text-white">
-        <p className="text-[15px] font-extrabold">{name}{n > 1 ? <span className="ml-2 text-[13px] font-bold text-[#F6D9CF]">{pt0612(lang, "m_photo_n", { i: i + 1, n })}</span> : null}</p>
+        <p className="text-[15px] font-extrabold">{name}{n > 1 ? <span className="ml-2 text-[13px] font-bold text-[#FFDBC5]">{pt0612(lang, "m_photo_n", { i: i + 1, n })}</span> : null}</p>
         <button ref={btnRef} type="button" onClick={(e) => { e.stopPropagation(); closeRef.current(); }} aria-label={pt0612(lang, "m_close")} data-pet-lightbox-close-0612="" className="grid h-11 w-11 place-items-center rounded-full bg-white">
-          <AppIcon name="close" size={18} color="#231715" />
+          <AppIcon name="close" size={18} color="#210702" />
         </button>
       </div>
       <div className="relative min-h-0 flex-1" onClick={(e) => e.stopPropagation()}>
@@ -377,10 +377,10 @@ export function PetLightbox0612({ photos, start, name, onClose }: { photos: stri
         {n > 1 && (
           <>
             <button type="button" onClick={() => setI((x) => (x - 1 + n) % n)} aria-label={pt0612(lang, "m_photo_prev")} className="absolute left-3 top-1/2 grid h-12 w-12 -translate-y-1/2 place-items-center rounded-full bg-white shadow-lg" data-pet-lightbox-prev-0612="">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#231715" strokeWidth="2.6" strokeLinecap="round"><path d="M15 5l-7 7 7 7" /></svg>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#210702" strokeWidth="2.6" strokeLinecap="round"><path d="M15 5l-7 7 7 7" /></svg>
             </button>
             <button type="button" onClick={() => setI((x) => (x + 1) % n)} aria-label={pt0612(lang, "m_photo_next")} className="absolute right-3 top-1/2 grid h-12 w-12 -translate-y-1/2 place-items-center rounded-full bg-white shadow-lg" data-pet-lightbox-next-0612="">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#231715" strokeWidth="2.6" strokeLinecap="round"><path d="M9 5l7 7-7 7" /></svg>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#210702" strokeWidth="2.6" strokeLinecap="round"><path d="M9 5l7 7-7 7" /></svg>
             </button>
           </>
         )}
@@ -404,8 +404,8 @@ export function PetNudge0612({ pet }: { pet: PetView0612 }) {
   return (
     <div className="mt-2 flex flex-wrap items-center gap-3 rounded-[18px] p-3" style={{ background: T.light, boxShadow: `inset 0 0 0 1.5px ${T.mid}` }} data-pet-nudge-0612={noPhoto ? "photo" : "info"}>
       <PetPhoto0612 pet={pet} tone="owner" size={44} radius={14} />
-      <p className="min-w-[180px] flex-1 text-[13.5px] font-semibold leading-snug text-[#231715]">{pt0612(lang, noPhoto ? "m_nudge_photo" : "m_nudge_info", { name })}</p>
-      <Link href={href} className="inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-full px-4 text-[13px] font-extrabold text-white" style={{ background: `linear-gradient(90deg, ${T.c}, ${T.dark})` }} data-pet-nudge-link-0612="">
+      <p className="min-w-[180px] flex-1 text-[13.5px] font-semibold leading-snug text-[#210702]">{pt0612(lang, noPhoto ? "m_nudge_photo" : "m_nudge_info", { name })}</p>
+      <Link href={href} className="inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-full px-4 text-[13px] font-extrabold text-white" style={{ background: T.grad }} data-pet-nudge-link-0612="">
         <AppIcon name={noPhoto ? "camera" : "pets"} size={15} color="#fff" />{pt0612(lang, noPhoto ? "m_nudge_cta_photo" : "m_nudge_cta_info")}
       </Link>
     </div>
@@ -423,8 +423,8 @@ export function PetReminder0612({ data, dates, tone = "owner", extra }: { data: 
       <PetThumbs0612 pets={data.pets} species={data.species} count={data.count} tone={tone} size={34} />
       <span className="min-w-0 truncate text-[14px] font-extrabold" style={{ color: PET_TONE_0612[tone].dark }}>
         {pt0612(lang, "m_for_pet", { name: who })}
-        {dates ? <span className="font-bold text-[#6E4F48]"> · {dates}</span> : null}
-        {extra ? <span className="font-semibold text-[#6E4F48]"> · {extra}</span> : null}
+        {dates ? <span className="font-bold text-[#6A3825]"> · {dates}</span> : null}
+        {extra ? <span className="font-semibold text-[#6A3825]"> · {extra}</span> : null}
       </span>
     </p>
   );
@@ -466,7 +466,7 @@ export function PetHeadRow0612({ data, tone, size = 44, sub }: { data: { pets: P
     <div className="flex items-center gap-2.5" data-pet-head-row-0612="">
       <PetThumbs0612 pets={data.pets} species={data.species} count={data.count} tone={tone} size={size} />
       <div className="min-w-0 flex-1">
-        <PetHeadText0612 data={data} className="text-[14.5px] font-extrabold leading-snug text-[#231715]" />
+        <PetHeadText0612 data={data} className="text-[14.5px] font-extrabold leading-snug text-[#210702]" />
         {sub ? <p className="text-[12px] font-bold leading-snug" style={{ color: PET_TONE_0612[tone].dark }}>{sub}</p> : null}
       </div>
     </div>

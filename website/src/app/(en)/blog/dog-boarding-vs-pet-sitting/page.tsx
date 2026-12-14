@@ -62,10 +62,12 @@ export default function ArticleBoardingVsSitting() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-16 md:py-24">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <p className="text-sm font-semibold text-owner">Comparison guide · 2026</p>
-      <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl">
+      <header className="hps-head">
+        <p>Comparison guide · 2026</p>
+        <h1>
         Dog boarding vs pet sitting: which should you choose?
       </h1>
+      </header>
       <p className="mt-4 text-lg leading-relaxed text-ink-muted">
         Trip coming up? You have two real options: a boarding facility, or a
         pet sitter who cares for your dog in a real home. Here's the honest

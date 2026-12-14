@@ -7,7 +7,7 @@
 // total après tes dates »). Même calcul que l'app : POST /pricing/estimate
 // quand on est connecté ; sinon (invité, serveur ancien) quantité locale +
 // tarif du prestataire ciblé s'il est connu — jamais un chiffre inventé.
-// Zéro gris : encres brunes de la charte, orange propriétaire #C92A12.
+// Zéro gris : encres brunes de la charte, orange propriétaire #CF3A0B.
 // Tous les hooks en tête, aucun retour conditionnel avant.
 
 import { ownerPays0512 } from "@/lib/providerRates"; // 05/12 (audit #12) — « à partir de » frais compris, comme le total
@@ -27,11 +27,11 @@ import {
   type ServiceDef620,
 } from "@/lib/services620";
 
-const ORANGE = "#C92A12";
-const ORANGE_DARK = "#9E1F0B";
-const ORANGE_PALE = "#FBE9E5";
-const INK = "#231715";
-const INK_SOFT = "#6E4F48";
+const ORANGE = "#CF3A0B";
+const ORANGE_DARK = "#A82E06";
+const ORANGE_PALE = "#FFEBDE";
+const INK = "#210702";
+const INK_SOFT = "#6A3825";
 
 export const DATE_MODES_620: DateMode620[] = ["exact", "approx", "tbd"];
 
@@ -53,7 +53,7 @@ export function DateModeCards620({ lang, value, onChange }: { lang: Lang; value:
               data-mode={m}
               onClick={() => onChange(m)}
               className="flex min-h-[56px] items-center gap-3 rounded-2xl border px-3 py-2.5 text-left transition sm:flex-col sm:items-start sm:gap-1.5 sm:px-3.5 sm:py-3"
-              style={on ? { borderColor: ORANGE, background: ORANGE_PALE } : { borderColor: "rgba(35,23,21,0.15)", background: "#fff" }}
+              style={on ? { borderColor: ORANGE, background: ORANGE_PALE } : { borderColor: "rgba(33,7,2,0.15)", background: "#fff" }}
             >
               <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full" style={{ background: on ? ORANGE : ORANGE_PALE }}>
                 <AppIcon name={icon(m)} size={16} color={on ? "#fff" : ORANGE_DARK} />
@@ -91,7 +91,7 @@ export function VisitsPerDay620({ lang, value, options, onChange }: { lang: Lang
               data-visits={n}
               onClick={() => onChange(n)}
               className="rounded-full border px-4 py-2 text-sm font-semibold transition max-lg:min-h-[44px]"
-              style={on ? { borderColor: ORANGE, background: ORANGE_PALE, color: ORANGE_DARK } : { borderColor: "rgba(35,23,21,0.15)", background: "#fff", color: INK }}
+              style={on ? { borderColor: ORANGE, background: ORANGE_PALE, color: ORANGE_DARK } : { borderColor: "rgba(33,7,2,0.15)", background: "#fff", color: INK }}
             >
               {d620(lang, `visits_${n}`)}
             </button>

@@ -41,7 +41,7 @@ export default function ContactPage() {
         <div className="mx-auto grid max-w-5xl gap-8 px-4 md:grid-cols-[1.2fr_0.8fr]">
           <form
             onSubmit={onSubmit}
-            className="space-y-5 rounded-[28px] border border-line bg-white p-8 shadow-[0_30px_60px_-30px_rgba(35,19,12,0.35)]"
+            className="space-y-5 rounded-[28px] border border-line bg-white p-8 shadow-[0_30px_60px_-30px_rgba(33,7,2,0.35)]"
           >
             <Field label={t("contact_name")} value={name} onChange={setName} required />
             <Field label={t("contact_email")} value={email} onChange={setEmail} type="email" required />

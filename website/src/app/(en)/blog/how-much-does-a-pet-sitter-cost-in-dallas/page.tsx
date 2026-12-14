@@ -101,10 +101,12 @@ export default function ArticlePetSitterCostDallas() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <p className="text-sm font-semibold text-owner">Owner's guide · Dallas, TX</p>
-      <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl">
+      <header className="hps-head">
+        <p>Owner's guide · Dallas, TX</p>
+        <h1>
         Dog sitter rates in Dallas: what a pet sitter costs per day and overnight
       </h1>
+      </header>
       <Image
         src="/blog/how-much-does-a-pet-sitter-cost-in-dallas.jpg"
         alt={COVER_ALT}

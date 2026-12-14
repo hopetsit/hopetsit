@@ -10,7 +10,7 @@ import { PawMapLogo } from "./PawMapLogo";
  *
  * CTA orange premium réutilisable, 30-40% plus grand que les CTA normaux du
  * site (≈ px-4 py-2 text-sm) pour qu'il ressorte partout. Orange spécifique
- * PawMap demandé par Daniel : #FF6A00 (hover #E85F00).
+ * PawMap demandé par Daniel : #EB4317 (hover #DA3910).
  *
  *   - size="hero"     → grand format (hero des pages)
  *   - size="compact"  → format réduit (Header / Footer)
@@ -46,8 +46,8 @@ export function PawMapCTA({
       aria-label={t("cta_open_pawmap")}
       className={
         "inline-flex items-center justify-center whitespace-nowrap rounded-full " +
-        "bg-[#C92A12] font-bold text-white shadow-lg transition " +
-        "hover:bg-[#9E1F0B] hover:-translate-y-0.5 hover:shadow-xl " +
+        "bg-[#E53715] font-bold text-white shadow-lg transition " +
+        "hover:bg-[#CF3A0B] hover:-translate-y-0.5 hover:shadow-xl " +
         sizeCls +
         (className ? " " + className : "")
       }

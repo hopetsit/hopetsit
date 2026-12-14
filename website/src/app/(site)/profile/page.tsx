@@ -179,7 +179,7 @@ export default function ProfilePage() {
         const staff = st.currentPeriodEnd
           ? new Date(st.currentPeriodEnd).getFullYear() >= 2090
           : false;
-        const gold = "border border-amber-400 bg-gradient-to-r from-[#221C12] to-[#18110A] text-yellow-400";
+        const gold = "border border-amber-400 bg-gradient-to-r from-[#210702] to-[#210702] text-yellow-400";
         const violet = "bg-violet-100 text-violet-800";
         const fuchsia = "bg-fuchsia-100 text-fuchsia-800";
         const amber = "bg-amber-100 text-amber-800";
@@ -314,7 +314,7 @@ export default function ProfilePage() {
       <div className="mb-6 flex items-center justify-between">
         <BackLink href="/dashboard" label={t("nav_dashboard")} />
         <span className={`rounded-full bg-${roleColor} px-3 py-1 text-xs font-semibold uppercase tracking-wider text-white`}>
-          {profile.role}
+          {t(`dash_role_${profile.role}`)}
         </span>
       </div>
 
@@ -367,7 +367,7 @@ export default function ProfilePage() {
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="mt-1.5 text-xs text-walker hover:underline"
+            className="mt-1.5 text-[13px] font-semibold text-owner-dark hover:underline"
           >
             {g("prof_photo_change")}
           </button>
@@ -435,7 +435,7 @@ export default function ProfilePage() {
             )}
           </div>
           {emailStep !== "idle" && (
-            <div className="mt-3 space-y-3 rounded-[20px] bg-[#FAF1EC] p-4">
+            <div className="mt-3 space-y-3 rounded-[20px] bg-[#FFEFE3] p-4">
               {emailStep === "form" ? (
                 <>
                   <label className="block">
@@ -463,7 +463,7 @@ export default function ProfilePage() {
                       type="button"
                       onClick={(e) => void handleEmailRequest(e)}
                       disabled={emailBusy || !newEmail.trim() || !emailPassword}
-                      className="rounded-full bg-[#231715] px-5 py-2 text-sm font-semibold text-white transition hover:bg-black disabled:opacity-50"
+                      className="rounded-full bg-owner px-5 py-2 text-sm font-semibold text-white transition hover:bg-owner-dark disabled:opacity-50"
                     >
                       {emailBusy ? "…" : t("profile_email_send")}
                     </button>
@@ -500,7 +500,7 @@ export default function ProfilePage() {
                       type="button"
                       onClick={(e) => void handleEmailConfirm(e)}
                       disabled={emailBusy || emailCode.trim().length < 4}
-                      className="rounded-full bg-[#231715] px-5 py-2 text-sm font-semibold text-white transition hover:bg-black disabled:opacity-50"
+                      className="rounded-full bg-owner px-5 py-2 text-sm font-semibold text-white transition hover:bg-owner-dark disabled:opacity-50"
                     >
                       {emailBusy ? "…" : t("profile_email_confirm")}
                     </button>
@@ -617,7 +617,7 @@ export default function ProfilePage() {
         <div className="rounded-2xl border border-line bg-tint-soft p-4">
           <h3 className="text-sm font-semibold text-ink">{t("m586_vis_title")}</h3>
           <VisibilityPills value={mapVis} busy={mapVisBusy} onChange={(v) => { void changeMapVis(v); }} labels={{ all: t("v587_all_t"), friends: t("v587_friends_t"), hidden: t("v587_hidden_t") }} descs={{ all: t("v587_all_d"), friends: t("v587_friends_d"), hidden: t("v587_hidden_d") }} notes={[t("v587_live"), t("v587_where")]} />
-          {mapVisMsg && <p className="mt-2 text-xs font-bold text-[#17141F]" role="status">{mapVisMsg}</p>}
+          {mapVisMsg && <p className="mt-2 text-xs font-bold text-[#210702]" role="status">{mapVisMsg}</p>}
         </div>
 
         {/* v413 — Sécurité : double authentification. */}

@@ -10,24 +10,24 @@ import { useEffect, useState } from "react";
 export type StatusToastKind = "live" | "liveOff" | "friends" | "all" | "hidden" | "noGps" | "error" | "follow";
 
 const COLOR: Record<StatusToastKind, string> = {
-  live: "#16A34A",
-  liveOff: "#17141F",
-  friends: "#F06AA0",
-  all: "#2563EB",
-  hidden: "#17141F",
-  noGps: "#C2410C",
-  error: "#C92A12",
-  follow: "#7C3AED",
+  live: "#078A3C",
+  liveOff: "#210702",
+  friends: "#FD729A",
+  all: "#215DEB",
+  hidden: "#210702",
+  noGps: "#C63809",
+  error: "#CF3A0B",
+  follow: "#FC4076",
 };
 const TOP: Record<StatusToastKind, string> = {
-  live: "#3FB96A",
-  liveOff: "#3B2A26",
-  friends: "#F48AB4",
-  all: "#4F7FEF",
-  hidden: "#3B2A26",
-  noGps: "#D8612F",
-  error: "#DB5238",
-  follow: "#9B6BFF",
+  live: "#19BE5C",
+  liveOff: "#391408",
+  friends: "#FE92B0",
+  all: "#5D8EFE",
+  hidden: "#391408",
+  noGps: "#F04C19",
+  error: "#F75B1A",
+  follow: "#FE80A3",
 };
 /** Petit glyphe posé sur la maison : l'état se lit aussi sans la couleur. */
 const BADGE: Record<StatusToastKind, string> = {
@@ -57,9 +57,9 @@ export function StatusToast({ kind, text, dark = false, onClick }: { kind: Statu
       aria-live="polite"
       className="pointer-events-auto inline-flex min-h-[44px] max-w-[min(340px,calc(100vw-32px))] items-center gap-2.5 rounded-full py-1.5 pl-1.5 pr-4 text-left"
       style={{
-        background: dark ? "linear-gradient(180deg,rgba(45,31,27,.95),rgba(36,22,18,.92))" : "linear-gradient(180deg,rgba(255,246,238,.96),rgba(255,242,232,.92))",
-        border: `1px solid ${dark ? "rgba(255,228,214,.22)" : "rgba(255,255,255,.95)"}`,
-        boxShadow: dark ? "0 12px 26px -8px rgba(16,6,2,.6)" : "0 12px 26px -8px rgba(146,64,14,.34)",
+        background: dark ? "linear-gradient(180deg,rgba(37,9,3,.95),rgba(33,7,2,.92))" : "linear-gradient(180deg,rgba(255,248,234,.96),rgba(255,246,228,.92))",
+        border: `1px solid ${dark ? "rgba(255,229,212,.22)" : "rgba(255,255,255,.95)"}`,
+        boxShadow: dark ? "0 12px 26px -8px rgba(33,7,2,.6)" : "0 12px 26px -8px rgba(159,44,6,.34)",
         backdropFilter: "blur(10px)",
         WebkitBackdropFilter: "blur(10px)",
         opacity: shown ? 1 : 0,
@@ -73,7 +73,7 @@ export function StatusToast({ kind, text, dark = false, onClick }: { kind: Statu
           <svg viewBox="0 0 24 24" width="10" height="10" fill="currentColor" dangerouslySetInnerHTML={{ __html: BADGE[kind] }} />
         </span>
       </span>
-      <span className="text-[13px] font-bold leading-snug" style={{ color: dark ? "#FBEFE6" : "#3B2A26" }}>{text}</span>
+      <span className="text-[13px] font-bold leading-snug" style={{ color: dark ? "#FFECDF" : "#391408" }}>{text}</span>
     </Tag>
   );
 }

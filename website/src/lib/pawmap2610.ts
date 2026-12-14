@@ -17,28 +17,28 @@ export type Role2610 = "owner" | "sitter" | "walker";
  *  pastilles d'icône de la bulle, `glow` = lueur des boutons du haut. Partout ailleurs sur le site,
  *  les couleurs de marque (pawmapLegend.ROLE_COLOR) ne changent pas. */
 export const ROLE_2610: Record<Role2610, { color: string; light: string; glow: string }> = {
-  owner: { color: "#ff3a0f", light: "#ff7a52", glow: "rgba(255,58,15,0.75)" },
-  sitter: { color: "#0f62ff", light: "#5ea0ff", glow: "rgba(15,98,255,0.8)" },
-  walker: { color: "#00c24a", light: "#3fd476", glow: "rgba(0,194,74,0.75)" },
+  owner: { color: "#F5551A", light: "#FE9253", glow: "rgba(245,85,26,0.75)" },
+  sitter: { color: "#2B6AFD", light: "#77A1FF", glow: "rgba(48,109,253,0.8)" },
+  walker: { color: "#078A3C", light: "#39C973", glow: "rgba(7,147,64,0.75)" },
 };
-export const GOLD_2610 = "#f6b400";
-export const GOLD_ICON_2610 = "#6b3a00";
-export const LIVE_2610 = "#e8452f";
+export const GOLD_2610 = "#E78C00";
+export const GOLD_ICON_2610 = "#623300";
+export const LIVE_2610 = "#F85F1B";
 /** Halos de la carte (contrat 639 §6). */
-export const BOOST_2610 = "#12d8c9";
-export const FOLLOW_2610 = "#8f5cff";
-export const FRIEND_2610 = "#ff5ad2";
+export const BOOST_2610 = "#1F59E2";
+export const FOLLOW_2610 = "#FD739A";
+export const FRIEND_2610 = "#FD7199";
 /** Point « disponible aujourd'hui » (contrat 639 §5). */
-export const AVAILABLE_2610 = "#1fe074";
-export const VERIFIED_2610 = "#2F6FE0";
-export const ONLINE_2610 = "#16A34A";
-export const OFFLINE_2610 = "#C2410C";
+export const AVAILABLE_2610 = "#21C162";
+export const VERIFIED_2610 = "#316EFD";
+export const ONLINE_2610 = "#078A3C";
+export const OFFLINE_2610 = "#C63809";
 
 /** Surfaces de la bulle et du groupe (maquette §7) : clair / sombre. */
 export function surface2610(dark?: boolean): { bg: string; ink: string; muted: string; line: string; sep: string } {
   return dark
-    ? { bg: "#2B201D", ink: "#F9EDE9", muted: "#b89f98", line: "rgba(255,255,255,.22)", sep: "rgba(255,255,255,.18)" }
-    : { bg: "#ffffff", ink: "#211713", muted: "#7e5e56", line: "rgba(90,40,20,.07)", sep: "rgba(90,40,20,.14)" };
+    ? { bg: "#250903", ink: "#FFEDE0", muted: "#FE9152", line: "rgba(255,255,255,.22)", sep: "rgba(255,255,255,.18)" }
+    : { bg: "#FFFFFF", ink: "#210702", muted: "#7C4833", line: "rgba(106,29,4,.07)", sep: "rgba(106,29,4,.14)" };
 }
 
 export function role2610(r: string | null | undefined): Role2610 {
@@ -155,12 +155,12 @@ export function profilePinHtml2610(o: ProfilePin2610): string {
     ? `<span data-${haloKind}-2610="" style="${ring}border:2px solid ${HALO_2610[haloKind].color};background:rgba(${HALO_2610[haloKind].rgb},.22);box-shadow:0 0 9px 1px rgba(${HALO_2610[haloKind].rgb},.75);${haloKind === "boost" ? "animation:hps2610-boost 2.4s ease-in-out infinite;" : ""}"></span>`
       + (haloKind === "follow" ? `<span data-wave-2610="" style="${ring}border:2px solid ${FOLLOW_2610};animation:hps2610-wave 1.8s ease-out infinite;"></span>` : "")
     : "";
-  const ground = `<span data-ground-2610="" style="position:absolute;left:7px;top:29px;width:18px;height:6px;border-radius:50%;background:radial-gradient(closest-side,rgba(90,40,20,.38),rgba(90,40,20,0));pointer-events:none;"></span>`;
+  const ground = `<span data-ground-2610="" style="position:absolute;left:7px;top:29px;width:18px;height:6px;border-radius:50%;background:radial-gradient(closest-side,rgba(106,29,4,.38),rgba(106,29,4,0));pointer-events:none;"></span>`;
   // Pointe de sélection : carré 9 px tourné à 45°, DERRIÈRE le rond, dépasse d'environ 4 px. Mono-rôle seulement.
   const selTail = o.selected && n === 1
-    ? `<span data-seltail-2610="" style="position:absolute;left:11.5px;top:25.5px;width:9px;height:9px;border-radius:2px;background:${main.color};transform:rotate(45deg);box-shadow:0 1px 2px rgba(90,40,20,.3);"></span>`
+    ? `<span data-seltail-2610="" style="position:absolute;left:11.5px;top:25.5px;width:9px;height:9px;border-radius:2px;background:${main.color};transform:rotate(45deg);box-shadow:0 1px 2px rgba(106,29,4,.3);"></span>`
     : "";
-  const edge = "box-shadow:0 0 0 .5px rgba(90,40,20,.25),0 1px 3px rgba(90,40,20,.35);";
+  const edge = "box-shadow:0 0 0 .5px rgba(106,29,4,.25),0 1px 3px rgba(106,29,4,.35);";
   const disc = n === 1
     ? `<span data-disc-2610="" style="position:absolute;inset:0;border-radius:50%;background:${main.color};${edge}"></span>`
     : `<span data-disc-2610="" style="position:absolute;inset:0;border-radius:50%;overflow:hidden;background:${main.color};${edge}"><svg viewBox="0 0 ${S} ${S}" width="${S}" height="${S}" aria-hidden="true" style="display:block;">${roles
@@ -185,13 +185,13 @@ export function profilePinHtml2610(o: ProfilePin2610): string {
     ? `<img data-photo-2610="" src="${photoUrl.replace(/&/g, "&amp;")}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()" style="position:absolute;left:3px;top:3px;width:${S - 6}px;height:${S - 6}px;border-radius:50%;object-fit:cover;background:#fff;box-shadow:0 0 0 1px #fff;pointer-events:none;" />`
     : "";
   const crown = o.premium
-    ? `<span data-crown-2610="" style="${badge}right:-5px;top:-5px;width:14px;height:14px;background:${GOLD_2610};box-shadow:0 0 0 1.5px #fff,0 1px 3px rgba(90,40,20,.3);"><svg viewBox="0 0 576 512" width="8.4" height="7" fill="${GOLD_ICON_2610}" aria-hidden="true" style="display:block;">${CROWN}</svg></span>`
+    ? `<span data-crown-2610="" style="${badge}right:-5px;top:-5px;width:14px;height:14px;background:${GOLD_2610};box-shadow:0 0 0 1.5px #fff,0 1px 3px rgba(106,29,4,.3);"><svg viewBox="0 0 576 512" width="8.4" height="7" fill="${GOLD_ICON_2610}" aria-hidden="true" style="display:block;">${CROWN}</svg></span>`
     : "";
   const rocket = haloKind === "boost"
-    ? `<span data-rocket-2610="" style="${badge}left:-5px;top:-5px;width:13px;height:13px;background:${BOOST_2610};box-shadow:0 0 0 1.5px #fff,0 1px 3px rgba(90,40,20,.3);"><svg viewBox="0 0 24 24" width="9" height="9" fill="#003d38" aria-hidden="true" style="display:block;">${ROCKET}</svg></span>`
+    ? `<span data-rocket-2610="" style="${badge}left:-5px;top:-5px;width:13px;height:13px;background:${BOOST_2610};box-shadow:0 0 0 1.5px #fff,0 1px 3px rgba(106,29,4,.3);"><svg viewBox="0 0 24 24" width="9" height="9" fill="#0A2567" aria-hidden="true" style="display:block;">${ROCKET}</svg></span>`
     : "";
   const heart = haloKind === "friend"
-    ? `<span data-heart-2610="" style="${badge}left:-6px;top:-6px;width:15px;height:15px;background:linear-gradient(160deg,#f73cc0,#d9159f);box-shadow:0 0 0 1.5px #fff,0 1px 3px rgba(90,40,20,.3);"><svg viewBox="2 3 20 18.35" width="8" height="7.3" fill="#fff" aria-hidden="true" style="display:block;">${HEART}</svg></span>`
+    ? `<span data-heart-2610="" style="${badge}left:-6px;top:-6px;width:15px;height:15px;background:linear-gradient(135deg,#FC4076,#E02F68);box-shadow:0 0 0 1.5px #fff,0 1px 3px rgba(106,29,4,.3);"><svg viewBox="2 3 20 18.35" width="8" height="7.3" fill="#fff" aria-hidden="true" style="display:block;">${HEART}</svg></span>`
     : "";
   // Multi-rôle : les mini-pastilles occupent le bas → les points remontent sur les côtés (jamais sur une mini-pastille).
   const lowLeft = n > 1 ? "left:-3px;bottom:9px;" : "left:-1px;bottom:-1px;";
@@ -209,17 +209,17 @@ export function profilePinHtml2610(o: ProfilePin2610): string {
   // Coche « identité vérifiée » 10 px : le bas gauche revient au point « disponible » → milieu du bord
   // DROIT (mono-rôle) ; multi-rôle : haut, au centre (les côtés portent les points).
   const verified = o.verified
-    ? `<span data-verified-2610="" style="${badge}${n > 1 ? "left:11px;top:-5px" : "right:-5px;top:11px"};width:10px;height:10px;background:${VERIFIED_2610};box-shadow:0 0 0 1.5px #fff,0 1px 3px rgba(90,40,20,.3);"><svg viewBox="0 0 24 24" width="7" height="7" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>`
+    ? `<span data-verified-2610="" style="${badge}${n > 1 ? "left:11px;top:-5px" : "right:-5px;top:11px"};width:10px;height:10px;background:${VERIFIED_2610};box-shadow:0 0 0 1.5px #fff,0 1px 3px rgba(106,29,4,.3);"><svg viewBox="0 0 24 24" width="7" height="7" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>`
     : "";
   const chips = n > 1
     ? `<span data-chips-2610="" style="position:absolute;left:50%;top:27px;transform:translateX(-50%);display:flex;gap:3px;">${roles
-        .map((r) => `<span style="width:12px;height:12px;border-radius:50%;background:${ROLE_2610[r].color};box-shadow:0 0 0 1.5px #fff,0 1px 2px rgba(90,40,20,.3);display:flex;align-items:center;justify-content:center;flex:none;">${icon(r, 8, "#fff")}</span>`)
+        .map((r) => `<span style="width:12px;height:12px;border-radius:50%;background:${ROLE_2610[r].color};box-shadow:0 0 0 1.5px #fff,0 1px 2px rgba(106,29,4,.3);display:flex;align-items:center;justify-content:center;flex:none;">${icon(r, 8, "#fff")}</span>`)
         .join("")}</span>`
     : "";
   const sf = surface2610(o.dark);
   const capTop = n > 1 ? CHIPS_BOTTOM_2610 + 4 : S + 6;
   const caption = o.caption
-    ? `<span data-pin-extra="" style="position:absolute;${o.captionAbove ? `bottom:${S + 8}px` : `top:${capTop}px`};left:50%;transform:translateX(-50%);height:20px;display:inline-flex;align-items:center;padding:0 8px;border-radius:10px;white-space:nowrap;max-width:160px;overflow:hidden;background:${sf.bg};color:${sf.ink};font:600 10.5px/1 Poppins,Inter,system-ui,sans-serif;box-shadow:0 2px 6px -1px rgba(90,40,20,.3);">${esc(o.caption)}</span>`
+    ? `<span data-pin-extra="" style="position:absolute;${o.captionAbove ? `bottom:${S + 8}px` : `top:${capTop}px`};left:50%;transform:translateX(-50%);height:20px;display:inline-flex;align-items:center;padding:0 8px;border-radius:10px;white-space:nowrap;max-width:160px;overflow:hidden;background:${sf.bg};color:${sf.ink};font:600 10.5px/1 Poppins,Inter,system-ui,sans-serif;box-shadow:0 2px 6px -1px rgba(106,29,4,.3);">${esc(o.caption)}</span>`
     : "";
   const bubble = o.selected && o.prices && o.prices.length
     ? priceBubbleHtml2610(o.prices, BUBBLE_BOTTOM_2610, { dark: o.dark, pop: o.pop !== false, rating: o.rating })
@@ -248,7 +248,7 @@ export function priceBubbleHtml2610(prices: Price2610[], bottom: number, opts: {
       const c = ROLE_2610[p.role];
       return (i > 0 ? `<span data-bubble-sep-2610="" style="width:1px;height:14px;background:${sf.sep};margin-right:4px;flex:none;"></span>` : "")
         + `<span style="display:flex;align-items:center;margin-right:8px;white-space:nowrap;">`
-        + `<span style="width:20px;height:20px;border-radius:50%;background:linear-gradient(160deg,${c.light},${c.color});display:flex;align-items:center;justify-content:center;flex:none;">${icon(p.role, 13, "#fff")}</span>`
+        + `<span style="width:20px;height:20px;border-radius:50%;background:linear-gradient(135deg,${c.light},${c.color});display:flex;align-items:center;justify-content:center;flex:none;">${icon(p.role, 13, "#fff")}</span>`
         + `<span style="display:flex;align-items:baseline;gap:1px;margin-left:5px;line-height:1;font-family:Poppins,Inter,system-ui,sans-serif;">`
         + `<span style="font-size:13px;font-weight:800;color:${sf.ink};letter-spacing:-.01em;">${esc(p.amount)}</span>`
         + (p.unit ? `<span style="font-size:9.5px;font-weight:600;color:${sf.muted};">${esc(p.unit)}</span>` : "")
@@ -257,10 +257,10 @@ export function priceBubbleHtml2610(prices: Price2610[], bottom: number, opts: {
     .join("");
   // Étiquette de note : pilule dorée 16 px à cheval sur le bord supérieur, à 10 px du bord droit.
   const rating = opts.rating
-    ? `<span data-bubble-rating-2610="" style="position:absolute;right:10px;top:-10px;height:16px;display:flex;align-items:center;gap:1px;padding:0 5px 0 3px;border-radius:999px;background:#ffc526;box-shadow:0 0 0 1.5px ${sf.bg};white-space:nowrap;"><svg viewBox="0 0 24 24" width="11" height="11" fill="#3d2600" aria-hidden="true" style="display:block;">${STAR}</svg><span style="font:800 10px/1 Poppins,Inter,system-ui,sans-serif;color:#3d2600;">${esc(opts.rating)}</span></span>`
+    ? `<span data-bubble-rating-2610="" style="position:absolute;right:10px;top:-10px;height:16px;display:flex;align-items:center;gap:1px;padding:0 5px 0 3px;border-radius:999px;background:#FFA721;box-shadow:0 0 0 1.5px ${sf.bg};white-space:nowrap;"><svg viewBox="0 0 24 24" width="11" height="11" fill="#452300" aria-hidden="true" style="display:block;">${STAR}</svg><span style="font:800 10px/1 Poppins,Inter,system-ui,sans-serif;color:#452300;">${esc(opts.rating)}</span></span>`
     : "";
   const anim = opts.pop ? "transform-origin:50% 100%;animation:hps2610-bub .28s cubic-bezier(.3,1.5,.5,1) both;" : "";
-  return `<span data-price-bubble-2610="" style="position:absolute;left:50%;bottom:${bottom}px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;filter:drop-shadow(0 1px 1px rgba(90,40,20,.2)) drop-shadow(0 6px 9px rgba(90,40,20,.24));cursor:pointer;${anim}">`
+  return `<span data-price-bubble-2610="" style="position:absolute;left:50%;bottom:${bottom}px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;filter:drop-shadow(0 1px 1px rgba(106,29,4,.2)) drop-shadow(0 6px 9px rgba(106,29,4,.24));cursor:pointer;${anim}">`
     + `<span data-bubble-2610="" style="position:relative;z-index:1;display:flex;align-items:center;height:28px;padding:0 4px;border-radius:999px;background:${sf.bg};box-shadow:inset 0 0 0 1px ${sf.line};">${segs}${rating}</span>`
     + `<span data-tail-2610="" style="position:relative;z-index:0;display:block;width:11px;height:11px;border-radius:3px;background:${sf.bg};transform:rotate(45deg);margin-top:-5.5px;"></span></span>`;
 }
@@ -288,7 +288,7 @@ export function visiblePrices2610(viewer: string | null | undefined, profileRole
 }
 
 /**
- * Groupe v2 (maquette §6) : rond 32, fond blanc (sombre #262123), PAS de contour blanc, même filet
+ * Groupe v2 (maquette §6) : rond 32, fond blanc (sombre #250903), PAS de contour blanc, même filet
  * et même ombre que les pastilles, anneau 3,3 px partagé proportionnellement aux rôles (petit écart),
  * nombre 13 px très gras. « dès X » masqué, montré seulement quand le groupe est touché (`fromLabel`) :
  * pilule 24 px, point 7 px à la couleur du rôle, « dès » 10 px secondaire, prix 12 px très gras.
@@ -315,13 +315,13 @@ export function clusterHtml2610(o: { counts: Partial<Record<Role2610, number>>; 
   const label = o.total > 99 ? "99+" : String(o.total);
   const sf = surface2610(o.dark);
   const from = o.fromLabel
-    ? `<span data-cluster-from-2610="" style="position:absolute;left:50%;top:${S + 5}px;transform:translateX(-50%);display:flex;align-items:center;gap:4px;height:24px;padding:0 10px 0 8px;border-radius:999px;background:${sf.bg};box-shadow:inset 0 0 0 1px ${sf.line},0 1px 1px rgba(90,40,20,.2),0 6px 9px -2px rgba(90,40,20,.24);white-space:nowrap;font-family:Poppins,Inter,system-ui,sans-serif;">`
+    ? `<span data-cluster-from-2610="" style="position:absolute;left:50%;top:${S + 5}px;transform:translateX(-50%);display:flex;align-items:center;gap:4px;height:24px;padding:0 10px 0 8px;border-radius:999px;background:${sf.bg};box-shadow:inset 0 0 0 1px ${sf.line},0 1px 1px rgba(106,29,4,.2),0 6px 9px -2px rgba(106,29,4,.24);white-space:nowrap;font-family:Poppins,Inter,system-ui,sans-serif;">`
       + `<span style="width:7px;height:7px;border-radius:50%;background:${ROLE_2610[o.fromLabel.role].color};flex:none;"></span>`
       + (o.fromLabel.from ? `<span style="font-size:10px;font-weight:600;color:${sf.muted};">${esc(o.fromLabel.from)}</span>` : "")
       + `<span style="font-size:12px;font-weight:800;color:${sf.ink};">${esc(o.fromLabel.amount)}</span></span>`
     : "";
   return `<div data-cluster-2610="" ${o.fromLabel ? 'data-cluster-open-2610=""' : ""} style="position:relative;width:${S}px;height:${S}px;">`
-    + `<div style="position:absolute;inset:0;border-radius:50%;background:${sf.bg};box-shadow:0 0 0 .5px rgba(90,40,20,.25),0 1px 3px rgba(90,40,20,.35);">`
+    + `<div style="position:absolute;inset:0;border-radius:50%;background:${sf.bg};box-shadow:0 0 0 .5px rgba(106,29,4,.25),0 1px 3px rgba(106,29,4,.35);">`
     + `<svg viewBox="0 0 ${S} ${S}" width="${S}" height="${S}" aria-hidden="true" style="position:absolute;inset:0;z-index:0;display:block;">${svg}</svg>`
     + `<span style="position:absolute;z-index:1;inset:0;display:flex;align-items:center;justify-content:center;font:800 ${label.length > 2 ? 10.5 : 13}px/1 Poppins,Inter,system-ui,sans-serif;letter-spacing:-.04em;color:${sf.ink};">${label}</span>`
     + `</div>${from}</div>`;
@@ -371,11 +371,11 @@ export function popOnce2610(id: string, selected: boolean, now = Date.now()): bo
 
 /** Images clés (rebond de la sélection, apparition de la bulle, onde PawFollow, point « en direct » pulsé). */
 export const PAWMAP_2610_CSS = `
-@keyframes hps2610-boost { 0%,100% { box-shadow:0 0 9px 1px rgba(18,216,201,.75); } 50% { box-shadow:0 0 15px 4px rgba(18,216,201,.95); } }
+@keyframes hps2610-boost { 0%,100% { box-shadow:0 0 9px 1px rgba(31,89,226,.75); } 50% { box-shadow:0 0 15px 4px rgba(31,89,226,.95); } }
 @keyframes hps2610-wave { 0% { transform:scale(1); opacity:.75; } 100% { transform:scale(1.6); opacity:0; } }
 @keyframes hps2610-pop { 0% { transform:scale(1); } 100% { transform:scale(1.18); } }
 @keyframes hps2610-bub { 0% { opacity:0; transform:translateX(-50%) translateY(6px) scale(.7); } 100% { opacity:1; transform:translateX(-50%) translateY(0) scale(1); } }
-@keyframes hps2610-pulse { 0% { box-shadow:0 0 0 1.5px #fff,0 0 0 0 rgba(232,69,47,.55); } 70% { box-shadow:0 0 0 1.5px #fff,0 0 0 7px rgba(232,69,47,0); } 100% { box-shadow:0 0 0 1.5px #fff,0 0 0 0 rgba(232,69,47,0); } }
+@keyframes hps2610-pulse { 0% { box-shadow:0 0 0 1.5px #fff,0 0 0 0 rgba(248,95,27,.55); } 70% { box-shadow:0 0 0 1.5px #fff,0 0 0 7px rgba(248,95,27,0); } 100% { box-shadow:0 0 0 1.5px #fff,0 0 0 0 rgba(248,95,27,0); } }
 .hps2610-dim { opacity:.85; }
 .hps2610-btn { transition: transform .15s; }
 .hps2610-btn:hover > span { transform: translateY(-1px); }

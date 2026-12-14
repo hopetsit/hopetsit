@@ -110,21 +110,21 @@ export default function LiveBanner664() {
     setLive(null);
     router.push(to || "/dashboard");
   };
-  const line = role === "walker" ? "#BFE8CC" : role === "sitter" ? "#C9DDFB" : "#F3D3CB";
+  const line = role === "walker" ? "#A9ECC6" : role === "sitter" ? "#CCDCFF" : "#FFD7BE";
   return (
     <div className="pointer-events-none fixed inset-x-0 top-[62px] z-[1700] flex justify-center px-3 min-[1240px]:top-[74px] lg:justify-end lg:px-6" role="status" aria-live="polite">
       <div key={`${live.id}|${live.at}`} className="hps-banner-664 pointer-events-auto flex w-full max-w-[420px] items-center rounded-[20px] bg-white" data-live-banner-664={live.type}
-        style={{ boxShadow: `0 0 0 1.5px ${line}, 0 18px 40px -16px rgba(60, 20, 10, .5)` }}
+        style={{ boxShadow: `0 0 0 1.5px ${line}, 0 18px 40px -16px rgba(64,16,3,.5)` }}
         onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
         <button type="button" onClick={open} className="flex min-h-[64px] min-w-0 flex-1 items-center gap-3 py-2.5 pl-3 pr-1 text-left">
           <PawDisc664 role={role} size={42} />
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-[15.5px] font-extrabold leading-snug text-[#231715]">{live.title}</span>
-            {live.body && <span className="block truncate text-[14px] font-semibold leading-snug text-[#6B3F35]">{live.body}</span>}
+            <span className="block truncate text-[15.5px] font-extrabold leading-snug text-[#210702]">{live.title}</span>
+            {live.body && <span className="block truncate text-[14px] font-semibold leading-snug text-[#5F2D1B]">{live.body}</span>}
           </span>
         </button>
         <button type="button" onClick={() => setLive(null)} aria-label={h664(lang, "n_close")} className="grid h-12 w-11 shrink-0 place-items-center rounded-[20px]">
-          <AppIcon name="close" size={16} color="#6B3F35" />
+          <AppIcon name="close" size={16} color="#5F2D1B" />
         </button>
       </div>
     </div>

@@ -100,10 +100,12 @@ export default function ArticleFetesParis() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-16 md:py-24">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <p className="text-sm font-semibold text-owner">Guide pratique · Paris</p>
-      <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl">
+      <header className="hps-head">
+        <p>Guide pratique · Paris</p>
+        <h1>
         Faire garder son chien ou son chat pendant les fêtes à Paris
       </h1>
+      </header>
       <p className="mt-4 text-lg leading-relaxed text-ink-muted">
         Noël chez les parents en province, le réveillon à l'étranger, quelques jours au ski : entre
         Noël et le Nouvel An, beaucoup de Parisiens partent en même temps. C'est aussi la période où

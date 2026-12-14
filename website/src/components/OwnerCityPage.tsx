@@ -598,8 +598,10 @@ export default function OwnerCityPage({
           🍂 Vacances de la Toussaint (17 oct. – 2 nov.) : les gardiens se réservent maintenant.
         </p>
       )}
-      {!paris && <p className="mt-3 text-sm font-semibold text-owner">{copy.kicker(city)}</p>}
-      <h1 className="mt-1.5 font-display text-[1.6rem] font-extrabold leading-[1.15] tracking-tight text-ink md:mt-2 md:text-4xl">{heading}</h1>
+      <header className="hps-head hps-head--ville">
+        {!paris && <p>{copy.kicker(city)}</p>}
+        <h1>{heading.replace(/ ([:?!])/g, "\u00A0$1")}</h1>
+      </header>
 
       {/* 07/10/2026 (SAM) — page Paris : la question « Vous habitez où ? »
           passe JUSTE SOUS LE TITRE. Mesuré en ligne à 375 px : placée sous les
@@ -667,7 +669,7 @@ export default function OwnerCityPage({
       {/* ——— sous la ligne de flottaison ——— */}
       {!paris && <p className="mt-10 text-base leading-relaxed text-ink-muted md:text-lg">{copy.intro(city)}</p>}
 
-      <div className="mt-8 rounded-2xl border border-owner/20 bg-owner-light/60 p-6">
+      <div className="mt-8 rounded-2xl border border-[#FFD6BD] bg-[#FFF1E5] p-6">
         <p className="text-sm leading-relaxed text-ink">{city.local}</p>
       </div>
 

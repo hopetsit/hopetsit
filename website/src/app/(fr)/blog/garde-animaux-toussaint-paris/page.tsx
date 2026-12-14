@@ -105,10 +105,12 @@ export default function ArticleToussaintParis() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <p className="text-sm font-semibold text-owner">Guide propriétaires · Paris · Toussaint 2026</p>
-      <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl">
+      <header className="hps-head">
+        <p>Guide propriétaires · Paris · Toussaint 2026</p>
+        <h1>
         {HEADLINE}
       </h1>
+      </header>
       <p className="mt-4 text-lg leading-relaxed text-ink-muted">
         Du vendredi 17 octobre au soir au lundi 2 novembre 2026 au matin, Paris
         (zone C) est en vacances. Si vous partez, une question se pose avant

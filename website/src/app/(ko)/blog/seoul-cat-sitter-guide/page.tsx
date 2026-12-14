@@ -115,10 +115,12 @@ export default function ArticleSeoulCatSitterGuide() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-16 md:py-24">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <p className="text-sm font-semibold text-owner">생활 가이드 · 서울 · 고양이</p>
-      <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl">
-        서울 아파트 고양이 돌봄 : 방문 캣시터와 탁묘, 무엇이 맞을까
+      <header className="hps-head">
+        <p>생활 가이드 · 서울 · 고양이</p>
+        <h1>
+        서울 아파트 고양이 돌봄&nbsp;: 방문 캣시터와 탁묘, 무엇이 맞을까
       </h1>
+      </header>
       <Image
         src="/blog/seoul-cat-sitter-guide.jpg"
         alt={COVER_ALT}

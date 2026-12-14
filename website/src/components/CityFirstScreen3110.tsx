@@ -67,7 +67,7 @@ export function CityFirstScreen3110({ city }: { city: RecruitCity }) {
 
   const t = TXT[lang];
   if (faces == null) {
-    return <div className="mt-3 min-h-[120px] rounded-3xl border border-owner/20 bg-owner-light/60" aria-busy="true" data-city-first-3110="loading" />;
+    return <div className="mt-3 min-h-[120px] rounded-3xl border border-[#FFD6BD] bg-[#FFF1E5]" aria-busy="true" data-city-first-3110="loading" />;
   }
   if (faces >= CITY_FORM_MIN_SITTERS) {
     return (
@@ -85,19 +85,19 @@ export function CityFirstScreen3110({ city }: { city: RecruitCity }) {
     );
   }
   return (
-    <div id="publier" className="mt-3 scroll-mt-20 rounded-3xl border border-sitter/25 p-4 md:mx-auto md:max-w-md" style={{ background: "#E3EFFE" }} data-city-first-3110="recruit" data-city-faces={faces}>
-      <p className="text-[17px] font-extrabold leading-snug" style={{ color: "#1E4FB0" }}>{t.few_title(city.name)}</p>
+    <div id="publier" className="mt-3 scroll-mt-20 rounded-3xl border border-[#CBDCFF] p-4 md:mx-auto md:max-w-md" style={{ background: "#E6EEFF" }} data-city-first-3110="recruit" data-city-faces={faces}>
+      <p className="text-[17px] font-extrabold leading-snug" style={{ color: "#1B50CC" }}>{t.few_title(city.name)}</p>
       <p className="mt-1.5 text-[14px] leading-snug text-ink">{t.few_body}</p>
       <Link
         href={`${RECRUIT_PATH_PREFIX[city.lang]}/${city.slug}`}
         id="hero-publier"
         className="mt-3 block w-full rounded-full px-6 py-4 text-center text-lg font-extrabold text-white shadow-card"
-        style={{ background: "linear-gradient(135deg,#2F6FD6,#1E4FB0)" }}
+        style={{ background: "linear-gradient(135deg,#2B6AFD,#215DEB)" }}
         onClick={() => trackSiteEvent("cta_click", { label: "ville_devenir_gardien" })}
       >
         {t.few_cta}
       </Link>
-      <Link href="/#publier" className="mt-3 block text-center text-[13px] font-bold underline-offset-2 hover:underline" style={{ color: "#9E1F0B" }} onClick={() => trackSiteEvent("cta_click", { label: "ville_publier_quand_meme" })}>
+      <Link href="/#publier" className="mt-3 block text-center text-[13px] font-bold underline-offset-2 hover:underline" style={{ color: "#A82E06" }} onClick={() => trackSiteEvent("cta_click", { label: "ville_publier_quand_meme" })}>
         {t.few_owner}
       </Link>
     </div>

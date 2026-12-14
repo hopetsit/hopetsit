@@ -87,7 +87,7 @@ export function useRequestFromLabels622(items: (MapRequestPricing622 | null | un
 }
 
 /** Ligne de la fiche d'une demande sans budget. */
-export function RequestFromLine622({ pricing, color = "#C92A12" }: { pricing: MapRequestPricing622; color?: string }) {
+export function RequestFromLine622({ pricing, color = "#CF3A0B" }: { pricing: MapRequestPricing622; color?: string }) {
   const { lang } = useT();
   const body = requestEstimateBody622(pricing, true);
   const key = requestFicheKey622(body);

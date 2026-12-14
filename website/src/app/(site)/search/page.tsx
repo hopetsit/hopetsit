@@ -115,14 +115,14 @@ export default function SearchPage() {
         <BackLink href="/dashboard" label={t("nav_dashboard")} />
       </div>
 
-      <h1 className="font-display text-[28px] font-extrabold leading-tight text-[#231715] md:text-4xl">{g("search_title")}</h1>
+      <h1 className="font-display text-[28px] font-extrabold leading-tight text-[#210702] md:text-4xl">{g("search_title")}</h1>
 
-      <div className="mt-5 inline-flex max-w-full rounded-[26px] p-1" style={{ background: "#FBE9E5" }} role="tablist">
+      <div className="mt-5 inline-flex max-w-full rounded-[26px] p-1" style={{ background: "#FFEBDE" }} role="tablist">
         {(["sitter", "walker"] as const).map((k) => {
           const on = kind === k;
-          const c = k === "walker" ? "#16A34A" : "#2563EB";
+          const c = k === "walker" ? "#078A3C" : "#215DEB";
           return (
-            <button key={k} type="button" role="tab" aria-selected={on} onClick={() => setKind(k)} className="inline-flex min-h-[44px] min-w-0 items-center gap-1.5 rounded-full px-3 text-[14px] font-extrabold min-[360px]:px-4" style={on ? { background: c, color: "#fff" } : { color: "#6B3F35" }}>
+            <button key={k} type="button" role="tab" aria-selected={on} onClick={() => setKind(k)} className="inline-flex min-h-[44px] min-w-0 items-center gap-1.5 rounded-full px-3 text-[14px] font-extrabold min-[360px]:px-4" style={on ? { background: c, color: "#fff" } : { color: "#5F2D1B" }}>
               <AppIcon name={k === "walker" ? "walker" : "home"} size={16} color={on ? "#fff" : c} />{g(k === "walker" ? "search_tab_walkers" : "search_tab_sitters")}
             </button>
           );
@@ -131,45 +131,45 @@ export default function SearchPage() {
 
       {/* LA ZONE, toujours écrite : d'où on cherche, et jusqu'où. */}
       {ready && zone && !editing && (
-        <section className="mt-4 rounded-[22px] bg-white p-4 md:p-5" style={{ boxShadow: "inset 0 0 0 1.5px #F3D3CB" }} data-zone-664={zone.source} data-zone-km-664={km}>
+        <section className="mt-4 rounded-[22px] bg-white p-4 md:p-5" style={{ boxShadow: "inset 0 0 0 1.5px #FFD7BE" }} data-zone-664={zone.source} data-zone-km-664={km}>
           <div className="flex flex-wrap items-center justify-between gap-2.5">
-            <p className="flex min-w-0 items-start gap-2 text-[17px] font-extrabold leading-snug text-[#231715]">
-              <AppIcon name="pin" size={19} color="#C92A12" className="mt-[2px] shrink-0" />
-              <span className="min-w-0">{zone.source === "phone" ? t("map_around_title") : around664(lang, place)}{zone.source === "profile" && <span className="block text-[14px] font-semibold text-[#6B3F35]">{h664(lang, "z_from_profile")}</span>}</span>
+            <p className="flex min-w-0 items-start gap-2 text-[17px] font-extrabold leading-snug text-[#210702]">
+              <AppIcon name="pin" size={19} color="#CF3A0B" className="mt-[2px] shrink-0" />
+              <span className="min-w-0">{zone.source === "phone" ? t("map_around_title") : around664(lang, place)}{zone.source === "profile" && <span className="block text-[14px] font-semibold text-[#5F2D1B]">{h664(lang, "z_from_profile")}</span>}</span>
             </p>
-            <button type="button" onClick={() => { setCityText(""); setEditing(true); }} className="inline-flex min-h-[44px] items-center rounded-full px-4 text-[14px] font-bold" style={{ background: "#FBE9E5", color: "#9E1F0B" }} data-zone-change-664="">{h664(lang, "z_change")}</button>
+            <button type="button" onClick={() => { setCityText(""); setEditing(true); }} className="inline-flex min-h-[44px] items-center rounded-full px-4 text-[14px] font-bold" style={{ background: "#FFEBDE", color: "#A82E06" }} data-zone-change-664="">{h664(lang, "z_change")}</button>
           </div>
-          <p className="mt-3 text-[14px] font-bold text-[#6B3F35]" id="rayon664">{h664(lang, "z_radius")}</p>
+          <p className="mt-3 text-[14px] font-bold text-[#5F2D1B]" id="rayon664">{h664(lang, "z_radius")}</p>
           <div className="mt-1.5 grid max-w-md grid-cols-5 gap-1.5" role="radiogroup" aria-labelledby="rayon664">
             {RADII_664.map((r) => (
-              <button key={r} type="button" role="radio" aria-checked={km === r} onClick={() => { setKm(r); saveRadius664(me, r); }} className="min-h-[44px] whitespace-nowrap rounded-full px-1 text-[13.5px] font-extrabold" style={km === r ? { background: "#C92A12", color: "#fff" } : { background: "#FBE9E5", color: "#9E1F0B" }}>{r} km</button>
+              <button key={r} type="button" role="radio" aria-checked={km === r} onClick={() => { setKm(r); saveRadius664(me, r); }} className="min-h-[44px] whitespace-nowrap rounded-full px-1 text-[13.5px] font-extrabold" style={km === r ? { background: "#E53715", color: "#fff" } : { background: "#FFEBDE", color: "#A82E06" }}>{r} km</button>
             ))}
           </div>
-          <Link href={`/map?lat=${zone.lat}&lng=${zone.lng}&z=${zoomForRadius664(km).toFixed(1)}`} className="mt-3 inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-bold underline underline-offset-4" style={{ color: "#9E1F0B" }}><AppIcon name="map" size={16} color="#9E1F0B" />PawMap</Link>
+          <Link href={`/map?lat=${zone.lat}&lng=${zone.lng}&z=${zoomForRadius664(km).toFixed(1)}`} className="mt-3 inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-bold underline underline-offset-4" style={{ color: "#A82E06" }}><AppIcon name="map" size={16} color="#A82E06" />PawMap</Link>
         </section>
       )}
       {ready && (editing || !zone) && me && (
-        <section className="mt-4 rounded-[22px] bg-white p-4 md:p-5" style={{ boxShadow: "inset 0 0 0 1.5px #F3D3CB" }} data-zone-664="ask">
-          <p className="text-[18px] font-extrabold text-[#231715]">{h664(lang, "z_need_t")}</p>
-          {!zone && <p className="mt-1 text-[15px] font-semibold leading-snug text-[#6B3F35]">{h664(lang, "z_need_s")}</p>}
+        <section className="mt-4 rounded-[22px] bg-white p-4 md:p-5" style={{ boxShadow: "inset 0 0 0 1.5px #FFD7BE" }} data-zone-664="ask">
+          <p className="text-[18px] font-extrabold text-[#210702]">{h664(lang, "z_need_t")}</p>
+          {!zone && <p className="mt-1 text-[15px] font-semibold leading-snug text-[#5F2D1B]">{h664(lang, "z_need_s")}</p>}
           <div className="mt-3"><CityAutocomplete616 lang={lang} label={h664(lang, "z_choose")} placeholder={g("search_city_ph")} value={cityText} coords={null} onChange={pickCity} /></div>
         </section>
       )}
 
       {failed ? (
-        <div className="mt-5 rounded-[22px] p-5" style={{ background: "#FBDDD5" }} role="alert">
-          <p className="text-[16px] font-bold" style={{ color: "#8A1A08" }}>{h664(lang, "z_error")}</p>
+        <div className="mt-5 rounded-[22px] p-5" style={{ background: "#FFE2D0" }} role="alert">
+          <p className="text-[16px] font-bold" style={{ color: "#902705" }}>{h664(lang, "z_error")}</p>
           <div className="mt-3 max-w-xs"><SignatureButton tone="owner" kind="secondary" label={h664(lang, "z_retry")} onClick={() => run()} /></div>
         </div>
       ) : !ready || (zone && loading && rows.length === 0) ? (
         <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true" aria-label={t("common_loading")}>
-          {[0, 1, 2].map((k) => <div key={k} className="h-[170px] animate-pulse rounded-[22px]" style={{ background: "#FBE9E5" }} />)}
+          {[0, 1, 2].map((k) => <div key={k} className="h-[170px] animate-pulse rounded-[22px]" style={{ background: "#FFEBDE" }} />)}
         </div>
       ) : !zone ? null : rows.length === 0 ? (
-        <div className="mt-5 rounded-[22px] bg-white px-5 py-9 text-center" style={{ boxShadow: "inset 0 0 0 1.5px #F3D3CB" }} data-zone-empty-664="">
-          <span className="mx-auto grid h-14 w-14 place-items-center rounded-full" style={{ background: "#FBE9E5" }}><AppIcon name="search" size={26} color="#C92A12" /></span>
-          <p className="mt-3 font-display text-[19px] font-extrabold text-[#231715]">{h664(lang, "z_none_t")}</p>
-          <p className="mx-auto mt-1 max-w-sm text-[15px] font-semibold text-[#6B3F35]">{place} · {km} km. {h664(lang, "z_none_s")}</p>
+        <div className="mt-5 rounded-[22px] bg-white px-5 py-9 text-center" style={{ boxShadow: "inset 0 0 0 1.5px #FFD7BE" }} data-zone-empty-664="">
+          <span className="mx-auto grid h-14 w-14 place-items-center rounded-full" style={{ background: "#FFEBDE" }}><AppIcon name="search" size={26} color="#CF3A0B" /></span>
+          <p className="mt-3 font-display text-[19px] font-extrabold text-[#210702]">{h664(lang, "z_none_t")}</p>
+          <p className="mx-auto mt-1 max-w-sm text-[15px] font-semibold text-[#5F2D1B]">{place} · {km} km. {h664(lang, "z_none_s")}</p>
           <div className="mx-auto mt-4 max-w-xs"><SignatureButton tone="owner" icon="pin" label={h664(lang, "z_change")} onClick={() => { setCityText(""); setEditing(true); try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch { /* */ } }} /></div>
         </div>
       ) : (
@@ -241,7 +241,7 @@ function ProviderCard({
             // eslint-disable-next-line @next/next/no-img-element
             <img src={provider.avatar.url} alt="" className="h-full w-full object-cover" />
           ) : (
-            <AppIcon name="paw" size={26} color="#C92A12" />
+            <AppIcon name="paw" size={26} color="#CF3A0B" />
           )}
         </div>
         <div className="min-w-0 flex-1">

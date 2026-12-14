@@ -10,7 +10,7 @@ import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from "react-lea
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 
-const PIN = `<svg width="34" height="44" viewBox="0 0 34 44" xmlns="http://www.w3.org/2000/svg"><path d="M17 43C17 43 3 25.5 3 15.5A14 14 0 0 1 31 15.5C31 25.5 17 43 17 43Z" fill="#C92A12" stroke="#fff" stroke-width="2.5"/><circle cx="17" cy="15.5" r="5.5" fill="#fff"/></svg>`;
+const PIN = `<svg width="34" height="44" viewBox="0 0 34 44" xmlns="http://www.w3.org/2000/svg"><path d="M17 43C17 43 3 25.5 3 15.5A14 14 0 0 1 31 15.5C31 25.5 17 43 17 43Z" fill="#CF3A0B" stroke="#fff" stroke-width="2.5"/><circle cx="17" cy="15.5" r="5.5" fill="#fff"/></svg>`;
 
 function Recenter({ lat, lng }: { lat: number; lng: number }) {
   const map = useMap();

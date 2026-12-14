@@ -304,11 +304,11 @@ export default function BoutiquePage() {
       </div>
 
       {/* 02/10 (607, « plus joli ») — en-tête aéré et hiérarchisé. */}
-      <header className="rounded-[28px] bg-gradient-to-br from-[#FFF4EC] via-white to-[#F5EFFF] p-6 shadow-[0_20px_44px_-30px_rgba(201,42,18,0.55)] ring-1 ring-line md:p-8">
-        <h1 className="text-balance font-display text-[32px] font-extrabold leading-[1.1] tracking-[-0.03em] text-[#231715] md:text-5xl">
+      <header className="rounded-[28px] bg-gradient-to-br from-[#FFF2E8] via-white to-[#FFF0F5] p-6 shadow-[0_20px_44px_-30px_rgba(229,55,21,0.55)] ring-1 ring-line md:p-8">
+        <h1 className="text-balance font-display text-[32px] font-extrabold leading-[1.1] tracking-[-0.03em] text-[#210702] md:text-5xl">
           {t("shop_title")}
         </h1>
-        <p className="mt-3 max-w-2xl text-base leading-relaxed text-[#6E4F48] md:text-lg">
+        <p className="mt-3 max-w-2xl text-base leading-relaxed text-[#6A3825] md:text-lg">
           {t("shop_subtitle")}
         </p>
         {/* v23.1.390 — chips « jours restants » comme dans l'app (Daniel). */}
@@ -332,10 +332,10 @@ export default function BoutiquePage() {
       {/* Tabs sections — ordre Daniel : PawBoost · PawFollow · PawSpot · Premium.
           v561 — handoff « Paw Buttons » : 4 cartes verre dépoli (design
           uniquement, mêmes sections / mêmes actions). */}
-      <div className="relative mt-6 overflow-hidden rounded-[30px] bg-[#F1E9E2] p-3">
-        <div className="pointer-events-none absolute -left-16 -top-20 h-56 w-56 rounded-full bg-[#F7B9A6] opacity-80 blur-[50px]" />
-        <div className="pointer-events-none absolute -right-16 -top-10 h-56 w-56 rounded-full bg-[#F2D68A] opacity-80 blur-[50px]" />
-        <div className="pointer-events-none absolute -bottom-28 left-[35%] h-52 w-56 rounded-full bg-[#C9B5F5] opacity-90 blur-[50px]" />
+      <div className="relative mt-6 overflow-hidden rounded-[30px] bg-[#FFEECF] p-3">
+        <div className="pointer-events-none absolute -left-16 -top-20 h-56 w-56 rounded-full bg-[#FFC5A1] opacity-80 blur-[50px]" />
+        <div className="pointer-events-none absolute -right-16 -top-10 h-56 w-56 rounded-full bg-[#FFD07D] opacity-80 blur-[50px]" />
+        <div className="pointer-events-none absolute -bottom-28 left-[35%] h-52 w-56 rounded-full bg-[#FFBBCE] opacity-90 blur-[50px]" />
         {/* 02/10 (607) — 4 colonnes égales sur toute la largeur (bureau), 2 × 2 sinon,
             avec l'état de mon abonnement sur chaque carte. */}
         <div className="relative grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -345,9 +345,9 @@ export default function BoutiquePage() {
             active={section === "boost"}
             state={cardStates.boost}
             onClick={() => setSection("boost")}
-            g1="#FF6B4A"
-            g2="#E0361F"
-            shadow="rgba(224,54,31,.6)"
+            g1="#FE8C4B"
+            g2="#EB4317"
+            shadow="rgba(235,67,23,.6)"
             icon={CARD_ICONS.boost}
           />
           <SectionTab
@@ -356,9 +356,9 @@ export default function BoutiquePage() {
             active={section === "premium"}
             state={cardStates.follow}
             onClick={() => setSection("premium")}
-            g1="#9B6BFF"
-            g2="#6A34E0"
-            shadow="rgba(106,52,224,.6)"
+            g1="#FE80A3"
+            g2="#EE386F"
+            shadow="rgba(238,56,111,.6)"
             icon={CARD_ICONS.follow}
           />
           {/* v23.1.353 — PawSpot communautaire : pour TOUS les rôles (plus
@@ -369,9 +369,9 @@ export default function BoutiquePage() {
             active={section === "mapboost"}
             state={cardStates.spot}
             onClick={() => setSection("mapboost")}
-            g1="#FFC23D"
-            g2="#F0900A"
-            shadow="rgba(240,144,10,.6)"
+            g1="#FFB336"
+            g2="#EB8F00"
+            shadow="rgba(235,143,0,.6)"
             icon={CARD_ICONS.spot}
           />
           {/* v23.1.387 — PawPremium : bundle PawFollow + PawSpot + exclusifs. */}
@@ -381,10 +381,10 @@ export default function BoutiquePage() {
             active={section === "pawpremium"}
             state={cardStates.premium}
             onClick={() => setSection("pawpremium")}
-            g1="#3A3028"
-            g2="#130804"
-            shadow="rgba(35,23,21,.55)"
-            titleColor="#FFD34D"
+            g1="#3A1408"
+            g2="#210702"
+            shadow="rgba(33,7,2,.55)"
+            titleColor="#FFBB46"
             icon={CARD_ICONS.premium}
           />
         </div>
@@ -518,16 +518,16 @@ function guessCountryFromCurrency(currency: string): string {
 // v561 — handoff « Paw Buttons » : icônes pleines des 4 cartes (paths du prototype).
 const CARD_ICONS = {
   boost: (
-    <svg width="26" height="26" viewBox="0 0 24 24" fill="#E0361F" aria-hidden="true"><path d="M12 2c3 2.2 4.5 5.6 4.5 9.6 0 1.5-.2 2.9-.6 4.2H8.1c-.4-1.3-.6-2.7-.6-4.2C7.5 7.6 9 4.2 12 2z"/><circle cx="12" cy="9.5" r="1.9" fill="rgba(255,255,255,.92)"/><path d="M7.9 11.5 4.5 15v3.2l3.6-1.6zM16.1 11.5l3.4 3.5v3.2l-3.6-1.6z"/><path d="M10.2 17.2h3.6L12 22z" opacity=".55"/></svg>
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="#EB4317" aria-hidden="true"><path d="M12 2c3 2.2 4.5 5.6 4.5 9.6 0 1.5-.2 2.9-.6 4.2H8.1c-.4-1.3-.6-2.7-.6-4.2C7.5 7.6 9 4.2 12 2z"/><circle cx="12" cy="9.5" r="1.9" fill="rgba(255,255,255,.92)"/><path d="M7.9 11.5 4.5 15v3.2l3.6-1.6zM16.1 11.5l3.4 3.5v3.2l-3.6-1.6z"/><path d="M10.2 17.2h3.6L12 22z" opacity=".55"/></svg>
   ),
   follow: (
-    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#6A34E0" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" opacity=".35"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/><g fill="#6A34E0" stroke="none"><circle cx="10.3" cy="9.4" r="1.05"/><circle cx="13.7" cy="9.4" r="1.05"/><circle cx="8.8" cy="11.4" r=".95"/><circle cx="15.2" cy="11.4" r=".95"/><path d="M12 11.2c-1.6 0-3.1 1.5-3.1 2.9 0 .9.7 1.6 1.6 1.6.5 0 1-.3 1.5-.3s1 .3 1.5.3c.9 0 1.6-.7 1.6-1.6 0-1.4-1.5-2.9-3.1-2.9z"/></g></svg>
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#EE386F" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" opacity=".35"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/><g fill="#EE386F" stroke="none"><circle cx="10.3" cy="9.4" r="1.05"/><circle cx="13.7" cy="9.4" r="1.05"/><circle cx="8.8" cy="11.4" r=".95"/><circle cx="15.2" cy="11.4" r=".95"/><path d="M12 11.2c-1.6 0-3.1 1.5-3.1 2.9 0 .9.7 1.6 1.6 1.6.5 0 1-.3 1.5-.3s1 .3 1.5.3c.9 0 1.6-.7 1.6-1.6 0-1.4-1.5-2.9-3.1-2.9z"/></g></svg>
   ),
   spot: (
-    <svg width="26" height="26" viewBox="0 0 24 24" fill="#E8890A" aria-hidden="true"><path d="M12 22s-7.5-6.5-7.5-12A7.5 7.5 0 0 1 19.5 10c0 5.5-7.5 12-7.5 12z"/><path d="M12 5.4l1.4 2.9 3.1.4-2.3 2.2.6 3.1L12 12.5 9.2 14l.6-3.1-2.3-2.2 3.1-.4z" fill="rgba(255,255,255,.95)"/></svg>
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="#E28800" aria-hidden="true"><path d="M12 22s-7.5-6.5-7.5-12A7.5 7.5 0 0 1 19.5 10c0 5.5-7.5 12-7.5 12z"/><path d="M12 5.4l1.4 2.9 3.1.4-2.3 2.2.6 3.1L12 12.5 9.2 14l.6-3.1-2.3-2.2 3.1-.4z" fill="rgba(255,255,255,.95)"/></svg>
   ),
   premium: (
-    <svg width="26" height="26" viewBox="0 0 24 24" fill="#E0A81C" aria-hidden="true"><path d="M2.5 8 7 11.5 12 5l5 6.5L21.5 8l-2 10.5h-15z"/><rect x="4.5" y="20" width="15" height="1.8" rx=".9"/><circle cx="12" cy="4" r="1.3"/><circle cx="2.8" cy="7.2" r="1.1"/><circle cx="21.2" cy="7.2" r="1.1"/></svg>
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="#ED9100" aria-hidden="true"><path d="M2.5 8 7 11.5 12 5l5 6.5L21.5 8l-2 10.5h-15z"/><rect x="4.5" y="20" width="15" height="1.8" rx=".9"/><circle cx="12" cy="4" r="1.3"/><circle cx="2.8" cy="7.2" r="1.1"/><circle cx="21.2" cy="7.2" r="1.1"/></svg>
   ),
 };
 
@@ -565,15 +565,15 @@ function SectionTab({
         background: `linear-gradient(165deg, ${g1} 0%, ${g2} 100%)`,
         border: "1px solid rgba(255,255,255,.45)",
         boxShadow: active
-          ? `inset 0 1px 0 rgba(255,255,255,.6), 0 18px 32px -14px ${shadow}`
-          : `inset 0 1px 0 rgba(255,255,255,.55), 0 10px 26px -12px ${shadow}`,
+          ? `0 18px 32px -14px ${shadow}`
+          : `0 10px 26px -12px ${shadow}`,
         opacity: active ? 1 : 0.92,
       }}
     >
       <span className="pointer-events-none absolute inset-x-0 top-0 h-[45%] bg-gradient-to-b from-white/20 to-transparent" />
       <span
         className="relative grid h-16 w-16 flex-none place-items-center rounded-full bg-white md:h-[72px] md:w-[72px]"
-        style={{ boxShadow: "0 6px 14px -6px rgba(201,42,18,.35)" }}
+        style={{ boxShadow: "0 6px 14px -6px rgba(229,55,21,.35)" }}
       >
         {icon}
       </span>
@@ -585,8 +585,8 @@ function SectionTab({
       </span>
       {/* 02/10 (607) — état de mon abonnement sur la carte. */}
       {state && (
-        <span className="relative mt-auto inline-flex max-w-full items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[11.5px] font-extrabold leading-tight text-[#231715] shadow-[0_6px_14px_-8px_rgba(90,40,20,.45)]" data-card-state="">
-          <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[#16A34A]" />
+        <span className="relative mt-auto inline-flex max-w-full items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[11.5px] font-extrabold leading-tight text-[#210702] shadow-[0_6px_14px_-8px_rgba(106,29,4,.45)]" data-card-state="">
+          <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[#078A3C]" />
           <span className="min-w-0 truncate">{state}</span>
         </span>
       )}
@@ -772,14 +772,14 @@ function PlanCard({
     <div
       className={`relative flex h-full flex-col rounded-[24px] bg-white p-5 pt-7 transition md:p-6 md:pt-8 ${
         highlighted
-          ? "shadow-[0_22px_44px_-24px_rgba(22,163,74,0.75)] ring-2 ring-walker"
-          : "shadow-[0_16px_36px_-26px_rgba(22,163,74,0.6)] ring-1 ring-[#D7F0DF]"
+          ? "shadow-[0_22px_44px_-24px_rgba(7,139,61,0.75)] ring-2 ring-walker"
+          : "shadow-[0_16px_36px_-26px_rgba(7,139,61,0.6)] ring-1 ring-[#CBF4DC]"
       }`}
       data-plan-card={plan.id}
     >
       {/* v566 — économie CALCULÉE sur les prix serveur (avant : « 40% » figé). */}
       {badge && (
-        <span className={`absolute -top-3.5 left-1/2 max-w-[calc(100%-24px)] -translate-x-1/2 truncate whitespace-nowrap rounded-full px-3 py-1 text-xs font-extrabold ${highlighted ? "bg-walker text-white" : "bg-[#DCFCE7] text-[#15803D] ring-1 ring-[#86EFAC]"}`} data-plan-badge="">
+        <span className={`absolute -top-3.5 left-1/2 max-w-[calc(100%-24px)] -translate-x-1/2 truncate whitespace-nowrap rounded-full px-3 py-1 text-xs font-extrabold ${highlighted ? "bg-walker text-white" : "bg-[#DCF8E7] text-[#077A38] ring-1 ring-[#84E1AB]"}`} data-plan-badge="">
           {badge}
         </span>
       )}
@@ -789,12 +789,12 @@ function PlanCard({
       <div className="mt-2 min-h-[72px]" data-plan-price="">
         <p className="flex flex-wrap items-baseline gap-x-1 text-3xl font-extrabold tabular-nums text-walker-dark">
           {fmtMoney(plan.amount, plan.currency, lang)}
-          <span className="text-sm font-semibold text-[#6E4F48]">
+          <span className="text-sm font-semibold text-[#6A3825]">
             {intervalLabel}
           </span>
         </p>
         {plan.intervalDays >= 365 && (
-          <p className="mt-0.5 text-xs font-bold text-[#6E4F48]">
+          <p className="mt-0.5 text-xs font-bold text-[#6A3825]">
             {t("shop566_equiv_month").replace("{price}", fmtMoney(plan.amount / 12, plan.currency, lang))}
           </p>
         )}
@@ -805,13 +805,13 @@ function PlanCard({
             est gratuit pour tous (dit ici pour ne rien laisser croire de payant). */}
         <FeatureLi>{t("shop566_feat_reports")}</FeatureLi>
         <FeatureLi>{t("shop611_lost_multi")}</FeatureLi>
-        <li className="flex items-start gap-2 text-sm font-semibold text-[#B42318]" data-free-danger="">
+        <li className="flex items-start gap-2 text-sm font-semibold text-[#C22323]" data-free-danger="">
           <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" className="mt-0.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6z" /><path d="m8.8 12.2 2.3 2.3 4.3-4.6" /></svg>
           <span>{t("r610_shop_danger")}</span>
         </li>
         {/* 04/10 (611) — animal perdu / trouvé gratuit pour tous ; l'abonnement
             n'apporte que « plusieurs alertes animal perdu en même temps ». */}
-        <li className="flex items-start gap-2 text-sm font-semibold text-[#B42318]" data-free-lost="">
+        <li className="flex items-start gap-2 text-sm font-semibold text-[#C22323]" data-free-lost="">
           <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" className="mt-0.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6z" /><path d="m8.8 12.2 2.3 2.3 4.3-4.6" /></svg>
           <span>{t("shop611_lost_free")}</span>
         </li>
@@ -819,7 +819,7 @@ function PlanCard({
         {/* 04/10 (611) — itinéraire : vers les spots et les lieux = abonnement ;
             vers un ami = gratuit pour tous (dit ici, comme l'app). */}
         <FeatureLi>{t("shop569_follow_b2_title")}</FeatureLi>
-        <li className="flex items-start gap-2 text-sm font-semibold text-[#15803D]" data-free-route="">
+        <li className="flex items-start gap-2 text-sm font-semibold text-[#077A38]" data-free-route="">
           <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" className="mt-0.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6z" /><path d="m8.8 12.2 2.3 2.3 4.3-4.6" /></svg>
           <span>{t("shop611_route_friends_free")}</span>
         </li>
@@ -835,7 +835,7 @@ function PlanCard({
         type="button"
         onClick={onPurchase}
         disabled={purchasing}
-        className="mt-6 min-h-[48px] w-full rounded-full bg-gradient-to-b from-[#22C55E] to-[#15803D] px-5 text-sm font-extrabold text-white shadow-[0_12px_24px_-14px_rgba(21,128,61,0.9)] transition active:scale-[0.98] disabled:opacity-60"
+        className="mt-6 min-h-[48px] w-full rounded-full bg-gradient-to-b from-[#09B54F] to-[#077A38] px-5 text-sm font-extrabold text-white shadow-[0_12px_24px_-14px_rgba(7,115,54,0.9)] transition active:scale-[0.98] disabled:opacity-60"
       >
         {purchasing ? "…" : extend ? t("shop566_extend") : t("shop566_subscribe")}
       </button>
@@ -912,7 +912,7 @@ function PawPremiumSection({
         </div>
       )}
 
-      <section className="relative overflow-hidden rounded-3xl border-2 border-amber-400 bg-gradient-to-b from-[#221C12] to-[#18110A] p-8 text-center shadow-xl">
+      <section className="relative overflow-hidden rounded-3xl border-2 border-amber-400 bg-gradient-to-b from-[#210702] to-[#210702] p-8 text-center shadow-xl">
         <span className="inline-block rounded-full bg-gradient-to-r from-amber-500 to-yellow-400 px-4 py-1 text-xs font-extrabold tracking-wide text-black">
           {t("pawpremium_ribbon")}
         </span>
@@ -928,7 +928,7 @@ function PawPremiumSection({
         </p>
         <p className="mx-auto mt-4 inline-flex items-center gap-1 rounded-full border border-amber-400/50 bg-white/5 px-4 py-1.5 text-xs font-bold">
           <span className="text-white/90">{t("pawpremium_includes")}</span>
-          <span className="text-violet-300">PAWFOLLOW</span>
+          <span className="text-[#FF8FB0]">PAWFOLLOW</span>
           <span className="text-white/90">+</span>
           <span className="text-yellow-400">PAWSPOT</span>
         </p>
@@ -1051,12 +1051,12 @@ function BoostSection({
           profil, y compris sur la PawMap (rond turquoise + fusée, devant les
           autres). Même dessin que la carte, sans promesse chiffrée. */}
       {purposeKey === "boost" && (
-        <div className="flex items-center gap-4 rounded-[24px] bg-[#E6FAFD] p-5 ring-1 ring-[#A5ECF6]">
+        <div className="flex items-center gap-4 rounded-[24px] bg-[#E8F0FF] p-5 ring-1 ring-[#ABC5FF]">
           <style dangerouslySetInnerHTML={{ __html: PAWMAP_KEYFRAMES }} />
           <span className="relative shrink-0 p-2" aria-hidden dangerouslySetInnerHTML={{ __html: memberPinHtml({ role: "walker", boosted: true, size: 46 }) }} />
           <div className="min-w-0">
-            <h3 className="font-display text-base font-bold text-[#0B4F5C]">{t("shop_boost_map_title")}</h3>
-            <p className="mt-1 text-sm leading-relaxed text-[#134E5A]">{t("shop_boost_map_body")}</p>
+            <h3 className="font-display text-base font-bold text-[#0D2B76]">{t("shop_boost_map_title")}</h3>
+            <p className="mt-1 text-sm leading-relaxed text-[#0D2C78]">{t("shop_boost_map_body")}</p>
           </div>
         </div>
       )}
@@ -1141,7 +1141,7 @@ function PackageCard({
           type="button"
           onClick={onPurchase}
           disabled={purchasing}
-          className="w-full rounded-full bg-ink px-3 py-2 text-xs font-semibold text-white disabled:opacity-60"
+          className="w-full rounded-full bg-owner px-3 py-2 text-xs font-semibold text-white disabled:opacity-60"
         >
           {purchasing ? "…" : t("shop566_buy")}
         </button>

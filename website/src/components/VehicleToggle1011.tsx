@@ -12,8 +12,8 @@ import { k1011 } from "@/lib/i18n/conclure1011";
 import { getMyProfile, updateMyProfile } from "@/lib/api";
 
 const TONE = {
-  sitter: { dark: "#1E4FB0", mid: "#2563EB", pale: "#E3EFFE" },
-  walker: { dark: "#15803D", mid: "#16A34A", pale: "#DEF7E5" },
+  sitter: { dark: "#1B50CC", mid: "#215DEB", pale: "#E6EEFF" },
+  walker: { dark: "#077A38", mid: "#078A3C", pale: "#D9F8E6" },
 } as const;
 
 export function VehicleToggle1011({ role, lang, className = "" }: { role: "sitter" | "walker"; lang: Lang; className?: string }) {
@@ -47,7 +47,7 @@ export function VehicleToggle1011({ role, lang, className = "" }: { role: "sitte
   }
 
   return (
-    <div data-testid="vehicle-1011" className={`rounded-2xl bg-white p-3 ${className}`} style={{ boxShadow: `inset 0 0 0 1.5px ${value ? tone.mid : "rgba(35,23,21,0.10)"}` }}>
+    <div data-testid="vehicle-1011" className={`rounded-2xl bg-white p-3 ${className}`} style={{ boxShadow: `inset 0 0 0 1.5px ${value ? tone.mid : "rgba(33,7,2,0.10)"}` }}>
       <label className="flex cursor-pointer items-start gap-3 max-lg:min-h-[44px]">
         <input
           type="checkbox"
@@ -59,12 +59,12 @@ export function VehicleToggle1011({ role, lang, className = "" }: { role: "sitte
           style={{ accentColor: tone.mid }}
         />
         <span className="min-w-0">
-          <span className="block text-[15px] font-bold leading-tight" style={{ color: "#231715" }}><span aria-hidden className="mr-1.5">🚗</span>{k1011(lang, "vehicle_label")}</span>
-          <span className="mt-0.5 block text-xs leading-snug" style={{ color: "#6E4F48" }}>{k1011(lang, "vehicle_sub")}</span>
+          <span className="block text-[15px] font-bold leading-tight" style={{ color: "#210702" }}><span aria-hidden className="mr-1.5">🚗</span>{k1011(lang, "vehicle_label")}</span>
+          <span className="mt-0.5 block text-xs leading-snug" style={{ color: "#6A3825" }}>{k1011(lang, "vehicle_sub")}</span>
         </span>
       </label>
       {msg && (
-        <p role="status" data-testid="vehicle-1011-msg" className="mt-2 pl-8 text-xs font-bold" style={{ color: msg.ok ? tone.dark : "#9E1F0B" }}>{msg.text}</p>
+        <p role="status" data-testid="vehicle-1011-msg" className="mt-2 pl-8 text-xs font-bold" style={{ color: msg.ok ? tone.dark : "#A82E06" }}>{msg.text}</p>
       )}
     </div>
   );

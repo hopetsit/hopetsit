@@ -84,12 +84,12 @@ export function DownloadAppBanner() {
           simple lien, fermable (mémorisé 30 jours dans ce navigateur), et absente des pages où tout se fait sans l'app
           (candidats, paiement, demandes, inscription/connexion, et toute page qui porte le formulaire 1 étape). */}
       {showBar && (
-        <div className="hidden w-full border-b border-[#F6D9CC] bg-[#FFF3EC] md:block" data-dl-bandeau-3110="">
+        <div className="hidden w-full border-b border-[#FFD9C2] bg-[#FFF2E8] md:block" data-dl-bandeau-3110="">
           <div className="relative mx-auto flex h-9 max-w-7xl items-center justify-center gap-3 px-12 text-[13px]">
             <span className="inline-flex items-center gap-2 whitespace-nowrap font-semibold text-ink">
-              <AppIcon name="download" size={15} color="#9E1F0B" /> {t("dl_banner_title")}
+              <AppIcon name="download" size={15} color="#A82E06" /> {t("dl_banner_title")}
             </span>
-            <span aria-hidden="true" className="text-[#C9A79C]">·</span>
+            <span aria-hidden="true" className="text-[#FFA068]">·</span>
             <Link href="/download" className="whitespace-nowrap font-bold text-owner-dark underline-offset-4 hover:underline">
               {t("nav_download")} →
             </Link>
@@ -97,7 +97,7 @@ export function DownloadAppBanner() {
               type="button"
               onClick={dismiss}
               aria-label={t("common_close") || "Close"}
-              className="absolute right-3 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-[#6E4F48] transition hover:bg-[#FBE3D8] hover:text-ink"
+              className="absolute right-3 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-[#6A3825] transition hover:bg-[#FFE4D2] hover:text-ink"
             >
               <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
             </button>

@@ -3,7 +3,7 @@
 // bannière en direct et dans la liste des notifications.
 import { AppIcon, type AppIconName } from "@/components/AppIcon";
 
-const GRAD = { owner: ["#D83C28", "#B92425"], sitter: ["#2F6FD6", "#1E4FB0"], walker: ["#2FAE4E", "#15803D"] } as const;
+const GRAD = { owner: ["#EC4417", "#CD2727"], sitter: ["#2967F9", "#1B50CC"], walker: ["#08AC4B", "#077A38"] } as const;
 
 export function PawDisc664({ role = "owner", size = 40, icon }: { role?: "owner" | "sitter" | "walker"; size?: number; /** petit repère du type d'avis, posé en bas à droite */ icon?: AppIconName }) {
   const [a, b] = GRAD[role];

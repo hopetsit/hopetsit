@@ -1,5 +1,6 @@
 "use client";
 
+import { PageHero } from "@/components/PageHero";
 import { useEffect, useState } from "react";
 import StoreBadges from "@/components/StoreBadges";
 import { trackSiteEvent } from "@/components/SiteAnalytics";
@@ -76,18 +77,10 @@ export default function DownloadPage() {
 
   return (
     <div className="bg-white">
-      <div className="mx-auto max-w-3xl px-4 pb-10 pt-20 text-center md:pt-28">
-        <h1
-          className={`font-display font-bold leading-[1.05] tracking-[-0.03em] text-[#231715] ${
-            promesse ? "text-[2.1rem] md:text-5xl" : "text-[2.75rem] md:text-6xl"
-          }`}
-        >
-          {promesse ? promesse.title : t("dl_title")}
-        </h1>
-        <p className="mx-auto mt-5 max-w-xl text-lg text-[#6E4F48]">{promesse ? promesse.sub : t("dl_sub")}</p>
-        <div className="mt-10 flex justify-center">
-          <StoreBadges center />
-        </div>
+      <PageHero title={promesse ? promesse.title : t("dl_title")} subtitle={promesse ? promesse.sub : t("dl_sub")}>
+        <StoreBadges center />
+      </PageHero>
+      <div className="mx-auto max-w-3xl px-4 pb-4 text-center">
         {/* 27/11 (BOB, ordre de Daniel) — la ligne « Tu es propriétaire ? Publie ta demande ici, sans app » (31/10) est retirée :
             sur cette page, on envoie vers l'app, plus vers le site. */}
         {promesse ? (
@@ -99,7 +92,7 @@ export default function DownloadPage() {
 
       {promesse ? <OwnerPageEngagement /> : null}
 
-      <div className="bg-[#FAF1EC] py-16">
+      <div className="bg-[#FFEFE3] py-16">
         <div className="mx-auto flex max-w-5xl snap-x snap-mandatory gap-6 overflow-x-auto px-4 pb-4 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {/* 28/11 — les 2 premières captures (visibles dès le premier écran d'un téléphone) se chargent tout de suite. */}
           {screensPreviewFor(lang).map((s, i) => (

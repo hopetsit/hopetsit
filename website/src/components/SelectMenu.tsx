@@ -19,10 +19,10 @@ type Tone = "owner" | "sitter" | "walker" | "neutral";
 
 // Teintes PLEINES (jamais d'opacité sur blanc : zéro gris).
 const TONES: Record<Tone, { accent: string; pale: string; ink: string; paleDark: string; inkDark: string }> = {
-  owner: { accent: "#C92A12", pale: "#FBE3DC", ink: "#9E1F0B", paleDark: "#4A2019", inkDark: "#FFB4A3" },
-  sitter: { accent: "#2563EB", pale: "#DCE8FD", ink: "#1E4FB0", paleDark: "#1D2C4D", inkDark: "#A9C6FF" },
-  walker: { accent: "#16A34A", pale: "#D9F5E3", ink: "#15803D", paleDark: "#173826", inkDark: "#9FE3B7" },
-  neutral: { accent: "#C92A12", pale: "#FBE3DC", ink: "#9E1F0B", paleDark: "#4A2019", inkDark: "#FFB4A3" },
+  owner: { accent: "#CF3A0B", pale: "#FFE6D6", ink: "#A82E06", paleDark: "#3B1508", inkDark: "#FFC7A5" },
+  sitter: { accent: "#215DEB", pale: "#DEE8FF", ink: "#1B50CC", paleDark: "#0D2B77", inkDark: "#B5CCFF" },
+  walker: { accent: "#078A3C", pale: "#D2F6E1", ink: "#077A38", paleDark: "#04361A", inkDark: "#8DE4B2" },
+  neutral: { accent: "#CF3A0B", pale: "#FFE6D6", ink: "#A82E06", paleDark: "#3B1508", inkDark: "#FFC7A5" },
 };
 
 export function SelectMenu({
@@ -145,9 +145,9 @@ export function SelectMenu({
   };
 
   const h = size === "sm" ? "min-h-[36px] text-xs px-2.5" : "min-h-[46px] text-sm px-3.5";
-  const bg = dark ? "#251B17" : "rgb(var(--z-surface-rgb, 255 248 241))";
-  const fg = dark ? "#FBEFE6" : "#231715";
-  const border = dark ? "#5A3B2F" : "#EAD6CB";
+  const bg = dark ? "#210702" : "rgb(var(--z-surface-rgb, 255 248 241))";
+  const fg = dark ? "#FFECDF" : "#210702";
+  const border = dark ? "#522414" : "#FFD1B5";
   return (
     <div ref={rootRef} className={`relative ${className}`}>
       <button
@@ -167,7 +167,7 @@ export function SelectMenu({
         style={{ background: bg, color: fg, borderColor: open ? c.accent : border, boxShadow: open ? `0 0 0 3px ${dark ? c.paleDark : c.pale}` : undefined }}
       >
         {selected?.icon ? <span className="shrink-0">{selected.icon}</span> : null}
-        <span className={`min-w-0 flex-1 truncate ${selected ? "" : "font-medium"}`} style={selected ? undefined : { color: dark ? "#CDB9AE" : "#8A6B64" }}>
+        <span className={`min-w-0 flex-1 truncate ${selected ? "" : "font-medium"}`} style={selected ? undefined : { color: dark ? "#FFB07F" : "#8B553F" }}>
           {selected ? selected.label : placeholder}
         </span>
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke={c.accent} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={`shrink-0 transition-transform ${open ? "rotate-180" : ""}`}><path d="M6 9l6 6 6-6" /></svg>
@@ -176,9 +176,9 @@ export function SelectMenu({
         <div
           className={`absolute left-0 right-0 z-[3000] overflow-hidden rounded-[16px] ${up ? "bottom-[calc(100%+6px)]" : "top-[calc(100%+6px)]"}`}
           style={{
-            background: dark ? "#251B17" : "#FFF6EF",
-            border: `1px solid ${dark ? "#5A3B2F" : "#F3D6CA"}`,
-            boxShadow: dark ? "0 20px 44px -14px rgba(16,6,2,0.75)" : "0 20px 44px -16px rgba(120,53,15,0.42)",
+            background: dark ? "#210702" : "#FFF9EB",
+            border: `1px solid ${dark ? "#522414" : "#FFD6BD"}`,
+            boxShadow: dark ? "0 20px 44px -14px rgba(33,7,2,0.75)" : "0 20px 44px -16px rgba(132,36,4,0.42)",
           }}
         >
           {searchable && (
@@ -192,7 +192,7 @@ export function SelectMenu({
                 aria-controls={listId}
                 aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
                 className="w-full rounded-[12px] border px-3 py-2 text-sm outline-none"
-                style={{ background: dark ? "#2C2229" : "#FFFFFF", color: fg, borderColor: border }}
+                style={{ background: dark ? "#2A0C04" : "#FFFFFF", color: fg, borderColor: border }}
               />
             </div>
           )}
@@ -207,7 +207,7 @@ export function SelectMenu({
             onKeyDown={onKey}
             className="max-h-[280px] overflow-y-auto overscroll-contain p-1.5 outline-none"
           >
-            {shown.length === 0 && <li className="px-3 py-2.5 text-sm" style={{ color: dark ? "#CDB9AE" : "#8A6B64" }}>—</li>}
+            {shown.length === 0 && <li className="px-3 py-2.5 text-sm" style={{ color: dark ? "#FFB07F" : "#8B553F" }}>—</li>}
             {shown.map((o, i) => {
               const sel = o.value === value;
               const act = i === active;
@@ -228,7 +228,7 @@ export function SelectMenu({
                   }}
                   className="flex min-h-[44px] cursor-pointer items-center gap-2.5 rounded-[12px] px-3 py-2 text-sm"
                   style={{
-                    background: sel ? (dark ? c.paleDark : c.pale) : act ? (dark ? "#2F242B" : "#FDF1EB") : "transparent",
+                    background: sel ? (dark ? c.paleDark : c.pale) : act ? (dark ? "#2E0E05" : "#FFF0E5") : "transparent",
                     color: sel ? (dark ? c.inkDark : c.ink) : fg,
                     fontWeight: sel ? 700 : 500,
                   }}
@@ -236,7 +236,7 @@ export function SelectMenu({
                   {o.icon ? <span className="shrink-0">{o.icon}</span> : null}
                   <span className="min-w-0 flex-1">
                     <span className="block">{o.label}</span>
-                    {o.sub && <span className="block text-[11px] font-medium" style={{ color: dark ? "#CDB9AE" : "#8A6B64" }}>{o.sub}</span>}
+                    {o.sub && <span className="block text-[11px] font-medium" style={{ color: dark ? "#FFB07F" : "#8B553F" }}>{o.sub}</span>}
                   </span>
                   {sel && (
                     <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke={dark ? c.inkDark : c.accent} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>

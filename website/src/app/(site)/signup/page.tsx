@@ -1,5 +1,6 @@
 "use client";
 
+import { Mascotte } from "@/components/Logo";
 import { searchCities616 } from "@/components/CityAutocomplete616";
 import Link from "@/components/SiteLink";
 import { useRouter } from "next/navigation";
@@ -253,7 +254,8 @@ export default function SignupPage() {
   ];
 
   return (
-    <div className="mx-auto max-w-md px-4 py-16 md:py-24">
+    <div className="mx-auto max-w-md px-4 pb-12 pt-6 md:pb-20 md:pt-12">
+      <Mascotte size={104} className="mx-auto mb-2 h-[84px] w-[84px] md:h-[104px] md:w-[104px]" />
       <h1 className="text-center font-display text-3xl font-extrabold tracking-tight md:text-4xl">
         {t("signup_title")}
       </h1>
@@ -282,7 +284,7 @@ export default function SignupPage() {
                 className="mt-1 w-full rounded-xl border border-line-strong bg-white px-3 py-3 text-center text-[28px] font-extrabold tracking-[0.4em] text-ink focus:border-owner focus:outline-none" data-testid="signup-code-input" />
             </label>
             {err && <p className="mt-2 text-center text-sm font-semibold text-owner-dark" role="alert" data-testid="signup-code-err">{err}</p>}
-            {!err && info && <p className="mt-2 text-center text-sm font-semibold" style={{ color: "#15803D" }} role="status">{info}</p>}
+            {!err && info && <p className="mt-2 text-center text-sm font-semibold" style={{ color: "#077A38" }} role="status">{info}</p>}
             <button disabled={busy} className="mt-4 block w-full rounded-full bg-owner px-6 py-3.5 text-center text-base font-extrabold text-white shadow-cta hover:bg-owner-dark disabled:opacity-60" data-testid="signup-code-cta">
               {busy ? e1("code_busy") : e1("code_cta")}
             </button>
@@ -346,7 +348,7 @@ export default function SignupPage() {
             {exists && (
               <div className="mt-3 rounded-xl border border-line-strong bg-bg-soft p-3 text-center" role="alert" data-testid="signup-exists">
                 <p className="text-sm font-semibold text-ink">{e1("exists")}</p>
-                <Link href={`/login${nextPath ? `?next=${encodeURIComponent(nextPath)}` : ""}`} className="mt-2 inline-block rounded-full bg-ink px-5 py-2 text-sm font-extrabold text-white" data-testid="signup-exists-login">
+                <Link href={`/login${nextPath ? `?next=${encodeURIComponent(nextPath)}` : ""}`} className="mt-2 inline-block rounded-full bg-owner px-5 py-2 text-sm font-extrabold text-white" data-testid="signup-exists-login">
                   {e1("exists_login")}
                 </Link>
               </div>
@@ -366,7 +368,7 @@ export default function SignupPage() {
                 <label className="block text-sm font-medium text-ink">{t("signup_email")}</label>
                 <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-line-strong bg-bg-soft px-3.5 py-2.5 text-sm text-ink">
                   <span className="min-w-0 flex-1 break-all" data-testid="signup-email-shown">{email}</span>
-                  <span className="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-extrabold text-white" style={{ background: "#15803D" }}>✓ {e1("confirmed")}</span>
+                  <span className="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-extrabold text-white" style={{ background: "#077A38" }}>✓ {e1("confirmed")}</span>
                 </div>
               </div>
             ) : (

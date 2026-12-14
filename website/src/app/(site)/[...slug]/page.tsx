@@ -231,7 +231,7 @@ export default function CatchAllPage({
           <Link
             href={fallback.href}
             data-direct-web-1011=""
-            className="mb-3 block w-full rounded-xl bg-[#231715] py-3 font-semibold text-white transition-colors hover:bg-black"
+            className="mb-3 block w-full rounded-xl bg-owner py-3 font-semibold text-white transition-colors hover:bg-owner-dark"
           >
             {l1011(lang, "open_conv")}
           </Link>

@@ -17,24 +17,24 @@ export type JewelPalette = readonly [string, string, string];
 
 /** §3.2 — code couleur des boutons (identique à l'app). */
 export const JEWEL = {
-  chat: ["#6B9BFF", "#3B6FE0", "#2451B8"],
-  photo: ["#FFC06A", "#F39A2B", "#D97A0E"],
-  spots: ["#FFD76A", "#F0B323", "#CF9208"],
-  tag: ["#52D6C6", "#1FA89A", "#0F7F70"],
-  feed: ["#74574D", "#3A2F2C", "#201612"],
-  report: ["#FF806B", "#E0402F", "#B8261A"],
-  friends: ["#FF8CC2", "#E8448F", "#C12A6E"],
-  route: ["#5FCC79", "#2E9E48", "#1D7A34"],
-  around: ["#B08CFF", "#7B4DE0", "#5A30BF"],
+  chat: ["#4B82FF", "#2B6AFD", "#215DEB"],
+  photo: ["#FFB83F", "#F59A0E", "#D77F00"],
+  spots: ["#FFC04F", "#F6A21A", "#C67300"],
+  tag: ["#2B6AFD", "#1B50CC", "#143FA6"],
+  feed: ["#3D1609", "#210702", "#210702"],
+  report: ["#F04A3A", "#E63131", "#C22323"],
+  friends: ["#FD6A94", "#FC4076", "#E02F68"],
+  route: ["#12BF5C", "#09A647", "#078A3C"],
+  around: ["#FD6A94", "#FC4076", "#E02F68"],
   /** Les 4 boutons du haut à droite : rouges pour les 3 rôles. */
-  header: ["#D9442C", "#C92A12", "#B8231A"],
+  header: ["#F5551A", "#E53715", "#CF3A0B"],
 } as const satisfies Record<string, JewelPalette>;
 
 /** §9 — couleurs des rôles (viseur, flèches, bouton principal). */
 export const JEWEL_ROLE: Record<"owner" | "sitter" | "walker", JewelPalette> = {
-  owner: ["#D9442C", "#C92A12", "#B8231A"],
-  sitter: ["#8AB8FF", "#3B78E8", "#1F4FBF"],
-  walker: ["#7FE39A", "#2E9E48", "#1D7A34"],
+  owner: ["#F5551A", "#E53715", "#CF3A0B"],
+  sitter: ["#4B82FF", "#2B6AFD", "#215DEB"],
+  walker: ["#12BF5C", "#09A647", "#078A3C"],
 };
 /**
  * 02/10 (607, Daniel) — couleur du MENU de chaque rôle = `kPawTabBarPalettes`
@@ -42,9 +42,9 @@ export const JEWEL_ROLE: Record<"owner" | "sitter" | "walker", JewelPalette> = {
  * languettes des barres, icône / flèche blanches, contour blanc.
  */
 export const MENU_PALETTE: Record<"owner" | "sitter" | "walker", { top: string; bottom: string; shadow: string }> = {
-  owner: { top: "#C92A12", bottom: "#9E1F0B", shadow: "rgba(201,42,18,.4)" },
-  sitter: { top: "#2F6FD6", bottom: "#1E4FB0", shadow: "rgba(47,111,214,.4)" },
-  walker: { top: "#2FAE4E", bottom: "#15803D", shadow: "rgba(47,174,78,.4)" },
+  owner: { top: "#F5551A", bottom: "#E53715", shadow: "rgba(229,55,21,.4)" },
+  sitter: { top: "#2B6AFD", bottom: "#215DEB", shadow: "rgba(41,103,249,.4)" },
+  walker: { top: "#0A9A45", bottom: "#078A3C", shadow: "rgba(8,172,75,.4)" },
 };
 export const JEWEL_MENU: Record<"owner" | "sitter" | "walker", JewelPalette> = {
   owner: [MENU_PALETTE.owner.top, MENU_PALETTE.owner.top, MENU_PALETTE.owner.bottom],
@@ -52,11 +52,11 @@ export const JEWEL_MENU: Record<"owner" | "sitter" | "walker", JewelPalette> = {
   walker: [MENU_PALETTE.walker.top, MENU_PALETTE.walker.top, MENU_PALETTE.walker.bottom],
 };
 /** 02/10 (607) — bouton PawPoints de la barre de gauche : or / ambre. */
-export const JEWEL_PAWPOINTS: JewelPalette = ["#FFD86B", "#E8A00A", "#B07800"];
+export const JEWEL_PAWPOINTS: JewelPalette = ["#FFC96A", "#E28800", "#9C5500"];
 /** §9 — couleur « solide » du rôle (libellés, chevrons). */
-export const ROLE_SOLID_UI: Record<"owner" | "sitter" | "walker", string> = { owner: "#D8352A", sitter: "#2F6FE0", walker: "#2A9A48" };
+export const ROLE_SOLID_UI: Record<"owner" | "sitter" | "walker", string> = { owner: "#E53715", sitter: "#2B6AFD", walker: "#078A3C" };
 
-export const jewelGradient = (p: JewelPalette) => `linear-gradient(170deg, ${p[0]} -20%, ${p[1]} 40%, ${p[2]} 100%)`;
+export const jewelGradient = (p: JewelPalette) => `linear-gradient(135deg, ${p[0]}, ${p[1]})`;
 
 // Une seule feuille : les icônes utilisées par la carte (sous-ensemble, léger)
 // + Poppins (textes de la carte, comme l'app). `display=block` : jamais le
@@ -116,11 +116,7 @@ export function PawSymbol({ name, size = 20, color, gradient = false }: { name: 
         WebkitFontSmoothing: "antialiased",
         ...(gradient
           ? {
-              background: "linear-gradient(180deg, #FFFFFF, rgba(255,255,255,0.72))",
-              WebkitBackgroundClip: "text",
-              backgroundClip: "text",
-              color: "transparent",
-              filter: "drop-shadow(0 1.5px 1.2px rgba(23,12,8,0.3))",
+              color: "#FFFFFF",
             }
           : { color: color || "currentColor" }),
       }}
@@ -177,17 +173,11 @@ export function PawJewel({
           background: jewelGradient(palette),
           boxShadow: [
             `inset 0 0 0 ${active ? 2.2 : 1.5}px rgba(255,255,255,${active ? 0.85 : 0.3})`,
-            "inset 0 -3px 5px rgba(23,12,8,0.22)",
-            "0 0 0 1px rgba(23,12,8,0.12)",
+            "0 0 0 1px rgba(33,7,2,0.12)",
             `0 6px 12px -5px ${palette[1]}${active ? "" : "CC"}`,
           ].join(", "),
         }}
       >
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute"
-          style={{ left: 5, right: 5, top: 3, height: "45%", borderRadius: "50% 50% 45% 45%", background: "linear-gradient(180deg, rgba(255,255,255,0.55), rgba(255,255,255,0))" }}
-        />
         <span className="relative grid place-items-center">{children ?? (icon ? <PawSymbol name={icon} size={glyph} gradient /> : null)}</span>
         {badge ? <span className="absolute -right-1.5 -top-1.5">{badge}</span> : null}
       </span>
@@ -197,7 +187,7 @@ export function PawJewel({
 
 /** Pastille rouge 8 px (« Voir signaux »). */
 export function JewelDot() {
-  return <span className="block h-[9px] w-[9px] rounded-full" style={{ background: "#E8402C", boxShadow: "0 0 0 1.5px #FFFFFF" }} />;
+  return <span className="block h-[9px] w-[9px] rounded-full" style={{ background: "#F75C1B", boxShadow: "0 0 0 1.5px #FFFFFF" }} />;
 }
 
 /**
@@ -208,14 +198,14 @@ export function JewelDot() {
 export function barGlass(dark: boolean): React.CSSProperties {
   return dark
     ? {
-        background: "linear-gradient(180deg, rgba(52,36,30,0.92), rgba(30,20,16,0.90))",
-        boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.08), 0 14px 30px -14px rgba(16,6,2,0.7)",
+        background: "linear-gradient(180deg, rgba(45,14,5,0.92), rgba(33,7,2,0.90))",
+        boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.08), 0 14px 30px -14px rgba(33,7,2,0.7)",
         backdropFilter: "blur(14px)",
         WebkitBackdropFilter: "blur(14px)",
       }
     : {
-        background: "linear-gradient(180deg, rgba(255,255,255,0.95), rgba(252,244,240,0.88))",
-        boxShadow: "inset 0 0 0 1px rgba(120,40,30,0.08), 0 14px 30px -14px rgba(35,18,12,0.45)",
+        background: "linear-gradient(180deg, rgba(255,255,255,0.95), rgba(255,243,233,0.88))",
+        boxShadow: "inset 0 0 0 1px rgba(148,41,5,0.08), 0 14px 30px -14px rgba(33,7,2,0.45)",
         backdropFilter: "blur(14px)",
         WebkitBackdropFilter: "blur(14px)",
       };

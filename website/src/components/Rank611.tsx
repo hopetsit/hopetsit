@@ -121,7 +121,7 @@ export function RankProgress611({ rank, showHow = true, className = "" }: { rank
         <RankPill611 rank={rank} />
       </div>
       <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full" style={{ background: s.lightPipOff }} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={line}>
-        <div data-rank-bar="" className="h-full rounded-full" style={{ width: `${pct}%`, background: `linear-gradient(90deg, ${s.base}, ${mixHex(s.base, "#FFC23D", 0.35)})` }} />
+        <div data-rank-bar="" className="h-full rounded-full" style={{ width: `${pct}%`, background: `linear-gradient(90deg, ${s.base}, ${mixHex(s.base, "#FFAF2F", 0.35)})` }} />
       </div>
       <p data-rank-line="" className="mt-2 text-[14px] font-bold leading-snug" style={{ color: s.lightInk }}>{line}</p>
       {showHow && <p className="mt-1 text-[12.5px] leading-snug" style={{ color: s.lightInk }}>{t("rank611_how")}</p>}
@@ -156,7 +156,7 @@ export function RanksLadder611({ catalog, mine }: { catalog: RanksCatalog611; mi
             >
               <span className="relative grid h-12 w-12 shrink-0 place-items-center rounded-full" style={{ background: `linear-gradient(160deg, ${mixHex(s.base, "#FFFFFF", 0.25)}, ${s.base})`, border: "3px solid #fff", boxShadow: `0 8px 16px -10px ${s.base}` }}>
                 <RankGlyph611 level={r.level} size={22} color="#FFFFFF" />
-                {done && <span className="absolute -right-1 -top-1 grid h-5 w-5 place-items-center rounded-full bg-[#16A34A] text-[11px] font-black text-white ring-2 ring-white" aria-hidden="true">✓</span>}
+                {done && <span className="absolute -right-1 -top-1 grid h-5 w-5 place-items-center rounded-full bg-[#078A3C] text-[11px] font-black text-white ring-2 ring-white" aria-hidden="true">✓</span>}
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block break-words text-[15px] font-extrabold leading-tight" style={{ color: s.lightInk }}>{local(`rank611_${r.key}`, txt(r.texts))}</span>
@@ -168,9 +168,9 @@ export function RanksLadder611({ catalog, mine }: { catalog: RanksCatalog611; mi
         })}
       </ol>
       {(catalog.texts?.explainer || catalog.texts?.noMoney) && (
-        <div className="mt-4 space-y-1.5 rounded-[20px] bg-[#FFF3ED] p-4 ring-1 ring-line">
-          {catalog.texts?.explainer && <p className="text-[13px] leading-snug text-[#231715]">{local("rank611_explainer", txt(catalog.texts.explainer))}</p>}
-          {catalog.texts?.noMoney && <p className="text-[13px] font-semibold leading-snug text-[#6E4F48]">{txt(catalog.texts.noMoney)}</p>}
+        <div className="mt-4 space-y-1.5 rounded-[20px] bg-[#FFF3E9] p-4 ring-1 ring-line">
+          {catalog.texts?.explainer && <p className="text-[13px] leading-snug text-[#210702]">{local("rank611_explainer", txt(catalog.texts.explainer))}</p>}
+          {catalog.texts?.noMoney && <p className="text-[13px] font-semibold leading-snug text-[#6A3825]">{txt(catalog.texts.noMoney)}</p>}
         </div>
       )}
     </div>

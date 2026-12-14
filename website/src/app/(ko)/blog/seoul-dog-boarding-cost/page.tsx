@@ -126,10 +126,12 @@ export default function ArticleSeoulDogBoardingCost() {
   return (
     <div className="mx-auto max-w-3xl break-keep px-4 py-16 md:py-24">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <p className="text-sm font-semibold text-owner">생활 가이드 · 서울 · 강아지</p>
-      <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl">
-        강아지 맡기는 비용, 무엇으로 정해질까 : 서울에서 견적 비교하는 법
+      <header className="hps-head">
+        <p>생활 가이드 · 서울 · 강아지</p>
+        <h1>
+        강아지 맡기는 비용, 무엇으로 정해질까&nbsp;: 서울에서 견적 비교하는 법
       </h1>
+      </header>
       <Image
         src="/blog/seoul-dog-boarding-cost.jpg"
         alt={COVER_ALT}

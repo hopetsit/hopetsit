@@ -79,15 +79,15 @@ export type RankStyle611 = { base: string; lightBg: string; lightInk: string; da
 // les « crans éteints » et bordures sont des mélanges pleins calculés une fois.
 const STYLES: RankStyle611[] = [
   // Découvreur (puppy) — miel
-  { base: "#E0A045", lightBg: "#FCEBCB", lightInk: "#7A4A06", darkBg: "#4A2F0A", darkInk: "#FFD58C", lightPipOff: "#F0CF9C", darkPipOff: "#956826", lightBorder: "#EDC68B", darkBorder: "#C98D3A" },
+  { base: "#FFA721", lightBg: "#FFEAC3", lightInk: "#703A00", darkBg: "#532A00", darkInk: "#FFD68C", lightPipOff: "#FFD68D", darkPipOff: "#A75D00", lightBorder: "#FFCE79", darkBorder: "#F29503" },
   // Explorateur (young_dog) — orange
-  { base: "#E07A2E", lightBg: "#FDE2CC", lightInk: "#8A3A06", darkBg: "#52260A", darkInk: "#FFBE8A", lightPipOff: "#F2C3A0", darkPipOff: "#9A501C", lightBorder: "#EFB487", darkBorder: "#CB6E2A" },
+  { base: "#F5551A", lightBg: "#FFEAC4", lightInk: "#8E2705", darkBg: "#571703", darkInk: "#FFD58A", lightPipOff: "#FFBE97", darkPipOff: "#B43207", lightBorder: "#FFAC7A", darkBorder: "#E53715" },
   // Guide (adult_dog) — brique
-  { base: "#C9442A", lightBg: "#FADAD2", lightInk: "#8A2410", darkBg: "#55190E", darkInk: "#FFAE9C", lightPipOff: "#EBB2A6", darkPipOff: "#8F2F1D", lightBorder: "#E39D8F", darkBorder: "#B33E27" },
+  { base: "#E33714", lightBg: "#FFE0CC", lightInk: "#992A05", darkBg: "#5E1903", darkInk: "#FFC49F", lightPipOff: "#FFBE96", darkPipOff: "#AB2F06", lightBorder: "#FFAA76", darkBorder: "#CE3A0B" },
   // Ambassadeur (pack_leader) — violet royal
-  { base: "#7A3FB8", lightBg: "#EBDDFB", lightInk: "#4B1D85", darkBg: "#34175A", darkInk: "#D9BCFF", lightPipOff: "#CBB4E5", darkPipOff: "#57298A", lightBorder: "#B796DC", darkBorder: "#6C39A3" },
+  { base: "#DB2C65", lightBg: "#FFDFE9", lightInk: "#971845", darkBg: "#751134", darkInk: "#FFC9D8", lightPipOff: "#FFABC2", darkPipOff: "#A51B4B", lightBorder: "#FE87A8", darkBorder: "#C8245B" },
   // Légende — or
-  { base: "#C9961A", lightBg: "#FBEDC4", lightInk: "#6E4E00", darkBg: "#4A3604", darkInk: "#FFDC73", lightPipOff: "#E9D49F", darkPipOff: "#8D6A12", lightBorder: "#E1C47A", darkBorder: "#B58718" },
+  { base: "#D37C00", lightBg: "#FFE7BC", lightInk: "#643400", darkBg: "#4E2800", darkInk: "#FFCC73", lightPipOff: "#FFD589", darkPipOff: "#8B4B00", lightBorder: "#FFC258", darkBorder: "#BB6B00" },
 ];
 export function rankStyle611(level: number): RankStyle611 {
   return STYLES[Math.min(4, Math.max(0, level - 1))];

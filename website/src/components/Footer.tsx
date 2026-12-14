@@ -173,30 +173,30 @@ export function Footer() {
   ];
 
   return (
-    <footer className="border-t border-line bg-bg-soft">
+    <footer className="hps-footer">
       <div className="mx-auto max-w-6xl px-4 py-12 max-md:pb-24">
         {blocks && (
           <div className="mb-10 grid grid-cols-1 gap-6 md:grid-cols-3" data-footer-3110={lang}>
-            <div className="rounded-3xl bg-white p-5" style={{ boxShadow: "inset 0 0 0 1.5px #F6D9CF" }}>
-              <h4 className="text-[13px] font-extrabold uppercase tracking-wider" style={{ color: "#9E1F0B" }}>{blocks.owner.title}</h4>
-              <Link href={onAdPage1011 ? "#publier" : blocks.owner.ctaHref} onClick={onAdPage1011 ? stayOnForm1011 : undefined} className="mt-3 block rounded-full px-5 py-3 text-center text-[15px] font-extrabold text-white shadow-card" style={{ background: "linear-gradient(135deg,#C92A12,#9E1F0B)" }}>
+            <div className="rounded-[26px] bg-white p-5 md:p-6">
+              <h4 className="text-[16px] font-bold tracking-[-0.01em]" style={{ color: "#A82E06" }}>{blocks.owner.title}</h4>
+              <Link href={onAdPage1011 ? "#publier" : blocks.owner.ctaHref} onClick={onAdPage1011 ? stayOnForm1011 : undefined} className="mt-3 block rounded-full px-5 py-3 text-center font-display text-[15px] font-bold text-white" style={{ background: "linear-gradient(135deg,#F5551A,#E53715)" }}>
                 {blocks.owner.cta}
               </Link>
               <ul className="mt-3 space-y-0">
                 {blocks.owner.links.map((l) => <li key={l.href}><Link href={l.href} className="flex min-h-[40px] items-center text-sm font-semibold text-ink hover:text-owner-dark">{l.label}</Link></li>)}
               </ul>
             </div>
-            <div className="rounded-3xl bg-white p-5" style={{ boxShadow: "inset 0 0 0 1.5px #C9DCF7" }}>
-              <h4 className="text-[13px] font-extrabold uppercase tracking-wider" style={{ color: "#1E4FB0" }}>{blocks.sitter.title}</h4>
-              <Link href={blocks.sitter.ctaHref} className="mt-3 block rounded-full px-5 py-3 text-center text-[15px] font-extrabold text-white shadow-card" style={{ background: "linear-gradient(135deg,#2F6FD6,#1E4FB0)" }}>
+            <div className="rounded-[26px] bg-white p-5 md:p-6">
+              <h4 className="text-[16px] font-bold tracking-[-0.01em]" style={{ color: "#1B50CC" }}>{blocks.sitter.title}</h4>
+              <Link href={blocks.sitter.ctaHref} className="mt-3 block rounded-full px-5 py-3 text-center font-display text-[15px] font-bold text-white" style={{ background: "linear-gradient(135deg,#2B6AFD,#215DEB)" }}>
                 {blocks.sitter.cta}
               </Link>
               <ul className="mt-3 space-y-0">
                 {blocks.sitter.links.map((l) => <li key={l.href}><Link href={l.href} className="flex min-h-[40px] items-center text-sm font-semibold text-ink hover:text-sitter-dark">{l.label}</Link></li>)}
               </ul>
             </div>
-            <div className="rounded-3xl bg-white p-5" style={{ boxShadow: "inset 0 0 0 1.5px #F6D9CF" }}>
-              <h4 className="text-[13px] font-extrabold uppercase tracking-wider" style={{ color: "#231715" }}>{blocks.brand.title}</h4>
+            <div className="rounded-[26px] bg-white p-5 md:p-6">
+              <h4 className="text-[16px] font-bold tracking-[-0.01em]" style={{ color: "#210702" }}>{blocks.brand.title}</h4>
               {/* 11/12 (LEO) — tablette (768-1023 px) : carte trop étroite pour 2 colonnes, « Remboursements » chevauchait
                   « Supprimer mon compte » (relevé pendant la passe premium chill) → 1 colonne entre md et lg. */}
               <ul className="mt-3 grid grid-cols-2 gap-x-3 md:grid-cols-1 lg:grid-cols-2">
@@ -209,19 +209,19 @@ export function Footer() {
             depuis une seule liste (lib/footerCities3110.ts). Empilé à 375 px, 2 colonnes dès 768 px. */}
         {(() => { const ft = FOOTER_CITY_TXT[lang] ?? FOOTER_CITY_TXT.en; return (
         <div className="mb-10 grid grid-cols-1 gap-6 md:grid-cols-2" data-footer-villes-3110={lang}>
-          <div className="rounded-3xl bg-white p-5" style={{ boxShadow: "inset 0 0 0 1.5px #F6D9CF" }}>
-            <h4 className="text-[13px] font-extrabold uppercase tracking-wider" style={{ color: "#9E1F0B" }}>{ft.cities}</h4>
+          <div className="rounded-[26px] bg-white p-5 md:p-6">
+            <h4 className="text-[16px] font-bold tracking-[-0.01em]" style={{ color: "#A82E06" }}>{ft.cities}</h4>
             <ul className="mt-3 grid grid-cols-2 gap-x-3">
               {FOOTER_CITIES.map((c) => <li key={c.href}><Link href={c.href} className="flex min-h-[44px] items-center text-sm font-semibold text-ink hover:text-owner-dark">{footerCityName(c, lang)}</Link></li>)}
             </ul>
             <Link href="/villes" className="mt-1 flex min-h-[44px] items-center text-sm font-bold text-owner-dark underline-offset-2 hover:underline">{ft.all} →</Link>
           </div>
-          <div className="rounded-3xl bg-white p-5" style={{ boxShadow: "inset 0 0 0 1.5px #C9DCF7" }}>
-            <h4 className="text-[13px] font-extrabold uppercase tracking-wider" style={{ color: "#1E4FB0" }}>{ft.blog}</h4>
+          <div className="rounded-[26px] bg-white p-5 md:p-6">
+            <h4 className="text-[16px] font-bold tracking-[-0.01em]" style={{ color: "#1B50CC" }}>{ft.blog}</h4>
             <ul className="mt-3 space-y-0">
               {FOOTER_POSTS.map((p) => <li key={p.href}><Link href={p.href} className="flex min-h-[44px] items-center break-words text-sm font-semibold text-ink hover:text-sitter-dark">{p.label}</Link></li>)}
             </ul>
-            <Link href="/blog" className="mt-1 flex min-h-[44px] items-center text-sm font-bold underline-offset-2 hover:underline" style={{ color: "#1E4FB0" }}>{ft.allPosts} →</Link>
+            <Link href="/blog" className="mt-1 flex min-h-[44px] items-center text-sm font-bold underline-offset-2 hover:underline" style={{ color: "#1B50CC" }}>{ft.allPosts} →</Link>
           </div>
         </div>); })()}
         <div className="grid grid-cols-2 gap-8 md:grid-cols-6">
@@ -250,7 +250,7 @@ export function Footer() {
                   rel="noopener noreferrer"
                   aria-label={s.label}
                   title={s.label}
-                  className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-ink-muted shadow-sm ring-1 ring-line transition hover:text-ink hover:shadow max-lg:h-11 max-lg:w-11"
+                  className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-ink-muted transition hover:text-ink hover:shadow max-lg:h-11 max-lg:w-11"
                 >
                   {s.icon}
                 </a>
@@ -259,7 +259,7 @@ export function Footer() {
           </div>
           {(blocks ? cols.filter((c) => c.title === "Guides").map((c) => ({ ...c, title: blocks.seo })) : cols).map((c) => (
             <div key={c.title} className={blocks ? "col-span-2 md:col-span-4" : undefined}>
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-ink-soft">
+              <h4 className="text-[15px] font-bold text-ink">
                 {c.title}
               </h4>
               {/* v583 — pouce (Bob, 22/09) : ces liens faisaient 17 px de haut
@@ -282,7 +282,7 @@ export function Footer() {
             </div>
           ))}
         </div>
-        <div className="mt-10 border-t border-line pt-6 text-xs text-ink-soft">
+        <div className="mt-10 border-t border-[#FFC9A8] pt-6 text-[13px] text-ink-muted">
           © {year} CARDELLI HERMANOS LIMITED · {t("footer_rights")}
         </div>
       </div>

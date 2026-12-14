@@ -168,19 +168,19 @@ export default function MerciLeadPage() {
   const input = "mt-1 w-full rounded-2xl border-2 border-line bg-white px-4 py-3 text-base text-ink outline-none focus:border-owner";
 
   return (
-    <main className="min-h-[70vh] bg-[#FFF5EF] px-4 py-8">
+    <main className="min-h-[70vh] bg-[#FFF5EB] px-4 py-8">
       <div className={card}>
         <p className="text-sm font-semibold text-owner-dark">{t.kicker}</p>
         <h1 className="mt-1 font-display text-3xl font-extrabold leading-tight text-ink">{t.title}</h1>
-        <p className="mt-2 text-[#6E4F48]">{t.intro}</p>
+        <p className="mt-2 text-[#6A3825]">{t.intro}</p>
 
         {status === "pending" || status === "blocked" ? (
-          <div role="status" className="mt-5 rounded-2xl border border-owner/30 bg-owner-light p-4">
+          <div role="status" className="mt-5 rounded-2xl border border-[#FFD6BD] bg-owner-light p-4">
             <p className="text-lg font-bold text-ink">{status === "pending" ? t.pendingTitle : t.blocked}</p>
             {status === "pending" && (
               <>
-                <p className="mt-2 text-sm text-[#6E4F48]">{t.pendingBody}</p>
-                <p className="mt-2 text-sm text-[#6E4F48]">{t.pendingMail}</p>
+                <p className="mt-2 text-sm text-[#6A3825]">{t.pendingBody}</p>
+                <p className="mt-2 text-sm text-[#6A3825]">{t.pendingMail}</p>
                 {countdown > 0 && <p className="mt-2 text-sm font-semibold text-owner-dark">{t.retrying(countdown)}</p>}
               </>
             )}
@@ -188,7 +188,7 @@ export default function MerciLeadPage() {
         ) : null}
 
         {status === "done" ? (
-          <p role="status" className="mt-5 rounded-2xl border border-owner/30 bg-owner-light p-4 text-lg font-bold text-ink">{t.done}</p>
+          <p role="status" className="mt-5 rounded-2xl border border-[#FFD6BD] bg-owner-light p-4 text-lg font-bold text-ink">{t.done}</p>
         ) : (
           <form
             className="mt-5"
@@ -216,11 +216,11 @@ export default function MerciLeadPage() {
           </form>
         )}
 
-        <ol className="mt-5 space-y-1 pl-5 text-sm text-[#6E4F48]" style={{ listStyle: "decimal" }}>
+        <ol className="mt-5 space-y-1 pl-5 text-sm text-[#6A3825]" style={{ listStyle: "decimal" }}>
           {t.steps.map((s) => <li key={s}>{s}</li>)}
         </ol>
-        <p className="mt-4 text-center text-xs text-[#6E4F48]">{t.free}</p>
-        <p className="mt-1 text-center text-xs text-[#6E4F48]">
+        <p className="mt-4 text-center text-xs text-[#6A3825]">{t.free}</p>
+        <p className="mt-1 text-center text-xs text-[#6A3825]">
           {t.terms} <Link href="/terms" className="font-semibold text-owner-dark underline">{t.termsLink}</Link>{t.termsAfter}
         </p>
         {/* 2911 (SAM) — la pub USA vise Seattle et Dallas, plus New York : le lien de retour

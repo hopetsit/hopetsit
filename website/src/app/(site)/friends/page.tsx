@@ -45,7 +45,7 @@ function Avatar({ url, name, online }: { url?: string; name?: string; online?: b
       <span
         aria-hidden="true"
         className={`absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-white ${
-          online ? "bg-emerald-500" : "bg-[#D6C3BE]"
+          online ? "bg-emerald-500" : "bg-[#FFBF99]"
         }`}
       />
     );
@@ -332,7 +332,7 @@ export default function FriendsPage() {
                     {f.theirSharePosition && (
                       <Link
                         href="/friends/live"
-                        className="shrink-0 rounded-full bg-[#7C3AED]/10 px-4 py-1.5 text-xs font-semibold text-[#7C3AED] hover:bg-[#7C3AED]/20"
+                        className="shrink-0 rounded-full bg-[#FC4076]/10 px-4 py-1.5 text-xs font-semibold text-[#B91D50] hover:bg-[#FC4076]/20"
                       >
                         📍 {t("friends_live_link")}
                       </Link>

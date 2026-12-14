@@ -1,5 +1,6 @@
 "use client";
 
+import { Mascotte } from "@/components/Logo";
 import Link from "@/components/SiteLink";
 import { useT } from "@/lib/i18n/LanguageProvider";
 import { PageHero, SectionTitle } from "@/components/PageHero";
@@ -33,13 +34,13 @@ export default function HowItWorksPage() {
         <div className="flex flex-wrap justify-center gap-3">
           <Link
             href="/signup"
-            className="inline-flex items-center gap-2 rounded-full bg-owner px-7 py-3.5 text-sm font-bold text-white shadow-cta transition hover:-translate-y-0.5 hover:bg-owner-dark"
+            className="inline-flex min-h-[52px] items-center gap-2 rounded-full bg-white px-7 text-[15px] font-bold text-owner-dark transition hover:-translate-y-0.5 hover:bg-[#FFF1E5]"
           >
             {t("nav_signup")} <span aria-hidden>→</span>
           </Link>
           <Link
             href="/download"
-            className="inline-flex items-center rounded-full border border-line-strong bg-white px-7 py-3.5 text-sm font-bold text-ink shadow-sm transition hover:-translate-y-0.5 hover:border-line-bold"
+            className="inline-flex min-h-[52px] items-center rounded-full border-2 border-white px-7 text-[15px] font-bold text-white transition hover:-translate-y-0.5"
           >
             {t("nav_download")}
           </Link>
@@ -55,7 +56,7 @@ export default function HowItWorksPage() {
               <div key={s.n} className="group relative rounded-[26px] border border-line bg-white p-7 shadow-card transition hover:-translate-y-1.5 hover:shadow-xl">
                 <div className="flex items-center gap-3">
                   <span className={`grid h-[4.5rem] w-[4.5rem] shrink-0 place-items-center rounded-2xl text-3xl shadow-lg ${s.tone}`}>{s.emoji}</span>
-                  <span className="font-display text-4xl font-extrabold tracking-tight text-[#E7BBAB]">{s.n}</span>
+                  <span className="font-display text-4xl font-extrabold tracking-tight text-[#FFBE97]">{s.n}</span>
                 </div>
                 <h2 className="mt-5 text-lg font-extrabold text-ink">{s.title}</h2>
                 <p className="mt-2 text-sm leading-relaxed text-ink-muted">{s.body}</p>
@@ -84,19 +85,16 @@ export default function HowItWorksPage() {
       </section>
 
       {/* ── Suivi GRATUIT pendant le service ── bande sombre. */}
-      <section className="relative overflow-hidden bg-[#201613] py-20 text-white">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0"
-          style={{ background: "radial-gradient(55% 70% at 20% 40%, rgba(22,163,74,0.28) 0%, rgba(22,163,74,0) 65%), radial-gradient(40% 55% at 85% 70%, rgba(255,106,0,0.22) 0%, rgba(255,106,0,0) 65%)" }}
-        />
-        <div className="relative mx-auto flex max-w-4xl flex-col items-center gap-6 px-4 text-center">
-          <span className="grid h-16 w-16 place-items-center rounded-2xl bg-white/10 text-4xl ring-1 ring-white/15">🛰️</span>
-          <h2 className="font-display text-3xl font-extrabold tracking-tight md:text-4xl">{t("hiw_track_title")}</h2>
-          <p className="max-w-2xl text-base leading-relaxed text-white/80">{t("hiw_track_body")}</p>
-          <Link href="/pawmap" className="rounded-full bg-[#FF6A00] px-7 py-3.5 text-sm font-bold text-white shadow-lg transition hover:-translate-y-0.5 hover:bg-[#E85F00]">
-            {t("home_discover")} PawMap →
-          </Link>
+      <section className="px-4 py-10 md:py-16">
+        <div className="hps-brand mx-auto flex max-w-5xl flex-col items-center gap-4 rounded-[28px] px-6 py-10 text-center md:flex-row md:gap-10 md:rounded-[40px] md:px-14 md:py-12 md:text-left">
+          <Mascotte size={210} className="h-[120px] w-[120px] shrink-0 md:h-[210px] md:w-[210px]" />
+          <div className="min-w-0">
+            <h2 className="font-display text-[1.75rem] font-extrabold leading-tight tracking-tight md:text-4xl">{t("hiw_track_title")}</h2>
+            <p className="mt-3 max-w-2xl text-[17px] font-medium leading-relaxed">{t("hiw_track_body")}</p>
+            <Link href="/pawmap" className="mt-6 inline-flex min-h-[52px] items-center rounded-full bg-white px-7 text-[15px] font-bold text-owner-dark transition hover:bg-[#FFF1E5]">
+              {t("home_discover")} PawMap →
+            </Link>
+          </div>
         </div>
       </section>
 
@@ -110,7 +108,7 @@ export default function HowItWorksPage() {
 
       {/* ── Appel final ── */}
       <section className="mx-auto max-w-6xl px-4 py-20">
-        <div className="relative overflow-hidden rounded-[26px] bg-gradient-to-br from-owner to-[#d93a1f] p-10 text-white shadow-2xl md:p-14">
+        <div className="relative overflow-hidden rounded-[26px] bg-gradient-to-br from-owner to-[#E73B16] p-10 text-white shadow-2xl md:p-14">
           <span aria-hidden className="pointer-events-none absolute -bottom-6 right-8 -rotate-12 select-none text-[110px] leading-none opacity-10">🐾</span>
           <div className="relative">
             <h2 className="font-display text-3xl font-extrabold tracking-tight md:text-4xl">{t("cta_join_title")}</h2>

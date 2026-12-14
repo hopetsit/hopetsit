@@ -107,10 +107,12 @@ export default function ArticleTokyoDogPrivateSitter() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-16 md:py-24">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <p className="text-sm font-semibold text-owner">暮らしのガイド · 東京 · 犬</p>
-      <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl">
-        犬を個人に預けるには : 東京で信頼できるシッターを選ぶポイント
+      <header className="hps-head">
+        <p>暮らしのガイド · 東京 · 犬</p>
+        <h1>
+        犬を個人に預けるには&nbsp;: 東京で信頼できるシッターを選ぶポイント
       </h1>
+      </header>
       <Image
         src="/blog/tokyo-dog-private-sitter.jpg"
         alt={COVER_ALT}

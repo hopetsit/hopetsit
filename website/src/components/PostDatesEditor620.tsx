@@ -17,11 +17,11 @@ import { datesValid620 } from "@/lib/services620";
 // enregistré à 00 h 00 UTC = 01 h 00 à Paris) ; fin pré-remplie pour poser ses dates plus vite.
 import { c2610 } from "@/lib/i18n/cand2610";
 
-const ORANGE = "#C92A12";
-const ORANGE_DARK = "#9E1F0B";
-const ORANGE_PALE = "#FBE9E5";
-const INK = "#231715";
-const INK_SOFT = "#6E4F48";
+const ORANGE = "#CF3A0B";
+const ORANGE_DARK = "#A82E06";
+const ORANGE_PALE = "#FFEBDE";
+const INK = "#210702";
+const INK_SOFT = "#6A3825";
 
 const day = (iso?: string | null) => (iso ? String(iso).slice(0, 10) : "");
 
@@ -93,7 +93,7 @@ export function PostDatesEditor620({
           return (
             <button key={m} type="button" role="radio" aria-checked={on} data-mode={m} onClick={() => setMode(m)}
               className="rounded-full border px-3.5 py-1.5 text-[13px] font-semibold max-lg:min-h-[40px]"
-              style={on ? { borderColor: ORANGE, background: ORANGE_PALE, color: ORANGE_DARK } : { borderColor: "rgba(35,23,21,0.15)", background: "#fff", color: INK }}>
+              style={on ? { borderColor: ORANGE, background: ORANGE_PALE, color: ORANGE_DARK } : { borderColor: "rgba(33,7,2,0.15)", background: "#fff", color: INK }}>
               {d620(lang, `mode_${m}`)}
             </button>
           );
@@ -104,12 +104,12 @@ export function PostDatesEditor620({
           <label className="block">
             <span className="block text-xs font-medium" style={{ color: INK }}>{c2610(lang, "date_label")}</span>
             <input type="date" value={start} min={today} onChange={(e) => setStart(e.target.value)} data-testid="editor-start-620"
-              className="mt-1 w-full rounded-xl border px-2.5 py-2 text-sm focus:outline-none" style={{ borderColor: "rgba(35,23,21,0.15)", color: INK, background: "#FFF6F0" }} />
+              className="mt-1 w-full rounded-xl border px-2.5 py-2 text-sm focus:outline-none" style={{ borderColor: "rgba(33,7,2,0.15)", color: INK, background: "#FFF5EC" }} />
           </label>
           <label className="block">
             <span className="block text-xs font-medium" style={{ color: INK }}>{c2610(lang, "time_label")}</span>
             <input type="time" value={time} step={900} onChange={(e) => setTime(e.target.value)} data-testid="editor-time-2610"
-              className="mt-1 w-full rounded-xl border px-2.5 py-2 text-sm focus:outline-none" style={{ borderColor: "rgba(35,23,21,0.15)", color: INK, background: "#FFF6F0" }} />
+              className="mt-1 w-full rounded-xl border px-2.5 py-2 text-sm focus:outline-none" style={{ borderColor: "rgba(33,7,2,0.15)", color: INK, background: "#FFF5EC" }} />
           </label>
         </div>
       ) : (
@@ -117,17 +117,17 @@ export function PostDatesEditor620({
         <label className="block">
           <span className="block text-xs font-medium" style={{ color: INK }}>{mode === "approx" ? d620(lang, "approx_from") : startLabel}</span>
           <input type="date" value={start} min={today} onChange={(e) => { const v = e.target.value; setStart(v); if (v && (!end || end < v)) setEnd(v); }} data-testid="editor-start-620"
-            className="mt-1 w-full rounded-xl border px-2.5 py-2 text-sm focus:outline-none" style={{ borderColor: "rgba(35,23,21,0.15)", color: INK, background: "#FFF6F0" }} />
+            className="mt-1 w-full rounded-xl border px-2.5 py-2 text-sm focus:outline-none" style={{ borderColor: "rgba(33,7,2,0.15)", color: INK, background: "#FFF5EC" }} />
         </label>
         <label className="block">
           <span className="block text-xs font-medium" style={{ color: INK }}>{mode === "approx" ? d620(lang, "approx_to") : endLabel}</span>
           <input type="date" value={end} min={start || today} onChange={(e) => setEnd(e.target.value)} data-testid="editor-end-620"
-            className="mt-1 w-full rounded-xl border px-2.5 py-2 text-sm focus:outline-none" style={{ borderColor: "rgba(35,23,21,0.15)", color: INK, background: "#FFF6F0" }} />
+            className="mt-1 w-full rounded-xl border px-2.5 py-2 text-sm focus:outline-none" style={{ borderColor: "rgba(33,7,2,0.15)", color: INK, background: "#FFF5EC" }} />
         </label>
       </div>
       )}
       {err && <p role="alert" className="mt-2 rounded-xl px-3 py-2 text-[12px] font-bold" style={{ background: ORANGE_PALE, color: ORANGE_DARK }}>{err}</p>}
-      {done && !err && <p className="mt-2 text-[12px] font-bold" style={{ color: "#15803D" }}>{d620(lang, "editor_saved")}</p>}
+      {done && !err && <p className="mt-2 text-[12px] font-bold" style={{ color: "#077A38" }}>{d620(lang, "editor_saved")}</p>}
       <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
         <div className="sm:flex-1">
           <SignatureButton tone="owner" icon="check" type="submit" label={busy ? d620(lang, "editor_saving") : d620(lang, "editor_save")} loading={busy} disabled={busy} />

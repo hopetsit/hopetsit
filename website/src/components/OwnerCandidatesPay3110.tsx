@@ -13,7 +13,7 @@
 //   · « dates à prévoir » : l'éditeur de dates est sur la même page, pré-rempli ;
 //   · garanties vraies au moment de payer (72 h, séquestre, messagerie).
 // Repères : cand_vus, cand_encart, cand_choix_ok, cand_payer, cand_paye_ok (+ cand_payer_echec).
-// Zéro gris : encres brunes de la charte (#231715, #6E4F48), orange #C92A12.
+// Zéro gris : encres brunes de la charte (#210702, #6A3825), orange #CF3A0B.
 // Tous les hooks sont en tête, AVANT tout retour conditionnel (piège du 20/09).
 // 05/11/2026 (LEO, plan B1 de BOB — ordre de Daniel « je veux réussir mes transactions ») : mesure sur 14 j =
 // 15 propriétaires ont ouvert leurs candidats, 0 ont payé ; on demandait 240 à 900 € sans jamais avoir pu parler
@@ -116,8 +116,8 @@ import {
 } from "@/lib/api";
 
 const ROLE = {
-  sitter: { dark: "#1E4FB0", pale: "#DDEAFB" },
-  walker: { dark: "#15803D", pale: "#DCEFE3" },
+  sitter: { dark: "#1B50CC", pale: "#DDE8FF" },
+  walker: { dark: "#077A38", pale: "#CFF5DF" },
 } as const;
 
 // 04/12 — "verify" : le serveur exige un e-mail vérifié pour payer → encart du code à 6 chiffres dans le panneau.
@@ -521,15 +521,15 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
     return (
       <ul className="mt-2 space-y-1" data-guarantees-3110="">
         {freeCancel && (
-          <li className="flex items-start gap-1.5 text-[12px] font-bold leading-snug" style={{ color: "#15803D" }}>
-            <AppIcon name="shield-check" size={14} color="#15803D" /><span>{c3110(lang, "g_cancel")}</span>
+          <li className="flex items-start gap-1.5 text-[12px] font-bold leading-snug" style={{ color: "#077A38" }}>
+            <AppIcon name="shield-check" size={14} color="#077A38" /><span>{c3110(lang, "g_cancel")}</span>
           </li>
         )}
-        <li className="flex items-start gap-1.5 text-[12px] font-bold leading-snug" style={{ color: "#15803D" }}>
-          <AppIcon name="lock" size={14} color="#15803D" /><span>{c3110(lang, walkOnly ? "g_escrow_walk" : "g_escrow", { name })}</span>
+        <li className="flex items-start gap-1.5 text-[12px] font-bold leading-snug" style={{ color: "#077A38" }}>
+          <AppIcon name="lock" size={14} color="#077A38" /><span>{c3110(lang, walkOnly ? "g_escrow_walk" : "g_escrow", { name })}</span>
         </li>
-        <li className="flex items-start gap-1.5 text-[12px] font-bold leading-snug" style={{ color: "#15803D" }}>
-          <AppIcon name="chat" size={14} color="#15803D" /><span>{c3110(lang, "g_chat", { name })}</span>
+        <li className="flex items-start gap-1.5 text-[12px] font-bold leading-snug" style={{ color: "#077A38" }}>
+          <AppIcon name="chat" size={14} color="#077A38" /><span>{c3110(lang, "g_chat", { name })}</span>
         </li>
       </ul>
     );
@@ -906,7 +906,7 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
   if (needLink) {
     return (
       <div className="mx-auto w-full max-w-md px-4 pb-20 pt-6 md:pt-10" data-cand3110-magic="" style={{ colorScheme: "light" }}>
-        <h1 className="font-display text-[24px] font-extrabold leading-tight tracking-tight md:text-[30px]" style={{ color: "#231715" }}>
+        <h1 className="font-display text-[24px] font-extrabold leading-tight tracking-tight md:text-[30px]" style={{ color: "#210702" }}>
           {c3110(lang, walkOnly ? "title_walk" : "title")}
         </h1>
         <div className="mt-4">
@@ -919,9 +919,9 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
   if (loading) {
     return (
       <div className="mx-auto max-w-md px-4 py-24 text-center" data-cand3110-loading="">
-        <p className="text-base font-bold" style={{ color: "#231715" }}>{c3110(lang, "loading")}</p>
-        <div className="mx-auto mt-5 h-2 w-40 overflow-hidden rounded-full" style={{ background: "#FBE9E5" }}>
-          <div className="h-full w-1/3 animate-pulse" style={{ background: "#C92A12" }} />
+        <p className="text-base font-bold" style={{ color: "#210702" }}>{c3110(lang, "loading")}</p>
+        <div className="mx-auto mt-5 h-2 w-40 overflow-hidden rounded-full" style={{ background: "#FFEBDE" }}>
+          <div className="h-full w-1/3 animate-pulse" style={{ background: "#E53715" }} />
         </div>
       </div>
     );
@@ -932,61 +932,61 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
 
   return (
     <div className="mx-auto w-full max-w-2xl px-4 pb-28 pt-5 md:pt-8" data-cand3110="" style={{ colorScheme: "light" }}>
-      <Link href="/posts" className="inline-flex items-center gap-1 text-[13px] font-bold underline-offset-2 hover:underline" style={{ color: "#9E1F0B" }}>
+      <Link href="/posts" className="inline-flex items-center gap-1 text-[13px] font-bold underline-offset-2 hover:underline" style={{ color: "#A82E06" }}>
         ‹ {c3110(lang, "back")}
       </Link>
-      <h1 className="mt-2 font-display text-[26px] font-extrabold leading-tight tracking-tight md:text-[32px]" style={{ color: "#231715" }}>
+      <h1 className="mt-2 font-display text-[26px] font-extrabold leading-tight tracking-tight md:text-[32px]" style={{ color: "#210702" }}>
         {c3110(lang, walkOnly ? "title_walk" : "title")}
       </h1>
       {/* 06/12 (Daniel : « l'animal est essentiel ») — rappel discret : « Pour Rex · 15 → 18 déc. ». */}
       {post && petRem0612 && <PetReminder0612 data={petRem0612} dates={dateLabel || undefined} />}
       {post && slotLabel663 && <div className="mt-2" data-cand3110-slot-663=""><SlotRecap663 text={slotLabel663} /></div>}
       {post && (
-        <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] font-bold" style={{ color: "#9E1F0B" }} data-cand3110-post="">
+        <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] font-bold" style={{ color: "#A82E06" }} data-cand3110-post="">
           {svcLabel && <span>{svcLabel}</span>}
-          {dateLabel && !petRem0612 && <span className="rounded-full bg-white px-2 py-0.5 text-[12px]" style={{ boxShadow: "inset 0 0 0 1px #F6D9CF" }}>{dateLabel}</span>}
-          {post.location?.city && <span className="text-[12px] font-semibold" style={{ color: "#6E4F48" }}>{post.location.city}</span>}
+          {dateLabel && !petRem0612 && <span className="rounded-full bg-white px-2 py-0.5 text-[12px]" style={{ boxShadow: "inset 0 0 0 1px #FFDBC5" }}>{dateLabel}</span>}
+          {post.location?.city && <span className="text-[12px] font-semibold" style={{ color: "#6A3825" }}>{post.location.city}</span>}
         </p>
       )}
-      <p className="mt-2 text-[13px] leading-snug" style={{ color: "#6E4F48" }}>{c3110(lang, "sub")}</p>
+      <p className="mt-2 text-[13px] leading-snug" style={{ color: "#6A3825" }}>{c3110(lang, "sub")}</p>
       {loadError && (
-        <p className="mt-3 rounded-xl px-3 py-2 text-[13px] font-bold" style={{ background: "#FBE9E5", color: "#9E1F0B" }} role="alert">{loadError}</p>
+        <p className="mt-3 rounded-xl px-3 py-2 text-[13px] font-bold" style={{ background: "#FFEBDE", color: "#A82E06" }} role="alert">{loadError}</p>
       )}
 
       {/* Paiement sur la même page : résumé, garanties, encart carte Airwallex, repli sécurisé. */}
       {paying && (
-        <div ref={panelRef} className="mt-4 scroll-mt-20 rounded-2xl bg-white p-4" style={{ boxShadow: "0 0 0 2px #C92A12, 0 14px 30px -18px rgba(35,23,21,.5)" }} data-cand3110-panel={step}>
+        <div ref={panelRef} className="mt-4 scroll-mt-20 rounded-2xl bg-white p-4" style={{ boxShadow: "0 0 0 2px #CF3A0B, 0 14px 30px -18px rgba(33,7,2,.5)" }} data-cand3110-panel={step}>
           {step === "paid" ? (
             <>
-              <p className="flex items-center gap-2 text-[20px] font-extrabold" style={{ color: "#15803D" }}>
-                <AppIcon name="check" size={22} color="#15803D" />{c3110(lang, "paid_title")}
+              <p className="flex items-center gap-2 text-[20px] font-extrabold" style={{ color: "#077A38" }}>
+                <AppIcon name="check" size={22} color="#077A38" />{c3110(lang, "paid_title")}
               </p>
-              <p className="mt-1 text-[14px] leading-snug" style={{ color: "#231715" }}>{c3110(lang, "paid_sub", { name: pay.name })}</p>
+              <p className="mt-1 text-[14px] leading-snug" style={{ color: "#210702" }}>{c3110(lang, "paid_sub", { name: pay.name })}</p>
               <div className="mt-3">
                 <SignatureButton tone="sitter" icon="chat" label={c3110(lang, "paid_chat", { name: pay.name })} loading={writingId !== null} onClick={() => { const a = items.find((x) => applicationId(x) === pay.appId); if (a) void write(a); }} />
               </div>
-              <p className="mt-2 text-center text-[12px] font-semibold" style={{ color: "#6E4F48" }}>
+              <p className="mt-2 text-center text-[12px] font-semibold" style={{ color: "#6A3825" }}>
                 <Link href="/bookings?vue=demandes" className="underline underline-offset-2">{t("bookings_title")}</Link>
               </p>
             </>
           ) : (
             <>
               <div className="flex items-baseline justify-between gap-3">
-                <p className="text-[18px] font-extrabold leading-tight" style={{ color: "#231715" }}>{c3110(lang, "panel_title", { name: pay.name })}</p>
-                {pay.amount > 0 && <p className="text-[22px] font-extrabold leading-none" style={{ color: "#9E1F0B" }} data-cand3110-amount="">{money(pay.amount, pay.currency, lang)}</p>}
+                <p className="text-[18px] font-extrabold leading-tight" style={{ color: "#210702" }}>{c3110(lang, "panel_title", { name: pay.name })}</p>
+                {pay.amount > 0 && <p className="text-[22px] font-extrabold leading-none" style={{ color: "#A82E06" }} data-cand3110-amount="">{money(pay.amount, pay.currency, lang)}</p>}
               </div>
-              <p className="mt-1 text-[13px] leading-snug" style={{ color: "#6E4F48" }}>{c3110(lang, "panel_sub", { name: pay.name })}</p>
+              <p className="mt-1 text-[13px] leading-snug" style={{ color: "#6A3825" }}>{c3110(lang, "panel_sub", { name: pay.name })}</p>
               {guarantees(pay.name)}
               <div className="mt-3 min-h-[56px]">
                 {(step === "accepting" || step === "intent") && (
-                  <div className="flex items-center gap-2 text-[13px] font-bold" style={{ color: "#9E1F0B" }}>
+                  <div className="flex items-center gap-2 text-[13px] font-bold" style={{ color: "#A82E06" }}>
                     <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />{c3110(lang, "preparing")}
                   </div>
                 )}
                 {step === "card" && (
                   <>
                     {!fallbackReady && !cardReady && (
-                      <div className="mb-2 flex items-center gap-2 text-[12px] font-bold" style={{ color: "#8A6B64" }} data-cand3110-card-loading="">
+                      <div className="mb-2 flex items-center gap-2 text-[12px] font-bold" style={{ color: "#8B553F" }} data-cand3110-card-loading="">
                         <span className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />{c3110(lang, "preparing")}
                       </div>
                     )}
@@ -1005,11 +1005,11 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
                   />
                 )}
                 {payError && step !== "verify" && (
-                  <p className="mt-2 rounded-xl px-3 py-2 text-[12px] font-bold" style={{ background: "#FBE9E5", color: "#9E1F0B" }} role="alert">{payError}</p>
+                  <p className="mt-2 rounded-xl px-3 py-2 text-[12px] font-bold" style={{ background: "#FFEBDE", color: "#A82E06" }} role="alert">{payError}</p>
                 )}
                 {step === "card" && fallbackReady && (
                   <div className="mt-3" data-cand3110-fallback="">
-                    <p className="mb-2 text-[12px] leading-snug" style={{ color: "#6E4F48" }}>{c3110(lang, "fallback_hint")}</p>
+                    <p className="mb-2 text-[12px] leading-snug" style={{ color: "#6A3825" }}>{c3110(lang, "fallback_hint")}</p>
                     <SignatureButton tone="owner" icon="wallet" label={c3110(lang, "fallback")} price={pay.amount > 0 ? money(pay.amount, pay.currency, lang) : undefined} earns onClick={openSecurePage} />
                   </div>
                 )}
@@ -1024,13 +1024,13 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
                   </div>
                 ))}
               </div>
-              <p className="mt-2 flex items-center justify-center gap-1 text-[11px] font-semibold" style={{ color: "#8A6B64" }}>
-                <AppIcon name="lock" size={12} color="#8A6B64" />{c3110(lang, "secure")}
+              <p className="mt-2 flex items-center justify-center gap-1 text-[11px] font-semibold" style={{ color: "#8B553F" }}>
+                <AppIcon name="lock" size={12} color="#8B553F" />{c3110(lang, "secure")}
               </p>
               {/* 04/12 — jamais de cul-de-sac : le panneau se ferme (les boutons des autres candidats redeviennent actifs). */}
               {(step === "card" || step === "error" || step === "verify") && (
                 <p className="mt-1 text-center">
-                  <button type="button" className="min-h-[40px] text-[12px] font-bold underline underline-offset-2" style={{ color: "#6E4F48" }} data-cand3110-close=""
+                  <button type="button" className="min-h-[40px] text-[12px] font-bold underline underline-offset-2" style={{ color: "#6A3825" }} data-cand3110-close=""
                     onClick={() => { trackSiteEvent("cta_click", { label: "cand_panneau_fermer" }); setStep("idle"); setPay(null); setPayError(""); }}>
                     {p0412(lang, "panel_close")}
                   </button>
@@ -1043,11 +1043,11 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
 
       {/* « dates à prévoir » : l'éditeur, pré-rempli par le composant, sur la même page. */}
       {post && tbd && step !== "paid" && (
-        <div ref={datesRef} className="mt-4 scroll-mt-20 rounded-2xl p-3" style={{ background: "#FBE9E5", boxShadow: "inset 0 0 0 1.5px #C92A12" }} data-cand3110-dates="">
-          <p className="flex items-start gap-1.5 text-[15px] font-extrabold leading-snug" style={{ color: "#9E1F0B" }}>
-            <AppIcon name="calendar" size={17} color="#9E1F0B" /><span>{c3110(lang, "dates_title")}</span>
+        <div ref={datesRef} className="mt-4 scroll-mt-20 rounded-2xl p-3" style={{ background: "#FFEBDE", boxShadow: "inset 0 0 0 1.5px #CF3A0B" }} data-cand3110-dates="">
+          <p className="flex items-start gap-1.5 text-[15px] font-extrabold leading-snug" style={{ color: "#A82E06" }}>
+            <AppIcon name="calendar" size={17} color="#A82E06" /><span>{c3110(lang, "dates_title")}</span>
           </p>
-          <p className="mt-1 text-[12px] leading-snug" style={{ color: "#6E4F48" }}>{c3110(lang, "dates_sub")}</p>
+          <p className="mt-1 text-[12px] leading-snug" style={{ color: "#6A3825" }}>{c3110(lang, "dates_sub")}</p>
           {!editingDates ? (
             <div className="mt-2"><SignatureButton tone="owner" icon="calendar" label={c3110(lang, "dates_cta")} onClick={() => setEditingDates(true)} /></div>
           ) : (
@@ -1057,17 +1057,17 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
       )}
 
       {visible.length === 0 && !loadError ? (
-        <div className="mt-6 rounded-2xl bg-white p-5 text-center" style={{ boxShadow: "0 6px 16px -10px rgba(35,23,21,.35)" }} data-cand3110-empty="">
-          <AppIcon name="people" size={28} color="#C92A12" />
-          <p className="mt-2 text-[17px] font-extrabold" style={{ color: "#231715" }}>{c3110(lang, "none_title")}</p>
-          <p className="mt-1 text-[13px] leading-snug" style={{ color: "#6E4F48" }}>{c3110(lang, "none_sub")}</p>
+        <div className="mt-6 rounded-2xl bg-white p-5 text-center" style={{ boxShadow: "0 6px 16px -10px rgba(33,7,2,.35)" }} data-cand3110-empty="">
+          <AppIcon name="people" size={28} color="#CF3A0B" />
+          <p className="mt-2 text-[17px] font-extrabold" style={{ color: "#210702" }}>{c3110(lang, "none_title")}</p>
+          <p className="mt-1 text-[13px] leading-snug" style={{ color: "#6A3825" }}>{c3110(lang, "none_sub")}</p>
         </div>
       ) : (
         <>
-          <p className="mt-5 flex items-center gap-1.5 text-[13px] font-extrabold" style={{ color: "#9E1F0B" }}>
-            <AppIcon name="people" size={15} color="#C92A12" />
+          <p className="mt-5 flex items-center gap-1.5 text-[13px] font-extrabold" style={{ color: "#A82E06" }}>
+            <AppIcon name="people" size={15} color="#CF3A0B" />
             {visible.length === 1 ? c3110(lang, "count_one") : c3110(lang, "count_many", { n: visible.length })}
-            {pendingCount > 0 && pendingCount !== visible.length && <span className="font-semibold" style={{ color: "#6E4F48" }}>· {pendingCount}</span>}
+            {pendingCount > 0 && pendingCount !== visible.length && <span className="font-semibold" style={{ color: "#6A3825" }}>· {pendingCount}</span>}
           </p>
           {favReady && visible.length > 0 && (
             <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={v655(lang, "row_fav")} data-fav-filter-0512={favOnly ? "fav" : "all"}>
@@ -1076,8 +1076,8 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
                 return (
                   <button key={String(onlyFav)} type="button" aria-pressed={sel} onClick={() => { setFavOnly(onlyFav); trackSiteEvent("cta_click", { label: onlyFav ? "cand_filtre_preferes" : "cand_filtre_tous" }); }}
                     className="inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[13px] font-extrabold transition active:scale-95"
-                    style={sel ? { background: "#FBE9E5", color: "#9E1F0B", boxShadow: "inset 0 0 0 1.5px #F3C9BE" } : { background: "#fff", color: "#231715", boxShadow: "inset 0 0 0 1.5px #EAD6CB" }}>
-                    {onlyFav && <AppIcon name={favCount > 0 ? "heart-fill" : "heart"} size={14} color="#C92A12" />}
+                    style={sel ? { background: "#FFEBDE", color: "#A82E06", boxShadow: "inset 0 0 0 1.5px #FFCFB1" } : { background: "#fff", color: "#210702", boxShadow: "inset 0 0 0 1.5px #FFD1B5" }}>
+                    {onlyFav && <AppIcon name={favCount > 0 ? "heart-fill" : "heart"} size={14} color="#CF3A0B" />}
                     {onlyFav ? v655(lang, "filter_fav", { n: favCount }) : v655(lang, "filter_all", { n: visible.length })}
                   </button>
                 );
@@ -1086,9 +1086,9 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
           )}
           {favReady && favOnly && shown.length === 0 && (
             <div className="mt-3 rounded-2xl bg-white p-4 text-center" data-fav-empty-0512="">
-              <span className="mx-auto grid h-11 w-11 place-items-center rounded-full" style={{ background: "#FBE9E5" }}><AppIcon name="heart" size={20} color="#C92A12" /></span>
-              <p className="mt-2 text-[14px] font-semibold leading-snug" style={{ color: "#231715" }}>{v655(lang, "filter_empty")}</p>
-              <button type="button" onClick={() => setFavOnly(false)} className="mt-3 inline-flex min-h-[44px] items-center justify-center rounded-full px-5 text-[14px] font-extrabold text-white" style={{ background: "#C92A12" }}>{v655(lang, "filter_all", { n: visible.length })}</button>
+              <span className="mx-auto grid h-11 w-11 place-items-center rounded-full" style={{ background: "#FFEBDE" }}><AppIcon name="heart" size={20} color="#CF3A0B" /></span>
+              <p className="mt-2 text-[14px] font-semibold leading-snug" style={{ color: "#210702" }}>{v655(lang, "filter_empty")}</p>
+              <button type="button" onClick={() => setFavOnly(false)} className="mt-3 inline-flex min-h-[44px] items-center justify-center rounded-full px-5 text-[14px] font-extrabold text-white" style={{ background: "#E53715" }}>{v655(lang, "filter_all", { n: visible.length })}</button>
             </div>
           )}
           {postPoint && mapPins.length > 0 && (
@@ -1216,12 +1216,12 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
               return (
                 <Fragment key={id}>
                 {firstFarId === id && (
-                  <li className="col-span-full mt-1 flex items-center gap-1.5 text-[13px] font-extrabold" style={{ color: "#6E4F48" }} data-cand3110-far="">
-                    <AppIcon name="pin" size={15} color="#6E4F48" />{c3110(lang, "far_title", { km: FAR_KM_2211 })}
+                  <li className="col-span-full mt-1 flex items-center gap-1.5 text-[13px] font-extrabold" style={{ color: "#6A3825" }} data-cand3110-far="">
+                    <AppIcon name="pin" size={15} color="#6A3825" />{c3110(lang, "far_title", { km: FAR_KM_2211 })}
                   </li>
                 )}
                 <li id={`application-${id}`} className="flex min-w-0 scroll-mt-20 flex-col rounded-2xl bg-white p-3" data-candidate-3110={role} data-candidate-km={km ?? ""} data-candidate-total={total ?? ""} data-cand-open-0512={open ? "1" : "0"}
-                    style={{ boxShadow: isFocus || isPick ? "0 0 0 2px #C92A12, 0 6px 16px -10px rgba(35,23,21,.35)" : "0 6px 16px -10px rgba(35,23,21,.35)" }}>
+                    style={{ boxShadow: isFocus || isPick ? "0 0 0 2px #CF3A0B, 0 6px 16px -10px rgba(33,7,2,.35)" : "0 6px 16px -10px rgba(33,7,2,.35)" }}>
                   {/* 05/12 (retouche BOB) — LIGNE REPLIÉE COMPACTE (~100 px) : photo (+ lecture posée dessus), prénom, UNE ligne
                       d'infos courtes, au plus UN badge ; à droite le total et le chevron ; cœur discret. Le reste est dans la fiche. */}
                   <div className="flex items-center gap-2.5" data-cand-head-0512="">
@@ -1232,35 +1232,35 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
                           onPlay={() => { setOpenRows((m) => ({ ...m, [id]: true })); setVideoStart((m) => ({ ...m, [id]: Date.now() })); if (!open) seen0512(id); window.setTimeout(() => { try { document.querySelector(`#cand-body-${CSS.escape(id)} [data-video-0512]`)?.scrollIntoView({ behavior: "smooth", block: "center" }); } catch { /* rien */ } }, 80); }} />
                       )}
                     </span>
-                    <button type="button" className="flex min-h-[44px] min-w-0 flex-1 items-center gap-1.5 rounded-xl text-left outline-none focus-visible:ring-2 focus-visible:ring-[#C92A12]" aria-expanded={open} aria-controls={`cand-body-${id}`} onClick={() => toggleRow(id, open)} data-cand-row-0512="">
+                    <button type="button" className="flex min-h-[44px] min-w-0 flex-1 items-center gap-1.5 rounded-xl text-left outline-none focus-visible:ring-2 focus-visible:ring-[#CF3A0B]" aria-expanded={open} aria-controls={`cand-body-${id}`} onClick={() => toggleRow(id, open)} data-cand-row-0512="">
                       <span className="block min-w-0 flex-1">
-                        <span className="block min-w-0 break-words text-[16px] font-extrabold leading-tight" style={{ color: "#231715" }}>{firstName}</span>
-                        <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[12px] font-semibold leading-snug" style={{ color: "#6E4F48" }} data-cand-info-0512="">
+                        <span className="block min-w-0 break-words text-[16px] font-extrabold leading-tight" style={{ color: "#210702" }}>{firstName}</span>
+                        <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[12px] font-semibold leading-snug" style={{ color: "#6A3825" }} data-cand-info-0512="">
                           {km != null ? <span className="whitespace-nowrap">{v655(lang, "row_km", { km })}</span> : (who?.city || who?.location?.city) ? <span className="whitespace-nowrap">{who?.city || who?.location?.city}</span> : null}
                           {km != null || who?.city || who?.location?.city ? <span aria-hidden="true">·</span> : null}
                           <span className="whitespace-nowrap">{rating > 0 ? `★ ${rating.toFixed(1)}` : v655(lang, "row_new")}</span>
-                          {who?.identityVerified && <span className="inline-flex shrink-0" role="img" aria-label={t("trust_id_title")} title={t("trust_id_title")}><AppIcon name="shield-check" size={14} color="#15803D" /></span>}
+                          {who?.identityVerified && <span className="inline-flex shrink-0" role="img" aria-label={t("trust_id_title")} title={t("trust_id_title")}><AppIcon name="shield-check" size={14} color="#077A38" /></span>}
                         </span>
                         {(() => {
                           const closest = a.status === "pending" && km != null && badges2411.current.km === km;
                           const cheapest = !closest && a.status === "pending" && total != null && badges2411.current.total === total;
-                          if (closest) return <span className="mt-1 inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-extrabold" style={{ background: "#E8F8ED", color: "#15803D" }} data-badge-2411="closest"><AppIcon name="pin" size={11} color="#15803D" />{c3110(lang, "badge_closest")}</span>;
-                          if (cheapest) return <span className="mt-1 inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-extrabold" style={{ background: "#FFF4D6", color: "#7A4B00" }} data-badge-2411="cheapest"><AppIcon name="coins" size={11} color="#7A4B00" />{c3110(lang, "badge_cheapest")}</span>;
+                          if (closest) return <span className="mt-1 inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-extrabold" style={{ background: "#E4FAED", color: "#077A38" }} data-badge-2411="closest"><AppIcon name="pin" size={11} color="#077A38" />{c3110(lang, "badge_closest")}</span>;
+                          if (cheapest) return <span className="mt-1 inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-extrabold" style={{ background: "#FFEFD1", color: "#6C3800" }} data-badge-2411="cheapest"><AppIcon name="coins" size={11} color="#6C3800" />{c3110(lang, "badge_cheapest")}</span>;
                           return null;
                         })()}
                       </span>
                       {priceLabel ? (
                         <span className="shrink-0 text-right">
-                          <span className="block whitespace-nowrap text-[17px] font-extrabold leading-tight" style={{ color: "#9E1F0B" }} data-total-3110="">{priceLabel}</span>
-                          <span className="flex items-center justify-end gap-0.5 text-[10px] font-bold uppercase tracking-wide" style={{ color: "#8A6B64" }}>{c3110(lang, "total")}<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" className="shrink-0 transition-transform duration-200" style={{ transform: open ? "rotate(180deg)" : "none" }} data-cand-chev-0512=""><path d="M6 9l6 6 6-6" fill="none" stroke="#9E1F0B" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
+                          <span className="block whitespace-nowrap text-[17px] font-extrabold leading-tight" style={{ color: "#A82E06" }} data-total-3110="">{priceLabel}</span>
+                          <span className="flex items-center justify-end gap-0.5 text-[10px] font-bold uppercase tracking-wide" style={{ color: "#8B553F" }}>{c3110(lang, "total")}<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" className="shrink-0 transition-transform duration-200" style={{ transform: open ? "rotate(180deg)" : "none" }} data-cand-chev-0512=""><path d="M6 9l6 6 6-6" fill="none" stroke="#A82E06" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
                         </span>
                       ) : rateLabel ? (
                         <span className="shrink-0 text-right">
-                          <span className="block whitespace-nowrap text-[15px] font-extrabold leading-tight" style={{ color: "#9E1F0B" }} data-rate-3110="">{rateLabel}</span>
-                          <span className="flex items-center justify-end gap-0.5 text-[10px] font-bold uppercase tracking-wide" style={{ color: "#8A6B64" }}>{c3110(lang, "rate")}<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" className="shrink-0 transition-transform duration-200" style={{ transform: open ? "rotate(180deg)" : "none" }} data-cand-chev-0512=""><path d="M6 9l6 6 6-6" fill="none" stroke="#9E1F0B" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
+                          <span className="block whitespace-nowrap text-[15px] font-extrabold leading-tight" style={{ color: "#A82E06" }} data-rate-3110="">{rateLabel}</span>
+                          <span className="flex items-center justify-end gap-0.5 text-[10px] font-bold uppercase tracking-wide" style={{ color: "#8B553F" }}>{c3110(lang, "rate")}<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" className="shrink-0 transition-transform duration-200" style={{ transform: open ? "rotate(180deg)" : "none" }} data-cand-chev-0512=""><path d="M6 9l6 6 6-6" fill="none" stroke="#A82E06" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
                         </span>
                       ) : (
-                        <span className="flex max-w-[96px] shrink-0 items-center gap-0.5 text-right text-[12px] font-extrabold leading-tight" style={{ color: "#9E1F0B" }}>{c3110(lang, "stale")}<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" className="shrink-0 transition-transform duration-200" style={{ transform: open ? "rotate(180deg)" : "none" }} data-cand-chev-0512=""><path d="M6 9l6 6 6-6" fill="none" stroke="#9E1F0B" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
+                        <span className="flex max-w-[96px] shrink-0 items-center gap-0.5 text-right text-[12px] font-extrabold leading-tight" style={{ color: "#A82E06" }}>{c3110(lang, "stale")}<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" className="shrink-0 transition-transform duration-200" style={{ transform: open ? "rotate(180deg)" : "none" }} data-cand-chev-0512=""><path d="M6 9l6 6 6-6" fill="none" stroke="#A82E06" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
                       )}
                     </button>
                     {pid && (role === "sitter" || role === "walker") && <FavHeart0512 id={pid} role={role} name={firstName} where="ligne" size={44} quiet className="shrink-0" />}
@@ -1268,36 +1268,36 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
                   {open && (
                   <div id={`cand-body-${id}`} data-cand-body-0512="">
                   <div className="mt-3 flex flex-wrap items-center gap-1" data-cand-badges-0512="">
-                    {detailLabel && <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ background: "#FDF1ED", color: "#6E4F48" }} data-detail-2411="">{detailLabel}</span>}
+                    {detailLabel && <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ background: "#FFF2E7", color: "#6A3825" }} data-detail-2411="">{detailLabel}</span>}
                     {vid && (role === "sitter" || role === "walker") && <VideoBadge0512 role={role} sec={vid.durationSec} />}
                     <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ background: tone.pale, color: tone.dark }}>
                       <AppIcon name={role === "walker" ? "walker" : "home"} size={11} color={tone.dark} />{t(role === "walker" ? "role_walker" : "role_sitter")}
                     </span>
                     {who?.identityVerified && (
-                      <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ background: "#DCEFE3", color: "#15803D" }}>
-                        <AppIcon name="shield-check" size={11} color="#15803D" />{t("trust_id_title")}
+                      <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ background: "#CFF5DF", color: "#077A38" }}>
+                        <AppIcon name="shield-check" size={11} color="#077A38" />{t("trust_id_title")}
                       </span>
                     )}
-                    {rating > 0 && reviews > 0 && <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ background: "#FFF4D6", color: "#7A4B00" }}>★ {rating.toFixed(1)} · {reviews}</span>}
-                    {rating <= 0 && <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ background: "#FDF1ED", color: "#6E4F48" }}>{c3110(lang, "new_here")}</span>}
+                    {rating > 0 && reviews > 0 && <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ background: "#FFEFD1", color: "#6C3800" }}>★ {rating.toFixed(1)} · {reviews}</span>}
+                    {rating <= 0 && <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ background: "#FFF2E7", color: "#6A3825" }}>{c3110(lang, "new_here")}</span>}
                     {who?.hasVehicle === true && (
                       post?.ownerNoCar === true ? (
-                        <span data-vehicle-1011="pickup" className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-extrabold text-white" style={{ background: "#C92A12" }}>
+                        <span data-vehicle-1011="pickup" className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-extrabold text-white" style={{ background: "#E53715" }}>
                           <AppIcon name="route" size={12} color="#fff" />{k1011(lang, "vehicle_pickup")}
                         </span>
                       ) : (
-                        <span data-vehicle-1011="badge" className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ background: "#FFE9E2", color: "#9E1F0B" }}>
-                          <AppIcon name="route" size={12} color="#9E1F0B" />{k1011(lang, "vehicle_badge")}
+                        <span data-vehicle-1011="badge" className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ background: "#FFECDF", color: "#A82E06" }}>
+                          <AppIcon name="route" size={12} color="#A82E06" />{k1011(lang, "vehicle_badge")}
                         </span>
                       )
                     )}
-                    {isFocus && a.status === "pending" && <span className="rounded-full px-2 py-0.5 text-[11px] font-bold text-white" style={{ background: "#C92A12" }}>{t("c1610_new")}</span>}
+                    {isFocus && a.status === "pending" && <span className="rounded-full px-2 py-0.5 text-[11px] font-bold text-white" style={{ background: "#E53715" }}>{t("c1610_new")}</span>}
                   </div>
                   {vid && pid && (role === "sitter" || role === "walker") && (
                     <PresentationVideo0512 video={vid} name={firstName} role={role} providerId={pid} where="cand" start={videoStart[id] || 0} className="mt-3" />
                   )}
                   {a.description && a.description.trim() && (
-                    <p className="mt-2 line-clamp-3 whitespace-pre-wrap text-[13px] leading-snug" style={{ color: "#231715" }}>« {a.description.trim()} »</p>
+                    <p className="mt-2 line-clamp-3 whitespace-pre-wrap text-[13px] leading-snug" style={{ color: "#210702" }}>« {a.description.trim()} »</p>
                   )}
                   <div className="pt-3">
                     {/* 05/12 (Daniel : « consulter le profil, lui parler sur le chat, que ce soit facile ») — deux boutons de même
@@ -1311,7 +1311,7 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
                           {pid && (
                             <a href={`/p/${role}/${pid}?cand=${encodeURIComponent(id)}`} data-cand-profile-0512="" aria-label={`${c3110(lang, "profile")} · ${firstName}`}
                               className="hps-btn relative inline-flex min-h-[48px] w-full min-w-0 cursor-pointer select-none items-center justify-center gap-2 overflow-hidden rounded-[16px] px-2.5 transition-transform active:scale-[0.97]"
-                              style={{ background: "#ffffff", color: tone.dark, border: `1.5px solid ${tone.dark}` }}
+                              style={{ background: "#FFFFFF", color: tone.dark, border: `1.5px solid ${tone.dark}` }}
                               onClick={() => trackSiteEvent("cta_click", { label: "cand_profil" })}>
                               <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full" style={{ background: tone.pale }} aria-hidden="true"><AppIcon name="profile" size={16} color={tone.dark} /></span>
                               <span className="min-w-0 whitespace-nowrap text-center font-display text-[14px] font-bold leading-[1.15]">{c3110(lang, "profile_short")}</span>
@@ -1334,7 +1334,7 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
                     {!(bk?.paid || chosenHere) && (askId === id ? (
                       <div className="mb-2 rounded-xl p-3" style={{ background: tone.pale }} data-ask-3110="open">
                         <p className="text-[13px] font-extrabold leading-snug" style={{ color: tone.dark }}>{c3110(lang, "ask_title", { name: firstName })}</p>
-                        <p className="mt-0.5 text-[11px] font-semibold leading-snug" style={{ color: "#6E4F48" }}>{c3110(lang, "ask_hint", { name: firstName })}</p>
+                        <p className="mt-0.5 text-[11px] font-semibold leading-snug" style={{ color: "#6A3825" }}>{c3110(lang, "ask_hint", { name: firstName })}</p>
                         <div className="mt-2 flex flex-wrap gap-1.5" data-ask-3110-questions="">
                           {questionsFor(a).map((q) => (
                             <button key={q} type="button" className="min-h-[36px] max-w-full rounded-2xl bg-white px-3 py-1.5 text-left text-[12px] font-bold leading-snug" style={{ color: tone.dark, boxShadow: askText === q ? `0 0 0 2px ${tone.dark}` : `inset 0 0 0 1px ${tone.dark}` }} onClick={() => { setAskText(q); trackSiteEvent("cta_click", { label: "cand_parler_pret" }); try { askRef.current?.focus({ preventScroll: true }); } catch { /* sans focus */ } }}>
@@ -1343,18 +1343,18 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
                           ))}
                         </div>
                         <textarea ref={askRef} value={askText} onChange={(e) => setAskText(e.target.value)} rows={2} maxLength={1000} placeholder={c3110(lang, "ask_placeholder")} aria-label={c3110(lang, "ask_title", { name: firstName })}
-                          className="mt-2 w-full resize-none rounded-xl bg-white px-3 py-2 text-[14px] leading-snug outline-none placeholder:text-[#8A6B64]" style={{ color: "#231715", boxShadow: `inset 0 0 0 1px ${tone.dark}` }} data-ask-3110-input="" />
+                          className="mt-2 w-full resize-none rounded-xl bg-white px-3 py-2 text-[14px] leading-snug outline-none placeholder:text-[#8B553F]" style={{ color: "#210702", boxShadow: `inset 0 0 0 1px ${tone.dark}` }} data-ask-3110-input="" />
                         <div className="mt-2 flex items-center gap-3">
                           <div className="min-w-0 flex-1">
                             <SignatureButton tone={role} icon="chat" label={askBusy ? c3110(lang, "ask_sending") : c3110(lang, "ask_send")} loading={askBusy} disabled={!askText.trim() || askBusy} onClick={() => void askSend(a)} />
                           </div>
-                          <button type="button" className="min-h-[36px] shrink-0 text-[12px] font-bold underline-offset-2 hover:underline" style={{ color: "#6E4F48" }} onClick={() => { setAskId(null); setAskText(""); }}>{c3110(lang, "ask_close")}</button>
+                          <button type="button" className="min-h-[36px] shrink-0 text-[12px] font-bold underline-offset-2 hover:underline" style={{ color: "#6A3825" }} onClick={() => { setAskId(null); setAskText(""); }}>{c3110(lang, "ask_close")}</button>
                         </div>
                       </div>
                     ) : askSent[id] ? (
-                      <div className="mb-2 rounded-xl px-3 py-2" style={{ background: "#DCEFE3" }} data-ask-3110="sent">
-                        <p className="flex items-start gap-1.5 text-[12px] font-bold leading-snug" style={{ color: "#15803D" }}>
-                          <AppIcon name="check" size={14} color="#15803D" /><span>{c3110(lang, "ask_sent")}</span>
+                      <div className="mb-2 rounded-xl px-3 py-2" style={{ background: "#CFF5DF" }} data-ask-3110="sent">
+                        <p className="flex items-start gap-1.5 text-[12px] font-bold leading-snug" style={{ color: "#077A38" }}>
+                          <AppIcon name="check" size={14} color="#077A38" /><span>{c3110(lang, "ask_sent")}</span>
                         </p>
                         <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] font-bold" style={{ color: tone.dark }}>
                           <Link href={`/chat?c=${encodeURIComponent(askSent[id])}`} className="min-h-[32px] leading-[32px] underline underline-offset-2" onClick={() => trackSiteEvent("cta_click", { label: "cand_question_conv" })}>{c3110(lang, "ask_see")}</Link>
@@ -1362,24 +1362,24 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
                       </div>
                     ) : null)}
                     {bk?.paid || chosenHere ? (
-                      <p className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-[13px] font-bold" style={{ background: "#DCEFE3", color: "#15803D" }}>
-                        <AppIcon name="check" size={15} color="#15803D" />{t("bookings_payment_received")}
+                      <p className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-[13px] font-bold" style={{ background: "#CFF5DF", color: "#077A38" }}>
+                        <AppIcon name="check" size={15} color="#077A38" />{t("bookings_payment_received")}
                       </p>
                     ) : (
                       <>
-                        {accepted && !held && <p className="mb-1.5 text-[13px] font-extrabold leading-snug" style={{ color: "#9E1F0B" }} data-prix663-chosen="">{unpaidChosen ? w663(lang, "prix663_chosen_title", { name: firstName }) : c3110(lang, "chosen")}</p>}
+                        {accepted && !held && <p className="mb-1.5 text-[13px] font-extrabold leading-snug" style={{ color: "#A82E06" }} data-prix663-chosen="">{unpaidChosen ? w663(lang, "prix663_chosen_title", { name: firstName }) : c3110(lang, "chosen")}</p>}
                         {held && (
-                          <div className="mb-2 rounded-xl px-3 py-2" style={{ background: "#DCEFE3" }} data-later-2211="held">
-                            <p className="flex items-start gap-1.5 text-[13px] font-extrabold leading-snug" style={{ color: "#15803D" }}>
-                              <AppIcon name="check" size={15} color="#15803D" /><span>{c3110(lang, "later_held", { date: heldDate })}</span>
+                          <div className="mb-2 rounded-xl px-3 py-2" style={{ background: "#CFF5DF" }} data-later-2211="held">
+                            <p className="flex items-start gap-1.5 text-[13px] font-extrabold leading-snug" style={{ color: "#077A38" }}>
+                              <AppIcon name="check" size={15} color="#077A38" /><span>{c3110(lang, "later_held", { date: heldDate })}</span>
                             </p>
-                            <p className="mt-0.5 text-[11px] font-semibold leading-snug" style={{ color: "#6E4F48" }}>{c3110(lang, "later_held_sub", { name: firstName })}</p>
+                            <p className="mt-0.5 text-[11px] font-semibold leading-snug" style={{ color: "#6A3825" }}>{c3110(lang, "later_held_sub", { name: firstName })}</p>
                           </div>
                         )}
                         {/* 05/12 (audit P2 n°9) — proposition en attente : AU-DESSUS de « Choisir », avec son échéance. */}
                         {offerNote && offerWait && (
-                          <p className="mb-2 flex items-start gap-1.5 rounded-xl px-3 py-2 text-[12px] font-bold leading-snug" style={offerGood ? { background: "#DCEFE3", color: "#15803D" } : { background: "#FBE9E5", color: "#9E1F0B" }} data-offer-2211={offer?.status || ""}>
-                            {offerGood && <AppIcon name="check" size={14} color="#15803D" />}<span data-prix663-wait="">{offerNote}{offerWho ? <span className="block font-semibold" data-prix663-who="">{offerWho}</span> : null}{offerUntil ? <span className="block font-semibold" data-offer-until-0512="">{c3110(lang, "offer_wait_until", { date: offerUntil })}</span> : null}</span>
+                          <p className="mb-2 flex items-start gap-1.5 rounded-xl px-3 py-2 text-[12px] font-bold leading-snug" style={offerGood ? { background: "#CFF5DF", color: "#077A38" } : { background: "#FFEBDE", color: "#A82E06" }} data-offer-2211={offer?.status || ""}>
+                            {offerGood && <AppIcon name="check" size={14} color="#077A38" />}<span data-prix663-wait="">{offerNote}{offerWho ? <span className="block font-semibold" data-prix663-who="">{offerWho}</span> : null}{offerUntil ? <span className="block font-semibold" data-offer-until-0512="">{c3110(lang, "offer_wait_until", { date: offerUntil })}</span> : null}</span>
                           </p>
                         )}
                         <SignatureButton
@@ -1395,11 +1395,11 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
                           ariaLabel={`${offerWait && !accepted ? `${c3110(lang, "choose_pay", { name: firstName })} · ${c3110(lang, "choose_now")}` : accepted || held ? mainLabel : `${c3110(lang, "choose_pay", { name: firstName })}`}${priceLabel && !(accepted && !held) ? ` · ${priceLabel}` : ""}`}
                         />
                         {whyOff && (
-                          <p className="mt-1.5 text-[12px] font-semibold leading-snug" style={{ color: "#6E4F48" }} data-cand3110-why="">{whyOff}</p>
+                          <p className="mt-1.5 text-[12px] font-semibold leading-snug" style={{ color: "#6A3825" }} data-cand3110-why="">{whyOff}</p>
                         )}
                         {offerWait && !tbd && canPay && priceLabel && (
                           // 663 — candidat déjà choisi : payer maintenant = payer le prix affiché, pas le prix proposé.
-                          <p className="mt-1.5 text-[12px] font-semibold leading-snug" style={{ color: "#9E1F0B" }} data-offer-choose-note-0512="">{accepted ? s663(lang, "pay_now_note", { price: priceLabel }) : c3110(lang, "offer_choose_note", { price: priceLabel })}</p>
+                          <p className="mt-1.5 text-[12px] font-semibold leading-snug" style={{ color: "#A82E06" }} data-offer-choose-note-0512="">{accepted ? s663(lang, "pay_now_note", { price: priceLabel }) : c3110(lang, "offer_choose_note", { price: priceLabel })}</p>
                         )}
                         {/* 22/11 (lot B) — second bouton, plus discret : réserver sans carte, payer dans le délai annoncé. */}
                         {canLater && laterId !== id && (
@@ -1408,25 +1408,25 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
                           </div>
                         )}
                         {canLater && laterId === id && (
-                          <div className="mt-2 rounded-xl p-3" style={{ background: "#FBE9E5" }} data-later-2211="confirm">
-                            <p className="text-[13px] font-bold leading-snug" style={{ color: "#231715" }}>{c3110(lang, "later_text", { name: firstName, hours: later?.holdHours ?? 48 })}</p>
+                          <div className="mt-2 rounded-xl p-3" style={{ background: "#FFEBDE" }} data-later-2211="confirm">
+                            <p className="text-[13px] font-bold leading-snug" style={{ color: "#210702" }}>{c3110(lang, "later_text", { name: firstName, hours: later?.holdHours ?? 48 })}</p>
                             <div className="mt-2 flex items-center gap-3">
                               <div className="min-w-0 flex-1">
                                 <SignatureButton tone="owner" icon="check" label={laterBusy ? c3110(lang, "later_busy") : c3110(lang, "later_confirm")} loading={laterBusy} disabled={laterBusy || busyId !== null || payBusy} onClick={() => void laterConfirm(a)} />
                               </div>
-                              <button type="button" className="min-h-[36px] shrink-0 text-[12px] font-bold underline-offset-2 hover:underline" style={{ color: "#6E4F48" }} disabled={laterBusy} onClick={() => setLaterId(null)}>{c3110(lang, "ask_close")}</button>
+                              <button type="button" className="min-h-[36px] shrink-0 text-[12px] font-bold underline-offset-2 hover:underline" style={{ color: "#6A3825" }} disabled={laterBusy} onClick={() => setLaterId(null)}>{c3110(lang, "ask_close")}</button>
                             </div>
                           </div>
                         )}
                         {later?.status === "released" && a.status === "pending" && (
-                          <p className="mt-2 rounded-xl px-3 py-2 text-[12px] font-bold leading-snug" style={{ background: "#FBE9E5", color: "#9E1F0B" }} data-later-2211="released">{c3110(lang, "later_released")}</p>
+                          <p className="mt-2 rounded-xl px-3 py-2 text-[12px] font-bold leading-snug" style={{ background: "#FFEBDE", color: "#A82E06" }} data-later-2211="released">{c3110(lang, "later_released")}</p>
                         )}
                       </>
                     )}
                     {/* 22/11 — état de la proposition de prix (en attente / acceptée / refusée / sans réponse). */}
                     {offerNote && !offerWait && (
-                      <p className="mt-2 flex items-start gap-1.5 rounded-xl px-3 py-2 text-[12px] font-bold leading-snug" style={offerGood ? { background: "#DCEFE3", color: "#15803D" } : { background: "#FBE9E5", color: "#9E1F0B" }} data-offer-2211={offer?.status || ""}>
-                        {offerGood && <AppIcon name="check" size={14} color="#15803D" />}<span>{offerNote}{offerUntil ? <span className="block font-semibold" data-offer-until-0512="">{c3110(lang, "offer_wait_until", { date: offerUntil })}</span> : null}</span>
+                      <p className="mt-2 flex items-start gap-1.5 rounded-xl px-3 py-2 text-[12px] font-bold leading-snug" style={offerGood ? { background: "#CFF5DF", color: "#077A38" } : { background: "#FFEBDE", color: "#A82E06" }} data-offer-2211={offer?.status || ""}>
+                        {offerGood && <AppIcon name="check" size={14} color="#077A38" />}<span>{offerNote}{offerUntil ? <span className="block font-semibold" data-offer-until-0512="">{c3110(lang, "offer_wait_until", { date: offerUntil })}</span> : null}</span>
                       </p>
                     )}
                     {canOffer && offerId === id && (
@@ -1434,7 +1434,7 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
                         <p className="text-[13px] font-extrabold leading-snug" style={{ color: tone.dark }}>{c3110(lang, "offer_title", { name: firstName })}</p>
                         {/* 663 (G7) — « Le prix pour Paul, entre 2,40 € et 18,00 €. Les frais de service s'ajoutent : tu vois le
                             total avant d'envoyer. » (mots de l'app, bornes en prix de prestation). Serveur d'avant : le total. */}
-                        <p className="mt-0.5 text-[11px] font-semibold leading-snug" style={{ color: "#6E4F48" }} data-offer-hint-663="">
+                        <p className="mt-0.5 text-[11px] font-semibold leading-snug" style={{ color: "#6A3825" }} data-offer-hint-663="">
                           {offerBase
                             ? w663(lang, offerB.raise ? "prix663_base_hint" : "prix663_base_hint_lower", { name: firstName, min: money(offerB.min ?? 0, currency, lang), max: money(offerB.max ?? 0, currency, lang) })
                             : offerB.raise
@@ -1447,25 +1447,25 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
                           <input ref={offerRef} value={offerText} onChange={(e) => { setOfferText(e.target.value); if (err && (errAct[id] || "none") === "none") setErrors((er) => ({ ...er, [id]: "" })); }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void offerSend(a); } }}
                             type="text" inputMode="decimal" autoComplete="off" maxLength={9}
                             placeholder={offerBase ? w663(lang, "prix663_base_label", { name: firstName }) : c3110(lang, "offer_label")} aria-label={offerBase ? w663(lang, "prix663_base_label", { name: firstName }) : c3110(lang, "offer_label")}
-                            className="min-h-[44px] w-full min-w-0 flex-1 bg-transparent text-[16px] font-bold outline-none placeholder:font-semibold placeholder:text-[#8A6B64]" style={{ color: "#231715" }} data-offer-2211-input="" />
+                            className="min-h-[44px] w-full min-w-0 flex-1 bg-transparent text-[16px] font-bold outline-none placeholder:font-semibold placeholder:text-[#8B553F]" style={{ color: "#210702" }} data-offer-2211-input="" />
                           <span className="shrink-0 text-[13px] font-extrabold" style={{ color: tone.dark }}>{currency}</span>
                         </div>
                         {/* 663 (cahier de Daniel §4) — avant l'envoi : prix de la prestation (ce que reçoit le prestataire), frais de
                             service, total payé. G7 : le montant saisi EST le prix de la prestation ; les frais s'ajoutent. Mêmes
                             mots que l'app. */}
                         {offerRows && (
-                          <dl className="mt-2 space-y-1 rounded-xl bg-white px-3 py-2" style={{ boxShadow: "inset 0 0 0 1px #F3D2C8" }} data-offer-661-preview="" data-prix663-rows="">
+                          <dl className="mt-2 space-y-1 rounded-xl bg-white px-3 py-2" style={{ boxShadow: "inset 0 0 0 1px #FFD5BB" }} data-offer-661-preview="" data-prix663-rows="">
                             <div className="flex items-baseline justify-between gap-3">
-                              <dt className="min-w-0 text-[12.5px] font-semibold leading-snug" style={{ color: "#231715" }}>{w663(lang, "prix663_row_base")}<span className="block text-[11px] font-semibold" style={{ color: "#6E4F48" }}>{w663(lang, "prix663_row_base_hint", { name: firstName })}</span></dt>
-                              <dd className="shrink-0 text-[13px] font-extrabold" style={{ color: "#231715" }} data-offer-661-net="">{money(offerRows.base, currency, lang)}</dd>
+                              <dt className="min-w-0 text-[12.5px] font-semibold leading-snug" style={{ color: "#210702" }}>{w663(lang, "prix663_row_base")}<span className="block text-[11px] font-semibold" style={{ color: "#6A3825" }}>{w663(lang, "prix663_row_base_hint", { name: firstName })}</span></dt>
+                              <dd className="shrink-0 text-[13px] font-extrabold" style={{ color: "#210702" }} data-offer-661-net="">{money(offerRows.base, currency, lang)}</dd>
                             </div>
                             <div className="flex items-baseline justify-between gap-3">
-                              <dt className="text-[12.5px] font-semibold leading-snug" style={{ color: "#231715" }}>{w663(lang, "prix663_row_fee")}</dt>
-                              <dd className="shrink-0 text-[13px] font-extrabold" style={{ color: "#231715" }} data-prix663-fee="">{money(offerRows.fee, currency, lang)}</dd>
+                              <dt className="text-[12.5px] font-semibold leading-snug" style={{ color: "#210702" }}>{w663(lang, "prix663_row_fee")}</dt>
+                              <dd className="shrink-0 text-[13px] font-extrabold" style={{ color: "#210702" }} data-prix663-fee="">{money(offerRows.fee, currency, lang)}</dd>
                             </div>
-                            <div className="flex items-baseline justify-between gap-3 border-t pt-1" style={{ borderColor: "#F3D2C8" }}>
-                              <dt className="text-[13px] font-extrabold leading-snug" style={{ color: "#9E1F0B" }}>{w663(lang, "prix663_row_total")}</dt>
-                              <dd className="shrink-0 text-[14px] font-extrabold" style={{ color: "#9E1F0B" }} data-offer-661-total="">{money(offerRows.total, currency, lang)}</dd>
+                            <div className="flex items-baseline justify-between gap-3 border-t pt-1" style={{ borderColor: "#FFD5BB" }}>
+                              <dt className="text-[13px] font-extrabold leading-snug" style={{ color: "#A82E06" }}>{w663(lang, "prix663_row_total")}</dt>
+                              <dd className="shrink-0 text-[14px] font-extrabold" style={{ color: "#A82E06" }} data-offer-661-total="">{money(offerRows.total, currency, lang)}</dd>
                             </div>
                           </dl>
                         )}
@@ -1474,7 +1474,7 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
                           <div className="min-w-0">
                             <SignatureButton tone={role} icon="wallet" label={offerBusy ? c3110(lang, "offer_sending") : c3110(lang, "offer_send")} loading={offerBusy} disabled={offerBusy} onClick={() => void offerSend(a)} className="whitespace-nowrap" />
                           </div>
-                          <button type="button" className="mx-auto min-h-[36px] shrink-0 text-[12px] font-bold underline-offset-2 hover:underline" style={{ color: "#6E4F48" }} onClick={() => { setOfferId(null); setOfferText(""); setErrors((er) => ({ ...er, [id]: "" })); }}>{c3110(lang, "ask_close")}</button>
+                          <button type="button" className="mx-auto min-h-[36px] shrink-0 text-[12px] font-bold underline-offset-2 hover:underline" style={{ color: "#6A3825" }} onClick={() => { setOfferId(null); setOfferText(""); setErrors((er) => ({ ...er, [id]: "" })); }}>{c3110(lang, "ask_close")}</button>
                         </div>
                       </div>
                     )}
@@ -1483,15 +1483,15 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
                       <div className="mt-2">
                         <button type="button" disabled={offerBusy || busyId !== null} onClick={() => offerOpen(a)} data-offer-2211="btn" data-prix663-offer={accepted ? "chosen" : "candidate"}
                           className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-[16px] bg-white px-4 text-center text-[14px] font-extrabold leading-tight transition active:scale-[0.98] disabled:opacity-60"
-                          style={{ color: "#9E1F0B", boxShadow: "inset 0 0 0 1.5px #C92A12" }}>
-                          <AppIcon name="coins" size={16} color="#9E1F0B" />
+                          style={{ color: "#A82E06", boxShadow: "inset 0 0 0 1.5px #CF3A0B" }}>
+                          <AppIcon name="coins" size={16} color="#A82E06" />
                           <span>{w663(lang, "prix663_offer_btn")}</span>
                         </button>
                       </div>
                     )}
                     {err && (
-                      <div className="mt-2 rounded-xl px-3 py-2" style={{ background: "#FBE9E5" }} data-offer-err-0512={errAct[id] || "none"}>
-                        <p className="text-[12px] font-bold leading-snug" style={{ color: "#9E1F0B" }} role="alert">{err}</p>
+                      <div className="mt-2 rounded-xl px-3 py-2" style={{ background: "#FFEBDE" }} data-offer-err-0512={errAct[id] || "none"}>
+                        <p className="text-[12px] font-bold leading-snug" style={{ color: "#A82E06" }} role="alert">{err}</p>
                         {/* 05/12 (audit P1 n°4) — l'action qui a un sens pour ce refus, à côté du message. */}
                         {errAct[id] === "talk" && !(bk?.paid || chosenHere) && askId !== id && (
                           <button type="button" className="mt-1 min-h-[36px] text-[12px] font-extrabold underline underline-offset-2" style={{ color: tone.dark }}
@@ -1500,7 +1500,7 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
                           </button>
                         )}
                         {errAct[id] === "reload" && (
-                          <button type="button" className="mt-1 min-h-[36px] text-[12px] font-extrabold underline underline-offset-2" style={{ color: "#9E1F0B" }}
+                          <button type="button" className="mt-1 min-h-[36px] text-[12px] font-extrabold underline underline-offset-2" style={{ color: "#A82E06" }}
                             onClick={() => { setErrors((er) => ({ ...er, [id]: "" })); setErrAct((m) => ({ ...m, [id]: "none" })); void load(); }} data-offer-err-action="reload">
                             {c3110(lang, "offer_err_reload")}
                           </button>
@@ -1516,7 +1516,7 @@ export function OwnerCandidatesPay3110({ focusId }: { focusId?: string }) {
             })}
           </ul>
           {!tbd && pendingCount > 0 && step === "idle" && shown.length > 0 && (
-            <div className="mt-4 rounded-2xl bg-white p-3" style={{ boxShadow: "0 6px 16px -10px rgba(35,23,21,.35)" }}>{guarantees(nameOf(shown[0]))}</div>
+            <div className="mt-4 rounded-2xl bg-white p-3" style={{ boxShadow: "0 6px 16px -10px rgba(33,7,2,.35)" }}>{guarantees(nameOf(shown[0]))}</div>
           )}
         </>
       )}
