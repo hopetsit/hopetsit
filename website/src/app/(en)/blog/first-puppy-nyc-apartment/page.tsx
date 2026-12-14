@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "@/components/SiteLink";
 
 // 2026-W50 (weekly marketing routine, Sunday) — even ISO week = owner angle, New York
@@ -11,6 +12,10 @@ const DESCRIPTION =
   "Elevators, buzzers and no backyard: how to house-train a puppy in a New York City apartment, when it's safe to start walks, and what to do once the daily breaks get hard to fit in.";
 const HEADLINE = "First puppy in a New York City apartment: house training and first walks";
 
+// 14/12/2026 (GUS, contrôle du lundi) : image propre à l'article (avant : og-image générique).
+const COVER = "https://www.hopetsit.com/blog/first-puppy-nyc-apartment.jpg";
+const COVER_ALT = "Golden puppy sitting on an apartment floor, cover of the first puppy guide for New York City";
+
 export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
@@ -22,7 +27,7 @@ export const metadata: Metadata = {
     type: "article",
     locale: "en_US",
     siteName: "HoPetSit",
-    images: [{ url: "https://www.hopetsit.com/og-image.png", width: 1200, height: 630, alt: "HoPetSit" }],
+    images: [{ url: COVER, width: 1200, height: 630, alt: COVER_ALT }],
   },
 };
 
@@ -60,7 +65,7 @@ export default function ArticleFirstPuppyNyc() {
         inLanguage: "en-US",
         mainEntityOfPage: URL,
         datePublished: "2026-12-13",
-        image: { "@type": "ImageObject", url: "https://www.hopetsit.com/og-image.png", width: 1200, height: 630 },
+        image: { "@type": "ImageObject", url: COVER, width: 1200, height: 630 },
         author: { "@type": "Organization", name: "HoPetSit" },
         publisher: { "@type": "Organization", name: "HoPetSit", url: "https://www.hopetsit.com", logo: { "@type": "ImageObject", url: "https://www.hopetsit.com/logo.png" } },
       },
@@ -77,6 +82,15 @@ export default function ArticleFirstPuppyNyc() {
         First puppy in a New York City apartment: house training and first walks
       </h1>
       </header>
+      <Image
+        src="/blog/first-puppy-nyc-apartment.jpg"
+        alt={COVER_ALT}
+        width={1200}
+        height={630}
+        priority
+        sizes="(max-width: 768px) 100vw, 768px"
+        className="mt-6 h-auto w-full rounded-2xl"
+      />
       <p className="mt-4 text-lg leading-relaxed text-ink-muted">
         A lot of New Yorkers bring a puppy home right around the holidays, when there's finally a
         stretch of days off to settle them in. A puppy in a walk-up or a doorman building is a

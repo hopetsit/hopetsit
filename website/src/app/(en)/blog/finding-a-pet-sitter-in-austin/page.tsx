@@ -5,9 +5,9 @@ import Link from "@/components/SiteLink";
 // 2026-W38 — SEO US : Austin, angle PROPRIÉTAIRES (semaine ISO paire). Ville
 // en rotation (index 6/8), données reprises de lib/recruit-cities.ts (austin).
 const URL = "https://www.hopetsit.com/blog/finding-a-pet-sitter-in-austin";
-const TITLE = "Dog Sitting Daily Rate in Austin, TX (2026): Day & Overnight";
+const TITLE = "Dog & Pet Sitting Rates Per Day & Overnight (Austin 2026)";
 const DESCRIPTION =
-  "Daily rate for dog sitting in Austin: $30–45 for daytime sitting, $40–55 overnight, $15–25 a walk. What a day, a night and a drop-in visit cover, and how to pay safely.";
+  "Pet sitting rates in Austin: $30–45 per day, $40–55 overnight, $15–25 a walk. What drop-in visits and 24-hour care include, and how to work out your total.";
 const COVER = "https://www.hopetsit.com/blog/finding-a-pet-sitter-in-austin.jpg";
 const COVER_ALT = "A puppy on a leash outdoors, cover of the guide to dog sitting rates in Austin";
 
@@ -25,6 +25,11 @@ export const metadata: Metadata = {
   // (un tableau de 3 lignes) : sections ajoutées (par jour / par nuit / visite / 24 h,
   // calcul d'un séjour, ce qui fait bouger le prix, questions à poser) + image propre.
   // AUCUN chiffre nouveau : seuls les tarifs déjà publiés ici sont repris. Titre inchangé.
+  // 14/12/2026 — GUS : 28 j, 3 317 affichages, 8 clics (0,2 %) en 5e-10e place. Les requêtes
+  // « pet sitting » (services prices, overnight rates, per day, drop in, 24 hour : ~835 aff.)
+  // pèsent deux fois « dog sitting » (~420) et le titre ne disait que « dog sitting daily
+  // rate in Austin ». Titre, H1, 1er paragraphe, tableau et FAQ disent maintenant « pet sitting
+  // rates » et répondent tout de suite. AUCUN chiffre nouveau. Suivi : 28/12.
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: URL },
@@ -47,6 +52,10 @@ const FAQ = [
   {
     q: "How much is overnight dog sitting in Austin?",
     a: "An overnight stay typically runs $40 to $55 a night in Austin. The evening walk, the night and the morning routine are normally part of that price — confirm it with the sitter before you book.",
+  },
+  {
+    q: "What are typical 24-hour pet sitting rates?",
+    a: "There is no standard 24-hour rate. Around-the-clock care usually means the sitter stays the night and is also there during the day, so ask for a single total covering the whole stay, and check whether they leave the home at any point.",
   },
   {
     q: "What does a drop-in visit cost?",
@@ -80,11 +89,11 @@ export default function ArticleFindingSitterAustin() {
     "@graph": [
       {
         "@type": "Article",
-        headline: "Dog sitting rates in Austin, TX: per day, overnight and per visit",
+        headline: "Pet sitting and dog sitting rates in Austin, TX: per day, overnight and drop-in",
         description: DESCRIPTION,
         inLanguage: "en-US",
         mainEntityOfPage: URL,
-        dateModified: "2026-11-16",
+        dateModified: "2026-12-14",
         image: { "@type": "ImageObject", url: COVER, width: 1200, height: 630 },
         author: { "@type": "Organization", name: "HoPetSit" },
         publisher: {
@@ -113,7 +122,7 @@ export default function ArticleFindingSitterAustin() {
       <header className="hps-head">
         <p>Owner's guide · Austin, TX</p>
         <h1>
-        Dog sitting rates in Austin, TX: per day, overnight, and how to find a sitter you trust
+        Pet sitting and dog sitting rates in Austin, TX: per day, overnight and drop-in
       </h1>
       </header>
       <Image
@@ -126,6 +135,10 @@ export default function ArticleFindingSitterAustin() {
         className="mt-6 h-auto w-full rounded-2xl"
       />
       <p className="mt-4 text-lg leading-relaxed text-ink-muted">
+        <strong className="text-ink">
+          Pet sitting in Austin typically runs $30 to $45 per day, $40 to $55
+          overnight and $15 to $25 for a single 30-45 minute walk.
+        </strong>{" "}
         Austin is one of the most dog-friendly cities in the country — and
         one of the fastest-growing, which means the number of dogs is
         outpacing the number of reliable sitters. Here's what to actually
@@ -134,7 +147,7 @@ export default function ArticleFindingSitterAustin() {
       </p>
 
       <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">
-        Daily rate for dog sitting in Austin
+        Pet sitting prices: daily rate, overnight rate, drop-in visit
       </h2>
       <div className="mt-5 overflow-x-auto rounded-2xl border border-line bg-white shadow-card">
         <table className="w-full text-left text-sm">
@@ -153,9 +166,17 @@ export default function ArticleFindingSitterAustin() {
               <td className="p-4 font-semibold text-ink">Daytime sitting, no overnight</td>
               <td className="p-4">$30 – $45</td>
             </tr>
-            <tr>
+            <tr className="border-b border-line">
               <td className="p-4 font-semibold text-ink">Overnight sitting</td>
               <td className="p-4">$40 – $55</td>
+            </tr>
+            <tr className="border-b border-line">
+              <td className="p-4 font-semibold text-ink">Drop-in visit</td>
+              <td className="p-4">Priced per visit, set by each sitter</td>
+            </tr>
+            <tr>
+              <td className="p-4 font-semibold text-ink">24-hour pet sitting</td>
+              <td className="p-4">No standard rate: ask for one total for the stay</td>
             </tr>
           </tbody>
         </table>

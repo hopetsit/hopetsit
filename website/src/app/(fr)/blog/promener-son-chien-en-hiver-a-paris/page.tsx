@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "@/components/SiteLink";
 import ParisGuidesLinks from "@/components/ParisGuidesLinks";
 
@@ -12,6 +13,10 @@ const DESCRIPTION =
   "Nuit qui tombe à 17 h, trottoirs salés, coussinets gelés : comment adapter la promenade de votre chien à l'hiver parisien, et comment trouver un promeneur quand vous rentrez tard.";
 const HEADLINE = "Promener son chien en hiver à Paris : ce qui change et comment s'organiser";
 
+// 14/12/2026 (GUS, contrôle du lundi) : image propre à l'article (avant : og-image générique).
+const COVER = "https://www.hopetsit.com/blog/promener-son-chien-en-hiver-a-paris.jpg";
+const COVER_ALT = "Golden retriever sous les flocons, couverture du guide pour promener son chien en hiver à Paris";
+
 export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
@@ -23,7 +28,7 @@ export const metadata: Metadata = {
     type: "article",
     locale: "fr_FR",
     siteName: "HoPetSit",
-    images: [{ url: "https://www.hopetsit.com/og-image.png", width: 1200, height: 630, alt: "HoPetSit" }],
+    images: [{ url: COVER, width: 1200, height: 630, alt: COVER_ALT }],
   },
 };
 
@@ -61,7 +66,7 @@ export default function ArticleHiverParis() {
         inLanguage: "fr-FR",
         mainEntityOfPage: URL,
         datePublished: "2026-12-13",
-        image: { "@type": "ImageObject", url: "https://www.hopetsit.com/og-image.png", width: 1200, height: 630 },
+        image: { "@type": "ImageObject", url: COVER, width: 1200, height: 630 },
         author: { "@type": "Organization", name: "HoPetSit" },
         publisher: {
           "@type": "Organization",
@@ -86,6 +91,15 @@ export default function ArticleHiverParis() {
         Promener son chien en hiver à Paris&nbsp;: nuit qui tombe tôt, froid et sel
       </h1>
       </header>
+      <Image
+        src="/blog/promener-son-chien-en-hiver-a-paris.jpg"
+        alt={COVER_ALT}
+        width={1200}
+        height={630}
+        priority
+        sizes="(max-width: 768px) 100vw, 768px"
+        className="mt-6 h-auto w-full rounded-2xl"
+      />
       <p className="mt-4 text-lg leading-relaxed text-ink-muted">
         Entre décembre et février, la nuit tombe à Paris avant la fin de la journée de travail, les
         trottoirs sont salés dès le moindre épisode de verglas et les parcs ferment plus tôt. Pour un
