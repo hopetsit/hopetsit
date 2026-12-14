@@ -1943,7 +1943,6 @@ class QuickRequest649Controller extends GetxController {
       // ZOE — Google / Apple tenté puis abandonné avant l'e-mail : on oublie
       // « rouvrir le formulaire après la connexion », la demande est partie.
       DeepLinkService.forgetPublishAfterLogin649();
-      snoozePromoPopup600();
       emailFirst.clear();
       // La question « notifications » sera posée par l'écran « Demande
       // publiée », pas par la question générale de l'entrée.

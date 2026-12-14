@@ -130,7 +130,6 @@ void main() {
       expect(find.byType(PublishReservationRequestScreen), findsNothing,
           reason: 'après publication, retour à l\'accueil');
       expect(readPublishDraft600(), isNull, reason: 'brouillon effacé après publication');
-      expect(promoPopupSnoozed600(), isTrue, reason: 'pop-up cadeau différée');
     });
 
     test('Get.back rend kPublishedResult600 ; le serveur muet sur N → repli /supply/city', () {
@@ -319,13 +318,6 @@ void main() {
       expect(await fetchSupplyTotal600('zach@example.test'), isNull);
     });
 
-    test('pop-up promo : en pause 24 h après une publication', () {
-      expect(promoPopupSnoozed600(), isFalse);
-      snoozePromoPopup600();
-      expect(promoPopupSnoozed600(), isTrue);
-      snoozePromoPopup600(for_: const Duration(hours: -1));
-      expect(promoPopupSnoozed600(), isFalse);
-    });
   });
 
   group('9 langues (375 dp)', () {

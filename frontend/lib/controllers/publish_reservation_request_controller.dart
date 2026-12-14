@@ -2031,11 +2031,9 @@ class PublishReservationRequestController extends GetxController {
         );
       }
 
-      // v600 NEO — la demande est partie : plus de brouillon, et la pop-up
-      // « Un cadeau pour toi » attend (elle recouvrait la demande fraîche).
+      // v600 NEO — la demande est partie : plus de brouillon.
       _draftReady = false;
       clearPublishDraft600();
-      snoozePromoPopup600();
       // 636 — événement Meta personnalisé `demande_publiee` (pub optimisée sur
       // les propriétaires qui publient). Non bloquant, sans donnée personnelle.
       unawaited(

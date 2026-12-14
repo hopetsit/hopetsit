@@ -132,7 +132,6 @@ void main() {
     const entries = <String, String>{
       'lib/views/profile/widgets/profile_categories.dart': "title: 'promo_screen_title'.tr",
       'lib/views/booking/booking_agreement_screen.dart': 'showPromoCodeSheet(',
-      'lib/widgets/stacked_navigation_wrapper.dart': 'const PromoPopup()',
       'lib/views/boost/coin_shop_screen.dart': "label: 'v565_promo_have_code'.tr",
       'lib/views/profile/promo_code_screen.dart': "onPressed: () => showPromoCodeSheet(",
     };
@@ -153,12 +152,14 @@ void main() {
       });
     });
 
-    test('le pop-up promo (HOPDALIOS) sort tout de suite sur iOS', () {
-      final src = File('lib/widgets/promo_code_sheet.dart').readAsStringSync();
-      final decide = src.indexOf('void _decide() {');
-      expect(decide, greaterThan(0));
-      final body = src.substring(decide, decide + 200);
-      expect(body.contains('if (!houseCodesAllowed()) return;'), isTrue);
+    test('14/12 — la fenêtre « Un cadeau pour toi » (code promo) n\'existe plus', () {
+      final hits = Directory('lib')
+          .listSync(recursive: true)
+          .whereType<File>()
+          .where((f) => f.path.endsWith('.dart') && f.readAsStringSync().contains('PromoPopup('))
+          .map((f) => f.path)
+          .toList();
+      expect(hits, isEmpty);
     });
 
     test('aucun autre appel de showPromoCodeSheet / PromoCodeScreen non recensé', () {

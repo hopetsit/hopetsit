@@ -23,7 +23,7 @@ const ChatFeaturesSchema = new mongoose.Schema(
 const PublicPromoSchema = new mongoose.Schema(
   {
     code: { type: String, default: 'HOPDALIOS', trim: true, uppercase: true },
-    enabled: { type: Boolean, default: true },
+    enabled: { type: Boolean, default: false },
     message: { type: String, default: '', trim: true, maxlength: 140 },
   },
   { _id: false },
@@ -95,7 +95,9 @@ AppConfigSchema.statics.setChatFeatures = async function setChatFeatures(partial
   return this.getChatFeatures();
 };
 
-const DEFAULT_PUBLIC_PROMO = Object.freeze({ code: 'HOPDALIOS', enabled: true, message: '' });
+// 14/12/2026 (Daniel : « enlève le pop-up 1 mois gratuit, j'offre moi-même 3 mois à chaque inscription ») : éteint par
+// défaut et en cas d'erreur de lecture ; se rallume seulement depuis l'admin (« code du moment »).
+const DEFAULT_PUBLIC_PROMO = Object.freeze({ code: 'HOPDALIOS', enabled: false, message: '' });
 let _promoCache = { at: 0, value: null };
 
 AppConfigSchema.statics.getPublicPromo = async function getPublicPromo() {
@@ -106,7 +108,7 @@ AppConfigSchema.statics.getPublicPromo = async function getPublicPromo() {
     const raw = (doc && doc.publicPromo) || {};
     const value = {
       code: String(raw.code || DEFAULT_PUBLIC_PROMO.code).toUpperCase(),
-      enabled: raw.enabled !== false,
+      enabled: raw.enabled === true,
       message: String(raw.message || ''),
     };
     _promoCache = { at: now, value };

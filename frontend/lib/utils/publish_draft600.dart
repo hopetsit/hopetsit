@@ -11,10 +11,6 @@ import 'package:hopetsit/utils/storage_keys.dart';
 /// changement du formulaire).
 const String kPublishDraftKey600 = 'publish600_draft';
 
-/// Jusqu'à quand (ms depuis l'époque) la pop-up « Un cadeau pour toi » reste
-/// muette après une publication : elle ne doit jamais recouvrir la demande
-/// qui vient de partir.
-const String kPromoSnoozeUntilKey600 = 'promo_popup_snooze_until_600';
 
 /// Espèces proposées quand aucun animal n'est enregistré — les clés que le
 /// site envoie déjà dans `animalTypes` (v404).
@@ -111,25 +107,4 @@ bool publishDraftIsMeaningful600(Map<String, dynamic>? d) {
       has('budget') ||
       has('serviceLocation') ||
       has('meetingPoint');
-}
-
-/// Après une publication : la pop-up promo attend au moins 24 h.
-void snoozePromoPopup600({GetStorage? storage, Duration for_ = const Duration(hours: 24)}) {
-  try {
-    (storage ?? GetStorage()).write(
-      kPromoSnoozeUntilKey600,
-      DateTime.now().add(for_).millisecondsSinceEpoch,
-    );
-  } catch (_) {}
-}
-
-/// La pop-up promo est-elle mise en pause (publication récente) ?
-bool promoPopupSnoozed600({GetStorage? storage}) {
-  try {
-    final until = (storage ?? GetStorage()).read(kPromoSnoozeUntilKey600);
-    if (until is num) {
-      return until.toInt() > DateTime.now().millisecondsSinceEpoch;
-    }
-  } catch (_) {}
-  return false;
 }

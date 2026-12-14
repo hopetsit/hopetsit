@@ -84,7 +84,7 @@ router.get('/public-promo', requireAuth, async (req, res) => {
     return res.json(await AppConfig.getPublicPromo());
   } catch (e) {
     logger.warn(`[app-config] public-promo read failed : ${e?.message || e}`);
-    return res.json({ code: 'HOPDALIOS', enabled: true, message: '' });
+    return res.json({ code: 'HOPDALIOS', enabled: false, message: '' });
   }
 });
 router.get('/admin/public-promo', requireAdmin, async (req, res) => {

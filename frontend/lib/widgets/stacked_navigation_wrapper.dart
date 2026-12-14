@@ -23,8 +23,6 @@ import 'package:hopetsit/utils/map_ui_state.dart';
 import 'package:hopetsit/services/app_update_service.dart';
 import 'package:hopetsit/services/meta_events_service.dart';
 // v565 — pop-up promo discret (docs/v565_contracts.md §9), monté une fois ici.
-import 'package:hopetsit/widgets/promo_code_sheet.dart';
-import 'package:hopetsit/utils/ios_store_rules606.dart';
 // v570 — rendu de la barre (handoff hi-fi « PawMap Tab Bar » variante 12d).
 import 'package:hopetsit/widgets/paw_tab_bar.dart';
 // 631 (PAM-C) — « L'app s'ouvre sur » (Profil › Préférences › Ouverture).
@@ -672,15 +670,6 @@ class _StackedNavigationWrapperState extends State<StackedNavigationWrapper>
                   ),
                 ),
               ),
-            // v565 — pop-up promo (une fois, jamais à la 1re ouverture). Elle
-            // reste HORS de l'override : elle est centrée en bas et doit donc
-            // dégager la patte entière (hauteur totale).
-            // v585 — jamais par-dessus la feuille de la PawMap (elle cachait
-            // son bouton principal, vu sur iPhone) : la pop-up attend un
-            // autre onglet.
-            // 606 — jamais sur iOS (refus Apple 3.1.1 : codes maison).
-            if (_currentIndex != kPawMapTabIndex && houseCodesAllowed())
-              const PromoPopup(),
           ],
         ),
         // v465 — en mode « carte agrandie » (PawMap), on MASQUE le menu pour
