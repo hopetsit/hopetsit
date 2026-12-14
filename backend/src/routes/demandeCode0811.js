@@ -81,10 +81,10 @@ function buildCodeMail(lead, code, link) {
   const text = `${t.hi(p)}\n\n${t.intro}\n\n${code}\n\n${t.valid}\n\n${t.or}\n${t.cta} : ${link}\n\n${t.then}\n\n${t.foot}`;
   const inner = `<p style="margin:0 0 14px">${esc(t.hi(p))}</p>`
     + `<p style="margin:0 0 14px">${esc(t.intro)}</p>`
-    + `<p style="margin:18px 0;text-align:center;font-size:40px;font-weight:800;letter-spacing:10px;color:#C92A12">${esc(code)}</p>`
+    + `<p style="margin:18px 0;text-align:center;font-size:40px;font-weight:800;letter-spacing:10px;color:#E53715">${esc(code)}</p>`
     + `<p style="margin:0 0 18px;color:#6E4F48;font-size:14px;text-align:center">${esc(t.valid)}</p>`
     + `<p style="margin:0 0 8px">${esc(t.or)}</p>`
-    + `<p style="text-align:center;margin:10px 0 22px"><a href="${esc(link)}" style="display:inline-block;background:#C92A12;color:#fff;text-decoration:none;font-weight:800;font-size:17px;padding:16px 30px;border-radius:999px">${esc(t.cta)}</a></p>`
+    + `<p style="text-align:center;margin:10px 0 22px"><a href="${esc(link)}" style="display:inline-block;background:#E53715;color:#fff;text-decoration:none;font-weight:800;font-size:17px;padding:16px 30px;border-radius:999px">${esc(t.cta)}</a></p>`
     + `<p style="margin:0 0 14px">${esc(t.then)}</p>`
     + `<p style="margin:0;color:#6E4F48;font-size:14px">${esc(t.foot)}</p>`;
   let html = '';

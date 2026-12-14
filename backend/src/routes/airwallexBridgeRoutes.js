@@ -156,16 +156,16 @@ router.get('/checkout', async (req, res) => {
           background: #FEEEEA; display: flex; align-items: center;
           justify-content: center; margin-bottom: 24px; font-size: 36px; }
   .spinner { width: 28px; height: 28px; border: 3px solid #f3f3f3;
-             border-top: 3px solid #EF4324; border-radius: 50%;
+             border-top: 3px solid #E53715; border-radius: 50%;
              animation: spin 1s linear infinite; margin: 16px 0; }
   @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
   .title { font-size: 18px; font-weight: 700; }
-  .amount { font-size: 22px; font-weight: 700; color: #EF4324; margin-top: 4px; }
+  .amount { font-size: 22px; font-weight: 700; color: #E53715; margin-top: 4px; }
   .hint { font-size: 12px; color: #777; margin-top: 16px; max-width: 320px;
           padding: 0 16px; text-align: center; line-height: 1.4; }
   .err { color: #C62828; font-weight: 700; }
   .btn { display: inline-block; margin-top: 16px; padding: 12px 24px;
-         background: #EF4324; color: #fff; border: none; border-radius: 24px;
+         background: #E53715; color: #fff; border: none; border-radius: 24px;
          font-size: 14px; font-weight: 700; cursor: pointer;
          text-decoration: none; }
   .btn:active { opacity: 0.8; }
@@ -457,9 +457,9 @@ function donePage665(status, lang, acceptLanguage) {
   const t = DONE_665[l]; const ok = status === 'success';
   return `<!doctype html><html lang="${l}"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>HoPetSit</title>`
     + '<body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#FBE6DF;font-family:system-ui,sans-serif;color:#2B1712">'
-    + `<main style="max-width:340px;padding:32px;text-align:center"><div style="width:84px;height:84px;margin:0 auto 20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:44px;color:#fff;background:${ok ? '#16A34A' : '#C92A12'}">${ok ? '✓' : '!'}</div>`
+    + `<main style="max-width:340px;padding:32px;text-align:center"><div style="width:84px;height:84px;margin:0 auto 20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:44px;color:#fff;background:${ok ? '#16A34A' : '#E53715'}">${ok ? '✓' : '!'}</div>`
     + `<h1 style="font-size:26px;margin:0 0 10px">${ok ? t[0] : t[2]}</h1><p style="font-size:17px;line-height:1.5;margin:0 0 26px;color:#6B3A2E">${ok ? t[1] : t[3]}</p>`
-    + `<a href="${BACK_665}" style="display:block;background:#C92A12;color:#fff;text-decoration:none;font-weight:700;font-size:18px;padding:17px 20px;border-radius:16px">${t[4]}</a></main>`
+    + `<a href="${BACK_665}" style="display:block;background:#E53715;color:#fff;text-decoration:none;font-weight:700;font-size:18px;padding:17px 20px;border-radius:16px">${t[4]}</a></main>`
     + (ok || status === 'cancel' ? `<script>setTimeout(function(){location.href=${JSON.stringify(BACK_665)}},${ok ? 700 : 100})</script>` : '')
     + '</body></html>';
 }

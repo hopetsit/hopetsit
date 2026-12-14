@@ -123,11 +123,11 @@ function sendInvoiceError(req, res, status, key) {
 <style>
   body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
     margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
-    padding: 32px 20px; background: #fff; color: #17141F; text-align: center; }
+    padding: 32px 20px; background: #fff; color: #210702; text-align: center; }
   .box { max-width: 420px; }
   h1 { font-size: 18px; font-weight: 800; margin: 0 0 8px; }
-  p { font-size: 14px; line-height: 1.6; color: #5B5B66; margin: 0; }
-  .mark { width: 44px; height: 44px; border-radius: 12px; background: #C92A12; margin: 0 auto 16px; }
+  p { font-size: 14px; line-height: 1.6; color: #6A3825; margin: 0; }
+  .mark { width: 44px; height: 44px; border-radius: 12px; background: #E53715; margin: 0 auto 16px; }
 </style>
 </head>
 <body><div class="box"><div class="mark"></div>
@@ -576,15 +576,15 @@ const renderInvoiceHtml = async (req, res) => {
 <style>
   /* v576 — gabarit sobre, lisible en couleur comme en noir et blanc.
      Aucune dépendance externe : polices système, tout le CSS est inline.
-     Rouge HoPetSit #C92A12 (la marque de l'app), noir/doré #C9A227
+     Rouge HoPetSit #E53715 (la marque de l'app), noir/doré #C9A227
      (CARDELLI HERMANOS LIMITED, l'entité qui facture) — en touches. */
   :root {
-    --brand: #C92A12;
+    --brand: #E53715;
     --gold: #C9A227;
-    --ink: #17141F;
-    --muted: #5B5B66;
-    --rule: #DEDEE5;
-    --soft: #F6F6F8;
+    --ink: #210702;
+    --muted: #6A3825;
+    --rule: #FFDCC8;
+    --soft: #FDF6EE;
   }
   * { box-sizing: border-box; }
   body {
@@ -592,7 +592,7 @@ const renderInvoiceHtml = async (req, res) => {
     color: var(--ink);
     margin: 0;
     padding: 28px 20px 104px;
-    background: #F2F2F5;
+    background: #FDF6EE;
     -webkit-font-smoothing: antialiased;
   }
   .sheet {
@@ -616,7 +616,7 @@ const renderInvoiceHtml = async (req, res) => {
     font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em;
     background: #ECF6EE; color: #1E6B33; border: 1px solid #1E6B33;
   }
-  .status.refunded { background: #FDEDED; color: #A3261A; border-color: #A3261A; }
+  .status.refunded { background: #FDEDED; color: #CF3A0B; border-color: #CF3A0B; }
   .rule { height: 3px; background: var(--brand); border-radius: 2px; margin: 18px 0 22px; }
   /* Blocs Émetteur / Client / Prestataire. */
   .parties { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }

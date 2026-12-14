@@ -100,7 +100,8 @@ const sendEmail = async (email, subject, text, html, opts = {}) => {
       replyTo,
       subject,
       text,
-      ...(html ? { html } : {}),
+      // 666 — logo et couleurs officiels, pour tous les e-mails (utils/emailBrand666).
+      ...(html ? { html: require('../utils/emailBrand666').brandEmailHtml(html) } : {}),
       headers: {
         ...(isCampaign
           ? {}

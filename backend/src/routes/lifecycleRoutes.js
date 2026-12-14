@@ -25,11 +25,11 @@ router.get('/unsubscribe', async (req, res) => {
   }
   res.status(ok ? 200 : 400).type('html').send(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>HoPetSit</title></head>
 <body style="font-family:Arial,Helvetica,sans-serif;max-width:520px;margin:60px auto;padding:24px;color:#222;text-align:center">
-<h2 style="color:#C92A12">HoPetSit</h2>
+<h2 style="color:#E53715">HoPetSit</h2>
 <p style="font-size:16px">${done
     ? 'C’est noté : tu ne recevras plus nos e-mails de conseils ni les alertes de nouvelles annonces par e-mail (les notifications de l’app continuent). Les e-mails liés à tes réservations et paiements restent actifs.<br><br>Done: you will no longer receive our tips emails or new-listing alerts by email (app notifications continue). Booking and payment emails stay active.'
     : 'Lien invalide ou expiré. / Invalid or expired link.'}</p>
-<p><a href="https://www.hopetsit.com" style="color:#C92A12">hopetsit.com</a></p></body></html>`);
+<p><a href="https://www.hopetsit.com" style="color:#E53715">hopetsit.com</a></p></body></html>`);
 });
 
 // Déclenchement manuel (admin) — utile pour tester en prod sans attendre l'heure.

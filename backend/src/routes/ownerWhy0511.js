@@ -58,7 +58,7 @@ const langOf = (q) => (String(q.lang || '').toLowerCase().startsWith('en') ? 'en
 
 function page(lang, inner) {
   return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>HoPetSit</title>
-<style>body{margin:0;background:#FFF6F2;font-family:-apple-system,Segoe UI,Roboto,sans-serif;color:#231715}main{max-width:520px;margin:0 auto;padding:32px 20px}h1{font-size:24px;margin:0 0 8px}p{font-size:16px;line-height:1.5;color:#6E4F48;margin:0 0 20px}a.b{display:block;margin:10px 0;padding:16px 18px;background:#fff;border:2px solid #F2D9D2;border-radius:14px;color:#231715;text-decoration:none;font-size:17px;font-weight:700}a.b:hover{border-color:#C92A12}a.p{display:inline-block;margin-top:12px;padding:14px 24px;background:#C92A12;color:#fff;border-radius:999px;text-decoration:none;font-weight:800}</style></head><body><main>${inner}</main></body></html>`;
+<style>body{margin:0;background:#FFF6F2;font-family:-apple-system,Segoe UI,Roboto,sans-serif;color:#231715}main{max-width:520px;margin:0 auto;padding:32px 20px}h1{font-size:24px;margin:0 0 8px}p{font-size:16px;line-height:1.5;color:#6E4F48;margin:0 0 20px}a.b{display:block;margin:10px 0;padding:16px 18px;background:#fff;border:2px solid #F2D9D2;border-radius:14px;color:#231715;text-decoration:none;font-size:17px;font-weight:700}a.b:hover{border-color:#E53715}a.p{display:inline-block;margin-top:12px;padding:14px 24px;background:#E53715;color:#fff;border-radius:999px;text-decoration:none;font-weight:800}</style></head><body><main>${inner}</main></body></html>`;
 }
 
 const router = express.Router();
