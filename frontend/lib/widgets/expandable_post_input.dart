@@ -91,7 +91,7 @@ class _ExpandablePostInputState extends State<ExpandablePostInput> {
                       ),
                       child: CircleAvatar(onBackgroundImageError: (avatarUrl.isNotEmpty) ? netImageOnError620 : null, 
                         radius: 17.r,
-                        backgroundColor: accent.withValues(alpha: 0.12),
+                        backgroundColor: AppColors.softTint(accent, 0.12),
                         backgroundImage: avatarUrl.isNotEmpty
                             ? NetworkImage(avatarUrl)
                             : null,

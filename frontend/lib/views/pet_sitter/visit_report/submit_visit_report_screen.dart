@@ -188,7 +188,7 @@ class _SubmitVisitReportScreenState extends State<SubmitVisitReportScreen> {
                     width: 84.w,
                     height: 84.w,
                     decoration: BoxDecoration(
-                      color: accent.withValues(alpha: 0.08),
+                      color: AppColors.softTint(accent, 0.08),
                       border: Border.all(color: accent.withValues(alpha: 0.35)),
                       borderRadius: BorderRadius.circular(14.r),
                     ),
@@ -225,7 +225,7 @@ class _SubmitVisitReportScreenState extends State<SubmitVisitReportScreen> {
         duration: const Duration(milliseconds: 150),
         padding: EdgeInsets.symmetric(vertical: 12.h, horizontal: 6.w),
         decoration: BoxDecoration(
-          color: selected ? accent.withValues(alpha: 0.12) : AppColors.card(context),
+          color: selected ? AppColors.softTint(accent, 0.12) : AppColors.card(context),
           borderRadius: BorderRadius.circular(16.r),
           border: Border.all(
             color: selected ? accent : AppColors.divider(context),

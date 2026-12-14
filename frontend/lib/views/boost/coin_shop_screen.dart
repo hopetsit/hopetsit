@@ -1,3 +1,4 @@
+import 'package:hopetsit/views/shared/widgets/home_hero3110.dart' show pop3110;
 import 'dart:math' as math;
 import 'dart:convert';
 import 'dart:io' show Platform;
@@ -55,12 +56,12 @@ Widget _pawBadgeMini() {
       gradient: LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [Color(0xFFF06AA0), Color(0xFFE0568B)],
+        colors: [Color(0xFFFD729A), Color(0xFFFC4F80)],
       ),
       shape: BoxShape.circle,
       boxShadow: [
         BoxShadow(
-          color: Color(0x55E0568B),
+          color: Color(0x55FC4F80),
           blurRadius: 4,
           offset: Offset(0, 2),
         ),
@@ -176,7 +177,7 @@ class _PromoBadge extends StatelessWidget {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 2.h),
       decoration: BoxDecoration(
-        color: accent.withValues(alpha: 0.12),
+        color: AppColors.softTint(accent, 0.12),
         borderRadius: BorderRadius.circular(6.r),
       ),
       child: OneLine657(child: InterText(
@@ -288,7 +289,7 @@ class _CoinShopScreenState extends State<CoinShopScreen> {
     required String svg,
     required String title,
     required String subtitle,
-    Color titleColor = Colors.white,
+    Color? titleColor,
   }) {
     return Tab(
       // 657 (raccord 8) — 150.h = 100 px sur un écran de 568 pt : les
@@ -306,7 +307,7 @@ class _CoinShopScreenState extends State<CoinShopScreen> {
               scale: active ? 1.0 : 0.96,
               child: AnimatedOpacity(
                 duration: const Duration(milliseconds: 180),
-                opacity: active ? 1.0 : 0.9,
+                opacity: 1.0,
                 child: Container(
                   width: double.infinity,
                   clipBehavior: Clip.antiAlias,
@@ -317,8 +318,7 @@ class _CoinShopScreenState extends State<CoinShopScreen> {
                       end: const Alignment(0.6, 1),
                     ),
                     borderRadius: BorderRadius.circular(22),
-                    border: Border.all(color: Colors.white.withValues(alpha: 0.45), width: 1),
-                    boxShadow: [
+                            boxShadow: [
                       BoxShadow(
                         color: shadow.withValues(alpha: active ? 0.6 : 0.35),
                         blurRadius: active ? 26 : 18,
@@ -329,32 +329,6 @@ class _CoinShopScreenState extends State<CoinShopScreen> {
                   ),
                   child: Stack(
                     children: [
-                      // Reflet haut (45 %) + liseré intérieur blanc.
-                      Positioned(
-                        left: 0,
-                        right: 0,
-                        top: 0,
-                        height: _shopTabH657 * 0.45,
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [
-                                Colors.white.withValues(alpha: 0.22),
-                                Colors.white.withValues(alpha: 0),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                      Positioned(
-                        left: 0,
-                        right: 0,
-                        top: 0,
-                        height: 1,
-                        child: ColoredBox(color: Colors.white.withValues(alpha: 0.55)),
-                      ),
                       Padding(
                         padding: EdgeInsets.fromLTRB(4.w, 14.h, 4.w, 12.h),
                         child: Column(
@@ -388,11 +362,11 @@ class _CoinShopScreenState extends State<CoinShopScreen> {
                                 title,
                                 maxLines: 1,
                                 textAlign: TextAlign.center,
-                                style: TextStyle(
+                                style: pop3110(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w800,
                                   letterSpacing: -0.26,
-                                  color: titleColor,
+                                  color: titleColor ?? AppColors.onFill(colors.first),
                                   height: 1.1,
                                 ),
                               ),
@@ -407,7 +381,7 @@ class _CoinShopScreenState extends State<CoinShopScreen> {
                                   fontSize: 9,
                                   fontWeight: FontWeight.w700,
                                   height: 1.25,
-                                  color: Colors.white.withValues(alpha: 0.88),
+                                  color: AppColors.onFill(colors.first),
                                 ),
                               ),
                             ),
@@ -447,7 +421,7 @@ class _CoinShopScreenState extends State<CoinShopScreen> {
               PawIconWidget(PawIcon.bag, size: 24.sp, color: AppColors.primaryColor),
               SizedBox(width: 8.w),
               Flexible(
-                child: OneLine657(child: InterText(
+                child: OneLine657(child: PoppinsText(
                   text: 'boost_shop_title'.tr,
                   fontSize: 18.sp,
                   fontWeight: FontWeight.w700,
@@ -487,36 +461,36 @@ class _CoinShopScreenState extends State<CoinShopScreen> {
                 tabs: [
                   _shopCardTab(
                     index: 0,
-                    colors: const [Color(0xFFFF6B4A), Color(0xFFE0361F)],
-                    shadow: const Color(0xFFE0361F),
+                    colors: const [AppColors.brandMid, AppColors.brandDeep],
+                    shadow: AppColors.brandDeep,
                     svg: PawCardIcons.boost,
                     title: 'shop_tab_boost'.tr,
                     subtitle: 'pawmap584_boost_card_sub'.tr,
                   ),
                   _shopCardTab(
                     index: 1,
-                    colors: const [Color(0xFF9B6BFF), Color(0xFF6A34E0)],
-                    shadow: const Color(0xFF6A34E0),
+                    colors: const [AppColors.raspberry, Color(0xFFE02F68)],
+                    shadow: const Color(0xFFE02F68),
                     svg: PawCardIcons.follow,
                     title: 'shop_tab_pawpass'.tr,
                     subtitle: 'shop_card_follow_sub'.tr,
                   ),
                   _shopCardTab(
                     index: 2,
-                    colors: const [Color(0xFFFFC23D), Color(0xFFF0900A)],
-                    shadow: const Color(0xFFF0900A),
+                    colors: const [Color(0xFFFFB83F), Color(0xFFF09300)],
+                    shadow: const Color(0xFFF09300),
                     svg: PawCardIcons.spot,
                     title: 'shop_tab_pawspot'.tr,
                     subtitle: 'shop_card_spot_sub'.tr,
                   ),
                   _shopCardTab(
                     index: 3,
-                    colors: const [Color(0xFF3A3028), Color(0xFF0E0A09)],
-                    shadow: Colors.black,
+                    colors: const [Color(0xFF5A2310), Color(0xFF210702)],
+                    shadow: AppColors.ink,
                     svg: PawCardIcons.premium,
                     title: 'shop_tab_premium'.tr,
                     subtitle: 'shop_card_premium_sub'.tr,
-                    titleColor: const Color(0xFFFFD34D),
+                    titleColor: const Color(0xFFFFB83F),
                   ),
                 ],
               ),
@@ -610,10 +584,10 @@ class _CoinShopScreenState extends State<CoinShopScreen> {
                               SizedBox(width: 4.w),
                               Text(
                                 'iap_restore_button'.tr,
-                                style: TextStyle(
+                                style: pop3110(
                                   fontSize: 11.5.sp,
                                   fontWeight: FontWeight.w700,
-                                  color: AppColors.primaryColor,
+                                  color: AppColors.ownerText,
                                 ),
                               ),
                             ],
@@ -667,8 +641,8 @@ class _BoostTabState extends State<_BoostTab> with AutomaticKeepAliveClientMixin
 
   /// Dégradé PawBoost (handoff « Paw Buttons »).
   static const List<Color> _boostGradient = [
-    Color(0xFFFF6B4A),
-    Color(0xFFE0361F),
+    AppColors.brandMid,
+    AppColors.brandDeep,
   ];
 
   // Session v3.2 — packages used to be hardcoded (25/50/100/200 €), which
@@ -680,10 +654,10 @@ class _BoostTabState extends State<_BoostTab> with AutomaticKeepAliveClientMixin
   // la locale active → plus jamais de "pendant 3 days" côté FR.
   static const List<Map<String, dynamic>> _fallbackPackages = [
     // v23.1.393 — baisse PawBoost (Daniel) : -20%, alignée backend.
-    {'tier': 'bronze',   'amount': 3.99,  'days': 3,  'color': Color(0xFFCD7F32)},
-    {'tier': 'silver',   'amount': 7.99,  'days': 7,  'color': Color(0xFFD7B3A9)},
-    {'tier': 'gold',     'amount': 11.99, 'days': 15, 'color': Color(0xFFFFD700)},
-    {'tier': 'platinum', 'amount': 19.99, 'days': 30, 'color': Color(0xFFEBDFDC)},
+    {'tier': 'bronze',   'amount': 3.99,  'days': 3,  'color': Color(0xFFF09300)},
+    {'tier': 'silver',   'amount': 7.99,  'days': 7,  'color': Color(0xFFDFB6A3)},
+    {'tier': 'gold',     'amount': 11.99, 'days': 15, 'color': Color(0xFFF09300)},
+    {'tier': 'platinum', 'amount': 19.99, 'days': 30, 'color': Color(0xFFFFE2D2)},
   ];
 
   /// v18.9.8 — libellé de durée localisé. Remplace les labels EN hardcodés
@@ -842,7 +816,7 @@ class _BoostTabState extends State<_BoostTab> with AutomaticKeepAliveClientMixin
       planLabel: _tierName(tier),
       priceLabel: _tierPriceLabel(pkg),
       durationLabel: _durationLabel(((pkg['days'] as num?) ?? 0).toInt()),
-      colors: const [Color(0xFFFF6B4A), Color(0xFFE0361F)],
+      colors: const [AppColors.brandMid, AppColors.brandDeep],
       icon: SvgPicture.string(PawCardIcons.boost, width: 20, height: 20),
       method: ShopPayMethod.wallet,
       oneTime: true,
@@ -867,7 +841,7 @@ class _BoostTabState extends State<_BoostTab> with AutomaticKeepAliveClientMixin
         planLabel: _tierName(tier),
         priceLabel: _tierPriceLabel(pkg),
         durationLabel: _durationLabel(((pkg['days'] as num?) ?? 0).toInt()),
-        colors: const [Color(0xFFFF6B4A), Color(0xFFE0361F)],
+        colors: const [AppColors.brandMid, AppColors.brandDeep],
         icon: SvgPicture.string(PawCardIcons.boost, width: 20, height: 20),
         method:
             Platform.isIOS ? ShopPayMethod.appleIap : ShopPayMethod.card,
@@ -1132,7 +1106,7 @@ class _BoostTabState extends State<_BoostTab> with AutomaticKeepAliveClientMixin
                   SizedBox(height: 12.h),
                   shopValueCard(
                     context,
-                    color: const Color(0xFFC92A12),
+                    color: const Color(0xFFE53715),
                     freeTitle: 'shop_pb_free_title'.tr,
                     freeBody: 'shop_pb_free_body'.tr,
                     plusTitle: 'shop_pb_plus_title'.tr,
@@ -1286,7 +1260,7 @@ class _BoostTabState extends State<_BoostTab> with AutomaticKeepAliveClientMixin
                   text: _tierName((map['tier'] ?? '').toString()).toUpperCase(),
                   fontSize: 12.sp,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.primaryColor,
+                  color: AppColors.ownerText,
                 ),
                 SizedBox(width: 8.w),
                 InterText(
@@ -1353,10 +1327,10 @@ class _PremiumTabState extends State<_PremiumTab> with AutomaticKeepAliveClientM
   // v566 — offre CHOISIE (tap = sélection, l'achat part du bouton collant).
   String _picked = 'yearly';
 
-  static const Color _violet = Color(0xFF7C3AED);
+  static const Color _violet = Color(0xFFE02F68);
   static const List<Color> _violetGradient = [
-    Color(0xFF9B6BFF),
-    Color(0xFF6A34E0),
+    AppColors.raspberry,
+    Color(0xFFE02F68),
   ];
 
   bool _isFamilyKey(String k) =>
@@ -1619,10 +1593,10 @@ class _PremiumTabState extends State<_PremiumTab> with AutomaticKeepAliveClientM
                       children: [
                         Text(
                           CurrencyHelper.symbol(c).trim(),
-                          style: TextStyle(
+                          style: pop3110(
                             fontSize: 13.sp,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.primaryColor,
+                            color: AppColors.ownerText,
                           ),
                         ),
                         SizedBox(width: 4.w),
@@ -1720,7 +1694,7 @@ class _PremiumTabState extends State<_PremiumTab> with AutomaticKeepAliveClientM
   /// v556 — « ce qui est gratuit / ce que PawFollow ajoute », deux colonnes.
   Widget _pawFollowValueCard(BuildContext context) => shopValueCard(
         context,
-        color: const Color(0xFF7C3AED),
+        color: const Color(0xFFE02F68),
         freeTitle: 'shop_pf_free_title'.tr,
         // 611 — l'itinéraire vers un ami est gratuit (décision BOB).
         freeBody: '${'shop_pf_free_body'.tr}\n${'shop611_route_friends_free'.tr}',
@@ -1828,7 +1802,7 @@ class _PremiumTabState extends State<_PremiumTab> with AutomaticKeepAliveClientM
         if (isCurrent)
           ShopPill(
             label: 'premium_active'.tr,
-            background: const Color(0xFF16A34A),
+            background: const Color(0xFF078A3C),
           ),
         if (promoApplies)
           _PromoBadge(percent: promo.percent, accent: _violet),
@@ -1851,7 +1825,7 @@ class _PremiumTabState extends State<_PremiumTab> with AutomaticKeepAliveClientM
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
       decoration: BoxDecoration(
-        color: accent.withValues(alpha: 0.08),
+        color: AppColors.softTint(accent, 0.08),
         borderRadius: BorderRadius.circular(12.r),
         border: Border.all(color: accent.withValues(alpha: 0.25)),
       ),
@@ -2041,15 +2015,15 @@ class _PawSpotTab extends StatefulWidget {
 class _PawSpotTabState extends State<_PawSpotTab>
     with AutomaticKeepAliveClientMixin {
   // Identité PawSpot : empreinte sur dégradé doré.
-  static const Color _gold = Color(0xFFE8A00A);
+  static const Color _gold = Color(0xFFE28800);
 
   // Repli EUR tant que GET /pawspots/plans n'a pas répondu (serveur pas
   // encore déployé, réseau). Voir [_loadPlans].
   static const double _fallbackMonthly = 4.99;
   static const double _fallbackYearly = 39.99;
   static const List<Color> _spotGradient = [
-    Color(0xFFFFC23D),
-    Color(0xFFF0900A),
+    Color(0xFFFFB83F),
+    Color(0xFFF09300),
   ];
 
   bool _loading = true;
@@ -2441,7 +2415,7 @@ class _PawSpotTabState extends State<_PawSpotTab>
                   SizedBox(height: 12.h),
                   shopValueCard(
                     context,
-                    color: const Color(0xFFE8920A),
+                    color: const Color(0xFFE28800),
                     freeTitle: 'shop_ps_free_title'.tr,
                     freeBody: 'shop_ps_free_body'.tr,
                     plusTitle: 'shop_ps_plus_title'.tr,
@@ -2471,7 +2445,7 @@ class _PawSpotTabState extends State<_PawSpotTab>
                   // ── 6. Aide & infos (+ mentions légales, CGU, privacy) ───
                   shopHelpCard(
                     context,
-                    accent: const Color(0xFFB45309),
+                    accent: const Color(0xFFBA3408),
                     oneTime: false,
                     activeUntil: DateTime.tryParse(
                         (_me['pawspotExpiry'] ?? '').toString()),
@@ -2522,7 +2496,7 @@ class _PawSpotTabState extends State<_PawSpotTab>
         children: [
           Text(
             'pawspot_legend_title'.tr,
-            style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800),
+            style: pop3110(fontSize: 14.sp, fontWeight: FontWeight.w800),
           ),
           SizedBox(height: 10.h),
           Wrap(
@@ -2577,7 +2551,7 @@ class _PawSpotTabState extends State<_PawSpotTab>
       status: ShopStatusPill(
         label: 'PawSpot',
         active: _subscribed,
-        accent: Colors.white,
+        accent: AppColors.ink,
         days: _remainingDays,
         onDark: true,
       ),
@@ -2629,21 +2603,21 @@ class _PawSpotTabState extends State<_PawSpotTab>
                     height: 16.w,
                     child: const CircularProgressIndicator(
                       strokeWidth: 2,
-                      color: Colors.white,
+                      color: AppColors.ink,
                     ),
                   )
-                : Icon(Icons.card_giftcard_rounded, size: 18.sp),
+                : Icon(Icons.card_giftcard_rounded, size: 18.sp, color: AppColors.ink),
             label: FittedBox(
               fit: BoxFit.scaleDown,
               child: Text(
                 'pawspot_trial_btn'.tr,
                 maxLines: 1,
-                style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700),
+                style: pop3110(fontSize: 14.sp, fontWeight: FontWeight.w700),
               ),
             ),
             style: ElevatedButton.styleFrom(
-              backgroundColor: _gold,
-              foregroundColor: Colors.white,
+              backgroundColor: const Color(0xFFFFB83F),
+              foregroundColor: AppColors.ink,
               elevation: 0,
               minimumSize: const Size.fromHeight(52),
               padding: EdgeInsets.symmetric(vertical: 12.h),
@@ -2711,7 +2685,7 @@ class _PawSpotTabState extends State<_PawSpotTab>
           ShopPill(
             label: 'v565_shop_best_price'.tr,
             background: _gold,
-            gradient: const [_gold, Color(0xFFF0900A)],
+            gradient: const [_gold, Color(0xFFF09300)],
           ),
       ],
       selected: isPicked,
@@ -2888,7 +2862,7 @@ class _PawSpotTabState extends State<_PawSpotTab>
               Container(
                 padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
                 decoration: BoxDecoration(
-                  color: _gold.withValues(alpha: 0.12),
+                  color: AppColors.softTint(_gold, 0.12),
                   borderRadius: BorderRadius.circular(10.r),
                 ),
                 child: InterText(
@@ -2947,7 +2921,7 @@ class _PawSpotTabState extends State<_PawSpotTab>
         icon: Icon(Icons.emoji_events_rounded, color: _gold, size: 20.sp),
         label: Text(
           'pawspot_leaderboard_title'.tr,
-          style: TextStyle(
+          style: pop3110(
             color: _gold,
             fontSize: 14.sp,
             fontWeight: FontWeight.w700,
@@ -2991,14 +2965,14 @@ class _PawPremiumTab extends StatefulWidget {
 class _PawPremiumTabState extends State<_PawPremiumTab>
     with AutomaticKeepAliveClientMixin {
   // Identité Paw Premium : or sur fond noir (mockup Daniel).
-  static const Color _gold = Color(0xFFE8A00A);
-  static const Color _goldLight = Color(0xFFFFD700);
-  static const Color _black = Color(0xFF150F0D);
+  static const Color _gold = Color(0xFFE28800);
+  static const Color _goldLight = Color(0xFFF09300);
+  static const Color _black = Color(0xFF210702);
 
   // Repli EUR tant que /subscriptions/plans n'a pas répondu.
   static const double _fallbackMonthly = 7.99;
   static const double _fallbackYearly = 59.99;
-  static const List<Color> _goldGradient = [Color(0xFFFFD34D), Color(0xFFE8A00A)];
+  static const List<Color> _goldGradient = [Color(0xFFFFB83F), Color(0xFFE28800)];
 
   bool _loading = true;
   String? _purchasingPlan; // 'premium_monthly' | 'premium_yearly'
@@ -3129,7 +3103,7 @@ class _PawPremiumTabState extends State<_PawPremiumTab>
           ? 'shop_promo_discount_note'.trParams({'percent': '${promo.percent}'})
           : null,
       durationLabel: shopPeriodLabel(plan == 'premium_yearly' ? 365 : 30),
-      colors: const [Color(0xFF3A3028), Color(0xFF0E0A09)],
+      colors: const [Color(0xFF5A2310), Color(0xFF210702)],
       icon: SvgPicture.string(PawCardIcons.premium, width: 20, height: 20),
       method: method,
     );
@@ -3352,8 +3326,8 @@ class _PawPremiumTabState extends State<_PawPremiumTab>
                         width: 36, height: 36, cacheWidth: 160),
                     title: 'Paw Premium',
                     subtitle: 'premium_bundle_subtitle'.tr,
-                    colors: const [Color(0xFF3A3028), Color(0xFF0E0A09)],
-                    titleColor: const Color(0xFFFFD34D),
+                    colors: const [Color(0xFF5A2310), Color(0xFF210702)],
+                    titleColor: const Color(0xFFFFB83F),
                     status: _buildActiveCard(context),
                   ),
                   if (_active &&
@@ -3372,7 +3346,7 @@ class _PawPremiumTabState extends State<_PawPremiumTab>
                   SizedBox(height: 12.h),
                   shopValueCard(
                     context,
-                    color: const Color(0xFF150F0D),
+                    color: const Color(0xFF210702),
                     freeTitle: 'shop_pp_free_title'.tr,
                     freeBody: 'shop611_pp_free_body'.tr, // 611 — perdu/trouvé gratuits
                     plusTitle: 'shop_pp_plus_title'.tr,
@@ -3404,7 +3378,7 @@ class _PawPremiumTabState extends State<_PawPremiumTab>
                       text: 'premium_bundle_savings'.tr,
                       fontSize: 11.5.sp,
                       fontWeight: FontWeight.w600,
-                      color: const Color(0xFFB45309),
+                      color: const Color(0xFFBA3408),
                       maxLines: 3,
                     ),
                   ],
@@ -3415,7 +3389,7 @@ class _PawPremiumTabState extends State<_PawPremiumTab>
                   // ── 6. Aide & infos (+ mentions légales, CGU, privacy) ───
                   shopHelpCard(
                     context,
-                    accent: const Color(0xFFB45309),
+                    accent: const Color(0xFFBA3408),
                     oneTime: false,
                     activeUntil: DateTime.tryParse(
                         (_benefits['premiumExpiry'] ?? '').toString()),
@@ -3475,7 +3449,7 @@ class _PawPremiumTabState extends State<_PawPremiumTab>
       width: double.infinity,
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFF221C12), _black],
+          colors: [Color(0xFF5A2310), _black],
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
         ),
@@ -3538,7 +3512,7 @@ class _PawPremiumTabState extends State<_PawPremiumTab>
                     text: 'PAWFOLLOW',
                     fontSize: 11.sp,
                     fontWeight: FontWeight.w800,
-                    color: const Color(0xFFA78BFA),
+                    color: const Color(0xFFFE98B4),
                   ),
                   InterText(
                     text: ' + ',
@@ -3680,7 +3654,7 @@ class _PawPremiumTabState extends State<_PawPremiumTab>
         if (promoApplies) _PromoBadge(percent: promo.percent, accent: _gold),
       ],
       selected: isPicked,
-      accent: const Color(0xFFB45309),
+      accent: const Color(0xFFBA3408),
       checkColor: Colors.white,
       loading: isThisPlan,
       onTap: isPurchasing ? null : () => setState(() => _picked = plan),
@@ -3784,7 +3758,7 @@ Widget shopValueCard(
         constraints: BoxConstraints(minHeight: 216.sp),
         padding: EdgeInsets.all(14.w),
         decoration: BoxDecoration(
-          color: filled ? color : color.withValues(alpha: 0.07),
+          color: filled ? color : AppColors.softTint(color, 0.07),
           borderRadius: BorderRadius.circular(20),
           // v569 — la colonne payante porte un liseré 2 px de la couleur du
           // produit : elle se distingue même en mode sombre.
@@ -3815,7 +3789,7 @@ Widget shopValueCard(
                   decoration: BoxDecoration(
                     color: filled
                         ? Colors.white.withValues(alpha: 0.18)
-                        : tone.withValues(alpha: 0.12),
+                        : AppColors.paleTint(tone).withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Icon(icon,
@@ -3837,7 +3811,7 @@ Widget shopValueCard(
                         child: Text(
                           'shop569_recommended'.tr,
                           maxLines: 1,
-                          style: TextStyle(
+                          style: pop3110(
                             fontSize: 9.sp,
                             fontWeight: FontWeight.w800,
                             letterSpacing: 0.2,
@@ -3880,7 +3854,7 @@ Widget shopValueCard(
     children: [
       col(
         icon: Icons.lock_open_rounded,
-        tone: const Color(0xFF16A34A),
+        tone: const Color(0xFF078A3C),
         title: freeTitle,
         body: freeBody,
         filled: false,

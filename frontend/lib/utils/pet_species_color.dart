@@ -40,11 +40,11 @@ Color petSpeciesColor(String? category) {
   };
 
   if (dog.contains(c)) return AppColors.primaryColor; // orange
-  if (cat.contains(c)) return const Color(0xFF2563EB); // bleu
-  if (reptile.contains(c)) return const Color(0xFFE8A00A); // jaune/doré
-  if (bird.contains(c)) return const Color(0xFF16A34A); // vert
-  if (rodent.contains(c)) return const Color(0xFFEC4899); // rose
-  if (horse.contains(c)) return const Color(0xFF8B5CF6); // violet
+  if (cat.contains(c)) return const Color(0xFF2B6AFD); // bleu
+  if (reptile.contains(c)) return const Color(0xFFE28800); // jaune/doré
+  if (bird.contains(c)) return const Color(0xFF078A3C); // vert
+  if (rodent.contains(c)) return const Color(0xFFFC4D7F); // rose
+  if (horse.contains(c)) return const Color(0xFFFC4076); // violet
 
   return AppColors.primaryColor; // défaut : orange
 }

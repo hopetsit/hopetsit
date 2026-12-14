@@ -116,9 +116,9 @@ class SignUpScreen extends StatelessWidget {
                         // dense + bleu éclairci. Clair : valeurs d'origine.
                         final bannerDark =
                             Theme.of(bCtx).brightness == Brightness.dark;
-                        const blue = Color(0xFF1A73E8);
+                        const blue = Color(0xFF2B6AFD);
                         final blueFg =
-                            bannerDark ? const Color(0xFF8AB4F8) : blue;
+                            bannerDark ? const Color(0xFF96B7FF) : blue;
                         return Container(
                         padding: EdgeInsets.symmetric(
                           horizontal: 14.w,
@@ -139,8 +139,7 @@ class SignUpScreen extends StatelessWidget {
                               width: 30.w,
                               height: 30.w,
                               decoration: BoxDecoration(
-                                color: blue.withValues(
-                                    alpha: bannerDark ? 0.20 : 0.12),
+                                color: AppColors.softTint(blue, bannerDark ? 0.20 : 0.12),
                                 borderRadius: BorderRadius.circular(10.r),
                               ),
                               child: Icon(
@@ -873,7 +872,7 @@ BoxDecoration _fieldBox(BuildContext context, {bool error = false}) {
     border: Border.all(
       color: error
           ? AppColors.errorColor
-          : (isDark ? AppColors.dividerDark : AppColors.lineLightForRole()),
+          : (isDark ? AppColors.dividerDarkForRole() : AppColors.lineLightForRole()),
       width: error ? 1.2 : 1,
     ),
     borderRadius: BorderRadius.circular(14.r),
@@ -896,14 +895,14 @@ Widget _signupSocialButton(
     opacity: onTap == null ? 0.5 : 1,
     child: Material(
       color: isApple
-          ? const Color(0xFF191210)
-          : (isDark ? AppColors.surfaceDark : Colors.white),
+          ? const Color(0xFF210702)
+          : (isDark ? AppColors.surfaceDarkForRole() : Colors.white),
       borderRadius: BorderRadius.circular(14.r),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        splashColor: fg.withValues(alpha: 0.10),
-        highlightColor: fg.withValues(alpha: 0.05),
+        splashColor: AppColors.paleTint(fg).withValues(alpha: 0.10),
+        highlightColor: AppColors.paleTint(fg).withValues(alpha: 0.05),
         child: Container(
           width: double.infinity,
           height: 52.h,
@@ -913,7 +912,7 @@ Widget _signupSocialButton(
                 ? null
                 : Border.all(
                     color: isDark
-                        ? AppColors.dividerDark
+                        ? AppColors.dividerDarkForRole()
                         : AppColors.lineLightForRole(),
                     width: 1.2,
                   ),
@@ -974,9 +973,9 @@ class _SignupPhotoPickerState extends State<_SignupPhotoPicker> {
   File? _file;
 
   Color get _accent => widget.role == 'pet_walker'
-      ? const Color(0xFF16A34A)
+      ? const Color(0xFF078A3C)
       : widget.role == 'pet_sitter'
-          ? const Color(0xFF2563EB)
+          ? const Color(0xFF2B6AFD)
           : AppColors.primaryColor;
 
   Future<void> _pick() async {
@@ -1033,8 +1032,8 @@ class _SignupPhotoPickerState extends State<_SignupPhotoPicker> {
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
                               colors: [
-                                _accent.withValues(alpha: 0.22),
-                                _accent.withValues(alpha: 0.08),
+                                AppColors.paleTint(_accent).withValues(alpha: 0.22),
+                                AppColors.paleTint(_accent).withValues(alpha: 0.08),
                               ],
                             )
                           : null,

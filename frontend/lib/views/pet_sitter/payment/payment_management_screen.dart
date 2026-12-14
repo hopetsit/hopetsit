@@ -59,7 +59,7 @@ class PaymentManagementScreen extends StatelessWidget {
                   // IBAN / Bank Account
                   ProfileRow(
                     icon: Icons.account_balance_rounded,
-                    color: const Color(0xFF1A73E8),
+                    color: const Color(0xFF2B6AFD),
                     title: 'payment_iban_title'.tr,
                     subtitle: ibanCtrl.ibanConfigured.value
                         ? (ibanCtrl.ibanVerified.value
@@ -73,14 +73,14 @@ class PaymentManagementScreen extends StatelessWidget {
                             width: 18.w,
                             height: 18.w,
                             child: const CircularProgressIndicator(
-                                strokeWidth: 2.2, color: Color(0xFF1A73E8)),
+                                strokeWidth: 2.2, color: Color(0xFF2B6AFD)),
                           )
                         : _statusChip(
                             ibanCtrl.ibanConfigured.value
                                 ? 'payment_manage'.tr
                                 : 'payment_configure'.tr,
                             ibanCtrl.ibanConfigured.value,
-                            const Color(0xFF1A73E8),
+                            const Color(0xFF2B6AFD),
                           ),
                     onTap: () async {
                       await Get.to(() => const IbanSetupScreen());
@@ -91,13 +91,13 @@ class PaymentManagementScreen extends StatelessWidget {
                   // Add card CB — utile pour acheter Boost / Premium / MapBoost.
                   ProfileRow(
                     icon: Icons.credit_card_rounded,
-                    color: const Color(0xFF7C3AED),
+                    color: const Color(0xFFE02F68),
                     title: 'payment_add_card_title'.tr,
                     subtitle: 'payment_add_card_subtitle'.tr,
                     trailing: _statusChip(
                       'payment_add_card_button'.tr,
                       false,
-                      const Color(0xFF7C3AED),
+                      const Color(0xFFE02F68),
                     ),
                     onTap: () => Get.to(() => const OwnerPaymentsScreen()),
                   ),
@@ -164,12 +164,12 @@ class PaymentManagementScreen extends StatelessWidget {
   }
 
   Widget _statusChip(String label, bool active, Color color) {
-    final c = active ? const Color(0xFF16A34A) : color;
+    final c = active ? const Color(0xFF078A3C) : color;
     return Container(
       constraints: BoxConstraints(maxWidth: 110.w),
       padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
       decoration: BoxDecoration(
-        color: c.withValues(alpha: 0.12),
+        color: AppColors.softTint(c, 0.12),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
@@ -210,7 +210,7 @@ class PaymentManagementScreen extends StatelessWidget {
           // la clé existe déjà dans les 6 langues.
           'payout_chip_card'.tr,
           false,
-          const Color(0xFF7C3AED),
+          const Color(0xFFE02F68),
         ),
         SizedBox(width: 10.w),
         // IBAN — réel statut binding.
@@ -219,7 +219,7 @@ class PaymentManagementScreen extends StatelessWidget {
           Icons.account_balance_rounded,
           'IBAN',
           ibanCtrl.ibanConfigured.value,
-          const Color(0xFF1A73E8),
+          const Color(0xFF2B6AFD),
         ),
       ],
     ));
@@ -241,7 +241,7 @@ class PaymentManagementScreen extends StatelessWidget {
               width: 40.w,
               height: 40.w,
               decoration: BoxDecoration(
-                color: color.withValues(alpha: active ? 0.15 : 0.06),
+                color: AppColors.softTint(color, active ? 0.15 : 0.06),
                 borderRadius: BorderRadius.circular(12.r),
               ),
               child: Icon(icon, size: 20.sp, color: active ? color : AppColors.greyColor),
@@ -261,7 +261,7 @@ class PaymentManagementScreen extends StatelessWidget {
               fontSize: 10.sp,
               fontWeight: FontWeight.w600,
               color: active
-                  ? const Color(0xFF16A34A)
+                  ? const Color(0xFF077A38)
                   : AppColors.textSecondary(context),
               maxLines: 1,
             )),
@@ -285,7 +285,7 @@ class PaymentManagementScreen extends StatelessWidget {
             width: 56.w,
             height: 56.w,
             decoration: BoxDecoration(
-              color: AppColors.primaryColor.withValues(alpha: 0.10),
+              color: AppColors.softTint(AppColors.primaryColor, 0.10),
               shape: BoxShape.circle,
             ),
             child: Icon(

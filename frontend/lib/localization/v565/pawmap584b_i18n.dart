@@ -9,7 +9,7 @@ const Map<String, Map<String, String>> pawmap584bI18n =
   'en': <String, String>{
     'pawmap584_boost_card_sub': 'Your listing AND your profile go first',
     'pawmap584_boost_map_title': 'On the PawMap too',
-    'pawmap584_boost_map_body': 'Your pin glows turquoise with the rocket and shows first, so owners around you spot you right away.',
+    'pawmap584_boost_map_body': 'Your pin glows blue with the rocket and shows first, so owners around you spot you right away.',
     'pawmap_book_from': 'Book · from @price',
     'pawmap_profile_message': 'Message',
     'pawmap_profile_ask_booking': 'Ask for a booking',
@@ -53,7 +53,7 @@ const Map<String, Map<String, String>> pawmap584bI18n =
   'fr': <String, String>{
     'pawmap584_boost_card_sub': 'Ton annonce ET ton profil passent devant',
     'pawmap584_boost_map_title': 'Sur la PawMap aussi',
-    'pawmap584_boost_map_body': "Ton épingle brille en turquoise avec la fusée et s'affiche en premier : les propriétaires autour de toi te repèrent tout de suite.",
+    'pawmap584_boost_map_body': "Ton épingle brille en bleu avec la fusée et s'affiche en premier : les propriétaires autour de toi te repèrent tout de suite.",
     'pawmap_book_from': 'Réserver · dès @price',
     'pawmap_profile_message': 'Message',
     'pawmap_profile_ask_booking': 'Demander une réservation',
@@ -97,7 +97,7 @@ const Map<String, Map<String, String>> pawmap584bI18n =
   'es': <String, String>{
     'pawmap584_boost_card_sub': 'Tu anuncio Y tu perfil pasan delante',
     'pawmap584_boost_map_title': 'También en el PawMap',
-    'pawmap584_boost_map_body': 'Tu marcador brilla en turquesa con el cohete y aparece primero: los dueños cerca de ti te ven enseguida.',
+    'pawmap584_boost_map_body': 'Tu marcador brilla en azul con el cohete y aparece primero: los dueños cerca de ti te ven enseguida.',
     'pawmap_book_from': 'Reservar · desde @price',
     'pawmap_profile_message': 'Mensaje',
     'pawmap_profile_ask_booking': 'Pedir una reserva',
@@ -141,7 +141,7 @@ const Map<String, Map<String, String>> pawmap584bI18n =
   'de': <String, String>{
     'pawmap584_boost_card_sub': 'Deine Anzeige UND dein Profil kommen nach vorn',
     'pawmap584_boost_map_title': 'Auch auf der PawMap',
-    'pawmap584_boost_map_body': 'Dein Pin leuchtet türkis mit der Rakete und erscheint zuerst: Halter in deiner Nähe sehen dich sofort.',
+    'pawmap584_boost_map_body': 'Dein Pin leuchtet blau mit der Rakete und erscheint zuerst: Halter in deiner Nähe sehen dich sofort.',
     'pawmap_book_from': 'Buchen · ab @price',
     'pawmap_profile_message': 'Nachricht',
     'pawmap_profile_ask_booking': 'Buchung anfragen',
@@ -185,7 +185,7 @@ const Map<String, Map<String, String>> pawmap584bI18n =
   'it': <String, String>{
     'pawmap584_boost_card_sub': 'Il tuo annuncio E il tuo profilo passano davanti',
     'pawmap584_boost_map_title': 'Anche sulla PawMap',
-    'pawmap584_boost_map_body': 'Il tuo segnaposto brilla in turchese con il razzo e appare per primo: i proprietari vicino a te ti notano subito.',
+    'pawmap584_boost_map_body': 'Il tuo segnaposto brilla in blu con il razzo e appare per primo: i proprietari vicino a te ti notano subito.',
     'pawmap_book_from': 'Prenota · da @price',
     'pawmap_profile_message': 'Messaggio',
     'pawmap_profile_ask_booking': 'Chiedi una prenotazione',
@@ -229,7 +229,7 @@ const Map<String, Map<String, String>> pawmap584bI18n =
   'pt': <String, String>{
     'pawmap584_boost_card_sub': 'O teu anúncio E o teu perfil passam à frente',
     'pawmap584_boost_map_title': 'Também no PawMap',
-    'pawmap584_boost_map_body': 'O teu pino brilha em turquesa com o foguete e aparece primeiro: os donos perto de ti veem-te logo.',
+    'pawmap584_boost_map_body': 'O teu pino brilha em azul com o foguete e aparece primeiro: os donos perto de ti veem-te logo.',
     'pawmap_book_from': 'Reservar · desde @price',
     'pawmap_profile_message': 'Mensagem',
     'pawmap_profile_ask_booking': 'Pedir uma reserva',
@@ -273,7 +273,7 @@ const Map<String, Map<String, String>> pawmap584bI18n =
   'ko': <String, String>{
     'pawmap584_boost_card_sub': '내 공고와 프로필이 앞으로',
     'pawmap584_boost_map_title': 'PawMap에서도',
-    'pawmap584_boost_map_body': '내 핀이 로켓과 함께 청록색으로 빛나고 가장 먼저 보여요. 주변 보호자들이 바로 나를 찾습니다.',
+    'pawmap584_boost_map_body': '내 핀이 로켓과 함께 파란색으로 빛나고 가장 먼저 보여요. 주변 보호자들이 바로 나를 찾습니다.',
     'pawmap_book_from': '예약 · @price부터',
     'pawmap_profile_message': '메시지',
     'pawmap_profile_ask_booking': '예약 요청',
@@ -317,7 +317,7 @@ const Map<String, Map<String, String>> pawmap584bI18n =
   'ja': <String, String>{
     'pawmap584_boost_card_sub': '募集もプロフィールも前へ',
     'pawmap584_boost_map_title': 'PawMapでも',
-    'pawmap584_boost_map_body': 'あなたのピンがロケット付きでターコイズに光り、最初に表示されます。近くの飼い主にすぐ見つけてもらえます。',
+    'pawmap584_boost_map_body': 'あなたのピンがロケット付きで青に光り、最初に表示されます。近くの飼い主にすぐ見つけてもらえます。',
     'pawmap_book_from': '予約 · @price〜',
     'pawmap_profile_message': 'メッセージ',
     'pawmap_profile_ask_booking': '予約をリクエスト',
@@ -361,7 +361,7 @@ const Map<String, Map<String, String>> pawmap584bI18n =
   'pl': <String, String>{
     'pawmap584_boost_card_sub': 'Twoje ogłoszenie I profil idą na przód',
     'pawmap584_boost_map_title': 'Także na PawMap',
-    'pawmap584_boost_map_body': 'Twoja pinezka świeci na turkusowo z rakietą i pokazuje się jako pierwsza: właściciele w pobliżu od razu cię zauważą.',
+    'pawmap584_boost_map_body': 'Twoja pinezka świeci na niebieski z rakietą i pokazuje się jako pierwsza: właściciele w pobliżu od razu cię zauważą.',
     'pawmap_book_from': 'Zarezerwuj · od @price',
     'pawmap_profile_message': 'Wiadomość',
     'pawmap_profile_ask_booking': 'Poproś o rezerwację',

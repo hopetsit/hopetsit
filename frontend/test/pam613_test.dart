@@ -286,7 +286,7 @@ void main() {
 
   group('F · « Rejoindre » : l\'itinéraire passe AU-DESSUS du fond OSM et de la traîne', () {
     test('zIndex itinéraire > fond OSM (0) et > traîne violette (2)', () {
-      final p = pawRoutePolyline613(const [LatLng(37.73, -1.348), LatLng(37.731, -1.347)], const Color(0xFFC92A12));
+      final p = pawRoutePolyline613(const [LatLng(37.73, -1.348), LatLng(37.731, -1.347)], const Color(0xFFE53715));
       expect(p.zIndex, greaterThan(2));
       expect(p.polylineId.value, 'pawspot_route');
     });
@@ -294,7 +294,7 @@ void main() {
       const me = LatLng(37.73060, -1.34800);
       const john = LatLng(37.73118, -1.34786);
       const path = [LatLng(37.73087, -1.34766), LatLng(37.73110, -1.34775)]; // le sentier
-      final set = pawRoutePolylines613(path, const Color(0xFFC92A12), from: me, to: john);
+      final set = pawRoutePolylines613(path, const Color(0xFFE53715), from: me, to: john);
       final ids = set.map((p) => p.polylineId.value).toSet();
       expect(ids, {'pawspot_route', 'pawspot_route_in', 'pawspot_route_out'});
       final lin = set.firstWhere((p) => p.polylineId.value == 'pawspot_route_in');
@@ -304,7 +304,7 @@ void main() {
         expect(p.zIndex, greaterThan(2));
       }
       // départ / arrivée déjà sur les personnes (< 4 m) : pas de pointillés
-      final tight = pawRoutePolylines613([me, john], const Color(0xFFC92A12), from: me, to: john);
+      final tight = pawRoutePolylines613([me, john], const Color(0xFFE53715), from: me, to: john);
       expect(tight.length, 1);
     });
   });

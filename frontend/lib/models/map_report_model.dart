@@ -219,38 +219,38 @@ class ReportTypes {
   static int colorArgb(String t) {
     switch (t) {
       // FREE
-      case aggressiveDog: return 0xFFD32F2F; // red
-      case hazard:        return 0xFFFF9800; // amber
-      case waterActive:   return 0xFF0288D1; // blue
+      case aggressiveDog: return 0xFFE63131; // red
+      case hazard:        return 0xFFF09300; // amber
+      case waterActive:   return 0xFF1B50CC; // blue
       // PREMIUM - existants
-      case poop:          return 0xFF795548; // brown
-      case pee:           return 0xFFFFB300; // yellow
-      case waterBroken:   return 0xFF644B45; // blue grey
-      case lostPet:       return 0xFFEC407A; // pink
-      case foundPet:      return 0xFF43A047; // green
-      case deadAnimal:    return 0xFF5A352A; // dark grey
-      case trap:          return 0xFF6D4C41; // dark brown
-      case poison:        return 0xFF7B1FA2; // purple
-      case strayPet:      return 0xFF8D6E63; // light brown
-      case construction:  return 0xFFFF7043; // orange
+      case poop:          return 0xFF713E2A; // brown
+      case pee:           return 0xFFF09300; // yellow
+      case waterBroken:   return 0xFF64321F; // blue grey
+      case lostPet:       return 0xFFFC4076; // pink
+      case foundPet:      return 0xFF09B950; // green
+      case deadAnimal:    return 0xFF4F2212; // dark grey
+      case trap:          return 0xFF663421; // dark brown
+      case poison:        return 0xFFB91D50; // purple
+      case strayPet:      return 0xFF8C5640; // light brown
+      case construction:  return 0xFFFE8643; // orange
       // PREMIUM - session v3.4
-      case busyTraffic:   return 0xFFE65100; // deep orange
-      case fireSmoke:     return 0xFFB71C1C; // dark red
-      case flood:         return 0xFF01579B; // dark blue
-      case fallenTree:    return 0xFF2E7D32; // dark green
-      case chemical:      return 0xFFF57F17; // amber dark
-      case wildlife:      return 0xFF5D4037; // brown
-      case noDogsZone:    return 0xFF4F3C37; // dark blue grey
+      case busyTraffic:   return 0xFFCF3A0B; // deep orange
+      case fireSmoke:     return 0xFFC22323; // dark red
+      case flood:         return 0xFF123A9A; // dark blue
+      case fallenTree:    return 0xFF078A3C; // dark green
+      case chemical:      return 0xFFF59A0B; // amber dark
+      case wildlife:      return 0xFF582817; // brown
+      case noDogsZone:    return 0xFF502313; // dark blue grey
       // FREE - v23.1.293
-      case food:          return 0xFF8BC34A; // light green
-      case trash:         return 0xFF8B6960; // blue grey
+      case food:          return 0xFF31C66E; // light green
+      case trash:         return 0xFF89543E; // blue grey
       // v414 — nouveaux
-      case vetOpen:       return 0xFF00897B; // teal (santé)
-      case leashRequired: return 0xFF644B45; // blue grey
-      case heatHotGround: return 0xFFFF5722; // deep orange (chaleur)
-      case tickZone:      return 0xFF6D4C41; // brown (herbes/parasites)
+      case vetOpen:       return 0xFF0F3287; // teal (santé)
+      case leashRequired: return 0xFF64321F; // blue grey
+      case heatHotGround: return 0xFFFD6D1C; // deep orange (chaleur)
+      case tickZone:      return 0xFF663421; // brown (herbes/parasites)
       case other:
-      default:            return 0xFFAC9690; // neutral grey
+      default:            return 0xFFBA8973; // neutral grey
     }
   }
 

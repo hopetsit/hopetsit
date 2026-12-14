@@ -123,7 +123,7 @@ void main() {
   });
 
   group('capsule : fixes toujours là, le reste défile (jamais sur le menu)', () {
-    Widget btn(String k) => Container(key: ValueKey(k), width: 44, height: 44, color: const Color(0xFFC92A12));
+    Widget btn(String k) => Container(key: ValueKey(k), width: 44, height: 44, color: const Color(0xFFE53715));
     for (final h in <double>[568, 640, 667, 852, 956]) {
       testWidgets('écran de $h dp : aucun débordement', (t) async {
         _size(t, Size(360, h));

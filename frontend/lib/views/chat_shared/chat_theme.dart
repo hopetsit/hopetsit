@@ -10,7 +10,7 @@ import 'package:hopetsit/utils/storage_keys.dart';
 /// sombre. Mode clair : valeur d'origine, rendu inchangé.
 Color chatDanger(BuildContext context) =>
     Theme.of(context).brightness == Brightness.dark
-        ? const Color(0xFFF07070)
+        ? const Color(0xFFF5837C)
         : AppColors.errorColor;
 
 class ChatRoleTheme {
@@ -36,32 +36,32 @@ class ChatRoleTheme {
 
   static const owner = ChatRoleTheme._(
     role: 'owner',
-    accent: Color(0xFFC92A12),
-    accentDark: Color(0xFFA32110),
-    tint: Color(0xFFFFF4F0),
-    tintStrong: Color(0xFFFCE4DC),
+    accent: Color(0xFFE53715),
+    accentDark: Color(0xFFA82E06),
+    tint: Color(0xFFFFFAF1),
+    tintStrong: Color(0xFFFFE7D7),
   );
   static const walker = ChatRoleTheme._(
     role: 'walker',
-    accent: Color(0xFF16A34A),
-    accentDark: Color(0xFF12803B),
-    tint: Color(0xFFE4F6E9),
-    tintStrong: Color(0xFFDCEFE3),
+    accent: Color(0xFF078A3C),
+    accentDark: Color(0xFF066B32),
+    tint: Color(0xFFDEF9E9),
+    tintStrong: Color(0xFFCFF5DF),
   );
   static const sitter = ChatRoleTheme._(
     role: 'sitter',
-    accent: Color(0xFF2563EB),
-    accentDark: Color(0xFF1D4FBD),
-    tint: Color(0xFFF0F5FE),
-    tintStrong: Color(0xFFDDEAFB),
+    accent: Color(0xFF2B6AFD),
+    accentDark: Color(0xFF1B50CC),
+    tint: Color(0xFFF1F6FF),
+    tintStrong: Color(0xFFDDE8FF),
   );
 
-  static const online = Color(0xFF22C55E);
+  static const online = Color(0xFF09B950);
 
   /// v583 (lot A, captures de Daniel du 23/09) — pastille « hors ligne » et
   /// « Vu il y a » : caramel chaud PLEIN (saturation 84 %), plus jamais le
   /// beige-gris #B9A7A2 (saturation 12 %, mesuré gris sur ses captures).
-  static const offline = Color(0xFFB5651D);
+  static const offline = Color(0xFFC06F00);
 
   static ChatRoleTheme forRole(String? raw) {
     final r = (raw ?? '').toLowerCase();
@@ -102,11 +102,11 @@ class ChatRoleTheme {
   /// teinte du rôle, mais en voile transparent sur la surface sombre.
   /// Mode clair : valeur d'origine, rendu inchangé.
   Color softTint(BuildContext context) =>
-      isDark(context) ? accent.withValues(alpha: 0.16) : tint;
+      isDark(context) ? AppColors.softTint(accent, 0.14) : tint;
 
   /// Idem pour les disques / pastilles teintés (bouton « + », icône d'état…).
   Color softTintStrong(BuildContext context) =>
-      isDark(context) ? accent.withValues(alpha: 0.24) : tintStrong;
+      isDark(context) ? AppColors.softTint(accent, 0.22) : tintStrong;
 
   /// Accent utilisé en TEXTE ou en ICÔNE sur une surface (carte, bulle reçue,
   /// barre du haut) : le rouge propriétaire et le bleu gardien tombent à ~2,9:1

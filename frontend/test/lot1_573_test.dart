@@ -161,8 +161,8 @@ void main() {
                   key: const ValueKey<String>('tile_owner'),
                   photo: 'assets/images/guest/prop-new.png',
                   gradient: const <Color>[
-                    Color(0xFFE25822),
-                    Color(0xFFC92A12),
+                    Color(0xFFEF4918),
+                    Color(0xFFE53715),
                   ],
                   title: 'Właściciel zwierzaka',
                   subtitle: 'Znajdź opiekuna lub osobę do wyprowadzania psa',
@@ -174,7 +174,7 @@ void main() {
                 child: GuestRoleTile(
                   key: const ValueKey<String>('tile_guest'),
                   photo: 'assets/images/guest/souris2.png',
-                  accent: const Color(0xFFDB2777),
+                  accent: const Color(0xFFE02F68),
                   title: 'Gość',
                   subtitle: 'Przeglądaj bez zakładania konta',
                   onTap: () => guestTaps++,
@@ -207,7 +207,7 @@ void main() {
             width: 150,
             child: GuestRoleTile(
               photo: 'assets/images/guest/souris2.png',
-              accent: const Color(0xFFDB2777),
+              accent: const Color(0xFFE02F68),
               title: 'Invité',
               subtitle: 'Explorer sans compte',
               onTap: _noop,

@@ -304,9 +304,9 @@ void main() {
         var n = 0;
         for (var i = 0; i < w * h * 4; i += 4) {
           if (d.getUint8(i + 3) == 255 &&
-              (d.getUint8(i) - 0x1f).abs() <= 2 &&
-              (d.getUint8(i + 1) - 0xe0).abs() <= 2 &&
-              (d.getUint8(i + 2) - 0x74).abs() <= 2) {
+              (d.getUint8(i) - 0x21).abs() <= 2 &&
+              (d.getUint8(i + 1) - 0xc1).abs() <= 2 &&
+              (d.getUint8(i + 2) - 0x62).abs() <= 2) {
             n++;
           }
         }

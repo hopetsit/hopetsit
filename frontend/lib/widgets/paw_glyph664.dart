@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 
-/// 664 — LA patte des notifications : même dessin que la petite icône Android
-/// (`res/drawable/ic_stat_notify.xml`), pour que la bannière de l'app, la liste des notifications et la barre
-/// d'état d'Android montrent la même patte.
+/// 664 — LA patte des notifications dans l'app : bannière et liste. (666 : la barre d'état d'Android
+/// montre désormais la silhouette du chiot officiel, `ic_notification`.)
 class PawGlyph664 extends StatelessWidget {
   const PawGlyph664({super.key, required this.color, this.size = 20});
 

@@ -47,7 +47,7 @@ void main() {
       await tester.pumpWidget(lotdApp(_withInset(
         ProfileSubPageScaffold(
           title: 'Test',
-          accent: const Color(0xFFC92A12),
+          accent: const Color(0xFFE53715),
           body: const SizedBox(height: 200),
           bottom: PawButton(label: 'Enregistrer', onTap: () {}, key: const ValueKey('btn')),
         ),

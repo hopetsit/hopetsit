@@ -876,8 +876,8 @@ class _QuickWalkJewelState640 extends State<QuickWalkButton3110>
   }
 
   // Couleurs de texte de la maquette 639 (aucun gris).
-  static const Color _dotOffline = Color(0xFFECFFE4);
-  static const Color _txtSmall = Color(0xFFE3FBDA);
+  static const Color _dotOffline = Color(0xFFE7FBEF);
+  static const Color _txtSmall = Color(0xFFD9F8E6);
 
   /// Ce qui s'écrit sur le disque : le point d'état, les minutes, les
   /// secondes. Mêmes clés et mêmes tailles de texte que la 633.
@@ -1026,7 +1026,7 @@ class _StatusDotPainter640 extends CustomPainter {
   final bool moving;
   final Animation<double> life;
 
-  static const Color _liveDot = Color(0xFFC9A8FF);
+  static const Color _liveDot = Color(0xFFFFB8CC);
 
   /// Période du battement : 1,05 s (1,1 s dans la maquette) pour que la
   /// boucle de 1 260 s reprenne sans à-coup.
@@ -1099,21 +1099,21 @@ class _LiveWalkCanvas0311 extends StatelessWidget {
   final ValueChanged<bool> onPressChanged;
 
   // Couleurs du prototype.
-  static const Color _gLight = Color(0xFF95F0A4);
-  static const Color _gMid = Color(0xFF48CB68);
-  static const Color _gDark = Color(0xFF28A04A);
-  static const Color _hardShadow = Color(0xFF1E7A38);
-  static const Color _softShadow = Color(0xFF2AA04B);
-  static const Color _violet = Color(0xFF9B5CF6);
-  static const Color _violetLight = Color(0xFFE9D5FF);
-  static const Color _violetDark = Color(0xFF7C3AED);
-  static const Color _violetShadow = Color(0xFF5B21B6);
-  static const Color _lavender = Color(0xFFB388FF);
-  static const Color _leafA = Color(0xFF6FD98A);
-  static const Color _leafB = Color(0xFF8EEB9E);
-  static const Color _txtStatus = Color(0xFFECFFE4);
-  static const Color _txtUnit = Color(0xFFD8F7CD);
-  static const Color _txtSecs = Color(0xFFB9EDAD);
+  static const Color _gLight = Color(0xFF90E5B4);
+  static const Color _gMid = Color(0xFF39C973);
+  static const Color _gDark = Color(0xFF0A9A45);
+  static const Color _hardShadow = Color(0xFF077A38);
+  static const Color _softShadow = Color(0xFF0A9A45);
+  static const Color _violet = Color(0xFFFC4076);
+  static const Color _violetLight = Color(0xFFFFDCE6);
+  static const Color _violetDark = Color(0xFFE02F68);
+  static const Color _violetShadow = Color(0xFFC52259);
+  static const Color _lavender = Color(0xFFFE9AB6);
+  static const Color _leafA = Color(0xFF62D793);
+  static const Color _leafB = Color(0xFF87E2AD);
+  static const Color _txtStatus = Color(0xFFE7FBEF);
+  static const Color _txtUnit = Color(0xFFC8F3DA);
+  static const Color _txtSecs = Color(0xFF9FE9BF);
 
   double _px(double v) => v * scale;
 
@@ -1697,13 +1697,13 @@ const String _dogSvg0311 = '''
 <svg xmlns="http://www.w3.org/2000/svg" width="46" height="46" viewBox="0 0 48 48">
   <defs>
     <radialGradient id="dogHead" cx="40%" cy="30%" r="75%">
-      <stop offset="0" stop-color="#2F9A4C"/><stop offset="1" stop-color="#176B30"/>
+      <stop offset="0" stop-color="#089944"/><stop offset="1" stop-color="#06592C"/>
     </radialGradient>
     <radialGradient id="dogEar" cx="40%" cy="25%" r="80%">
-      <stop offset="0" stop-color="#1E7A38"/><stop offset="1" stop-color="#0E4F22"/>
+      <stop offset="0" stop-color="#077837"/><stop offset="1" stop-color="#0E4F22"/>
     </radialGradient>
     <radialGradient id="dogMuzzle" cx="45%" cy="25%" r="80%">
-      <stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#D9F5D1"/>
+      <stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#CAF4DB"/>
     </radialGradient>
   </defs>
   <path d="M14 13c-5-1.5-9 2.5-9 8.5 0 5.5 2.5 11 6 12 2.5.7 5-1 5-4.5V17c0-2-.8-3.4-2-4z" fill="url(#dogEar)"/>
@@ -1719,13 +1719,13 @@ const String _dogSvg0311 = '''
   <circle cx="30.1" cy="19.5" r="0.8" fill="#fff"/>
   <circle cx="18.2" cy="21.6" r="0.4" fill="#fff" opacity="0.6"/>
   <circle cx="28.6" cy="21.6" r="0.4" fill="#fff" opacity="0.6"/>
-  <ellipse cx="15.5" cy="25.5" rx="1.8" ry="1.1" fill="#FF8FA8" opacity="0.55"/>
-  <ellipse cx="32.5" cy="25.5" rx="1.8" ry="1.1" fill="#FF8FA8" opacity="0.55"/>
+  <ellipse cx="15.5" cy="25.5" rx="1.8" ry="1.1" fill="#FFBC93" opacity="0.55"/>
+  <ellipse cx="32.5" cy="25.5" rx="1.8" ry="1.1" fill="#FFBC93" opacity="0.55"/>
   <path d="M24 24.8c-2.1 0-3.5 1.1-3.5 2.5 0 1.1 1 2 2.2 2.5l1.3.7 1.3-.7c1.2-.5 2.2-1.4 2.2-2.5 0-1.4-1.4-2.5-3.5-2.5z" fill="#0E3B1B"/>
   <ellipse cx="22.9" cy="26.1" rx="0.8" ry="0.5" fill="#fff" opacity="0.75"/>
   <path d="M24 30.5v1.5M24 32c-1.5 1.8-3.3 1.8-4.4.6M24 32c1.5 1.8 3.3 1.8 4.4.6" stroke="#0E3B1B" stroke-width="1.4" stroke-linecap="round" fill="none"/>
-  <path d="M22.1 32.9c0 2.3.9 4.1 1.9 4.1s1.9-1.8 1.9-4.1c-.6-.5-3.2-.5-3.8 0z" fill="#FF6B8A"/>
-  <path d="M24 33.4v2.6" stroke="#E04A6C" stroke-width="0.7" stroke-linecap="round"/>
+  <path d="M22.1 32.9c0 2.3.9 4.1 1.9 4.1s1.9-1.8 1.9-4.1c-.6-.5-3.2-.5-3.8 0z" fill="#FFA46E"/>
+  <path d="M24 33.4v2.6" stroke="#FD7325" stroke-width="0.7" stroke-linecap="round"/>
 </svg>
 ''';
 

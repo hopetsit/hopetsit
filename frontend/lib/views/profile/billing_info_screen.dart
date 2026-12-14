@@ -363,10 +363,10 @@ class _TypePill extends StatelessWidget {
           height: 46.h,
           padding: EdgeInsets.symmetric(horizontal: 10.w),
           decoration: BoxDecoration(
-            color: selected ? accent : accent.withValues(alpha: 0.08),
+            color: selected ? accent : AppColors.softTint(accent, 0.08),
             borderRadius: BorderRadius.circular(999),
             border: Border.all(
-              color: selected ? accent : accent.withValues(alpha: 0.22),
+              color: selected ? accent : AppColors.paleTint(accent).withValues(alpha: 0.22),
               width: 1.1,
             ),
           ),

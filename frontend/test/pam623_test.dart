@@ -114,11 +114,11 @@ void main() {
   });
 
   test('couleurs du README', () {
-    expect(PawRole2610.color('owner'), const Color(0xFFF23B16));
-    expect(PawRole2610.color('sitter'), const Color(0xFF1A6CFF));
-    expect(PawRole2610.color('walker'), const Color(0xFF12B350));
-    expect(PawRole2610.gold, const Color(0xFFF6B400));
-    expect(PawRole2610.live, const Color(0xFFE8452F));
+    expect(PawRole2610.color('owner'), const Color(0xFFF5551A));
+    expect(PawRole2610.color('sitter'), const Color(0xFF3B75FE));
+    expect(PawRole2610.color('walker'), const Color(0xFF0A9A45));
+    expect(PawRole2610.gold, const Color(0xFFF09300));
+    expect(PawRole2610.live, const Color(0xFFF85F1B));
     expect(kShowPinPrices2610, isFalse);
   });
 
@@ -133,7 +133,7 @@ void main() {
     const w = 520.0, h = 300.0, sc = 3.0;
     final rec = ui.PictureRecorder();
     final c = Canvas(rec)..scale(sc);
-    c.drawRect(const Rect.fromLTWH(0, 0, w, h), Paint()..color = const Color(0xFFEEF0EA));
+    c.drawRect(const Rect.fromLTWH(0, 0, w, h), Paint()..color = const Color(0xFFDEF9E9));
     final ringSets = <(List<String>, bool, double?)>[
       (['sitter'], true, null),
       (['owner'], false, null),

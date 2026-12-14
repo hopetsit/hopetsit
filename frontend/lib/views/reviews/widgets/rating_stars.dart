@@ -13,7 +13,7 @@ import 'package:get/get.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 
-const Color kRatingStarColor = Color(0xFFFFB300);
+const Color kRatingStarColor = Color(0xFFF09300);
 
 class RatingStars extends StatelessWidget {
   final double rating;
@@ -46,7 +46,7 @@ class RatingStars extends StatelessWidget {
       return Container(
         padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
         decoration: BoxDecoration(
-          color: c.withValues(alpha: 0.10),
+          color: AppColors.softTint(c, 0.10),
           borderRadius: BorderRadius.circular(999),
         ),
         child: Row(

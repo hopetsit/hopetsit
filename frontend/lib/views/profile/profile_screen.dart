@@ -231,7 +231,7 @@ class ProfileScreen extends StatelessWidget {
                       width: 30.w,
                       height: 30.w,
                       decoration: BoxDecoration(
-                        color: accent.withValues(alpha: 0.10),
+                        color: AppColors.softTint(accent, 0.10),
                         shape: BoxShape.circle,
                       ),
                       child: Icon(Icons.chevron_right_rounded, color: accent, size: 20.sp),

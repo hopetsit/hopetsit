@@ -16,7 +16,7 @@ void installFakeCandMap655() {
     lastCandMapSpec655 = spec;
     return Container(
       key: const Key('cand655_fake_map'),
-      color: const Color(0xFFE8F0FE),
+      color: const Color(0xFFEBF2FF),
       child: Wrap(
         children: [
           for (final p in spec.pins)

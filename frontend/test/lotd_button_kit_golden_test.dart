@@ -12,9 +12,9 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:hopetsit/widgets/paw_button_kit.dart';
 import 'package:hopetsit/widgets/paw_icons.dart';
 
-const _owner = Color(0xFFC92A12);
-const _sitter = Color(0xFF2563EB);
-const _walker = Color(0xFF16A34A);
+const _owner = Color(0xFFE53715);
+const _sitter = Color(0xFF2B6AFD);
+const _walker = Color(0xFF078A3C);
 
 Widget _sheet(Brightness b) {
   Widget col(Color role, String name) => SizedBox(
@@ -54,11 +54,11 @@ Widget _sheet(Brightness b) {
     home: ScreenUtilInit(
       designSize: const Size(1100, 620),
       builder: (_, __) => Scaffold(
-        backgroundColor: b == Brightness.dark ? const Color(0xFF241916) : const Color(0xFFFFF1EC),
+        backgroundColor: b == Brightness.dark ? const Color(0xFF210702) : const Color(0xFFFFFAF1),
         body: RepaintBoundary(
           key: const ValueKey('kit'),
           child: Container(
-            color: b == Brightness.dark ? const Color(0xFF241916) : const Color(0xFFFFF1EC),
+            color: b == Brightness.dark ? const Color(0xFF210702) : const Color(0xFFFFFAF1),
             padding: const EdgeInsets.all(12),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,

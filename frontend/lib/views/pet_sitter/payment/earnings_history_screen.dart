@@ -322,12 +322,12 @@ class _EarningsHistoryScreenState extends State<EarningsHistoryScreen> {
     final lang = Get.locale?.languageCode ?? 'fr';
 
     final statusColor = payoutStatus == 'completed'
-        ? const Color(0xFF16A34A)
+        ? const Color(0xFF078A3C)
         : payoutStatus == 'processing'
-            ? const Color(0xFF2563EB)
+            ? const Color(0xFF2B6AFD)
             : payoutStatus == 'failed'
-                ? const Color(0xFFEF4444)
-                : const Color(0xFFF59E0B);
+                ? const Color(0xFFE63131)
+                : const Color(0xFFF09300);
 
     return Container(
       margin: EdgeInsets.only(bottom: 10.h),
@@ -347,7 +347,7 @@ class _EarningsHistoryScreenState extends State<EarningsHistoryScreen> {
                 width: 36.w,
                 height: 36.w,
                 decoration: BoxDecoration(
-                  color: accent.withValues(alpha: 0.12),
+                  color: AppColors.softTint(accent, 0.12),
                   borderRadius: BorderRadius.circular(11.r),
                 ),
                 child: Icon(Icons.pets_rounded, size: 18.sp, color: accent),
@@ -381,7 +381,7 @@ class _EarningsHistoryScreenState extends State<EarningsHistoryScreen> {
                 text: '+${CurrencyHelper.format(currency, netPayout)}',
                 fontSize: 16.sp,
                 fontWeight: FontWeight.w800,
-                color: const Color(0xFF16A34A),
+                color: const Color(0xFF077A38),
               ),
             ],
           ),
@@ -440,7 +440,7 @@ class _EarningsHistoryScreenState extends State<EarningsHistoryScreen> {
                 child: Container(
                   padding: EdgeInsets.symmetric(horizontal: 9.w, vertical: 4.h),
                   decoration: BoxDecoration(
-                    color: statusColor.withValues(alpha: 0.12),
+                    color: AppColors.softTint(statusColor, 0.12),
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Row(
@@ -493,7 +493,7 @@ class _EarningsHistoryScreenState extends State<EarningsHistoryScreen> {
               text: '${'earnings_paid_on'.tr} ${DateFormat('dd MMM yyyy', lang).format(payoutAt)}',
               fontSize: 11.sp,
               fontWeight: FontWeight.w600,
-              color: const Color(0xFF16A34A),
+              color: const Color(0xFF077A38),
             ),
           ],
         ],

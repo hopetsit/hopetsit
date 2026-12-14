@@ -162,7 +162,7 @@ class _ProfileRow extends StatelessWidget {
           child: Container(
             padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 11.h),
             decoration: BoxDecoration(
-              color: isActive ? accent.withValues(alpha: 0.10) : AppColors.card(context),
+              color: isActive ? AppColors.softTint(accent, 0.10) : AppColors.card(context),
               borderRadius: BorderRadius.circular(14.r),
               border: Border.all(
                 color: isActive ? accent : accent.withValues(alpha: 0.25),

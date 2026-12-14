@@ -50,7 +50,7 @@ class OwnerContactTodo661 extends StatelessWidget {
       // 661 (PAM, 2e passe — ZOE r27 : titre sur 3 lignes à côté d'un gros
       // bouton) — texte AU-DESSUS, sur toute la largeur, puis un bouton
       // secondaire pleine largeur. Carte blanche à filet, rien de rose.
-      const Color accent = Color(0xFFC92A12);
+      const Color accent = Color(0xFFE53715);
       return Container(
         key: const ValueKey<String>('dem661_contact_todo'),
         margin: const EdgeInsets.only(bottom: 12),

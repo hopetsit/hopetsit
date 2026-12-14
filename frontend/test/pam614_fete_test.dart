@@ -42,7 +42,7 @@ Future<BuildContext> _map(WidgetTester t, {required bool walking, double statusB
               box.localToGlobal(Offset(0, box.size.height)).dy, MediaQuery.sizeOf(c).width);
         };
         return Stack(children: [
-          const Positioned.fill(child: ColoredBox(color: Color(0xFFF3E9DC))),
+          const Positioned.fill(child: ColoredBox(color: Color(0xFFFFEDCA))),
           Positioned(
             top: 0,
             left: 0,

@@ -268,7 +268,7 @@ class _MyPostsScreenState extends State<MyPostsScreen> {
               width: 88.w,
               height: 88.w,
               decoration: BoxDecoration(
-                color: accent.withValues(alpha: 0.10),
+                color: AppColors.softTint(accent, 0.10),
                 shape: BoxShape.circle,
               ),
               child: Icon(icon, size: 42.sp, color: accent),
@@ -748,7 +748,7 @@ class _OwnerPostCard662 extends StatelessWidget {
         border: Border.all(color: boosted ? P662.owner : P662.line(context), width: boosted ? 1.6 : 1),
         boxShadow: P662.dark(context)
             ? null
-            : const <BoxShadow>[BoxShadow(color: Color(0x0FC92A12), blurRadius: 28, offset: Offset(0, 3))],
+            : const <BoxShadow>[BoxShadow(color: Color(0x0FE53715), blurRadius: 28, offset: Offset(0, 3))],
       ),
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
       child: Column(

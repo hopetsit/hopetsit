@@ -154,25 +154,6 @@ class _PawRailButtonState extends State<PawRailButton> {
                     child: Stack(
                       alignment: Alignment.center,
                       children: [
-                        // Reflet doux en haut (relief, sans effet « bille »).
-                        Positioned(
-                          left: 0,
-                          right: 0,
-                          top: 0,
-                          height: s * 0.48,
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                                colors: [
-                                  Colors.white.withValues(alpha: 0.22),
-                                  Colors.white.withValues(alpha: 0),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
                         // Même boîte de glyphe pour l'icône ET le SVG : c'est
                         // ce qui donne le même poids optique d'un bouton à
                         // l'autre.
@@ -217,14 +198,14 @@ BoxDecoration pawSiteGlass(BuildContext context, {double radius = 25}) {
       begin: Alignment.topCenter,
       end: Alignment.bottomCenter,
       colors: dark
-          ? const [Color(0xEB33201A), Color(0xE61C0F0B)]
-          : const [Color(0xF2FFFFFF), Color(0xE0FCEBE4)],
+          ? const [Color(0xEB33201A), Color(0xE6210702)]
+          : const [Color(0xF2FFFFFF), Color(0xE0FFEBDE)],
     ),
     borderRadius: BorderRadius.circular(radius.r),
     border: Border.all(
       color: dark
           ? Colors.white.withValues(alpha: 0.08)
-          : const Color(0xFF78281E).withValues(alpha: 0.08),
+          : const Color(0xFF942905).withValues(alpha: 0.08),
       width: 1,
     ),
     boxShadow: [
@@ -249,7 +230,7 @@ class PawSiteSeparator extends StatelessWidget {
         margin: EdgeInsets.symmetric(vertical: 3.h),
         color: PawMapTheme.isDark(context)
             ? const Color(0xFF4A3530)
-            : const Color(0xFFEBD7CC),
+            : const Color(0xFFFAD9C7),
       );
 }
 
@@ -307,6 +288,17 @@ class PawGlassCapsule extends StatelessWidget {
             if (lead.isNotEmpty && items.isNotEmpty) SizedBox(height: 3.h),
             ...items,
           ])
+        // 666 — très petit écran (320 × 568) : les trois boutons fixes et le pied
+        // prennent toute la place ; tout défile alors ensemble, rien ne déborde.
+        : maxHeight! < 300
+        ? PawFitOrScroll(
+            key: const ValueKey<String>('pawmap_capsule_scroll'),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              ...lead,
+              if (items.isNotEmpty) SizedBox(height: 3.h),
+              ...items,
+            ]),
+          )
         : Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -396,8 +388,8 @@ class PawCapsuleButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final bool isDark = PawMapTheme.isDark(context);
     // v571 — sur capsule anthracite, l'encre #1D1D1F disparaît.
-    final Color baseInk = isDark ? const Color(0xFFFBEFE6) : ink;
-    final Color baseGrey = isDark ? const Color(0xFFFBEFE6) : grey;
+    final Color baseInk = isDark ? const Color(0xFFFFECDF) : ink;
+    final Color baseGrey = isDark ? const Color(0xFFFFECDF) : grey;
     final Color t = tint ?? baseInk;
     // v573 — l'état actif prend la couleur de marque, éclaircie en sombre
     // (AppColors.accentOn) pour rester lisible sur l'anthracite.
@@ -414,10 +406,10 @@ class PawCapsuleButton extends StatelessWidget {
     final Color fill = active
         ? (isDark
             ? toneOn.withValues(alpha: 0.28)
-            : Color.alphaBlend(toneOn.withValues(alpha: 0.20), Colors.white))
+            : AppColors.wash(toneOn, 0.20))
         : (isDark
             ? t.withValues(alpha: 0.16)
-            : Color.alphaBlend(t.withValues(alpha: 0.11), Colors.white));
+            : AppColors.wash(t, 0.11));
     return Tooltip(
       message: label,
       child: Semantics(
@@ -435,8 +427,8 @@ class PawCapsuleButton extends StatelessWidget {
               onTap();
             },
             customBorder: const CircleBorder(),
-            splashColor: toneOn.withValues(alpha: 0.16),
-            highlightColor: toneOn.withValues(alpha: 0.08),
+            splashColor: AppColors.paleTint(toneOn).withValues(alpha: 0.16),
+            highlightColor: AppColors.paleTint(toneOn).withValues(alpha: 0.08),
             child: SizedBox(
               width: size.w,
               height: size.w,

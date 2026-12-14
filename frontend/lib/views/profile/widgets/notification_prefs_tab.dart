@@ -270,7 +270,7 @@ class _SoundRow extends StatelessWidget {
               height: 36.w,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: selected ? accent : accent.withValues(alpha: 0.10),
+                color: selected ? accent : AppColors.softTint(accent, 0.10),
                 borderRadius: BorderRadius.circular(11.r),
               ),
               child: PawIconWidget(emoji,

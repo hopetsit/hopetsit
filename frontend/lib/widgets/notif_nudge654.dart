@@ -243,7 +243,7 @@ class _NotifNudge654State extends State<NotifNudge654> with WidgetsBindingObserv
     // 661 (PAM, 2e passe — ZOE r10 : bannière rouge en dégradé au milieu de
     // l'accueil) — carte du kit : surface claire à filet, cloche discrète,
     // texte anthracite, « Activer » plein à plat, « Plus tard » discret.
-    const Color a = Color(0xFFC92A12);
+    const Color a = Color(0xFFE53715);
     final Widget card = Container(
       key: const ValueKey<String>('notif_nudge_654'),
       padding: EdgeInsets.fromLTRB(16.w, 14.h, 12.w, 12.h),

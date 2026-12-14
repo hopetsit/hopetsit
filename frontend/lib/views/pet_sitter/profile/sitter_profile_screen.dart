@@ -38,8 +38,8 @@ class SitterProfileScreen extends StatelessWidget {
     }
 
     // Sitter accent color — distinct from owner
-    const sitterAccent = Color(0xFF1A73E8);
-    const sitterAccentLight = Color(0xFFE8F0FE);
+    const sitterAccent = Color(0xFF2B6AFD);
+    const sitterAccentLight = Color(0xFFEBF2FF);
 
     return Scaffold(
       backgroundColor: AppColors.scaffold(context),
@@ -216,8 +216,8 @@ class SitterProfileScreen extends StatelessWidget {
                 border: Border.all(
                   // bleu sitter translucide (≈0.30 clair / ≈0.35 sombre) en ARGB
                   color: Get.isDarkMode
-                      ? const Color(0x592563EB)
-                      : const Color(0x4D2563EB),
+                      ? const Color(0x592B6AFD)
+                      : const Color(0x4D2B6AFD),
                   width: 1.1,
                 ),
               ),

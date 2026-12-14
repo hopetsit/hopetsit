@@ -210,7 +210,7 @@ class WalkerProfileScreen extends StatelessWidget {
     required String label,
     required VoidCallback onTap,
   }) {
-    const walkerGreen = Color(0xFF16A34A);
+    const walkerGreen = Color(0xFF078A3C);
     final labelColor = Get.isDarkMode ? AppColors.textPrimary(context) : walkerGreen;
     return Expanded(
       child: GestureDetector(
@@ -220,14 +220,14 @@ class WalkerProfileScreen extends StatelessWidget {
           decoration: BoxDecoration(
             color: Get.isDarkMode
                 ? const Color(0xFF321C17)
-                : const Color(0xFFE6F6EC),
+                : const Color(0xFFE0F9EA),
             borderRadius: BorderRadius.circular(16.r),
             border: Border.all(
               // vert promeneur translucide (≈0.30 clair / ≈0.35 sombre) en ARGB
               // const → pas de withOpacity déprécié.
               color: Get.isDarkMode
-                  ? const Color(0x5916A34A)
-                  : const Color(0x4D16A34A),
+                  ? const Color(0x59078A3C)
+                  : const Color(0x4D078A3C),
               width: 1.1,
             ),
           ),

@@ -74,7 +74,7 @@ class WalkerHomescreen extends StatelessWidget {
               Container(
                 padding: EdgeInsets.all(20.w),
                 decoration: BoxDecoration(
-                  color: AppColors.greenColor.withValues(alpha: 0.08),
+                  color: AppColors.softTint(AppColors.greenColor, 0.08),
                   borderRadius: BorderRadius.circular(16.r),
                   border: Border.all(
                     color: AppColors.greenColor.withValues(alpha: 0.2),

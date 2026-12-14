@@ -379,8 +379,8 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
   // v441 — accent du rôle pour la barre « Autour de moi » : walker vert
   // (#16A34A), sitter bleu (#2563EB). Le rôle est détecté au runtime car cet
   // écran est partagé entre les deux nav wrappers.
-  static const Color _kSitterAccent = Color(0xFF2563EB);
-  static const Color _kWalkerAccent = Color(0xFF16A34A);
+  static const Color _kSitterAccent = Color(0xFF2B6AFD);
+  static const Color _kWalkerAccent = Color(0xFF078A3C);
 
   bool get _isWalkerViewer {
     final role = Get.isRegistered<AuthController>()

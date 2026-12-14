@@ -112,8 +112,8 @@ class OfferButton663 extends StatelessWidget {
         child: InkWell(
           borderRadius: r,
           onTap: onTap,
-          splashColor: accent.withValues(alpha: 0.12),
-          highlightColor: accent.withValues(alpha: 0.08),
+          splashColor: AppColors.paleTint(accent).withValues(alpha: 0.12),
+          highlightColor: AppColors.paleTint(accent).withValues(alpha: 0.08),
           child: Container(
             constraints: BoxConstraints(minHeight: height, minWidth: double.infinity),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -297,7 +297,7 @@ class CandCard661 extends StatelessWidget {
                               size: 16,
                               color: AppColors.accentOn(
                                 context,
-                                const Color(0xFF15803D),
+                                const Color(0xFF077A38),
                               ),
                               semanticLabel: 'identity_badge_verified'.tr,
                             ),

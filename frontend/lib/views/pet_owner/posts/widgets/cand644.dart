@@ -864,7 +864,7 @@ String? heldBannerTitle644(
 
 // ───────────────────────────── interface ─────────────────────────────
 
-const Color _green644 = Color(0xFF15803D);
+const Color _green644 = Color(0xFF077A38);
 
 Widget _note644(
   BuildContext context,
@@ -954,7 +954,7 @@ class HeldBox644 extends StatelessWidget {
       width: double.infinity,
       padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 9.h),
       decoration: BoxDecoration(
-        color: _green644.withValues(alpha: 0.12),
+        color: AppColors.softTint(_green644, 0.12),
         borderRadius: BorderRadius.circular(12.r),
       ),
       child: Column(
@@ -1519,7 +1519,7 @@ class _CandExtras644State extends State<CandExtras644>
             width: double.infinity,
             padding: EdgeInsets.all(12.w),
             decoration: BoxDecoration(
-              color: owner.withValues(alpha: 0.08),
+              color: AppColors.softTint(owner, 0.08),
               borderRadius: BorderRadius.circular(12.r),
             ),
             child: Column(

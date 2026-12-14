@@ -105,7 +105,7 @@ void main() {
         await t.pumpWidget(lotdApp(
           Scaffold(
             body: SingleChildScrollView(
-              child: PrefsOpenOnTab3110(accent: const Color(0xFF16A34A)),
+              child: PrefsOpenOnTab3110(accent: const Color(0xFF078A3C)),
             ),
           ),
           locale: locale,

@@ -24,7 +24,7 @@ export const PAWMAP584: Record<Lang, D> = {
     prov_rate_30: "Promenade 30 min", prov_rate_60: "Promenade 1 h", prov_rate_120: "Promenade 2 h",
     unit_day: "j", unit_hour: "h", unit_week: "sem.", unit_month: "mois", unit_30: "30 min", unit_60: "1 h", unit_120: "2 h",
     shop_boost_map_title: "Sur la PawMap aussi",
-    shop_boost_map_body: "PawBoost met en avant ton annonce ET ton profil. Sur la PawMap, ton rond s'entoure d'une lueur turquoise avec une petite fusée et passe devant les autres : on te voit en premier.",
+    shop_boost_map_body: "PawBoost met en avant ton annonce ET ton profil. Sur la PawMap, ton rond s'entoure d'une lueur bleu avec une petite fusée et passe devant les autres : on te voit en premier.",
   },
   en: {
     map_premium_active_staff: "PawPremium active — unlimited access", map_premium_active_days: "PawPremium active · {days} days left",
@@ -44,7 +44,7 @@ export const PAWMAP584: Record<Lang, D> = {
     prov_rate_30: "30-min walk", prov_rate_60: "1-hour walk", prov_rate_120: "2-hour walk",
     unit_day: "day", unit_hour: "h", unit_week: "wk", unit_month: "mo", unit_30: "30 min", unit_60: "1 h", unit_120: "2 h",
     shop_boost_map_title: "On the PawMap too",
-    shop_boost_map_body: "PawBoost puts your listing AND your profile forward. On the PawMap, your circle gets a turquoise glow with a small rocket and sits on top of the others: people see you first.",
+    shop_boost_map_body: "PawBoost puts your listing AND your profile forward. On the PawMap, your circle gets a blue glow with a small rocket and sits on top of the others: people see you first.",
   },
   es: {
     map_premium_active_staff: "PawPremium activo — acceso ilimitado", map_premium_active_days: "PawPremium activo · {days} días restantes",
@@ -64,7 +64,7 @@ export const PAWMAP584: Record<Lang, D> = {
     prov_rate_30: "Paseo de 30 min", prov_rate_60: "Paseo de 1 h", prov_rate_120: "Paseo de 2 h",
     unit_day: "día", unit_hour: "h", unit_week: "sem.", unit_month: "mes", unit_30: "30 min", unit_60: "1 h", unit_120: "2 h",
     shop_boost_map_title: "También en la PawMap",
-    shop_boost_map_body: "PawBoost destaca tu anuncio Y tu perfil. En la PawMap, tu círculo se rodea de un brillo turquesa con un pequeño cohete y pasa por delante de los demás: te ven primero.",
+    shop_boost_map_body: "PawBoost destaca tu anuncio Y tu perfil. En la PawMap, tu círculo se rodea de un brillo azul con un pequeño cohete y pasa por delante de los demás: te ven primero.",
   },
   de: {
     map_premium_active_staff: "PawPremium aktiv — unbegrenzter Zugang", map_premium_active_days: "PawPremium aktiv · {days} Tage übrig",
@@ -84,7 +84,7 @@ export const PAWMAP584: Record<Lang, D> = {
     prov_rate_30: "Spaziergang 30 Min.", prov_rate_60: "Spaziergang 1 Std.", prov_rate_120: "Spaziergang 2 Std.",
     unit_day: "Tag", unit_hour: "Std.", unit_week: "Wo.", unit_month: "Mon.", unit_30: "30 Min.", unit_60: "1 Std.", unit_120: "2 Std.",
     shop_boost_map_title: "Auch auf der PawMap",
-    shop_boost_map_body: "PawBoost hebt deine Anzeige UND dein Profil hervor. Auf der PawMap bekommt dein Kreis einen türkisen Schein mit einer kleinen Rakete und liegt über den anderen: Man sieht dich zuerst.",
+    shop_boost_map_body: "PawBoost hebt deine Anzeige UND dein Profil hervor. Auf der PawMap bekommt dein Kreis einen blauen Schein mit einer kleinen Rakete und liegt über den anderen: Man sieht dich zuerst.",
   },
   it: {
     map_premium_active_staff: "PawPremium attivo — accesso illimitato", map_premium_active_days: "PawPremium attivo · {days} giorni rimasti",
@@ -104,7 +104,7 @@ export const PAWMAP584: Record<Lang, D> = {
     prov_rate_30: "Passeggiata 30 min", prov_rate_60: "Passeggiata 1 h", prov_rate_120: "Passeggiata 2 h",
     unit_day: "g", unit_hour: "h", unit_week: "sett.", unit_month: "mese", unit_30: "30 min", unit_60: "1 h", unit_120: "2 h",
     shop_boost_map_title: "Anche sulla PawMap",
-    shop_boost_map_body: "PawBoost mette in evidenza il tuo annuncio E il tuo profilo. Sulla PawMap il tuo cerchio ha un bagliore turchese con un piccolo razzo e passa davanti agli altri: ti vedono per primo.",
+    shop_boost_map_body: "PawBoost mette in evidenza il tuo annuncio E il tuo profilo. Sulla PawMap il tuo cerchio ha un bagliore blu con un piccolo razzo e passa davanti agli altri: ti vedono per primo.",
   },
   pt: {
     map_premium_active_staff: "PawPremium ativo — acesso ilimitado", map_premium_active_days: "PawPremium ativo · {days} dias restantes",
@@ -124,7 +124,7 @@ export const PAWMAP584: Record<Lang, D> = {
     prov_rate_30: "Passeio de 30 min", prov_rate_60: "Passeio de 1 h", prov_rate_120: "Passeio de 2 h",
     unit_day: "dia", unit_hour: "h", unit_week: "sem.", unit_month: "mês", unit_30: "30 min", unit_60: "1 h", unit_120: "2 h",
     shop_boost_map_title: "Também na PawMap",
-    shop_boost_map_body: "O PawBoost destaca o teu anúncio E o teu perfil. Na PawMap, o teu círculo ganha um brilho turquesa com um pequeno foguete e passa à frente dos outros: veem-te primeiro.",
+    shop_boost_map_body: "O PawBoost destaca o teu anúncio E o teu perfil. Na PawMap, o teu círculo ganha um brilho azul com um pequeno foguete e passa à frente dos outros: veem-te primeiro.",
   },
   ko: {
     map_premium_active_staff: "PawPremium 이용 중 — 무제한 이용", map_premium_active_days: "PawPremium 이용 중 · {days}일 남음",
@@ -144,7 +144,7 @@ export const PAWMAP584: Record<Lang, D> = {
     prov_rate_30: "산책 30분", prov_rate_60: "산책 1시간", prov_rate_120: "산책 2시간",
     unit_day: "일", unit_hour: "시간", unit_week: "주", unit_month: "월", unit_30: "30분", unit_60: "1시간", unit_120: "2시간",
     shop_boost_map_title: "PawMap에서도",
-    shop_boost_map_body: "PawBoost는 내 공고와 내 프로필을 함께 돋보이게 해요. PawMap에서 내 동그라미에 작은 로켓과 청록색 빛이 생기고 다른 사람들보다 앞에 표시돼요.",
+    shop_boost_map_body: "PawBoost는 내 공고와 내 프로필을 함께 돋보이게 해요. PawMap에서 내 동그라미에 작은 로켓과 파란색 빛이 생기고 다른 사람들보다 앞에 표시돼요.",
   },
   ja: {
     map_premium_active_staff: "PawPremium 有効 — 無制限アクセス", map_premium_active_days: "PawPremium 有効 · 残り {days} 日",
@@ -164,7 +164,7 @@ export const PAWMAP584: Record<Lang, D> = {
     prov_rate_30: "散歩 30分", prov_rate_60: "散歩 1時間", prov_rate_120: "散歩 2時間",
     unit_day: "日", unit_hour: "時間", unit_week: "週", unit_month: "月", unit_30: "30分", unit_60: "1時間", unit_120: "2時間",
     shop_boost_map_title: "PawMapでも",
-    shop_boost_map_body: "PawBoostは掲載とプロフィールの両方を目立たせます。PawMapではあなたの丸にターコイズの光と小さなロケットが付き、ほかの人より前に表示されます。",
+    shop_boost_map_body: "PawBoostは掲載とプロフィールの両方を目立たせます。PawMapではあなたの丸に青の光と小さなロケットが付き、ほかの人より前に表示されます。",
   },
   pl: {
     map_premium_active_staff: "PawPremium aktywne — nieograniczony dostęp", map_premium_active_days: "PawPremium aktywne · Pozostało {days} dni",
@@ -184,6 +184,6 @@ export const PAWMAP584: Record<Lang, D> = {
     prov_rate_30: "Spacer 30 min", prov_rate_60: "Spacer 1 godz.", prov_rate_120: "Spacer 2 godz.",
     unit_day: "dzień", unit_hour: "godz.", unit_week: "tydz.", unit_month: "mies.", unit_30: "30 min", unit_60: "1 godz.", unit_120: "2 godz.",
     shop_boost_map_title: "Również na PawMap",
-    shop_boost_map_body: "PawBoost wyróżnia Twoje ogłoszenie ORAZ Twój profil. Na PawMap Twoje kółko dostaje turkusową poświatę z małą rakietą i jest nad innymi: widzą Cię jako pierwszego.",
+    shop_boost_map_body: "PawBoost wyróżnia Twoje ogłoszenie ORAZ Twój profil. Na PawMap Twoje kółko dostaje niebieski poświatę z małą rakietą i jest nad innymi: widzą Cię jako pierwszego.",
   },
 };

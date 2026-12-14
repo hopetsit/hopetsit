@@ -137,7 +137,7 @@ class _ViewVisitReportScreenState extends State<ViewVisitReportScreen> {
         Container(
           padding: EdgeInsets.all(16.w),
           decoration: BoxDecoration(
-            color: accent.withValues(alpha: 0.08),
+            color: AppColors.softTint(accent, 0.08),
             borderRadius: BorderRadius.circular(20.r),
           ),
           child: Row(
@@ -204,7 +204,7 @@ class _ViewVisitReportScreenState extends State<ViewVisitReportScreen> {
                 Container(
                   padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 7.h),
                   decoration: BoxDecoration(
-                    color: accent.withValues(alpha: 0.10),
+                    color: AppColors.softTint(accent, 0.10),
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: InterText(
@@ -237,12 +237,12 @@ class _ViewVisitReportScreenState extends State<ViewVisitReportScreen> {
                     placeholder: (_, __) => Container(
                       width: 104.w,
                       height: 104.w,
-                      color: accent.withValues(alpha: 0.08),
+                      color: AppColors.softTint(accent, 0.08),
                     ),
                     errorWidget: (_, __, ___) => Container(
                       width: 104.w,
                       height: 104.w,
-                      color: accent.withValues(alpha: 0.08),
+                      color: AppColors.softTint(accent, 0.08),
                       child: Icon(Icons.broken_image_outlined,
                           color: AppColors.textSecondary(context)),
                     ),

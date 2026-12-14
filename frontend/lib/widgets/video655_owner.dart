@@ -16,7 +16,7 @@ import 'package:hopetsit/widgets/paw_button_kit.dart';
 import 'package:hopetsit/widgets/net_image620.dart';
 import 'package:hopetsit/widgets/video655_player.dart';
 
-const Color _green655 = Color(0xFF15803D);
+const Color _green655 = Color(0xFF077A38);
 
 /// La vidéo doit-elle s'afficher ? (interrupteur de l'app + champ présent)
 bool showVideo655(PresentationVideo655? v) => Video655Flags.on && v != null && !v.hidden;
@@ -102,7 +102,7 @@ class VideoBadge655 extends StatelessWidget {
     final Widget pill = Container(
       padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
       decoration: BoxDecoration(
-        color: _green655.withValues(alpha: 0.10),
+        color: AppColors.softTint(_green655, 0.10),
         borderRadius: BorderRadius.circular(20.r),
       ),
       child: Row(mainAxisSize: MainAxisSize.min, children: <Widget>[
@@ -261,7 +261,7 @@ class VideoThumb655 extends StatelessWidget {
                   gradient: LinearGradient(
                     begin: Alignment.center,
                     end: Alignment.bottomCenter,
-                    colors: <Color>[Color(0x00000000), Color(0x8C000000)],
+                    colors: <Color>[Color(0x00210702), Color(0x8C210702)],
                   ),
                 ),
               ),
@@ -272,7 +272,7 @@ class VideoThumb655 extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: Colors.white.withValues(alpha: 0.94),
                     shape: BoxShape.circle,
-                    boxShadow: const <BoxShadow>[BoxShadow(color: Color(0x40000000), blurRadius: 14, offset: Offset(0, 4))],
+                    boxShadow: const <BoxShadow>[BoxShadow(color: Color(0x40210702), blurRadius: 14, offset: Offset(0, 4))],
                   ),
                   child: Icon(Icons.play_arrow_rounded, size: 40, color: color),
                 ),
@@ -283,7 +283,7 @@ class VideoThumb655 extends StatelessWidget {
                   bottom: 9,
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                    decoration: BoxDecoration(color: const Color(0xB3000000), borderRadius: BorderRadius.circular(8)),
+                    decoration: BoxDecoration(color: const Color(0xB3210702), borderRadius: BorderRadius.circular(8)),
                     child: Text(
                       videoClock655(video.durationSec),
                       key: const ValueKey<String>('video655_thumb_duration'),

@@ -1,4 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:hopetsit/utils/ux651.dart';
 import 'package:hopetsit/widgets/net_image620.dart';
 import 'package:hopetsit/utils/time_phrase656.dart';
 import 'package:hopetsit/utils/unique_labels656.dart';
@@ -58,8 +59,8 @@ class _SitterBookingDetailScreenState extends State<SitterBookingDetailScreen> {
   BookingModel? _liveBooking;
   late final Color _providerAccent =
       (GetStorage().read<String>(StorageKeys.userRole) ?? 'sitter') == 'walker'
-      ? const Color(0xFF16A34A)
-      : const Color(0xFF2563EB);
+      ? const Color(0xFF078A3C)
+      : const Color(0xFF2B6AFD);
 
   @override
   void initState() {
@@ -226,6 +227,14 @@ class _SitterBookingDetailScreenState extends State<SitterBookingDetailScreen> {
   /// 656 — date dans le format de la langue (« lun. 28 déc. 2026 », comme la
   /// liste des réservations) : avant, l'ordre anglais écrit en dur donnait
   /// « Lun, Déc 28, 2026 ». L'heure suit en phrase (« à 8 h »).
+  /// 666 — garde sur plusieurs jours : « 17 → 19 déc. » (seul le premier jour
+  /// s'affichait). Vide pour un seul jour : l'écriture d'avant reste.
+  String _days666(BookingModel b) {
+    final String from = b.serviceDay.trim(), to = b.endDay.trim();
+    if (from.isEmpty || to.isEmpty || from == to) return '';
+    return dateRange651(serviceDay: from, endDay: to, dayOnly: true);
+  }
+
   String _formatBookingDate(
     String? dateIso,
     String? rawTimeSlot, {
@@ -255,6 +264,11 @@ class _SitterBookingDetailScreenState extends State<SitterBookingDetailScreen> {
       return '';
     }
     switch (serviceType) {
+      case 'pet_sitting': // 666 — « Pet Sitting » restait en anglais
+      case 'house_sitting':
+        return 'service_house_sitting'.tr;
+      case 'day_care':
+        return 'publish_request_service_daycare'.tr;
       case 'long_stay':
         return 'sitter_service_long_term_care'.tr;
       case 'dog_walking':
@@ -344,7 +358,7 @@ class _SitterBookingDetailScreenState extends State<SitterBookingDetailScreen> {
                             ? netImageOnError620
                             : null,
                         radius: 28.r,
-                        backgroundColor: _providerAccent.withValues(alpha: 0.12), // 663 — zéro gris, profil actif
+                        backgroundColor: AppColors.softTint(_providerAccent, 0.12), // 663 — zéro gris, profil actif
                         backgroundImage: owner.avatar.url.isNotEmpty
                             ? CachedNetworkImageProvider(owner.avatar.url)
                             : null,
@@ -463,7 +477,9 @@ class _SitterBookingDetailScreenState extends State<SitterBookingDetailScreen> {
                       _buildInfoRow(
                         Icons.access_time,
                         'sitter_info_date'.tr,
-                        _slot663(booking).isNotEmpty
+                        _days666(booking).isNotEmpty
+                            ? _days666(booking)
+                            : _slot663(booking).isNotEmpty
                             ? _slot663(booking)
                             : _formatBookingDate(
                               booking.date,
@@ -711,7 +727,7 @@ class _SitterBookingDetailScreenState extends State<SitterBookingDetailScreen> {
           height: 36.w,
           decoration: BoxDecoration(
             // 663 (FINITIONS) — couleur du profil actif (promeneur vert, gardien bleu), plus l'orange du propriétaire.
-            color: _providerAccent.withValues(alpha: 0.1),
+            color: AppColors.softTint(_providerAccent, 0.1),
             borderRadius: BorderRadius.circular(10.r),
           ),
           child: Icon(icon, size: 18.sp, color: AppColors.accentOn(context, _providerAccent)),
@@ -775,7 +791,7 @@ class _SitterBookingDetailScreenState extends State<SitterBookingDetailScreen> {
                 ? netImageOnError620
                 : null,
             radius: 32.r,
-            backgroundColor: _providerAccent.withValues(alpha: 0.12), // 663 — zéro gris, profil actif
+            backgroundColor: AppColors.softTint(_providerAccent, 0.12), // 663 — zéro gris, profil actif
             backgroundImage: imageUrl.isNotEmpty
                 ? CachedNetworkImageProvider(imageUrl)
                 : null,
@@ -866,43 +882,43 @@ class _SitterBookingDetailScreenState extends State<SitterBookingDetailScreen> {
 
     switch (primaryStatus) {
       case 'pending':
-        backgroundColor = Colors.orange.withValues(alpha: 0.1);
-        textColor = Colors.orange;
+        backgroundColor = AppColors.softTint(AppColors.amberText, 0.14);
+        textColor = AppColors.amberText;
         icon = Icons.pending;
         displayText = 'status_pending_label'.tr;
         break;
       case 'agreed':
-        backgroundColor = _providerAccent.withValues(alpha: 0.1);
+        backgroundColor = AppColors.softTint(_providerAccent, 0.12);
         textColor = _providerAccent;
         icon = Icons.check_circle;
         displayText = 'status_agreed_label'.tr;
         break;
       case 'paid':
-        backgroundColor = Colors.green.withValues(alpha: 0.1);
-        textColor = Colors.green;
+        backgroundColor = AppColors.softTint(AppColors.walkerText, 0.12);
+        textColor = AppColors.walkerText;
         icon = Icons.check_circle_outline;
         displayText = 'status_paid_label'.tr;
         break;
       case 'payment_pending':
-        backgroundColor = Colors.orange.withValues(alpha: 0.1);
-        textColor = Colors.orange;
+        backgroundColor = AppColors.softTint(AppColors.amberText, 0.14);
+        textColor = AppColors.amberText;
         icon = Icons.hourglass_empty;
         displayText = 'status_payment_pending_label'.tr;
         break;
       case 'payment_failed':
-        backgroundColor = AppColors.errorColor.withValues(alpha: 0.1);
+        backgroundColor = AppColors.softTint(AppColors.errorColor, 0.12);
         textColor = AppColors.errorColor;
         icon = Icons.error_outline;
         displayText = 'status_payment_failed_label'.tr;
         break;
       case 'cancelled':
-        backgroundColor = AppColors.errorColor.withValues(alpha: 0.1);
+        backgroundColor = AppColors.softTint(AppColors.errorColor, 0.12);
         textColor = AppColors.errorColor;
         icon = Icons.cancel;
         displayText = 'status_cancelled_label'.tr;
         break;
       default:
-        backgroundColor = _providerAccent.withValues(alpha: 0.1);
+        backgroundColor = AppColors.softTint(_providerAccent, 0.12);
         textColor = _providerAccent;
         icon = Icons.info;
         displayText = statusLower.tr;

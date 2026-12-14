@@ -116,7 +116,7 @@ class _TopSitterCardState extends State<TopSitterCard>
   }
 
   static const int _goal = 20;
-  static const Color _gold = Color(0xFFF4C04A);
+  static const Color _gold = Color(0xFFFFB83F);
 
   @override
   Widget build(BuildContext context) {
@@ -145,7 +145,7 @@ class _TopSitterCardState extends State<TopSitterCard>
                 width: 40.w,
                 height: 40.w,
                 decoration: BoxDecoration(
-                  color: accent.withValues(alpha: 0.14),
+                  color: AppColors.softTint(accent, 0.14),
                   shape: BoxShape.circle,
                 ),
                 alignment: Alignment.center,
@@ -195,7 +195,7 @@ class _TopSitterCardState extends State<TopSitterCard>
             child: LinearProgressIndicator(
               value: progress,
               minHeight: 7.h,
-              backgroundColor: accent.withValues(alpha: 0.12),
+              backgroundColor: AppColors.softTint(accent, 0.12),
               valueColor: AlwaysStoppedAnimation<Color>(accent),
             ),
           ),

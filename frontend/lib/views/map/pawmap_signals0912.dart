@@ -1061,8 +1061,8 @@ class _CandCard extends StatelessWidget {
                               key: const ValueKey<String>('ps0912_status_accepted'),
                               icon: Icons.verified_rounded,
                               label: 'ps0912_status_accepted'.tr,
-                              fg: const Color(0xFF8E1550),
-                              bg: const Color(0xFFFCE4EF),
+                              fg: const Color(0xFF971845),
+                              bg: const Color(0xFFFFE6ED),
                             )
                           : _Chip(
                               key: const ValueKey<String>('ps0912_status_pending'),

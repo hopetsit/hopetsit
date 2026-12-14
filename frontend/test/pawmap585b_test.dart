@@ -54,7 +54,7 @@ void main() {
               builder: (ctx, setS) => ProfileDropdownField<String>(
                 label: 'Devise',
                 value: v,
-                accent: const Color(0xFF2563EB),
+                accent: const Color(0xFF2B6AFD),
                 items: const [
                   DropdownMenuItem(value: 'EUR', child: Text('€ Euro')),
                   DropdownMenuItem(value: 'USD', child: Text('\$ Dollar')),
@@ -91,13 +91,13 @@ void main() {
       final calls = <String>[];
       await tester.pumpWidget(_app(PawMapSubscriptionsSection(lines: [
         PawMapSubscriptionLine(id: 'follow', name: 'PawFollow', subtitle: 'a', icon: Icons.podcasts_rounded,
-            color: const Color(0xFF7C3AED), owned: true, on: true,
+            color: const Color(0xFFE02F68), owned: true, on: true,
             onToggle: () => calls.add('follow'), onDiscover: () => calls.add('follow?')),
         PawMapSubscriptionLine(id: 'spot', name: 'PawSpot', subtitle: 'b', icon: Icons.stars_rounded,
-            color: const Color(0xFFE8920A), owned: true, on: false,
+            color: const Color(0xFFE28800), owned: true, on: false,
             onToggle: () => calls.add('spot'), onDiscover: () {}),
         PawMapSubscriptionLine(id: 'premium', name: 'PawPremium', subtitle: 'c', icon: Icons.workspace_premium_rounded,
-            color: const Color(0xFFC9971C), owned: false, on: false,
+            color: const Color(0xFFD57E00), owned: false, on: false,
             onToggle: () {}, onDiscover: () => calls.add('premium?')),
       ])));
       await tester.pump();

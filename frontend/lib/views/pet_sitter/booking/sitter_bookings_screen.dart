@@ -28,7 +28,7 @@ class SitterBookingsScreen extends StatefulWidget {
 }
 
 class _SitterBookingsScreenState extends State<SitterBookingsScreen> {
-  static const Color _accent = Color(0xFF2563EB);
+  static const Color _accent = Color(0xFF2B6AFD);
   static const String _role = 'sitter';
 
   late SitterBookingsController _bookingsController;

@@ -117,7 +117,7 @@ class RateSheet646 {
                     height: 60.w,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: tone.withValues(alpha: 0.12),
+                      color: AppColors.softTint(tone, 0.12),
                       shape: BoxShape.circle,
                     ),
                     child: Icon(icon, size: 30.sp, color: AppColors.accentOn(ctx, tone)),

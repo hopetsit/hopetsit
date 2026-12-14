@@ -17,7 +17,7 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:hopetsit/views/map/widgets/map_sheet_kit.dart';
 
-const Color _kGold = Color(0xFFE8A00A);
+const Color _kGold = Color(0xFFE28800);
 
 Widget _harness(Widget child, {Brightness brightness = Brightness.light}) {
   return ScreenUtilInit(

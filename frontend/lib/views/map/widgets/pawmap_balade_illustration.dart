@@ -34,15 +34,15 @@ class PawMapBaladeIllustration extends StatelessWidget {
   final bool dark;
   final String role;
 
-  static const Color _dayBg = Color(0xFFFCEDE6);
-  static const Color _nightBg = Color(0xFF1D1B18);
+  static const Color _dayBg = Color(0xFFFFEDE0);
+  static const Color _nightBg = Color(0xFF210702);
   static const double _pad = 10;
   static const double _gap = 12;
 
   @override
   Widget build(BuildContext context) {
     final Color roleColor = PawMapLegend.roleColor(role);
-    final Color line = dark ? const Color(0xFF41271E) : const Color(0xFFEADBD2);
+    final Color line = dark ? const Color(0xFF41271E) : const Color(0xFFFDDCCA);
     return LayoutBuilder(builder: (context, c) {
       // Largeur utile = largeur donnée − marges intérieures (jamais plus large
       // que l'écran : vérifié à 320 et 360 dp par test).
@@ -99,13 +99,11 @@ class PawMapBaladeIllustration extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 8),
-              // v604 — la patte du menu avec son CONTOUR VERT (un ami en
-              // direct) : plus de point vert (Daniel, 30/09 : « le contour
-              // blanc devient vert, pas le pin entier »).
+              // 666 — le chiot du menu et ses ondes VERTES (un ami en direct),
+              // comme dans le nouveau menu.
               const SizedBox(
-                width: 54,
                 height: 60,
-                child: PawGlyph(size: 54, rimColor: PawLiveDot.green),
+                child: Center(child: PawMapLiveLogo(width: 76)),
               ),
             ],
           ),
@@ -122,9 +120,9 @@ class _RightBarBalade extends StatelessWidget {
   const _RightBarBalade();
 
   static const List<Color> _walkOn = <Color>[
-    Color(0xFF7FE39A),
-    Color(0xFF2E9E48),
-    Color(0xFF1D7A34),
+    Color(0xFF76DDA1),
+    Color(0xFF078A3C),
+    Color(0xFF077A38),
   ];
 
   @override
@@ -198,7 +196,7 @@ class _BaladePanelPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     // Fond de carte : beige / brun nuit + quelques « rues » douces.
-    final Color base = dark ? const Color(0xFF2A2019) : const Color(0xFFF0EBE1);
+    final Color base = dark ? const Color(0xFF2A2019) : const Color(0xFFFFEDCC);
     canvas.drawRect(Offset.zero & size, Paint()..color = base);
     final Paint street = Paint()
       ..color = dark ? const Color(0xFF452B21) : Colors.white
@@ -210,7 +208,7 @@ class _BaladePanelPainter extends CustomPainter {
     canvas.drawLine(Offset(size.width * 0.3, 0),
         Offset(size.width * 0.42, size.height), street);
     final Paint park = Paint()
-      ..color = (dark ? const Color(0xFF1F3A26) : const Color(0xFFDCEBD8));
+      ..color = (dark ? const Color(0xFF1F3A26) : const Color(0xFFC6F3D9));
     canvas.drawRRect(
         RRect.fromRectAndRadius(
             Rect.fromLTWH(size.width * 0.58, size.height * 0.08,
@@ -282,7 +280,7 @@ class _BaladePanelPainter extends CustomPainter {
             ..color = PawMapLegend.pawFollow.withValues(alpha: 0.5)
             ..style = PaintingStyle.stroke
             ..strokeWidth = 1);
-      canvas.drawCircle(Offset(bx + 14, by + 11), 4, Paint()..color = PawLiveDot.green);
+      canvas.drawCircle(Offset(bx + 14, by + 11), 4, Paint()..color = PawNavTokens.live);
       // Œil : deux arcs + pupille.
       final Paint eye = Paint()
         ..color = PawMapLegend.pawFollow

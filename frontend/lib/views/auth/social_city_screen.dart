@@ -192,7 +192,7 @@ class _SocialCityScreenState extends State<SocialCityScreen> {
                       height: 64.w,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: accent.withValues(alpha: 0.12),
+                        color: AppColors.softTint(accent, 0.12),
                         shape: BoxShape.circle,
                       ),
                       child: Icon(Icons.location_on_rounded,

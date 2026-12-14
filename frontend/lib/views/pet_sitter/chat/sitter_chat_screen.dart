@@ -69,7 +69,9 @@ class SitterChatScreen extends StatelessWidget {
               padding: EdgeInsets.only(
                   // v488 — Daniel : « nouvelle conversation toujours trop bas »
                   // → remonté nettement au-dessus du menu flottant.
-                  bottom: 120.h + appBottomInset(context)),
+                  // 666 — le nouveau menu est compté dans appBottomInset : 24 points
+                  // au-dessus suffisent (il flottait au milieu de la liste).
+                  bottom: 24.h + appBottomInset(context)),
               // v565 — bouton modernisé (pilule à la couleur du rôle).
               // v566 — rond 56 qui s'étend en pilule à l'arrêt / en haut de
               // liste et se replie pendant le défilement.

@@ -89,7 +89,7 @@ void main() {
           bottom: 20,
           child: Center(
             child: PawMapOptionsHandle(
-              roleColor: const Color(0xFF2563EB),
+              roleColor: const Color(0xFF2B6AFD),
               showLabel: true,
               onOpen: () => ctl.animateTo(0.9,
                   duration: const Duration(milliseconds: 200), curve: Curves.easeOut),
@@ -142,7 +142,7 @@ void main() {
       expect(pawMap586ShowLabels(4), isFalse);
       await t.pumpWidget(_app(Center(
         child: PawMapOptionsHandle(
-            roleColor: const Color(0xFF16A34A), showLabel: false, onOpen: () {}),
+            roleColor: const Color(0xFF078A3C), showLabel: false, onOpen: () {}),
       )));
       expect(find.text('Options'), findsNothing);
       expect(find.byKey(const ValueKey('pawmap_handle_paw')), findsOneWidget);
@@ -196,7 +196,7 @@ void main() {
           of: find.byKey(const ValueKey('pawmap_action_direct_on')),
           matching: find.byType(Container)).first);
       final g = (box.decoration as BoxDecoration).gradient as LinearGradient;
-      expect(g.colors.last, const Color(0xFF16A34A));
+      expect(g.colors.last, const Color(0xFF078A3C));
       await t.tap(find.byKey(const ValueKey('pawmap_action_direct_on')));
       await t.pump(const Duration(milliseconds: 100));
       expect(live.value, isFalse);
@@ -204,7 +204,7 @@ void main() {
           of: find.byKey(const ValueKey('pawmap_action_direct_off')),
           matching: find.byType(Container)).first);
       expect(((off.decoration as BoxDecoration).gradient as LinearGradient).colors.last,
-          const Color(0xFF17141F));
+          const Color(0xFF210702));
     });
 
     testWidgets('Publier : mégaphone rouge, appui = action ; appui long = explication',
@@ -322,7 +322,7 @@ void main() {
         (t) async {
       // L'écran (comme l'Accueil dans son onglet) n'est construit qu'une fois.
       await t.pumpWidget(_app(const PawPatternBackground(
-        color: Color(0xFFC92A12),
+        color: Color(0xFFE53715),
         child: SizedBox.expand(),
       )));
       expect(painted(t), containsAll([PawMotif.bone, PawMotif.ball, PawMotif.leash]));

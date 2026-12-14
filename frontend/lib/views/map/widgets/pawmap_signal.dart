@@ -23,15 +23,15 @@ enum PawSignalKind { live, liveOff, friends, all, hidden, noGps, error, plush }
 class PawSignalStyle {
   PawSignalStyle._();
 
-  static const Color live = Color(0xFF16A34A); // vert direct
-  static const Color friends = Color(0xFFF06AA0); // rose amis
-  static const Color all = Color(0xFF2563EB); // bleu tous
-  static const Color ink = Color(0xFF17141F); // encre « masqué »
-  static const Color warn = Color(0xFFC2410C); // orange « pas de GPS »
-  static const Color error = Color(0xFFC92A12);
-  static const Color plush = Color(0xFFDB2777); // 607 — framboise des peluches
+  static const Color live = Color(0xFF078A3C); // vert direct
+  static const Color friends = Color(0xFFFD729A); // rose amis
+  static const Color all = Color(0xFF2B6AFD); // bleu tous
+  static const Color ink = Color(0xFF210702); // encre « masqué »
+  static const Color warn = Color(0xFFCF3A0B); // orange « pas de GPS »
+  static const Color error = Color(0xFFE53715);
+  static const Color plush = Color(0xFFE02F68); // 607 — framboise des peluches
   static const Color textInk = Color(0xFF42261F); // encre chaude
-  static const Color textInkDark = Color(0xFFFBEFE6);
+  static const Color textInkDark = Color(0xFFFFECDF);
 
   static Color colorOf(PawSignalKind k) => switch (k) {
         PawSignalKind.live => live,
@@ -62,16 +62,16 @@ class PawSignalStyle {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: dark
-              ? const [Color(0xF22D1F1B), Color(0xEB1E1716)]
-              : const [Color(0xF5FFFBF7), Color(0xEBFFF2E8)],
+              ? const [Color(0xF22D1F1B), Color(0xEB210702)]
+              : const [Color(0xF5FDF6EE), Color(0xEBFFF6E4)],
         ),
         borderRadius: BorderRadius.circular(999),
         border: Border.all(
-          color: dark ? const Color(0x38FFE4D6) : const Color(0xF2FFFFFF),
+          color: dark ? const Color(0x38FFE5D4) : const Color(0xF2FFFFFF),
         ),
         boxShadow: [
           BoxShadow(
-            color: dark ? const Color(0x8C0C0604) : const Color(0x5292400E),
+            color: dark ? const Color(0x8C0C0604) : const Color(0x52A82E06),
             blurRadius: 22,
             spreadRadius: -6,
             offset: const Offset(0, 10),
@@ -109,7 +109,7 @@ class PawSignalHouse extends StatelessWidget {
                 colors: [
                   c == PawSignalStyle.ink
                       ? const Color(0xFF42261F)
-                      : Color.lerp(c, const Color(0xFFFFE4D6), 0.18)!,
+                      : Color.lerp(c, const Color(0xFFFFE5D4), 0.18)!,
                   c,
                 ],
               ),
@@ -384,7 +384,7 @@ class PawStopLiveSheet extends StatelessWidget {
               width: 38.w,
               height: 4.h,
               decoration: BoxDecoration(
-                color: const Color(0xFFE8C9B8),
+                color: const Color(0xFFEFCCB9),
                 borderRadius: BorderRadius.circular(99),
               ),
             ),
@@ -455,12 +455,12 @@ class _SignatureButton extends StatelessWidget {
             gradient: const LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [Color(0xFF42261F), Color(0xFF17141F)],
+              colors: [Color(0xFF42261F), Color(0xFF210702)],
             ),
             borderRadius: BorderRadius.circular(999),
             border: Border.all(color: Colors.white.withValues(alpha: 0.9), width: 1.2),
             boxShadow: const [
-              BoxShadow(color: Color(0x5292400E), blurRadius: 18, spreadRadius: -6, offset: Offset(0, 8)),
+              BoxShadow(color: Color(0x52A82E06), blurRadius: 18, spreadRadius: -6, offset: Offset(0, 8)),
             ],
           ),
           child: Row(

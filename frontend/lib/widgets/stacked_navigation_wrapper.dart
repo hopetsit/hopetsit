@@ -1,4 +1,3 @@
-import 'package:hopetsit/widgets/paw_count_badge.dart';
 import 'package:hopetsit/utils/app_theme662.dart';
 import 'package:hopetsit/services/live_map_service.dart';
 import 'package:hopetsit/views/map/pawmap_friend_focus.dart';
@@ -646,6 +645,33 @@ class _StackedNavigationWrapperState extends State<StackedNavigationWrapper>
                 );
               },
             ),
+            // 666 — sous la barre flottante, le contenu s'efface dans la couleur
+            // de la page : plus de texte coupé entre la barre et le bord, ni
+            // derrière les boutons d'Android. Jamais sur la carte.
+            if (_currentIndex != kPawMapTabIndex)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                height: pawTabBarTotalHeight(bottomInset) * 0.72,
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    key: const ValueKey<String>('nav666_fade'),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        stops: const <double>[0, 0.62, 1],
+                        colors: <Color>[
+                          AppColors.scaffold(context).withValues(alpha: 0),
+                          AppColors.scaffold(context).withValues(alpha: 0.92),
+                          AppColors.scaffold(context),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             // v565 — pop-up promo (une fois, jamais à la 1re ouverture). Elle
             // reste HORS de l'override : elle est centrée en bas et doit donc
             // dégager la patte entière (hauteur totale).
@@ -665,19 +691,20 @@ class _StackedNavigationWrapperState extends State<StackedNavigationWrapper>
         bottomNavigationBar: Obx(() {
           // Un observable toujours lu (Obx) même sans LiveMapService.
           currentMainTab.value;
+          final LiveMapService? live = Get.isRegistered<LiveMapService>()
+              ? Get.find<LiveMapService>()
+              : null;
           return PawTabBar(
             currentIndex: _currentIndex,
             onTap: _onTap,
             role: role,
-            // v599 — point vert : un ami / la famille / une personne
-            // suivie est en balade (lu en direct, socket + relecture).
-            liveFriends: Get.isRegistered<LiveMapService>()
-                ? Get.find<LiveMapService>().liveFriendsCount.value
-                : 0,
-            // v604 — contour rouge : mon direct ne part plus.
-            myLiveLost:
-                Get.isRegistered<LiveMapService>() &&
-                Get.find<LiveMapService>().myLiveIsLost,
+            // 666 — ondes « en direct » autour du chiot : un ami, la famille
+            // ou une personne suivie est en balade, ou MA balade est suivie
+            // (lu en direct, socket + relecture).
+            liveFriends: live?.liveFriendsCount.value ?? 0,
+            myLive: live?.meLive.value ?? false,
+            // v604 — mon direct ne part plus.
+            myLiveLost: live?.myLiveIsLost ?? false,
             systemInset: bottomInset,
             labels: [
               'nav_home'.tr,
@@ -686,73 +713,16 @@ class _StackedNavigationWrapperState extends State<StackedNavigationWrapper>
               'nav_bookings'.tr,
               'nav_profile'.tr,
             ],
-            badges: {
-              1: (_) => _chatBadge(role),
-              3: (_) => _bookingsBadge(role),
+            // Compteurs : messages non lus et réservations où une action est
+            // attendue. 0 = pas de badge, « 99+ » au-delà de 99.
+            counts: <int, int>{
+              1: Get.isRegistered<NotificationsController>()
+                  ? Get.find<NotificationsController>().unreadChat.value
+                  : 0,
+              3: _bookingsBadgeCount(),
             },
           );
         }),
-      ),
-    );
-  }
-
-  /// Badge non-lus Chat (unreadChat).
-  Widget _chatBadge(PawNavRole role) {
-    if (!Get.isRegistered<NotificationsController>()) {
-      return const SizedBox.shrink();
-    }
-    return Obx(() {
-      final n = Get.find<NotificationsController>().unreadChat.value;
-      if (n <= 0) return const SizedBox.shrink();
-      // v599 — Daniel (29/09) : non-lus en petit, en haut à droite de l'icône
-      // Chat, badge ROUGE et chiffre BLANC, « 99+ » au-delà, disparaît à zéro.
-      // v602 — la pastille commune (taille fixe, « 99+ », jamais grise).
-      return PawCountBadge(count: n);
-    });
-  }
-
-  /// Badge « action requise » Réservations (pendingActionCount).
-  Widget _bookingsBadge(PawNavRole role) {
-    return Obx(() {
-      // v604 — un observable toujours lu (aucun contrôleur de réservations
-      // encore enregistré juste après la connexion : Obx sans observable).
-      currentMainTab.value;
-      final n = _bookingsBadgeCount();
-      if (n <= 0) return const SizedBox.shrink();
-      return _pill(n > 9 ? '9+' : n.toString(), role);
-    });
-  }
-
-  /// v570 — la barre est désormais COLORÉE : une pastille rouge dessus ne se
-  /// lirait plus. Fond blanc, chiffre à la couleur du rôle, liseré sombre +
-  /// ombre pour la détacher du dégradé.
-  Widget _pill(String label, PawNavRole role) {
-    final palette =
-        kPawTabBarPalettes[role] ?? kPawTabBarPalettes[PawNavRole.owner]!;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-      constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: palette.bottom, width: 1.2),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF1E1513).withValues(alpha: 0.25),
-            blurRadius: 4,
-            offset: const Offset(0, 1),
-          ),
-        ],
-      ),
-      child: Text(
-        label,
-        textAlign: TextAlign.center,
-        style: TextStyle(
-          color: palette.bottom,
-          fontSize: 10,
-          fontWeight: FontWeight.w800,
-          height: 1.1,
-        ),
       ),
     );
   }

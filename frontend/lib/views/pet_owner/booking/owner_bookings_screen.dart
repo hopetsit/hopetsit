@@ -27,7 +27,7 @@ class OwnerBookingsScreen extends StatefulWidget {
 }
 
 class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
-  static const Color _ownerAccent = Color(0xFFC92A12);
+  static const Color _ownerAccent = Color(0xFFE53715);
 
   late BookingsController _bookingsController;
   // v23.1.265 — rafraîchissement de fond silencieux (sans PERF657).

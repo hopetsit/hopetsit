@@ -32,8 +32,8 @@ void openLoginScreen1711() {
   if (!found) Get.offAll(() => const LoginScreen());
 }
 
-const Color _kOk = Color(0xFF16A34A);
-const Color _kErr = Color(0xFFDC2626);
+const Color _kOk = Color(0xFF078A3C);
+const Color _kErr = Color(0xFFE63131);
 
 OutlineInputBorder _border(Color c, double w) => OutlineInputBorder(
       borderRadius: BorderRadius.circular(14.r),
@@ -128,7 +128,7 @@ class EmailFirstEmailStep extends StatelessWidget {
                 Padding(
                   padding: EdgeInsets.only(top: 12.h),
                   child: Material(
-                    color: accent.withValues(alpha: 0.08),
+                    color: AppColors.softTint(accent, 0.08),
                     borderRadius: BorderRadius.circular(14.r),
                     child: InkWell(
                       key: const Key('ef_suggestion'),
@@ -428,7 +428,7 @@ class EmailFirstConfirmedTile extends StatelessWidget {
         width: double.infinity,
         padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 11.h),
         decoration: BoxDecoration(
-          color: _kOk.withValues(alpha: 0.08),
+          color: AppColors.softTint(_kOk, 0.08),
           borderRadius: BorderRadius.circular(14.r),
           border: Border.all(color: _kOk.withValues(alpha: 0.45)),
         ),

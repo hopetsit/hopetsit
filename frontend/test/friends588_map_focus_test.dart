@@ -119,7 +119,7 @@ void main() {
           child: FriendCard(
             friendship: f,
             controller: c,
-            accent: const Color(0xFFF06AA0),
+            accent: const Color(0xFFFD729A),
             isFamily: false,
             online: false,
           ),

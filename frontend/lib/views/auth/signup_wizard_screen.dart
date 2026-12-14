@@ -206,7 +206,7 @@ class SignupWizardScreen extends StatelessWidget {
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [_accent, Color.lerp(_accent, Colors.black, 0.18)!],
+              colors: AppColors.gradientFor(_accent).colors,
             ),
             borderRadius: BorderRadius.circular(15.r),
             boxShadow: [
@@ -397,7 +397,7 @@ class SignupWizardScreen extends StatelessWidget {
           child: Container(
             padding: EdgeInsets.all(12.w),
             decoration: BoxDecoration(
-              color: _accent.withValues(alpha: 0.08),
+              color: AppColors.softTint(_accent, 0.08),
               borderRadius: BorderRadius.circular(16.r),
               border: Border.all(
                   color: _accent.withValues(alpha: 0.35), width: 1.4),
@@ -442,7 +442,7 @@ class SignupWizardScreen extends StatelessWidget {
                         ),
                         child: CircleAvatar(
                           radius: 38.r,
-                          backgroundColor: _accent.withValues(alpha: 0.12),
+                          backgroundColor: AppColors.softTint(_accent, 0.12),
                           backgroundImage: img != null ? FileImage(img) : null,
                           child: img == null
                               ? Icon(Icons.add_a_photo_rounded,
@@ -650,7 +650,7 @@ class SignupWizardScreen extends StatelessWidget {
           width: double.infinity,
           padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 16.h),
           decoration: BoxDecoration(
-            color: _accent.withValues(alpha: 0.07),
+            color: AppColors.softTint(_accent, 0.07),
             borderRadius: BorderRadius.circular(16.r),
             border: Border.all(color: _accent.withValues(alpha: 0.3)),
           ),
@@ -681,7 +681,7 @@ class SignupWizardScreen extends StatelessWidget {
           width: double.infinity,
           padding: EdgeInsets.all(12.w),
           decoration: BoxDecoration(
-            color: _accent.withValues(alpha: 0.07),
+            color: AppColors.softTint(_accent, 0.07),
             borderRadius: BorderRadius.circular(16.r),
             border: Border.all(color: _accent.withValues(alpha: 0.35)),
           ),
@@ -722,7 +722,7 @@ class SignupWizardScreen extends StatelessWidget {
                         ),
                         SizedBox(width: 6.w),
                         Icon(Icons.check_circle_rounded,
-                            size: 16.sp, color: const Color(0xFF27AE60)),
+                            size: 16.sp, color: const Color(0xFF08A448)),
                       ],
                     ),
                   ],
@@ -1072,7 +1072,7 @@ class SignupWizardScreen extends StatelessWidget {
                 final img = c.profileImageRx.value;
                 return CircleAvatar(
                   radius: 28.r,
-                  backgroundColor: _accent.withValues(alpha: 0.12),
+                  backgroundColor: AppColors.softTint(_accent, 0.12),
                   backgroundImage: img != null ? FileImage(img) : null,
                   child: img == null
                       ? Icon(Icons.person, color: _accent, size: 26.sp)
@@ -1117,7 +1117,7 @@ class SignupWizardScreen extends StatelessWidget {
                         children: [
                           for (final (IconData ic, Color col, String key) in <(IconData, Color, String)>[
                             (Icons.timer_rounded, AppColors.textSecondary(context), 'signup_response_15'),
-                            (Icons.circle, const Color(0xFF16A34A), 'signup_available_today'),
+                            (Icons.circle, const Color(0xFF078A3C), 'signup_available_today'),
                           ])
                             Row(
                               mainAxisSize: MainAxisSize.min,
@@ -1151,7 +1151,7 @@ class SignupWizardScreen extends StatelessWidget {
         Container(
           padding: EdgeInsets.all(12.w),
           decoration: BoxDecoration(
-            color: _accent.withValues(alpha: 0.08),
+            color: AppColors.softTint(_accent, 0.08),
             borderRadius: BorderRadius.circular(12.r),
           ),
           child: Row(
@@ -1235,7 +1235,7 @@ class SignupWizardScreen extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.card(context),
         borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: _accent.withValues(alpha: 0.15)),
+        border: Border.all(color: AppColors.paleTint(_accent).withValues(alpha: 0.15)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1264,7 +1264,7 @@ class SignupWizardScreen extends StatelessWidget {
                               padding: EdgeInsets.symmetric(
                                   horizontal: 10.w, vertical: 5.h),
                               decoration: BoxDecoration(
-                                color: _accent.withValues(alpha: 0.10),
+                                color: AppColors.softTint(_accent, 0.10),
                                 borderRadius: BorderRadius.circular(20.r),
                               ),
                               child: InterText(
@@ -1280,7 +1280,7 @@ class SignupWizardScreen extends StatelessWidget {
               height: 20.h,
               // Invisible en sombre avec greyText : on suit le texte secondaire
               // (identique en clair).
-              color: AppColors.textSecondary(context).withValues(alpha: 0.15)),
+              color: AppColors.softTint(AppColors.textSecondary(context), 0.15)),
           InterText(
             text: 'signup_review_rates'.tr,
             fontSize: 13.sp,
@@ -1340,7 +1340,7 @@ class SignupWizardScreen extends StatelessWidget {
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [_accent, Color.lerp(_accent, Colors.black, 0.18)!],
+              colors: AppColors.gradientFor(_accent).colors,
             ),
             borderRadius: BorderRadius.circular(15.r),
             boxShadow: [
@@ -1524,7 +1524,7 @@ class SignupWizardScreen extends StatelessWidget {
         child: Container(
           padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 9.h),
           decoration: BoxDecoration(
-            color: selected ? _accent.withValues(alpha: 0.15) : AppColors.card(context),
+            color: selected ? AppColors.softTint(_accent, 0.15) : AppColors.card(context),
             borderRadius: BorderRadius.circular(20.r),
             border: Border.all(
               color: selected ? _accent : AppColors.greyColor.withValues(alpha: 0.4),
@@ -1556,7 +1556,7 @@ class SignupWizardScreen extends StatelessWidget {
           margin: EdgeInsets.only(bottom: 8.h),
           padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 12.h),
           decoration: BoxDecoration(
-            color: selected ? _accent.withValues(alpha: 0.08) : AppColors.card(context),
+            color: selected ? AppColors.softTint(_accent, 0.08) : AppColors.card(context),
             borderRadius: BorderRadius.circular(12.r),
             border: Border.all(
               color: selected ? _accent : AppColors.greyColor.withValues(alpha: 0.3),
@@ -1652,12 +1652,12 @@ class SignupWizardScreen extends StatelessWidget {
         child: Row(
           children: [
             Icon(ok ? Icons.check_circle : Icons.radio_button_unchecked,
-                size: 14.sp, color: ok ? const Color(0xFF16A34A) : AppColors.greyColor),
+                size: 14.sp, color: ok ? const Color(0xFF078A3C) : AppColors.greyColor),
             SizedBox(width: 6.w),
             InterText(
               text: text,
               fontSize: 11.sp,
-              color: ok ? const Color(0xFF16A34A) : AppColors.greyColor,
+              color: ok ? const Color(0xFF077A38) : AppColors.greyColor,
             ),
           ],
         ),

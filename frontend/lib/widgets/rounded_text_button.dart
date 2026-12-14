@@ -58,13 +58,23 @@ class CustomButton extends StatelessWidget {
         !isGradient &&
         (base.a < 0.05 || base.computeLuminance() > 0.85);
 
+    // 666 — le kit écrit le libellé dans la couleur du contour : un contour pâle
+    // (séparateur) donnait un « Annuler » délavé, qui paraissait éteint. Dans ce
+    // cas, c'est la couleur de texte demandée qui sert pour les deux.
+    final Color edge = borderColor ?? base;
+    final double lum = edge.computeLuminance();
+    final bool light = Theme.of(context).brightness == Brightness.light;
+    final Color line666 = (light ? lum > 0.45 : lum < 0.12)
+        ? (textColor ?? AppColors.accentOn(context, AppColors.activeRoleAccent()))
+        : edge;
+
     // Contenu libre : on garde exactement ce que l'écran a construit.
     final Widget? custom = child;
 
     final Widget button = PawButton(
       label: title ?? '',
       onTap: onTap,
-      color: outlined ? (borderColor ?? base) : base,
+      color: outlined ? line666 : base,
       kind: outlined ? PawButtonKind.secondary : PawButtonKind.primary,
       enabled: enabled || isLoading,
       loading: isLoading,

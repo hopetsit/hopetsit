@@ -17,7 +17,7 @@ import 'package:hopetsit/localization/v565/home571_i18n.dart';
 import 'package:hopetsit/views/shared/widgets/around_me_search_bar.dart';
 import 'package:hopetsit/views/shared/widgets/home_empty_kit.dart';
 
-const Color _kSitterAccent = Color(0xFF2563EB);
+const Color _kSitterAccent = Color(0xFF2B6AFD);
 
 /// Traductions réelles du lot (permet de vérifier au passage que les clés
 /// existent dans la langue testée).

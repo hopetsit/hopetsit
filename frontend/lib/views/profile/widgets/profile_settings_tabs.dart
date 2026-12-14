@@ -283,7 +283,7 @@ class ProfilePreferencesTab extends StatelessWidget {
             width: 38.w,
             height: 38.w,
             decoration: BoxDecoration(
-              color: accent.withValues(alpha: 0.12),
+              color: AppColors.softTint(accent, 0.12),
               borderRadius: BorderRadius.circular(12.r),
             ),
             child: Icon(icon, size: 18.sp, color: accent),
@@ -374,7 +374,7 @@ class ProfileSecurityTab extends StatelessWidget {
                 width: 38.w,
                 height: 38.w,
                 decoration: BoxDecoration(
-                  color: accent.withValues(alpha: 0.12),
+                  color: AppColors.softTint(accent, 0.12),
                   borderRadius: BorderRadius.circular(12.r),
                 ),
                 child: Icon(Icons.verified_user_rounded,
@@ -465,7 +465,7 @@ class ProfileSecurityTab extends StatelessWidget {
 
   Widget _verifRow(BuildContext context, String label, bool verified) {
     final Color stateColor =
-        verified ? const Color(0xFF16A34A) : AppColors.greyColor;
+        verified ? const Color(0xFF078A3C) : AppColors.greyColor;
     return Container(
       margin: EdgeInsets.only(bottom: 8.h),
       padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 14.h),
@@ -491,7 +491,7 @@ class ProfileSecurityTab extends StatelessWidget {
             padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
             constraints: BoxConstraints(maxWidth: 150.w),
             decoration: BoxDecoration(
-              color: stateColor.withValues(alpha: 0.12),
+              color: AppColors.softTint(stateColor, 0.12),
               borderRadius: BorderRadius.circular(999.r),
             ),
             child: Row(
@@ -548,7 +548,7 @@ class ProfileSecurityTab extends StatelessWidget {
               width: 38.w,
               height: 38.w,
               decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.12),
+                color: AppColors.softTint(color, 0.12),
                 borderRadius: BorderRadius.circular(12.r),
               ),
               child: Icon(icon, size: 18.sp, color: color),

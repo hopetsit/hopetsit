@@ -55,8 +55,8 @@ class _Cancel72hSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const red = Color(0xFFDC2626);
-    const amber = Color(0xFFE8920A);
+    const red = Color(0xFFE63131);
+    const amber = Color(0xFFE28800);
     final tone = canFree ? red : amber;
     return Container(
       decoration: BoxDecoration(
@@ -83,7 +83,7 @@ class _Cancel72hSheet extends StatelessWidget {
             height: 64,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: tone.withValues(alpha: 0.10),
+              color: AppColors.softTint(tone, 0.10),
               border: Border.all(color: tone.withValues(alpha: 0.25)),
             ),
             child: Icon(
@@ -126,7 +126,7 @@ class _Cancel72hSheet extends StatelessWidget {
           ],
           _SheetButton(
             label: keepLabel ?? (canFree ? 'common_cancel'.tr : 'common_ok'.tr),
-            background: AppColors.textPrimary(context).withValues(alpha: 0.06),
+            background: AppColors.softTint(AppColors.textPrimary(context), 0.06),
             foreground: AppColors.textPrimary(context),
             onTap: () => Get.back(result: false),
           ),

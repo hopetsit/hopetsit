@@ -220,7 +220,7 @@ class _QuickActionCardState extends State<_QuickActionCard> {
   @override
   Widget build(BuildContext context) {
     final accent = widget.accent;
-    const amber = Color(0xFFE8920A);
+    const amber = Color(0xFFE28800);
     return GestureDetector(
       onTapDown: (_) => _set(true),
       onTapUp: (_) => _set(false),
@@ -255,7 +255,7 @@ class _QuickActionCardState extends State<_QuickActionCard> {
                     width: 40.w,
                     height: 40.w,
                     decoration: BoxDecoration(
-                      color: accent.withValues(alpha: 0.12),
+                      color: AppColors.softTint(accent, 0.12),
                       borderRadius: BorderRadius.circular(12.r),
                     ),
                     alignment: Alignment.center,

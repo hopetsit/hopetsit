@@ -222,66 +222,8 @@ void main() {
     });
   });
 
-  // ── 3. Point vert du menu ─────────────────────────────────────────────
-  group('point vert du menu posé sur le bord de la tête (v604 : contour vert)', () {
-    test('géométrie : à cheval sur le liseré blanc, jamais dans le vide', () {
-      const head = Offset(kPawTabBarPawBox / 2, kPawTabBarPawBox - 24);
-      final c = pawLiveDotCenter();
-      final dist = (c - head).distance;
-      expect(dist, closeTo(kPawLiveDotRadius, 0.01));
-      for (final n in [1, 3]) {
-        final r = PawLiveDot.outerSize(n) / 2;
-        // Le point mord le liseré blanc (21 → 24) …
-        expect(dist - r, lessThan(21), reason: 'n=$n : touche le noir');
-        expect(dist + r, greaterThan(24), reason: 'n=$n : couvre le bord');
-        // … et ne dépasse de la tête que de quelques dp (jamais orphelin).
-        expect(dist + r - 24, lessThanOrEqualTo(4.01), reason: 'n=$n');
-        // Plus de la moitié du point est SUR la tête.
-        expect(dist, lessThan(24));
-      }
-      // En haut à droite, à 45°.
-      expect((c.dx - head.dx - (head.dy - c.dy)).abs(), lessThan(0.01));
-    });
-
-    for (final active in [false, true]) {
-      for (final b in [Brightness.light, Brightness.dark]) {
-        testWidgets('widget : même place, onglet PawMap ${active ? 'ouvert' : 'fermé'}, $b',
-            (tester) async {
-          tester.view.physicalSize = const Size(393, 300);
-          tester.view.devicePixelRatio = 1;
-          addTearDown(tester.view.resetPhysicalSize);
-          addTearDown(tester.view.resetDevicePixelRatio);
-          await tester.pumpWidget(ScreenUtilInit(
-            designSize: const Size(393, 852),
-            builder: (_, __) => GetMaterialApp(
-              theme: ThemeData(brightness: b),
-              home: Scaffold(
-                extendBody: true,
-                bottomNavigationBar: PawTabBar(
-                  currentIndex: active ? 2 : 0,
-                  onTap: (_) {},
-                  role: PawNavRole.owner,
-                  systemInset: 0,
-                  labels: _labels,
-                  liveFriends: 1,
-                ),
-              ),
-            ),
-          ));
-          await tester.pump(const Duration(milliseconds: 900));
-          // v604 — Daniel (30/09) : le point est remplacé par le CONTOUR de
-          // la patte, vert (« le contour blanc devient vert, pas le pin
-          // entier »), à la même place que la patte, onglet ouvert ou non.
-          final dot = find.byKey(const ValueKey<String>('paw_tab_live_dot'));
-          expect(dot, findsNothing);
-          final glyph = tester.widget<PawGlyph>(find.byType(PawGlyph));
-          expect(glyph.rimColor, PawLiveDot.green);
-        });
-      }
-    }
-
-    _exportMenuProofs();
-  });
+  // 666 — l'ancien point vert / contour vert de la patte a laissé place aux
+  // ondes du chiot : voir `paw_tab_bar_test.dart`.
 
   // ── 4. Pastilles de compteur ──────────────────────────────────────────
   group('pastilles cloche et Chat', () {
@@ -334,12 +276,11 @@ void main() {
       for (final f in [
         'lib/widgets/custom_app_bar.dart',
         'lib/views/profile/widgets/profile_notification_bell.dart',
-        'lib/widgets/stacked_navigation_wrapper.dart',
       ]) {
         expect(File(f).readAsStringSync(), contains('PawCountBadge('), reason: f);
       }
       expect(File('lib/widgets/paw_tab_bar.dart').readAsStringSync(),
-          contains('PawBadgeAnchor('));
+          contains('PawMenuBadge(')); // 666 — badge du nouveau menu (SPEC §7)
       expect(File('lib/widgets/custom_app_bar.dart').readAsStringSync(),
           isNot(contains('shape: BoxShape.circle,\n                  border: Border.all(color: Colors.white, width: 1.5),')));
     });
@@ -379,69 +320,6 @@ void main() {
   });
 }
 
-/// Preuves visuelles (clair / nuit, onglet fermé / ouvert, 1 et 3 amis) +
-/// golden de la patte avec le point vert.
-void _exportMenuProofs() {
-  testWidgets('export PNG + golden du point vert (preuve)', (tester) async {
-    tester.view.physicalSize = const Size(393, 852);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    final dir = Directory('${Platform.environment['HOME']}/hopetsit-social/pawmap_602/preuves');
-    if (!dir.existsSync()) dir.createSync(recursive: true);
-    for (final dark in [false, true]) {
-      for (final tab in [0, 2]) {
-        for (final n in [1, 3]) {
-          final key = GlobalKey();
-          final Color bg = dark ? const Color(0xFF1B1412) : const Color(0xFFFFF1EC);
-          await tester.pumpWidget(ScreenUtilInit(
-            designSize: const Size(393, 852),
-            builder: (_, __) => GetMaterialApp(
-              theme: ThemeData(brightness: dark ? Brightness.dark : Brightness.light),
-              home: Scaffold(
-                backgroundColor: bg,
-                body: Align(
-                  alignment: Alignment.bottomCenter,
-                  child: RepaintBoundary(
-                    key: key,
-                    child: SizedBox(
-                      width: 393,
-                      height: 150,
-                      child: Scaffold(
-                        backgroundColor: bg,
-                        extendBody: true,
-                        bottomNavigationBar: PawTabBar(
-                          currentIndex: tab,
-                          onTap: (_) {},
-                          role: PawNavRole.owner,
-                          systemInset: 0,
-                          labels: _labels,
-                          liveFriends: n,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ));
-          await tester.pump(const Duration(milliseconds: 900));
-          final name = 'menu_point_${dark ? 'nuit' : 'clair'}_${tab == 2 ? 'pawmap' : 'accueil'}_$n';
-          if (!dark && tab == 2 && n == 1) {
-            await expectLater(find.byKey(key), matchesGoldenFile('goldens/pawmap602/$name.png'));
-          }
-          final boundary = key.currentContext!.findRenderObject() as RenderRepaintBoundary;
-          await tester.runAsync(() async {
-            final img = await boundary.toImage(pixelRatio: 3);
-            final data = await img.toByteData(format: ui.ImageByteFormat.png);
-            File('${dir.path}/$name.png').writeAsBytesSync(data!.buffer.asUint8List());
-          });
-        }
-      }
-    }
-  });
-}
-
 void _exportBadgeProofs() {
   testWidgets('export PNG + golden des pastilles (preuve)', (tester) async {
     tester.view.physicalSize = const Size(393, 400);
@@ -452,7 +330,7 @@ void _exportBadgeProofs() {
     if (!dir.existsSync()) dir.createSync(recursive: true);
     for (final dark in [false, true]) {
       final key = GlobalKey();
-      final Color bg = dark ? const Color(0xFF1B1412) : const Color(0xFFFFF7F3);
+      final Color bg = dark ? const Color(0xFF1B1412) : const Color(0xFFFFFAF1);
       Widget bell(int n) => Padding(
             padding: const EdgeInsets.all(14),
             child: PawBadgeAnchor(
@@ -464,7 +342,7 @@ void _exportBadgeProofs() {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFC92A12),
+                  color: const Color(0xFFE53715),
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: const Icon(Icons.notifications_rounded, color: Colors.white, size: 21),
@@ -498,7 +376,7 @@ void _exportBadgeProofs() {
                             role: PawNavRole.owner,
                             systemInset: 0,
                             labels: _labels,
-                            badges: {1: (_) => const PawCountBadge(count: 128)},
+                            counts: const {1: 128},
                           ),
                         ),
                       ),

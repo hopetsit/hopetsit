@@ -124,8 +124,8 @@ class _NotifNudge622State extends State<NotifNudge622> with WidgetsBindingObserv
     if (!_show) return const SizedBox.shrink();
     final bool walker = widget.role.toLowerCase() == 'walker';
     // Couleur du rôle : bleu gardien, vert promeneur (jamais de gris).
-    final Color a = walker ? AppColors.walkerAccent : const Color(0xFF2563EB);
-    final Color b = walker ? const Color(0xFF15803D) : const Color(0xFF1E4FB0);
+    final Color a = walker ? AppColors.walkerAccent : const Color(0xFF2B6AFD);
+    final Color b = walker ? const Color(0xFF077A38) : const Color(0xFF215DEB);
     return Container(
       key: const ValueKey<String>('notif_nudge_622'),
       margin: EdgeInsets.only(bottom: 12.h),

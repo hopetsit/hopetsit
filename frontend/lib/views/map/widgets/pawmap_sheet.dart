@@ -337,7 +337,7 @@ class PawMapLookingSelector extends StatelessWidget {
   static const List<(String, String, IconData, Color)> options = [
     ('sitters', 'pawmap_sheet_sitters', Icons.home_rounded, PawMapLegend.sitter),
     ('walkers', 'pawmap_sheet_walkers', Icons.directions_walk_rounded, PawMapLegend.walker),
-    ('places', 'pawmap_sheet_places', Icons.place_rounded, Color(0xFF0E7490)),
+    ('places', 'pawmap_sheet_places', Icons.place_rounded, Color(0xFF123B9C)),
     ('friends', 'pawmap_sheet_friends', Icons.favorite_rounded, PawMapLegend.friend),
   ];
 
@@ -374,7 +374,7 @@ class PawMapLookingSelector extends StatelessWidget {
                         gradient: value == id ? pawRoleGradient(color) : null,
                         color: value == id
                             ? null
-                            : color.withValues(alpha: isDark ? 0.16 : 0.08),
+                            : AppColors.paleTint(color).withValues(alpha: isDark ? 0.16 : 0.08),
                         borderRadius: BorderRadius.circular(14.r),
                         border: Border.all(
                           color: value == id
@@ -443,7 +443,7 @@ class PawMapEmptyCard extends StatelessWidget {
       key: const ValueKey<String>('pawmap_empty_card'),
       padding: EdgeInsets.all(12.w),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: PawMapTheme.isDark(context) ? 0.16 : 0.07),
+        color: AppColors.softTint(color, PawMapTheme.isDark(context) ? 0.16 : 0.07),
         borderRadius: BorderRadius.circular(18.r),
         border: Border.all(color: color.withValues(alpha: 0.30)),
       ),
@@ -588,7 +588,7 @@ class PawMapDockRow extends StatelessWidget {
                     width: 40.w,
                     height: 40.w,
                     decoration: BoxDecoration(
-                      color: filled ? c : c.withValues(alpha: dark ? 0.22 : 0.12),
+                      color: filled ? c : AppColors.softTint(c, dark ? 0.22 : 0.12),
                       borderRadius: BorderRadius.circular(14.r),
                       border: filled ? null : Border.all(color: c.withValues(alpha: 0.35)),
                     ),
@@ -617,14 +617,14 @@ class PawMapDockRow extends StatelessWidget {
           tile('sos', Icons.sos_rounded, 'pawmap_dock_sos'.tr, PawMapTheme.danger, onSos,
               filled: true),
           tile('share', Icons.ios_share_rounded, 'pawmap_dock_share_map'.tr,
-              const Color(0xFF2563EB), onShare),
+              const Color(0xFF2B6AFD), onShare),
           tile('layers', Icons.layers_rounded, 'pawmap_dock_layers'.tr,
-              const Color(0xFF0E7490), onLayers),
+              const Color(0xFF123B9C), onLayers),
           tile(
               'night',
               nightMode ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
               'pawmap_dock_night'.tr,
-              nightMode ? PawMapTheme.accent : const Color(0xFF4F46E5),
+              nightMode ? PawMapTheme.accent : const Color(0xFF4B82FF),
               onNight),
           tile('history', Icons.timeline_rounded, 'pawmap_dock_history'.tr,
               PawMapTheme.pawFollow, onHistory),

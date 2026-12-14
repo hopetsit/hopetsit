@@ -42,11 +42,11 @@ class ChooseServiceScreen extends StatelessWidget {
       // v23.1.346 — audit codes couleur : canon walker 0xFF16A34A /
       // sitter 0xFF2563EB (anciens verts/bleus Material remplacés).
       case 'dog_walking':
-        return const Color(0xFF16A34A); // vert — walker
+        return const Color(0xFF078A3C); // vert — walker
       case 'pet_sitting':
-        return const Color(0xFF2563EB); // bleu — sitter
+        return const Color(0xFF2B6AFD); // bleu — sitter
       case 'day_care':
-        return const Color(0xFFFF9800); // orange — jour
+        return const Color(0xFFF09300); // orange — jour
       default:
         return AppColors.primaryColor;
     }
@@ -130,7 +130,7 @@ class ChooseServiceScreen extends StatelessWidget {
                   padding:
                       EdgeInsets.symmetric(horizontal: 12.w, vertical: 7.h),
                   decoration: BoxDecoration(
-                    color: AppColors.primaryColor.withValues(alpha: 0.09),
+                    color: AppColors.softTint(AppColors.primaryColor, 0.09),
                     borderRadius: BorderRadius.circular(99.r),
                     border: Border.all(
                       color: AppColors.primaryColor.withValues(alpha: 0.28),
@@ -146,7 +146,7 @@ class ChooseServiceScreen extends StatelessWidget {
                         text: 'choose_service_choose_all'.tr,
                         fontSize: 11.5,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.primaryColor,
+                        color: AppColors.ownerText,
                       ),
                     ],
                   ),
@@ -199,7 +199,7 @@ class ChooseServiceScreen extends StatelessWidget {
                               padding: EdgeInsets.all(15.w),
                               decoration: BoxDecoration(
                                 color: isSelected
-                                    ? color.withValues(alpha: 0.06)
+                                    ? AppColors.softTint(color, 0.06)
                                     : AppColors.card(context),
                                 borderRadius: BorderRadius.circular(20.r),
                                 border: Border.all(
@@ -226,8 +226,8 @@ class ChooseServiceScreen extends StatelessWidget {
                                     height: 52.w,
                                     decoration: BoxDecoration(
                                       color: isSelected
-                                          ? color.withValues(alpha: 0.15)
-                                          : color.withValues(alpha: 0.08),
+                                          ? AppColors.softTint(color, 0.15)
+                                          : AppColors.paleTint(color).withValues(alpha: 0.08),
                                       borderRadius: BorderRadius.circular(14.r),
                                     ),
                                     child: Icon(
@@ -308,14 +308,14 @@ class ChooseServiceScreen extends StatelessWidget {
                         ),
                         decoration: BoxDecoration(
                           color:
-                              AppColors.primaryColor.withValues(alpha: 0.09),
+                              AppColors.softTint(AppColors.primaryColor, 0.09),
                           borderRadius: BorderRadius.circular(99.r),
                         ),
                         child: OneLine657(child: InterText(
                           text: '$count ${'choose_service_selected_count'.tr}',
                           fontSize: 12.5,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.primaryColor,
+                          color: AppColors.ownerText,
                           maxLines: 1,
                         )),
                       ),

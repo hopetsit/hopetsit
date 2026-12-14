@@ -47,7 +47,7 @@ void main() {
       expect(glow.$4, greaterThan(100), reason: 'lueur à 12 pt du bord : $glow');
     });
 
-    test('PawFollow : liseré blanc, anneau violet plein, lueur', () async {
+    test('PawFollow : liseré blanc, anneau framboise plein, lueur', () async {
       final sz = pawRingBitmap2610(1, multi: false);
       final w = sz.width.toInt();
       final b = await ring(follow: true);
@@ -56,7 +56,7 @@ void main() {
       expect(white.$1 > 235 && white.$2 > 235 && white.$3 > 235, isTrue, reason: 'liseré $white');
       final p = _px(b, w, cx, cy - 31);
       expect(p.$4, greaterThan(240), reason: 'anneau plein $p');
-      expect(p.$3 > 180 && p.$1 > 90 && p.$2 < 110, isTrue, reason: 'violet $p');
+      expect(p.$1 > 200 && p.$2 < 110 && p.$3 > 80, isTrue, reason: 'framboise $p');
       expect(_px(b, w, cx, cy - 37).$4, greaterThan(80), reason: 'lueur');
     });
 
@@ -70,7 +70,7 @@ void main() {
   });
 
   group('rond photo', () {
-    test('PawFollow (personne suivie) : anneau violet plein + liseré blanc', () async {
+    test('PawFollow (personne suivie) : anneau framboise plein + liseré blanc', () async {
       const size = PawMapLegend.friendSize;
       const margin = PawMapPinPainter.photoMarginGlow;
       final w = PawMapPinPainter.photoBitmapSize(size, margin: margin);
@@ -83,7 +83,7 @@ void main() {
       expect(white.$1 > 235 && white.$2 > 235 && white.$3 > 235, isTrue, reason: 'liseré $white');
       final p = _px(b, w.toInt(), cx, cy - r - 6);
       expect(p.$4, greaterThan(240), reason: 'anneau plein $p');
-      expect(p.$3 > 180 && p.$2 < 110, isTrue, reason: 'violet $p');
+      expect(p.$1 > 200 && p.$2 < 110 && p.$3 > 80, isTrue, reason: 'framboise $p');
       expect(_px(b, w.toInt(), cx, cy - r - 14).$4, greaterThan(60), reason: 'lueur');
     });
   });

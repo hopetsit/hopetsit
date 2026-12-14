@@ -73,7 +73,7 @@ Widget _ecran(_Etat e, {int nRail = 6, int nCapsule = 6}) => Scaffold(
               PawCollapsibleBar(
                 left: true,
                 collapsed: e.rail,
-                tint: const Color(0xFFC92A12),
+                tint: const Color(0xFFE53715),
                 edgeGap: 12.w,
                 tabBottom: 18.h,
                 onToggle: () => set(() { e.rail = !e.rail; e.basculesRail++; }),
@@ -83,7 +83,7 @@ Widget _ecran(_Etat e, {int nRail = 6, int nCapsule = 6}) => Scaffold(
               PawCollapsibleBar(
                 left: false,
                 collapsed: e.capsule,
-                tint: const Color(0xFFC92A12),
+                tint: const Color(0xFFE53715),
                 edgeGap: 12.w,
                 tabBottom: 18.h,
                 onToggle: () => set(() { e.capsule = !e.capsule; e.basculesCapsule++; }),

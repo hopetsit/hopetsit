@@ -91,7 +91,7 @@ class _SubmitReviewDialogState extends State<SubmitReviewDialog> {
     // v565 — look modernisé : étoiles grandes et animées, libellé de la note,
     // champ du kit Profil, bouton plein couleur du rôle.
     final accent = currentRoleAccent();
-    const star = Color(0xFFF4C04A);
+    const star = Color(0xFFFFB83F);
     return Dialog(
       backgroundColor: AppColors.card(context),
       insetPadding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 24.h),
@@ -109,7 +109,7 @@ class _SubmitReviewDialogState extends State<SubmitReviewDialog> {
                     width: 40.w,
                     height: 40.w,
                     decoration: BoxDecoration(
-                      color: accent.withValues(alpha: 0.12),
+                      color: AppColors.softTint(accent, 0.12),
                       borderRadius: BorderRadius.circular(12.r),
                     ),
                     child: Icon(

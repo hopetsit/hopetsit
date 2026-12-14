@@ -196,7 +196,7 @@ class ProfileLanguageField extends StatelessWidget {
                     width: 38.w,
                     height: 38.w,
                     decoration: BoxDecoration(
-                      color: accent.withValues(alpha: 0.12),
+                      color: AppColors.softTint(accent, 0.12),
                       borderRadius: BorderRadius.circular(10.r),
                     ),
                     child: Icon(Icons.record_voice_over_rounded,

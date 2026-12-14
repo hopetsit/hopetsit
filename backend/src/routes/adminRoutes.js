@@ -2177,6 +2177,7 @@ router.get('/payments', requireAdmin, async (req, res) => {
       paymentStatus: b.paymentStatus,
       payoutStatus: b.payoutStatus || 'pending',
       paymentProvider: b.paymentProvider || '-',
+      payMethod666: (b.paidClaim661 && b.paidClaim661.method) || '', // 666 : googlepay, applepay, card
       paidAt: b.paidAt,
       payoutAt: b.payoutAt,
       payoutError: b.payoutError,

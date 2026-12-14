@@ -1080,9 +1080,9 @@ class _PawMapScreenState extends State<PawMapScreen>
   final Map<String, BitmapDescriptor> _routeStepIcons = {};
 
   static const Map<String, Color> _routeColors = {
-    'walk': Color(0xFFC92A12), // orange marque (à pied)
-    'bike': Color(0xFF16A34A), // vert (vélo)
-    'car': Color(0xFF2563EB), // bleu (voiture)
+    'walk': Color(0xFFE53715), // orange marque (à pied)
+    'bike': Color(0xFF078A3C), // vert (vélo)
+    'car': Color(0xFF2B6AFD), // bleu (voiture)
   };
   Color get _routeColor => _routeColors[_routeMode] ?? _routeColors['walk']!;
   IconData get _routeIcon => _routeMode == 'car'
@@ -4679,7 +4679,7 @@ class _PawMapScreenState extends State<PawMapScreen>
   /// un partage, l'option en cours reste marquée (avec le temps restant si
   /// une durée est choisie) ; on peut changer de durée ou arrêter.
   Future<LiveShareDuration?> _pickLiveDuration() {
-    const green = Color(0xFF16A34A);
+    const green = Color(0xFF078A3C);
     final bool sharing = _liveMap.broadcasting.value;
     final LiveShareDuration? current =
         sharing ? _liveMap.sessionDuration.value : null;
@@ -4767,7 +4767,7 @@ class _PawMapScreenState extends State<PawMapScreen>
               Container(
                 padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
                 decoration: BoxDecoration(
-                  color: green.withValues(alpha: 0.12),
+                  color: AppColors.softTint(green, 0.12),
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: InterText(
@@ -4978,7 +4978,7 @@ class _PawMapScreenState extends State<PawMapScreen>
                         height: 40.w,
                         decoration: BoxDecoration(
                           gradient: const LinearGradient(
-                            colors: [Color(0xFFFF6EB4), PawMapTheme.roseDark],
+                            colors: [Color(0xFFFE83A5), PawMapTheme.roseDark],
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                           ),
@@ -5140,7 +5140,7 @@ class _PawMapScreenState extends State<PawMapScreen>
     final roleLabel = role == 'walker'
         ? 'role_pet_walker'.tr
         : (role == 'owner' ? 'role_pet_owner'.tr : 'role_pet_sitter'.tr);
-    final statusColor = stale ? const Color(0xFFE8920A) : const Color(0xFF16A34A);
+    final statusColor = stale ? const Color(0xFFE28800) : const Color(0xFF078A3C);
     final statusText = stale
         ? '${'v565_live_signal_lost'.tr} · ${'pawmap_seen_ago'.tr.replaceAll('{ago}', _timeAgo(pos.seenAt))}'
         : '${'v565_live_active'.tr} · ${_timeAgo(pos.seenAt)}';
@@ -5186,7 +5186,7 @@ class _PawMapScreenState extends State<PawMapScreen>
                 height: 46.w,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: roleColor.withValues(alpha: 0.15),
+                  color: AppColors.softTint(roleColor, 0.15),
                   border: Border.all(
                     color: isFamily ? PawMapTheme.pawFollow : roleColor,
                     width: 2,
@@ -5239,7 +5239,7 @@ class _PawMapScreenState extends State<PawMapScreen>
             IconButton(
               tooltip: 'pawmap_btn_directions'.tr,
               icon: Icon(Icons.directions_rounded,
-                  color: const Color(0xFF16A34A), size: 22.sp),
+                  color: const Color(0xFF078A3C), size: 22.sp),
               onPressed: () {
                 Navigator.of(ctx).pop();
                 unawaited(_startDirections(LatLng(pos.latitude, pos.longitude)));
@@ -9513,12 +9513,12 @@ class _PawMapScreenState extends State<PawMapScreen>
                       end: Alignment.bottomCenter,
                       colors: [
                         (PawMapTheme.isDark(context)
-                                ? const Color(0xFF1E1513)
-                                : const Color(0xFFFFFBF7))
+                                ? const Color(0xFF210702)
+                                : const Color(0xFFFFFAF1))
                             .withValues(alpha: 0.82),
                         (PawMapTheme.isDark(context)
-                                ? const Color(0xFF1E1513)
-                                : const Color(0xFFFFFBF7))
+                                ? const Color(0xFF210702)
+                                : const Color(0xFFFFFAF1))
                             .withValues(alpha: 0.0),
                       ],
                     ),
@@ -10064,18 +10064,26 @@ class _PawMapScreenState extends State<PawMapScreen>
           // v590 — handoff §3.5 : l'icône de l'app (et ses doigts animés)
           // dans une pastille de verre, « Paw » à la couleur du texte et
           // « Map » en dégradé rouge-orange.
-          Container(
+          // 666 — écran étroit (320 pt) : la pastille se resserre au lieu de
+          // pousser les quatre ronds hors de l'écran.
+          Expanded(
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Container(
             height: 50,
             padding: const EdgeInsets.fromLTRB(5, 5, 14, 5),
             decoration: BoxDecoration(
               color: PawMapTheme.isDark(context)
-                  ? const Color(0xE01C191F)
-                  : const Color(0xE6FFFAF7),
+                  ? const Color(0xE0210702)
+                  : const Color(0xE6FDF6EE),
               borderRadius: BorderRadius.circular(25),
               border: Border.all(
                 color: PawMapTheme.isDark(context)
                     ? Colors.white.withValues(alpha: 0.08)
-                    : const Color(0xFF78281E).withValues(alpha: 0.08),
+                    : const Color(0xFF942905).withValues(alpha: 0.08),
               ),
               boxShadow: [
                 BoxShadow(
@@ -10098,14 +10106,14 @@ class _PawMapScreenState extends State<PawMapScreen>
                     fontWeight: FontWeight.w800,
                     letterSpacing: -0.6,
                     color: PawMapTheme.isDark(context)
-                        ? const Color(0xFFFAECE9)
-                        : const Color(0xFF1B1616),
+                        ? const Color(0xFFFFEDE1)
+                        : const Color(0xFF210702),
                   ),
                 ),
                 ShaderMask(
                   blendMode: BlendMode.srcIn,
                   shaderCallback: (r) => const LinearGradient(
-                    colors: [Color(0xFFF0684A), Color(0xFFC9281B)],
+                    colors: [Color(0xFFFE8039), Color(0xFFD22828)],
                   ).createShader(r),
                   child: Text(
                     'Map',
@@ -10120,7 +10128,9 @@ class _PawMapScreenState extends State<PawMapScreen>
               ],
             ),
           ),
-          const Spacer(),
+              ),
+            ),
+          ),
           // v23.1.189 — recherche de ville (loupe) + mettre à jour (v554 :
           // spinner à la place du bouton pendant le rechargement).
           // v584 — « ? » : la légende en images (Daniel : « que les gens
@@ -10611,14 +10621,14 @@ class _PawMapScreenState extends State<PawMapScreen>
                     fontSize: 9.5,
                     fontWeight: FontWeight.w700,
                     color: live
-                        ? const Color(0xFF2A9A48)
+                        ? const Color(0xFF0A9A45)
                         : walkState == PawLiveButtonState.following
                         ? (PawMapTheme.isDark(context)
-                            ? const Color(0xFFC4B5FD)
-                            : const Color(0xFF5B21B6))
+                            ? const Color(0xFFFFC2D3)
+                            : const Color(0xFFC52259))
                         : (PawMapTheme.isDark(context)
-                            ? const Color(0xFFFAECE9)
-                            : const Color(0xFF17141F)),
+                            ? const Color(0xFFFFEDE1)
+                            : const Color(0xFF210702)),
                   ),
                         )
                       : Text(
@@ -10633,14 +10643,14 @@ class _PawMapScreenState extends State<PawMapScreen>
                     fontSize: 9.5,
                     fontWeight: FontWeight.w700,
                     color: live
-                        ? const Color(0xFF2A9A48)
+                        ? const Color(0xFF0A9A45)
                         : walkState == PawLiveButtonState.following
                         ? (PawMapTheme.isDark(context)
-                            ? const Color(0xFFC4B5FD)
-                            : const Color(0xFF5B21B6))
+                            ? const Color(0xFFFFC2D3)
+                            : const Color(0xFFC52259))
                         : (PawMapTheme.isDark(context)
-                            ? const Color(0xFFFAECE9)
-                            : const Color(0xFF17141F)),
+                            ? const Color(0xFFFFEDE1)
+                            : const Color(0xFF210702)),
                   ),
                 ),
                 ),
@@ -11657,7 +11667,7 @@ class _PawMapScreenState extends State<PawMapScreen>
                           height: 30.w,
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
-                            color: confirmColor.withValues(alpha: 0.12),
+                            color: AppColors.softTint(confirmColor, 0.12),
                             borderRadius: BorderRadius.circular(10.r),
                           ),
                           child:
@@ -11804,7 +11814,7 @@ class _PawMapScreenState extends State<PawMapScreen>
       hint: 'pawspot_pick_hint'.tr,
       title: 'pawmap_pick_title_spot'.tr,
       confirmLabel: 'pawspot_pick_confirm'.tr,
-      confirmColor: const Color(0xFFEC1E79),
+      confirmColor: const Color(0xFFE02F68),
       icon: Icons.pets_rounded,
       onCancel: () {
         _pickingSpotPos.value = false;
@@ -11868,7 +11878,7 @@ class _PawMapScreenState extends State<PawMapScreen>
                     text: 'pawmap_around_you_see_all'.tr,
                     fontSize: 11.sp,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.primaryColor,
+                    color: AppColors.ownerText,
                   ),
                 ),
                 SizedBox(width: 8.w),
@@ -11919,17 +11929,17 @@ class _PawMapScreenState extends State<PawMapScreen>
       case 'lost_pet':
       case 'aggressive_dog':
       case 'dead_animal':
-        sev = const Color(0xFFDC2626);
+        sev = const Color(0xFFE63131);
         sevLabel = 'alerts_severity_urgent'.tr;
         break;
       case 'hazard':
       case 'water_broken':
       case 'poop':
-        sev = const Color(0xFFF59E0B);
+        sev = const Color(0xFFF09300);
         sevLabel = 'alerts_severity_medium'.tr;
         break;
       default:
-        sev = const Color(0xFF16A34A);
+        sev = const Color(0xFF078A3C);
         sevLabel = 'alerts_severity_info'.tr;
     }
     final key = 'map_report_label_${r.type}';
@@ -11941,7 +11951,7 @@ class _PawMapScreenState extends State<PawMapScreen>
           width: 32.w,
           height: 32.w,
           decoration: BoxDecoration(
-            color: sev.withValues(alpha: 0.12),
+            color: AppColors.softTint(sev, 0.12),
             borderRadius: BorderRadius.circular(8.r),
           ),
           // 657 — icône du type (plus d'émoji dans l'interface).
@@ -11972,7 +11982,7 @@ class _PawMapScreenState extends State<PawMapScreen>
         Container(
           padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 2.h),
           decoration: BoxDecoration(
-            color: sev.withValues(alpha: 0.15),
+            color: AppColors.softTint(sev, 0.15),
             borderRadius: BorderRadius.circular(8.r),
             border: Border.all(color: sev.withValues(alpha: 0.4)),
           ),
@@ -12019,7 +12029,7 @@ class _PawMapScreenState extends State<PawMapScreen>
                         // teinte de l'icône à 18 % (sinon 4 carrés très clairs
                         // sur un panneau anthracite). Clair inchangé.
                         color: PawMapTheme.isDark(context)
-                            ? iconColor.withValues(alpha: 0.18)
+                            ? AppColors.softTint(iconColor, 0.18)
                             : pastel,
                         borderRadius: BorderRadius.circular(14.r),
                       ),
@@ -12082,7 +12092,7 @@ class _PawMapScreenState extends State<PawMapScreen>
           action(
             icon: Icons.group_rounded,
             pastel: PawMapTheme.pastelBlue,
-            iconColor: const Color(0xFF4A5BC7),
+            iconColor: const Color(0xFF2B6AFD),
             label: 'pawmap_quick_family'.tr,
             badge: pending,
             onTap: () => _openScreen(() => const FriendsScreen()),
@@ -12206,7 +12216,7 @@ class _PawMapScreenState extends State<PawMapScreen>
           name: 'PawPremium',
           subtitle: 'pawmap585_subs_premium_sub'.tr,
           icon: Icons.workspace_premium_rounded,
-          color: const Color(0xFFC9971C),
+          color: const Color(0xFFD57E00),
           owned: premiumOn,
           on: premiumOn && _showPremiumLayer.value,
           onToggle: () => unawaited(_togglePawPremium()),
@@ -12312,12 +12322,12 @@ class _PawMapScreenState extends State<PawMapScreen>
                         height: 20.w,
                         decoration: BoxDecoration(
                           color: checked
-                              ? const Color(0xFFC92A12)
+                              ? const Color(0xFFE53715)
                               : Colors.transparent,
                           borderRadius: BorderRadius.circular(6.r),
                           border: Border.all(
                             color: checked
-                                ? const Color(0xFFC92A12)
+                                ? const Color(0xFFE53715)
                                 : AppColors.textSecondary(context)
                                     .withValues(alpha: 0.5),
                             width: 1.6,
@@ -12365,7 +12375,7 @@ class _PawMapScreenState extends State<PawMapScreen>
                 child: ElevatedButton(
                   onPressed: () => _showCatFilter.value = false,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFC92A12),
+                    backgroundColor: const Color(0xFFE53715),
                     foregroundColor: Colors.white,
                     elevation: 0,
                     padding: EdgeInsets.symmetric(vertical: 8.h),
@@ -12779,7 +12789,7 @@ class _PawMapScreenState extends State<PawMapScreen>
               _buildPanelActions(),
               Divider(
                 height: 14.h,
-                color: PawMapTheme.accent.withValues(alpha: 0.12),
+                color: AppColors.softTint(PawMapTheme.accent, 0.12),
               ),
               Obx(() => PawMapDockRow(
                     grid: true,
@@ -12850,7 +12860,7 @@ class _PawMapScreenState extends State<PawMapScreen>
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [Color(0xFFC92A12), Color(0xFF9E1F0B)],
+              colors: [Color(0xFFF5551A), Color(0xFFE53715)],
             ),
           ),
           child: Icon(Icons.settings_rounded, size: 18.sp, color: Colors.white),
@@ -12874,7 +12884,7 @@ class _PawMapScreenState extends State<PawMapScreen>
               height: 34.w,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: PawMapTheme.accent.withValues(alpha: 0.10),
+                color: AppColors.softTint(PawMapTheme.accent, 0.10),
               ),
               child: Icon(Icons.close_rounded, size: 19.sp, color: PawMapTheme.accent),
             ),
@@ -12898,7 +12908,7 @@ class _PawMapScreenState extends State<PawMapScreen>
       key: key,
       padding: EdgeInsets.fromLTRB(12.w, 12.h, 12.w, 12.h),
       decoration: BoxDecoration(
-        color: dark ? tone.withValues(alpha: 0.10) : Colors.white,
+        color: dark ? AppColors.softTint(tone, 0.10) : Colors.white,
         borderRadius: BorderRadius.circular(20.r),
         border: Border.all(color: tone.withValues(alpha: dark ? 0.35 : 0.18)),
         boxShadow: [
@@ -12920,7 +12930,7 @@ class _PawMapScreenState extends State<PawMapScreen>
                   height: 26.w,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: tone.withValues(alpha: 0.14),
+                    color: AppColors.softTint(tone, 0.14),
                   ),
                   child: Icon(icon ?? Icons.circle, size: 15.sp,
                       color: PawMapTheme.toneOn(context, tone)),
@@ -12962,7 +12972,7 @@ class _PawMapScreenState extends State<PawMapScreen>
         constraints: BoxConstraints(minHeight: 46.h),
         padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
         decoration: BoxDecoration(
-          color: color.withValues(alpha: PawMapTheme.isDark(context) ? 0.18 : 0.08),
+          color: AppColors.softTint(color, PawMapTheme.isDark(context) ? 0.18 : 0.08),
           borderRadius: BorderRadius.circular(14.r),
           border: Border.all(color: color.withValues(alpha: 0.35), width: 1.2),
         ),
@@ -13124,7 +13134,7 @@ class _PawMapScreenState extends State<PawMapScreen>
         label: label,
         icon: Icons.podcasts_rounded,
         color: _liveMap.liveStatus.value == LiveShareStatus.lost
-            ? const Color(0xFFE8920A)
+            ? const Color(0xFFE28800)
             : PawMapLegend.pawFollow,
         breathing: _liveMap.liveStatus.value != LiveShareStatus.lost,
         onTap: () => unawaited(_openLiveDurationSheet()),
@@ -13332,7 +13342,7 @@ class _PawMapScreenState extends State<PawMapScreen>
                   'v609_filter_verified'.tr,
                   Icons.verified_rounded,
                   verOnly,
-                  const Color(0xFF2F6FE0),
+                  const Color(0xFF2B6AFD),
                   () => _verifiedOnly.value = !verOnly,
                 ),
                 // Types de lieux (vétos, parcs…) : le réglage fin d'avant.
@@ -13343,7 +13353,7 @@ class _PawMapScreenState extends State<PawMapScreen>
                       ? Icons.keyboard_arrow_up_rounded
                       : Icons.tune_rounded,
                   catsOpen,
-                  const Color(0xFF0E7490),
+                  const Color(0xFF123B9C),
                   () => _showCatFilter.value = !catsOpen,
                 ),
               ],
@@ -13855,6 +13865,14 @@ class _PawMapScreenState extends State<PawMapScreen>
     return box.localToGlobal(Offset(0, box.size.height)).dy;
   }
 
+  /// 666 — base réelle des barres : au-dessus du menu ET du rond Balade quand
+  /// il les remonte. La remontée n'était pas comptée : le haut de la barre de
+  /// gauche passait sous la pilule « Direct ».
+  double _railBase666() =>
+      _railBottom(context, picking: false) +
+      math.max(_qwLift634(QuickWalkSide3110.left),
+          _qwLift634(QuickWalkSide3110.right));
+
   /// v589 — hauteur disponible pour la barre de gauche (sous la pilule
   /// Direct, au-dessus du menu), mesurée comme dans [_railScroller].
   double _railAvailableHeight() {
@@ -13865,7 +13883,7 @@ class _PawMapScreenState extends State<PawMapScreen>
         (pawMapShowsDirectPill(_role) ? 42.h : 0);
     final double topBottom =
         _topChromeBottom > 0 ? _topChromeBottom : fallback;
-    return mq.size.height - topBottom - 14.h - _railBottom(context, picking: false);
+    return mq.size.height - topBottom - 14.h - _railBase666();
   }
 
   /// v589 — écart entre les boutons : standard (10) si tout tient, sinon
@@ -13896,7 +13914,7 @@ class _PawMapScreenState extends State<PawMapScreen>
     final double topBottom =
         _topChromeBottom > 0 ? _topChromeBottom : fallback;
     final double maxH =
-        mq.size.height - topBottom - 14.h - _railBottom(context, picking: false);
+        mq.size.height - topBottom - 14.h - _railBase666();
     // 615 — clamp(120, h) plantait (« Invalid argument(s): 120.0 ») quand la
     // fenêtre mesure moins de 120 dp (premier cadre iOS, lancement en fond).
     return maxH.clamp(math.min(120.0, mq.size.height), mq.size.height).toDouble();
@@ -13940,7 +13958,7 @@ class _PawMapScreenState extends State<PawMapScreen>
         _topChromeBottom > 0 ? _topChromeBottom : fallback;
     // 14 dp d'air sous la pilule Direct, jamais moins.
     final double maxH =
-        h - topBottom - 14.h - _railBottom(context, picking: false);
+        h - topBottom - 14.h - _railBase666();
     return ConstrainedBox(
       // 615 — borne basse jamais au-dessus de h (sinon ArgumentError au 1er cadre).
       constraints: BoxConstraints(maxHeight: maxH.clamp(math.min(120.0, h), h)),
@@ -14030,7 +14048,7 @@ class _PawMapScreenState extends State<PawMapScreen>
                 width: 38.w,
                 height: 38.w,
                 decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.12),
+                  color: AppColors.softTint(color, 0.12),
                   borderRadius: BorderRadius.circular(13.r),
                 ),
                 child: Icon(icon, size: 18.sp, color: color),
@@ -14083,14 +14101,14 @@ class _PawMapScreenState extends State<PawMapScreen>
               // 607 — mini-peluches (visibles pendant une Balade).
               row('plush607_layer'.tr, _plush.shown.value,
                   () => _plush.shown.toggle(),
-                  Icons.toys_rounded, const Color(0xFFDB2777)),
+                  Icons.toys_rounded, const Color(0xFFE02F68)),
               // 613 §4c — « ding » en passant près d'une alerte (balade).
               row('alert613_setting'.tr, _passingOn613.value, () {
                 _passingOn613.toggle();
                 try {
                   GetStorage().write(kPawPassingKey613, _passingOn613.value);
                 } catch (_) {}
-              }, Icons.notifications_active_rounded, const Color(0xFFEA580C)),
+              }, Icons.notifications_active_rounded, const Color(0xFFE53715)),
               row('pawmap592_osm_base'.tr, _osmBase.value, () {
                 _osmBase.value = !_osmBase.value;
                 GetStorage().write('pawmap_osm_base_v593', _osmBase.value);
@@ -14205,7 +14223,7 @@ class _PawMapScreenState extends State<PawMapScreen>
               decoration: BoxDecoration(
                 color: on
                     ? color
-                    : color.withValues(alpha: isDark ? 0.18 : 0.10),
+                    : AppColors.softTint(color, isDark ? 0.18 : 0.10),
                 borderRadius: BorderRadius.circular(20.r),
               ),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -14244,7 +14262,7 @@ class _PawMapScreenState extends State<PawMapScreen>
                     width: 40.w,
                     height: 40.w,
                     decoration: BoxDecoration(
-                      color: PawMapTheme.pawFollow.withValues(alpha: 0.12),
+                      color: AppColors.softTint(PawMapTheme.pawFollow, 0.12),
                       borderRadius: BorderRadius.circular(14.r),
                     ),
                     child: Icon(Icons.near_me_rounded,
@@ -14336,7 +14354,7 @@ class _PawMapScreenState extends State<PawMapScreen>
                               child: Container(
                                 padding: EdgeInsets.symmetric(horizontal: 12.w),
                                 decoration: BoxDecoration(
-                                  color: PawMapTheme.pawFollow.withValues(alpha: 0.07),
+                                  color: AppColors.softTint(PawMapTheme.pawFollow, 0.07),
                                   borderRadius: BorderRadius.circular(16.r),
                                   border: Border.all(
                                       color: PawMapTheme.pawFollow.withValues(alpha: 0.18)),
@@ -14526,7 +14544,7 @@ class _PawMapScreenState extends State<PawMapScreen>
       hint: 'pawmap_report_pick_hint'.tr,
       title: 'pawmap_pick_title_report'.tr,
       confirmLabel: 'pawmap_report_pick_confirm'.tr,
-      confirmColor: const Color(0xFFDC2626),
+      confirmColor: const Color(0xFFE63131),
       icon: Icons.place_rounded,
       onCancel: () {
         _pickingReportPos.value = false;
@@ -14551,10 +14569,10 @@ class _PawMapScreenState extends State<PawMapScreen>
     // v465 — Daniel : « quand je tag un spot fais le point en ROSE pas rouge ».
     // Tag PawSpot → repère ROSE (#EC1E79) ; signalement → repère ROUGE.
     final reticleColor = _pickingSpotPos.value
-        ? const Color(0xFFEC1E79)
+        ? const Color(0xFFE02F68)
         : (_pickingRoutePos.value
             ? PawMapTheme.ok // vert : couleur du bouton Itinéraire
-            : const Color(0xFFDC2626));
+            : const Color(0xFFE63131));
     return IgnorePointer(
       child: Center(
         child: Padding(
@@ -14567,7 +14585,7 @@ class _PawMapScreenState extends State<PawMapScreen>
                 height: 26.w,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: reticleColor.withValues(alpha: 0.18),
+                  color: AppColors.softTint(reticleColor, 0.18),
                 ),
                 child: Center(
                   child: Container(
@@ -14694,7 +14712,7 @@ class _PawMapScreenState extends State<PawMapScreen>
               text: 'common_ok'.tr,
               fontSize: 14.sp,
               fontWeight: FontWeight.w700,
-              color: AppColors.primaryColor,
+              color: AppColors.ownerText,
             ),
           ),
         ],
@@ -15430,7 +15448,7 @@ class _PawMapScreenState extends State<PawMapScreen>
                             width: 28.w,
                             height: 28.w,
                             decoration: BoxDecoration(
-                              color: color.withValues(alpha: 0.12),
+                              color: AppColors.softTint(color, 0.12),
                               shape: BoxShape.circle,
                             ),
                             child: Icon(ic, size: 16.sp, color: color),
@@ -15497,7 +15515,7 @@ class _PawMapScreenState extends State<PawMapScreen>
             width: 30.w,
             height: 30.w,
             decoration: BoxDecoration(
-              color: selected ? color : color.withValues(alpha: 0.10),
+              color: selected ? color : AppColors.softTint(color, 0.10),
               shape: BoxShape.circle,
               border: Border.all(
                 color: selected
@@ -15538,7 +15556,7 @@ class _PawMapScreenState extends State<PawMapScreen>
     // v573 — en sombre la couleur du mode (vert / bleu / orange pur) manquait
     // de contraste sur l'anthracite du panneau : on l'éclaircit comme ailleurs.
     final color = AppColors.accentOn(context, _routeColor);
-    final Color danger = AppColors.accentOn(context, const Color(0xFFC92A12));
+    final Color danger = AppColors.accentOn(context, const Color(0xFFE53715));
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 7.h),
       decoration: BoxDecoration(
@@ -15598,7 +15616,7 @@ class _PawMapScreenState extends State<PawMapScreen>
                   height: 28.w,
                   padding: EdgeInsets.symmetric(horizontal: 9.w),
                   decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.12),
+                    color: AppColors.softTint(color, 0.12),
                     borderRadius: BorderRadius.circular(999),
                     border: Border.all(
                       color: color.withValues(alpha: 0.28),
@@ -15637,7 +15655,7 @@ class _PawMapScreenState extends State<PawMapScreen>
                   width: 28.w,
                   height: 28.w,
                   decoration: BoxDecoration(
-                    color: danger.withValues(alpha: 0.12),
+                    color: AppColors.softTint(danger, 0.12),
                     shape: BoxShape.circle,
                     border: Border.all(
                       color: danger.withValues(alpha: 0.28),
@@ -15684,7 +15702,7 @@ class _PawMapScreenState extends State<PawMapScreen>
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: PawMapLegend.placeColor(poi.category).withValues(alpha: 0.12),
+                    color: AppColors.softTint(PawMapLegend.placeColor(poi.category), 0.12),
                   ),
                   child: Icon(PawMapLegend.placeIcon(poi.category),
                       size: 24.sp, color: PawMapLegend.placeColor(poi.category)),
@@ -15701,14 +15719,14 @@ class _PawMapScreenState extends State<PawMapScreen>
                 Container(
                   padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
                   decoration: BoxDecoration(
-                    color: AppColors.primaryColor.withValues(alpha: 0.12),
+                    color: AppColors.softTint(AppColors.primaryColor, 0.12),
                     borderRadius: BorderRadius.circular(8.r),
                   ),
                   child: InterText(
                     text: PoiCategories.label(poi.category),
                     fontSize: 11.sp,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.primaryColor,
+                    color: AppColors.ownerText,
                   ),
                 ),
               ],
@@ -15735,7 +15753,7 @@ class _PawMapScreenState extends State<PawMapScreen>
               width: double.infinity,
               child: ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF7C3AED),
+                  backgroundColor: const Color(0xFFE02F68),
                   foregroundColor: Colors.white,
                   elevation: 0,
                   padding: EdgeInsets.symmetric(vertical: 12.h),
@@ -15796,7 +15814,7 @@ class _PawMapScreenState extends State<PawMapScreen>
                     alignment: Alignment.center,
                     decoration: const BoxDecoration(
                       shape: BoxShape.circle,
-                      color: Color(0x1FC92A12),
+                      color: Color(0x1FE53715),
                     ),
                     child: Icon(pawReportIcon657(report.type),
                         size: 24.sp, color: kPawReportFallbackInk613),
@@ -15840,16 +15858,16 @@ class _PawMapScreenState extends State<PawMapScreen>
                 Container(
                   padding: EdgeInsets.all(10.w),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFEC407A).withValues(alpha: 0.10),
+                    color: const Color(0xFFFC4076).withValues(alpha: 0.10),
                     borderRadius: BorderRadius.circular(10.r),
                     border: Border.all(
-                        color: const Color(0xFFEC407A).withValues(alpha: 0.30)),
+                        color: const Color(0xFFFC4076).withValues(alpha: 0.30)),
                   ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Icon(Icons.pets_rounded,
-                          size: 17.sp, color: const Color(0xFFEC407A)),
+                          size: 17.sp, color: const Color(0xFFFC4076)),
                       SizedBox(width: 8.w),
                       Expanded(
                         child: InterText(
@@ -15904,7 +15922,7 @@ class _PawMapScreenState extends State<PawMapScreen>
                               color: Colors.white,
                             ),
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFFEC407A),
+                              backgroundColor: const Color(0xFFFC4076),
                               foregroundColor: Colors.white,
                               padding: EdgeInsets.symmetric(vertical: 12.h),
                               shape: RoundedRectangleBorder(
@@ -15954,16 +15972,16 @@ class _PawMapScreenState extends State<PawMapScreen>
                         }
                       },
                       icon: Icon(Icons.flag_outlined,
-                          size: 16.sp, color: Colors.red),
+                          size: 16.sp, color: AppColors.errorColor),
                       label: InterText(
                         text: 'pawmap_btn_report_abuse'.tr,
                         fontSize: 12.sp,
                         fontWeight: FontWeight.w600,
-                        color: Colors.red,
+                        color: AppColors.errorColor,
                       ),
                       style: OutlinedButton.styleFrom(
                         padding: EdgeInsets.symmetric(vertical: 12.h),
-                        side: const BorderSide(color: Colors.red),
+                        side: BorderSide(color: AppColors.errorColor),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12.r),
                         ),
@@ -16007,12 +16025,12 @@ class _PawMapScreenState extends State<PawMapScreen>
       String hm(DateTime d) => TimePhrase656.clock(d.hour, d.minute);
       if (status.always) {
         label = 'poi_open_247'.tr;
-        color = const Color(0xFF16A34A);
+        color = const Color(0xFF078A3C);
       } else if (status.isOpen && status.closesAt != null) {
         label = 'poi_open_until'.tr.replaceAll('{time}', hm(status.closesAt!));
-        color = const Color(0xFF16A34A);
+        color = const Color(0xFF078A3C);
       } else if (!status.isOpen) {
-        color = const Color(0xFFDC2626);
+        color = const Color(0xFFE63131);
         final o = status.opensAt;
         if (o == null) {
           label = 'poi_closed_now'.tr;
@@ -16094,14 +16112,14 @@ class _PawMapScreenState extends State<PawMapScreen>
               Container(
                 padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
                 decoration: BoxDecoration(
-                  color: AppColors.primaryColor.withValues(alpha: 0.12),
+                  color: AppColors.softTint(AppColors.primaryColor, 0.12),
                   borderRadius: BorderRadius.circular(14.r),
                 ),
                 child: InterText(
                   text: 'poi_call'.tr,
                   fontSize: 11.sp,
                   fontWeight: FontWeight.w800,
-                  color: AppColors.primaryColor,
+                  color: AppColors.ownerText,
                 ),
               ),
           ],
@@ -16150,12 +16168,12 @@ class _TtlBadgeState extends State<_TtlBadge> {
   Widget build(BuildContext context) {
     final minutes = widget.expiresAt.difference(DateTime.now()).inMinutes;
     final bool urgent = minutes < 120; // < 2h left
-    final Color color = urgent ? Colors.red : AppColors.primaryColor;
+    final Color color = urgent ? AppColors.errorColor : AppColors.primaryColor;
 
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.15),
+        color: AppColors.softTint(color, 0.15),
         borderRadius: BorderRadius.circular(8.r),
         border: Border.all(color: color, width: 1),
       ),

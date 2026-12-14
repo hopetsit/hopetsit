@@ -184,7 +184,7 @@ void main() {
       expect(total.style!.color, U661.inkLight);
       expect(total.style!.fontWeight, FontWeight.w700);
       final sel = tester.widget<Text>(find.descendant(of: find.byKey(const Key('kit_choice_on')), matching: find.text('Promenade')));
-      expect(sel.style!.color, AppColors.ownerAccent);
+      expect(sel.style!.color, AppColors.ownerText); // 666 — accent en texte, plus foncé
       final off = tester.widget<Text>(find.text('Garde'));
       expect(off.style!.color, U661.inkLight);
       expect(tester.takeException(), isNull);

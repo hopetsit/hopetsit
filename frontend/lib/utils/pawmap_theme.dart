@@ -15,23 +15,23 @@ class PawMapTheme {
   PawMapTheme._();
 
   // ── Maquette ────────────────────────────────────────────────────────────
-  static const Color ink = Color(0xFF18100E);
-  static const Color sub = Color(0xFFA97C4F);
-  static const Color bg = Color(0xFFFCF0E8);
-  static const Color mapBg = Color(0xFFF0EBE1);
-  static const Color border = Color(0x1218100E); // rgba(23,19,15,.07)
-  static const Color accent = Color(0xFFC92A12); // v592 — Daniel : « l'orange foncé, pas clair » (ex-D83C28)
-  static const Color rose = Color(0xFFE0397F); // agrandir, actif, onglets
-  static const Color roseDark = Color(0xFFC72A6C);
-  static const Color ok = Color(0xFF26A65B);
-  static const Color danger = Color(0xFFCE3B2C);
+  static const Color ink = Color(0xFF210702);
+  static const Color sub = Color(0xFF8C5640);
+  static const Color bg = Color(0xFFFFEEE2);
+  static const Color mapBg = Color(0xFFFFEDCC);
+  static const Color border = Color(0x12210702); // rgba(23,19,15,.07)
+  static const Color accent = Color(0xFFE53715); // v592 — Daniel : « l'orange foncé, pas clair » (ex-D83C28)
+  static const Color rose = Color(0xFFF23A71); // agrandir, actif, onglets
+  static const Color roseDark = Color(0xFFD62B63);
+  static const Color ok = Color(0xFF0A9A45);
+  static const Color danger = Color(0xFFE53715);
 
   // ── Couleurs produit conservées (consigne Daniel) ───────────────────────
-  static const Color owner = Color(0xFFC92A12); // propriétaire
-  static const Color sitter = Color(0xFF2563EB); // gardien
-  static const Color walker = Color(0xFF16A34A); // promeneur
-  static const Color pawFollow = Color(0xFF7C3AED); // PawFollow / PawFamily
-  static const Color pawSpot = Color(0xFFE8920A); // PawSpot
+  static const Color owner = Color(0xFFE53715); // propriétaire
+  static const Color sitter = Color(0xFF2B6AFD); // gardien
+  static const Color walker = Color(0xFF078A3C); // promeneur
+  static const Color pawFollow = Color(0xFFE02F68); // PawFollow / PawFamily
+  static const Color pawSpot = Color(0xFFE28800); // PawSpot
 
   /// Couleur officielle d'un rôle (jamais celle de la maquette : c'est un
   /// code de lecture du produit).
@@ -47,11 +47,11 @@ class PawMapTheme {
   }
 
   // ── Fonds pastel des puces (maquette) ───────────────────────────────────
-  static const Color pastelBlue = Color(0xFFE5ECFC);
-  static const Color pastelPeach = Color(0xFFFCEDE4);
-  static const Color pastelGreen = Color(0xFFE6F4EB);
-  static const Color pastelRed = Color(0xFFFBEAE8);
-  static const Color pastelViolet = Color(0xFFF0EDFB);
+  static const Color pastelBlue = Color(0xFFE6EEFF);
+  static const Color pastelPeach = Color(0xFFFFEBDE);
+  static const Color pastelGreen = Color(0xFFDEF9E9);
+  static const Color pastelRed = Color(0xFFFFEDE1);
+  static const Color pastelViolet = Color(0xFFFFFAF1);
 
   // ── Mode sombre des PANNEAUX / FEUILLES ─────────────────────────────────
   // v571 — audit lisibilité. Le FOND DE CARTE Google reste clair en sombre
@@ -60,9 +60,9 @@ class PawMapTheme {
   // Ce qui suit ne concerne QUE les surfaces posées par-dessus la carte
   // (panneau des filtres, cartes, bandeaux) et les feuilles/écrans annexes :
   // en sombre, un panneau crème avec du texte `ink` était illisible.
-  static const Color inkDark = Color(0xFFFAECE9);
-  static const Color subDark = Color(0xFFCC9E94);
-  static const Color bgDark = Color(0xFF1E1512); // fond de feuille / d'écran
+  static const Color inkDark = Color(0xFFFFEDE1);
+  static const Color subDark = Color(0xFFCEA18C);
+  static const Color bgDark = Color(0xFF210702); // fond de feuille / d'écran
   static const Color panelDark = Color(0xFF321E18); // panneau, carte, pilule
   static const Color borderDarkTone = Color(0x33FFFFFF);
 
@@ -128,7 +128,7 @@ class PawMapTheme {
       border: Border.all(color: borderDarkTone),
       boxShadow: const [
         BoxShadow(
-          color: Color(0x667A2A16),
+          color: Color(0x668E2705),
           blurRadius: 32,
           offset: Offset(0, 12),
         ),
@@ -222,14 +222,14 @@ class PawMapTheme {
   static List<BoxShadow> pillShadowOn(BuildContext context) => isDark(context)
       ? const [
           BoxShadow(
-            color: Color(0x737A2A16),
+            color: Color(0x738E2705),
             blurRadius: 14,
             offset: Offset(0, 4),
           ),
         ]
       : pillShadow;
 
-  /// Police de la PawMap et de ses sous-pages (Sora, comme la maquette).
+  /// Police de la PawMap et de ses sous-pages (666 : Poppins, la police de la charte).
   /// Le reste de l'app garde ses polices existantes.
   static TextStyle font({
     required double size,
@@ -238,7 +238,7 @@ class PawMapTheme {
     double? height,
     double letterSpacing = 0,
   }) =>
-      GoogleFonts.sora(
+      GoogleFonts.poppins(
         fontSize: size,
         fontWeight: weight,
         color: color,
@@ -256,7 +256,7 @@ class PawMapTheme {
     double? height,
     double letterSpacing = 0,
   }) =>
-      GoogleFonts.sora(
+      GoogleFonts.poppins(
         fontSize: size,
         fontWeight: weight,
         color: color ?? inkOn(context),

@@ -89,8 +89,8 @@ class PawPointsRewardsList extends StatelessWidget {
 }
 
 class _PawspotLeaderboardScreenState extends State<PawspotLeaderboardScreen> {
-  static const Color _gold = Color(0xFFE8A00A);
-  static const Color _goldLight = Color(0xFFFFD700);
+  static const Color _gold = Color(0xFFE28800);
+  static const Color _goldLight = Color(0xFFF09300);
 
   Map<String, dynamic> _me = const {};
 
@@ -382,7 +382,7 @@ class _RewardsSheet extends StatefulWidget {
 }
 
 class _RewardsSheetState extends State<_RewardsSheet> {
-  static const Color _gold = Color(0xFFE8A00A);
+  static const Color _gold = Color(0xFFE28800);
 
   bool _loading = true;
   String? _busyId;
@@ -760,12 +760,12 @@ class _RewardsSheetState extends State<_RewardsSheet> {
                   key: ValueKey<String>('hist618_x2_${(key as ValueKey).value}'),
                   padding: EdgeInsets.symmetric(horizontal: 7.w, vertical: 2.h),
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(colors: [Color(0xFF2A2018), Color(0xFF15120D)]),
+                    gradient: const LinearGradient(colors: [Color(0xFF2A2018), Color(0xFF210702)]),
                     borderRadius: BorderRadius.circular(999),
-                    border: Border.all(color: const Color(0xFFF4C04A), width: 1),
+                    border: Border.all(color: const Color(0xFFFFB83F), width: 1),
                   ),
                   child: Text('premium618_x2'.tr,
-                      style: TextStyle(fontSize: 10.sp, fontWeight: FontWeight.w800, color: const Color(0xFFF4C04A))),
+                      style: TextStyle(fontSize: 10.sp, fontWeight: FontWeight.w800, color: const Color(0xFFFFB83F))),
                 ),
                 SizedBox(width: 8.w),
               ],
@@ -773,7 +773,7 @@ class _RewardsSheetState extends State<_RewardsSheet> {
                 text: pts >= 0 ? '+$pts' : '−${-pts}',
                 fontSize: 14.sp,
                 fontWeight: FontWeight.w800,
-                color: pts >= 0 ? _gold : const Color(0xFFC92A12),
+                color: pts >= 0 ? _gold : const Color(0xFFCF3A0B),
               ),
             ],
           ),
@@ -928,7 +928,7 @@ class _RewardsSheetState extends State<_RewardsSheet> {
             width: 40.w,
             height: 40.w,
             decoration: BoxDecoration(
-              color: const Color(0xFFFFF4DC),
+              color: const Color(0xFFFFF1D7),
               shape: BoxShape.circle,
             ),
             child: Center(
@@ -1237,7 +1237,7 @@ class _RewardsSheetState extends State<_RewardsSheet> {
             child: LinearProgressIndicator(
               value: frac,
               minHeight: 10.h,
-              backgroundColor: AppColors.textSecondary(context).withValues(alpha: 0.15),
+              backgroundColor: AppColors.softTint(AppColors.textSecondary(context), 0.15),
               valueColor: const AlwaysStoppedAnimation(_gold),
             ),
           ),
@@ -1285,7 +1285,7 @@ class _RewardsSheetState extends State<_RewardsSheet> {
             width: 42.w,
             height: 42.w,
             decoration: BoxDecoration(
-              color: _gold.withValues(alpha: 0.12),
+              color: AppColors.softTint(_gold, 0.12),
               shape: BoxShape.circle,
             ),
             child: Center(
@@ -1326,7 +1326,7 @@ class _RewardsSheetState extends State<_RewardsSheet> {
             child: Container(
               padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 6.h),
               decoration: BoxDecoration(
-                color: free ? const Color(0xFF7C3AED) : _gold.withValues(alpha: 0.15),
+                color: free ? const Color(0xFFE02F68) : AppColors.softTint(_gold, 0.15),
                 borderRadius: BorderRadius.circular(10.r),
               ),
               child: OneLine657(child: InterText(
@@ -1420,7 +1420,7 @@ class _RewardsSheetState extends State<_RewardsSheet> {
             width: 42.w,
             height: 42.w,
             decoration: BoxDecoration(
-              color: _gold.withValues(alpha: 0.12),
+              color: AppColors.softTint(_gold, 0.12),
               shape: BoxShape.circle,
             ),
             child: Center(child: EmojiIcon657(icon, size: 21.sp, color: _gold, fallback: Icons.card_giftcard_rounded)),
@@ -1519,7 +1519,7 @@ class _RewardsSheetState extends State<_RewardsSheet> {
             width: 42.w,
             height: 42.w,
             decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.15),
+              color: AppColors.softTint(color, 0.15),
               borderRadius: BorderRadius.circular(12.r),
             ),
             child: Center(
@@ -1629,7 +1629,7 @@ class _LeaderboardList extends StatefulWidget {
 
 class _LeaderboardListState extends State<_LeaderboardList>
     with AutomaticKeepAliveClientMixin {
-  static const Color _gold = Color(0xFFE8A00A);
+  static const Color _gold = Color(0xFFE28800);
 
   bool _loading = true;
   List<Map<String, dynamic>> _rows = const [];
@@ -1700,7 +1700,7 @@ class _LeaderboardListState extends State<_LeaderboardList>
                 width: 88.w,
                 height: 88.w,
                 decoration: BoxDecoration(
-                  color: _gold.withValues(alpha: 0.12),
+                  color: AppColors.softTint(_gold, 0.12),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(Icons.emoji_events_rounded,
@@ -1795,7 +1795,7 @@ class _LeaderboardListState extends State<_LeaderboardList>
                 ? const BoxDecoration(
                     shape: BoxShape.circle,
                     gradient: LinearGradient(
-                      colors: [Color(0xFFE8A00A), Color(0xFFFFD700)],
+                      colors: [Color(0xFFE28800), Color(0xFFF09300)],
                     ),
                   )
                 : null,

@@ -5,6 +5,7 @@
 // couleur de l'abonnement) ; abonnement non possédé → « Découvrir » (vers la
 // boutique), jamais un interrupteur mort. L'état est celui des calques de la
 // carte, déjà enregistrés sur le COMPTE (MapPrefsService, 3 profils).
+import 'package:hopetsit/utils/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -47,7 +48,7 @@ class PawMapSubscriptionsSection extends StatelessWidget {
     return Container(
       key: const ValueKey<String>('pawmap_subs_section'),
       decoration: BoxDecoration(
-        color: dark ? const Color(0xFF2A1F1C) : const Color(0xFFFFFBF7),
+        color: dark ? const Color(0xFF210702) : const Color(0xFFFFFAF1),
         borderRadius: BorderRadius.circular(18.r),
         border: Border.all(color: PawMapTheme.borderOn(context)),
       ),
@@ -88,10 +89,7 @@ class PawMapSubscriptionsSection extends StatelessWidget {
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [
-                      Color.lerp(l.color, Colors.white, 0.15)!,
-                      Color.lerp(l.color, Colors.black, 0.12)!,
-                    ],
+                    colors: AppColors.gradientFor(l.color).colors,
                   ),
                 ),
                 child: Icon(l.icon, color: Colors.white, size: 19.sp),

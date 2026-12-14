@@ -30,7 +30,7 @@ const double _mG = PawMapPinPainter.photoMarginGlow;
 
 void _cross(Canvas c, Offset p) {
   final paint = Paint()
-    ..color = const Color(0x55000000)
+    ..color = const Color(0x55210702)
     ..strokeWidth = 1 / _sc;
   c.drawLine(p.translate(-52, 0), p.translate(52, 0), paint);
   c.drawLine(p.translate(0, -52), p.translate(0, 52), paint);
@@ -168,7 +168,7 @@ void _me(Canvas c, Offset at, ui.Image? avatar,
 
 void _sheet(Canvas c, bool dark, List<ui.Image> av) {
   c.drawRect(const Rect.fromLTWH(0, 0, _w, _h),
-      Paint()..color = dark ? const Color(0xFF1B2026) : const Color(0xFFEAF0E4));
+      Paint()..color = dark ? const Color(0xFF1B2026) : const Color(0xFFD8F7E5));
   final road = Paint()
     ..color = dark ? const Color(0xFF2C343D) : const Color(0xFFFFFFFF)
     ..strokeWidth = 7;
@@ -251,7 +251,7 @@ Future<ui.Image> _portrait(Color bg, Color skin, Color hair) =>
       c.drawCircle(const Offset(69, 58), 2.6, Paint()..color = const Color(0xFF3A1F14));
       c.drawArc(const Rect.fromLTWH(50, 62, 20, 14), 0.3, 2.5, false,
           Paint()
-            ..color = const Color(0xFF9E1F0B)
+            ..color = const Color(0xFFCF3A0B)
             ..style = PaintingStyle.stroke
             ..strokeWidth = 2);
     }, scale: 2);
@@ -266,7 +266,7 @@ int _heartPixels(Uint8List px, int w, Rect box) {
     for (var x = box.left.floor(); x < box.right.ceil(); x++) {
       final i = (y * w + x) * 4;
       final r = px[i], g = px[i + 1], b = px[i + 2];
-      if (r >= 205 && g <= 75 && b >= 140 && b <= 205) n++;
+      if (r >= 205 && g <= 84 && b >= 92 && b <= 134) n++;
     }
   }
   return n;
@@ -400,7 +400,9 @@ void main() {
       expect(found['ami'], 0, reason: 'pas de cœur sur l\'ancien rond : $found');
     }
     expect(found['ami boosté'], 0);
-    expect(found['ami suivi'], 0);
+    // 666 — l'anneau « suivi » a désormais la couleur du cœur (framboise) : le
+    // coin du badge ne voit que cet anneau, jamais le disque plein (≥ 280 px).
+    expect(found['ami suivi']! < 260, isTrue, reason: '$found');
     expect(found['moi'], 0);
   });
 
@@ -416,10 +418,10 @@ void main() {
             .load();
         await ensurePawPinFonts();
         final av = <ui.Image>[
-          await _portrait(const Color(0xFFFFB199), const Color(0xFFF2C6A0), const Color(0xFF4A2A18)),
-          await _portrait(const Color(0xFF9CC5FF), const Color(0xFFE8B98F), const Color(0xFF8A3B12)),
-          await _portrait(const Color(0xFF9EE6B8), const Color(0xFFC98E62), const Color(0xFF2A1408)),
-          await _portrait(const Color(0xFFFFD98A), const Color(0xFFF6D3B3), const Color(0xFFC96A1B)),
+          await _portrait(const Color(0xFFFFC29D), const Color(0xFFFFD993), const Color(0xFF4A2A18)),
+          await _portrait(const Color(0xFFABC5FF), const Color(0xFFFFCE78), const Color(0xFF9B2A05)),
+          await _portrait(const Color(0xFF8FE5B3), const Color(0xFFB07D67), const Color(0xFF2A1408)),
+          await _portrait(const Color(0xFFFFD58A), const Color(0xFFFFE1A9), const Color(0xFFD47D00)),
         ];
         board = await renderPinImage(_w, _h, (c) => _sheet(c, dark, av), scale: _sc);
         png = (await board!.toByteData(format: ui.ImageByteFormat.png))!

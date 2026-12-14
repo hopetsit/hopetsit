@@ -64,11 +64,11 @@ class InvoicePdfGenerator {
       fontFallback: [fontEmoji, fontReg],
     );
 
-    final orange = PdfColor.fromInt(0xFFC92A12);
-    final dark = PdfColor.fromInt(0xFF261B18);
-    final muted = PdfColor.fromInt(0xFF8A6C64);
+    final orange = PdfColor.fromInt(0xFFE53715);
+    final dark = PdfColor.fromInt(0xFF210702);
+    final muted = PdfColor.fromInt(0xFF8B553F);
     final isRefunded = inv.status.toLowerCase() == 'refunded';
-    final accent = isRefunded ? PdfColor.fromInt(0xFFC62828) : orange;
+    final accent = isRefunded ? PdfColor.fromInt(0xFFD82B2B) : orange;
     // Lot D — même format que l'écran des factures (langue de l'app).
     String fmtAmount(double v) => CurrencyHelper.format(inv.currency, v);
     String fmtDate(DateTime? d) {
@@ -243,7 +243,7 @@ class InvoicePdfGenerator {
             padding: const pw.EdgeInsets.only(top: 14),
             decoration: pw.BoxDecoration(
               border: pw.Border(
-                top: pw.BorderSide(color: PdfColor.fromInt(0xFFDECBC6), width: 1),
+                top: pw.BorderSide(color: PdfColor.fromInt(0xFFF1CEBC), width: 1),
               ),
             ),
             child: pw.Row(
@@ -309,7 +309,7 @@ class InvoicePdfGenerator {
       width: 56,
       height: 56,
       decoration: pw.BoxDecoration(
-        color: PdfColor.fromInt(0xFFC92A12),
+        color: PdfColor.fromInt(0xFFE53715),
         borderRadius: pw.BorderRadius.circular(12),
       ),
     );
@@ -348,7 +348,7 @@ class InvoicePdfGenerator {
     return pw.Container(
       padding: const pw.EdgeInsets.all(12),
       decoration: pw.BoxDecoration(
-        color: PdfColor.fromInt(0xFFF7F2FF),
+        color: PdfColor.fromInt(0xFFFFFAF1),
         borderRadius: pw.BorderRadius.circular(8),
         border: pw.Border.all(color: accent, width: 0.5),
       ),
@@ -366,13 +366,13 @@ class InvoicePdfGenerator {
               style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold)),
           pw.SizedBox(height: 2),
           pw.Text(showProfileName ? '$name · $sub' : sub,
-              style: pw.TextStyle(fontSize: 10, color: PdfColor.fromInt(0xFF6E4F48))),
+              style: pw.TextStyle(fontSize: 10, color: PdfColor.fromInt(0xFF6A3825))),
           if (details.isNotEmpty) pw.SizedBox(height: 6),
           for (final line in details)
             pw.Padding(
               padding: const pw.EdgeInsets.only(bottom: 1.5),
               child: pw.Text(line,
-                  style: pw.TextStyle(fontSize: 10, color: PdfColor.fromInt(0xFF261B18))),
+                  style: pw.TextStyle(fontSize: 10, color: PdfColor.fromInt(0xFF210702))),
             ),
         ],
       ),
@@ -386,7 +386,7 @@ class InvoicePdfGenerator {
     String Function(DateTime?) fmtDate,
   ) {
     return pw.Table(
-      border: pw.TableBorder.all(color: PdfColor.fromInt(0xFFDECBC6), width: 0.4),
+      border: pw.TableBorder.all(color: PdfColor.fromInt(0xFFF1CEBC), width: 0.4),
       columnWidths: const {
         0: pw.FlexColumnWidth(2.5),
         1: pw.FlexColumnWidth(1.7),

@@ -133,7 +133,7 @@ class _PetsitterOnboardingScreenState extends State<PetsitterOnboardingScreen> {
             width: 44.w,
             height: 44.w,
             decoration: BoxDecoration(
-              color: _accent.withValues(alpha: 0.12),
+              color: AppColors.softTint(_accent, 0.12),
               borderRadius: BorderRadius.circular(14.r),
             ),
             child: Icon(icon, color: _accent, size: 22.sp),
@@ -274,7 +274,7 @@ class _PetsitterOnboardingScreenState extends State<PetsitterOnboardingScreen> {
                                 decoration: BoxDecoration(
                                   color: _controller.visitDurationMinutes.value == m
                                       ? _accent
-                                      : _accent.withValues(alpha: 0.08),
+                                      : AppColors.paleTint(_accent).withValues(alpha: 0.08),
                                   borderRadius: BorderRadius.circular(20.r),
                                   border: Border.all(
                                       color: _controller.visitDurationMinutes.value == m

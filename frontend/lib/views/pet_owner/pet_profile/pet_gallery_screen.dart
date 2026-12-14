@@ -780,7 +780,7 @@ class _PetGalleryScreenState extends State<PetGalleryScreen> {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color:
-                      _accent.withValues(alpha: _dark(context) ? 0.24 : 0.12),
+                      AppColors.softTint(_accent, _dark(context) ? 0.24 : 0.12),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(icon,

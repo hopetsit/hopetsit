@@ -280,7 +280,7 @@ void main() {
       await tester.pumpWidget(_app(ChatContextBar0812(
         conversationId: 'c1',
         peerName: 'Daniel Armando',
-        accent: const Color(0xFF16A34A),
+        accent: const Color(0xFF078A3C),
         fetcher: (_) async {
           reads++;
           return _ctx({

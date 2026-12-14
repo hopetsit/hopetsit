@@ -34,7 +34,7 @@ Widget sitterBottomSheet(
               children: [
                 CircleAvatar(onBackgroundImageError: (sitter.avatar.url.isNotEmpty) ? netImageOnError620 : null, 
                   radius: 30.r,
-                  backgroundColor: AppColors.greyColor.withValues(alpha: 0.2),
+                  backgroundColor: AppColors.softTint(AppColors.greyColor, 0.2),
                   // v23.1 part 243 round 3 — perf : CachedNetworkImageProvider
                   // limite la decompression a 150px max (vs bitmap natif ~5MB).
                   backgroundImage: sitter.avatar.url.isNotEmpty
@@ -64,7 +64,7 @@ Widget sitterBottomSheet(
                             SizedBox(width: 4.w),
                             // v449 — vérifié = VERT + plus gros (gaté KYC payé).
                             Icon(Icons.verified,
-                                color: const Color(0xFF16A34A), size: 20.sp),
+                                color: const Color(0xFF078A3C), size: 20.sp),
                           ],
                         ],
                       ),
@@ -116,7 +116,7 @@ Widget sitterBottomSheet(
                           text: 'sitter_view_profile'.tr,
                           fontSize: 14.sp,
                           fontWeight: FontWeight.w500,
-                          color: AppColors.primaryColor,
+                          color: AppColors.ownerText,
                         ),
                       ),
                     ),

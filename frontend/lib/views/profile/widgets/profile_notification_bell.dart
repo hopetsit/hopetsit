@@ -66,7 +66,7 @@ class ProfileNotificationBell extends StatelessWidget {
         // v480 — maquette « Header v2 » : cloche en JAUNE doré (#FFCB2E)
         // sur les 3 rôles (ne plus hériter du blanc du texte).
         child: Icon(Icons.notifications_rounded,
-            color: const Color(0xFFFFCB2E), size: 22.sp),
+            color: const Color(0xFFFFAB28), size: 22.sp),
         ),
       ),
     );

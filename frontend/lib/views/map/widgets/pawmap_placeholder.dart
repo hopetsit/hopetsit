@@ -26,16 +26,16 @@ class PawMapPlaceholder extends StatelessWidget {
   final Color roleColor;
 
   /// Beige clair validé (clair) / brun du style de nuit (nuit).
-  static const Color day = Color(0xFFFCEDE6);
-  static const Color darkNight = Color(0xFF1D1B18);
+  static const Color day = Color(0xFFFFEDE0);
+  static const Color darkNight = Color(0xFF210702);
 
   @override
   Widget build(BuildContext context) {
     final Color base = night ? darkNight : day;
-    final Color ink = night ? const Color(0xFFE0CFBD) : const Color(0xFF6B5A52);
+    final Color ink = night ? const Color(0xFFFFDD9E) : const Color(0xFF6E3C28);
     final Color motif = night
         ? Color.lerp(roleColor, Colors.white, 0.45)!
-        : Color.lerp(roleColor, const Color(0xFF8A6A5C), 0.35)!;
+        : Color.lerp(roleColor, const Color(0xFF86513B), 0.35)!;
     return IgnorePointer(
       child: RepaintBoundary(
         child: CustomPaint(

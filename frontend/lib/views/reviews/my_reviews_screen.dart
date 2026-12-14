@@ -24,7 +24,7 @@ class MyReviewsScreen extends StatelessWidget {
     required this.reviews,
     this.rating = 0.0,
     this.reviewsCount = 0,
-    this.accent = const Color(0xFFC92A12),
+    this.accent = const Color(0xFFE53715),
   });
 
   String _asStr(dynamic v) => v == null ? '' : v.toString();
@@ -136,7 +136,7 @@ class MyReviewsScreen extends StatelessWidget {
         } else {
           icon = Icons.star_outline_rounded;
         }
-        return Icon(icon, color: const Color(0xFFF4B400), size: size.sp);
+        return Icon(icon, color: const Color(0xFFE48A00), size: size.sp);
       }),
     );
   }
@@ -156,10 +156,10 @@ class MyReviewsScreen extends StatelessWidget {
             width: 56.w,
             height: 56.w,
             decoration: BoxDecoration(
-              color: accent.withValues(alpha: 0.10),
+              color: AppColors.softTint(accent, 0.10),
               borderRadius: BorderRadius.circular(16.r),
             ),
-            child: Icon(Icons.star_rounded, color: const Color(0xFFF4B400), size: 30.sp),
+            child: Icon(Icons.star_rounded, color: const Color(0xFFE48A00), size: 30.sp),
           ),
           SizedBox(width: 14.w),
           Expanded(
@@ -319,7 +319,7 @@ class MyReviewsScreen extends StatelessWidget {
         width: 44.w,
         height: 44.w,
         decoration: BoxDecoration(
-          color: accent.withValues(alpha: 0.12),
+          color: AppColors.softTint(accent, 0.12),
           shape: BoxShape.circle,
         ),
         child: Icon(Icons.person_rounded, size: 24.sp, color: accent),

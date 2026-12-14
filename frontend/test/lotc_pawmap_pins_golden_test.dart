@@ -198,14 +198,14 @@ void main() {
 
   group('couleurs fixes de la légende (Daniel, 23/09/2026)', () {
     test('rôles, PawFollow, PawBoost, or, rose, encre', () {
-      expect(PawMapLegend.owner, const Color(0xFFC92A12));
-      expect(PawMapLegend.sitter, const Color(0xFF2563EB));
-      expect(PawMapLegend.walker, const Color(0xFF16A34A));
-      expect(PawMapLegend.pawFollow, const Color(0xFF7C3AED));
-      expect(PawMapLegend.boost, const Color(0xFF06B6D4));
-      expect(PawMapLegend.gold, const Color(0xFFF4C04A));
-      expect(PawMapLegend.friend, const Color(0xFFF06AA0));
-      expect(PawMapLegend.ink, const Color(0xFF17141F));
+      expect(PawMapLegend.owner, const Color(0xFFE53715));
+      expect(PawMapLegend.sitter, const Color(0xFF2B6AFD));
+      expect(PawMapLegend.walker, const Color(0xFF078A3C));
+      expect(PawMapLegend.pawFollow, const Color(0xFFE02F68));
+      expect(PawMapLegend.boost, const Color(0xFF1B50CC));
+      expect(PawMapLegend.gold, const Color(0xFFFFB83F));
+      expect(PawMapLegend.friend, const Color(0xFFFD729A));
+      expect(PawMapLegend.ink, const Color(0xFF210702));
     });
 
     test('les couleurs de lieu ne réutilisent aucune couleur réservée', () {
@@ -268,7 +268,7 @@ void main() {
           MaterialApp(
             debugShowCheckedModeBanner: false,
             home: Scaffold(
-              backgroundColor: const Color(0xFFF0EBE1), // fond de carte crème
+              backgroundColor: const Color(0xFFFFEDCC), // fond de carte crème
               body: Center(
                 child: RepaintBoundary(
                   key: ValueKey<String>('pin_${entry.key}'),

@@ -466,7 +466,7 @@ class _OwnerProfileViewScreenState extends State<OwnerProfileViewScreen> {
           children: [
             CircleAvatar(onBackgroundImageError: (avatar.isNotEmpty) ? netImageOnError620 : null, 
               radius: 26.r,
-              backgroundColor: _palette.accent.withValues(alpha: 0.12),
+              backgroundColor: AppColors.softTint(_palette.accent, 0.12),
               backgroundImage: avatar.isNotEmpty
                   ? CachedNetworkImageProvider(avatar, maxWidth: 200)
                         as ImageProvider

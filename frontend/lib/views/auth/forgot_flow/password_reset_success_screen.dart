@@ -106,10 +106,10 @@ class PasswordResetSuccessScreen extends StatelessWidget {
               Container(
                 padding: EdgeInsets.all(14.w),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFFBC11).withValues(alpha: 0.08),
+                  color: const Color(0xFFF79C0F).withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(16.r),
                   border: Border.all(
-                    color: const Color(0xFFFFBC11).withValues(alpha: 0.28),
+                    color: const Color(0xFFF79C0F).withValues(alpha: 0.28),
                   ),
                 ),
                 child: Row(
@@ -117,7 +117,7 @@ class PasswordResetSuccessScreen extends StatelessWidget {
                   children: [
                     Icon(
                       Icons.info_outline,
-                      color: const Color(0xFFD99400),
+                      color: const Color(0xFFC87400),
                       size: 18.sp,
                     ),
                     SizedBox(width: 10.w),
@@ -154,7 +154,7 @@ class PasswordResetSuccessScreen extends StatelessWidget {
           height: 44.w,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: AppColors.primaryColor.withValues(alpha: 0.10),
+            color: AppColors.softTint(AppColors.primaryColor, 0.10),
           ),
           child: Icon(icon, color: AppColors.primaryColor, size: 21.sp),
         ),
@@ -184,7 +184,7 @@ class PasswordResetSuccessScreen extends StatelessWidget {
         Icon(
           Icons.check_circle_rounded,
           size: 19.sp,
-          color: const Color(0xFF16A34A),
+          color: const Color(0xFF078A3C),
         ),
       ],
     );
@@ -214,7 +214,7 @@ class _AnimatedSuccessCheck extends StatelessWidget {
               height: 118.w,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: AppColors.primaryColor.withValues(alpha: 0.10),
+                color: AppColors.softTint(AppColors.primaryColor, 0.10),
                 border: Border.all(
                   color: AppColors.primaryColor.withValues(alpha: 0.22),
                   width: 2,

@@ -76,7 +76,7 @@ Widget _host(
     ),
   );
   if (shot != null) {
-    body = home640Boundary(shot, ColoredBox(color: const Color(0xFFFAF6F3), child: body));
+    body = home640Boundary(shot, ColoredBox(color: const Color(0xFFFFFAF1), child: body));
   }
   return GetMaterialApp(
     translations: AppTranslations(),
@@ -88,7 +88,7 @@ Widget _host(
       child: child!,
     ),
     home: Scaffold(
-      backgroundColor: const Color(0xFFFAF6F3),
+      backgroundColor: const Color(0xFFFFFAF1),
       body: Align(alignment: Alignment.topCenter, child: body),
     ),
   );
@@ -340,14 +340,14 @@ void main() {
           Row(children: <Widget>[
             Expanded(
               child: Container(
-                color: const Color(0xFF2457C5),
+                color: const Color(0xFF1F59E1),
                 alignment: Alignment.center,
                 child: const HomeSilhouette640(deco: HomeDeco640.dogAndCat, height: 180, opacity: 0.9),
               ),
             ),
             Expanded(
               child: Container(
-                color: const Color(0xFF1F9A4B),
+                color: const Color(0xFF078A3C),
                 alignment: Alignment.center,
                 child: const HomeSilhouette640(deco: HomeDeco640.dogOnLeash, height: 180, opacity: 0.9),
               ),

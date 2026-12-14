@@ -411,8 +411,8 @@ class _CityLocationPickerState extends State<CityLocationPicker> {
     return Material(
       key: key,
       color: isDark
-          ? _accent655.withValues(alpha: 0.16)
-          : _accent655.withValues(alpha: 0.08),
+          ? AppColors.softTint(_accent655, 0.16)
+          : AppColors.paleTint(_accent655).withValues(alpha: 0.08),
       borderRadius: BorderRadius.circular(99.r),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -502,14 +502,14 @@ class _CityLocationPickerState extends State<CityLocationPicker> {
     // profil, indication en encre teintée lisible (≥ 4,5:1).
     final Color a662 = _accent655;
     final Color line = isDark
-        ? Color.lerp(const Color(0xFF0E0A09), a662, 0.45)!
+        ? Color.lerp(const Color(0xFF210702), a662, 0.45)!
         : Color.lerp(Colors.white, a662, 0.32)!;
     final Color fill662 = isDark
-        ? Color.lerp(const Color(0xFF0E0A09), a662, 0.20)!
+        ? Color.lerp(const Color(0xFF210702), a662, 0.20)!
         // Propriétaire : le crème orangé des autres champs ; gardien /
         // promeneur : bleu / vert très pâle.
         : a662 == AppColors.ownerAccent
-            ? Color.lerp(const Color(0xFFFFF8F0), a662, 0.07)!
+            ? Color.lerp(const Color(0xFFFFFAF1), a662, 0.07)!
             : Color.lerp(Colors.white, a662, 0.10)!;
     final Color hint662 = isDark
         ? Color.lerp(Colors.white, a662, 0.35)!
@@ -728,7 +728,7 @@ class _CityLocationPickerState extends State<CityLocationPicker> {
                           decoration: BoxDecoration(
                             color: kit
                                 ? U661.quiet(context)
-                                : _accent655.withValues(alpha: 0.10),
+                                : AppColors.paleTint(_accent655).withValues(alpha: 0.10),
                             borderRadius: BorderRadius.circular(10.r),
                           ),
                           child: Icon(
@@ -849,24 +849,24 @@ class _CityLocationPickerState extends State<CityLocationPicker> {
             key: const Key('city610_pick_hint'),
             padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 9.h),
             decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF3A2414) : const Color(0xFFFFF1E0),
+              color: isDark ? const Color(0xFF3A2414) : const Color(0xFFFFF3DC),
               borderRadius: BorderRadius.circular(14.r),
               border: Border.all(
-                color: isDark ? const Color(0xFF8A4B12) : const Color(0xFFF2B36B),
+                color: isDark ? const Color(0xFF884900) : const Color(0xFFFFC35A),
               ),
             ),
             child: Row(
               children: [
                 Icon(Icons.touch_app_rounded,
                     size: 16.sp,
-                    color: isDark ? const Color(0xFFFFC27A) : const Color(0xFF9A4A00)),
+                    color: isDark ? const Color(0xFFFFCF7A) : const Color(0xFF864800)),
                 SizedBox(width: 8.w),
                 Expanded(
                   child: InterText(
                     text: 'city610_pick_from_list'.tr,
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: isDark ? const Color(0xFFFFE2BF) : const Color(0xFF7A3B00),
+                    color: isDark ? const Color(0xFFFFE7BB) : const Color(0xFF7A3B00),
                     maxLines: 3,
                   ),
                 ),
@@ -879,7 +879,7 @@ class _CityLocationPickerState extends State<CityLocationPicker> {
           Container(
             padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 9.h),
             decoration: BoxDecoration(
-              color: kit ? U661.quiet(context) : _accent655.withValues(alpha: 0.08),
+              color: kit ? U661.quiet(context) : AppColors.softTint(_accent655, 0.08),
               borderRadius: BorderRadius.circular(kit ? U661.rChip : 14.r),
               border: Border.all(
                 color: kit ? U661.line(context) : _accent655.withValues(alpha: 0.24),

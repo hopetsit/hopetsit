@@ -132,10 +132,10 @@ class PushNotificationService extends GetxService {
     return _androidChannel;
   }
 
-  /// v566 — petite icône de notification Android (res/drawable/ic_stat_notify.xml,
+  /// v566 — petite icône de notification Android (res/drawable-*/ic_notification.png,
   /// protégée du réducteur de ressources par res/raw/keep.xml).
-  static const String _smallIcon = 'ic_stat_notify';
-  static const Color _accent = Color(0xFFD83C28);
+  static const String _smallIcon = 'ic_notification';
+  static const Color _accent = Color(0xFFE53715);
 
   /// v566 — identifiant STABLE de la notification locale affichée pour une
   /// notification serveur : permet de la retirer de la barre système quand elle

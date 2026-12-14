@@ -32,16 +32,16 @@ import 'pawmap_pins.dart';
 import 'pawmap_plush_month618.dart';
 
 // ── Palette locale (mêmes crèmes que l'écran d'aide) ───────────────────────
-const Color _inkWarm = Color(0xFF231715);
+const Color _inkWarm = Color(0xFF210702);
 const Color _cardDark = Color(0xFF321E18);
-const Color _creamDeep = Color(0xFFFCEDE4);
-const Color _goldInk = Color(0xFF8A5A00);
-const Color _goldInkDark = Color(0xFFFFD98A);
+const Color _creamDeep = Color(0xFFFFEBDE);
+const Color _goldInk = Color(0xFF793F00);
+const Color _goldInkDark = Color(0xFFFFD58A);
 
 Color _titleInk(BuildContext c) =>
-    PawMapTheme.isDark(c) ? const Color(0xFFFBEFE6) : _inkWarm;
+    PawMapTheme.isDark(c) ? const Color(0xFFFFECDF) : _inkWarm;
 Color _warmBody(BuildContext c) =>
-    PawMapTheme.isDark(c) ? const Color(0xFFEBDDD6) : const Color(0xFF42261F);
+    PawMapTheme.isDark(c) ? const Color(0xFFFFDFCD) : const Color(0xFF42261F);
 bool _reduceMotion(BuildContext c) =>
     MediaQuery.maybeDisableAnimationsOf(c) ?? false;
 
@@ -161,7 +161,7 @@ class _PawHelpHero619State extends State<PawHelpHero619>
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFFE0553F), PawMapTheme.accent, Color(0xFF9E1F0B)],
+          colors: [Color(0xFFFD6D1C), Color(0xFFF5551A), Color(0xFFE53715)],
         ),
         boxShadow: [
           BoxShadow(
@@ -175,15 +175,9 @@ class _PawHelpHero619State extends State<PawHelpHero619>
           animation: _c,
           builder: (_, __) {
             final t = Curves.easeInOutCubic.transform(_c.value);
-            // Les doigts sortent en cascade (droite → gauche), comme au splash.
-            final toes = <double>[
-              for (var i = 0; i < 4; i++)
-                ((t * 1.6) - i * 0.15).clamp(0.0, 1.0),
-            ];
-            return PawGlyph(
-              size: 66.w,
-              toeProgress: toes,
-              toeOpacity: toes,
+            return Transform.scale(
+              scale: 0.86 + 0.14 * t,
+              child: PawMapLogo(size: 70.w),
             );
           },
         ),
@@ -199,14 +193,14 @@ class _PawHelpHero619State extends State<PawHelpHero619>
           end: Alignment.bottomRight,
           colors: dark
               ? const [Color(0xFF3A2016), _cardDark]
-              : const [Color(0xFFFFF1E8), Color(0xFFFFFBF7)],
+              : const [Color(0xFFFFF0E4), Color(0xFFFFFAF1)],
         ),
         borderRadius: BorderRadius.circular(24.r),
         border: Border.all(
             color: PawMapTheme.accent.withValues(alpha: dark ? 0.35 : 0.2)),
         boxShadow: [
           BoxShadow(
-              color: (dark ? const Color(0xFF0E0605) : const Color(0xFF9A3412))
+              color: (dark ? const Color(0xFF210702) : const Color(0xFFA82E06))
                   .withValues(alpha: dark ? 0.35 : 0.10),
               blurRadius: 18,
               offset: const Offset(0, 8)),
@@ -246,7 +240,7 @@ class _PawHelpHero619State extends State<PawHelpHero619>
                 padding: EdgeInsets.only(top: 1.h),
                 child: PawIconWidget(PawIcon.lock,
                     size: 15.sp,
-                    color: dark ? const Color(0xFF7FE39A) : const Color(0xFF1F7A37)),
+                    color: dark ? const Color(0xFF76DDA1) : const Color(0xFF077A38)),
               ),
               SizedBox(width: 6.w),
               Flexible(
@@ -257,7 +251,7 @@ class _PawHelpHero619State extends State<PawHelpHero619>
                       size: 12.sp,
                       weight: FontWeight.w700,
                       height: 1.3,
-                      color: dark ? const Color(0xFF7FE39A) : const Color(0xFF1F7A37)),
+                      color: dark ? const Color(0xFF76DDA1) : const Color(0xFF077A38)),
                 ),
               ),
             ],
@@ -301,7 +295,7 @@ class PawHelpSteps619 extends StatelessWidget {
                           size: 12.sp,
                           weight: FontWeight.w800,
                           letterSpacing: 2.4,
-                          color: dark ? const Color(0xFFFF9A85) : PawMapTheme.accent),
+                          color: dark ? const Color(0xFFFFB588) : PawMapTheme.accent),
                     ),
                     SizedBox(height: 6.h),
                     Text(
@@ -352,7 +346,7 @@ class PawHelpCategories619 extends StatelessWidget {
               style: PawMapTheme.fontOn(context,
                   size: 12.sp,
                   weight: FontWeight.w800,
-                  color: dark ? const Color(0xFFFF9A85) : const Color(0xFF7A1D0C)),
+                  color: dark ? const Color(0xFFFFB588) : const Color(0xFF832404)),
             ),
           ),
           SizedBox(height: 8.h),
@@ -486,10 +480,10 @@ class PawHelpPointsTeaser619 extends StatelessWidget {
           end: Alignment.bottomRight,
           colors: dark
               ? const [Color(0xFF3A2D10), Color(0xFF2A2010)]
-              : const [Color(0xFFFFF6DB), Color(0xFFFFFBF0), Color(0xFFFFFFFF)],
+              : const [Color(0xFFFFF1D6), Color(0xFFFFFAF1), Color(0xFFFFFFFF)],
         ),
         borderRadius: BorderRadius.circular(20.r),
-        border: Border.all(color: const Color(0xFFF1D9A6)),
+        border: Border.all(color: const Color(0xFFFFDB98)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -504,11 +498,11 @@ class PawHelpPointsTeaser619 extends StatelessWidget {
                   gradient: const LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [Color(0xFFFFE7A3), Color(0xFFF4C04A)],
+                    colors: [Color(0xFFFFDFA3), Color(0xFFFFB83F)],
                   ),
                   boxShadow: [
                     BoxShadow(
-                        color: const Color(0xFFB07800).withValues(alpha: 0.45),
+                        color: const Color(0xFF9C5500).withValues(alpha: 0.45),
                         blurRadius: 10,
                         offset: const Offset(0, 4)),
                   ],
@@ -539,7 +533,7 @@ class PawHelpPointsTeaser619 extends StatelessWidget {
             child: _PillButton(
               key: const ValueKey<String>('help619_see_points'),
               label: 'help619_see_all'.tr,
-              colors: const [Color(0xFFF4C04A), Color(0xFFD99A0B), Color(0xFFB07800)],
+              colors: const [Color(0xFFFFB83F), Color(0xFFD47D00), Color(0xFF9C5500)],
               onTap: onSeePoints,
             ),
           ),
@@ -559,7 +553,7 @@ class PawHelpNews619 extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = PawMapTheme.isDark(context);
-    const Color month = Color(0xFFC2571A);
+    const Color month = Color(0xFFCF3A0B);
     final plush = Padding(
       padding: EdgeInsets.only(top: 2.h),
       child: Wrap(
@@ -585,14 +579,14 @@ class PawHelpNews619 extends StatelessWidget {
             fit: BoxFit.contain,
             errorBuilder: (_, __, ___) => PawIconWidget(PawIcon.crown,
                 size: 36.sp,
-                color: const Color(0xFFFFD34D),
-                fill: const Color(0xFFFFD34D))),
+                color: const Color(0xFFFFB83F),
+                fill: const Color(0xFFFFB83F))),
         SizedBox(width: 10.w),
         Text('×2',
             style: PawMapTheme.fontOn(context,
                 size: 28.sp,
                 weight: FontWeight.w800,
-                color: const Color(0xFFFFD34D))),
+                color: const Color(0xFFFFB83F))),
       ],
     );
     return Padding(
@@ -609,9 +603,9 @@ class PawHelpNews619 extends StatelessWidget {
             body: 'help619_month_b'.tr,
             colors: dark
                 ? const [Color(0xFF3F2414), Color(0xFF2E1A10)]
-                : const [Color(0xFFFFF1E6), Color(0xFFFFFFFF)],
-            ring: const Color(0xFFF6C9A8),
-            titleColor: dark ? const Color(0xFFFFB38A) : const Color(0xFF9A3412),
+                : const [Color(0xFFFFF5E2), Color(0xFFFFFFFF)],
+            ring: const Color(0xFFFFC5A2),
+            titleColor: dark ? const Color(0xFFFFB88E) : const Color(0xFFA82E06),
           ),
           SizedBox(height: 10.h),
           _NewsCard(
@@ -621,8 +615,8 @@ class PawHelpNews619 extends StatelessWidget {
             body: 'help619_pins_b'.tr,
             colors: dark
                 ? const [Color(0xFF3A2D10), Color(0xFF2A2010)]
-                : const [Color(0xFFFFF6DB), Color(0xFFFFFFFF)],
-            ring: const Color(0xFFF1D9A6),
+                : const [Color(0xFFFFF1D6), Color(0xFFFFFFFF)],
+            ring: const Color(0xFFFFDB98),
             titleColor: dark ? _goldInkDark : _goldInk,
           ),
           SizedBox(height: 10.h),
@@ -631,10 +625,10 @@ class PawHelpNews619 extends StatelessWidget {
             visual: x2,
             title: 'help619_premium_t'.tr,
             body: 'help619_premium_b'.tr,
-            colors: const [Color(0xFF2A2219), Color(0xFF15120D)],
+            colors: const [Color(0xFF2A2219), Color(0xFF210702)],
             ring: const Color(0xFF4A3A22),
-            titleColor: const Color(0xFFFFD34D),
-            bodyColor: const Color(0xFFFDF8F7),
+            titleColor: const Color(0xFFFFB83F),
+            bodyColor: const Color(0xFFFFFAF1),
           ),
           SizedBox(height: 10.h),
           Text(
@@ -651,7 +645,7 @@ class PawHelpNews619 extends StatelessWidget {
             child: _PillButton(
               key: const ValueKey<String>('help619_ppg_link'),
               label: 'help619_ppg_link'.tr,
-              colors: const [Color(0xFFF4C04A), Color(0xFFD99A0B), Color(0xFFB07800)],
+              colors: const [Color(0xFFFFB83F), Color(0xFFD47D00), Color(0xFF9C5500)],
               onTap: onPawPoints,
             ),
           ),
@@ -752,9 +746,9 @@ class PawHelpPlan619 {
 }
 
 const List<PawHelpPlan619> kPawHelpPlans619 = <PawHelpPlan619>[
-  PawHelpPlan619('pf', 'PawFollow', Color(0xFF6A34E0), 1, PawCardIcons.follow),
-  PawHelpPlan619('ps', 'PawSpot', Color(0xFFE8890A), 2, PawCardIcons.spot),
-  PawHelpPlan619('pp', 'PawPremium', Color(0xFFB8860B), 3, PawCardIcons.premium),
+  PawHelpPlan619('pf', 'PawFollow', Color(0xFFEE386F), 1, PawCardIcons.follow),
+  PawHelpPlan619('ps', 'PawSpot', Color(0xFFE28800), 2, PawCardIcons.spot),
+  PawHelpPlan619('pp', 'PawPremium', Color(0xFFB06300), 3, PawCardIcons.premium),
 ];
 
 class PawHelpSubscriptions619 extends StatelessWidget {
@@ -808,7 +802,6 @@ class _GlassPlanCard extends StatelessWidget {
     final Color base1 = dark ? Color.lerp(a, Colors.black, 0.62)! : Color.lerp(a, Colors.white, 0.86)!;
     final Color base2 = dark ? Color.lerp(a, Colors.black, 0.78)! : Color.lerp(a, Colors.white, 0.95)!;
     final Color inner = dark ? Color.lerp(a, Colors.black, 0.84)! : Colors.white.withValues(alpha: 0.88);
-    final Color gloss = dark ? Color.lerp(a, Colors.white, 0.5)! : Colors.white;
     final String free = 'help619_sub_${plan.id}_free'.tr;
     final String plus = 'help619_sub_${plan.id}_plus'.tr;
     return ClipRRect(
@@ -822,27 +815,6 @@ class _GlassPlanCard extends StatelessWidget {
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                     colors: [base1, base2]),
-              ),
-            ),
-          ),
-          // Reflet du verre : moitié haute plus claire, fondu vers le bas.
-          Positioned(
-            left: 0,
-            right: 0,
-            top: 0,
-            height: 72.h,
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      gloss.withValues(alpha: dark ? 0.16 : 0.6),
-                      gloss.withValues(alpha: 0),
-                    ],
-                  ),
-                ),
               ),
             ),
           ),
@@ -910,7 +882,7 @@ class _GlassPlanCard extends StatelessWidget {
                         padding: EdgeInsets.only(top: 2.h),
                         child: Icon(Icons.check_rounded,
                             size: 16.sp,
-                            color: dark ? const Color(0xFF7FE39A) : const Color(0xFF15803D)),
+                            color: dark ? const Color(0xFF76DDA1) : const Color(0xFF077A38)),
                       ),
                       SizedBox(width: 4.w),
                       Expanded(
@@ -919,7 +891,7 @@ class _GlassPlanCard extends StatelessWidget {
                                 size: 13.sp,
                                 weight: FontWeight.w700,
                                 height: 1.35,
-                                color: dark ? const Color(0xFF7FE39A) : const Color(0xFF15803D))),
+                                color: dark ? const Color(0xFF76DDA1) : const Color(0xFF077A38))),
                       ),
                     ],
                   ),
@@ -1002,13 +974,13 @@ class _PremiumBand extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF2A2219), Color(0xFF15120D)],
+          colors: [Color(0xFF2A2219), Color(0xFF210702)],
         ),
         borderRadius: BorderRadius.circular(22.r),
         border: Border.all(color: const Color(0xFF4A3A22)),
         boxShadow: [
           BoxShadow(
-              color: const Color(0xFF0F0B08).withValues(alpha: 0.35),
+              color: const Color(0xFF210702).withValues(alpha: 0.35),
               blurRadius: 16,
               offset: const Offset(0, 6)),
         ],
@@ -1024,8 +996,8 @@ class _PremiumBand extends StatelessWidget {
                   fit: BoxFit.contain,
                   errorBuilder: (_, __, ___) => PawIconWidget(PawIcon.crown,
                       size: 44.sp,
-                      color: const Color(0xFFFFD34D),
-                      fill: const Color(0xFFFFD34D))),
+                      color: const Color(0xFFFFB83F),
+                      fill: const Color(0xFFFFB83F))),
               SizedBox(width: 12.w),
               Expanded(
                 child: Column(
@@ -1035,14 +1007,14 @@ class _PremiumBand extends StatelessWidget {
                         style: PawMapTheme.fontOn(context,
                             size: 18.sp,
                             weight: FontWeight.w800,
-                            color: const Color(0xFFFFD34D))),
+                            color: const Color(0xFFFFB83F))),
                     SizedBox(height: 3.h),
                     Text('help619_premium_sub'.tr,
                         style: PawMapTheme.fontOn(context,
                             size: 13.sp,
                             weight: FontWeight.w500,
                             height: 1.4,
-                            color: const Color(0xFFFDF8F7))),
+                            color: const Color(0xFFFFFAF1))),
                   ],
                 ),
               ),
@@ -1054,8 +1026,8 @@ class _PremiumBand extends StatelessWidget {
             child: _PillButton(
               key: const ValueKey<String>('help619_premium_cta'),
               label: 'help619_premium_cta'.tr,
-              colors: const [Color(0xFFFFE7A3), Color(0xFFF4C04A)],
-              ink: const Color(0xFF231715),
+              colors: const [Color(0xFFFFDFA3), Color(0xFFFFB83F)],
+              ink: const Color(0xFF210702),
               onTap: onOpen,
             ),
           ),

@@ -151,7 +151,7 @@ void main() {
                 name: 'PawSpot',
                 subtitle: '',
                 icon: Icons.stars_rounded,
-                color: const Color(0xFFE8920A),
+                color: const Color(0xFFE28800),
                 owned: true,
                 on: w.layer,
                 onToggle: () async {

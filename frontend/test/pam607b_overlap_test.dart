@@ -243,7 +243,7 @@ void main() {
         final img = await renderPinImage(56 + 60, 56 + 60 + 14, (cv) {
           PawMapPinPainter.paintPhotoDot(cv,
               avatar: null,
-              ringColor: const Color(0xFFC92A12),
+              ringColor: const Color(0xFFE53715),
               size: 56,
               label: 'Moi',
               crown: true,

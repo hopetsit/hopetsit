@@ -99,7 +99,7 @@ void main() {
             child: PawButton(
               label: l,
               onTap: () {},
-              color: const Color(0xFF2563EB),
+              color: const Color(0xFF2B6AFD),
               icon: PawIcon.house,
               kind: kind,
               price: i % 4 == 0 ? '25 €' : null,

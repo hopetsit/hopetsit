@@ -246,7 +246,7 @@ void main() {
           pay: 'pending', service: 'house_sitting'));
       await t.pumpWidget(lotdApp(Scaffold(
           body: SingleChildScrollView(
-              child: BookingHubCard0812(booking: b, role: 'sitter', accent: const Color(0xFF2563EB), openDetail: (_) {})))));
+              child: BookingHubCard0812(booking: b, role: 'sitter', accent: const Color(0xFF2B6AFD), openDetail: (_) {})))));
       await lotdSettle(t);
       expect(t.takeException(), isNull);
       // 664 — une pastille (le prix est accepté, rien n'est payé) + qui agit.
@@ -256,7 +256,7 @@ void main() {
       // Couleur de la grammaire (rose), pas le bleu du gardien.
       final chip = t.widget<Icon>(find.descendant(
           of: find.byKey(const ValueKey<String>('st0912_chip_accepted')), matching: find.byType(Icon)));
-      expect(chip.color, const Color(0xFF9D174D));
+      expect(chip.color, const Color(0xFFA61B4C));
     });
 
     testWidgets('notification « Candidature acceptée » : pastille rose', (t) async {
@@ -391,7 +391,7 @@ void main() {
                     alignment: Alignment.bottomCenter,
                     child: HandoverActionSheet(
                       isPickup: true,
-                      accent: const Color(0xFF16A34A),
+                      accent: const Color(0xFF078A3C),
                       onSubmit: (p) async => sent = p,
                     ),
                   ),

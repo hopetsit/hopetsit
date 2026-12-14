@@ -218,7 +218,7 @@ class _PromoCodeSheetBodyState extends State<_PromoCodeSheetBody> {
                 width: 44.w,
                 height: 44.w,
                 decoration: BoxDecoration(
-                  color: accent.withValues(alpha: 0.12),
+                  color: AppColors.softTint(accent, 0.12),
                   borderRadius: BorderRadius.circular(14.r),
                 ),
                 child: Icon(Icons.confirmation_number_rounded, color: accent, size: 22.sp),
@@ -403,7 +403,7 @@ class _SuccessCard extends StatelessWidget {
         Container(
           padding: EdgeInsets.all(18.w),
           decoration: BoxDecoration(
-            color: accent.withValues(alpha: 0.08),
+            color: AppColors.softTint(accent, 0.08),
             borderRadius: BorderRadius.circular(18.r),
             border: Border.all(color: accent.withValues(alpha: 0.35)),
           ),
@@ -669,7 +669,7 @@ class _PromoPopupState extends State<PromoPopup> with SingleTickerProviderStateM
               border: Border.all(color: accent.withValues(alpha: 0.25)),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFF1E1513).withValues(alpha: 0.16),
+                  color: const Color(0xFF210702).withValues(alpha: 0.16),
                   blurRadius: 24,
                   offset: const Offset(0, 10),
                 ),
@@ -681,7 +681,7 @@ class _PromoPopupState extends State<PromoPopup> with SingleTickerProviderStateM
                   width: 42.w,
                   height: 42.w,
                   decoration: BoxDecoration(
-                    color: accent.withValues(alpha: 0.12),
+                    color: AppColors.softTint(accent, 0.12),
                     borderRadius: BorderRadius.circular(13.r),
                   ),
                   child: Icon(Icons.local_offer_rounded, color: accent, size: 22.sp),

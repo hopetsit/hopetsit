@@ -47,7 +47,7 @@ Color bookingToneForeground(BuildContext context, Color tone) =>
 
 /// Fond teinté d'une pastille d'état (≈ 18 % d'alpha, un peu plus en sombre).
 Color bookingToneSurface(BuildContext context, Color tone) =>
-    tone.withValues(alpha: _isDark(context) ? 0.22 : 0.14);
+    AppColors.softTint(tone, _isDark(context) ? 0.22 : 0.14);
 
 /// Couleur + libellé d'un statut de réservation (fusion statut + paiement).
 class BookingStatusStyle {
@@ -73,22 +73,22 @@ class BookingStatusStyle {
     // 655 (audit 31) — acceptée mais pas encore payée : UN statut qui dit la
     // suite, selon qui regarde (« À payer » / « Paiement attendu »).
     if ((primary == 'agreed' || primary == 'accepted') && pay != 'paid' && viewer.isNotEmpty) {
-      return BookingStatusStyle(const Color(0xFFF59E0B),
+      return BookingStatusStyle(const Color(0xFFF09300),
           viewer == 'owner' ? 'bk655_to_pay'.tr : 'bk655_awaiting_pay'.tr,
           viewer == 'owner' ? Icons.credit_card_rounded : Icons.hourglass_top_rounded);
     }
     switch (primary) {
       case 'paid':
-        return BookingStatusStyle(const Color(0xFF16A34A),
+        return BookingStatusStyle(const Color(0xFF078A3C),
             'status_paid_label'.tr, Icons.check_circle_rounded);
       case 'completed':
-        return BookingStatusStyle(const Color(0xFF16A34A),
+        return BookingStatusStyle(const Color(0xFF078A3C),
             'status_completed_label'.tr, Icons.verified_rounded);
       case 'pending':
-        return BookingStatusStyle(const Color(0xFFF59E0B),
+        return BookingStatusStyle(const Color(0xFFF09300),
             'status_pending_label'.tr, Icons.schedule_rounded);
       case 'payment_pending':
-        return BookingStatusStyle(const Color(0xFFF59E0B),
+        return BookingStatusStyle(const Color(0xFFF09300),
             'status_payment_pending_label'.tr, Icons.schedule_rounded);
       case 'agreed':
       case 'accepted':
@@ -99,13 +99,13 @@ class BookingStatusStyle {
         return BookingStatusStyle(G662.toneAt(accent ?? AppColors.activeRoleAccent(), 0.45, 0.42),
             'status_cancelled_label'.tr, Icons.cancel_rounded);
       case 'refunded':
-        return BookingStatusStyle(const Color(0xFF2563EB),
+        return BookingStatusStyle(const Color(0xFF2B6AFD),
             'status_refunded_label'.tr, Icons.undo_rounded);
       case 'failed':
-        return BookingStatusStyle(const Color(0xFFEF4444),
+        return BookingStatusStyle(const Color(0xFFE63131),
             'status_failed_label'.tr, Icons.error_rounded);
       case 'payment_failed':
-        return BookingStatusStyle(const Color(0xFFEF4444),
+        return BookingStatusStyle(const Color(0xFFE63131),
             'status_payment_failed_label'.tr, Icons.error_rounded);
       default:
         return BookingStatusStyle(
@@ -237,7 +237,7 @@ class BookingFilterBar extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: isSel
                             ? Colors.white.withValues(alpha: 0.25)
-                            : accent.withValues(alpha: 0.14),
+                            : AppColors.paleTint(accent).withValues(alpha: 0.14),
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: InterText(
@@ -431,7 +431,7 @@ class _BookingSegmentedTabsState extends State<BookingSegmentedTabs> {
                     decoration: BoxDecoration(
                       color: selected
                           ? AppColors.whiteColor.withValues(alpha: 0.26)
-                          : widget.accent.withValues(alpha: 0.16),
+                          : AppColors.paleTint(widget.accent).withValues(alpha: 0.16),
                       borderRadius: BorderRadius.circular(999),
                     ),
                     child: InterText(
@@ -652,7 +652,7 @@ class BookingMetaChip extends StatelessWidget {
           // passée), plus le gris neutre du texte secondaire.
           color: tint == null
               ? G662.quiet(context)
-              : tint!.withValues(alpha: _isDark(context) ? 0.18 : 0.09),
+              : AppColors.softTint(tint!, _isDark(context) ? 0.18 : 0.09),
           borderRadius: BorderRadius.circular(10.r),
         ),
         child: Row(
@@ -876,7 +876,7 @@ class BookingEmptyState extends StatelessWidget {
             width: 108.w,
             height: 108.w,
             decoration: BoxDecoration(
-              color: accent.withValues(alpha: _isDark(context) ? 0.12 : 0.06),
+              color: AppColors.softTint(accent, _isDark(context) ? 0.12 : 0.06),
               shape: BoxShape.circle,
             ),
             alignment: Alignment.center,
@@ -884,7 +884,7 @@ class BookingEmptyState extends StatelessWidget {
               width: 78.w,
               height: 78.w,
               decoration: BoxDecoration(
-                color: accent.withValues(alpha: _isDark(context) ? 0.24 : 0.12),
+                color: AppColors.softTint(accent, _isDark(context) ? 0.24 : 0.12),
                 shape: BoxShape.circle,
               ),
               child: Icon(icon,
@@ -935,7 +935,7 @@ class BookingErrorState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const red = Color(0xFFDC2626);
+    const red = Color(0xFFE63131);
     return ListView(
       shrinkWrap: embedded,
       physics: embedded
@@ -949,7 +949,7 @@ class BookingErrorState extends StatelessWidget {
             width: 84.w,
             height: 84.w,
             decoration: BoxDecoration(
-              color: red.withValues(alpha: _isDark(context) ? 0.22 : 0.10),
+              color: AppColors.softTint(red, _isDark(context) ? 0.22 : 0.10),
               shape: BoxShape.circle,
             ),
             child: Icon(Icons.cloud_off_rounded,
@@ -1026,7 +1026,7 @@ class _BookingLoadingListState extends State<BookingLoadingList>
       decoration: BoxDecoration(
         // Lot D — os à la teinte du rôle (le brun translucide lisait « gris »
         // sur les captures du flux promeneur).
-        color: widget.accent.withValues(alpha: 0.16),
+        color: AppColors.softTint(widget.accent, 0.16),
         borderRadius: BorderRadius.circular(8.r),
       ),
     );

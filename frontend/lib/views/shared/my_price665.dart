@@ -258,7 +258,7 @@ class _MyPriceSheet665State extends State<MyPriceSheet665> {
             line.isEmpty ? ' ' : line,
             key: const ValueKey<String>('price665_line'),
             textAlign: TextAlign.center,
-            style: T661.bodyStrong(context, color: v != null && !_inRange ? U661.accentDeep(context, const Color(0xFFD32F2F)) : deep),
+            style: T661.bodyStrong(context, color: v != null && !_inRange ? U661.accentDeep(context, const Color(0xFFE63131)) : deep),
           ),
           const SizedBox(height: 18),
           Primary661(

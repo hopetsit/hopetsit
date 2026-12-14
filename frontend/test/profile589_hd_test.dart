@@ -140,7 +140,7 @@ Widget _profilePage({String name = 'Jean-Baptiste de la Tour-Maubourg'}) {
                     statusChip: const PublicProfileStatusPill(
                       icon: Icons.check_circle_rounded,
                       label: 'Disponible cette semaine',
-                      tone: Color(0xFF16A34A),
+                      tone: Color(0xFF078A3C),
                     ),
                     location: 'Paris 11e, Île-de-France, France',
                     subtitle: 'Membre depuis septembre 2026',

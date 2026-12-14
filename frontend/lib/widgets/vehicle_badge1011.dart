@@ -22,7 +22,7 @@ class VehicleBadge1011 extends StatelessWidget {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
       decoration: BoxDecoration(
-        color: accent.withValues(alpha: 0.12),
+        color: AppColors.softTint(accent, 0.12),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(

@@ -130,7 +130,7 @@ class EditProfileAvatar extends StatelessWidget {
                       ),
                       child: CircleAvatar(
                         radius: r,
-                        backgroundColor: accent.withValues(alpha: 0.12),
+                        backgroundColor: AppColors.softTint(accent, 0.12),
                         backgroundImage: provider,
                         child: provider == null
                             ? Icon(placeholderIcon, size: r * 0.8, color: accent)
@@ -378,7 +378,7 @@ class ProfileLanguageChips extends StatelessWidget {
               duration: const Duration(milliseconds: 150),
               padding: EdgeInsets.symmetric(horizontal: 13.w, vertical: 8.h),
               decoration: BoxDecoration(
-                color: isSel ? accent.withValues(alpha: 0.14) : AppColors.scaffold(context),
+                color: isSel ? AppColors.softTint(accent, 0.14) : AppColors.scaffold(context),
                 borderRadius: BorderRadius.circular(20.r),
                 border: Border.all(
                   color: isSel ? accent : AppColors.divider(context),
@@ -427,7 +427,7 @@ class ProfileSwitchRow extends StatelessWidget {
           width: 36.w,
           height: 36.w,
           decoration: BoxDecoration(
-            color: accent.withValues(alpha: 0.12),
+            color: AppColors.softTint(accent, 0.12),
             borderRadius: BorderRadius.circular(11.r),
           ),
           child: Icon(icon, size: 18.sp, color: accent),
@@ -601,7 +601,7 @@ class ProfileStatusPill extends StatelessWidget {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
+        color: AppColors.softTint(color, 0.12),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(

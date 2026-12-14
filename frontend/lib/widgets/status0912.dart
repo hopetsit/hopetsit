@@ -79,10 +79,10 @@ enum StatusKind0912 {
   earnings,
 }
 
-const Color kStatusPink0912 = Color(0xFFBE185D);
-const Color kStatusYellow0912 = Color(0xFFB45309);
-const Color kStatusRed0912 = Color(0xFFB91C1C);
-const Color kStatusNeutral0912 = Color(0xFF6E4F48); // 09/12 intégration : brun de la marque (garde « pas de gris »)
+const Color kStatusPink0912 = Color(0xFFC42259);
+const Color kStatusYellow0912 = Color(0xFFBA3408);
+const Color kStatusRed0912 = Color(0xFFC22323);
+const Color kStatusNeutral0912 = Color(0xFF6A3825); // 09/12 intégration : brun de la marque (garde « pas de gris »)
 
 StatusTone0912 statusTone0912(StatusKind0912 k) {
   switch (k) {
@@ -150,16 +150,16 @@ StatusColors0912 statusColorsFor0912(StatusTone0912 t, {required bool dark}) {
   switch (t) {
     case StatusTone0912.pink:
       return dark
-          ? const StatusColors0912(Color(0xFF3B1A2B), Color(0xFFF9A8D4), kStatusPink0912)
-          : const StatusColors0912(Color(0xFFFCE7F3), Color(0xFF9D174D), kStatusPink0912);
+          ? const StatusColors0912(Color(0xFF300F06), Color(0xFFFFB2C8), kStatusPink0912)
+          : const StatusColors0912(Color(0xFFFFE9EF), Color(0xFFA61B4C), kStatusPink0912);
     case StatusTone0912.yellow:
       return dark
-          ? const StatusColors0912(Color(0xFF3A2C0B), Color(0xFFFCD34D), kStatusYellow0912)
-          : const StatusColors0912(Color(0xFFFEF3C7), Color(0xFF78350F), kStatusYellow0912);
+          ? const StatusColors0912(Color(0xFF3A2C0B), Color(0xFFFFB83F), kStatusYellow0912)
+          : const StatusColors0912(Color(0xFFFFE9C1), Color(0xFF842404), kStatusYellow0912);
     case StatusTone0912.red:
       return dark
-          ? const StatusColors0912(Color(0xFF3B1515), Color(0xFFFCA5A5), kStatusRed0912)
-          : const StatusColors0912(Color(0xFFFEE2E2), Color(0xFF991B1B), kStatusRed0912);
+          ? const StatusColors0912(Color(0xFF3B1515), Color(0xFFFFC7A4), kStatusRed0912)
+          : const StatusColors0912(Color(0xFFFFEBDE), Color(0xFFAD1E1E), kStatusRed0912);
     case StatusTone0912.neutral:
       // 662 (Daniel 11/12 : « la règle de aucun gris n'est pas respectée ») —
       // le statut neutre prend la couleur du profil actif, très pâle, texte
@@ -657,20 +657,20 @@ class G662 {
 
   /// Fond de page : pâle du profil (vert / bleu / orangé), jamais beige-gris.
   static Color bg(BuildContext c, {Color? accent}) =>
-      _d(c) ? toneAt(_a(accent), 0.45, 0.08) : toneAt(_a(accent), 0.62, 0.935);
+      _d(c) ? toneAt(_a(accent), 0.45, 0.08) : AppColors.pageFor(_a(accent));
 
   /// Surface d'une carte / feuille : le plus pâle du profil (clair), foncé
   /// teinté (sombre). Écart des canaux ≥ 14 : jamais un blanc ni un beige.
   static Color surface(BuildContext c, {Color? accent}) =>
-      _d(c) ? toneAt(_a(accent), 0.40, 0.12) : toneAt(_a(accent), 0.85, 0.965);
+      _d(c) ? toneAt(_a(accent), 0.40, 0.12) : AppColors.cardFor(_a(accent));
 
   /// Filet 1 px, séparateurs.
   static Color line(BuildContext c, {Color? accent}) =>
-      _d(c) ? toneAt(_a(accent), 0.30, 0.25) : toneAt(_a(accent), 0.46, 0.86);
+      _d(c) ? toneAt(_a(accent), 0.30, 0.25) : AppColors.wash(_a(accent), 0.26);
 
   /// Fond d'une pastille / puce au repos.
   static Color quiet(BuildContext c, {Color? accent}) =>
-      _d(c) ? toneAt(_a(accent), 0.40, 0.17) : toneAt(_a(accent), 0.75, 0.92);
+      _d(c) ? toneAt(_a(accent), 0.40, 0.17) : AppColors.wash(_a(accent), 0.15);
 
   /// Texte secondaire : encre teintée du profil.
   static Color soft(BuildContext c, {Color? accent}) =>
@@ -801,8 +801,8 @@ class Secondary662 extends StatelessWidget {
         child: InkWell(
           borderRadius: r,
           onTap: onTap,
-          splashColor: a.withValues(alpha: 0.12),
-          highlightColor: a.withValues(alpha: 0.08),
+          splashColor: AppColors.paleTint(a).withValues(alpha: 0.12),
+          highlightColor: AppColors.paleTint(a).withValues(alpha: 0.08),
           child: Container(
             constraints: BoxConstraints(minHeight: height, minWidth: double.infinity),
             padding: const EdgeInsets.symmetric(horizontal: U661.s2, vertical: 10),

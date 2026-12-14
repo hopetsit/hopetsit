@@ -191,7 +191,7 @@ class _ChatConversationBodyState extends State<ChatConversationBody>
                   style: TextStyle(
                     fontSize: 11.5.sp,
                     fontWeight: FontWeight.w700,
-                    color: widget.theme.accent,
+                    color: widget.theme.accentOn(context),
                   ),
                   textAlign: TextAlign.center,
                 ),

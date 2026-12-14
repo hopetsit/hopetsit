@@ -486,10 +486,7 @@ class _ChatContextBar0812State extends State<ChatContextBar0812> {
       width: double.infinity,
       padding: EdgeInsets.fromLTRB(14.w, 9.h, 14.w, 9.h),
       decoration: BoxDecoration(
-        color: dark
-            ? widget.accent.withValues(alpha: 0.14)
-            : Color.alphaBlend(
-                widget.accent.withValues(alpha: 0.06), Colors.white),
+        color: AppColors.softTint(widget.accent, dark ? 0.14 : 0.08),
         border: Border(
           bottom: BorderSide(color: widget.accent.withValues(alpha: 0.25)),
         ),
@@ -535,7 +532,7 @@ class _ChatContextBar0812State extends State<ChatContextBar0812> {
                         text: net,
                         fontSize: 12.sp,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.accentOn(context, const Color(0xFF15803D)),
+                        color: AppColors.accentOn(context, const Color(0xFF077A38)),
                         maxLines: 1,
                       ),
                     ],
@@ -584,7 +581,7 @@ class _PetDot extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: accent.withValues(alpha: 0.14),
+        color: AppColors.softTint(accent, 0.14),
         shape: BoxShape.circle,
       ),
       child: Icon(Icons.pets_rounded,

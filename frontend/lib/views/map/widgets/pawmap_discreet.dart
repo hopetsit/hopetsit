@@ -322,7 +322,7 @@ class _PawMapOptionsHandleState extends State<PawMapOptionsHandle> {
     final bool label = widget.showLabel || _peekLabel;
     final Color role = widget.roleColor;
     final Color surface =
-        dark ? const Color(0xFF2D1F1B) : const Color(0xFFFFFBF7);
+        dark ? const Color(0xFF2D1F1B) : const Color(0xFFFFFAF1);
     return Semantics(
       button: true,
       label: 'pawmap586_handle_hint'.tr,
@@ -452,7 +452,7 @@ class PawCapsuleEyeButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool dark = PawMapTheme.isDark(context);
-    final Color ink = dark ? const Color(0xFFFAECE9) : PawMapLegend.ink;
+    final Color ink = dark ? const Color(0xFFFFEDE1) : PawMapLegend.ink;
     final bool on = state != 'all';
     return Tooltip(
       message: '$_label — $_desc',
@@ -557,8 +557,8 @@ class PawCapsuleRoleAction extends StatefulWidget {
   final VoidCallback onTap;
   final VoidCallback? onLongPress;
 
-  static const Color green = Color(0xFF16A34A);
-  static const Color ink = Color(0xFF17141F);
+  static const Color green = Color(0xFF078A3C);
+  static const Color ink = Color(0xFF210702);
 
   @override
   State<PawCapsuleRoleAction> createState() => _PawCapsuleRoleActionState();
@@ -616,12 +616,12 @@ class _PawCapsuleRoleActionState extends State<PawCapsuleRoleAction>
             ? pawRoleGradient(reqColor)
             : (widget.live
             ? const LinearGradient(
-                colors: [Color(0xFF22C55E), PawCapsuleRoleAction.green],
+                colors: [Color(0xFF09B950), PawCapsuleRoleAction.green],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               )
             : const LinearGradient(
-                colors: [Color(0xFF33214A), PawCapsuleRoleAction.ink],
+                colors: [Color(0xFF40180B), PawCapsuleRoleAction.ink],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ));
@@ -796,9 +796,9 @@ const List<PawSeeFamily> kPawSeeFamilies = <PawSeeFamily>[
   PawSeeFamily('owners', 'pawmap586_see_owners', Icons.pets_rounded, PawMapLegend.owner),
   PawSeeFamily('sitters', 'pawmap586_see_sitters', Icons.home_rounded, PawMapLegend.sitter),
   PawSeeFamily('walkers', 'pawmap586_see_walkers', Icons.directions_walk_rounded, PawMapLegend.walker),
-  PawSeeFamily('places', 'pawmap586_see_places', Icons.place_rounded, Color(0xFF0E7490)),
+  PawSeeFamily('places', 'pawmap586_see_places', Icons.place_rounded, Color(0xFF123B9C)),
   PawSeeFamily('pawspots', 'pawmap586_see_pawspots', Icons.stars_rounded, PawMapLegend.gold, dark: true),
-  PawSeeFamily('reports', 'pawmap586_see_reports', Icons.warning_amber_rounded, Color(0xFFD32F2F)),
+  PawSeeFamily('reports', 'pawmap586_see_reports', Icons.warning_amber_rounded, Color(0xFFE63131)),
   PawSeeFamily('requests', 'pawmap586_see_requests', Icons.campaign_rounded, PawMapLegend.owner),
 ];
 
@@ -936,7 +936,7 @@ class _SeePill extends StatelessWidget {
     final Gradient? g = !on
         ? null
         : (family.dark
-            ? const LinearGradient(colors: [Color(0xFF33214A), PawMapLegend.ink])
+            ? const LinearGradient(colors: [Color(0xFF40180B), PawMapLegend.ink])
             : pawRoleGradient(c));
     final Color fg = on
         ? (family.dark ? PawMapLegend.gold : Colors.white)
@@ -959,7 +959,7 @@ class _SeePill extends StatelessWidget {
           padding: EdgeInsets.fromLTRB(5.w, 4.h, 10.w, 4.h),
           decoration: BoxDecoration(
             gradient: g,
-            color: on ? null : c.withValues(alpha: dark ? 0.14 : 0.07),
+            color: on ? null : AppColors.softTint(c, dark ? 0.14 : 0.07),
             borderRadius: BorderRadius.circular(14.r),
             border: Border.all(
               color: on
@@ -987,7 +987,7 @@ class _SeePill extends StatelessWidget {
                   shape: BoxShape.circle,
                   color: on
                       ? Colors.white.withValues(alpha: family.dark ? 0.12 : 0.22)
-                      : c.withValues(alpha: 0.14),
+                      : AppColors.paleTint(c).withValues(alpha: 0.14),
                 ),
                 child: Icon(family.icon, size: 16.sp, color: fg),
               ),
@@ -1084,9 +1084,9 @@ class PawMapDirectPill extends StatefulWidget {
   /// Tests : heure figée.
   final DateTime Function()? now;
 
-  static const Color green = Color(0xFF16A34A);
-  static const Color amber = Color(0xFFE8920A);
-  static const Color ink = Color(0xFF17141F);
+  static const Color green = Color(0xFF078A3C);
+  static const Color amber = Color(0xFFE28800);
+  static const Color ink = Color(0xFF210702);
 
   @override
   State<PawMapDirectPill> createState() => _PawMapDirectPillState();
@@ -1164,20 +1164,20 @@ class _PawMapDirectPillState extends State<PawMapDirectPill>
             : baseLabel);
     final Gradient gradient = !greenLook && widget.following
         ? const LinearGradient(
-            colors: [Color(0xFF9B6BFF), Color(0xFF5B21B6)],
+            colors: [Color(0xFFFE80A3), Color(0xFFC52259)],
             begin: Alignment(-0.17, -1),
             end: Alignment(0.17, 1),
           )
         : !greenLook
         ? const LinearGradient(
-            colors: [Color(0xFF2C2540), Color(0xFF17121F)],
+            colors: [Color(0xFF3C1609), Color(0xFF210702)],
             begin: Alignment(-0.17, -1),
             end: Alignment(0.17, 1),
           )
         : LinearGradient(
             colors: widget.noGps
-                ? const [Color(0xFFF5A524), PawMapDirectPill.amber]
-                : const [Color(0xFF43B862), Color(0xFF1F7A37)],
+                ? const [Color(0xFFFBA117), PawMapDirectPill.amber]
+                : const [Color(0xFF1CBF5E), Color(0xFF077A38)],
             begin: const Alignment(-0.17, -1),
             end: const Alignment(0.17, 1),
           );
@@ -1218,7 +1218,7 @@ class _PawMapDirectPillState extends State<PawMapDirectPill>
               begin: Alignment.topCenter,
               end: Alignment.center,
               colors: [
-                Colors.white.withValues(alpha: 0.22),
+                Colors.white.withValues(alpha: 0),
                 Colors.white.withValues(alpha: 0),
               ],
             ),
@@ -1238,7 +1238,7 @@ class _PawMapDirectPillState extends State<PawMapDirectPill>
                       shape: BoxShape.circle,
                       color: greenLook || widget.following
                           ? Colors.white
-                          : const Color(0xFFE8402C),
+                          : const Color(0xFFF5551A),
                       boxShadow: lit
                           ? [
                               BoxShadow(
@@ -1305,12 +1305,12 @@ class _PawMapDirectPillState extends State<PawMapDirectPill>
                   ),
                   // 657 — icône du kit à la place de l'émoji.
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    const Icon(Icons.group_rounded, size: 13, color: Color(0xFF1F7A37)),
+                    const Icon(Icons.group_rounded, size: 13, color: Color(0xFF077A38)),
                     const SizedBox(width: 3),
                     Text(
                       pawFollowersLabel(widget.followers),
                       style: GoogleFonts.poppins(
-                        color: Color(0xFF1F7A37),
+                        color: Color(0xFF077A38),
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
                       ),

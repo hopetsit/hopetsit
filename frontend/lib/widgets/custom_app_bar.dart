@@ -49,14 +49,7 @@ class _HeaderActionShell extends StatelessWidget {
             borderRadius: br,
             border: Border.all(
                 color: Colors.white.withValues(alpha: 0.65), width: 1.2),
-            gradient: LinearGradient(
-              begin: const Alignment(-0.6, -1),
-              end: const Alignment(0.6, 1),
-              colors: [
-                Color.lerp(color, Colors.white, 0.22)!,
-                Color.lerp(color, Colors.black, 0.08)!,
-              ],
-            ),
+            gradient: AppColors.gradientFor(color),
           ),
           child: InkWell(
             onTap: onTap,
@@ -64,26 +57,6 @@ class _HeaderActionShell extends StatelessWidget {
             splashColor: Colors.white.withValues(alpha: 0.18),
             child: Stack(
               children: [
-                // Reflet doux en haut.
-                Positioned(
-                  left: 4,
-                  right: 4,
-                  top: 3,
-                  height: 14,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(10),
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          Colors.white.withValues(alpha: 0.28),
-                          Colors.white.withValues(alpha: 0.0),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
                 Center(child: child),
               ],
             ),
@@ -111,9 +84,9 @@ class NotificationBellAction extends StatelessWidget {
   Color get _bellBg {
     switch (role) {
       case 'walker':
-        return const Color(0xFF16A34A);
+        return const Color(0xFF078A3C);
       case 'sitter':
-        return const Color(0xFF2563EB);
+        return const Color(0xFF2B6AFD);
       default:
         return AppColors.primaryColor;
     }
@@ -155,9 +128,9 @@ class BoostQuickAction extends StatelessWidget {
   Color get _bg {
     switch (role) {
       case 'walker':
-        return const Color(0xFF16A34A);
+        return const Color(0xFF078A3C);
       case 'sitter':
-        return const Color(0xFF2563EB);
+        return const Color(0xFF2B6AFD);
       default:
         return AppColors.primaryColor;
     }
@@ -305,19 +278,19 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
                                 child: Icon(
                                   Icons.person,
                                   size: 22.sp,
-                                  color: AppColors.primaryColor,
+                                  color: AppColors.activeRoleAccent(),
                                 ),
                               ),
                               errorWidget: (context, url, error) => Icon(
                                 Icons.person,
                                 size: 22.sp,
-                                color: AppColors.primaryColor,
+                                color: AppColors.activeRoleAccent(),
                               ),
                             )
                           : Icon(
                               Icons.person,
                               size: 22.sp,
-                              color: AppColors.primaryColor,
+                              color: AppColors.activeRoleAccent(),
                             ),
                     ),
                   ),

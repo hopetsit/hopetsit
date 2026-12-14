@@ -192,7 +192,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         color: AppColors.appBar(context),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF1E1513).withValues(alpha: 0.10),
+            color: const Color(0xFF210702).withValues(alpha: 0.10),
             blurRadius: 12,
             offset: const Offset(0, -2),
           ),
@@ -205,7 +205,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             child: PawButton(
               label: 'notif599_delete_n'.trParams({'n': '$n'}),
               icon: Icons.delete_outline_rounded,
-              color: const Color(0xFFE5484D),
+              color: const Color(0xFFED5551),
               enabled: n > 0,
               height: 48.h,
               onTap: _deleteSelected,
@@ -768,7 +768,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 onPressed: _exitSelection,
               )
             : null,
-        title: InterText(
+        title: PoppinsText(
           text: _selecting
               ? 'notif599_selected_n'.trParams({'n': '${_selected.length}'})
               : 'notifications_title'.tr,
@@ -842,11 +842,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     value: 'delete_all',
                     child: Row(children: [
                       Icon(Icons.delete_sweep_outlined,
-                          size: 20.sp, color: const Color(0xFFE5484D)),
+                          size: 20.sp, color: const Color(0xFFED5551)),
                       SizedBox(width: 10.w),
                       Text('notif599_delete_all'.tr,
                           style: const TextStyle(
-                              color: Color(0xFFE5484D),
+                              color: Color(0xFFED5551),
                               fontWeight: FontWeight.w600)),
                     ]),
                   ),
@@ -919,7 +919,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   Container(
                     padding: EdgeInsets.all(24.w),
                     decoration: BoxDecoration(
-                      color: _accent655.withValues(alpha: 0.08),
+                      color: AppColors.softTint(_accent655, 0.08),
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
@@ -1039,7 +1039,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     alignment: Alignment.centerRight,
                     padding: EdgeInsets.symmetric(horizontal: 20.w),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFE5484D),
+                      color: const Color(0xFFED5551),
                       borderRadius: BorderRadius.circular(16.r),
                     ),
                     child: Semantics(

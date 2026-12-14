@@ -45,8 +45,8 @@ class BoostProfileCard extends StatelessWidget {
         children: [
           Expanded(
             child: PawShopCard(
-              colors: const [Color(0xFFFF6B4A), Color(0xFFE0361F)],
-              shadow: const Color(0xFFE0361F),
+              colors: const [AppColors.brandMid, AppColors.brandDeep],
+              shadow: AppColors.brandDeep,
               svg: PawCardIcons.boost,
               title: 'shop_tile_boost'.tr,
               subtitle: 'shop_card_boost_sub'.tr,
@@ -56,8 +56,8 @@ class BoostProfileCard extends StatelessWidget {
           SizedBox(width: 6.w),
           Expanded(
             child: PawShopCard(
-              colors: const [Color(0xFF9B6BFF), Color(0xFF6A34E0)],
-              shadow: const Color(0xFF6A34E0),
+              colors: const [AppColors.raspberry, Color(0xFFE02F68)],
+              shadow: const Color(0xFFE02F68),
               svg: PawCardIcons.follow,
               title: 'shop_tile_premium'.tr,
               subtitle: 'shop_card_follow_sub'.tr,
@@ -67,8 +67,8 @@ class BoostProfileCard extends StatelessWidget {
           SizedBox(width: 6.w),
           Expanded(
             child: PawShopCard(
-              colors: const [Color(0xFFFFC23D), Color(0xFFF0900A)],
-              shadow: const Color(0xFFF0900A),
+              colors: const [Color(0xFFFFB83F), Color(0xFFF09300)],
+              shadow: const Color(0xFFF09300),
               svg: PawCardIcons.spot,
               title: 'shop_tile_map_boost'.tr,
               subtitle: 'shop_card_spot_sub'.tr,
@@ -78,12 +78,12 @@ class BoostProfileCard extends StatelessWidget {
           SizedBox(width: 6.w),
           Expanded(
             child: PawShopCard(
-              colors: const [Color(0xFF3A3028), Color(0xFF0E0A09)],
-              shadow: Colors.black,
+              colors: const [Color(0xFF5A2310), Color(0xFF210702)],
+              shadow: AppColors.ink,
               svg: PawCardIcons.premium,
               title: 'shop_tile_pawpremium'.tr,
               subtitle: 'shop_card_premium_sub'.tr,
-              titleColor: const Color(0xFFFFD34D),
+              titleColor: const Color(0xFFFFB83F),
               onTap: () => Get.to(() => const CoinShopScreen(initialTab: 3)),
             ),
           ),
@@ -104,7 +104,7 @@ class PawShopCard extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.onTap,
-    this.titleColor = Colors.white,
+    this.titleColor,
     this.active = true,
   });
 
@@ -114,7 +114,7 @@ class PawShopCard extends StatelessWidget {
   final String title;
   final String subtitle;
   final VoidCallback onTap;
-  final Color titleColor;
+  final Color? titleColor;
   final bool active;
 
   @override
@@ -133,7 +133,6 @@ class PawShopCard extends StatelessWidget {
               end: const Alignment(0.6, 1),
             ),
             borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.45), width: 1),
             boxShadow: [
               BoxShadow(
                 color: shadow.withValues(alpha: active ? 0.6 : 0.35),
@@ -154,31 +153,6 @@ class PawShopCard extends StatelessWidget {
                 : 56.0;
             return Stack(
               children: [
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  top: 0,
-                  height: c.maxHeight * 0.45,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          Colors.white.withValues(alpha: 0.22),
-                          Colors.white.withValues(alpha: 0),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  top: 0,
-                  height: 1,
-                  child: ColoredBox(color: Colors.white.withValues(alpha: 0.55)),
-                ),
                 Padding(
                   // Raccord 657 — pas de marge latérale ici : le nom
                   // (« Paw Premium », deux mots, une ligne) prend toute la
@@ -207,19 +181,23 @@ class PawShopCard extends StatelessWidget {
                             width: 26 * disc / 56, height: 26 * disc / 56),
                       ),
                       SizedBox(height: 10.h),
-                      FittedBox(
+                      Padding(
+                        // 666 — « Paw Premium » touchait les deux bords.
+                        padding: const EdgeInsets.symmetric(horizontal: 2),
+                        child: FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Text(
                           title,
                           maxLines: 1,
                           style: TextStyle(
-                            fontSize: 13,
+                            fontSize: 12,
                             fontWeight: FontWeight.w800,
                             letterSpacing: -0.26,
-                            color: titleColor,
+                            color: titleColor ?? AppColors.onFill(colors.first),
                             height: 1.1,
                           ),
                         ),
+                      ),
                       ),
                       SizedBox(height: 4.h),
                       // Raccord 657 — case de hauteur FIXE (ratio 1/1,75) :
@@ -238,7 +216,7 @@ class PawShopCard extends StatelessWidget {
                               fontSize: 9,
                               fontWeight: FontWeight.w700,
                               height: 1.25,
-                              color: Colors.white.withValues(alpha: 0.88),
+                              color: AppColors.onFill(colors.first),
                             ),
                           ),
                         ),

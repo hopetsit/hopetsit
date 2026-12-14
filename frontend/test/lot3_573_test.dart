@@ -21,7 +21,7 @@ import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/widgets/app_dialog_kit.dart';
 import 'package:hopetsit/widgets/rounded_text_button.dart';
 
-const Color _kSitterAccent = Color(0xFF2563EB);
+const Color _kSitterAccent = Color(0xFF2B6AFD);
 
 /// Contexte pris SOUS le `MaterialApp` (un `showDialog` a besoin d'un
 /// Navigator au-dessus de lui).

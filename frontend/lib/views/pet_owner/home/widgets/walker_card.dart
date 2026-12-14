@@ -105,7 +105,7 @@ class WalkerCard extends StatelessWidget {
     final bio = walker.bio?.trim() ?? '';
 
     final bool isBoosted = walker.isBoosted;
-    const Color boostGold = Color(0xFFD4AF37);
+    const Color boostGold = Color(0xFFF5990A);
 
     final halfHourRate = _halfHourRate;
     final hourRate = _hourlyRate;
@@ -234,7 +234,7 @@ class WalkerCard extends StatelessWidget {
                     ? netImageOnError620
                     : null,
                 radius: 30.r,
-                backgroundColor: const Color(0xFF6CC28A),
+                backgroundColor: const Color(0xFF4FD084),
                 backgroundImage: avatarUrl.isNotEmpty
                     ? CachedNetworkImageProvider(avatarUrl, maxWidth: 180)
                     : null,
@@ -386,7 +386,7 @@ class WalkerCard extends StatelessWidget {
 
   /// v444 — cœur favori. Plein rouge quand liké, contour sinon. Tap → toggle.
   Widget _buildFavoriteButton(BuildContext context) {
-    const Color favRed = Color(0xFFE53935);
+    const Color favRed = Color(0xFFE63131);
     return Semantics(
       button: true,
       label: isFavorite
@@ -438,7 +438,7 @@ class WalkerCard extends StatelessWidget {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
       decoration: BoxDecoration(
-        color: _accent.withValues(alpha: 0.12),
+        color: AppColors.softTint(_accent, 0.12),
         borderRadius: BorderRadius.circular(8.r),
       ),
       child: InterText(
@@ -497,9 +497,9 @@ class WalkerCard extends StatelessWidget {
     return Container(
       padding: EdgeInsets.symmetric(vertical: 10.h, horizontal: 4.w),
       decoration: BoxDecoration(
-        color: _accent.withValues(alpha: 0.06),
+        color: AppColors.softTint(_accent, 0.06),
         borderRadius: BorderRadius.circular(14.r),
-        border: Border.all(color: _accent.withValues(alpha: 0.20), width: 1),
+        border: Border.all(color: AppColors.paleTint(_accent).withValues(alpha: 0.20), width: 1),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -550,7 +550,7 @@ class WalkerCard extends StatelessWidget {
       width: double.infinity,
       padding: EdgeInsets.all(12.w),
       decoration: BoxDecoration(
-        color: _accent.withValues(alpha: 0.06),
+        color: AppColors.softTint(_accent, 0.06),
         borderRadius: BorderRadius.circular(14.r),
       ),
       child: Column(

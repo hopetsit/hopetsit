@@ -453,7 +453,7 @@ class Glance0812Tile extends StatelessWidget {
       button: true,
       label: '$label, $value',
       child: Material(
-        color: accent.withValues(alpha: 0.07),
+        color: AppColors.softTint(accent, 0.07),
         borderRadius: BorderRadius.circular(14),
         child: InkWell(
           borderRadius: BorderRadius.circular(14),
@@ -471,7 +471,7 @@ class Glance0812Tile extends StatelessWidget {
                         width: 28,
                         height: 28,
                         decoration: BoxDecoration(
-                          color: accent.withValues(alpha: 0.14),
+                          color: AppColors.softTint(accent, 0.14),
                           shape: BoxShape.circle,
                         ),
                         child: Icon(icon ?? Icons.circle, size: 16, color: ink),
@@ -626,7 +626,7 @@ class OwnerGlanceCard0812 extends StatelessWidget {
       accent: accent,
       leading: CircleAvatar(
         radius: 14,
-        backgroundColor: petSpeciesColor(p.category).withValues(alpha: 0.18),
+        backgroundColor: AppColors.softTint(petSpeciesColor(p.category), 0.18),
         backgroundImage:
             url.isNotEmpty ? CachedNetworkImageProvider(url) : null,
         onBackgroundImageError: url.isNotEmpty ? (_, __) {} : null,
@@ -884,7 +884,7 @@ class _VisitRow0812 extends StatelessWidget {
     return Material(
       key: const ValueKey<String>('home0812_visit'),
       color: priority
-          ? accent.withValues(alpha: 0.12)
+          ? AppColors.softTint(accent, 0.12)
           : G662.quiet(context, accent: accent),
       borderRadius: BorderRadius.circular(14),
       child: InkWell(

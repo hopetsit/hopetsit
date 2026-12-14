@@ -62,7 +62,7 @@ class EmailChangeField extends StatelessWidget {
                   }
                 },
                 style: TextButton.styleFrom(
-                  backgroundColor: accent.withValues(alpha: 0.12),
+                  backgroundColor: AppColors.softTint(accent, 0.12),
                   foregroundColor: accent,
                   padding: EdgeInsets.symmetric(horizontal: 12.w),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),

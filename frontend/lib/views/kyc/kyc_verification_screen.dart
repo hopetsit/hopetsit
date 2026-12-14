@@ -53,8 +53,8 @@ class _KycVerificationScreenState extends State<KycVerificationScreen> {
     final role = Get.isRegistered<AuthController>()
         ? (Get.find<AuthController>().userRole.value ?? '').toLowerCase()
         : '';
-    if (role == 'walker') return const Color(0xFF16A34A);
-    if (role == 'sitter') return const Color(0xFF2563EB);
+    if (role == 'walker') return const Color(0xFF078A3C);
+    if (role == 'sitter') return const Color(0xFF2B6AFD);
     return AppColors.primaryColor;
   }
 
@@ -326,7 +326,7 @@ class _KycVerificationScreenState extends State<KycVerificationScreen> {
                     width: 44.w,
                     height: 44.w,
                     decoration: BoxDecoration(
-                      color: _accent.withValues(alpha: 0.12),
+                      color: AppColors.softTint(_accent, 0.12),
                       borderRadius: BorderRadius.circular(14.r),
                     ),
                     child: Icon(Icons.verified_user_rounded, color: _accent, size: 22.sp),
@@ -375,22 +375,22 @@ class _KycVerificationScreenState extends State<KycVerificationScreen> {
     switch (status) {
       case 'verified':
         label = 'kyc_status_verified'.tr;
-        color = const Color(0xFF1976D2);
+        color = const Color(0xFF215DEB);
         icon = Icons.verified_rounded;
         break;
       case 'pending_verification':
         label = 'kyc_status_pending_verification'.tr;
-        color = const Color(0xFFE8920A);
+        color = const Color(0xFFE28800);
         icon = Icons.pending_outlined;
         break;
       case 'pending_payment':
         label = 'kyc_status_pending_payment'.tr;
-        color = const Color(0xFFE8920A);
+        color = const Color(0xFFE28800);
         icon = Icons.payment_outlined;
         break;
       case 'rejected':
         label = 'kyc_status_rejected'.tr;
-        color = const Color(0xFFE53935);
+        color = const Color(0xFFE63131);
         icon = Icons.cancel_outlined;
         break;
       default:
@@ -416,7 +416,7 @@ class _KycVerificationScreenState extends State<KycVerificationScreen> {
     if (status == 'verified') {
       final verifiedAt = _status['kycVerifiedAt']?.toString() ?? '';
       final dateStr = verifiedAt.isNotEmpty ? verifiedAt.split('T').first : '';
-      const blue = Color(0xFF1976D2);
+      const blue = Color(0xFF215DEB);
       return ProfileFormCard(
         accent: _accent,
         children: [
@@ -427,7 +427,7 @@ class _KycVerificationScreenState extends State<KycVerificationScreen> {
                   width: 72.w,
                   height: 72.w,
                   decoration: BoxDecoration(
-                    color: blue.withValues(alpha: 0.10),
+                    color: AppColors.softTint(blue, 0.10),
                     shape: BoxShape.circle,
                   ),
                   child: Icon(Icons.verified_rounded, color: blue, size: 40.sp),
@@ -459,7 +459,7 @@ class _KycVerificationScreenState extends State<KycVerificationScreen> {
       );
     }
     if (status == 'rejected') {
-      const red = Color(0xFFE53935);
+      const red = Color(0xFFE63131);
       return ProfileFormCard(
         accent: _accent,
         children: [
@@ -571,7 +571,7 @@ class _KycVerificationScreenState extends State<KycVerificationScreen> {
           width: 24.w,
           height: 24.w,
           decoration: BoxDecoration(
-            color: _accent.withValues(alpha: 0.12),
+            color: AppColors.softTint(_accent, 0.12),
             shape: BoxShape.circle,
           ),
           alignment: Alignment.center,
@@ -833,7 +833,7 @@ class _PersonaWebViewScreenState extends State<_PersonaWebViewScreen> {
                       height: 64.w,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: AppColors.primaryColor.withValues(alpha: 0.12),
+                        color: AppColors.softTint(AppColors.primaryColor, 0.12),
                         shape: BoxShape.circle,
                       ),
                       child: Icon(Icons.verified_user_rounded,

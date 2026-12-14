@@ -128,7 +128,7 @@ class _AroundMeSearchBarState extends State<AroundMeSearchBar> {
   /// Ligne 1 — pastille-bouton PLEINE LARGEUR, clairement cliquable.
   Widget _cityButton(BuildContext context) {
     return Material(
-      color: widget.accent.withValues(alpha: 0.07),
+      color: AppColors.softTint(widget.accent, 0.07),
       borderRadius: BorderRadius.circular(16.r),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -139,7 +139,7 @@ class _AroundMeSearchBarState extends State<AroundMeSearchBar> {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16.r),
             border: Border.all(
-              color: widget.accent.withValues(alpha: 0.20),
+              color: AppColors.paleTint(widget.accent).withValues(alpha: 0.20),
               width: 1,
             ),
           ),
@@ -150,7 +150,7 @@ class _AroundMeSearchBarState extends State<AroundMeSearchBar> {
                 height: 34.w,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: widget.accent.withValues(alpha: 0.14),
+                  color: AppColors.softTint(widget.accent, 0.14),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
@@ -249,7 +249,7 @@ class _AroundMeSearchBarState extends State<AroundMeSearchBar> {
         thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 9),
         // v494 — Daniel : la bulle « X km » qui apparaît en glissant
         // avait un fond MARRON (défaut du thème) → ROSE + texte blanc.
-        valueIndicatorColor: const Color(0xFFEC4899),
+        valueIndicatorColor: const Color(0xFFFC4D7F),
         valueIndicatorTextStyle: const TextStyle(
           color: Colors.white,
           fontWeight: FontWeight.w700,

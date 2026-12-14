@@ -129,10 +129,10 @@ class _ChatChooseBanner628State extends State<ChatChooseBanner628> {
         decoration: BoxDecoration(
           // Site : fond #FFF6F2, liseré #F6D9CF ; sombre = teinte du rôle
           // sur la carte (jamais de gris).
-          color: dark ? owner.withValues(alpha: 0.16) : const Color(0xFFFFF6F2),
+          color: dark ? AppColors.softTint(owner, 0.16) : const Color(0xFFFFFAF1),
           border: Border(
             bottom: BorderSide(
-                color: dark ? owner.withValues(alpha: 0.45) : const Color(0xFFF6D9CF)),
+                color: dark ? owner.withValues(alpha: 0.45) : const Color(0xFFFFDBC5)),
           ),
         ),
         child: Column(
@@ -143,7 +143,7 @@ class _ChatChooseBanner628State extends State<ChatChooseBanner628> {
               text: 'cand628_chat_title'.tr.replaceAll('{name}', first),
               fontSize: 13.sp,
               fontWeight: FontWeight.w800,
-              color: dark ? AppColors.accentOn(context, owner) : const Color(0xFF9E1F0B),
+              color: dark ? AppColors.accentOn(context, owner) : const Color(0xFFA82E06),
               maxLines: 2,
             ),
             SizedBox(height: 8.h),
@@ -167,7 +167,7 @@ class _ChatChooseBanner628State extends State<ChatChooseBanner628> {
                   text: 'cand628_g_escrow'.tr,
                   fontSize: 11.sp,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.accentOn(context, const Color(0xFF15803D)),
+                  color: AppColors.accentOn(context, const Color(0xFF077A38)),
                   textAlign: TextAlign.center,
                   maxLines: 2,
                 ),

@@ -306,7 +306,7 @@ class _ProviderSheet656State extends State<ProviderSheet656> {
             (int i) => Icon(
               i < rating ? Icons.star_rounded : Icons.star_border_rounded,
               size: 18.sp,
-              color: const Color(0xFFF5B301),
+              color: const Color(0xFFF09300),
             ),
           ),
         ),
@@ -343,7 +343,7 @@ class _Avatar656 extends StatelessWidget {
     final Widget empty = Container(
       width: 56.w,
       height: 56.w,
-      color: accent.withValues(alpha: 0.14),
+      color: AppColors.softTint(accent, 0.14),
       alignment: Alignment.center,
       child: Icon(Icons.person_rounded,
           size: 30.sp, color: AppColors.accentOn(context, accent)),
@@ -420,7 +420,7 @@ class _Action656 extends StatelessWidget {
                   height: 38.w,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: accent.withValues(alpha: off ? 0.06 : 0.12),
+                    color: AppColors.softTint(accent, off ? 0.06 : 0.12),
                     borderRadius: BorderRadius.circular(11.r),
                   ),
                   child: Icon(icon, size: 20.sp, color: ic),

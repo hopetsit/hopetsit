@@ -247,7 +247,7 @@ class _PawLiveSheetState extends State<PawLiveSheet> {
         rows.add(_LiveRow(
           key: const ValueKey<String>('live_sheet_my_walk'),
           icon: PawSymbols.walk,
-          tone: const Color(0xFF2E9E48),
+          tone: const Color(0xFF078A3C),
           title: 'pm605_live_my_walk'.tr,
           subtitle: sub,
           actionLabel: 'pm605_live_stop'.tr,
@@ -263,7 +263,7 @@ class _PawLiveSheetState extends State<PawLiveSheet> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Row(children: [
-                const Icon(Icons.phone_iphone_rounded, size: 18, color: Color(0xFF2E9E48)),
+                const Icon(Icons.phone_iphone_rounded, size: 18, color: Color(0xFF078A3C)),
                 SizedBox(width: 6.w),
                 Expanded(
                   child: Text(
@@ -279,7 +279,7 @@ class _PawLiveSheetState extends State<PawLiveSheet> {
                 key: const ValueKey<String>('live_sheet_takeover'),
                 label: 'pm611_takeover_btn'.tr,
                 icon: Icons.swap_horiz_rounded,
-                color: const Color(0xFF2E9E48),
+                color: const Color(0xFF078A3C),
                 loading: _busy,
                 onTap: _busy ? null : _takeOver,
               ),
@@ -347,7 +347,7 @@ class _PawLiveSheetState extends State<PawLiveSheet> {
                 name: 'pm610_follows_you'.trParams({'name': f.name}),
                 avatar: f.avatar,
                 subtitle: pawFollowerSinceLabel610(f.since, now),
-                ring: const Color(0xFF2E9E48),
+                ring: const Color(0xFF078A3C),
                 onTap: () {
                   if (widget.onOpenFollower == null) return;
                   Navigator.of(context).maybePop();
@@ -360,7 +360,7 @@ class _PawLiveSheetState extends State<PawLiveSheet> {
         rows.add(_LiveRow(
           key: _followersKey,
           icon: Icons.groups_rounded,
-          tone: const Color(0xFF2E9E48),
+          tone: const Color(0xFF078A3C),
           title: pawLiveFollowersLabel(followers, names),
           subtitle: '',
         ));
@@ -443,7 +443,7 @@ class _PawLiveSheetState extends State<PawLiveSheet> {
                 key: const ValueKey<String>('live_sheet_start_walk'),
                 label: 'pm605_live_start'.tr,
                 icon: PawSymbols.walk,
-                color: const Color(0xFF2E9E48),
+                color: const Color(0xFF078A3C),
                 onTap: _busy
                     ? null
                     : () {
@@ -506,7 +506,7 @@ PawJewelPalette pawLiveJewelPalette(PawLiveButtonState s) => switch (s) {
 /// v605 — Balade quand je SUIS quelqu'un sans partager moi-même : violet
 /// PawFollow (#7C3AED), même dégradé bijou que les autres boutons.
 const PawJewelPalette kJewelWalkFollow =
-    PawJewelPalette(Color(0xFFB08CFF), Color(0xFF7C3AED), Color(0xFF5B21B6));
+    PawJewelPalette(Color(0xFFFE9EB9), Color(0xFFE02F68), Color(0xFFC52259));
 
 /// v605 — petite pastille violette « je suis quelqu'un » posée sur le bouton
 /// Balade vert (les deux sens en même temps).
@@ -565,8 +565,8 @@ class _LiveRow extends StatelessWidget {
       padding: EdgeInsets.fromLTRB(12.w, 10.h, 10.w, 10.h),
       decoration: BoxDecoration(
         color: dark
-            ? Color.lerp(const Color(0xFF241916), tone, 0.16)
-            : Color.lerp(Colors.white, tone, 0.08),
+            ? Color.lerp(const Color(0xFF210702), tone, 0.16)
+            : AppColors.wash(tone, 0.08),
         borderRadius: BorderRadius.circular(16.r),
         border: Border.all(color: tone.withValues(alpha: dark ? 0.55 : 0.35)),
       ),
@@ -623,7 +623,7 @@ class _LiveRow extends StatelessWidget {
                 key: actionKey,
                 kind: actionSecondary ? PawButtonKind.secondary : PawButtonKind.primary,
                 label: actionLabel!,
-                color: actionSecondary ? tone : const Color(0xFFB8261A),
+                color: actionSecondary ? tone : const Color(0xFFC22323),
                 expand: false,
                 onTap: onAction,
               ),

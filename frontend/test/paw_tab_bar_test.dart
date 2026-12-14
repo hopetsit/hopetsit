@@ -1,215 +1,215 @@
-// v570 — barre d'onglets « PawMap » (variante 12d).
-//
-// Ce test monte la barre SEULE (390 px de large) et vérifie :
-//   · elle se construit sans exception pour chaque onglet actif 0..4 ;
-//   · les doigts sont à opacité 0 quand PawMap est inactif, 1 quand il l'est ;
-//   · un tap sur chaque onglet rappelle bien le bon index ;
-//   · la saillie de la patte n'intercepte AUCUN tap en dehors de sa zone
-//     (consigne n°1 de Daniel : « le nouveau menu ne doit gêner aucun bouton »).
+// 666 (14/12/2026) — barre de navigation validée par Daniel (SPEC.md du pack
+// « HoPetSit-Menu-Claude-Code »). Ce test monte la barre SEULE et vérifie :
+//   · les 5 onglets s'affichent, un seul est sélectionné ;
+//   · badge masqué à 0, « 99+ » à 120 ;
+//   · un tap sur chaque onglet rappelle le bon index ;
+//   · mesures du SPEC (94 %, 76, 74, 33) ;
+//   · la barre ne prend AUCUN tap en dehors d'elle (consigne de Daniel : « le
+//     nouveau menu ne doit gêner aucun bouton ») ;
+//   · ondes « en direct » : visibles, fixes si les animations sont réduites.
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:hopetsit/widgets/paw_tab_bar.dart';
 
-const List<String> _labels = <String>[
-  'Accueil',
-  'Chat',
-  'PawMap',
-  'Réservations',
-  'Profil',
-];
+const List<String> _labels = <String>['Accueil', 'Chat', 'PawMap', 'Réservations', 'Profil'];
 
 Widget _harness({
   required int index,
-  required ValueChanged<int> onTap,
+  ValueChanged<int>? onTap,
+  PawNavRole role = PawNavRole.owner,
+  Map<int, int> counts = const <int, int>{},
+  int liveFriends = 0,
+  bool myLive = false,
+  bool lost = false,
+  bool reduce = false,
   List<Widget> behind = const <Widget>[],
 }) {
   return ScreenUtilInit(
     designSize: const Size(393, 852),
     builder: (_, __) => GetMaterialApp(
-      home: Scaffold(
-        extendBody: true,
-        body: Stack(children: behind),
-        bottomNavigationBar: PawTabBar(
-          currentIndex: index,
-          onTap: onTap,
-          role: PawNavRole.owner,
-          systemInset: 0,
-          labels: _labels,
+      home: Builder(
+        builder: (BuildContext c) => MediaQuery(
+          data: MediaQuery.of(c).copyWith(disableAnimations: reduce),
+          child: Scaffold(
+            extendBody: true,
+            body: Stack(children: behind),
+            bottomNavigationBar: PawTabBar(
+              currentIndex: index,
+              onTap: onTap ?? (_) {},
+              role: role,
+              systemInset: 0,
+              labels: _labels,
+              counts: counts,
+              liveFriends: liveFriends,
+              myLive: myLive,
+              myLiveLost: lost,
+            ),
+          ),
         ),
       ),
     ),
   );
 }
 
-/// Écran de 390 px de large (mesures du handoff), remis à zéro après le test.
-void _sizeTo390(WidgetTester tester) {
-  tester.view.physicalSize = const Size(390, 844);
+void _size(WidgetTester tester, [Size s = const Size(390, 844)]) {
+  tester.view.physicalSize = s;
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
 }
 
-double _toeOpacity(WidgetTester tester, int i) {
-  final Opacity o = tester.widget<Opacity>(
-    find.byKey(ValueKey<String>('paw_toe_$i')),
-  );
-  return o.opacity;
-}
+Finder _tab(int i) => find.byKey(ValueKey<String>('paw_tab_$i'));
+
+bool _selected(WidgetTester t, int i) => t
+    .getSemantics(_tab(i))
+    .getSemanticsData()
+    .flagsCollection
+    .isSelected
+    .toBoolOrNull() ??
+    false;
 
 void main() {
-  setUpAll(() {
-    // Hors réseau (CI / machine sans accès), google_fonts ne peut pas
-    // télécharger Manrope : on coupe la récupération, la police par défaut
-    // prend le relais. Aucun impact sur le code de prod.
-    GoogleFonts.config.allowRuntimeFetching = false;
-  });
+  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
 
-  testWidgets('se construit pour chaque onglet actif 0..4', (tester) async {
-    _sizeTo390(tester);
-    for (int i = 0; i < 5; i++) {
-      await tester.pumpWidget(_harness(index: i, onTap: (_) {}));
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull, reason: 'onglet actif $i');
-      expect(find.byType(PawTabBar), findsOneWidget);
-      // Les 4 doigts sont toujours présents dans l'arbre.
-      for (int t = 0; t < 4; t++) {
-        expect(find.byKey(ValueKey<String>('paw_toe_$t')), findsOneWidget);
+  testWidgets('5 onglets, un seul sélectionné, pour les 3 rôles', (tester) async {
+    final handle = tester.ensureSemantics();
+    _size(tester);
+    for (final PawNavRole role in PawNavRole.values) {
+      for (int i = 0; i < 5; i++) {
+        await tester.pumpWidget(_harness(index: i, role: role));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: '$role onglet $i');
+        for (final String l in _labels) {
+          expect(find.text(l), findsOneWidget);
+        }
+        expect(<int>[for (int k = 0; k < 5; k++) if (_selected(tester, k)) k], <int>[i]);
       }
     }
+    handle.dispose();
   });
 
-  testWidgets('doigts rétractés (opacité 0) quand PawMap est inactif',
-      (tester) async {
-    _sizeTo390(tester);
-    await tester.pumpWidget(_harness(index: 0, onTap: (_) {}));
+  testWidgets('badge : masqué à 0, « 7 », « 99+ » à 120, lu par le lecteur d’écran', (tester) async {
+    final handle = tester.ensureSemantics();
+    _size(tester);
+    await tester.pumpWidget(_harness(index: 0, counts: const <int, int>{1: 0, 3: 0}));
     await tester.pumpAndSettle();
-    for (int i = 0; i < 4; i++) {
-      expect(_toeOpacity(tester, i), 0.0);
-    }
+    expect(find.byType(PawMenuBadge), findsNothing);
+    await tester.pumpWidget(_harness(index: 0, counts: const <int, int>{1: 120, 3: 7}));
+    await tester.pumpAndSettle();
+    expect(find.text('99+'), findsOneWidget);
+    expect(find.text('7'), findsOneWidget);
+    expect(tester.getSemantics(_tab(1)).label, 'Chat, 99+');
+    expect(tester.getSemantics(_tab(3)).label, 'Réservations, 7');
+    expect(tester.getSize(find.byType(PawMenuBadge).first).height, 18);
+    handle.dispose();
   });
 
-  testWidgets('doigts sortis (opacité 1) quand PawMap est actif',
-      (tester) async {
-    _sizeTo390(tester);
-    await tester.pumpWidget(_harness(index: 2, onTap: (_) {}));
-    await tester.pumpAndSettle();
-    for (int i = 0; i < 4; i++) {
-      expect(_toeOpacity(tester, i), 1.0);
-    }
-  });
-
-  testWidgets('les doigts sortent quand on passe sur PawMap', (tester) async {
-    _sizeTo390(tester);
-    int index = 0;
-    await tester.pumpWidget(
-      StatefulBuilder(
-        builder: (BuildContext context, StateSetter setState) => _harness(
-          index: index,
-          onTap: (int i) => setState(() => index = i),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(_toeOpacity(tester, 0), 0.0);
-
-    await tester.tap(find.byKey(const ValueKey<String>('paw_tab_2')));
-    await tester.pumpAndSettle();
-    expect(index, 2);
-    for (int i = 0; i < 4; i++) {
-      expect(_toeOpacity(tester, i), 1.0);
-    }
-  });
-
-  testWidgets('un tap sur chaque onglet rappelle le bon index',
-      (tester) async {
-    _sizeTo390(tester);
-    for (final int i in <int>[0, 1, 2, 3, 4]) {
+  testWidgets('un tap sur chaque onglet rappelle le bon index', (tester) async {
+    _size(tester);
+    for (int i = 0; i < 5; i++) {
       int? tapped;
-      await tester.pumpWidget(
-        _harness(index: 0, onTap: (int v) => tapped = v),
-      );
+      await tester.pumpWidget(_harness(index: (i + 1) % 5, onTap: (int v) => tapped = v));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(ValueKey<String>('paw_tab_$i')));
+      await tester.tap(_tab(i));
       await tester.pumpAndSettle();
-      expect(tapped, i, reason: 'tap sur l\'onglet $i');
+      expect(tapped, i);
     }
   });
 
-  testWidgets('la saillie de la patte n\'intercepte pas les taps voisins',
-      (tester) async {
-    _sizeTo390(tester);
+  testWidgets('mesures du SPEC : 94 %, 76, PawMap 74 pile au centre, logo 33', (tester) async {
+    _size(tester, const Size(400, 844));
+    await tester.pumpWidget(_harness(index: 0));
+    await tester.pumpAndSettle();
+    expect(tester.getSize(find.byType(PawTabBar)).height, 12 + 76);
+    final Rect home = tester.getRect(_tab(0));
+    final Rect profile = tester.getRect(_tab(4));
+    expect(profile.right - home.left, closeTo(400 * 0.94 - 12, 0.6));
+    expect(tester.getSize(_tab(0)).height, 76);
+    final Rect map = tester.getRect(_tab(2));
+    expect(map.width, 74);
+    expect(map.center.dx, closeTo(200, 0.6));
+    expect(tester.getSize(find.byType(PawMapLogo)).height, 33);
+    expect(tester.getRect(_tab(3)).width / profile.width, closeTo(1.25 / 0.75, 0.02));
+  });
+
+  testWidgets('la barre ne prend aucun tap au-dessus ni sur les côtés', (tester) async {
+    _size(tester);
     final List<String> hits = <String>[];
-    // Deux boutons juste AU-DESSUS de la pilule (haut de pilule = 76 px),
-    // à gauche et à droite de la zone de la patte (84 px centrés).
     Widget btn(String id, {double? left, double? right}) => Positioned(
           left: left,
           right: right,
           bottom: 90,
-          child: SizedBox(
-            width: 60,
-            height: 40,
-            child: ElevatedButton(
-              key: ValueKey<String>(id),
-              onPressed: () => hits.add(id),
-              child: const SizedBox.shrink(),
-            ),
+          child: GestureDetector(
+            key: ValueKey<String>(id),
+            behavior: HitTestBehavior.opaque,
+            onTap: () => hits.add(id),
+            child: const SizedBox(width: 60, height: 30),
           ),
         );
-
     await tester.pumpWidget(_harness(
-      index: 2, // PawMap actif : patte montée, doigts sortis
-      onTap: (_) => hits.add('nav'),
-      behind: <Widget>[btn('left_btn', left: 16), btn('right_btn', right: 16)],
+      index: 2,
+      onTap: (int i) => hits.add('nav$i'),
+      behind: <Widget>[btn('g', left: 16), btn('d', right: 16), btn('m', left: 165)],
     ));
     await tester.pumpAndSettle();
-
-    await tester.tap(find.byKey(const ValueKey<String>('left_btn')));
-    await tester.tap(find.byKey(const ValueKey<String>('right_btn')));
+    for (final String id in <String>['g', 'd', 'm']) {
+      await tester.tap(find.byKey(ValueKey<String>(id)));
+    }
     await tester.pumpAndSettle();
-
-    expect(hits, <String>['left_btn', 'right_btn']);
+    expect(hits, <String>['g', 'd', 'm']);
   });
 
-  // 657 (ZOE, iPhone SE) — doigts rentrés : la bande de 20 px AU-DESSUS du
-  // coussinet visible ouvrait la PawMap (bas d'un bouton « Voir » de
-  // l'accueil). Le coussinet fait 48 px, posé 50 px au-dessus du bas.
-  testWidgets('doigts rentrés : un bouton juste au-dessus de la patte reçoit son tap',
-      (tester) async {
-    _sizeTo390(tester);
-    final List<String> hits = <String>[];
-    await tester.pumpWidget(_harness(
-      index: 0, // accueil : patte au repos, doigts rentrés
-      onTap: (int i) => hits.add('nav$i'),
-      behind: <Widget>[
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: 100, // 2 px au-dessus du coussinet (50 + 48)
-          height: 16,
-          child: Center(
-            child: SizedBox(
-              width: 120,
-              height: 16,
-              child: GestureDetector(
-                key: const ValueKey<String>('voir_btn'),
-                behavior: HitTestBehavior.opaque,
-                onTap: () => hits.add('voir'),
-              ),
-            ),
-          ),
-        ),
-      ],
-    ));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey<String>('voir_btn')));
-    await tester.pumpAndSettle();
-    expect(hits, <String>['voir'], reason: 'le tap au-dessus de la patte rentrée ouvrait la PawMap');
-    // La patte elle-même reste tactile (centre du coussinet).
-    await tester.tapAt(const Offset(195, 844 - 50 - 24));
-    await tester.pumpAndSettle();
-    expect(hits, <String>['voir', 'nav2']);
+  testWidgets('petit écran 320 et texte ×2 : aucun débordement', (tester) async {
+    _size(tester, const Size(320, 568));
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    for (int i = 0; i < 5; i++) {
+      await tester.pumpWidget(_harness(index: i, counts: const <int, int>{1: 120, 3: 120}));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  group('ondes « en direct »', () {
+    final Finder waves = find.byKey(const ValueKey<String>('paw_tab_waves'));
+
+    test('quand, et de quelle couleur', () {
+      expect(pawTabIsLive(liveFriends: 0), isFalse);
+      expect(pawTabIsLive(liveFriends: 2), isTrue);
+      expect(pawTabIsLive(liveFriends: 0, myLive: true), isTrue);
+      expect(pawTabIsLive(liveFriends: 0, myLiveLost: true), isTrue);
+      expect(pawTabWaveColor(selected: false), PawNavTokens.cream);
+      expect(pawTabWaveColor(selected: true), PawNavTokens.live);
+      expect(pawTabWaveColor(selected: true, myLiveLost: true), kPawRimLost);
+      expect(pawTabWaveColor(selected: false, myLiveLost: true), PawNavTokens.ink);
+    });
+
+    testWidgets('personne en direct : aucune onde ; un ami : ondes animées', (tester) async {
+      _size(tester);
+      await tester.pumpWidget(_harness(index: 0));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(waves, findsNothing);
+      await tester.pumpWidget(_harness(index: 0, liveFriends: 1));
+      await tester.pump(const Duration(milliseconds: 300));
+      final double? a = tester.widget<PawLiveWaves>(waves).t;
+      await tester.pump(const Duration(milliseconds: 300));
+      final double? b = tester.widget<PawLiveWaves>(waves).t;
+      expect(a, isNotNull);
+      expect(b, isNot(a));
+    });
+
+    testWidgets('animations réduites ou direct perdu : ondes fixes, rien ne tourne', (tester) async {
+      _size(tester);
+      await tester.pumpWidget(_harness(index: 2, liveFriends: 1, reduce: true));
+      await tester.pumpAndSettle();
+      expect(tester.widget<PawLiveWaves>(waves).t, isNull);
+      await tester.pumpWidget(_harness(index: 0, lost: true));
+      await tester.pumpAndSettle();
+      expect(tester.widget<PawLiveWaves>(waves).t, isNull);
+    });
   });
 }

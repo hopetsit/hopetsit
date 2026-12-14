@@ -58,7 +58,7 @@ class _MapBoostPinIconState extends State<MapBoostPinIcon>
     switch (tier.toLowerCase()) {
       case 'bronze':
         return const _PinTierData(
-          color: Color(0xFF60A5FA), // light blue
+          color: Color(0xFF749FFF), // light blue
           haloColor: AppColors.mapBoostBlue,
           haloCount: 0,
           iconData: Icons.place_outlined,

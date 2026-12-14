@@ -261,7 +261,7 @@ void main() {
         expect(find.text('Luna'), findsWidgets);
         expect(find.text('lot10_male'.tr), findsWidgets);
         expect(find.text('lot10_female'.tr), findsWidgets);
-        final Color cardAccent = walker ? const Color(0xFF16A34A) : const Color(0xFF2563EB);
+        final Color cardAccent = walker ? const Color(0xFF078A3C) : const Color(0xFF2B6AFD);
         expect(
           tester.widgetList<PetSheet655>(find.byType(PetSheet655)).every((p) => p.accent == cardAccent),
           isTrue,
@@ -360,7 +360,7 @@ void main() {
               alignment: Alignment.topCenter,
               child: PostPetPanel640(
                 name: 'Rex',
-                accent: const Color(0xFF2563EB),
+                accent: const Color(0xFF2B6AFD),
                 meta: 'Berger fictif • 3 ans',
                 sexLabel: 'Mâle',
                 photo: photo,

@@ -25,6 +25,26 @@ class AppTheme662 {
 
   static Color? _syncedTint;
 
+  /// Teinte du profil à appliquer au thème sombre (null = celle du lancement).
+  static final ValueNotifier<Color?> nightTint = ValueNotifier<Color?>(null);
+
+  /// Enveloppe l'app : en mode sombre, thème recalculé à la teinte du profil.
+  static Widget followNight(BuildContext context, Widget child) =>
+      ValueListenableBuilder<Color?>(
+        valueListenable: nightTint,
+        child: child,
+        builder: (BuildContext c, Color? t, Widget? w) {
+          final ThemeData now = Theme.of(c);
+          return Theme(
+            data: t == null || now.brightness != Brightness.dark ? now : dark(tint: t),
+            child: w!,
+          );
+        },
+      );
+
+  /// Teinte du thème clair construit au lancement (main.dart).
+  static Color? _launchTint;
+
   /// 662 — le thème Material est calculé au lancement avec la couleur du
   /// profil actif. Après un CHANGEMENT DE PROFIL sans redémarrage, on le
   /// recalcule (clair et sombre), sinon séparateurs, voiles et états par
@@ -32,12 +52,13 @@ class AppTheme662 {
   /// n'a pas changé. Appelé au montage du menu principal.
   static void syncWithRole() {
     final Color tint = AppColors.activeRoleAccent();
-    if (_syncedTint == null) {
-      // Premier montage : le thème du lancement porte déjà cette teinte.
+    // 666 — on compare à la teinte VRAIMENT posée au lancement. Avant, le premier
+    // montage la supposait juste : après une connexion gardien ou promeneur dans
+    // une app neuve, le thème restait orange (voile des feuilles en brique).
+    if ((_syncedTint ?? _launchTint) == tint) {
       _syncedTint = tint;
       return;
     }
-    if (_syncedTint == tint) return;
     _syncedTint = tint;
     try {
       // ZOE 662 (phase 5) — NE PAS appeler Get.changeTheme(dark(...)) : dans get 4.7.3,
@@ -47,13 +68,16 @@ class AppTheme662 {
       // clair, toute l'app passait en sombre. Le thème sombre garde la teinte du lancement.
       Get.changeTheme(light(tint: tint));
     } catch (_) {/* hors GetMaterialApp (tests) : rien à recalculer */}
+    // 666 — le thème SOMBRE suit aussi le profil : il est remplacé dans le
+    // `builder` de l'app (main.dart), jamais par Get.changeTheme (voir plus haut).
+    nightTint.value = tint;
   }
 
   static const Color _white = Color(0xFFFFFFFF);
   static const Color _black = Color(0xFF000000);
 
   /// Blanc lavé de la teinte [t] (0 = blanc, 1 = teinte pleine).
-  static Color wash(Color tint, double t) => Color.lerp(_white, tint, t)!;
+  static Color wash(Color tint, double t) => AppColors.wash(tint, t);
 
   /// Encre : la teinte assombrie vers le noir de [t].
   static Color ink(Color tint, double t) => Color.lerp(tint, _black, t)!;
@@ -141,6 +165,7 @@ class AppTheme662 {
   /// tests qui ne chargent pas les polices Google.
   static ThemeData light({Color? tint, bool fonts = true}) {
     final t = tint ?? AppColors.activeRoleAccent();
+    if (tint == null) _launchTint = t;
     final cs = lightScheme(t);
     return ThemeData(
       brightness: Brightness.light,
@@ -187,7 +212,7 @@ class AppTheme662 {
                 color: AppColors.blackColor,
               ),
       ),
-      cardColor: wash(t, 0.05), // 662 — plus de carte en blanc pur à plat
+      cardColor: AppColors.cardFor(t), // 662 — plus de carte en blanc pur à plat
       useMaterial3: true,
       // v571 — Inter partout.
       textTheme: fonts

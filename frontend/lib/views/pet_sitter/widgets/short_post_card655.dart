@@ -265,8 +265,8 @@ class ShortPostCard655 extends StatelessWidget {
       // clair, encre foncée du profil en sombre (plus de brun sur l'écran vert).
       child: Material(
         color: dark
-            ? Color.lerp(const Color(0xFF0E0A09), accent, 0.20)
-            : Color.lerp(Colors.white, accent, 0.11),
+            ? Color.lerp(const Color(0xFF210702), accent, 0.20)
+            : AppColors.wash(accent, 0.11),
         borderRadius: BorderRadius.circular(U661.rCard),
         elevation: 0,
         child: InkWell(
@@ -380,7 +380,7 @@ class ShortPostCard655 extends StatelessWidget {
                     key: ValueKey<String>('apply661_short_note_$postId'),
                     padding: EdgeInsets.only(top: 2.h),
                     child: Builder(builder: (context) {
-                      final Color amber = dark ? const Color(0xFFFBBF24) : const Color(0xFFB45309);
+                      final Color amber = dark ? const Color(0xFFFDA41C) : const Color(0xFFBA3408);
                       return Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [

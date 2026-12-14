@@ -309,7 +309,7 @@ class _NotificationTestScreenState extends State<NotificationTestScreen> {
   Widget _statusRow(BuildContext context, bool ok, String label) {
     // v573 — vert / rouge passés par `accentOn` : lisibles en mode sombre.
     final Color c = AppColors.accentOn(
-        context, ok ? const Color(0xFF16A34A) : AppColors.errorColor);
+        context, ok ? const Color(0xFF078A3C) : AppColors.errorColor);
     return Row(children: [
       Icon(ok ? Icons.check_circle_rounded : Icons.error_rounded,
           size: 18, color: c),
@@ -370,7 +370,7 @@ class _NotificationTestScreenState extends State<NotificationTestScreen> {
                   height: 34.w,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: on.withValues(alpha: 0.14),
+                    color: AppColors.softTint(on, 0.14),
                     shape: BoxShape.circle,
                   ),
                   child: busy

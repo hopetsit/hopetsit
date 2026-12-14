@@ -305,7 +305,7 @@ void main() {
           await tester.pumpWidget(lotdApp(
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: 16),
-              child: ProviderQuickActions(role: 'sitter', accent: Color(0xFF2563EB)),
+              child: ProviderQuickActions(role: 'sitter', accent: Color(0xFF2B6AFD)),
             ),
             locale: Locale(l),
           ));
@@ -370,7 +370,7 @@ void main() {
           child: Scaffold(
             body: Stack(children: [
               ListView(children: [for (var i = 0; i < 40; i++) SizedBox(height: 40, child: Text('ligne $i'))]),
-              StatusBarVeil650(scroll: scroll, color: const Color(0xFFF4F7FF)),
+              StatusBarVeil650(scroll: scroll, color: const Color(0xFFF5F8FF)),
             ]),
           ),
         ),
@@ -387,7 +387,7 @@ void main() {
       expect(tester.widget<AnnotatedRegion<SystemUiOverlayStyle>>(region.first).value, SystemUiOverlayStyle.dark);
     });
     test('icônes de la barre lisibles sur le voile', () {
-      expect(StatusBarVeil650.overlayFor(const Color(0xFFF4F7FF)), SystemUiOverlayStyle.dark);
+      expect(StatusBarVeil650.overlayFor(const Color(0xFFF5F8FF)), SystemUiOverlayStyle.dark);
       expect(StatusBarVeil650.overlayFor(const Color(0xFF101522)), SystemUiOverlayStyle.light);
     });
   });

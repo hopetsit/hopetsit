@@ -57,7 +57,7 @@ bool _isDarkCtx(BuildContext context) =>
 /// Encre chaude des titres (jamais le noir pur ni un gris).
 Color _inkOn(BuildContext context) => _isDarkCtx(context)
     ? AppColors.textPrimaryDark
-    : const Color(0xFF17141F);
+    : const Color(0xFF210702);
 
 /// Liseré teinté à la couleur du rôle.
 Color _tintBorder(BuildContext context, Color accent) =>
@@ -113,19 +113,19 @@ class PublicProfilePalette {
 /// Gardien — bleu.
 const PublicProfilePalette kSitterProfilePalette = PublicProfilePalette(
   accent: AppColors.sitterAccent,
-  gradient: <Color>[Color(0xFF2F6FD6), Color(0xFF1E4FB0)],
+  gradient: <Color>[Color(0xFF2B6AFD), Color(0xFF215DEB)],
 );
 
 /// Promeneur — vert.
 const PublicProfilePalette kWalkerProfilePalette = PublicProfilePalette(
   accent: AppColors.walkerAccent,
-  gradient: <Color>[Color(0xFF2FAE4E), Color(0xFF15803D)],
+  gradient: <Color>[Color(0xFF078A3C), Color(0xFF077A38)],
 );
 
 /// Propriétaire — rouge de la marque.
 const PublicProfilePalette kOwnerProfilePalette = PublicProfilePalette(
   accent: AppColors.ownerAccent,
-  gradient: <Color>[AppColors.primaryColor, Color(0xFF8E1D0C)],
+  gradient: <Color>[AppColors.primaryColor, Color(0xFF992A05)],
 );
 
 /// Dégagement bas du contenu défilant.
@@ -246,8 +246,8 @@ class PublicProfileAvatar extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: <Color>[
-            accent.withValues(alpha: 0.12),
-            accent.withValues(alpha: 0.26),
+            AppColors.softTint(accent, 0.14),
+            AppColors.softTint(accent, 0.28),
           ],
         ),
       ),
@@ -285,7 +285,7 @@ class PublicProfileAvatar extends StatelessWidget {
               memCacheWidth: publicProfileDecodeWidth(context, inner),
               fadeInDuration: const Duration(milliseconds: 180),
               placeholder: (_, __) => Container(
-                color: accent.withValues(alpha: 0.14),
+                color: AppColors.softTint(accent, 0.14),
               ),
               errorWidget: (_, __, ___) => _fallback(context),
             )
@@ -341,12 +341,12 @@ class PublicProfileAvatar extends StatelessWidget {
               width: b,
               height: b,
               decoration: BoxDecoration(
-                color: const Color(0xFF2563EB),
+                color: const Color(0xFF2B6AFD),
                 shape: BoxShape.circle,
                 border: Border.all(color: AppColors.card(context), width: 2.5),
                 boxShadow: const <BoxShadow>[
                   BoxShadow(
-                    color: Color(0x552563EB),
+                    color: Color(0x552B6AFD),
                     blurRadius: 8,
                     offset: Offset(0, 2),
                   ),
@@ -545,11 +545,11 @@ class PublicProfileHero extends StatelessWidget {
                     color: AppColors.card(context),
                     borderRadius: BorderRadius.circular(999),
                     border: Border.all(
-                      color: const Color(0xFFF4C04A)
+                      color: const Color(0xFFFFB83F)
                           .withValues(alpha: _isDarkCtx(context) ? 0.55 : 0.70),
                       width: 1.2,
                     ),
-                    boxShadow: _tintShadow(context, const Color(0xFFF4C04A)),
+                    boxShadow: _tintShadow(context, const Color(0xFFFFB83F)),
                   ),
                   child: FittedBox(fit: BoxFit.scaleDown, child: rating!),
                 ),
@@ -593,7 +593,7 @@ class _Glow extends StatelessWidget {
 class VerifiedPill extends StatelessWidget {
   const VerifiedPill({super.key});
 
-  static const Color _green = Color(0xFF15803D);
+  static const Color _green = Color(0xFF077A38);
 
   @override
   Widget build(BuildContext context) {
@@ -601,7 +601,7 @@ class VerifiedPill extends StatelessWidget {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 9.w, vertical: 3.5.h),
       decoration: BoxDecoration(
-        color: _green.withValues(alpha: 0.14),
+        color: AppColors.softTint(_green, 0.14),
         borderRadius: BorderRadius.circular(999),
         border: Border.all(color: _green.withValues(alpha: 0.30), width: 0.8),
       ),
@@ -710,9 +710,8 @@ class PublicProfileStatsRow extends StatelessWidget {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: <Color>[
-            Color.alphaBlend(accent.withValues(alpha: dark ? 0.14 : 0.07),
-                AppColors.card(context)),
-            AppColors.card(context),
+            AppColors.softTint(accent, dark ? 0.18 : 0.12),
+            AppColors.softTint(accent, dark ? 0.10 : 0.05),
           ],
         ),
         borderRadius: BorderRadius.circular(18.r),
@@ -727,7 +726,7 @@ class PublicProfileStatsRow extends StatelessWidget {
             height: 30.w,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: accent.withValues(alpha: dark ? 0.24 : 0.12),
+              color: AppColors.softTint(accent, dark ? 0.24 : 0.12),
             ),
             alignment: Alignment.center,
             child: Icon(
@@ -809,10 +808,7 @@ class PublicProfileSection extends StatelessWidget {
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: <Color>[
-                      Color.lerp(accent, Colors.white, 0.12)!,
-                      Color.lerp(accent, Colors.black, 0.12)!,
-                    ],
+                    colors: AppColors.gradientFor(accent).colors,
                   ),
                   boxShadow: <BoxShadow>[
                     BoxShadow(
@@ -1028,7 +1024,7 @@ class PublicProfileTag extends StatelessWidget {
       constraints: BoxConstraints(maxWidth: 240.w),
       padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 7.h),
       decoration: BoxDecoration(
-        color: accent.withValues(alpha: 0.10),
+        color: AppColors.softTint(accent, 0.10),
         borderRadius: BorderRadius.circular(999),
         border: Border.all(color: accent.withValues(alpha: 0.28)),
       ),
@@ -1078,7 +1074,7 @@ class PublicProfileStatusPill extends StatelessWidget {
       constraints: BoxConstraints(maxWidth: 200.w),
       padding: EdgeInsets.symmetric(horizontal: 9.w, vertical: 3.5.h),
       decoration: BoxDecoration(
-        color: tone.withValues(alpha: 0.14),
+        color: AppColors.softTint(tone, 0.14),
         borderRadius: BorderRadius.circular(999),
         border: Border.all(color: tone.withValues(alpha: 0.30), width: 0.8),
       ),
@@ -1133,8 +1129,7 @@ class PublicProfileReviewCard extends StatelessWidget {
     return Container(
       padding: EdgeInsets.all(13.w),
       decoration: BoxDecoration(
-        color: Color.alphaBlend(accent.withValues(alpha: dark ? 0.10 : 0.045),
-            AppColors.card(context)),
+        color: AppColors.softTint(accent, dark ? 0.12 : 0.06),
         borderRadius: BorderRadius.circular(18.r),
         border: Border.all(color: _tintBorder(context, accent)),
       ),
@@ -1204,7 +1199,7 @@ class _Stars extends StatelessWidget {
 
   // Or Premium de la marque (#F4C04A), un cran plus soutenu pour rester
   // lisible sur une carte blanche.
-  static const Color _amber = Color(0xFFF2B42C);
+  static const Color _amber = Color(0xFFFDA31B);
 
   @override
   Widget build(BuildContext context) {
@@ -1329,7 +1324,7 @@ class PublicProfileRoundAction extends StatelessWidget {
         button: true,
         label: tooltip,
         child: Material(
-          color: accent.withValues(alpha: 0.12),
+          color: AppColors.softTint(accent, 0.12),
           shape: CircleBorder(
             side: BorderSide(color: accent.withValues(alpha: 0.26)),
           ),
@@ -1426,7 +1421,7 @@ class PublicProfileSkeleton extends StatelessWidget {
                       child: Container(
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: palette.accent.withValues(alpha: 0.16),
+                          color: AppColors.softTint(palette.accent, 0.16),
                         ),
                       ),
                     ),
@@ -1495,7 +1490,7 @@ class PublicProfileErrorView extends StatelessWidget {
               width: 64.w,
               height: 64.w,
               decoration: BoxDecoration(
-                color: accent.withValues(alpha: 0.12),
+                color: AppColors.softTint(accent, 0.12),
                 shape: BoxShape.circle,
               ),
               alignment: Alignment.center,
@@ -1605,7 +1600,7 @@ class NewProviderBadge617 extends StatelessWidget {
           key: const ValueKey<String>('bob617_new_badge'),
           padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
           decoration: BoxDecoration(
-            color: accent.withValues(alpha: 0.10),
+            color: AppColors.softTint(accent, 0.10),
             borderRadius: BorderRadius.circular(999),
             border: Border.all(color: accent.withValues(alpha: 0.35), width: 1),
           ),

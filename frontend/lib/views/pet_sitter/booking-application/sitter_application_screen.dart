@@ -134,7 +134,7 @@ class _SitterApplicationScreenState extends State<SitterApplicationScreen> {
                   CircleAvatar(onBackgroundImageError: (avatarUrl.isNotEmpty) ? netImageOnError620 : null, 
                     radius: 30.r,
                     backgroundColor:
-                        AppColors.primaryColor.withValues(alpha: 0.15),
+                        AppColors.softTint(AppColors.primaryColor, 0.15),
                     // v23.1 part 250 — perf cache + maxWidth (avatar 60px).
                     backgroundImage: avatarUrl.isNotEmpty
                         ? CachedNetworkImageProvider(avatarUrl, maxWidth: 180)
@@ -251,7 +251,7 @@ class _SitterApplicationScreenState extends State<SitterApplicationScreen> {
                       icon: Icons.send_rounded,
                       label: 'sitter_applications_tab'.tr,
                       count: _pendingCount,
-                      color: const Color(0xFF1A73E8),
+                      color: const Color(0xFF2B6AFD),
                     ),
                     SizedBox(width: 10.w),
                     _summaryCard(
@@ -321,7 +321,7 @@ class _SitterApplicationScreenState extends State<SitterApplicationScreen> {
               width: 38.w,
               height: 38.w,
               decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.1),
+                color: AppColors.softTint(color, 0.1),
                 borderRadius: BorderRadius.circular(10.r),
               ),
               child: Icon(icon, size: 18.sp, color: color),
@@ -394,7 +394,7 @@ class _SitterApplicationScreenState extends State<SitterApplicationScreen> {
                   text: count.toString(),
                   fontSize: 10.sp,
                   fontWeight: FontWeight.w700,
-                  color: isSelected ? Colors.white : AppColors.primaryColor,
+                  color: isSelected ? Colors.white : AppColors.ownerText,
                 ),
               ),
             ],

@@ -93,7 +93,7 @@ void main() {
     testWidgets('carte courte de l\'accueil : « à moins de 1 km » (jamais de mètres : positions floutées)', (t) async {
       Get.addTranslations(<String, Map<String, String>>{'fr': cand655I18n['fr']!});
       await t.pumpWidget(_app(ShortPostCard655(
-        postId: 'p1', accent: const Color(0xFF2563EB), title: 'Garde · Rex', dates: '26 → 29 déc.',
+        postId: 'p1', accent: const Color(0xFF2B6AFD), title: 'Garde · Rex', dates: '26 → 29 déc.',
         km: 1, kmExact: 0.5, city: 'Zone test', gain: '132 €', hint: '',
         sent: false, reserved: false, boosted: false, onOpen: () {},
       )));

@@ -14,6 +14,7 @@
 //
 // Ces boutons ne changent aucune action : ils habillent. Habillage seul.
 
+import 'package:hopetsit/utils/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -105,7 +106,7 @@ class PawInfoChip extends StatelessWidget {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 9.w, vertical: 5.h),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: isDark ? 0.22 : 0.12),
+        color: AppColors.softTint(color, isDark ? 0.22 : 0.12),
         borderRadius: BorderRadius.circular(999),
         border: Border.all(color: color.withValues(alpha: 0.45), width: 1),
       ),

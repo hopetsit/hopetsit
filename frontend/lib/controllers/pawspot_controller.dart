@@ -148,17 +148,17 @@ class PawSpotTypes {
   static Color color(String t) {
     switch (t) {
       case 'path_walk':
-        return const Color(0xFF16A34A);
+        return const Color(0xFF078A3C);
       case 'chill':
-        return const Color(0xFF2563EB);
+        return const Color(0xFF2B6AFD);
       case 'playground':
-        return const Color(0xFFEF4444);
+        return const Color(0xFFE63131);
       case 'swimming':
-        return const Color(0xFF14B8A6);
+        return const Color(0xFF1B50CC);
       case 'food_cafe':
-        return const Color(0xFFE8A00A);
+        return const Color(0xFFE28800);
       default:
-        return const Color(0xFFEC4899);
+        return const Color(0xFFFC4D7F);
     }
   }
 

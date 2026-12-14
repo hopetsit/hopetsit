@@ -131,7 +131,7 @@ class OtpVerificationScreen extends StatelessWidget {
                             width: 76.w,
                             height: 76.w,
                             decoration: BoxDecoration(
-                              color: accent.withValues(alpha: 0.12),
+                              color: AppColors.softTint(accent, 0.12),
                               shape: BoxShape.circle,
                             ),
                             child: Icon(Icons.mark_email_unread_rounded,

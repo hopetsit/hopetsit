@@ -17,7 +17,7 @@
      → reload forcé (1 seule fois, garde-fou sessionStorage anti-boucle). -->
 <script>
 (function () {
-  var EMBEDDED = 'v665'; // ⚠️ garder synchro avec le badge "Build version" + ADMIN_BUILD backend
+  var EMBEDDED = 'v666'; // ⚠️ garder synchro avec le badge "Build version" + ADMIN_BUILD backend
   try {
     fetch('/__build?cb=' + Date.now(), { cache: 'no-store' })
       .then(function (r) { return r.text(); })
@@ -1854,7 +1854,7 @@ input[type="file"] { font-size: 13px; color: var(--ink-2); }
       <button class="nav-toggle" type="button" onclick="adaToggleNav()" aria-label="Menu">☰ Menu</button>
       <span class="header-logo">🐾 HoPetSit</span>
       <span class="header-badge">ADMIN</span>
-      <span class="header-badge" style="background:#10B981" title="Build version">v665</span>
+      <span class="header-badge" style="background:#10B981" title="Build version">v666</span>
     </div>
     <div class="header-right">
       <span id="api-url-display" style="font-size:12px;color:var(--text-muted)"></span>
@@ -6317,7 +6317,11 @@ function adaMethod(r) {
   if (ch === 'promo') return '🎁 Offert (' + (pv === 'pawpoints' ? 'PawPoints' : pv === 'staff_free' ? 'équipe' : 'promo') + ')';
   if (pv === 'paypal') return '🅿️ PayPal';
   if (pv === 'wallet' || pv === 'wallet_balance') return '💼 Portefeuille';
-  if (pv === 'airwallex' || pv === 'stripe') return '💳 Carte (Airwallex)';
+  // 666 (14/12) : moyen réellement utilisé, lu chez Airwallex. Avant le 14/12, il n'était pas gardé.
+  const pm = String(r.payMethod666 || (r.paidClaim661 && r.paidClaim661.method) || '').toLowerCase();
+  if (pm === 'googlepay') return 'Google Pay (Airwallex)';
+  if (pm === 'applepay') return 'Apple Pay (Airwallex)';
+  if (pv === 'airwallex' || pv === 'stripe') return pm && pm !== 'card' ? escapeHtml(pm) + ' (Airwallex)' : '💳 Carte (Airwallex)';
   return pv && pv !== '-' ? pv : '—';
 }
 function adaMoney(n, cur) {

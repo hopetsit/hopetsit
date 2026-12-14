@@ -224,7 +224,7 @@ class _Need649ScreenState extends State<Need649Screen> {
                   decoration: BoxDecoration(
                     color: Theme.of(context).brightness == Brightness.dark
                         ? AppColors.walkerAccent.withValues(alpha: 0.18)
-                        : Color.alphaBlend(AppColors.walkerAccent.withValues(alpha: 0.16), Colors.white),
+                        : AppColors.wash(AppColors.walkerAccent, 0.16),
                     borderRadius: BorderRadius.circular(14.r),
                   ),
                   child: Row(
@@ -386,7 +386,7 @@ class _Hero651 extends StatelessWidget {
                   gradient: LinearGradient(
                     begin: Alignment.centerLeft,
                     end: Alignment.centerRight,
-                    colors: [base, base, base.withValues(alpha: 0.0)],
+                    colors: [base, base, AppColors.paleTint(base).withValues(alpha: 0.0)],
                     stops: const [0.0, 0.50, 0.74],
                   ),
                 ),
@@ -434,20 +434,20 @@ class _TrustBadge651 extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color green = AppColors.accentOn(context, const Color(0xFF3F6B2E));
+    final Color green = AppColors.accentOn(context, const Color(0xFF077A38));
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
       decoration: BoxDecoration(
         // 662 (ZOE) — vert OPAQUE en clair : le vert translucide posé sur le
         // fond orangé virait au beige (230,219,210).
         color: Theme.of(context).brightness == Brightness.dark
-            ? green.withValues(alpha: 0.16)
-            : Color.alphaBlend(AppColors.walkerAccent.withValues(alpha: 0.16), Colors.white),
+            ? AppColors.softTint(green, 0.16)
+            : AppColors.wash(AppColors.walkerAccent, 0.16),
         borderRadius: BorderRadius.circular(999.r),
         border: Border.all(
             color: Theme.of(context).brightness == Brightness.dark
                 ? green.withValues(alpha: 0.40)
-                : Color.alphaBlend(AppColors.walkerAccent.withValues(alpha: 0.42), Colors.white),
+                : AppColors.wash(AppColors.walkerAccent, 0.42),
             width: 1),
       ),
       child: Row(
@@ -484,7 +484,7 @@ class _ResumeCard650 extends StatelessWidget {
       button: true,
       label: 'need650_resume_title'.tr,
       child: Material(
-        color: c.withValues(alpha: 0.10),
+        color: AppColors.softTint(c, 0.10),
         borderRadius: br,
         child: InkWell(
           borderRadius: br,
@@ -540,10 +540,10 @@ class _ResumeCard650 extends StatelessWidget {
 /// 651 — une couleur par service sur la grille d'accueil (le formulaire garde
 /// les couleurs de rôle de `_serviceColor`).
 const Map<String, Color> _kTileColor651 = <String, Color>{
-  'garde': Color(0xFF2F6FE4), // bleu
-  'journee': Color(0xFFE08600), // orange soleil
-  'promenade': Color(0xFF2E9D57), // vert
-  'visites': Color(0xFF8A55D6), // violet
+  'garde': Color(0xFF3571FD), // bleu
+  'journee': Color(0xFFD07A00), // orange soleil
+  'promenade': Color(0xFF0A9A45), // vert
+  'visites': Color(0xFFFC4076), // violet
 };
 
 /// 651b — rangée de tuiles de largeur égale et de MÊME hauteur, sans mesure
@@ -670,7 +670,7 @@ class _ServiceTile649 extends StatelessWidget {
       label: 'need649_svc_$service'.tr,
       child: Material(
         // 664 — en clair, la teinte se pose sur du blanc : posée sur la carte rosée, le vert et l'orange viraient au gris.
-        color: Color.alphaBlend(c.withValues(alpha: dark ? 0.16 : 0.10), dark ? AppColors.card(context) : Colors.white),
+        color: AppColors.softTint(c, dark ? 0.16 : 0.10),
         borderRadius: br,
         child: InkWell(
           borderRadius: br,
@@ -679,8 +679,8 @@ class _ServiceTile649 extends StatelessWidget {
             padding: EdgeInsets.fromLTRB(12.w, 12.h, 10.w, 12.h),
             decoration: BoxDecoration(
               borderRadius: br,
+              // 666 — pas d'ombre ici : sans couleur de fond, elle se peignait DANS la tuile et la ternissait.
               border: Border.all(color: c.withValues(alpha: 0.35), width: 1.2),
-              boxShadow: AppColors.cardShadow(context),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -692,7 +692,7 @@ class _ServiceTile649 extends StatelessWidget {
                       height: 40.w,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: c.withValues(alpha: dark ? 0.28 : 0.16),
+                        color: AppColors.softTint(c, dark ? 0.28 : 0.16),
                         shape: BoxShape.circle,
                       ),
                       child: PawIconWidget(_kServiceIcon[service] ?? PawIcon.paw,
@@ -1062,7 +1062,7 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
     final c0 = AppColors.accentOn(context, color);
     final br = BorderRadius.circular(14.r);
     return Material(
-      color: selected ? c0.withValues(alpha: 0.14) : AppColors.card(context),
+      color: selected ? AppColors.softTint(c0, 0.14) : AppColors.card(context),
       borderRadius: br,
       child: InkWell(
         key: key,
@@ -1085,7 +1085,7 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
                 Container(
                   padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 2.h),
                   decoration: BoxDecoration(
-                    color: c0.withValues(alpha: 0.14),
+                    color: AppColors.softTint(c0, 0.14),
                     borderRadius: BorderRadius.circular(6.r),
                   ),
                   child: InterText(
@@ -1312,7 +1312,7 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
                 : (chosen != null && !bad('postal') && !postalUnknown
                     ? Icon(Icons.check_circle_rounded,
                         key: const Key('need653_ok'),
-                        color: const Color(0xFF16A34A), size: 20.sp)
+                        color: const Color(0xFF078A3C), size: 20.sp)
                     : null),
             contentPadding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 14.h),
             enabledBorder: (bad('postal') || postalUnknown)
@@ -1487,7 +1487,7 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
                         ),
                         trailing: iso == current
                             ? Icon(Icons.check_circle_rounded,
-                                color: const Color(0xFF16A34A), size: 20.sp)
+                                color: const Color(0xFF078A3C), size: 20.sp)
                             : null,
                         onTap: () => Navigator.of(ctx).pop(iso),
                       ),
@@ -1621,7 +1621,7 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
                     alignment: Alignment.center,
                     padding: EdgeInsets.symmetric(vertical: 3.h),
                     decoration: BoxDecoration(
-                      color: brand.withValues(alpha: 0.12),
+                      color: AppColors.softTint(brand, 0.12),
                       borderRadius: BorderRadius.circular(6.r),
                     ),
                     child: InterText(
@@ -1890,7 +1890,7 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
           height: 84.w,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: accent.withValues(alpha: 0.14),
+            color: AppColors.softTint(accent, 0.14),
             shape: BoxShape.circle,
           ),
           child: PawIconWidget(PawIcon.pin, size: 42.sp, color: AppColors.accentOn(context, AppColors.primaryColor)),
@@ -2204,7 +2204,7 @@ class _QuickRequest649ScreenState extends State<QuickRequest649Screen> {
               key: const Key('need649_apple'),
               label: 'auth569_apple_continue'.tr,
               icon: Icons.apple,
-              bg: const Color(0xFF191210),
+              bg: const Color(0xFF210702),
               fg: Colors.white,
               loading: social == 'apple',
               onTap: () => _social('apple'),
@@ -2483,7 +2483,7 @@ class CountryCode655 extends StatelessWidget {
       alignment: Alignment.center,
       padding: EdgeInsets.symmetric(vertical: 3.h),
       decoration: BoxDecoration(
-        color: brand.withValues(alpha: 0.12),
+        color: AppColors.softTint(brand, 0.12),
         borderRadius: BorderRadius.circular(6.r),
       ),
       child: InterText(

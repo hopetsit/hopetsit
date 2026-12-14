@@ -199,7 +199,7 @@ class _PhotoViewerScreenState extends State<PhotoViewerScreen> {
                         vertical: 5,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColors.cardDark.withValues(alpha: 0.9),
+                        color: AppColors.cardDarkForRole().withValues(alpha: 0.9),
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: InterText(

@@ -94,13 +94,13 @@ class _NotificationCardState extends State<NotificationCard> {
   // distinguish walker requests (green) from sitter requests (blue). The
   // role hint is carried in `notification.data.providerRole` by the
   // backend (applicationController + bookingController since v17.1).
-  static const Color _walkerAccent = Color(0xFF16A34A);
-  static const Color _sitterAccent = Color(0xFF2563EB);
+  static const Color _walkerAccent = Color(0xFF078A3C);
+  static const Color _sitterAccent = Color(0xFF2B6AFD);
 
   Color _accentForType(String type) {
     final t = type.toLowerCase();
-    if (t.contains('like')) return const Color(0xFFE91E63);
-    if (t.contains('comment')) return const Color(0xFF5C6BC0);
+    if (t.contains('like')) return const Color(0xFFE02F68);
+    if (t.contains('comment')) return const Color(0xFF3E78FE);
     // v569 — mêmes familles de couleur que les bandeaux d'action
     // (ActionTone) : ami / social rose, suivi en direct violet.
     if (t.contains('friend') || t.contains('family')) return ActionTone.social;
@@ -352,10 +352,7 @@ class _NotificationCardState extends State<NotificationCard> {
     // Fond : la surface du thème, très légèrement teintée de la couleur de
     // la catégorie quand la notification n'est pas lue.
     final background = unread
-        ? Color.alphaBlend(
-            accent.withValues(alpha: dark ? 0.16 : 0.055),
-            AppColors.card(context),
-          )
+        ? AppColors.softTint(accent, dark ? 0.14 : 0.09)
         : AppColors.card(context);
 
     return Material(

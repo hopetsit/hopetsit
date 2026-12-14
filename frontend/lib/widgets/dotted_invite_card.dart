@@ -1,3 +1,4 @@
+import 'package:hopetsit/utils/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:hopetsit/utils/pawmap_theme.dart';
@@ -24,7 +25,7 @@ class DottedInviteCard extends StatelessWidget {
     // disque d'icône devient rond et le chevron est mis dans une pastille.
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.05),
+        color: AppColors.softTint(color, 0.05),
         borderRadius: BorderRadius.circular(20.r),
       ),
       child: CustomPaint(
@@ -38,7 +39,7 @@ class DottedInviteCard extends StatelessWidget {
                 height: 42.w,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.14),
+                  color: AppColors.softTint(color, 0.14),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(Icons.person_add_alt_1_rounded,
@@ -73,7 +74,7 @@ class DottedInviteCard extends StatelessWidget {
                 height: 26.w,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.12),
+                  color: AppColors.softTint(color, 0.12),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(Icons.chevron_right_rounded,

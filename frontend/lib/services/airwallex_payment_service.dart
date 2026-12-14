@@ -406,7 +406,7 @@ class _AirwallexCheckoutScreenState extends State<_AirwallexCheckoutScreen> with
         appBar: AppBar(
           // 665 — sur l'écran de choix, montant et rappel sont dans la page.
           toolbarHeight: widget.recap.isNotEmpty && _choice != null ? 78 : null,
-          backgroundColor: const Color(0xFFC92A12),
+          backgroundColor: const Color(0xFFE53715),
           foregroundColor: Colors.white,
           elevation: 0,
           centerTitle: true,
@@ -691,7 +691,7 @@ class _PayOption665 extends StatelessWidget {
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFFFD166),
+                                  color: const Color(0xFFFFC664),
                                   borderRadius: BorderRadius.circular(99),
                                 ),
                                 child: Text(
@@ -793,14 +793,14 @@ class _BrandedLoader extends StatelessWidget {
               width: 80,
               height: 80,
               decoration: BoxDecoration(
-                color: const Color(0xFFC92A12).withValues(alpha: 0.1),
+                color: const Color(0xFFE53715).withValues(alpha: 0.1),
                 shape: BoxShape.circle,
               ),
               alignment: Alignment.center,
               child: const Icon(
                 Icons.lock_rounded,
                 size: 36,
-                color: Color(0xFFC92A12),
+                color: Color(0xFFE53715),
               ),
             ),
             const SizedBox(height: 24),
@@ -808,7 +808,7 @@ class _BrandedLoader extends StatelessWidget {
               width: 32,
               height: 32,
               child: CircularProgressIndicator(
-                color: Color(0xFFC92A12),
+                color: Color(0xFFE53715),
                 strokeWidth: 3,
               ),
             ),
@@ -820,7 +820,7 @@ class _BrandedLoader extends StatelessWidget {
               style: const TextStyle(
                 fontWeight: FontWeight.w700,
                 fontSize: 16,
-                color: Color(0xFF261B18),
+                color: Color(0xFF210702),
               ),
             ),
             const SizedBox(height: 8),
@@ -829,7 +829,7 @@ class _BrandedLoader extends StatelessWidget {
               style: const TextStyle(
                 fontWeight: FontWeight.w600,
                 fontSize: 22,
-                color: Color(0xFFC92A12),
+                color: Color(0xFFCF3A0B),
               ),
             ),
             const SizedBox(height: 16),
@@ -840,7 +840,7 @@ class _BrandedLoader extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 12,
-                  color: Color(0xFF8A6C64),
+                  color: Color(0xFF8B553F),
                   height: 1.4,
                 ),
               ),

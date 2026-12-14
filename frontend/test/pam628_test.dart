@@ -202,11 +202,11 @@ void main() {
       expect(white.$1, greaterThan(235), reason: 'liseré blanc R $white');
       expect(white.$2, greaterThan(235));
       expect(white.$3, greaterThan(235));
-      // à r + 5 : turquoise PLEIN (#06B6D4 ≈ 6/182/212, ≥ 95 %)
+      // à r + 5 : bleu PLEIN (666, identité officielle : plus de turquoise)
       final ring = px(b, w.toInt(), cx.round(), (cx - r - 5).round());
       expect(ring.$4, greaterThan(235), reason: 'anneau opaque $ring');
-      expect(ring.$1, lessThan(60), reason: 'R faible $ring');
-      expect(ring.$2, inInclusiveRange(150, 200), reason: 'G $ring');
+      expect(ring.$1, lessThan(90), reason: 'R faible $ring');
+      expect(ring.$2, inInclusiveRange(60, 130), reason: 'G $ring');
       expect(ring.$3, greaterThan(180), reason: 'B $ring');
       // à r + 12 : lueur turquoise encore nette (avant : ~0,55 d'opacité max)
       final glow = px(b, w.toInt(), cx.round(), (cx - r - 12).round());

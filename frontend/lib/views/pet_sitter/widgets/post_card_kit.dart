@@ -60,7 +60,7 @@ class PostTypeChip extends StatelessWidget {
       constraints: BoxConstraints(maxWidth: 132.w),
       padding: EdgeInsets.symmetric(horizontal: 9.w, vertical: 4.h),
       decoration: BoxDecoration(
-        color: outlined ? Colors.transparent : color.withValues(alpha: 0.10),
+        color: outlined ? Colors.transparent : AppColors.softTint(color, 0.10),
         borderRadius: BorderRadius.circular(20.r),
         border: Border.all(
           color: color.withValues(alpha: outlined ? 0.60 : 0.22),
@@ -279,7 +279,7 @@ class PostIconAction extends StatelessWidget {
           message: tooltip,
           child: Material(
             color: isActive
-                ? color.withValues(alpha: 0.10)
+                ? AppColors.softTint(color, 0.10)
                 : Colors.transparent,
             shape: const CircleBorder(),
             child: InkWell(
@@ -443,8 +443,8 @@ class PostSecondaryButton extends StatelessWidget {
     final fg = disabled ? AppColors.textTertiary(context) : color;
     return Material(
       color: disabled
-          ? AppColors.grey300Color.withValues(alpha: 0.18)
-          : color.withValues(alpha: 0.06),
+          ? AppColors.softTint(AppColors.grey300Color, 0.18)
+          : AppColors.paleTint(color).withValues(alpha: 0.06),
       borderRadius: BorderRadius.circular(PostCardKit.pillRadius.r),
       child: InkWell(
         onTap: onTap,
@@ -629,7 +629,7 @@ class PostPetPanel640 extends StatelessWidget {
 
   Widget _placeholder() {
     return ColoredBox(
-      color: accent.withValues(alpha: 0.10),
+      color: AppColors.softTint(accent, 0.10),
       child: Center(
         child: PawIconWidget(
           PawIcon.paw,
@@ -647,9 +647,9 @@ class PostPetPanel640 extends StatelessWidget {
     return Container(
       padding: EdgeInsets.fromLTRB(12.w, 12.h, 12.w, 12.h),
       decoration: BoxDecoration(
-        color: accent.withValues(alpha: 0.06),
+        color: AppColors.softTint(accent, 0.06),
         borderRadius: BorderRadius.circular(PostCardKit.blockRadius.r),
-        border: Border.all(color: accent.withValues(alpha: 0.14)),
+        border: Border.all(color: AppColors.paleTint(accent).withValues(alpha: 0.14)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -665,7 +665,7 @@ class PostPetPanel640 extends StatelessWidget {
                       width: 34.w,
                       height: 34.w,
                       decoration: BoxDecoration(
-                        color: accent.withValues(alpha: 0.14),
+                        color: AppColors.softTint(accent, 0.14),
                         shape: BoxShape.circle,
                       ),
                       alignment: Alignment.center,
@@ -705,7 +705,7 @@ class PostPetPanel640 extends StatelessWidget {
                     padding:
                         EdgeInsets.symmetric(horizontal: 9.w, vertical: 3.h),
                     decoration: BoxDecoration(
-                      color: accent.withValues(alpha: 0.12),
+                      color: AppColors.softTint(accent, 0.12),
                       borderRadius: BorderRadius.circular(20.r),
                     ),
                     child: InterText(

@@ -153,7 +153,7 @@ class _FriendsScreenState extends State<FriendsScreen>
                       padding: EdgeInsets.only(left: 6.w),
                       child: FriendsCountDot(
                         count: n,
-                        color: const Color(0xFFE11D48),
+                        color: const Color(0xFFEB4217),
                       ),
                     );
                   }),

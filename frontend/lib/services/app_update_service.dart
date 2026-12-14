@@ -264,12 +264,12 @@ class AppUpdateService {
                   width: 56,
                   height: 56,
                   decoration: BoxDecoration(
-                    color: const Color(0x1AD83C28),
+                    color: const Color(0x1AE53715),
                     borderRadius: BorderRadius.circular(18),
                   ),
                   child: const Icon(
                     Icons.system_update_rounded,
-                    color: Color(0xFFD83C28),
+                    color: Color(0xFFE53715),
                     size: 30,
                   ),
                 ),
@@ -302,7 +302,7 @@ class AppUpdateService {
                 height: 50,
                 child: ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFD83C28),
+                    backgroundColor: const Color(0xFFE53715),
                     foregroundColor: Colors.white,
                     elevation: 0,
                     shape: RoundedRectangleBorder(

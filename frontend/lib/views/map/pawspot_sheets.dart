@@ -28,10 +28,10 @@ import 'package:hopetsit/widgets/rounded_text_button.dart';
 /// des spots communautaires de la PawMap. Les clés i18n `pawspot_*`
 /// existent déjà dans les 6 langues.
 
-const Color _kGold = Color(0xFFE8A00A);
-const Color _kGoldPaw = Color(0xFFFFD700);
-const Color _kOrange = Color(0xFFC92A12);
-const Color _kViolet = Color(0xFF7C3AED);
+const Color _kGold = Color(0xFFE28800);
+const Color _kGoldPaw = Color(0xFFF09300);
+const Color _kOrange = Color(0xFFE53715);
+const Color _kViolet = Color(0xFFE02F68);
 
 /// Ouvre la sheet de création d'un PawSpot. La position du spot est figée au
 /// centre de la carte au moment de l'ouverture. Retourne `true` si un spot a
@@ -289,7 +289,7 @@ class _PawSpotCreateSheetState extends State<_PawSpotCreateSheet> {
     final Color tint = AppColors.accentOn(
       context,
       unlimited
-          ? const Color(0xFF16A34A)
+          ? const Color(0xFF078A3C)
           : none
               ? _kOrange
               : _kGold,
@@ -311,7 +311,7 @@ class _PawSpotCreateSheetState extends State<_PawSpotCreateSheet> {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
       decoration: BoxDecoration(
-        color: tint.withValues(alpha: 0.12),
+        color: AppColors.softTint(tint, 0.12),
         borderRadius: BorderRadius.circular(12.r),
         border: Border.all(color: tint.withValues(alpha: 0.5)),
       ),
@@ -443,7 +443,7 @@ class _PawSpotCreateSheetState extends State<_PawSpotCreateSheet> {
                       EdgeInsets.symmetric(vertical: 12.h, horizontal: 12.w),
                   decoration: BoxDecoration(
                     color: hasPhoto
-                        ? gold.withValues(alpha: 0.06)
+                        ? AppColors.softTint(gold, 0.06)
                         : AppColors.card(ctx),
                     borderRadius: BorderRadius.circular(16.r),
                     border: Border.all(
@@ -937,7 +937,7 @@ class _PawSpotDetailSheetState extends State<_PawSpotDetailSheet> {
                     padding:
                         EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
                     decoration: BoxDecoration(
-                      color: typeTone.withValues(alpha: 0.12),
+                      color: AppColors.softTint(typeTone, 0.12),
                       borderRadius: BorderRadius.circular(10.r),
                       border:
                           Border.all(color: typeTone.withValues(alpha: 0.4)),
@@ -959,7 +959,7 @@ class _PawSpotDetailSheetState extends State<_PawSpotDetailSheet> {
               Container(
                 padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
                 decoration: BoxDecoration(
-                  color: _kGoldPaw.withValues(alpha: 0.18),
+                  color: AppColors.softTint(_kGoldPaw, 0.18),
                   borderRadius: BorderRadius.circular(10.r),
                   border: Border.all(color: goldTone),
                 ),
@@ -1001,7 +1001,7 @@ class _PawSpotDetailSheetState extends State<_PawSpotDetailSheet> {
                     '$_validationsCount', 'pawspot_validations'.tr),
                 SizedBox(width: 8.w),
                 _statChip(Icons.directions_walk_rounded,
-                    const Color(0xFF16A34A), '${spot.visitsCount}',
+                    const Color(0xFF078A3C), '${spot.visitsCount}',
                     'pawspot_visits'.tr),
               ],
             ),
@@ -1263,7 +1263,7 @@ Future<void> showPawSpotListSheet(
                     padding:
                         EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
                     decoration: BoxDecoration(
-                      color: gold.withValues(alpha: 0.12),
+                      color: AppColors.softTint(gold, 0.12),
                       borderRadius: BorderRadius.circular(14.r),
                       border: Border.all(color: gold.withValues(alpha: 0.5)),
                     ),
@@ -1371,7 +1371,7 @@ Future<void> showPawSpotListSheet(
                                         alignment: PlaceholderAlignment.middle,
                                         child: Icon(Icons.favorite_rounded,
                                             size: 12.sp,
-                                            color: const Color(0xFFE0361F)),
+                                            color: const Color(0xFFEB4317)),
                                       ),
                                       TextSpan(text: ' ${s.likesCount}'),
                                       if (s.isGolden) ...[

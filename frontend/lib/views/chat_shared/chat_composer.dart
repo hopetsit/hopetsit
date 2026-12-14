@@ -95,20 +95,20 @@ class _ChatComposerState extends State<ChatComposer> {
         ChatMenuItem(
           icon: Icons.photo_library_rounded,
           label: 'cs_action_photo'.tr,
-          color: const Color(0xFF7C3AED),
+          color: const Color(0xFFE02F68),
           onTap: s.pickPhotos,
         ),
         ChatMenuItem(
           icon: Icons.photo_camera_rounded,
           label: 'cs_action_camera'.tr,
-          color: const Color(0xFFE8920A),
+          color: const Color(0xFFE28800),
           onTap: s.takePhoto,
         ),
         ChatMenuItem(
           icon: Icons.videocam_rounded,
           label: 'cs_action_video'.tr,
           subtitle: 'cs_video_limit'.tr,
-          color: const Color(0xFF0EA5E9),
+          color: const Color(0xFF215DEB),
           onTap: s.pickVideo,
         ),
       ],
@@ -127,7 +127,7 @@ class _ChatComposerState extends State<ChatComposer> {
             ? 'cs_action_translate_off'.tr
             : 'cs_action_translate_on'.tr,
         subtitle: 'cs_action_translate_sub'.tr,
-        color: const Color(0xFF0F766E),
+        color: const Color(0xFF0F3083),
         onTap: () => s.autoTranslate.value = !s.autoTranslate.value,
       ),
     ];
@@ -245,7 +245,11 @@ class _ChatComposerState extends State<ChatComposer> {
                               color: AppColors.textSecondary(context),
                               fontSize: 14.sp,
                             ),
+                            // 666 — un seul cadre (le thème en dessinait un second).
+                            filled: false,
                             border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
                             isDense: true,
                             contentPadding:
                                 EdgeInsets.symmetric(vertical: 12.h),
@@ -425,7 +429,7 @@ class _MenuRow extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: item.highlight
                       ? null
-                      : item.color.withValues(alpha: isDark ? 0.20 : 0.12),
+                      : AppColors.paleTint(item.color).withValues(alpha: isDark ? 0.20 : 0.12),
                   gradient: item.highlight
                       ? LinearGradient(
                           colors: [

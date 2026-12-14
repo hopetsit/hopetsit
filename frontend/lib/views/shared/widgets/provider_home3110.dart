@@ -2,6 +2,7 @@
 // (maquettes `Accueil Gardien.dc.html` / `Accueil Promeneur.dc.html`).
 // DESIGN UNIQUEMENT : le curseur garde la logique de `AroundMeSearchBar`
 // (valeur locale pendant le glissement, `onRadiusCommit` au relâchement).
+import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/units657.dart';
 import 'package:flutter/material.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
@@ -66,7 +67,7 @@ class _RadiusCard3110State extends State<RadiusCard3110> {
                     height: 1.3,
                     color: HomeTokens3110.isDark(context)
                         ? HomeTokens3110.text2(context)
-                        : HomeTokens3110.chipInk,
+                        : AppColors.textSecondary(context),
                   ),
                 )),
               ),
@@ -558,7 +559,7 @@ class _QuietRowTile extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 6),
-              const Icon(Icons.chevron_right_rounded, size: 18, color: HomeTokens3110.chevron),
+              Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.textTertiary(context)),
             ],
           ),
         ),

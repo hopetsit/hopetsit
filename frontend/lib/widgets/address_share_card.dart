@@ -144,10 +144,10 @@ class AddressShareCard extends StatelessWidget {
                     decoration: BoxDecoration(
                       // v23.1.276 — teinte orange semi-transparente (lisible en
                       // light ET dark) au lieu d'un beige clair fixe.
-                      color: _orangeBrand.withValues(alpha: 0.10),
+                      color: AppColors.softTint(_orangeBrand, 0.10),
                       borderRadius: BorderRadius.circular(12.r),
                       border: Border.all(
-                        color: _orangeBrand.withValues(alpha: 0.20),
+                        color: AppColors.paleTint(_orangeBrand).withValues(alpha: 0.20),
                         width: 1,
                       ),
                     ),
@@ -195,11 +195,11 @@ class AddressShareCard extends StatelessWidget {
                           ),
                         ),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF16A34A),
+                          backgroundColor: const Color(0xFF078A3C),
                           foregroundColor: Colors.white,
                           padding: EdgeInsets.symmetric(vertical: 11.h),
                           elevation: 3,
-                          shadowColor: const Color(0xFF16A34A).withValues(alpha: 0.5),
+                          shadowColor: const Color(0xFF078A3C).withValues(alpha: 0.5),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(14.r),
                           ),

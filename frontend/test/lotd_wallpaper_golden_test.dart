@@ -8,9 +8,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hopetsit/widgets/paw_pattern_background.dart';
 
-const _owner = Color(0xFFC92A12);
-const _sitter = Color(0xFF2563EB);
-const _walker = Color(0xFF16A34A);
+const _owner = Color(0xFFE53715);
+const _sitter = Color(0xFF2B6AFD);
+const _walker = Color(0xFF078A3C);
 
 Widget _tile(Color role, Set<PawMotif> motifs, String label, Brightness b) => SizedBox(
       width: 240,
@@ -33,7 +33,7 @@ Widget _tile(Color role, Set<PawMotif> motifs, String label, Brightness b) => Si
                   style: TextStyle(
                       fontSize: 9,
                       fontWeight: FontWeight.bold,
-                      color: b == Brightness.dark ? Colors.white : const Color(0xFF231715))),
+                      color: b == Brightness.dark ? Colors.white : const Color(0xFF210702))),
             ),
           ),
         ),

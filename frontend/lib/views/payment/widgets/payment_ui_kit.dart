@@ -139,8 +139,8 @@ class PayAmountHero extends StatelessWidget {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [
-                accent.withValues(alpha: 0.16),
-                accent.withValues(alpha: 0.06),
+                AppColors.paleTint(accent).withValues(alpha: 0.16),
+                AppColors.paleTint(accent).withValues(alpha: 0.06),
               ],
             ),
           ),
@@ -364,7 +364,7 @@ class _PayRecapCardState extends State<PayRecapCard> {
       height: 44.w,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: widget.accent.withValues(alpha: 0.12),
+        color: AppColors.softTint(widget.accent, 0.12),
         image: (url != null && url.isNotEmpty)
             ? DecorationImage(onError: netImageOnError620, image: NetworkImage(url), fit: BoxFit.cover)
             : null,
@@ -567,7 +567,7 @@ class PayLoadingCard extends StatelessWidget {
               child: LinearProgressIndicator(
                 value: progress,
                 minHeight: 3.h,
-                backgroundColor: accent.withValues(alpha: 0.12),
+                backgroundColor: AppColors.softTint(accent, 0.12),
                 valueColor: AlwaysStoppedAnimation<Color>(accent),
               ),
             ),
@@ -615,7 +615,7 @@ class PayLoadingOverlay extends StatelessWidget {
             height: 64.w,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: accent.withValues(alpha: 0.10),
+              color: AppColors.softTint(accent, 0.10),
             ),
             alignment: Alignment.center,
             child: SizedBox(
@@ -648,7 +648,7 @@ class PayLoadingOverlay extends StatelessWidget {
               child: LinearProgressIndicator(
                 value: progress,
                 minHeight: 3.h,
-                backgroundColor: accent.withValues(alpha: 0.12),
+                backgroundColor: AppColors.softTint(accent, 0.12),
                 valueColor: AlwaysStoppedAnimation<Color>(accent),
               ),
             ),
@@ -709,7 +709,7 @@ class PayErrorPanel extends StatelessWidget {
               height: 78.w,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: AppColors.errorColor.withValues(alpha: 0.10),
+                color: AppColors.softTint(AppColors.errorColor, 0.10),
               ),
               alignment: Alignment.center,
               child: Icon(icon, size: 34.sp, color: AppColors.errorColor),
@@ -822,7 +822,7 @@ class _PayResultBadgeState extends State<PayResultBadge> {
   @override
   Widget build(BuildContext context) {
     final Color c =
-        widget.success ? const Color(0xFF16A34A) : AppColors.errorColor;
+        widget.success ? const Color(0xFF078A3C) : AppColors.errorColor;
     final double d = widget.size.w;
     return TweenAnimationBuilder<double>(
       tween: Tween<double>(begin: 0, end: 1),
@@ -837,7 +837,7 @@ class _PayResultBadgeState extends State<PayResultBadge> {
         height: d,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: c.withValues(alpha: 0.12),
+          color: AppColors.softTint(c, 0.12),
         ),
         alignment: Alignment.center,
         child: Container(
@@ -848,10 +848,7 @@ class _PayResultBadgeState extends State<PayResultBadge> {
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [
-                Color.lerp(c, Colors.white, 0.18)!,
-                Color.lerp(c, Colors.black, 0.08)!,
-              ],
+              colors: AppColors.gradientFor(c).colors,
             ),
             boxShadow: [
               BoxShadow(
@@ -935,7 +932,7 @@ class PayStatusChip extends StatelessWidget {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
+        color: AppColors.softTint(color, 0.12),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
@@ -1005,7 +1002,7 @@ class PayNextSteps extends StatelessWidget {
                   width: 30.w,
                   height: 30.w,
                   decoration: BoxDecoration(
-                    color: accent.withValues(alpha: 0.10),
+                    color: AppColors.softTint(accent, 0.10),
                     borderRadius: BorderRadius.circular(10.r),
                   ),
                   alignment: Alignment.center,

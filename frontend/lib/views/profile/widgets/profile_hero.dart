@@ -76,11 +76,11 @@ class ProfileHero extends StatelessWidget {
   List<Color> get _gradient {
     switch (role) {
       case 'sitter':
-        return const [Color(0xFF2563EB), Color(0xFF3B82F6)];
+        return const [Color(0xFF2B6AFD), Color(0xFF4B82FF)];
       case 'walker':
-        return const [Color(0xFF16A34A), Color(0xFF22C55E)];
+        return const [Color(0xFF078A3C), Color(0xFF09B950)];
       default:
-        return const [Color(0xFFC92A12), Color(0xFFE24E2E)];
+        return const [Color(0xFFE53715), Color(0xFFF5551A)];
     }
   }
 
@@ -603,7 +603,7 @@ class _Stars extends StatelessWidget {
         final IconData icon = rating >= i + 1
             ? Icons.star_rounded
             : (rating >= i + 0.5 ? Icons.star_half_rounded : Icons.star_outline_rounded);
-        return Icon(icon, size: 11.sp, color: const Color(0xFFFFCB2E));
+        return Icon(icon, size: 11.sp, color: const Color(0xFFFFAB28));
       }),
     );
   }
@@ -673,12 +673,12 @@ class _AvailabilityPillState extends State<_AvailabilityPill> {
           width: 8.w,
           height: 8.w,
           decoration: BoxDecoration(
-            color: available ? const Color(0xFF4ADE80) : const Color(0xFFCBD5E1),
+            color: available ? const Color(0xFF4BCF81) : const Color(0xFFB8CFFF),
             shape: BoxShape.circle,
             boxShadow: available
                 ? [
                     BoxShadow(
-                      color: const Color(0xFF4ADE80).withValues(alpha: 0.7),
+                      color: const Color(0xFF4BCF81).withValues(alpha: 0.7),
                       blurRadius: 6,
                     )
                   ]
@@ -729,7 +729,7 @@ class _OwnerPetPill extends StatelessWidget {
             ? CircleAvatar(
                 onBackgroundImageError: netImageOnError620, // 620
                 radius: 9.r,
-                backgroundColor: const Color(0xFFFCE4DC),
+                backgroundColor: const Color(0xFFFFE7D7),
                 backgroundImage: CachedNetworkImageProvider(p.avatar.url),
               )
             : PawIconWidget(petSpeciesPawIcon(p.category), size: 14.sp, color: Colors.white, fill: Colors.white.withValues(alpha: 0.3)),

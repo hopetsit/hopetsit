@@ -36,19 +36,19 @@ import 'package:hopetsit/services/app_log655.dart';
 
 /// Couleurs des confettis par peluche (2 tons + or + framboise de la marque).
 const Map<String, List<Color>> kPawCatchPalette613 = <String, List<Color>>{
-  'teddy': [Color(0xFFB7793F), Color(0xFFE8B884)],
-  'bunny': [Color(0xFFF06AA0), Color(0xFFFFC2DA)],
-  'kitty': [Color(0xFFF59E0B), Color(0xFFFFD48A)],
-  'puppy': [Color(0xFFC98A4B), Color(0xFFF2C894)],
-  'fox': [Color(0xFFE8590C), Color(0xFFFFA94D)],
+  'teddy': [Color(0xFFF09300), Color(0xFFFFCA6C)],
+  'bunny': [Color(0xFFFD729A), Color(0xFFFFCEDC)],
+  'kitty': [Color(0xFFF09300), Color(0xFFFFD58A)],
+  'puppy': [Color(0xFFF99E12), Color(0xFFFFD487)],
+  'fox': [Color(0xFFE53715), Color(0xFFFFB83F)],
 };
-const Color _kGold = Color(0xFFF4C04A);
-const Color _kRaspberry = Color(0xFFDB2777);
+const Color _kGold = Color(0xFFFFB83F);
+const Color _kRaspberry = Color(0xFFE02F68);
 
 List<Color> pawCatchColors613(String type, {bool golden = false}) => <Color>[
       ...(kPawCatchPalette613[type] ?? kPawCatchPalette613['teddy']!),
       _kGold,
-      golden ? const Color(0xFFFFE08A) : _kRaspberry,
+      golden ? const Color(0xFFFFD58A) : _kRaspberry,
     ];
 
 /// Nom traduit de la peluche (« Chiot »).
@@ -480,7 +480,7 @@ class _PawCatchFx613State extends State<PawCatchFx613> with TickerProviderStateM
                                           fontSize: 20.sp,
                                           height: 1.1,
                                           fontWeight: FontWeight.w900,
-                                          color: widget.win.golden ? const Color(0xFFB7791F) : _kRaspberry,
+                                          color: widget.win.golden ? const Color(0xFFC57200) : _kRaspberry,
                                           decoration: TextDecoration.none,
                                         )),
                                     ),

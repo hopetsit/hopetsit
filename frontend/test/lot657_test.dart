@@ -399,7 +399,7 @@ void main() {
                   padding: const EdgeInsets.all(16),
                   child: BookingPartyHeader(
                     name: 'Maximilian-Alexander von Hohenzollern',
-                    accent: const Color(0xFFC92A12),
+                    accent: const Color(0xFFE53715),
                     subtitle: 'Betreuung zu Hause · Übernachtung beim Tiersitter',
                     onPartyTap: onTap,
                     partyTapLabel: 'x',

@@ -6,13 +6,14 @@
 // sur un blanc chaud (encre foncée en sombre), coins 16, ombre teintée, texte
 // encre chaude ; la valeur choisie en teinte pâle de la couleur du rôle avec
 // une coche (`pawDropdownItems`).
+import 'package:hopetsit/utils/app_colors.dart';
 import 'package:flutter/material.dart';
 
 class PawMenuColors {
-  static const Color paperLight = Color(0xFFFFFBF7); // blanc chaud
+  static const Color paperLight = Color(0xFFFFFAF1); // blanc chaud
   static const Color paperDark = Color(0xFF2D1F1B); // encre foncée chaude
   static const Color inkLight = Color(0xFF2B1D19);
-  static const Color inkDark = Color(0xFFF7EDE8);
+  static const Color inkDark = Color(0xFFFFEEE3);
   static const Color shadow = Color(0x332B1D19); // ombre teintée encre
 
   static Color paper(BuildContext context) =>
@@ -77,7 +78,7 @@ List<DropdownMenuItem<T>> pawDropdownItems<T>(
             ? Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(
-                  color: accent.withValues(alpha: 0.12),
+                  color: AppColors.softTint(accent, 0.12),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(

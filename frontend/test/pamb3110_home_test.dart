@@ -31,7 +31,7 @@ void _size(WidgetTester tester, double w, double h) {
 
 /// Appli de test : traductions réelles (fr), barre d'état 59 pt comme sur
 /// l'iPhone des maquettes.
-Widget _app(Widget body, {Color bg = const Color(0xFFFAF6F3)}) {
+Widget _app(Widget body, {Color bg = const Color(0xFFFFFAF1)}) {
   return GetMaterialApp(
     translations: AppTranslations(),
     locale: const Locale('fr', 'FR'),

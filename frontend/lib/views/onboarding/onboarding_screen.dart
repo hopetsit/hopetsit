@@ -43,13 +43,13 @@ class OnboardingScreen extends StatelessWidget {
             colors: isDark
                 ? const [
                     Color(0xFF3A201A),
-                    Color(0xFF1E1512),
-                    Color(0xFF18100E),
+                    Color(0xFF210702),
+                    Color(0xFF210702),
                   ]
                 : const [
-                    Color(0xFFC92A12),
-                    Color(0xFFED4F25),
-                    Color(0xFFF87A52),
+                    Color(0xFFE53715),
+                    Color(0xFFF5551A),
+                    Color(0xFFFE8D4C),
                   ],
             stops: const [0.0, 0.55, 1.0],
           ),
@@ -99,8 +99,8 @@ class OnboardingScreen extends StatelessWidget {
                   width: 120.w,
                   height: 120.w,
                   decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(32.r),
+                    // 666 — le logo officiel sans cadre ni bordure (charte).
+                    borderRadius: BorderRadius.circular(30.r),
                     boxShadow: [
                       BoxShadow(
                         color: AppColors.shadow(0.20),
@@ -109,9 +109,8 @@ class OnboardingScreen extends StatelessWidget {
                       ),
                     ],
                   ),
-                  padding: EdgeInsets.all(10.w),
                   child: ClipRRect(
-                    borderRadius: BorderRadius.circular(24.r),
+                    borderRadius: BorderRadius.circular(30.r),
                     child: Image.asset(
                       'assets/brand/png/apple-icon-original.png',
                       fit: BoxFit.cover,
@@ -234,8 +233,8 @@ class OnboardingScreen extends StatelessWidget {
                                       begin: Alignment.topLeft,
                                       end: Alignment.bottomRight,
                                       colors: [
-                                        Color(0xFFFA8A3F),
-                                        Color(0xFFC92A12),
+                                        Color(0xFFFE7F37),
+                                        Color(0xFFE53715),
                                       ],
                                     )
                                   : null,
@@ -260,10 +259,10 @@ class OnboardingScreen extends StatelessWidget {
                                 PoppinsText(
                                   text: 'onboarding_signup'.tr,
                                   fontSize: 16.sp,
-                                  fontWeight: FontWeight.w900,
+                                  fontWeight: FontWeight.w800,
                                   color: isDark
                                       ? Colors.white
-                                      : AppColors.primaryColor,
+                                      : AppColors.ownerText,
                                 ),
                                 SizedBox(width: 8.w),
                                 Icon(Icons.arrow_forward_ios_rounded,
@@ -381,12 +380,12 @@ class _FeatureCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const goldColor = Color(0xFFE5B24A);
+    const goldColor = Color(0xFFFFAC2A);
     final accent = gold ? goldColor : AppColors.primaryColor;
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 13.h),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF261B18) : Colors.white,
+        color: isDark ? const Color(0xFF210702) : Colors.white,
         borderRadius: BorderRadius.circular(20.r),
         border: isDark
             ? Border.all(color: const Color(0xFF3D271D))
@@ -408,7 +407,7 @@ class _FeatureCard extends StatelessWidget {
             width: 46.w,
             height: 46.w,
             decoration: BoxDecoration(
-              color: accent.withValues(alpha: isDark ? 0.18 : 0.14),
+              color: AppColors.softTint(accent, isDark ? 0.18 : 0.14),
               borderRadius: BorderRadius.circular(14.r),
             ),
             child: Icon(icon, size: 22.sp, color: accent),
@@ -422,7 +421,7 @@ class _FeatureCard extends StatelessWidget {
                 OneLine657(child: PoppinsText(
                   text: title,
                   fontSize: 14.sp,
-                  fontWeight: FontWeight.w900,
+                  fontWeight: FontWeight.w800,
                   color: isDark ? Colors.white : AppColors.blackColor,
                   maxLines: 1,
                 )),
@@ -432,7 +431,7 @@ class _FeatureCard extends StatelessWidget {
                   fontSize: 10.5.sp,
                   fontWeight: FontWeight.w600,
                   color: isDark
-                      ? const Color(0xFFBA896C)
+                      ? const Color(0xFFAD7A64)
                       : AppColors.grey700Color,
                 ),
               ],
@@ -477,13 +476,13 @@ class _SocialButton extends StatelessWidget {
           // Apple reste noir.
           color: isOutlined
               ? (isDark
-                  ? AppColors.cardDark
+                  ? AppColors.cardDarkForRole()
                   : Colors.white.withValues(alpha: 0.16))
               : AppColors.blackColor,
           border: isOutlined
               ? Border.all(
                   color: isDark
-                      ? AppColors.dividerDark
+                      ? AppColors.dividerDarkForRole()
                       : Colors.white.withValues(alpha: 0.40),
                   width: 1.5,
                 )

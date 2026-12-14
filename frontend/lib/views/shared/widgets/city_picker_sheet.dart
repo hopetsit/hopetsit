@@ -394,7 +394,7 @@ class _CityPickerSheetState extends State<_CityPickerSheet> {
           borderSide: BorderSide(color: c, width: w),
         );
     final Color line =
-        isDark ? AppColors.dividerDark : AppColors.lineLightForRole();
+        isDark ? AppColors.dividerDarkForRole() : AppColors.lineLightForRole();
     return TextField(
       key: const ValueKey<String>('city_picker_field'),
       controller: _controller,
@@ -448,7 +448,7 @@ class _CityPickerSheetState extends State<_CityPickerSheet> {
   /// Ligne « 📡 Utiliser ma position actuelle », en tête de liste.
   Widget _myPositionRow(BuildContext context) {
     return Material(
-      color: widget.accent.withValues(alpha: 0.08),
+      color: AppColors.softTint(widget.accent, 0.08),
       borderRadius: BorderRadius.circular(16.r),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -464,7 +464,7 @@ class _CityPickerSheetState extends State<_CityPickerSheet> {
                 height: 32.w,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: widget.accent.withValues(alpha: 0.16),
+                  color: AppColors.softTint(widget.accent, 0.16),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
@@ -620,7 +620,7 @@ class _CityPickerSheetState extends State<_CityPickerSheet> {
                 height: 32.w,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: widget.accent.withValues(alpha: 0.10),
+                  color: AppColors.softTint(widget.accent, 0.10),
                   borderRadius: BorderRadius.circular(10.r),
                 ),
                 child: Icon(

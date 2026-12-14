@@ -130,9 +130,9 @@ void main() async {
     statusBarIconBrightness: Brightness.dark,
     // v23.1.164 — fond clair + icônes SOMBRES = lisible dans toutes les
     // langues. 662 — orange très pâle (#FBE6DF), plus jamais de gris.
-    systemNavigationBarColor: Color(0xFFFBE6DF),
+    systemNavigationBarColor: Color(0xFFFFE8D9),
     systemNavigationBarIconBrightness: Brightness.dark,
-    systemNavigationBarDividerColor: Color(0xFFFBE6DF),
+    systemNavigationBarDividerColor: Color(0xFFFFE8D9),
     // v465 — Daniel : « la barre Samsung est transparente, on voit des boutons
     // derrière ». true = la barre système a un fond opaque (scrim) → plus de
     // contenu visible/cliquable derrière elle.
@@ -436,7 +436,8 @@ class MyApp extends StatelessWidget {
               final double clamped = scale < 1.02 ? scale : 1.02;
               return MediaQuery(
                 data: data.copyWith(textScaler: TextScaler.linear(clamped)),
-                child: child!,
+                // 666 — mode sombre à la couleur du profil actif.
+                child: AppTheme662.followNight(context, child!),
               );
             },
             // Sprint 8 step 1 — named-route registry. Legacy Get.to(() => Screen())

@@ -801,7 +801,7 @@ void main() {
                     subtitle: pawReqSubtitle663(owner: 'Camille E.', service: 'Promenade', km: '~179 km', gain: 'Tu reçois 6,67 €'),
                     subtitleLines: 2,
                     badge: 'Candidature envoyée',
-                    color: const Color(0xFF16A34A),
+                    color: const Color(0xFF078A3C),
                     icon: Icons.assignment_rounded,
                   ),
                   const PawMapClusterItem(
@@ -810,7 +810,7 @@ void main() {
                     when: 'Lun. 14 déc. · 10 h–11 h',
                     subtitle: 'Olivier B. · Promenade · ~12 km',
                     subtitleLines: 2,
-                    color: Color(0xFF16A34A),
+                    color: Color(0xFF078A3C),
                     icon: Icons.assignment_rounded,
                   ),
                 ],

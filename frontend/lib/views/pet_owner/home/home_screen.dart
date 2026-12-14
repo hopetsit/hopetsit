@@ -177,8 +177,8 @@ class _HomeScreenState extends State<HomeScreen> {
   static const double _kMaxRadiusKm = 500.0;
 
   /// Accent de l'onglet actif (bleu pet-sitters / vert promeneurs).
-  static const Color _kSitterAccent = Color(0xFF2563EB);
-  static const Color _kWalkerAccent = Color(0xFF16A34A);
+  static const Color _kSitterAccent = Color(0xFF2B6AFD);
+  static const Color _kWalkerAccent = Color(0xFF078A3C);
 
   late final HomeController _homeController;
   late final ProfileController _profileController;
@@ -1278,7 +1278,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final fg = accent ?? AppColors.textPrimary(context);
     return Material(
       color: accent != null
-          ? accent.withValues(alpha: 0.08)
+          ? AppColors.softTint(accent, 0.08)
           : AppColors.inputFill(context),
       borderRadius: BorderRadius.circular(12.r),
       child: InkWell(
@@ -2080,7 +2080,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     // bouton principal rouge, l'annulation en secondaire.
                     yesText: 'home_block_sitter_no'.tr,
                     cancelText: 'home_block_sitter_yes'.tr,
-                    yesButtonColor: const Color(0xFFDC2626),
+                    yesButtonColor: const Color(0xFFE63131),
                     onYes: () {
                       _homeController.blockSitter(sitter.id);
                     },

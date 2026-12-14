@@ -46,7 +46,7 @@ class NetImageFallback620 extends StatelessWidget {
   Widget build(BuildContext context) {
     final Color tone = color ?? AppColors.primaryColor;
     return ColoredBox(
-      color: tone.withValues(alpha: 0.10),
+      color: AppColors.softTint(tone, 0.10),
       child: Center(
         child: LayoutBuilder(
           builder: (ctx, c) {

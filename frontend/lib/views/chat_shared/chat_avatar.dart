@@ -57,13 +57,13 @@ class ChatAvatar extends StatelessWidget {
               errorWidget: (_, __, ___) => Icon(
                 Icons.person_rounded,
                 size: s * 0.55,
-                color: AppColors.greyColor,
+                color: AppColors.textTertiary(context),
               ),
             )
           : Icon(
               Icons.person_rounded,
               size: s * 0.55,
-              color: AppColors.greyColor,
+              color: AppColors.textTertiary(context),
             ),
     );
     if (online == null) return avatar;

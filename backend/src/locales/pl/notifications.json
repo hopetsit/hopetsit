@@ -631,9 +631,9 @@
   },
   "app_update_664": {
     "title": "🐾 Zaktualizuj HoPetSit",
-    "body": "Nowa wersja jest już dostępna: czytelniejsze rezerwacje, działające dźwięki zwierząt i profile naprawdę blisko ciebie.",
+    "body": "HoPetSit ma nowy wygląd: nasz szczeniak, czytelniejsze menu i żywsze kolory. A cenę można teraz negocjować z obu stron.",
     "emailSubject": "Zaktualizuj HoPetSit",
-    "emailBody": "<p>Nowa wersja jest już dostępna: czytelniejsze rezerwacje, działające dźwięki zwierząt i profile naprawdę blisko ciebie.</p>"
+    "emailBody": "<p>HoPetSit ma nowy wygląd: nasz szczeniak, czytelniejsze menu i żywsze kolory. A cenę można teraz negocjować z obu stron.</p>"
   },
   "app_update_0912": {
     "title": "🐾 Nowa wersja HoPetSit",

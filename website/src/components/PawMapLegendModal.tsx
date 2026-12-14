@@ -139,7 +139,7 @@ export function pioneerBadgeHtml(label: string): string {
 export const PLUSH_PIN_SRC: string | null = "/plush/teddy.png";
 function plushHtml(): string {
   if (PLUSH_PIN_SRC) return `<img src="${PLUSH_PIN_SRC}" alt="" width="48" height="48" style="width:48px;height:48px;object-fit:contain;filter:drop-shadow(0 4px 8px rgba(7,139,61,.45))"/>`;
-  return `<span style="display:grid;place-items:center;width:46px;height:46px;border-radius:999px;background:linear-gradient(135deg,#0A9A45,#078A3C);border:2px solid #fff;box-shadow:0 6px 14px -6px #078A3C"><svg viewBox="0 0 40 40" width="32" height="32"><circle cx="11" cy="11" r="6" fill="#E78C00"/><circle cx="29" cy="11" r="6" fill="#E78C00"/><circle cx="11" cy="11" r="3" fill="#FFD993"/><circle cx="29" cy="11" r="3" fill="#FFD993"/><circle cx="20" cy="21" r="13" fill="#F99E12"/><ellipse cx="20" cy="26" rx="6.5" ry="5" fill="#FFD993"/><circle cx="15" cy="19" r="1.8" fill="#210702"/><circle cx="25" cy="19" r="1.8" fill="#210702"/><ellipse cx="20" cy="24.5" rx="2.4" ry="1.7" fill="#210702"/><path d="M17.5 28.2q2.5 1.8 5 0" stroke="#210702" stroke-width="1.3" fill="none" stroke-linecap="round"/></svg></span>`;
+  return `<span style="display:grid;place-items:center;width:46px;height:46px;border-radius:999px;background:linear-gradient(135deg,#0A9A45,#078A3C);border:2px solid #fff;box-shadow:0 6px 14px -6px #078A3C"><svg viewBox="0 0 40 40" width="32" height="32"><circle cx="11" cy="11" r="6" fill="#F09300"/><circle cx="29" cy="11" r="6" fill="#F09300"/><circle cx="11" cy="11" r="3" fill="#FFD993"/><circle cx="29" cy="11" r="3" fill="#FFD993"/><circle cx="20" cy="21" r="13" fill="#F99E12"/><ellipse cx="20" cy="26" rx="6.5" ry="5" fill="#FFD993"/><circle cx="15" cy="19" r="1.8" fill="#210702"/><circle cx="25" cy="19" r="1.8" fill="#210702"/><ellipse cx="20" cy="24.5" rx="2.4" ry="1.7" fill="#210702"/><path d="M17.5 28.2q2.5 1.8 5 0" stroke="#210702" stroke-width="1.3" fill="none" stroke-linecap="round"/></svg></span>`;
 }
 function NumBadge({ n, id, size = 24 }: { n: number; id: string; size?: number }) {
   return (
@@ -165,12 +165,10 @@ function walkPillHtml(minTxt: string) {
   const walker = '<svg viewBox="0 0 24 24" width="20" height="20" fill="#fff"><circle cx="13.5" cy="4.5" r="2"/><path d="M9.8 8.9 7 23h2.1l1.8-8 2.1 2v6h2v-7.5l-2.1-2 .6-3A7.3 7.3 0 0 0 19 13v-2a5 5 0 0 1-4.3-2.4l-1-1.6a2 2 0 0 0-1.7-1c-.3 0-.5.1-.8.1L6 8.3V13h2V9.6z"/></svg>';
   return `<span style="display:inline-flex;flex-direction:column;align-items:center;gap:3px"><span style="display:flex;flex-direction:column;align-items:center;width:44px;padding:4px 3px;border-radius:12px;background:linear-gradient(170deg,#6ADA99 -20%,#078039 45%,#06552A 100%);border:1.4px solid #fff;box-shadow:0 3px 8px rgba(7,119,55,.35);color:#fff;font:800 10.5px/1.05 Poppins,Inter,system-ui,sans-serif;white-space:nowrap"><span>${minTxt}</span><span style="display:inline-flex;align-items:center;gap:2px;margin-top:2px;font-size:9.5px;font-weight:700">${eye}2</span></span><span style="display:grid;place-items:center;width:38px;height:38px;border-radius:999px;background:linear-gradient(170deg,#6ADA99 -20%,#078039 40%,#06552A 100%);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.3),0 6px 12px -5px #089C45CC">${walker}</span></span>`;
 }
-/** 30/09 (604) — patte du menu de l'app : plus de point vert, c'est le CONTOUR
- *  blanc de la patte qui devient vert (un ami en direct) ou rouge (mon direct
- *  sans position). Deux pattes côte à côte : verte puis rouge. */
+/** 14/12 (666) — nouveau menu de l'app : le chiot officiel et ses ondes vertes
+ *  quand un ami est en direct (avant : le contour de l'ancienne patte). */
 function menuDotHtml() {
-  const paw = (ring: string) => `<svg viewBox="0 0 56 56" width="27" height="27"><circle cx="12" cy="17" r="5.5" fill="#CF3A0B" stroke="${ring}" stroke-width="2.5"/><circle cx="22" cy="9" r="5.5" fill="#215DEB" stroke="${ring}" stroke-width="2.5"/><circle cx="34" cy="9" r="5.5" fill="#078A3C" stroke="${ring}" stroke-width="2.5"/><circle cx="44" cy="17" r="5.5" fill="#FC4076" stroke="${ring}" stroke-width="2.5"/><path d="M28 51c-7-6-14-12-14-20a14 14 0 0 1 28 0c0 8-7 14-14 20z" fill="#210702" stroke="${ring}" stroke-width="3"/><circle cx="28" cy="31" r="5" fill="#fff"/><circle cx="28" cy="31" r="2.5" fill="#CF3A0B"/></svg>`;
-  return `<span style="display:inline-flex;gap:2px;align-items:center;width:56px;justify-content:center">${paw("#078A3C")}${paw("#E22F2F")}</span>`;
+  return `<span style="position:relative;display:inline-grid;place-items:center;width:62px;height:44px"><svg viewBox="0 0 62 30" width="62" height="30" style="position:absolute;top:3px;left:0" fill="none" stroke="#09B950" stroke-width="2" stroke-linecap="round"><path d="M43.72 7.05A15 15 0 0 1 43.72 22.95M18.28 7.05A15 15 0 0 0 18.28 22.95M48.66 5.61A20 20 0 0 1 48.66 24.39M13.34 5.61A20 20 0 0 0 13.34 24.39"/></svg><img src="/mascotte.svg" alt="" width="33" height="33" style="position:relative;width:33px;height:33px;object-fit:contain"/></span>`;
 }
 
 /**
@@ -253,7 +251,7 @@ export function PawMapLegendModal({ open, onClose, role }: { open: boolean; onCl
     // 27/09 — un seul halo à la fois (PawBoost > PawFollow > ami) + couronne.
     { node: (
         <span className="flex items-center gap-[5px]">
-          {[["rgba(31,89,226,.75)", BOOST_2610], ["rgba(253,115,154,.75)", FOLLOW_2610], ["rgba(253,86,134,.62)", "#FD5686"]].map(([g, c]) => (
+          {[["rgba(33,93,235,.75)", BOOST_2610], ["rgba(252,64,118,.75)", FOLLOW_2610], ["rgba(253,86,134,.62)", "#FD5686"]].map(([g, c]) => (
             <span key={c} className="block h-[13px] w-[13px] rounded-full border-2 border-white" style={{ background: c, boxShadow: `0 0 7px 3px ${g}` }} />
           ))}
         </span>

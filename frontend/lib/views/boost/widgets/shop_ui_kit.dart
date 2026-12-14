@@ -8,6 +8,7 @@
 // Anti-débordement (allemand, portugais) : chaque libellé est borné par
 // maxLines + ellipsis ou FittedBox(scaleDown).
 
+import 'package:hopetsit/views/shared/widgets/home_hero3110.dart' show pop3110;
 import 'dart:io' show Platform;
 import 'dart:math' as math;
 
@@ -155,7 +156,7 @@ class ShopHero extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.colors,
-    this.titleColor = Colors.white,
+    this.titleColor,
     this.trailing,
     this.status,
   });
@@ -167,7 +168,7 @@ class ShopHero extends StatelessWidget {
 
   /// Dégradé du produit (Boost, Follow, Spot, Premium).
   final List<Color> colors;
-  final Color titleColor;
+  final Color? titleColor;
 
   /// Ligne posée sous la phrase (dans la colonne de droite).
   final Widget? trailing;
@@ -187,7 +188,6 @@ class ShopHero extends StatelessWidget {
           end: const Alignment(0.6, 1),
         ),
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.30)),
         boxShadow: [
           BoxShadow(
             color: colors.last.withValues(alpha: 0.35),
@@ -202,14 +202,6 @@ class ShopHero extends StatelessWidget {
           // Motif décoratif (cercles + pattes), sous le contenu.
           const Positioned.fill(
             child: CustomPaint(painter: _ShopHeroPattern()),
-          ),
-          // Reflet haut (même langage visuel que les 4 cartes d'onglet).
-          Positioned(
-            left: 0,
-            right: 0,
-            top: 0,
-            height: 1,
-            child: ColoredBox(color: Colors.white.withValues(alpha: 0.45)),
           ),
           Padding(
             padding: EdgeInsets.fromLTRB(16.w, 18.h, 16.w, 16.h),
@@ -249,11 +241,11 @@ class ShopHero extends StatelessWidget {
                             child: Text(
                               title,
                               maxLines: 1,
-                              style: TextStyle(
+                              style: pop3110(
                                 fontSize: 22.sp,
                                 fontWeight: FontWeight.w800,
                                 letterSpacing: -0.5,
-                                color: titleColor,
+                                color: titleColor ?? AppColors.onFill(colors.first),
                                 height: 1.1,
                               ),
                             ),
@@ -265,7 +257,7 @@ class ShopHero extends StatelessWidget {
                               fontSize: 12.sp,
                               fontWeight: FontWeight.w500,
                               height: 1.35,
-                              color: Colors.white.withValues(alpha: 0.92),
+                              color: AppColors.onFill(colors.first),
                             ),
                           ),
                           if (trailing != null) ...[
@@ -322,12 +314,12 @@ class ShopStatusPill extends StatelessWidget {
     final left = (active && days != null) ? shopDaysLabel(days!) : '';
     final text = left.isEmpty ? '$label · $state' : '$label · $state · $left';
     final Color fg = active
-        ? (onDark ? Colors.white : accent)
-        : (onDark ? Colors.white.withValues(alpha: 0.65) : AppColors.textSecondary(context));
+        ? accent
+        : (onDark ? accent : AppColors.textSecondary(context));
     final Color bg = active
         ? accent.withValues(alpha: onDark ? 0.30 : 0.12)
         : (onDark
-            ? Colors.white.withValues(alpha: 0.08)
+            ? accent.withValues(alpha: 0.18)
             : AppColors.divider(context).withValues(alpha: 0.45));
     return Container(
       constraints: BoxConstraints(minHeight: 34.h),
@@ -352,7 +344,7 @@ class ShopStatusPill extends StatelessWidget {
             child: OneLine657(child: Text(
               text,
               maxLines: 1,
-              style: TextStyle(
+              style: pop3110(
                 fontSize: 12.5.sp,
                 fontWeight: FontWeight.w700,
                 color: fg,
@@ -392,7 +384,7 @@ class ShopSectionTitle extends StatelessWidget {
               child: OneLine657(child: Text(
                 title,
                 maxLines: 1,
-                style: TextStyle(
+                style: pop3110(
                   fontSize: 17.sp,
                   fontWeight: FontWeight.w800,
                   letterSpacing: -0.3,
@@ -448,7 +440,7 @@ class ShopPill extends StatelessWidget {
         child: Text(
           label,
           maxLines: 1,
-          style: TextStyle(
+          style: pop3110(
             fontSize: 9.5.sp,
             fontWeight: FontWeight.w800,
             letterSpacing: 0.2,
@@ -624,7 +616,7 @@ class _ShopBenefitRow extends StatelessWidget {
             child: benefit.iconWidget == null
                 ? DecoratedBox(
                     decoration: BoxDecoration(
-                      color: accent.withValues(alpha: onDark ? 0.22 : 0.12),
+                      color: onDark ? accent.withValues(alpha: 0.24) : AppColors.softTint(accent, 0.12),
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
@@ -642,7 +634,7 @@ class _ShopBenefitRow extends StatelessWidget {
               children: [
                 Text(
                   benefit.title,
-                  style: TextStyle(
+                  style: pop3110(
                     fontSize: 13.5.sp,
                     fontWeight: FontWeight.w800,
                     letterSpacing: -0.2,
@@ -718,12 +710,12 @@ class ShopTrustRow extends StatelessWidget {
             decoration: BoxDecoration(
               color: onDark
                   ? Colors.white.withValues(alpha: 0.06)
-                  : accent.withValues(alpha: 0.07),
+                  : AppColors.paleTint(accent).withValues(alpha: 0.07),
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
                 color: onDark
                     ? Colors.white.withValues(alpha: 0.12)
-                    : accent.withValues(alpha: 0.18),
+                    : AppColors.paleTint(accent).withValues(alpha: 0.18),
               ),
             ),
             child: Column(
@@ -736,7 +728,7 @@ class ShopTrustRow extends StatelessWidget {
                 Text(
                   label,
                   textAlign: TextAlign.center,
-                  style: TextStyle(
+                  style: pop3110(
                     fontSize: 9.5.sp,
                     fontWeight: FontWeight.w700,
                     height: 1.2,
@@ -809,7 +801,7 @@ class ShopInfoRow extends StatelessWidget {
             Expanded(
               child: Text(
                 label,
-                style: TextStyle(
+                style: pop3110(
                   fontSize: 13.sp,
                   fontWeight: FontWeight.w700,
                   color: AppColors.textPrimary(context),
@@ -868,7 +860,7 @@ class ShopHelpCard extends StatelessWidget {
             child: OneLine657(child: Text(
               'shop569_help_title'.tr,
               maxLines: 1,
-              style: TextStyle(
+              style: pop3110(
                 fontSize: 13.sp,
                 fontWeight: FontWeight.w800,
                 letterSpacing: -0.2,
@@ -961,8 +953,7 @@ class ShopPlanTile extends StatelessWidget {
     final Color bg = onDark
         ? Colors.white.withValues(alpha: selected ? 0.12 : 0.05)
         : (selected
-            ? Color.alphaBlend(
-                accent.withValues(alpha: 0.05), AppColors.card(context))
+            ? AppColors.softTint(accent, 0.07)
             : AppColors.card(context));
     final Color borderColor = selected
         ? accent
@@ -1013,7 +1004,7 @@ class ShopPlanTile extends StatelessWidget {
                       height: 40,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: accent.withValues(alpha: onDark ? 0.22 : 0.12),
+                        color: onDark ? accent.withValues(alpha: 0.24) : AppColors.softTint(accent, 0.12),
                         borderRadius: BorderRadius.circular(14),
                       ),
                       child: leading,
@@ -1027,7 +1018,7 @@ class ShopPlanTile extends StatelessWidget {
                         OneLine657(child: Text(
                           title,
                           maxLines: 1,
-                          style: TextStyle(
+                          style: pop3110(
                             fontSize: 15.5.sp,
                             fontWeight: FontWeight.w800,
                             letterSpacing: -0.3,
@@ -1088,7 +1079,7 @@ class ShopPlanTile extends StatelessWidget {
                                     label: 'v566_shop_save_pct'
                                         .tr
                                         .replaceAll('{pct}', '$savePct'),
-                                    background: const Color(0xFF16A34A),
+                                    background: const Color(0xFF078A3C),
                                   ),
                                 ),
                               ],
@@ -1102,7 +1093,7 @@ class ShopPlanTile extends StatelessWidget {
                           child: Text(
                             priceLabel,
                             maxLines: 1,
-                            style: TextStyle(
+                            style: pop3110(
                               fontSize: 21.sp,
                               fontWeight: FontWeight.w800,
                               letterSpacing: -0.5,
@@ -1250,7 +1241,7 @@ class ShopStickyBar extends StatelessWidget {
     this.subLabel,
     this.loading = false,
     this.dark = false,
-    this.buttonTextColor = Colors.white,
+    this.buttonTextColor,
   });
 
   /// Nom de l'offre sélectionnée (« PawFollow · Annuel »).
@@ -1270,7 +1261,7 @@ class ShopStickyBar extends StatelessWidget {
 
   /// Barre sombre (onglet Paw Premium noir/or).
   final bool dark;
-  final Color buttonTextColor;
+  final Color? buttonTextColor;
 
   /// Hauteur du BOUTON (cible tactile ≥ 48 px).
   static const double _buttonHeight = 52;
@@ -1285,11 +1276,11 @@ class ShopStickyBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bg = dark ? const Color(0xFF150F0D) : AppColors.card(context);
+    final bg = dark ? const Color(0xFF210702) : AppColors.card(context);
     final titleColor =
         dark ? Colors.white.withValues(alpha: 0.75) : AppColors.textSecondary(context);
     final priceColor =
-        dark ? const Color(0xFFFFD34D) : AppColors.textPrimary(context);
+        dark ? const Color(0xFFFFB83F) : AppColors.textPrimary(context);
     final enabled = onPressed != null && !loading;
     final scaffold = AppColors.scaffold(context);
     // v567 — carte FLOTTANTE arrondie posée sur un fondu vers le fond de la
@@ -1380,7 +1371,7 @@ class ShopStickyBar extends StatelessWidget {
                           child: Text(
                             priceLabel,
                             maxLines: 1,
-                            style: TextStyle(
+                            style: pop3110(
                               fontSize: 19.sp,
                               fontWeight: FontWeight.w800,
                               letterSpacing: -0.4,
@@ -1428,9 +1419,6 @@ class ShopStickyBar extends StatelessWidget {
                           end: const Alignment(0.6, 1),
                         ),
                         borderRadius: BorderRadius.circular(18),
-                        border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.45),
-                        ),
                         boxShadow: enabled
                             ? [
                                 BoxShadow(
@@ -1448,7 +1436,7 @@ class ShopStickyBar extends StatelessWidget {
                               height: 20,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2.2,
-                                color: buttonTextColor,
+                                color: buttonTextColor ?? AppColors.onFill(colors.first),
                               ),
                             )
                           : FittedBox(
@@ -1461,18 +1449,18 @@ class ShopStickyBar extends StatelessWidget {
                                   Icon(
                                     Icons.lock_rounded,
                                     size: 13.sp,
-                                    color: buttonTextColor.withValues(
+                                    color: (buttonTextColor ?? AppColors.onFill(colors.first)).withValues(
                                         alpha: 0.75),
                                   ),
                                   SizedBox(width: 6.w),
                                   OneLine657(child: Text(
                                     buttonLabel,
                                     maxLines: 1,
-                                    style: TextStyle(
+                                    style: pop3110(
                                       fontSize: 15.sp,
                                       fontWeight: FontWeight.w800,
                                       letterSpacing: -0.2,
-                                      color: buttonTextColor,
+                                      color: buttonTextColor ?? AppColors.onFill(colors.first),
                                     ),
                                   )),
                                 ],
@@ -1641,7 +1629,7 @@ class ShopManageRow extends StatelessWidget {
                 'v566_shop_active_until'
                     .tr
                     .replaceAll('{date}', shopShortDate(activeUntil!)),
-                style: TextStyle(
+                style: pop3110(
                   fontSize: 13.sp,
                   fontWeight: FontWeight.w700,
                   color: accent,
@@ -1654,7 +1642,7 @@ class ShopManageRow extends StatelessWidget {
               child: TextButton(
                 onPressed: () => Navigator.of(ctx).pop(),
                 style: TextButton.styleFrom(
-                  backgroundColor: accent.withValues(alpha: 0.10),
+                  backgroundColor: AppColors.softTint(accent, 0.10),
                   foregroundColor: accent,
                   padding: EdgeInsets.symmetric(vertical: 13.h),
                   shape: RoundedRectangleBorder(
@@ -1663,7 +1651,7 @@ class ShopManageRow extends StatelessWidget {
                 ),
                 child: Text(
                   'common_ok'.tr,
-                  style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700),
+                  style: pop3110(fontSize: 14.sp, fontWeight: FontWeight.w700),
                 ),
               ),
             ),
@@ -1700,7 +1688,7 @@ class ShopManageRow extends StatelessWidget {
               child: OneLine657(child: Text(
                 'v566_shop_manage'.tr,
                 maxLines: 1,
-                style: TextStyle(
+                style: pop3110(
                   fontSize: 13.sp,
                   fontWeight: FontWeight.w700,
                   color: fg,
@@ -1732,26 +1720,26 @@ class ShopExpiryNotice extends StatelessWidget {
     // pavé éblouissant et son texte brun (#92400E) reste illisible → fond
     // ambre très transparent + texte/icône éclaircis (règle des statuts).
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const amber = Color(0xFFF59E0B);
+    const amber = Color(0xFFF09300);
     return Container(
       width: double.infinity,
       padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
       decoration: BoxDecoration(
         color: isDark
-            ? amber.withValues(alpha: 0.18)
-            : const Color(0xFFFFF4E0),
+            ? AppColors.softTint(amber, 0.18)
+            : const Color(0xFFFFF3DC),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: isDark
               ? amber.withValues(alpha: 0.45)
-              : const Color(0xFFF5C26B),
+              : const Color(0xFFFFC45E),
         ),
       ),
       child: Row(
         children: [
           Icon(Icons.schedule_rounded,
               size: 18.sp,
-              color: isDark ? const Color(0xFFFCD34D) : const Color(0xFFB45309)),
+              color: isDark ? const Color(0xFFFFB83F) : const Color(0xFFBA3408)),
           SizedBox(width: 8.w),
           Expanded(
             child: Text(
@@ -1760,12 +1748,12 @@ class ShopExpiryNotice extends StatelessWidget {
                       : 'v566_shop_expiring_soon')
                   .tr
                   .replaceAll('{days}', '$days'),
-              style: TextStyle(
+              style: pop3110(
                 fontSize: 12.sp,
                 fontWeight: FontWeight.w700,
                 color: isDark
-                    ? const Color(0xFFFCD34D)
-                    : const Color(0xFF92400E),
+                    ? const Color(0xFFFFB83F)
+                    : const Color(0xFFA82E06),
               ),
             ),
           ),
@@ -1805,7 +1793,7 @@ class ShopErrorState extends StatelessWidget {
             TextButton(
               onPressed: onRetry,
               style: TextButton.styleFrom(
-                backgroundColor: accent.withValues(alpha: 0.10),
+                backgroundColor: AppColors.softTint(accent, 0.10),
                 foregroundColor: accent,
                 padding: EdgeInsets.symmetric(horizontal: 22.w, vertical: 11.h),
                 shape: RoundedRectangleBorder(
@@ -1814,7 +1802,7 @@ class ShopErrorState extends StatelessWidget {
               ),
               child: Text(
                 'v566_shop_retry'.tr,
-                style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w700),
+                style: pop3110(fontSize: 13.sp, fontWeight: FontWeight.w700),
               ),
             ),
           ],
@@ -1844,7 +1832,7 @@ Future<bool> showShopConfirmSheet(
   String? strikePriceLabel,
   String? noteLabel,
   bool oneTime = false,
-  Color buttonTextColor = Colors.white,
+  Color? buttonTextColor,
 }) async {
   final String methodLabel;
   final IconData methodIcon;
@@ -1915,7 +1903,7 @@ Future<bool> showShopConfirmSheet(
                       child: Text(
                         value,
                         textAlign: TextAlign.end,
-                        style: TextStyle(
+                        style: pop3110(
                           fontSize: 13.5.sp,
                           fontWeight: FontWeight.w700,
                           color: AppColors.textPrimary(ctx),
@@ -1995,7 +1983,7 @@ Future<bool> showShopConfirmSheet(
                       OneLine657(child: Text(
                         productName,
                         maxLines: 1,
-                        style: TextStyle(
+                        style: pop3110(
                           fontSize: 18.sp,
                           fontWeight: FontWeight.w800,
                           letterSpacing: -0.3,
@@ -2034,7 +2022,7 @@ Future<bool> showShopConfirmSheet(
               SizedBox(height: 8.h),
               Text(
                 noteLabel,
-                style: TextStyle(
+                style: pop3110(
                   fontSize: 11.5.sp,
                   fontWeight: FontWeight.w700,
                   color: colors.last,
@@ -2072,10 +2060,10 @@ Future<bool> showShopConfirmSheet(
                   child: Text(
                     'v566_shop_confirm_pay'.tr.replaceAll('{price}', priceLabel),
                     maxLines: 1,
-                    style: TextStyle(
+                    style: pop3110(
                       fontSize: 15.5.sp,
                       fontWeight: FontWeight.w800,
-                      color: buttonTextColor,
+                      color: buttonTextColor ?? AppColors.onFill(colors.first),
                     ),
                   ),
                 ),

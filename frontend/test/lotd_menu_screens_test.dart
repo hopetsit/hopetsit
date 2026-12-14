@@ -61,9 +61,9 @@ class _Screen {
   final _Build build;
 }
 
-const Color _owner = Color(0xFFC92A12);
-const Color _sitter = Color(0xFF2563EB);
-const Color _walker = Color(0xFF16A34A);
+const Color _owner = Color(0xFFE53715);
+const Color _sitter = Color(0xFF2B6AFD);
+const Color _walker = Color(0xFF078A3C);
 
 final List<_Screen> _tabs = <_Screen>[
   _Screen('Propriétaire · Accueil', 'owner', () => const HomeScreen()),
@@ -159,6 +159,6 @@ void main() {
 
   final Set<Color> accents = {_owner, _sitter, _walker};
   test('les 3 accents de rôle restent les couleurs fixes de Daniel', () {
-    expect(accents, {const Color(0xFFC92A12), const Color(0xFF2563EB), const Color(0xFF16A34A)});
+    expect(accents, {const Color(0xFFE53715), const Color(0xFF2B6AFD), const Color(0xFF078A3C)});
   });
 }

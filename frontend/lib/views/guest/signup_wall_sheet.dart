@@ -231,7 +231,7 @@ class SignupWallSheet extends StatelessWidget {
                       child: _SocialBtn(
                         label: 'button_apple'.tr,
                         icon: Icons.apple,
-                        bg: const Color(0xFF191210),
+                        bg: const Color(0xFF210702),
                         fg: Colors.white,
                         onTap: () => _social('apple'),
                       ),
@@ -306,7 +306,7 @@ class _RoleCard extends StatelessWidget {
     final BorderRadius br = BorderRadius.circular(18.r);
     return Material(
       color: recommended
-          ? c.withValues(alpha: 0.10)
+          ? AppColors.softTint(c, 0.10)
           : AppColors.card(context),
       borderRadius: br,
       clipBehavior: Clip.antiAlias,
@@ -330,7 +330,7 @@ class _RoleCard extends StatelessWidget {
                 width: 42.w,
                 height: 42.w,
                 decoration: BoxDecoration(
-                  color: c.withValues(alpha: 0.14),
+                  color: AppColors.softTint(c, 0.14),
                   shape: BoxShape.circle,
                 ),
                 alignment: Alignment.center,

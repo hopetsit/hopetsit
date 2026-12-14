@@ -44,7 +44,6 @@ class NewConversationButton extends StatelessWidget {
 
   Widget _button(BuildContext context, bool isExpanded) {
     final accent = theme.accent;
-    final soft = Color.lerp(accent, Colors.white, 0.22) ?? accent;
     final inner = size - 2 * _ring;
     final radius = BorderRadius.circular(size / 2);
     return Semantics(
@@ -54,8 +53,7 @@ class NewConversationButton extends StatelessWidget {
         height: size,
         decoration: BoxDecoration(
           gradient: LinearGradient(
-            colors: [soft, accent, theme.accentDark],
-            stops: const [0.0, 0.55, 1.0],
+            colors: AppColors.gradientFor(accent).colors,
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
@@ -143,7 +141,6 @@ class StartConversationButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accent = theme.accent;
-    final soft = Color.lerp(accent, Colors.white, 0.22) ?? accent;
     final radius = BorderRadius.circular(29);
     return ConstrainedBox(
       constraints: BoxConstraints(maxWidth: 340.w, minHeight: 58),
@@ -151,8 +148,7 @@ class StartConversationButton extends StatelessWidget {
         width: double.infinity,
         decoration: BoxDecoration(
           gradient: LinearGradient(
-            colors: [soft, accent, theme.accentDark],
-            stops: const [0.0, 0.55, 1.0],
+            colors: AppColors.gradientFor(accent).colors,
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),

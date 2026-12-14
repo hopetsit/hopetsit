@@ -144,8 +144,8 @@ class RoleChip extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            color.withValues(alpha: 0.16),
-            color.withValues(alpha: 0.08),
+            AppColors.paleTint(color).withValues(alpha: 0.16),
+            AppColors.paleTint(color).withValues(alpha: 0.08),
           ],
         ),
         borderRadius: BorderRadius.circular(999),

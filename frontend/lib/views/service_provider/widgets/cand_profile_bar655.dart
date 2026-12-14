@@ -14,7 +14,7 @@ import '../../../widgets/app_text.dart';
 import '../../map/widgets/pawmap_buttons.dart';
 import 'public_profile_kit.dart';
 
-const Color kOwnerRed655 = Color(0xFFC92A12);
+const Color kOwnerRed655 = Color(0xFFE53715);
 
 /// Ce que la feuille sait d'une candidature au moment d'ouvrir le profil.
 class CandProfileCtx655 {

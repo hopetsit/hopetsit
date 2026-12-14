@@ -201,7 +201,7 @@ class _EditPostScreenState extends State<EditPostScreen> {
     final selected = _houseSittingVenue == value;
     return Material(
       color: selected
-          ? AppColors.primaryColor.withValues(alpha: 0.10)
+          ? AppColors.softTint(AppColors.primaryColor, 0.10)
           : Colors.transparent,
       borderRadius: BorderRadius.circular(PostCardKit.pillRadius.r),
       child: InkWell(
@@ -235,7 +235,7 @@ class _EditPostScreenState extends State<EditPostScreen> {
                   fontSize: 12.5.sp,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                   color: selected
-                      ? AppColors.primaryColor
+                      ? AppColors.ownerText
                       : AppColors.textPrimary(context),
                   maxLines: 2,
                 ),

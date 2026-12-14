@@ -82,7 +82,7 @@ class _AvailabilityCalendarScreenState
   double _cellH = 0;
   int _leading = 0; // cases vides avant le 1er du mois (semaine = lundi)
 
-  static const Color _green = Color(0xFF16A34A);
+  static const Color _green = Color(0xFF078A3C);
   static const Duration _autosaveDelay = Duration(milliseconds: 1200);
 
   /// Base API — '/walkers' pour un walker, '/sitters' sinon.
@@ -551,7 +551,7 @@ class _AvailabilityCalendarScreenState
       case _SaveState.unsaved:
         icon = Icons.edit_rounded;
         text = 'cal_unsaved'.tr;
-        color = const Color(0xFFE8920A);
+        color = const Color(0xFFE28800);
         break;
       case _SaveState.error:
         icon = Icons.error_rounded;
@@ -620,7 +620,7 @@ class _AvailabilityCalendarScreenState
             height: 40.w,
             decoration: BoxDecoration(
               color: enabled
-                  ? accent.withValues(alpha: 0.10)
+                  ? AppColors.softTint(accent, 0.10)
                   : AppColors.divider(context).withValues(alpha: 0.4),
               borderRadius: BorderRadius.circular(12.r),
             ),
@@ -668,7 +668,7 @@ class _AvailabilityCalendarScreenState
         duration: const Duration(milliseconds: 150),
         padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
         decoration: BoxDecoration(
-          color: on ? accent : accent.withValues(alpha: 0.10),
+          color: on ? accent : AppColors.softTint(accent, 0.10),
           borderRadius: BorderRadius.circular(999),
         ),
         child: Row(
@@ -850,7 +850,7 @@ class _AvailabilityCalendarScreenState
         child: Container(
           padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
           decoration: BoxDecoration(
-            color: c.withValues(alpha: 0.10),
+            color: AppColors.softTint(c, 0.10),
             borderRadius: BorderRadius.circular(999),
             border: Border.all(color: c.withValues(alpha: 0.25)),
           ),

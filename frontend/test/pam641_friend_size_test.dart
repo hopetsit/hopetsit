@@ -55,10 +55,9 @@ int _maxEdgeAlpha(Uint8List px, int w, int h) {
   return m;
 }
 
-/// Rose du disque du cœur (dégradé #F73CC0 → #D9159F), SANS l'anneau rose
-/// (#FF5AD2, vert 90) ni son ombre portée sur l'anneau (rouge < 215 dès que
-/// le vert passe sous 63).
-bool _isHeart(int r, int g, int b) => r >= 215 && g <= 62 && b >= 150 && b <= 200;
+/// Rose du disque du cœur (666 : dégradé #FC4C7E → #D42A62), SANS l'anneau
+/// rose clair (#FF86A9, vert 134).
+bool _isHeart(int r, int g, int b) => r >= 205 && g <= 84 && b >= 92 && b <= 134;
 
 /// Image d'un ami fabriquée COMME l'écran (`_photoIcon`) : élargie quand
 /// l'étiquette dépasse, rond recentré. Renvoie l'image et le centre du rond.
@@ -114,7 +113,7 @@ const double _w = 640, _h = 430;
 
 void _cross(Canvas c, Offset p) {
   final paint = Paint()
-    ..color = const Color(0x55000000)
+    ..color = const Color(0x55210702)
     ..strokeWidth = 1 / _sc;
   c.drawLine(p.translate(-34, 0), p.translate(34, 0), paint);
   c.drawLine(p.translate(0, -34), p.translate(0, 34), paint);
@@ -236,7 +235,7 @@ void _friend(
 
 void _sheet(Canvas c, bool dark, List<ui.Image> av) {
   c.drawRect(const Rect.fromLTWH(0, 0, _w, _h),
-      Paint()..color = dark ? const Color(0xFF1B2026) : const Color(0xFFEAF0E4));
+      Paint()..color = dark ? const Color(0xFF1B2026) : const Color(0xFFD8F7E5));
   final road = Paint()
     ..color = dark ? const Color(0xFF2C343D) : const Color(0xFFFFFFFF)
     ..strokeWidth = 7;
@@ -549,10 +548,10 @@ void main() {
             .load();
         await ensurePawPinFonts();
         final av = <ui.Image>[
-          await _portrait(const Color(0xFFFFB199), const Color(0xFFF2C6A0), const Color(0xFF4A2A18)),
-          await _portrait(const Color(0xFF9CC5FF), const Color(0xFFE8B98F), const Color(0xFF8A3B12)),
-          await _portrait(const Color(0xFF9EE6B8), const Color(0xFFC98E62), const Color(0xFF2A1408)),
-          await _portrait(const Color(0xFFFFD98A), const Color(0xFFF6D3B3), const Color(0xFFC96A1B)),
+          await _portrait(const Color(0xFFFFC29D), const Color(0xFFFFD993), const Color(0xFF4A2A18)),
+          await _portrait(const Color(0xFFABC5FF), const Color(0xFFFFCE78), const Color(0xFF9B2A05)),
+          await _portrait(const Color(0xFF8FE5B3), const Color(0xFFB07D67), const Color(0xFF2A1408)),
+          await _portrait(const Color(0xFFFFD58A), const Color(0xFFFFE1A9), const Color(0xFFD47D00)),
         ];
         board = await renderPinImage(_w, _h, (c) => _sheet(c, dark, av), scale: _sc);
         final out = Platform.environment['PAM641_OUT'];

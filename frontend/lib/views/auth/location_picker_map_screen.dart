@@ -51,7 +51,7 @@ class _LocationPickerMapScreenState extends State<LocationPickerMapScreen> {
   /// Fond du panneau à la couleur du profil (crème chez le propriétaire).
   Color _surface(BuildContext c) => _accent == P662.owner || _accent == AppColors.ownerAccent
       ? P662.surface(c)
-      : Color.lerp(P662.dark(c) ? const Color(0xFF1F0F0A) : Colors.white, _accent, P662.dark(c) ? 0.13 : 0.05)!;
+      : Color.lerp(P662.dark(c) ? const Color(0xFF210702) : Colors.white, _accent, P662.dark(c) ? 0.13 : 0.05)!;
   String get _city => (_address?['city'] ?? '').toString();
 
   @override

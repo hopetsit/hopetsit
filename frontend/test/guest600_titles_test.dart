@@ -123,7 +123,7 @@ Widget _grid(List<String> t) => Column(
           child: _tile(
             t[0],
             'sous-titre',
-            g: const [Color(0xFFE25822), Color(0xFFC92A12)],
+            g: const [Color(0xFFEF4918), Color(0xFFE53715)],
           ),
         ),
         const SizedBox(width: 12),
@@ -131,7 +131,7 @@ Widget _grid(List<String> t) => Column(
           child: _tile(
             t[1],
             'sous-titre',
-            g: const [Color(0xFF2F6FD6), Color(0xFF1E4FB0)],
+            g: const [Color(0xFF2B6AFD), Color(0xFF215DEB)],
           ),
         ),
       ],
@@ -144,12 +144,12 @@ Widget _grid(List<String> t) => Column(
           child: _tile(
             t[2],
             'sous-titre',
-            g: const [Color(0xFF2FAE4E), Color(0xFF15803D)],
+            g: const [Color(0xFF078A3C), Color(0xFF077A38)],
           ),
         ),
         const SizedBox(width: 12),
         Expanded(
-          child: _tile(t[3], 'sous-titre', accent: const Color(0xFFDB2777)),
+          child: _tile(t[3], 'sous-titre', accent: const Color(0xFFE02F68)),
         ),
       ],
     ),
@@ -234,9 +234,9 @@ void main() {
     // grise (l'ancien taupe #B69C96 était à 0,18).
     for (final Color c in <Color>[
       ProfileCategories.helpInk,
-      const Color(0xFFC92A12),
-      const Color(0xFF2563EB),
-      const Color(0xFF16A34A),
+      const Color(0xFFE53715),
+      const Color(0xFF2B6AFD),
+      const Color(0xFF078A3C),
     ]) {
       expect(
         HSLColor.fromColor(c).saturation,

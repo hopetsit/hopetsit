@@ -33,9 +33,9 @@ import 'package:hopetsit/widgets/photo_viewer_screen.dart';
 
 /// Rouge propriétaire : l'animal appartient au propriétaire, sa fiche en
 /// porte la couleur (vignette sans photo, puces d'identité).
-const Color kPetOwnerRed655 = Color(0xFFC92A12);
-const Color _amber655 = Color(0xFFB45309);
-const Color _green655 = Color(0xFF15803D);
+const Color kPetOwnerRed655 = Color(0xFFE53715);
+const Color _amber655 = Color(0xFFBA3408);
+const Color _green655 = Color(0xFF077A38);
 
 bool _okUrl(String u) => u.startsWith('https://') || u.startsWith('http://');
 
@@ -269,7 +269,7 @@ class MeetingAfterBooking655 extends StatelessWidget {
       key: const ValueKey<String>('mp655_after_booking'),
       padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
       decoration: BoxDecoration(
-        color: accent.withValues(alpha: 0.08),
+        color: AppColors.softTint(accent, 0.08),
         borderRadius: BorderRadius.circular(14.r),
         border: Border.all(color: accent.withValues(alpha: 0.30)),
       ),
@@ -306,7 +306,7 @@ class _Chip655 extends StatelessWidget {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: strong ? 0.16 : 0.09),
+        color: AppColors.softTint(color, strong ? 0.16 : 0.09),
         borderRadius: BorderRadius.circular(12.r),
         border: Border.all(color: color.withValues(alpha: strong ? 0.55 : 0.28)),
       ),
@@ -634,7 +634,7 @@ class _PetSheet655State extends State<PetSheet655> {
                     margin: EdgeInsets.only(top: 12.h, bottom: 4.h),
                     padding: EdgeInsets.all(12.w),
                     decoration: BoxDecoration(
-                      color: _amber655.withValues(alpha: dark ? 0.16 : 0.12),
+                      color: AppColors.softTint(_amber655, dark ? 0.16 : 0.12),
                       borderRadius: BorderRadius.circular(16.r),
                       border: Border.all(color: _amber655.withValues(alpha: 0.60), width: 1.4),
                     ),

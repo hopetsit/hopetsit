@@ -189,7 +189,7 @@ class _InvoiceRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final isRefunded = invoice.status == 'refunded';
     final statusColor =
-        isRefunded ? const Color(0xFF2563EB) : const Color(0xFF16A34A);
+        isRefunded ? const Color(0xFF2B6AFD) : const Color(0xFF078A3C);
     final dateLabel = invoice.issuedAt != null
         ? DateFormat.yMMMd(Get.locale?.languageCode).format(invoice.issuedAt!)
         : '';
@@ -211,7 +211,7 @@ class _InvoiceRow extends StatelessWidget {
               width: 36.w,
               height: 36.w,
               decoration: BoxDecoration(
-                color: accent.withValues(alpha: 0.12),
+                color: AppColors.softTint(accent, 0.12),
                 borderRadius: BorderRadius.circular(11.r),
               ),
               child: Icon(Icons.receipt_long_rounded, size: 18.sp, color: accent),
@@ -239,7 +239,7 @@ class _InvoiceRow extends StatelessWidget {
                         padding: EdgeInsets.symmetric(
                             horizontal: 7.w, vertical: 3.h),
                         decoration: BoxDecoration(
-                          color: statusColor.withValues(alpha: 0.12),
+                          color: AppColors.softTint(statusColor, 0.12),
                           borderRadius: BorderRadius.circular(999),
                         ),
                         child: InterText(

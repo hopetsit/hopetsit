@@ -59,9 +59,9 @@ const List<Locale> kLocales662 = <Locale>[
   Locale('pl', 'PL'),
 ];
 
-const Color kOwner = Color(0xFFC92A12);
-const Color kSitter = Color(0xFF2563EB);
-const Color kWalker = Color(0xFF16A34A);
+const Color kOwner = Color(0xFFE53715);
+const Color kSitter = Color(0xFF2B6AFD);
+const Color kWalker = Color(0xFF078A3C);
 
 /// Écart max − min des canaux RVB (0–255) : 0 = gris parfait.
 int spread(Color c) {

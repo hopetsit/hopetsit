@@ -4224,7 +4224,7 @@ const confirmBookingPayment = async (req, res) => {
         if (usingOtherIntent661) booking.airwallexPaymentIntentId = paymentIntentId;
         // 04/10/2026 (FLO) — montant réellement débité pour l'e-mail interne.
         booking.$locals.paymentAlertAmount = { amount: pi?.amount, currency: pi?.currency };
-        justMarkedPaid = await claimPaidSave661(booking, { source: 'confirm', intentId: paymentIntentId });
+        justMarkedPaid = await claimPaidSave661(booking, { source: 'confirm', intentId: paymentIntentId, pi });
         // 663 — écart entre le montant débité et le total : alerte admin seulement (la réservation reste payée).
         if (justMarkedPaid) require('../services/amountGuard663').checkCharged663(booking, { amount: pi?.amount, currency: pi?.currency, source: 'confirm', intentId: paymentIntentId });
         if (!justMarkedPaid) {

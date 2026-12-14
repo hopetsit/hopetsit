@@ -18,13 +18,13 @@ const edge = await import(url(load("pawmapEdge622.ts").replace(/from "\.\/pawmap
 let n = 0;
 const ok = (name, fn) => { fn(); n++; console.log("OK    " + name); };
 
-ok("couleurs v2 (CONTRATS §6, carte seulement) : #F5551A / #2B6AFD / #078A3C, halos #1F59E2 / #FD739A / #FD7199, disponible #21C162", () => {
+ok("couleurs v2 (CONTRATS §6, carte seulement) : #F5551A / #2B6AFD / #078A3C, halos #215DEB / #FC4076 / #FF86A9, disponible #21C162", () => {
   assert.equal(m.ROLE_2610.owner.color, "#F5551A"); assert.equal(m.ROLE_2610.owner.light, "#FE9253");
   assert.equal(m.ROLE_2610.sitter.color, "#2B6AFD"); assert.equal(m.ROLE_2610.sitter.light, "#77A1FF");
   assert.equal(m.ROLE_2610.walker.color, "#078A3C"); assert.equal(m.ROLE_2610.walker.light, "#39C973");
-  assert.equal(m.BOOST_2610, "#1F59E2"); assert.equal(m.FOLLOW_2610, "#FD739A"); assert.equal(m.FRIEND_2610, "#FD7199");
+  assert.equal(m.BOOST_2610, "#215DEB"); assert.equal(m.FOLLOW_2610, "#FC4076"); assert.equal(m.FRIEND_2610, "#FF86A9");
   assert.equal(m.AVAILABLE_2610, "#21C162");
-  assert.equal(m.GOLD_2610, "#E78C00"); assert.equal(m.GOLD_ICON_2610, "#623300"); assert.equal(m.LIVE_2610, "#F85F1B");
+  assert.equal(m.GOLD_2610, "#F09300"); assert.equal(m.GOLD_ICON_2610, "#623300"); assert.equal(m.LIVE_2610, "#F85F1B");
   assert.equal(m.PIN_2610, 32);
 });
 
@@ -51,7 +51,7 @@ ok("multi-rôle : camembert dans le disque, icône « animaux », mini-pastilles
 
 ok("couronne 14 px haut-droite (-5/-5), point direct 7 px bas-droite (-1/-1) pulsé 1,8 s", () => {
   const h = m.profilePinHtml2610({ roles: ["owner"], premium: true, live: true });
-  assert.match(h, /data-crown-2610="" style="[^"]*right:-5px;top:-5px;width:14px;height:14px;background:#E78C00/);
+  assert.match(h, /data-crown-2610="" style="[^"]*right:-5px;top:-5px;width:14px;height:14px;background:#F09300/);
   assert.match(h, /data-live-2610="" style="position:absolute;right:-1px;bottom:-1px;width:7px;height:7px;border-radius:50%;background:#F85F1B;[^"]*animation:hps2610-pulse 1\.8s/);
 });
 
@@ -124,16 +124,16 @@ ok("groupe : 32 px, fond blanc (sombre #250903), anneau 3,3 partagé par rôle, 
 
 ok("halos v2 : UN seul (PawBoost > PawFollow > ami), 43 px bord 2 px, fusée 13 / onde violette / cœur 15 ; couronne toujours en plus", () => {
   const b = m.profilePinHtml2610({ roles: ["walker"], boosted: true, pawFollow: true, friend: true, premium: true });
-  assert.match(b, /data-boost-2610="" style="position:absolute;left:-5\.5px;top:-5\.5px;width:43px;height:43px;[^"]*border:2px solid #1F59E2;background:rgba\(18,216,201,\.22\);box-shadow:0 0 9px 1px rgba\(18,216,201,\.75\);/);
-  assert.match(b, /data-rocket-2610="" style="[^"]*left:-5px;top:-5px;width:13px;height:13px;background:#1F59E2/);
+  assert.match(b, /data-boost-2610="" style="position:absolute;left:-5\.5px;top:-5\.5px;width:43px;height:43px;[^"]*border:2px solid #215DEB;background:rgba\(18,216,201,\.22\);box-shadow:0 0 9px 1px rgba\(18,216,201,\.75\);/);
+  assert.match(b, /data-rocket-2610="" style="[^"]*left:-5px;top:-5px;width:13px;height:13px;background:#215DEB/);
   assert.doesNotMatch(b, /data-(follow|friend|wave|heart)-2610/);
   assert.match(b, /data-crown-2610/);
   const f = m.profilePinHtml2610({ roles: ["walker"], pawFollow: true, friend: true });
-  assert.match(f, /data-follow-2610="" style="[^"]*border:2px solid #FD739A;background:rgba\(143,92,255,\.22\)/);
-  assert.match(f, /data-wave-2610="" style="[^"]*border:2px solid #FD739A;animation:hps2610-wave 1\.8s ease-out infinite;"/);
+  assert.match(f, /data-follow-2610="" style="[^"]*border:2px solid #FC4076;background:rgba\(143,92,255,\.22\)/);
+  assert.match(f, /data-wave-2610="" style="[^"]*border:2px solid #FC4076;animation:hps2610-wave 1\.8s ease-out infinite;"/);
   assert.doesNotMatch(f, /data-(boost|friend|rocket|heart)-2610/);
   const a = m.profilePinHtml2610({ roles: ["sitter"], friend: true });
-  assert.match(a, /data-friend-2610="" style="[^"]*border:2px solid #FD7199;background:rgba\(255,90,210,\.22\)/);
+  assert.match(a, /data-friend-2610="" style="[^"]*border:2px solid #FF86A9;background:rgba\(255,90,210,\.22\)/);
   assert.match(a, /data-heart-2610="" style="[^"]*left:-6px;top:-6px;width:15px;height:15px;background:linear-gradient\(135deg,#FC4076,#E02F68\)/);
 });
 

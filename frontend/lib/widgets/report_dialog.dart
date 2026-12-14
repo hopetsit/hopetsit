@@ -19,7 +19,7 @@ import 'package:hopetsit/widgets/rounded_text_button.dart';
 /// avec compteur, boutons pleine largeur empilés.
 class ReportDialog {
   /// Ambre « attention » — nature du dialogue.
-  static const Color _amber = Color(0xFFE8920A);
+  static const Color _amber = Color(0xFFE28800);
 
   /// Shows the dialog. Returns true if the report was submitted.
   static Future<bool> show({
@@ -57,7 +57,7 @@ class ReportDialog {
               color: AppColors.card(ctx),
               borderRadius: BorderRadius.circular(24.r),
               border: dark
-                  ? Border.all(color: AppColors.dividerDark, width: 1)
+                  ? Border.all(color: AppColors.dividerDarkForRole(), width: 1)
                   : null,
               boxShadow: [
                 BoxShadow(
@@ -76,7 +76,7 @@ class ReportDialog {
                   height: 56.w,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: _amber.withValues(alpha: dark ? 0.22 : 0.12),
+                    color: AppColors.softTint(_amber, dark ? 0.22 : 0.12),
                     shape: BoxShape.circle,
                   ),
                   child: Icon(Icons.flag_rounded, color: _amber, size: 28.sp),
@@ -275,7 +275,7 @@ class ReportDialog {
             padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 11.h),
             decoration: BoxDecoration(
               color: isSelected
-                  ? _amber.withValues(alpha: 0.10)
+                  ? AppColors.softTint(_amber, 0.10)
                   : AppColors.card(context),
               borderRadius: BorderRadius.circular(14.r),
               border: Border.all(

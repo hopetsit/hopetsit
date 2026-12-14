@@ -96,7 +96,7 @@ class _ChangeEmailSheetState extends State<_ChangeEmailSheet> {
                   width: 44.w,
                   height: 44.w,
                   decoration: BoxDecoration(
-                    color: accent.withValues(alpha: 0.12),
+                    color: AppColors.softTint(accent, 0.12),
                     borderRadius: BorderRadius.circular(14.r),
                   ),
                   child: Icon(Icons.alternate_email_rounded, color: accent, size: 22.sp),
@@ -236,7 +236,7 @@ class _ChangeEmailSheetState extends State<_ChangeEmailSheet> {
               Container(
                 padding: EdgeInsets.all(18.w),
                 decoration: BoxDecoration(
-                  color: accent.withValues(alpha: 0.08),
+                  color: AppColors.softTint(accent, 0.08),
                   borderRadius: BorderRadius.circular(18.r),
                   border: Border.all(color: accent.withValues(alpha: 0.35)),
                 ),

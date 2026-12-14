@@ -570,8 +570,8 @@ class PawPlushHint extends StatelessWidget {
     final text = count == 1
         ? 'plush607_hint_one'.tr
         : 'plush607_hint'.trParams(<String, String>{'count': '$count'});
-    final bg = dark ? const Color(0xFF2E1F3D) : const Color(0xFFFFFCF8);
-    final ink = dark ? const Color(0xFFFAECE9) : const Color(0xFF1C1430);
+    final bg = dark ? const Color(0xFF351207) : const Color(0xFFFFFAF1);
+    final ink = dark ? const Color(0xFFFFEDE1) : const Color(0xFF210702);
     return ConstrainedBox(
       constraints: BoxConstraints(maxWidth: maxWidth),
       child: Material(
@@ -635,7 +635,7 @@ class PawPlushHint extends StatelessWidget {
                         height: 18,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: accent.withValues(alpha: dark ? 0.35 : 0.14),
+                          color: AppColors.softTint(accent, dark ? 0.35 : 0.14),
                         ),
                         child: Icon(Icons.close_rounded, size: 12, color: dark ? Colors.white : accent),
                       ),
@@ -688,11 +688,11 @@ class PawNearestPlushPill extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.fromLTRB(4, 3, 10, 3),
           decoration: BoxDecoration(
-            color: (dark ? const Color(0xFF2E1F3D) : const Color(0xFFFFFCF8)).withValues(alpha: 0.96),
+            color: (dark ? const Color(0xFF351207) : const Color(0xFFFFFAF1)).withValues(alpha: 0.96),
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: const Color(0xFFDB2777).withValues(alpha: 0.55), width: 1.2),
+            border: Border.all(color: const Color(0xFFE02F68).withValues(alpha: 0.55), width: 1.2),
             boxShadow: [
-              BoxShadow(color: const Color(0xFFDB2777).withValues(alpha: 0.22), blurRadius: 10, offset: const Offset(0, 3)),
+              BoxShadow(color: const Color(0xFFE02F68).withValues(alpha: 0.22), blurRadius: 10, offset: const Offset(0, 3)),
             ],
           ),
           child: Row(
@@ -705,7 +705,7 @@ class PawNearestPlushPill extends StatelessWidget {
                 style: GoogleFonts.poppins(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w700,
-                  color: dark ? const Color(0xFFFAECE9) : const Color(0xFF1C1430),
+                  color: dark ? const Color(0xFFFFEDE1) : const Color(0xFF210702),
                 ),
               ),
               if (progress != null) ...[
@@ -716,7 +716,7 @@ class PawNearestPlushPill extends StatelessWidget {
                     'max': progress!.split('/').last,
                   }),
                   key: const ValueKey<String>('pawmap_plush_progress'),
-                  style: GoogleFonts.poppins(fontSize: 10.5, fontWeight: FontWeight.w700, color: const Color(0xFF2E9E48)),
+                  style: GoogleFonts.poppins(fontSize: 10.5, fontWeight: FontWeight.w700, color: const Color(0xFF077A38)),
                 ),
               ],
               if (arrowDeg != null) ...[
@@ -726,12 +726,12 @@ class PawNearestPlushPill extends StatelessWidget {
                   child: Transform.rotate(
                     key: const ValueKey<String>('pawmap_plush_arrow'),
                     angle: arrowDeg! * math.pi / 180,
-                    child: const Icon(Icons.navigation_rounded, size: 17, color: Color(0xFFDB2777)),
+                    child: const Icon(Icons.navigation_rounded, size: 17, color: Color(0xFFE02F68)),
                   ),
                 ),
               ],
               const SizedBox(width: 2),
-              const Icon(Icons.chevron_right_rounded, size: 16, color: Color(0xFFDB2777)),
+              const Icon(Icons.chevron_right_rounded, size: 16, color: Color(0xFFE02F68)),
             ],
           ),
         ),
@@ -753,14 +753,14 @@ class PawPlushDonePill extends StatelessWidget {
       key: const ValueKey<String>('pawmap_plush_done'),
       padding: const EdgeInsets.fromLTRB(4, 3, 10, 3),
       decoration: BoxDecoration(
-        color: dark ? const Color(0xFF2E1F3D) : const Color(0xFFFFF4FA),
+        color: dark ? const Color(0xFF351207) : const Color(0xFFFFF6F8),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFF2E9E48), width: 1.2),
+        border: Border.all(color: const Color(0xFF078A3C), width: 1.2),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.check_circle_rounded, size: 20, color: Color(0xFF2E9E48)),
+          const Icon(Icons.check_circle_rounded, size: 20, color: Color(0xFF078A3C)),
           const SizedBox(width: 6),
           Flexible(
             child: Text(
@@ -770,7 +770,7 @@ class PawPlushDonePill extends StatelessWidget {
               style: GoogleFonts.poppins(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w700,
-                color: dark ? const Color(0xFFFAECE9) : const Color(0xFF1C1430),
+                color: dark ? const Color(0xFFFFEDE1) : const Color(0xFF210702),
               ),
             ),
           ),
@@ -792,7 +792,7 @@ class PawPlushTodayBadge extends StatelessWidget {
         constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
         padding: const EdgeInsets.symmetric(horizontal: 4),
         decoration: BoxDecoration(
-          color: const Color(0xFF16A34A),
+          color: const Color(0xFF078A3C),
           borderRadius: BorderRadius.circular(9),
           border: Border.all(color: Colors.white, width: 2),
         ),
@@ -883,7 +883,7 @@ class _PawPlushCollectionSectionState extends State<PawPlushCollectionSection> {
     }
   }
 
-  static const Color _rose = Color(0xFFDB2777);
+  static const Color _rose = Color(0xFFE02F68);
 
   @override
   Widget build(BuildContext context) {
@@ -916,11 +916,11 @@ class _PawPlushCollectionSectionState extends State<PawPlushCollectionSection> {
             SizedBox(height: 8.h),
             Wrap(spacing: 6.w, runSpacing: 6.h, children: [
               if (_collector)
-                _chip('plush607_collector_badge'.tr, const Color(0xFFB7791F),
+                _chip('plush607_collector_badge'.tr, const Color(0xFFC57200),
                     icon: Icons.emoji_events_rounded,
                     key: const ValueKey<String>('plush607_badge_collector')),
               if (_golden > 0)
-                _chip('plush607_golden_count'.trParams({'count': '$_golden'}), const Color(0xFFB7791F),
+                _chip('plush607_golden_count'.trParams({'count': '$_golden'}), const Color(0xFFC57200),
                     icon: Icons.auto_awesome_rounded),
               if (_streak > 1)
                 _chip('plush607_streak'.trParams({'days': '$_streak'}), _rose,

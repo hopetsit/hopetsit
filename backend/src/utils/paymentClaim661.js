@@ -30,12 +30,23 @@ const LOCK_POLL_MS_661 = 150;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /**
+ * 666 (14/12/2026) — moyen de paiement réellement utilisé : 'googlepay', 'applepay', 'card'… lu sur la dernière
+ * tentative de l'intention Airwallex. '' si Airwallex ne le dit pas (jamais deviné). Aucune donnée de carte gardée.
+ */
+const payMethod666 = (pi) => {
+  const a = (pi && (pi.latest_payment_attempt || pi.latestPaymentAttempt)) || {};
+  const m = a.payment_method || a.paymentMethod || {};
+  const t = String(m.type || a.payment_method_type || '').trim().toLowerCase().replace(/[^a-z_]/g, '').slice(0, 30);
+  return t;
+};
+
+/**
  * Enregistre `booking` (déjà modifié en mémoire : status/paymentStatus = 'paid'…) SEULEMENT si la réservation
  * n'est pas déjà payée en base. Retourne true si CET appel a fait la transition, false si un autre l'a faite.
  * Toute autre erreur est relancée (le webhook répond alors 500 et Airwallex relivre).
  */
-const claimPaidSave661 = async (booking, { source, intentId } = {}) => {
-  booking.paidClaim661 = { source: String(source || ''), intentId: String(intentId || ''), at: new Date() };
+const claimPaidSave661 = async (booking, { source, intentId, pi } = {}) => {
+  booking.paidClaim661 = { source: String(source || ''), intentId: String(intentId || ''), at: new Date(), method: payMethod666(pi) };
   booking.$where = { paymentStatus: { $ne: 'paid' } };
   try {
     await booking.save();
@@ -143,6 +154,7 @@ const otherIntentAcceptable661 = (pi, booking, { discountMajor = 0 } = {}) => {
 
 module.exports = {
   claimPaidSave661,
+  payMethod666,
   acquireIntentLock661,
   releaseIntentLock661,
   webhookObject661,

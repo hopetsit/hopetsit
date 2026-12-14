@@ -31,7 +31,7 @@ Widget petBottomSheet(
             children: [
               CircleAvatar(onBackgroundImageError: (pet.avatarUrl.isNotEmpty) ? netImageOnError620 : null, 
                 radius: 30.r,
-                backgroundColor: AppColors.greyColor.withValues(alpha: 0.2),
+                backgroundColor: AppColors.softTint(AppColors.greyColor, 0.2),
                 // v23.1 part 243 round 3 — perf : CachedNetworkImageProvider
                 // limite la decompression a 150px max.
                 backgroundImage: pet.avatarUrl.isNotEmpty
@@ -104,7 +104,7 @@ Widget petBottomSheet(
                         text: 'common_view_profile'.tr,
                         fontSize: 14.sp,
                         fontWeight: FontWeight.w500,
-                        color: AppColors.primaryColor,
+                        color: AppColors.ownerText,
                       ),
                     ),
                   ),

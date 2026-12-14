@@ -27,9 +27,9 @@ import 'package:hopetsit/views/map/widgets/paw_rail_button.dart';
 
 /// Les vraies couleurs du rail (violet « Autour de moi », vert itinéraire,
 /// rose amis) — on ne les change pas, on vérifie juste qu'elles passent.
-const Color _kViolet = Color(0xFF7C3AED);
-const Color _kGreen = Color(0xFF26A65B);
-const Color _kRose = Color(0xFFE0397F);
+const Color _kViolet = Color(0xFFE02F68);
+const Color _kGreen = Color(0xFF0A9A45);
+const Color _kRose = Color(0xFFF23A71);
 
 Widget _harness(Widget child, {Brightness brightness = Brightness.light}) {
   return ScreenUtilInit(
@@ -146,7 +146,7 @@ void main() {
       int taps = 0;
       await tester.pumpWidget(_harness(PawRailButton(
         key: const ValueKey<String>('rail_report'),
-        color: const Color(0xFFD63A28),
+        color: const Color(0xFFEB4217),
         label: 'Signaler',
         icon: Icons.add_moderator_rounded,
         onTap: () => taps++,

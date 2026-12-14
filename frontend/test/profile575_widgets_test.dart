@@ -19,9 +19,9 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:hopetsit/localization/v565/profile575_i18n.dart';
 import 'package:hopetsit/views/profile/widgets/profile_about_fields.dart';
 
-const Color _kOwner = Color(0xFFC92A12);
-const Color _kSitter = Color(0xFF2563EB);
-const Color _kWalker = Color(0xFF16A34A);
+const Color _kOwner = Color(0xFFE53715);
+const Color _kSitter = Color(0xFF2B6AFD);
+const Color _kWalker = Color(0xFF078A3C);
 const List<Color> _kAccents = [_kOwner, _kSitter, _kWalker];
 
 class _T extends Translations {

@@ -257,7 +257,7 @@ class _CounterPill extends StatelessWidget {
       duration: const Duration(milliseconds: 180),
       padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
       decoration: BoxDecoration(
-        color: tone.withValues(alpha: 0.12),
+        color: AppColors.softTint(tone, 0.12),
         borderRadius: BorderRadius.circular(999.r),
       ),
       child: InterText(
@@ -297,7 +297,7 @@ class _ReasonTile extends StatelessWidget {
           padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 13.h),
           decoration: BoxDecoration(
             color: selected
-                ? accent.withValues(alpha: 0.08)
+                ? AppColors.softTint(accent, 0.08)
                 : AppColors.card(context),
             borderRadius: BorderRadius.circular(16.r),
             border: Border.all(

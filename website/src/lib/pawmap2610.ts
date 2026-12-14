@@ -21,13 +21,13 @@ export const ROLE_2610: Record<Role2610, { color: string; light: string; glow: s
   sitter: { color: "#2B6AFD", light: "#77A1FF", glow: "rgba(48,109,253,0.8)" },
   walker: { color: "#078A3C", light: "#39C973", glow: "rgba(7,147,64,0.75)" },
 };
-export const GOLD_2610 = "#E78C00";
+export const GOLD_2610 = "#F09300";
 export const GOLD_ICON_2610 = "#623300";
 export const LIVE_2610 = "#F85F1B";
 /** Halos de la carte (contrat 639 §6). */
-export const BOOST_2610 = "#1F59E2";
-export const FOLLOW_2610 = "#FD739A";
-export const FRIEND_2610 = "#FD7199";
+export const BOOST_2610 = "#215DEB";
+export const FOLLOW_2610 = "#FC4076";
+export const FRIEND_2610 = "#FF86A9";
 /** Point « disponible aujourd'hui » (contrat 639 §5). */
 export const AVAILABLE_2610 = "#21C162";
 export const VERIFIED_2610 = "#316EFD";
@@ -371,7 +371,7 @@ export function popOnce2610(id: string, selected: boolean, now = Date.now()): bo
 
 /** Images clés (rebond de la sélection, apparition de la bulle, onde PawFollow, point « en direct » pulsé). */
 export const PAWMAP_2610_CSS = `
-@keyframes hps2610-boost { 0%,100% { box-shadow:0 0 9px 1px rgba(31,89,226,.75); } 50% { box-shadow:0 0 15px 4px rgba(31,89,226,.95); } }
+@keyframes hps2610-boost { 0%,100% { box-shadow:0 0 9px 1px rgba(33,93,235,.75); } 50% { box-shadow:0 0 15px 4px rgba(33,93,235,.95); } }
 @keyframes hps2610-wave { 0% { transform:scale(1); opacity:.75; } 100% { transform:scale(1.6); opacity:0; } }
 @keyframes hps2610-pop { 0% { transform:scale(1); } 100% { transform:scale(1.18); } }
 @keyframes hps2610-bub { 0% { opacity:0; transform:translateX(-50%) translateY(6px) scale(.7); } 100% { opacity:1; transform:translateX(-50%) translateY(0) scale(1); } }

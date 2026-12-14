@@ -60,7 +60,7 @@ class PetExtraFields extends StatelessWidget {
                 value.value = o.key;
               }
             },
-            selectedColor: accent.withValues(alpha: 0.18),
+            selectedColor: AppColors.softTint(accent, 0.18),
             labelStyle: TextStyle(
               color: selected ? accent : null,
               fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
@@ -123,14 +123,14 @@ class PetExtraFields extends StatelessWidget {
                       selected: state.gender.value == 'male',
                       onSelected: (_) => state.gender.value =
                           state.gender.value == 'male' ? null : 'male',
-                      selectedColor: accent.withValues(alpha: 0.18),
+                      selectedColor: AppColors.softTint(accent, 0.18),
                     ),
                     ChoiceChip(
                       label: Text('pet_gender_female'.tr),
                       selected: state.gender.value == 'female',
                       onSelected: (_) => state.gender.value =
                           state.gender.value == 'female' ? null : 'female',
-                      selectedColor: accent.withValues(alpha: 0.18),
+                      selectedColor: AppColors.softTint(accent, 0.18),
                     ),
                   ],
                 ),
@@ -147,7 +147,7 @@ class PetExtraFields extends StatelessWidget {
                     label: Text('pet_trait_$t'.tr),
                     selected: selected,
                     onSelected: (_) => state.toggleTrait(t),
-                    selectedColor: accent.withValues(alpha: 0.18),
+                    selectedColor: AppColors.softTint(accent, 0.18),
                     checkmarkColor: accent,
                     labelStyle: TextStyle(
                       color: selected ? accent : null,
@@ -249,7 +249,7 @@ class PetExtraFields extends StatelessWidget {
                     label: Text('pet_habit_$t'.tr),
                     selected: selected,
                     onSelected: (_) => state.toggleHabit(t),
-                    selectedColor: accent.withValues(alpha: 0.18),
+                    selectedColor: AppColors.softTint(accent, 0.18),
                     checkmarkColor: accent,
                     labelStyle: TextStyle(
                       color: selected ? accent : null,
@@ -319,7 +319,7 @@ class PetExtraFields extends StatelessWidget {
                     label: Text('pet_doc_$t'.tr),
                     selected: selected,
                     onSelected: (_) => state.toggleDocument(t),
-                    selectedColor: accent.withValues(alpha: 0.18),
+                    selectedColor: AppColors.softTint(accent, 0.18),
                     checkmarkColor: accent,
                     labelStyle: TextStyle(
                       color: selected ? accent : null,
@@ -382,7 +382,7 @@ class _ParticularityInput extends StatelessWidget {
                 .map((p) => Chip(
                       label: Text(p),
                       onDeleted: () => state.removeParticularity(p),
-                      backgroundColor: accent.withValues(alpha: 0.10),
+                      backgroundColor: AppColors.softTint(accent, 0.10),
                     ))
                 .toList(),
           ),

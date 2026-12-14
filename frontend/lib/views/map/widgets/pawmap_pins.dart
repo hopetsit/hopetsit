@@ -80,19 +80,19 @@ String pawMapShortName(String name, {int max = 12}) {
 class PawMapLegend {
   PawMapLegend._();
 
-  static const Color owner = Color(0xFFC92A12);
-  static const Color sitter = Color(0xFF2563EB);
-  static const Color walker = Color(0xFF16A34A);
-  static const Color pawFollow = Color(0xFF7C3AED);
-  static const Color boost = Color(0xFF06B6D4);
-  static const Color gold = Color(0xFFF4C04A);
-  static const Color friend = Color(0xFFF06AA0);
-  static const Color ink = Color(0xFF17141F);
+  static const Color owner = Color(0xFFE53715);
+  static const Color sitter = Color(0xFF2B6AFD);
+  static const Color walker = Color(0xFF078A3C);
+  static const Color pawFollow = Color(0xFFE02F68);
+  static const Color boost = Color(0xFF1B50CC);
+  static const Color gold = Color(0xFFFFB83F);
+  static const Color friend = Color(0xFFFD729A);
+  static const Color ink = Color(0xFF210702);
   // v592 — même vert que le point « en ligne » du site (#16A34A).
-  static const Color online = Color(0xFF16A34A);
+  static const Color online = Color(0xFF078A3C);
   // v592 — point « hors ligne / signal perdu » (site : #C2410C) : l'orange
   // FONCÉ de la marque (Daniel, 26/09 : « l'orange foncé, pas clair »).
-  static const Color offline = Color(0xFF9E1F0B);
+  static const Color offline = Color(0xFFCF3A0B);
 
   // Tailles logiques (px) de la légende.
   // v584 (25/09, Daniel : « mets plus en valeur les utilisateurs et les
@@ -131,12 +131,12 @@ class PawMapLegend {
   /// rôle ; une autre couleur → sa version éclaircie / assombrie.
   /// Identique à `RING_GRAD` du site.
   static (Color, Color) ringGradient(Color c) {
-    if (c == sitter) return (const Color(0xFF4A86F0), const Color(0xFF2458C9));
-    if (c == walker) return (const Color(0xFF43B862), const Color(0xFF1F7A37));
+    if (c == sitter) return (const Color(0xFF598BFE), const Color(0xFF215DEB));
+    if (c == walker) return (const Color(0xFF1CBF5E), const Color(0xFF077A38));
     // v592 — Daniel (26/09) : « l'orange foncé, pas clair » → orange de la
     // marque #C92A12 → #9E1F0B (le site avait #FFA94D → #D63D1F).
-    if (c == owner) return (const Color(0xFFC92A12), const Color(0xFF9E1F0B));
-    if (c == friend) return (const Color(0xFFF47BB2), const Color(0xFFD6377F));
+    if (c == owner) return (const Color(0xFFE53715), const Color(0xFFCF3A0B));
+    if (c == friend) return (const Color(0xFFFE84A7), const Color(0xFFEA356D));
     return (lighten(c, 0.14), darken(c, 0.12));
   }
 
@@ -144,11 +144,11 @@ class PawMapLegend {
   static Color roleDark(String role) {
     switch (role.toLowerCase()) {
       case 'sitter':
-        return const Color(0xFF1E4FB0);
+        return const Color(0xFF215DEB);
       case 'walker':
-        return const Color(0xFF15803D);
+        return const Color(0xFF077A38);
       default:
-        return const Color(0xFF9E1F0B);
+        return const Color(0xFFCF3A0B);
     }
   }
 
@@ -171,25 +171,25 @@ class PawMapLegend {
   static Color placeColor(String category) {
     switch (category) {
       case 'vet':
-        return const Color(0xFFB42318); // rouge vétérinaire
+        return const Color(0xFFC22323); // rouge vétérinaire
       case 'park':
-        return const Color(0xFF0F766E); // vert d'eau sombre
+        return const Color(0xFF066B32); // vert sapin (un parc est vert)
       case 'water':
-        return const Color(0xFF155E75); // bleu pétrole
+        return const Color(0xFF103288); // bleu pétrole
       case 'shop':
-        return const Color(0xFFA16207); // ambre brûlé
+        return const Color(0xFF945000); // ambre brûlé
       case 'groomer':
-        return const Color(0xFFDB2777); // framboise
+        return const Color(0xFFE23069); // framboise
       case 'beach':
-        return const Color(0xFF0E7490); // bleu-vert
+        return const Color(0xFF123B9C); // bleu-vert
       case 'trainer':
-        return const Color(0xFF4D7C0F); // olive vif
+        return const Color(0xFFB86B00); // ocre
       case 'hotel':
-        return const Color(0xFF3730A3); // indigo
+        return const Color(0xFF1B51CE); // bleu roi
       case 'restaurant':
-        return const Color(0xFFC2410C); // orange brûlé
+        return const Color(0xFFCF3A0B); // orange brûlé
       default:
-        return const Color(0xFF6B4F3A); // brun (teinte chaude, jamais gris)
+        return const Color(0xFF62301D); // brun (teinte chaude, jamais gris)
     }
   }
 
@@ -744,7 +744,7 @@ class PawMapPinPainter {
   /// Coche bleue « identité vérifiée » (site : `verifiedBadge`, 15 px).
   static void drawVerifiedBadge(Canvas canvas, Offset center,
       [double size = 15]) {
-    _badgeDisc(canvas, center, size, const Color(0xFF2F6FE0), shadowAlpha: 0);
+    _badgeDisc(canvas, center, size, const Color(0xFF2B6AFD), shadowAlpha: 0);
     final g = size * 10 / 15;
     drawSvg(canvas, PawGlyphs.check,
         Rect.fromCenter(center: center, width: g, height: g), Colors.white,
@@ -761,10 +761,10 @@ class PawMapPinPainter {
   static void drawPin618(Canvas canvas, Offset center, int code, [double size = 16]) {
     if (code < 1 || code > 4) return;
     const fills = <int, List<Color>>{
-      1: [Color(0xFFFFD86B), Color(0xFFD99A06)],
-      2: [Color(0xFFD4E2F4), Color(0xFF7E9CC4)],
-      3: [Color(0xFFF2B27A), Color(0xFFB0602A)],
-      4: [Color(0xFFB58AF0), Color(0xFF6A2FB0)],
+      1: [Color(0xFFFFC96A), Color(0xFFCE7900)],
+      2: [Color(0xFFCFDEFF), Color(0xFF6090FF)],
+      3: [Color(0xFFFFCA6C), Color(0xFFCF3A0B)],
+      4: [Color(0xFFFE8EAD), Color(0xFFCA255C)],
     };
     const inks = <int, Color>{
       1: Color(0xFF5A3C00),
@@ -775,13 +775,13 @@ class PawMapPinPainter {
     final rect = Rect.fromCircle(center: center, radius: r);
     cssShadow(canvas, Path()..addOval(rect),
         dy: 1, blur: 3, color: PawMapLegend.ink.withValues(alpha: 0.35));
-    canvas.drawCircle(center, r, Paint()..color = code == 4 ? const Color(0xFFFFC94A) : Colors.white);
+    canvas.drawCircle(center, r, Paint()..color = code == 4 ? const Color(0xFFFFB83F) : Colors.white);
     canvas.drawCircle(center, r - 1.5,
         Paint()..shader = cssLinear(rect.deflate(1.5), 135, fills[code]!));
     if (code == 4) {
       final g = size * 0.58;
       drawGlyph(canvas, PawGlyphs.paw(),
-          Rect.fromCenter(center: center, width: g, height: g), const Color(0xFFFFE08A));
+          Rect.fromCenter(center: center, width: g, height: g), const Color(0xFFFFD58A));
     } else {
       drawText(canvas, '$code', center, size * 0.58, inks[code]!, weight: FontWeight.w900);
     }
@@ -921,7 +921,7 @@ class PawMapPinPainter {
         text: text,
         cx: cx,
         top: top,
-        style: _pinStyle(10.5, FontWeight.w600, const Color(0xFF1B1616)),
+        style: _pinStyle(10.5, FontWeight.w600, const Color(0xFF210702)),
         height: 20,
         padX: 8,
         bg: Colors.white,
@@ -989,7 +989,7 @@ class PawMapPinPainter {
   /// 607 — largeur EXACTE de l'étiquette prénom/prix sous un rond de membre
   /// (même calcul que `_paintPill` : texte mesuré, note, plafond 160).
   static double nameTagWidth(String text, {double rating = 0}) {
-    final style = _pinStyle(10.5, FontWeight.w600, const Color(0xFF1B1616));
+    final style = _pinStyle(10.5, FontWeight.w600, const Color(0xFF210702));
     double extra = 0;
     if (rating > 0) {
       final rp = TextPainter(
@@ -1139,12 +1139,12 @@ class PawMapPinPainter {
   static (Color, Color) priceBubbleColors(String role) {
     switch (role.toLowerCase()) {
       case 'sitter':
-        return (const Color(0xFF4A86F0), const Color(0xFF2458C9));
+        return (const Color(0xFF598BFE), const Color(0xFF215DEB));
       case 'walker':
-        return (const Color(0xFF43B862), const Color(0xFF1F7A37));
+        return (const Color(0xFF1CBF5E), const Color(0xFF077A38));
       default:
         // v592 — orange FONCÉ de la marque (Daniel, 26/09).
-        return (const Color(0xFFC92A12), const Color(0xFF9E1F0B));
+        return (const Color(0xFFE53715), const Color(0xFFCF3A0B));
     }
   }
 
@@ -1706,12 +1706,12 @@ class PawMapPinPainter {
                   11,
                   FontWeight.w700,
                   lost
-                      ? const Color(0xFF9E1F0B)
+                      ? const Color(0xFFCF3A0B)
                       : (labelStyle == null ? fallbackTint : (labelColor ?? fallbackTint)),
                   inter: true),
               height: 19.3,
               padX: 9.5,
-              bg: lost ? const Color(0xFFFFF4E5) : Colors.white,
+              bg: lost ? const Color(0xFFFFF5E1) : Colors.white,
               border: lost
                   ? PawMapLegend.owner
                   : (f640 ? PawPin639.friend : PawMapLegend.friend),
@@ -2015,11 +2015,11 @@ class PawMapPinPainter {
         text: label,
         cx: cx,
         top: top,
-        style: _pinStyle(10, FontWeight.w700, const Color(0xFFF5C542), height: 1.25),
+        style: _pinStyle(10, FontWeight.w700, const Color(0xFFFFB031), height: 1.25),
         height: 17.5,
         padX: 7,
-        bg: const Color(0xFF171212),
-        border: const Color(0xFFF0B323),
+        bg: const Color(0xFF210702),
+        border: const Color(0xFFF89E11),
         borderW: 1.5,
         shadowAlpha: 0.3,
         maxWidth: 150);
@@ -2039,7 +2039,7 @@ class PawMapPinPainter {
     canvas.drawPath(
         halo,
         Paint()
-          ..color = const Color(0xFFF0B323).withValues(alpha: golden ? 0.28 : 0.22)
+          ..color = const Color(0xFFF89E11).withValues(alpha: golden ? 0.28 : 0.22)
           ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 0.8));
     cssShadow(canvas, shape,
         dy: 6 * k,
@@ -2049,35 +2049,35 @@ class PawMapPinPainter {
     // Le dégradé tourne avec la goutte : 170° − 45° = 125° à l'écran.
     final box = Rect.fromCircle(center: c, radius: r);
     canvas.drawPath(shape,
-        Paint()..color = golden ? Colors.white : const Color(0xFFF0B323));
+        Paint()..color = golden ? Colors.white : const Color(0xFFF89E11));
     final inner = spotDropPath(c, r - 2.5 * k);
     canvas.drawPath(
         inner,
         Paint()
           ..shader = golden
               ? cssLinear(box, 125, const [
-                  Color(0xFFFFE08A),
-                  Color(0xFFF0B323),
-                  Color(0xFFC98A08)
+                  Color(0xFFFFD58A),
+                  Color(0xFFF89E11),
+                  Color(0xFFBF6E00)
                 ], const [
                   0,
                   0.5,
                   1
                 ])
               : cssLinear(
-                  box, 125, const [Color(0xFF3A3232), Color(0xFF171212)]));
+                  box, 125, const [Color(0xFF41180B), Color(0xFF210702)]));
     drawGlyph(
         canvas,
         PawGlyphs.paw(),
         Rect.fromCenter(center: c, width: 20 * k, height: 20 * k),
-        golden ? const Color(0xFF171212) : const Color(0xFFF0B323));
+        golden ? const Color(0xFF210702) : const Color(0xFFF89E11));
     if (golden) {
       // Éclat blanc liseré d'encre, en haut à droite (top −4, right −5).
       final s = 15 * k;
       final sc = Offset(c.dx + r + 5 * k - s / 2, c.dy - r - 4 * k + s / 2);
       final sb = Rect.fromCenter(center: sc, width: s, height: s);
       drawSvg(canvas, PawGlyphs.sparkle, sb, Colors.white);
-      drawSvg(canvas, PawGlyphs.sparkle, sb, const Color(0xFF171212),
+      drawSvg(canvas, PawGlyphs.sparkle, sb, const Color(0xFF210702),
           stroke: 1.2);
     }
   }
@@ -2968,39 +2968,39 @@ const double kPawPinHaloR639 = 21.5;
 class PawPin639 {
   PawPin639._();
 
-  static const Color owner = Color(0xFFFF3A0F);
-  static const Color ownerLight = Color(0xFFFF7A52);
-  static const Color sitter = Color(0xFF0F62FF);
-  static const Color sitterLight = Color(0xFF5EA0FF);
-  static const Color walker = Color(0xFF00C24A);
-  static const Color walkerLight = Color(0xFF3FD476);
+  static const Color owner = Color(0xFFF5551A);
+  static const Color ownerLight = Color(0xFFFE9253);
+  static const Color sitter = Color(0xFF2B6AFD);
+  static const Color sitterLight = Color(0xFF77A1FF);
+  static const Color walker = Color(0xFF078A3C);
+  static const Color walkerLight = Color(0xFF39C973);
 
-  static const Color boost = Color(0xFF12D8C9);
+  static const Color boost = Color(0xFF215DEB);
   static const Color boostInk = Color(0xFF003D38);
-  static const Color follow = Color(0xFF8F5CFF);
-  static const Color friend = Color(0xFFFF5AD2);
-  static const Color heartA = Color(0xFFF73CC0);
-  static const Color heartB = Color(0xFFD9159F);
-  static const Color gold = Color(0xFFF6B400);
+  static const Color follow = Color(0xFFFC4076);
+  static const Color friend = Color(0xFFFF86A9);
+  static const Color heartA = Color(0xFFFC4C7E);
+  static const Color heartB = Color(0xFFD42A62);
+  static const Color gold = Color(0xFFF09300);
   static const Color goldInk = Color(0xFF6B3A00);
-  static const Color live = Color(0xFFE8452F);
-  static const Color available = Color(0xFF1FE074);
-  static const Color verified = Color(0xFF0F62FF);
-  static const Color note = Color(0xFFFFC526);
+  static const Color live = Color(0xFFF85F1B);
+  static const Color available = Color(0xFF21C162);
+  static const Color verified = Color(0xFF2B6AFD);
+  static const Color note = Color(0xFFFFA721);
   static const Color noteInk = Color(0xFF3D2600);
 
   // Maquette : #262123 et #7a6f71. Décalés d'un ou deux points vers le
   // chaud (#262021, #7c6d70) : règle « zéro gris » de l'app.
   static Color surface(bool dark) =>
-      dark ? const Color(0xFF262021) : const Color(0xFFFFFFFF);
+      dark ? const Color(0xFF210702) : const Color(0xFFFFFFFF);
   static Color text(bool dark) =>
-      dark ? const Color(0xFFFAECE9) : const Color(0xFF231310);
+      dark ? const Color(0xFFFFEDE1) : const Color(0xFF231310);
   static Color muted(bool dark) =>
-      dark ? const Color(0xFFCA9C92) : const Color(0xFF875245);
+      dark ? const Color(0xFFCB9E8A) : const Color(0xFF77442F);
   static Color edge(bool dark) =>
-      dark ? const Color(0x38FFFFFF) : const Color(0x12000000);
+      dark ? const Color(0x38FFFFFF) : const Color(0x12210702);
   static Color line(bool dark) =>
-      dark ? const Color(0x2EFFFFFF) : const Color(0x24000000);
+      dark ? const Color(0x2EFFFFFF) : const Color(0x24210702);
 
   /// Ordre fixe des rôles (camembert, mini-pastilles).
   static const List<String> order = <String>['owner', 'sitter', 'walker'];
@@ -3053,7 +3053,7 @@ class PawPin639 {
       case PawHalo639.friend:
         return friend;
       case PawHalo639.none:
-        return const Color(0x00000000);
+        return const Color(0x00210702);
     }
   }
 }
@@ -3132,7 +3132,7 @@ class PawPinSpec639 {
     int wave = -1,
     this.caption = '',
     this.captionAbove = false,
-    this.captionColor = const Color(0xFFB8128F),
+    this.captionColor = const Color(0xFFB91D50),
     this.photo,
     this.photoKey = '',
   })  : roles = pawPinRoles639(roles),
@@ -3293,7 +3293,7 @@ Path _circle639(Offset c, double r) =>
 
 /// Petit rond à liseré blanc (badges, points).
 void _dot639(Canvas canvas, Offset c, double r, Paint fill,
-    {double shadowBlur = 2, Color shadow = const Color(0x40000000)}) {
+    {double shadowBlur = 2, Color shadow = const Color(0x40210702)}) {
   PawMapPinPainter.cssShadow(canvas, _circle639(c, r + 1.5),
       dy: 1, blur: shadowBlur, color: shadow);
   canvas.drawCircle(c, r + 1.5, Paint()..color = Colors.white);
@@ -3328,7 +3328,7 @@ void drawHeartBadge640(Canvas canvas, Offset c,
         ..shader = PawMapPinPainter.cssLinear(
             rect, 160, const [PawPin639.heartA, PawPin639.heartB]),
       shadowBlur: 3,
-      shadow: const Color(0x7378005A));
+      shadow: const Color(0x73481D0E));
   canvas.drawPath(
       Path.combine(PathOperation.difference, _circle639(c, r),
           _circle639(c.translate(0, 1), r)),
@@ -3414,7 +3414,7 @@ void _paintPinBody639(Canvas canvas, PawPinSpec639 s) {
     canvas.drawRRect(
         rr.shift(const Offset(1, 1)),
         Paint()
-          ..color = const Color(0x4D000000)
+          ..color = const Color(0x4D210702)
           ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1));
     canvas.drawRRect(rr, Paint()..color = PawPin639.role(main));
     canvas.restore();
@@ -3422,9 +3422,9 @@ void _paintPinBody639(Canvas canvas, PawPinSpec639 s) {
 
   // Disque : ombre 0 1 3 .35, filet 0,5 pt .25, pleine couleur.
   PawMapPinPainter.cssShadow(canvas, _circle639(Offset.zero, r),
-      dy: 1, blur: 3, color: const Color(0x59000000));
+      dy: 1, blur: 3, color: const Color(0x59210702));
   canvas.drawCircle(
-      Offset.zero, r + 0.5, Paint()..color = const Color(0x40000000));
+      Offset.zero, r + 0.5, Paint()..color = const Color(0x40210702));
   canvas.drawCircle(Offset.zero, r, Paint()..color = PawPin639.role(main));
   if (s.multi) {
     final int n = s.roles.length;
@@ -3459,8 +3459,8 @@ void _paintPinBody639(Canvas canvas, PawPinSpec639 s) {
     for (var i = 0; i < n; i++) {
       final c = Offset((i - (n - 1) / 2) * 15, 17);
       PawMapPinPainter.cssShadow(canvas, _circle639(c, 7.5),
-          dy: 1, blur: 2, color: const Color(0x4D000000));
-      canvas.drawCircle(c, 8, Paint()..color = const Color(0x24000000));
+          dy: 1, blur: 2, color: const Color(0x4D210702));
+      canvas.drawCircle(c, 8, Paint()..color = const Color(0x24210702));
       canvas.drawCircle(c, 7.5, Paint()..color = Colors.white);
       canvas.drawCircle(c, 6, Paint()..color = PawPin639.role(s.roles[i]));
       PawMapPinPainter.drawIcon(
@@ -3485,7 +3485,7 @@ void _paintPinBody639(Canvas canvas, PawPinSpec639 s) {
           ..shader = PawMapPinPainter.cssLinear(
               rect, 160, const [PawPin639.heartA, PawPin639.heartB]),
         shadowBlur: 3,
-        shadow: const Color(0x7378005A));
+        shadow: const Color(0x73481D0E));
     // Reflet intérieur 0 1 0 blanc .35.
     canvas.drawPath(
         Path.combine(PathOperation.difference, _circle639(c, 7.5),
@@ -3522,7 +3522,7 @@ void _paintPinBody639(Canvas canvas, PawPinSpec639 s) {
   if (s.available) {
     _dot639(canvas, pawAvailableDotAt639(s.multi), 4,
         Paint()..color = PawPin639.available,
-        shadow: const Color(0x4D000000));
+        shadow: const Color(0x4D210702));
   }
 
   // Point rouge « en direct », en bas à droite (sinon la coche, si activée).
@@ -3655,9 +3655,9 @@ void paintCluster639(
   canvas.save();
   canvas.translate(l.cx, l.cy);
   PawMapPinPainter.cssShadow(canvas, _circle639(Offset.zero, r),
-      dy: 1, blur: 3, color: const Color(0x59000000));
+      dy: 1, blur: 3, color: const Color(0x59210702));
   canvas.drawCircle(
-      Offset.zero, r + 0.5, Paint()..color = const Color(0x40000000));
+      Offset.zero, r + 0.5, Paint()..color = const Color(0x40210702));
   canvas.drawCircle(Offset.zero, r, Paint()..color = PawPin639.surface(dark));
 
   const ringOrder = <String>['walker', 'owner', 'sitter'];
@@ -3699,9 +3699,9 @@ void paintCluster639(
         Rect.fromLTWH(-lw / 2, 21, lw, 24), const Radius.circular(12));
     final path = Path()..addRRect(rr);
     PawMapPinPainter.cssShadow(canvas, path,
-        dy: 5, blur: 10, spread: -3, color: const Color(0x47000000));
+        dy: 5, blur: 10, spread: -3, color: const Color(0x47210702));
     PawMapPinPainter.cssShadow(canvas, path,
-        dy: 1, blur: 1, color: const Color(0x24000000));
+        dy: 1, blur: 1, color: const Color(0x24210702));
     canvas.drawRRect(rr, Paint()..color = PawPin639.surface(dark));
     canvas.drawRRect(
         rr.deflate(0.5),
@@ -3814,9 +3814,9 @@ void paintBubble639(
       .transform(m.storage);
   final shape = Path.combine(PathOperation.union, Path()..addRRect(rr), tail);
   PawMapPinPainter.cssShadow(canvas, shape,
-      dy: 6, blur: 9, color: const Color(0x3D000000));
+      dy: 6, blur: 9, color: const Color(0x3D210702));
   PawMapPinPainter.cssShadow(canvas, shape,
-      dy: 1, blur: 1, color: const Color(0x33000000));
+      dy: 1, blur: 1, color: const Color(0x33210702));
   canvas.drawPath(shape, Paint()..color = PawPin639.surface(dark));
   canvas.save();
   canvas.clipRRect(rr);
@@ -3854,7 +3854,7 @@ void paintBubble639(
     canvas.drawPath(
         Path.combine(PathOperation.difference, _circle639(c, 10),
             _circle639(c.translate(0, -1), 10)),
-        Paint()..color = const Color(0x1F000000));
+        Paint()..color = const Color(0x1F210702));
     PawMapPinPainter.drawIcon(
         canvas, PawPin639.icon(s.role), c, 13, Colors.white);
     x += 20 + 5;

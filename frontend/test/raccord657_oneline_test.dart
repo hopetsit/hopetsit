@@ -910,10 +910,7 @@ void main() {
                 'nav_bookings'.tr,
                 'nav_profile'.tr,
               ],
-              badges: <int, WidgetBuilder>{
-                1: (_) => const PawCountBadge(count: 128),
-                3: (_) => const PawCountBadge(count: 7),
-              },
+              counts: const <int, int>{1: 128, 3: 7},
             ),
           ),
         );

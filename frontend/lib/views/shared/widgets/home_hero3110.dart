@@ -5,6 +5,7 @@
 // Tout passe par callbacks ; l'écran hôte branche exactement les mêmes actions
 // qu'avant (fusée → boutique, cloche → notifications, champ → publier,
 // « Changer » → feuille de ville).
+import 'package:hopetsit/utils/app_colors.dart';
 import 'dart:math' as math;
 
 import 'package:hopetsit/utils/units657.dart';
@@ -38,31 +39,31 @@ class HomeTokens3110 {
   final Color shadowColor;
 
   static const HomeTokens3110 owner = HomeTokens3110._(
-    primary: Color(0xFFC62817),
-    heroStart: Color(0xFFD63A22),
-    heroEnd: Color(0xFFB8220F),
-    pageBg: Color(0xFFFBEAE6),
-    tint: Color(0xFFF6DED8),
-    tintDeco: Color(0xFFFADFD8),
-    shadowColor: Color(0x47C62817), // rgba(198,40,23,0.28)
+    primary: AppColors.primaryColor,
+    heroStart: AppColors.brandMid,
+    heroEnd: AppColors.brandDeep,
+    pageBg: AppColors.cream,
+    tint: Color(0xFFFFE8D9),
+    tintDeco: Color(0xFFFFE8D9),
+    shadowColor: Color(0x47CF3A0B), // rgba(198,40,23,0.28)
   );
   static const HomeTokens3110 sitter = HomeTokens3110._(
-    primary: Color(0xFF2457C5),
-    heroStart: Color(0xFF3B6FE0),
-    heroEnd: Color(0xFF2050B8),
-    pageBg: Color(0xFFE9EFFD),
-    tint: Color(0xFFDCE7FA),
-    tintDeco: Color(0xFFE0EAFC),
-    shadowColor: Color(0x402457C5), // 0.25
+    primary: AppColors.sitterAccent,
+    heroStart: AppColors.sitterAccent,
+    heroEnd: AppColors.sitterText,
+    pageBg: AppColors.scaffoldSitterLight,
+    tint: Color(0xFFDBE6FF),
+    tintDeco: Color(0xFFE1EAFF),
+    shadowColor: Color(0x401F59E1), // 0.25
   );
   static const HomeTokens3110 walker = HomeTokens3110._(
-    primary: Color(0xFF1F9A4B),
-    heroStart: Color(0xFF2BB35E),
-    heroEnd: Color(0xFF188A42),
-    pageBg: Color(0xFFE8F6ED),
-    tint: Color(0xFFD8F0DF),
-    tintDeco: Color(0xFFD6F0DE),
-    shadowColor: Color(0x401F9A4B),
+    primary: AppColors.walkerAccent,
+    heroStart: Color(0xFF0A9A45),
+    heroEnd: AppColors.walkerAccent,
+    pageBg: AppColors.scaffoldWalkerLight,
+    tint: Color(0xFFCCF4DD),
+    tintDeco: Color(0xFFCAF4DB),
+    shadowColor: Color(0x40078A3C),
   );
 
   static HomeTokens3110 forRole(String? role) {
@@ -79,13 +80,13 @@ class HomeTokens3110 {
   /// Couleurs communes (README « Couleurs communes »), adaptées au mode sombre.
   // 662 (Daniel 11/12 : « aucun gris ») — encre et neutres BRUN CHAUD
   // (saturation HSL ≥ 25 %), plus de gris taupe.
-  static const Color ink = Color(0xFF22140F);
-  static const Color muted = Color(0xFF9A6656);
-  static const Color tertiary = Color(0xFFB5887A);
-  static const Color chevron = Color(0xFFC79A8C);
-  static const Color chipInk = Color(0xFF6E4A3F);
-  static const Color notifDot = Color(0xFFFFD166);
-  static const Color availableDot = Color(0xFF7CE58A);
+  static const Color ink = AppColors.ink;
+  static const Color muted = Color(0xFF8C5640);
+  static const Color tertiary = Color(0xFFB2806A);
+  static const Color chevron = Color(0xFFC69883);
+  static const Color chipInk = Color(0xFF663421);
+  static const Color notifDot = Color(0xFFFFC664);
+  static const Color availableDot = Color(0xFF75DDA1);
 
   static bool isDark(BuildContext c) =>
       Theme.of(c).brightness == Brightness.dark;
@@ -93,21 +94,21 @@ class HomeTokens3110 {
   // rôle, la même que le kit (le motif de pattes est posé par l'écran).
   Color pageBackground(BuildContext c) => U661.bg(c, accent: primary);
   // 662 — jamais de blanc à plat : la surface crème du kit.
-  static Color card(BuildContext c) => U661.surface(c);
+  static Color card(BuildContext c) => isDark(c) ? AppColors.card(c) : U661.surface(c);
   static Color text(BuildContext c) =>
       isDark(c) ? U661.inkDark : ink;
   static Color text2(BuildContext c) =>
-      isDark(c) ? U661.softDark : muted;
+      isDark(c) ? U661.softDark : AppColors.textSecondaryLightForRole();
   static Color text3(BuildContext c) =>
-      isDark(c) ? U661.mutedDark : tertiary;
+      isDark(c) ? U661.mutedDark : AppColors.textTertiaryLightForRole();
 
   /// Teinte claire : en sombre, la couleur primaire très transparente lirait
   /// gris → on garde une teinte PLEINE sombre dérivée du primaire.
   Color tintOn(BuildContext c) => isDark(c)
-      ? Color.alphaBlend(primary.withValues(alpha: 0.22), U661.surfaceDark)
+      ? Color.alphaBlend(AppColors.paleTint(primary).withValues(alpha: 0.22), AppColors.card(c))
       : tint;
   Color tintDecoOn(BuildContext c) => isDark(c)
-      ? Color.alphaBlend(primary.withValues(alpha: 0.12), U661.surfaceDark)
+      ? Color.alphaBlend(AppColors.paleTint(primary).withValues(alpha: 0.12), AppColors.card(c))
       : tintDeco;
 
   /// Ombre de carte : `0 2px 12px rgba(…,0.05), 0 0 0 1px rgba(28,25,23,0.04)`.
@@ -174,8 +175,13 @@ class HomeHero3110 extends StatelessWidget {
       width: double.infinity,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: t.heroEnd,
-        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(24)),
+        // 666 — dégradé officiel du profil, à plat (charte du 14/12).
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: <Color>[t.heroStart, t.heroEnd],
+        ),
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
       ),
       child: Padding(
         padding: EdgeInsets.fromLTRB(20, top, 20, math.min(bottomPadding, 18)),
@@ -202,9 +208,9 @@ class HomeHero3110 extends StatelessWidget {
                 'pamb3110_hello'.tr,
                 maxLines: 1,
                 style: pop3110(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w400,
-                  color: Colors.white.withValues(alpha: 0.80),
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white,
                   height: 1.2,
                 ),
               )),
@@ -218,7 +224,7 @@ class HomeHero3110 extends StatelessWidget {
               LayoutBuilder(builder: (BuildContext context, BoxConstraints box) {
                 final TextStyle nameStyle = pop3110(
                   fontSize: 20,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w700,
                   letterSpacing: -0.3,
                   color: Colors.white,
                   height: 1.15,
@@ -462,7 +468,7 @@ class HeroRoundButton3110 extends StatelessWidget {
                         shape: BoxShape.circle,
                         color: HomeTokens3110.notifDot,
                         border: Border.all(
-                          color: heroColor ?? const Color(0xFFD63A22),
+                          color: heroColor ?? const Color(0xFFE53715),
                           width: 2,
                         ),
                       ),
@@ -586,7 +592,7 @@ class HeroAvailableLine3110 extends StatelessWidget {
               shape: BoxShape.circle,
               color: HomeTokens3110.availableDot,
               boxShadow: <BoxShadow>[
-                BoxShadow(color: Color(0x407CE58A), spreadRadius: 3),
+                BoxShadow(color: Color(0x4075DDA1), spreadRadius: 3),
               ],
             ),
           ),

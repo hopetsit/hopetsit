@@ -1,5 +1,4 @@
 class AppImages {
-  static const String splashBg = 'assets/images/splash_bg.png';
   static const String splashLogo = 'assets/images/splash_logo.png';
   static const String appLogo = 'assets/images/app_logo.png';
   static const String onboardingIllustration =

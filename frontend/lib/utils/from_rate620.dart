@@ -409,7 +409,7 @@ class FromRateLine620 extends StatelessWidget {
           margin: EdgeInsets.only(top: compact ? 6.h : 8.h),
           padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: compact ? 5.h : 7.h),
           decoration: BoxDecoration(
-            color: t.withValues(alpha: 0.10),
+            color: AppColors.softTint(t, 0.10),
             borderRadius: BorderRadius.circular(12.r),
             border: Border.all(color: t.withValues(alpha: 0.30)),
           ),
@@ -521,7 +521,7 @@ class MyGainLine655 extends StatelessWidget {
           margin: EdgeInsets.only(top: 6.h),
           padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
           decoration: BoxDecoration(
-            color: tone.withValues(alpha: 0.10),
+            color: AppColors.softTint(tone, 0.10),
             borderRadius: BorderRadius.circular(12.r),
             border: Border.all(color: tone.withValues(alpha: 0.30)),
           ),

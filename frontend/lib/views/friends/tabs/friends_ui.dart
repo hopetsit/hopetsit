@@ -32,10 +32,10 @@ import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 import 'package:share_plus/share_plus.dart';
 
 /// Violet « Famille PawFollow » (CLAUDE.md › Marque / couleurs).
-const Color kFamilyViolet = Color(0xFF7C3AED);
+const Color kFamilyViolet = Color(0xFFE02F68);
 
 /// Vert « en ligne / accepter ».
-const Color kFriendsGreen = Color(0xFF16A34A);
+const Color kFriendsGreen = Color(0xFF078A3C);
 
 /// Couleur du MÉTIER d'un membre (jamais violet).
 Color friendRoleColor(String? roleOrModel) =>
@@ -52,10 +52,10 @@ Color? pawSpotRingColor(String? tier) {
   switch ((tier ?? '').toLowerCase()) {
     case 'gold':
     case 'platinum':
-      return const Color(0xFFF59E0B);
+      return const Color(0xFFF09300);
     case 'silver':
     case 'bronze':
-      return const Color(0xFF3B82F6);
+      return const Color(0xFF4B82FF);
   }
   return null;
 }
@@ -171,7 +171,7 @@ class FriendsBadge extends StatelessWidget {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: isDark ? 0.18 : 0.12),
+        color: AppColors.softTint(color, isDark ? 0.18 : 0.12),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
@@ -566,7 +566,7 @@ Future<bool> confirmFriendsAction(
             width: 56.w,
             height: 56.w,
             decoration: BoxDecoration(
-              color: c.withValues(alpha: 0.10),
+              color: AppColors.softTint(c, 0.10),
               shape: BoxShape.circle,
             ),
             child: Icon(icon, color: c, size: 26.sp),
@@ -633,7 +633,7 @@ class FriendsSheetHeader extends StatelessWidget {
               width: 36.w,
               height: 36.w,
               decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.12),
+                color: AppColors.softTint(color, 0.12),
                 borderRadius: BorderRadius.circular(12.r),
               ),
               child: Icon(icon, color: color, size: 19.sp),

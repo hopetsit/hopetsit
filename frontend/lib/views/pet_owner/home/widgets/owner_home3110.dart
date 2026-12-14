@@ -38,9 +38,9 @@ class ServiceCards3110 extends StatelessWidget {
             title: 'pamb3110_card_sitting'.tr,
             subtitle: sittingSubtitle,
             icon: Icons.home_outlined,
-            start: const Color(0xFF3B6FE0),
-            end: const Color(0xFF2457C5),
-            shadow: const Color(0x472457C5),
+            start: const Color(0xFF3D77FE),
+            end: const Color(0xFF1F59E1),
+            shadow: const Color(0x471F59E1),
             compact: compact,
             onTap: onSitting,
           ),
@@ -52,9 +52,9 @@ class ServiceCards3110 extends StatelessWidget {
             title: 'pamb3110_card_walking'.tr,
             subtitle: walkingSubtitle,
             icon: Icons.directions_walk_rounded,
-            start: const Color(0xFF2BB35E),
-            end: const Color(0xFF1F9A4B),
-            shadow: const Color(0x471F9A4B),
+            start: const Color(0xFF09AD4C),
+            end: const Color(0xFF078A3C),
+            shadow: const Color(0x47078A3C),
             compact: compact,
             onTap: onWalking,
           ),
@@ -234,9 +234,9 @@ class FilterChips3110 extends StatelessWidget {
   final List<Color>? accents;
 
   static const List<Color> kDefaultAccents662 = <Color>[
-    Color(0xFFC92A12),
-    Color(0xFF2563EB),
-    Color(0xFF16A34A),
+    Color(0xFFE53715),
+    Color(0xFF2B6AFD),
+    Color(0xFF078A3C),
   ];
 
   final int selectedIndex;
@@ -513,7 +513,7 @@ class FirstPostCard3110 extends StatelessWidget {
                         borderRadius: BorderRadius.circular(16),
                         boxShadow: const <BoxShadow>[
                           BoxShadow(
-                            color: Color(0x4DC62817),
+                            color: Color(0x4DCF3A0B),
                             blurRadius: 16,
                             offset: Offset(0, 6),
                           ),

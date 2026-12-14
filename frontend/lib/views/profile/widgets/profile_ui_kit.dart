@@ -25,11 +25,11 @@ import 'package:hopetsit/widgets/paw_pattern_background.dart';
 Color profileAccentFor(String? role) {
   switch ((role ?? '').toLowerCase()) {
     case 'sitter':
-      return const Color(0xFF2563EB);
+      return const Color(0xFF2B6AFD);
     case 'walker':
-      return const Color(0xFF16A34A);
+      return const Color(0xFF078A3C);
     default:
-      return const Color(0xFFC92A12);
+      return const Color(0xFFE53715);
   }
 }
 
@@ -151,7 +151,7 @@ class ProfileRow extends StatelessWidget {
               width: 36.w,
               height: 36.w,
               decoration: BoxDecoration(
-                color: color.withValues(alpha: isDark ? 0.18 : 0.12),
+                color: AppColors.softTint(color, isDark ? 0.18 : 0.12),
                 borderRadius: BorderRadius.circular(11.r),
               ),
               child: Center(
@@ -254,7 +254,7 @@ class ProfileWideAction extends StatelessWidget {
       child: Container(
         padding: EdgeInsets.symmetric(vertical: 14.h, horizontal: 10.w),
         decoration: BoxDecoration(
-          color: dark ? accent.withValues(alpha: 0.18) : accent.withValues(alpha: 0.10),
+          color: dark ? AppColors.softTint(accent, 0.18) : AppColors.softTint(accent, 0.10),
           borderRadius: BorderRadius.circular(16.r),
           border: Border.all(color: accent.withValues(alpha: dark ? 0.35 : 0.28), width: 1.1),
         ),
@@ -477,7 +477,7 @@ class ProfileEmptyState extends StatelessWidget {
               width: 72.w,
               height: 72.w,
               decoration: BoxDecoration(
-                color: c.withValues(alpha: 0.10),
+                color: AppColors.softTint(c, 0.10),
                 shape: BoxShape.circle,
               ),
               child: Icon(icon, size: 32.sp, color: c),
@@ -535,7 +535,7 @@ class ProfileInfoBanner extends StatelessWidget {
     return Container(
       padding: EdgeInsets.all(14.w),
       decoration: BoxDecoration(
-        color: accent.withValues(alpha: 0.08),
+        color: AppColors.softTint(accent, 0.08),
         borderRadius: BorderRadius.circular(16.r),
       ),
       child: Row(

@@ -57,7 +57,7 @@ typedef PriceOfferAnswerer651 = Future<Map<String, dynamic>> Function(
     String applicationId, bool accept);
 
 /// Couleur du propriétaire (rouge du rôle) pour l'initiale du demandeur.
-const Color _ownerRed651 = Color(0xFFC92A12);
+const Color _ownerRed651 = Color(0xFFE53715);
 
 /// Clé du message à afficher après une réponse refusée par le serveur.
 String answerErrorKey651(Object error) {
@@ -873,7 +873,7 @@ class _MyApplicationsEntry651State extends State<MyApplicationsEntry651>
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(20.r),
               border: Border.all(
-                color: _offers > 0 ? accent : accent.withValues(alpha: 0.22),
+                color: _offers > 0 ? accent : AppColors.paleTint(accent).withValues(alpha: 0.22),
                 width: _offers > 0 ? 1.6 : 1,
               ),
             ),
@@ -883,7 +883,7 @@ class _MyApplicationsEntry651State extends State<MyApplicationsEntry651>
                   width: 40.w,
                   height: 40.w,
                   decoration: BoxDecoration(
-                    color: accent.withValues(alpha: 0.12),
+                    color: AppColors.softTint(accent, 0.12),
                     shape: BoxShape.circle,
                   ),
                   child: Icon(Icons.assignment_turned_in_rounded,

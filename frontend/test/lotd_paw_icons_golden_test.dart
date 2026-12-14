@@ -14,9 +14,9 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
 
-    const owner = Color(0xFFC92A12);
-    const sitter = Color(0xFF2563EB);
-    const walker = Color(0xFF16A34A);
+    const owner = Color(0xFFE53715);
+    const sitter = Color(0xFF2B6AFD);
+    const walker = Color(0xFF078A3C);
     final icons = PawIcon.values;
 
     Widget cell(PawIcon i, Color c, Color bg, Color? fill) => Container(
@@ -47,7 +47,7 @@ void main() {
                     children: [
                       for (final i in icons)
                         cell(i, i.index % 3 == 0 ? owner : (i.index % 3 == 1 ? sitter : walker),
-                            const Color(0xFFFFF1EC), null),
+                            const Color(0xFFFFFAF1), null),
                     ],
                   ),
                   const SizedBox(height: 8),
@@ -77,9 +77,9 @@ void main() {
   });
 
   test('le SVG porte les deux couleurs (bicolore) et aucun placeholder', () {
-    final s = pawIconSvg(PawIcon.house, color: const Color(0xFF2563EB));
-    expect(s, contains('#2563eb'));
-    expect(s, contains('rgba(37,99,235,0.180)'));
+    final s = pawIconSvg(PawIcon.house, color: const Color(0xFF2B6AFD));
+    expect(s, contains('#2b6afd'));
+    expect(s, contains('rgba(43,106,253,0.180)'));
     expect(s, isNot(contains('{c}')));
     expect(s, isNot(contains('{f}')));
     expect(pawIconForRole('sitter'), PawIcon.house);

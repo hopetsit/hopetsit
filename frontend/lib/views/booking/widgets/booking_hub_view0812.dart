@@ -192,18 +192,18 @@ String hubNextText0812(BookingModel b, Hub0812State s, {required bool isOwner}) 
 Color hubStatusColor0812(Hub0812State s, Color accent) {
   switch (s.situation) {
     case Hub0812Situation.paymentFailed:
-      return s.needsAction ? const Color(0xFFDC2626) : accent;
+      return s.needsAction ? const Color(0xFFE63131) : accent;
     case Hub0812Situation.done:
-      return const Color(0xFF16A34A);
+      return const Color(0xFF078A3C);
     case Hub0812Situation.refunded:
     case Hub0812Situation.refundPending:
-      return const Color(0xFF2563EB);
+      return const Color(0xFF2B6AFD);
     case Hub0812Situation.cancelled:
     case Hub0812Situation.rejected:
     case Hub0812Situation.expired:
       return G662.toneAt(accent, 0.45, 0.42);
     case Hub0812Situation.disputed:
-      return const Color(0xFFDC2626);
+      return const Color(0xFFE63131);
     default:
       if (s.needsAction) return ActionTone.pending;
       return accent;

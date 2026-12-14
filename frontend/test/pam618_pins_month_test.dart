@@ -56,7 +56,7 @@ Map<String, dynamic> _novembre({List<String> caught = const [], bool complete = 
       'theme': 'autumn',
       'label': 'Automne',
       'labels': {'fr': 'Automne', 'en': 'Autumn'},
-      'color': '#C2571A',
+      'color': '#D03A0B',
       'caughtTypes': caught,
       'complete': complete,
       'bonusPoints': 500,

@@ -9,6 +9,7 @@
 //     « Membres » (GET /friends/search, 300 ms, 2 lettres minimum) et, champ
 //     vide, les demandes reçues avec Accepter / Refuser.
 // Accepter / Refuser = mêmes appels que l'écran Amis (FriendController).
+import 'package:hopetsit/utils/app_colors.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -18,8 +19,8 @@ import 'package:hopetsit/utils/pawmap_theme.dart';
 import 'package:hopetsit/widgets/paw_button_kit.dart';
 
 /// Rose « ami » de la légende (épingles des amis).
-const Color kPm610Friend = Color(0xFFE0568B);
-const Color kPm610FriendLight = Color(0xFFF06AA0);
+const Color kPm610Friend = Color(0xFFFC4F80);
+const Color kPm610FriendLight = Color(0xFFFD729A);
 
 /// État de la session : la carte « X veut être ton ami » fermée à la croix ne
 /// revient pas avant le prochain lancement de l'app.
@@ -115,7 +116,7 @@ class _Pm610Avatar extends StatelessWidget {
   Widget build(BuildContext context) {
     final initial = name.trim().isEmpty ? '?' : name.trim()[0].toUpperCase();
     final fallback = Container(
-      color: ring.withValues(alpha: 0.16),
+      color: AppColors.softTint(ring, 0.16),
       alignment: Alignment.center,
       child: Text(initial,
           style: PawMapTheme.fontOn(context,
@@ -164,7 +165,7 @@ class PawFriendRequestCard610 extends StatelessWidget {
   Widget build(BuildContext context) {
     final o = request.other!;
     final bool dark = PawMapTheme.isDark(context);
-    final Color bg = dark ? PawMapTheme.panelDark : const Color(0xFFFFFCF8);
+    final Color bg = dark ? PawMapTheme.panelDark : const Color(0xFFFFFAF1);
     return Material(
       key: ValueKey<String>('pm610_req_card_${request.id}'),
       color: Colors.transparent,
@@ -223,7 +224,7 @@ class PawFriendRequestCard610 extends StatelessWidget {
                             height: 20,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              color: kPm610Friend.withValues(alpha: dark ? 0.35 : 0.14),
+                              color: AppColors.softTint(kPm610Friend, dark ? 0.35 : 0.14),
                             ),
                             child: Icon(Icons.close_rounded,
                                 size: 13, color: dark ? Colors.white : kPm610Friend),
@@ -353,11 +354,11 @@ class PawPersonTile610 extends StatelessWidget {
 Color pawRoleColor610(String role) {
   switch (role.toLowerCase()) {
     case 'sitter':
-      return const Color(0xFF2563EB);
+      return const Color(0xFF2B6AFD);
     case 'walker':
-      return const Color(0xFF16A34A);
+      return const Color(0xFF078A3C);
     default:
-      return const Color(0xFFC92A12);
+      return const Color(0xFFE53715);
   }
 }
 
@@ -582,7 +583,7 @@ class PawFriendReqCountBadge610 extends StatelessWidget {
           constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
           padding: const EdgeInsets.symmetric(horizontal: 4),
           decoration: BoxDecoration(
-            color: const Color(0xFFD62B4B),
+            color: const Color(0xFFED4517),
             borderRadius: BorderRadius.circular(9),
             border: Border.all(color: Colors.white, width: 2),
           ),
@@ -666,9 +667,9 @@ class PawLiveNowSheet610 extends StatelessWidget {
       key: const ValueKey<String>('pm610_live_now_sheet'),
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
       decoration: BoxDecoration(
-        color: dark ? PawMapTheme.panelDark : const Color(0xFFFFFCF8),
+        color: dark ? PawMapTheme.panelDark : const Color(0xFFFFFAF1),
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xFF3FA33A).withValues(alpha: 0.5), width: 1.2),
+        border: Border.all(color: const Color(0xFF08AC4B).withValues(alpha: 0.5), width: 1.2),
         boxShadow: PawMapTheme.pillShadow,
       ),
       child: Column(
@@ -680,7 +681,7 @@ class PawLiveNowSheet610 extends StatelessWidget {
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: const Color(0xFF3FA33A).withValues(alpha: 0.35),
+                color: const Color(0xFF08AC4B).withValues(alpha: 0.35),
                 borderRadius: BorderRadius.circular(99),
               ),
             ),
@@ -690,7 +691,7 @@ class PawLiveNowSheet610 extends StatelessWidget {
             Container(
               width: 10,
               height: 10,
-              decoration: const BoxDecoration(color: Color(0xFF16A34A), shape: BoxShape.circle),
+              decoration: const BoxDecoration(color: Color(0xFF078A3C), shape: BoxShape.circle),
             ),
             const SizedBox(width: 8),
             Text('pm610_live_now'.tr,
@@ -708,9 +709,9 @@ class PawLiveNowSheet610 extends StatelessWidget {
                     name: e.name,
                     avatar: e.avatar,
                     subtitle: pawLiveNowSubtitle610(e, now: now),
-                    ring: e.lost ? const Color(0xFFE8920A) : const Color(0xFF16A34A),
+                    ring: e.lost ? const Color(0xFFE28800) : const Color(0xFF078A3C),
                     onTap: () => onPick(e),
-                    trailing: const Icon(Icons.near_me_rounded, size: 18, color: Color(0xFF7C3AED)),
+                    trailing: const Icon(Icons.near_me_rounded, size: 18, color: Color(0xFFE02F68)),
                   ),
               ],
             ),

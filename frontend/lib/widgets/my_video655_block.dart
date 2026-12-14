@@ -245,7 +245,7 @@ class MyVideo655BlockState extends State<MyVideo655Block> {
                   child: ActionPillButton(
                     key: const ValueKey<String>('video655_delete_yes'),
                     label: 'vid655_my_delete_yes'.tr,
-                    tone: const Color(0xFFB42318),
+                    tone: const Color(0xFFC22323),
                     expand: true,
                     onPressed: () => Navigator.of(ctx).pop(true),
                   ),
@@ -327,7 +327,7 @@ class MyVideo655BlockState extends State<MyVideo655Block> {
         text: _note,
         fontSize: 14,
         fontWeight: FontWeight.w700,
-        color: _noteGood ? const Color(0xFF15803D) : const Color(0xFFB42318),
+        color: _noteGood ? const Color(0xFF066B32) : const Color(0xFFC22323),
       ),
     ],
     if (_error.isNotEmpty) ...<Widget>[
@@ -337,14 +337,14 @@ class MyVideo655BlockState extends State<MyVideo655Block> {
         width: double.infinity,
         padding: EdgeInsets.all(12.w),
         decoration: BoxDecoration(
-          color: const Color(0xFFB42318).withValues(alpha: 0.08),
+          color: const Color(0xFFC22323).withValues(alpha: 0.08),
           borderRadius: BorderRadius.circular(14.r),
         ),
         child: InterText(
           text: _error,
           fontSize: 14,
           fontWeight: FontWeight.w700,
-          color: const Color(0xFFB42318),
+          color: const Color(0xFFC22323),
         ),
       ),
     ],
@@ -476,7 +476,7 @@ class MyVideo655BlockState extends State<MyVideo655Block> {
               value: _pct,
               minHeight: 10.h,
               color: a,
-              backgroundColor: a.withValues(alpha: 0.14),
+              backgroundColor: AppColors.softTint(a, 0.14),
             ),
           ),
           SizedBox(height: 12.h),
@@ -500,7 +500,7 @@ class MyVideo655BlockState extends State<MyVideo655Block> {
               width: double.infinity,
               padding: EdgeInsets.all(14.w),
               decoration: BoxDecoration(
-                color: const Color(0xFFB42318).withValues(alpha: 0.08),
+                color: const Color(0xFFC22323).withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(16.r),
               ),
               child: Column(
@@ -510,7 +510,7 @@ class MyVideo655BlockState extends State<MyVideo655Block> {
                     text: 'vid655_my_hidden'.tr,
                     fontSize: 14.5,
                     fontWeight: FontWeight.w800,
-                    color: const Color(0xFFB42318),
+                    color: const Color(0xFFC22323),
                   ),
                   if (v.hiddenReason.isNotEmpty) ...<Widget>[
                     SizedBox(height: 4.h),
@@ -551,7 +551,7 @@ class MyVideo655BlockState extends State<MyVideo655Block> {
               key: const ValueKey<String>('video655_online'),
               padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 7.h),
               decoration: BoxDecoration(
-                color: const Color(0xFF15803D).withValues(alpha: 0.10),
+                color: const Color(0xFF077A38).withValues(alpha: 0.10),
                 borderRadius: BorderRadius.circular(20.r),
               ),
               child: Row(
@@ -560,7 +560,7 @@ class MyVideo655BlockState extends State<MyVideo655Block> {
                   Icon(
                     Icons.check_rounded,
                     size: 16.sp,
-                    color: const Color(0xFF15803D),
+                    color: const Color(0xFF077A38),
                   ),
                   SizedBox(width: 6.w),
                   Flexible(
@@ -571,7 +571,7 @@ class MyVideo655BlockState extends State<MyVideo655Block> {
                       ),
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
-                      color: const Color(0xFF15803D),
+                      color: const Color(0xFF066B32),
                     ),
                   ),
                 ],
@@ -602,7 +602,7 @@ class MyVideo655BlockState extends State<MyVideo655Block> {
               key: const ValueKey<String>('video655_delete'),
               label: 'vid655_my_delete'.tr,
               kind: PawButtonKind.link,
-              color: const Color(0xFFB42318),
+              color: const Color(0xFFC22323),
               expand: false,
               enabled: !_busyDelete,
               onTap: _delete,
@@ -615,8 +615,8 @@ class MyVideo655BlockState extends State<MyVideo655Block> {
   /// 662 — fond de la carte : crème teintée du profil (clair) / encre foncée
   /// du profil (sombre).
   Color _cardBg(BuildContext context, Color a) => U661.dark(context)
-      ? Color.lerp(const Color(0xFF0E0A09), a, 0.20)!
-      : Color.lerp(Colors.white, a, 0.12)!;
+      ? Color.lerp(const Color(0xFF210702), a, 0.20)!
+      : AppColors.wash(a, 0.12);
 
   List<Widget> _empty(BuildContext context, Color a, Color onA) {
     Widget q(int n, String key) => Padding(
@@ -654,7 +654,7 @@ class MyVideo655BlockState extends State<MyVideo655Block> {
         width: double.infinity,
         padding: EdgeInsets.all(14.w),
         decoration: BoxDecoration(
-          color: a.withValues(alpha: 0.08),
+          color: AppColors.softTint(a, 0.08),
           borderRadius: BorderRadius.circular(18.r),
         ),
         child: Column(

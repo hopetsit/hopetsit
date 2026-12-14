@@ -164,7 +164,7 @@ void main() {
       await tester.pumpWidget(RepaintBoundary(
         key: boundary,
         child: lotdApp(locale: _locales[lang]!, Builder(builder: (ctx) {
-          final Color accent = const Color(0xFF16A34A);
+          final Color accent = const Color(0xFF078A3C);
           return Scaffold(
             backgroundColor: const Color(0xFFF7F7F8),
             appBar: AppBar(title: Text('post655_request_of'.tr.replaceAll('{name}', 'Camille'))),
@@ -301,7 +301,7 @@ void main() {
                   onTap: () async {
                     result = await showApplySheet661(
                       ctx,
-                      accent: const Color(0xFF2563EB),
+                      accent: const Color(0xFF2B6AFD),
                       pets: <PostPet>[_rex()],
                       service: 'service_pet_sitting'.tr,
                       date: '14/12 → 16/12/2026',
@@ -349,7 +349,7 @@ void main() {
                 key: const Key('open'),
                 onTap: () => showApplySheet661(
                   ctx,
-                  accent: const Color(0xFF2563EB),
+                  accent: const Color(0xFF2B6AFD),
                   pets: <PostPet>[_rex()],
                   service: 'service_pet_sitting'.tr,
                   date: '14/12 → 16/12/2026',
@@ -389,7 +389,7 @@ void main() {
                 key: const Key('open'),
                 onTap: () => showApplySheet661(
                   ctx,
-                  accent: const Color(0xFF2563EB),
+                  accent: const Color(0xFF2B6AFD),
                   pets: <PostPet>[_rex()],
                   service: 'service_pet_sitting'.tr,
                   date: '14/12 → 16/12/2026',

@@ -656,7 +656,7 @@ class _MemberHeader extends StatelessWidget {
           end: Alignment.bottomRight,
           colors: [
             tone.withValues(alpha: dark ? 0.26 : 0.14),
-            tone.withValues(alpha: dark ? 0.10 : 0.035),
+            AppColors.paleTint(tone).withValues(alpha: dark ? 0.10 : 0.035),
           ],
         ),
         border: Border.all(color: tone.withValues(alpha: dark ? 0.40 : 0.24)),
@@ -928,7 +928,7 @@ class _PricePill extends StatelessWidget {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 9.w, vertical: 4.h),
       decoration: BoxDecoration(
-        color: dark ? color.withValues(alpha: 0.24) : Colors.white,
+        color: dark ? AppColors.softTint(color, 0.24) : Colors.white,
         borderRadius: BorderRadius.circular(999),
         border: Border.all(color: color.withValues(alpha: 0.55), width: 1.2),
       ),
@@ -1011,7 +1011,7 @@ class _ActionPill extends StatelessWidget {
       child: Opacity(
         opacity: enabled ? 1 : 0.6,
         child: Material(
-          color: color.withValues(alpha: dark ? 0.20 : 0.09),
+          color: AppColors.softTint(color, dark ? 0.20 : 0.09),
           borderRadius: BorderRadius.circular(18.r),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -1245,9 +1245,9 @@ class _Avatar extends StatelessWidget {
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                     colors: [
-                      Color(0xFFFFD978),
+                      Color(0xFFFFCE78),
                       PawMapLegend.gold,
-                      Color(0xFFD9A21E),
+                      Color(0xFFF09300),
                     ],
                   ),
                   shape: BoxShape.circle,
@@ -1746,7 +1746,7 @@ class PawMapVisibilitySheet extends StatelessWidget {
               decoration: BoxDecoration(
                 color: selected
                     ? tone
-                    : tone.withValues(alpha: isDark ? 0.16 : 0.07),
+                    : AppColors.softTint(tone, isDark ? 0.16 : 0.07),
                 borderRadius: BorderRadius.circular(16.r),
                 border: Border.all(
                   color: selected ? tone : tone.withValues(alpha: 0.35),
@@ -1761,7 +1761,7 @@ class PawMapVisibilitySheet extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: selected
                           ? Colors.white.withValues(alpha: 0.18)
-                          : tone.withValues(alpha: 0.12),
+                          : AppColors.paleTint(tone).withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(12.r),
                     ),
                     child: Icon(icon, color: fg, size: 20.sp),
@@ -2503,7 +2503,7 @@ class PawMapFollowPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final Color tone = switch (state) {
       PawFollowState.live => PawMapLegend.pawFollow,
-      PawFollowState.lost => const Color(0xFFE8920A),
+      PawFollowState.lost => const Color(0xFFE28800),
       PawFollowState.paused => PawMapLegend.ink,
     };
     final String stateLabel = switch (state) {
@@ -2705,7 +2705,7 @@ class PawMapFollowSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Color tone = state == PawFollowState.lost
-        ? const Color(0xFFE8920A)
+        ? const Color(0xFFE28800)
         : PawMapLegend.pawFollow;
     final String stateLabel = switch (state) {
       PawFollowState.live => 'pawmap_follow_pill_live'.tr,

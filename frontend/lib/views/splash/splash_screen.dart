@@ -11,6 +11,7 @@ import 'package:hopetsit/views/guest/guest_landing_screen.dart';
 import 'package:hopetsit/views/guest/need649_screen.dart';
 import 'package:hopetsit/data/network/secure_token_store.dart';
 import 'package:hopetsit/services/deep_link_service.dart';
+import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/storage_keys.dart';
 import 'package:hopetsit/views/pet_owner/bottom_nav/bottom_nav_wrapper.dart';
 import 'package:hopetsit/views/pet_sitter/bottom_wrapper/sitter_nav_wrapper.dart';
@@ -36,10 +37,8 @@ class _SplashScreenState extends State<SplashScreen>
   // ── Séquence du handoff (ms) ────────────────────────────────────────────
   // 28/09/2026 (598) — Daniel : « aucune attente sur tous les téléphones ».
   // Séquence ramenée de 1,6 s à 1,0 s (mêmes étapes, ×0,6).
-  static const int _introMs = 1200; // couvre coussinet → doigts → titre → loader
+  static const int _introMs = 1200; // couvre le chiot → titre → anneau
   static const int _padDur = 420;
-  static const int _toeDur = 400;
-  static const List<int> _toeDelays = <int>[330, 390, 450, 510];
   static const int _titleStart = 660;
   static const int _titleDur = 360;
   static const int _loaderStart = 900;
@@ -299,21 +298,20 @@ class _SplashScreenState extends State<SplashScreen>
         width: double.infinity,
         height: double.infinity,
         decoration: const BoxDecoration(
-          // linear-gradient(165deg,#F26A46 0%,#DD4430 45%,#C7311F 100%)
+          // 666 — dégradé officiel, 135° (charte de Daniel, 14/12).
           gradient: LinearGradient(
-            begin: Alignment(-0.26, -0.97),
-            end: Alignment(0.26, 0.97),
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
             colors: <Color>[
-              Color(0xFFF26A46),
-              Color(0xFFDD4430),
-              Color(0xFFC7311F),
+              AppColors.brandLight,
+              AppColors.brandMid,
+              AppColors.brandDeep,
             ],
-            stops: <double>[0.0, 0.45, 1.0],
           ),
         ),
         child: Stack(
           children: <Widget>[
-            // ── Patte 210×210, centre vertical ≈ 355 ──────────────────────
+            // ── Le chiot officiel, centre vertical ≈ 355 ─────────────────
             Positioned(
               top: 250.h,
               left: 0,
@@ -323,31 +321,18 @@ class _SplashScreenState extends State<SplashScreen>
                   animation: Listenable.merge(<Listenable>[_intro, _float]),
                   builder: (BuildContext context, Widget? _) {
                     final double ms = _intro.value * _introMs;
-                    final double pad = _phase(ms, 0, _padDur, kPawBounce);
+                    final double pad = _phase(ms, 0, _padDur, Curves.easeOutBack);
                     final double padOpacity =
                         ((ms / _padDur).clamp(0.0, 1.0)).toDouble();
                     final double floatDy =
                         -8 * Curves.easeInOut.transform(_float.value);
-                    final List<double> toeP = <double>[];
-                    final List<double> toeO = <double>[];
-                    for (int i = 0; i < 4; i++) {
-                      toeP.add(_phase(ms, _toeDelays[i], _toeDur, kPawBounce));
-                      toeO.add(
-                        ((ms - _toeDelays[i]) / _toeDur).clamp(0.0, 1.0),
-                      );
-                    }
                     return Opacity(
                       opacity: padOpacity,
                       child: Transform.scale(
                         scale: 0.5 + 0.5 * pad,
                         child: Transform.translate(
                           offset: Offset(0, floatDy),
-                          child: PawGlyph(
-                            spec: kPawGlyphSplash,
-                            size: 210.w,
-                            toeProgress: toeP,
-                            toeOpacity: toeO,
-                          ),
+                          child: PawMapLogo(size: 210.w),
                         ),
                       ),
                     );
@@ -384,7 +369,7 @@ class _SplashScreenState extends State<SplashScreen>
                     Text(
                       // Marque : jamais traduite.
                       'HoPetSit',
-                      style: GoogleFonts.manrope(
+                      style: GoogleFonts.poppins(
                         fontSize: 44.sp,
                         fontWeight: FontWeight.w800,
                         letterSpacing: -0.88, // -.02em
@@ -395,11 +380,11 @@ class _SplashScreenState extends State<SplashScreen>
                     SizedBox(height: 10.h),
                     Text(
                       'Home Pets Sitting',
-                      style: GoogleFonts.manrope(
+                      style: GoogleFonts.poppins(
                         fontSize: 17.sp,
                         fontWeight: FontWeight.w500,
                         letterSpacing: 1.02, // .06em
-                        color: Colors.white.withValues(alpha: 0.8),
+                        color: AppColors.cream,
                       ),
                     ),
                   ],

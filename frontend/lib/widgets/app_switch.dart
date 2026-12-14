@@ -23,7 +23,7 @@ class AppSwitch extends StatelessWidget {
     super.key,
     required this.value,
     required this.onChanged,
-    this.accent = const Color(0xFFC92A12),
+    this.accent = const Color(0xFFE53715),
   });
 
   @override
@@ -35,7 +35,7 @@ class AppSwitch extends StatelessWidget {
     final Color offTrack =
         isDark ? AppColors.dividerDarkForRole() : AppColors.lineLightForRole();
     final Color offOutline =
-        isDark ? const Color(0xFF584540) : const Color(0xFFDEBFB8);
+        isDark ? const Color(0xFF5A2A18) : const Color(0xFFEAC5B2);
     final bool enabled = onChanged != null;
 
     return Opacity(

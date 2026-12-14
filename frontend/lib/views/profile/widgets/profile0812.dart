@@ -191,7 +191,7 @@ class ProfileVisibilityCard0812 extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 12),
               child: Divider(
                 height: 1,
-                color: AppColors.textSecondary(context).withValues(alpha: 0.15),
+                color: AppColors.softTint(AppColors.textSecondary(context), 0.15),
               ),
             ),
             _head(context, Icons.lock_rounded, 'h0812_private_title'.tr, accent),

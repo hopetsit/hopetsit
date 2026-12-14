@@ -22,9 +22,9 @@
 import 'package:flutter/material.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
 
-/// Rouge des compteurs (chaud, saturé : jamais gris, lisible sur blanc et
-/// sur les en-têtes colorés).
-const Color kPawBadgeRed = Color(0xFFE5484D);
+/// Couleur des compteurs : le rose framboise du menu (666, maquette du menu
+/// de Daniel, `badge` #FA3479), chiffre blanc. Jamais gris.
+const Color kPawBadgeRed = Color(0xFFFA3479);
 
 /// Texte d'un compteur : « 99+ » au-delà de [max].
 String pawBadgeLabel(int count, {int max = 99}) =>
@@ -63,7 +63,7 @@ class PawCountBadge extends StatelessWidget {
         border: Border.all(color: borderColor, width: 1.5),
         boxShadow: const <BoxShadow>[
           BoxShadow(
-            color: Color(0x471E1513),
+            color: Color(0x47210702),
             blurRadius: 4,
             offset: Offset(0, 1),
           ),

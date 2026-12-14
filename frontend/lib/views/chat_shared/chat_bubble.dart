@@ -90,7 +90,7 @@ class ChatMessageBubble extends StatelessWidget {
                       height: 36.w,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: chip.withValues(alpha: dark ? 0.18 : 0.12),
+                        color: AppColors.softTint(chip, dark ? 0.18 : 0.12),
                         borderRadius: BorderRadius.circular(11.r),
                       ),
                       child: Icon(icon, color: chip, size: 18.sp),
@@ -527,7 +527,7 @@ class ChatMessageBubble extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(height: 0.8, color: textColor.withValues(alpha: 0.15)),
+              Container(height: 0.8, color: AppColors.softTint(textColor, 0.15)),
               SizedBox(height: 5.h),
               Text(
                 t,

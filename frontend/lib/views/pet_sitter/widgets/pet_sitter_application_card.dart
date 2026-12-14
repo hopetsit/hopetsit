@@ -334,7 +334,7 @@ class _PetSitterApplicationCardState extends State<PetSitterApplicationCard> {
       children: [
         CircleAvatar(onBackgroundImageError: (avatarUrl.isNotEmpty) ? netImageOnError620 : null, 
           radius: 24.r,
-          backgroundColor: _roleAccent.withValues(alpha: 0.12),
+          backgroundColor: AppColors.softTint(_roleAccent, 0.12),
           backgroundImage: avatarUrl.isNotEmpty
               ? CachedNetworkImageProvider(avatarUrl, maxWidth: 150)
               : null,
@@ -435,9 +435,9 @@ class _PetSitterApplicationCardState extends State<PetSitterApplicationCard> {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 7.h),
       decoration: BoxDecoration(
-        color: _roleAccent.withValues(alpha: 0.08),
+        color: AppColors.softTint(_roleAccent, 0.08),
         borderRadius: BorderRadius.circular(12.r),
-        border: Border.all(color: _roleAccent.withValues(alpha: 0.20)),
+        border: Border.all(color: AppColors.paleTint(_roleAccent).withValues(alpha: 0.20)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

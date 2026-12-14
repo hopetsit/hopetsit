@@ -83,14 +83,14 @@ class SignUpAsScreen extends StatelessWidget {
                   child: Container(
                     padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 4.h),
                     decoration: BoxDecoration(
-                      color: AppColors.primaryColor.withValues(alpha: 0.12),
+                      color: AppColors.softTint(AppColors.primaryColor, 0.12),
                       borderRadius: BorderRadius.circular(12.r),
                     ),
                     child: PoppinsText(
                       text: 'sign_up'.tr.toUpperCase(),
                       fontSize: 11.sp,
                       fontWeight: FontWeight.w800,
-                      color: AppColors.primaryColor,
+                      color: AppColors.ownerText,
                       letterSpacing: 1.2,
                     ),
                   ),
@@ -170,7 +170,7 @@ class SignUpAsScreen extends StatelessWidget {
                           text: 'title_login'.tr,
                           fontSize: 13.sp,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.primaryColor,
+                          color: AppColors.ownerText,
                         ),
                       ),
                     ],
@@ -206,16 +206,16 @@ class SignUpAsScreen extends StatelessWidget {
 /// l'accueil propriétaire (`owner_home_kit`) et du menu patte : une seule
 /// famille de couleurs dans toute l'app.
 const List<Color> kSignUpOwnerGradient = <Color>[
-  Color(0xFFE25822),
+  Color(0xFFEF4918),
   AppColors.primaryColor,
 ];
 const List<Color> kSignUpSitterGradient = <Color>[
-  Color(0xFF2F6FD6),
-  Color(0xFF1E4FB0),
+  Color(0xFF2B6AFD),
+  Color(0xFF215DEB),
 ];
 const List<Color> kSignUpWalkerGradient = <Color>[
-  Color(0xFF2FAE4E),
-  Color(0xFF15803D),
+  Color(0xFF078A3C),
+  Color(0xFF077A38),
 ];
 
 /// Illustration vectorielle d'un rôle : grand rond en dégradé + icône

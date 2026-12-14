@@ -148,8 +148,7 @@ Future<bool> confirmPetMediaDelete656(BuildContext context) async {
               height: 56.w,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: AppColors.errorColor.withValues(
-                  alpha: dark ? 0.22 : 0.12,
+                color: AppColors.softTint(AppColors.errorColor, dark ? 0.22 : 0.12,
                 ),
                 shape: BoxShape.circle,
               ),

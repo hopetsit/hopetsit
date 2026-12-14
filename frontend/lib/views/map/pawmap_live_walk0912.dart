@@ -484,7 +484,7 @@ class PawMapLiveWalkCard0912 extends StatelessWidget {
 
   bool get _provider => role == 'sitter' || role == 'walker';
 
-  static const Color _liveRed = Color(0xFFDC2626);
+  static const Color _liveRed = Color(0xFFE63131);
 
   @override
   Widget build(BuildContext context) {
@@ -673,7 +673,7 @@ class PawMapLiveWalkCard0912 extends StatelessWidget {
         padding: EdgeInsets.only(top: 4.h),
         child: Row(
           children: [
-            Icon(Icons.location_off_rounded, size: 15.sp, color: const Color(0xFFB45309)),
+            Icon(Icons.location_off_rounded, size: 15.sp, color: const Color(0xFFBA3408)),
             SizedBox(width: 6.w),
             Expanded(
               child: Text(

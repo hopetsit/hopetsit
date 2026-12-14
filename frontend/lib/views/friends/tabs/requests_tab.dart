@@ -376,7 +376,7 @@ class _OutgoingRequestCardState extends State<OutgoingRequestCard> {
                     alignment: Alignment.centerLeft,
                     child: FriendsBadge(
                       label: 'family_member_pending'.tr,
-                      color: const Color(0xFFB45309),
+                      color: const Color(0xFFBA3408),
                       icon: Icons.hourglass_top_rounded,
                     ),
                   ),

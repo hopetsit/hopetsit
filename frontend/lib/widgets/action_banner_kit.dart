@@ -50,28 +50,28 @@ class ActionTone {
   const ActionTone._();
 
   /// Demande reçue, candidature, avis à laisser — bref : à traiter.
-  static const Color pending = Color(0xFFE8920A);
+  static const Color pending = Color(0xFFE28800);
 
   /// Accepté, payé, encaissé, terminé.
-  static const Color success = Color(0xFF16A34A);
+  static const Color success = Color(0xFF078A3C);
 
   /// À payer (couleur du rôle propriétaire).
-  static const Color pay = Color(0xFFC92A12);
+  static const Color pay = Color(0xFFE53715);
 
   /// Refusé, annulé, en retard, problème.
-  static const Color danger = Color(0xFFDC2626);
+  static const Color danger = Color(0xFFE63131);
 
   /// Ami / social.
-  static const Color social = Color(0xFFE0568B);
+  static const Color social = Color(0xFFFC4F80);
 
   /// Remise-rendu de l'animal, suivi en direct, famille PawFollow.
-  static const Color live = Color(0xFF7C3AED);
+  static const Color live = Color(0xFFE02F68);
 
   // Couleurs de rôle — utilisées uniquement pour l'état NEUTRE et les accents
   // d'avatar, jamais pour qualifier un état.
-  static const Color owner = Color(0xFFC92A12);
-  static const Color sitter = Color(0xFF2563EB);
-  static const Color walker = Color(0xFF16A34A);
+  static const Color owner = Color(0xFFE53715);
+  static const Color sitter = Color(0xFF2B6AFD);
+  static const Color walker = Color(0xFF078A3C);
 
   static Color forRole(String? role) {
     switch ((role ?? '').toLowerCase()) {
@@ -93,10 +93,7 @@ bool _isDark(BuildContext context) =>
 /// lisible). Plus jamais d'aplat de couleur vive plein écran.
 Color actionBannerSurface(BuildContext context, Color tone) {
   final dark = _isDark(context);
-  return Color.alphaBlend(
-    tone.withValues(alpha: dark ? 0.20 : 0.07),
-    AppColors.card(context),
-  );
+  return AppColors.softTint(tone, dark ? 0.18 : 0.08);
 }
 
 // ─── Point d'urgence ────────────────────────────────────────────────────────
@@ -172,7 +169,7 @@ class _ActionBadge extends StatelessWidget {
             width: 40.w,
             height: 40.w,
             decoration: BoxDecoration(
-              color: tone.withValues(alpha: dark ? 0.28 : 0.14),
+              color: AppColors.softTint(tone, dark ? 0.28 : 0.14),
               shape: BoxShape.circle,
             ),
             alignment: Alignment.center,
@@ -206,7 +203,7 @@ class ActionCountChip extends StatelessWidget {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 7.w, vertical: 2.h),
       decoration: BoxDecoration(
-        color: tone.withValues(alpha: dark ? 0.32 : 0.16),
+        color: AppColors.softTint(tone, dark ? 0.32 : 0.16),
         borderRadius: BorderRadius.circular(9.r),
       ),
       child: PoppinsText(
@@ -781,7 +778,7 @@ class ActionSheetHeader extends StatelessWidget {
       children: [
         CircleAvatar(onBackgroundImageError: (avatarUrl.isNotEmpty) ? netImageOnError620 : null, 
           radius: 27.r,
-          backgroundColor: tone.withValues(alpha: dark ? 0.28 : 0.14),
+          backgroundColor: AppColors.softTint(tone, dark ? 0.28 : 0.14),
           backgroundImage: avatarUrl.isNotEmpty
               ? CachedNetworkImageProvider(avatarUrl, maxWidth: 200)
               : null,
@@ -950,7 +947,7 @@ class ActionSheetTitle extends StatelessWidget {
               width: 56.w,
               height: 56.w,
               decoration: BoxDecoration(
-                color: tone.withValues(alpha: dark ? 0.28 : 0.14),
+                color: AppColors.softTint(tone, dark ? 0.28 : 0.14),
                 shape: BoxShape.circle,
               ),
               alignment: Alignment.center,

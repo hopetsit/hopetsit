@@ -256,7 +256,7 @@ class _BankAccountsList661State extends State<BankAccountsList661> {
   bool _adding = false;
 
   // 661 (PAM, finition) — rouge de la norme, réservé à « Supprimer ».
-  static const Color _danger = Color(0xFFD32F2F);
+  static const Color _danger = Color(0xFFE63131);
 
   Future<void> _reload() async {
     try {
@@ -772,14 +772,14 @@ class _DefaultBankAccountSummary661State extends State<DefaultBankAccountSummary
       children: [
         ProfileRow(
           icon: def == null ? Icons.warning_amber_rounded : Icons.account_balance_wallet_outlined,
-          color: def == null ? const Color(0xFFE8920A) : const Color(0xFF1A73E8),
+          color: def == null ? const Color(0xFFE28800) : const Color(0xFF2B6AFD),
           title: 'iban661_payout_account'.tr,
           subtitle: subtitle,
           trailing: InterText(
             text: 'iban661_manage'.tr,
             fontSize: 12.5.sp,
             fontWeight: FontWeight.w700,
-            color: const Color(0xFF1A73E8),
+            color: const Color(0xFF215DEB),
           ),
           onTap: () async {
             await widget.onManage();

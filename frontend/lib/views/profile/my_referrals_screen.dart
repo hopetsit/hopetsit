@@ -175,14 +175,14 @@ class _MyReferralsScreenState extends State<MyReferralsScreen> {
                       SizedBox(height: 12.h),
                       ProfileInfoBanner(
                         icon: Icons.local_offer_rounded,
-                        accent: const Color(0xFFF59E0B),
+                        accent: const Color(0xFFF09300),
                         text: 'referrals_how_it_works'.tr,
                       ),
                       if (_availableDiscounts > 0) ...[
                         SizedBox(height: 10.h),
                         ProfileInfoBanner(
                           icon: Icons.check_circle_rounded,
-                          accent: const Color(0xFF16A34A),
+                          accent: const Color(0xFF078A3C),
                           text: 'referrals_discounts_available'
                               .trParams({'count': _availableDiscounts.toString()}),
                         ),
@@ -203,8 +203,8 @@ class _MyReferralsScreenState extends State<MyReferralsScreen> {
                                     ? Icons.check_circle_rounded
                                     : Icons.hourglass_bottom_rounded,
                                 color: r['status'] == 'completed'
-                                    ? const Color(0xFF16A34A)
-                                    : const Color(0xFFF59E0B),
+                                    ? const Color(0xFF078A3C)
+                                    : const Color(0xFFF09300),
                                 title: '#${(r['referredUserId'] ?? '').toString().padRight(8).substring(0, 8)}',
                                 subtitle: _statusLabel(r['status']),
                                 showChevron: false,

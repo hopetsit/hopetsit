@@ -218,7 +218,7 @@ class VoiceRecordingBar extends StatelessWidget {
           padding: EdgeInsets.symmetric(horizontal: 12.w),
           decoration: BoxDecoration(
             color: armed
-                ? AppColors.errorColor.withValues(alpha: 0.10)
+                ? AppColors.softTint(AppColors.errorColor, 0.10)
                 : AppColors.inputFill(context),
             borderRadius: BorderRadius.circular(24.r),
           ),

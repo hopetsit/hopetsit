@@ -22,7 +22,7 @@ class ChatAccessUpsellHelper {
   ChatAccessUpsellHelper._();
 
   /// Or « PawPremium » (charte : noir/or).
-  static const Color _gold = Color(0xFFF4C04A);
+  static const Color _gold = Color(0xFFFFB83F);
 
   /// Inspects [error] and, if it's an [ApiException] with
   /// `statusCode == 402` and `code == 'CHAT_ACCESS_REQUIRED'`, shows a
@@ -57,7 +57,7 @@ class ChatAccessUpsellHelper {
                 color: AppColors.card(dialogContext),
                 borderRadius: BorderRadius.circular(24.r),
                 border: dark
-                    ? Border.all(color: AppColors.dividerDark, width: 1)
+                    ? Border.all(color: AppColors.dividerDarkForRole(), width: 1)
                     : null,
                 boxShadow: [
                   BoxShadow(
@@ -76,12 +76,12 @@ class ChatAccessUpsellHelper {
                     height: 56.w,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: _gold.withValues(alpha: dark ? 0.24 : 0.16),
+                      color: AppColors.softTint(_gold, dark ? 0.24 : 0.16),
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
                       Icons.lock_rounded,
-                      color: const Color(0xFFC8920A),
+                      color: const Color(0xFFC06F00),
                       size: 27.sp,
                     ),
                   ),
@@ -106,7 +106,7 @@ class ChatAccessUpsellHelper {
                   _bullet(
                     dialogContext,
                     icon: Icons.star_rounded,
-                    color: const Color(0xFF7C3AED), // v354 — PawFollow = violet
+                    color: const Color(0xFFE02F68), // v354 — PawFollow = violet
                     title: 'chat_locked_dialog_premium_title'.tr,
                     subtitle: 'chat_locked_dialog_premium_sub'.tr,
                   ),
@@ -167,9 +167,9 @@ class ChatAccessUpsellHelper {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 11.h),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: dark ? 0.12 : 0.06),
+        color: AppColors.softTint(color, dark ? 0.12 : 0.06),
         borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: color.withValues(alpha: 0.22), width: 1),
+        border: Border.all(color: AppColors.paleTint(color).withValues(alpha: 0.22), width: 1),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -179,7 +179,7 @@ class ChatAccessUpsellHelper {
             height: 36.w,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.16),
+              color: AppColors.softTint(color, 0.16),
               borderRadius: BorderRadius.circular(12.r),
             ),
             child: Icon(icon, size: 18.sp, color: color),

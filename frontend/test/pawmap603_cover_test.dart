@@ -7,7 +7,7 @@ import 'package:hopetsit/views/map/pawmap_snapshot.dart';
 
 const _img = SizedBox.expand(
   key: ValueKey<String>('photo'),
-  child: ColoredBox(color: Color(0xFFE8A07A)),
+  child: ColoredBox(color: Color(0xFFFF9E65)),
 );
 
 Future<void> _mount(WidgetTester tester, PawMapLaunchCover c) =>

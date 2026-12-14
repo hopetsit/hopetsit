@@ -218,12 +218,12 @@ class _BookingsHistoryScreenState extends State<BookingsHistoryScreen> {
     final serviceLower = (booking.serviceType ?? '').toLowerCase();
     if (serviceLower.contains('dog_walking') ||
         serviceLower.contains('walking')) {
-      return const Color(0xFF16A34A);
+      return const Color(0xFF078A3C);
     }
     if (serviceLower.contains('sitting') ||
         serviceLower.contains('day_care') ||
         serviceLower.contains('boarding')) {
-      return const Color(0xFF2563EB);
+      return const Color(0xFF2B6AFD);
     }
     return AppColors.primaryColor;
   }
@@ -335,7 +335,7 @@ class _BookingsHistoryScreenState extends State<BookingsHistoryScreen> {
       width: double.infinity,
       padding: EdgeInsets.all(12.w),
       decoration: BoxDecoration(
-        color: accent.withValues(alpha: 0.07),
+        color: AppColors.softTint(accent, 0.07),
         borderRadius: BorderRadius.circular(14.r),
         border: Border.all(color: AppColors.divider(context)),
       ),

@@ -90,7 +90,7 @@ class _ReviewPromptTile0812State extends State<ReviewPromptTile0812> {
               5,
               (i) => Icon(
                 i < rating ? Icons.star_rounded : Icons.star_border_rounded,
-                color: const Color(0xFFF5B301),
+                color: const Color(0xFFF09300),
                 size: 18.sp,
               ),
             ),

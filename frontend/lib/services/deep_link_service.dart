@@ -523,12 +523,12 @@ class DeepLinkService {
                   color: Colors.white,
                   shape: BoxShape.circle,
                   boxShadow: <BoxShadow>[
-                    BoxShadow(color: Color(0x40C92A12), blurRadius: 14, offset: Offset(0, 4)),
+                    BoxShadow(color: Color(0x40E53715), blurRadius: 14, offset: Offset(0, 4)),
                   ],
                 ),
                 child: const CircularProgressIndicator(
                   strokeWidth: 2.6,
-                  color: Color(0xFFC92A12),
+                  color: Color(0xFFE53715),
                 ),
               ),
             ),

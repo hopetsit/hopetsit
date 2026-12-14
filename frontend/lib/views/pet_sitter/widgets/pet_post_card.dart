@@ -29,7 +29,7 @@ import 'package:hopetsit/widgets/paw_pattern_background.dart';
 import 'package:hopetsit/utils/currency_helper.dart';
 
 /// 663 (D4) — teinte de l'avatar d'un PROPRIÉTAIRE sans photo (auteur d'une demande) : le rouge propriétaire.
-const Color kOwnerAvatarTint663 = Color(0xFFC92A12);
+const Color kOwnerAvatarTint663 = Color(0xFFE53715);
 
 /// 663 (D4) — initiale affichée dans l'avatar sans photo (« C » pour « Camille E. », « ? » sans nom).
 String ownerInitial663(String name) {
@@ -312,9 +312,9 @@ class PetPostCard extends StatelessWidget {
   Color get _accent {
     switch (viewerRole) {
       case 'walker':
-        return const Color(0xFF16A34A);
+        return const Color(0xFF078A3C);
       case 'sitter':
-        return const Color(0xFF2563EB);
+        return const Color(0xFF2B6AFD);
       default:
         return AppColors.primaryColor;
     }
@@ -324,8 +324,8 @@ class PetPostCard extends StatelessWidget {
   /// du profil (sombre). Jamais blanc pur, jamais brun.
   Color _cardTint662(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark
-          ? Color.lerp(const Color(0xFF0E0A09), _accent, 0.20)!
-          : Color.lerp(Colors.white, _accent, 0.11)!;
+          ? Color.lerp(const Color(0xFF210702), _accent, 0.20)!
+          : AppColors.wash(_accent, 0.11);
 
   /// v442 — true quand un prestataire (promeneur / pet-sitter) consulte le
   /// détail d'une annonce owner. Pilote les variantes maquettes (grille
@@ -375,12 +375,12 @@ class PetPostCard extends StatelessWidget {
       return PostTypeChip(
         icon: Icons.door_front_door_outlined,
         label: 'post569_type_visit'.tr,
-        color: const Color(0xFFE8920A),
+        color: const Color(0xFFE28800),
         outlined: _dress640,
       );
     }
-    final walkColor = const Color(0xFF16A34A);
-    final sitColor = const Color(0xFF2563EB);
+    final walkColor = const Color(0xFF078A3C);
+    final sitColor = const Color(0xFF2B6AFD);
     final serviceColor = _serviceTextColor;
     if (serviceColor == walkColor) {
       return PostTypeChip(
@@ -442,7 +442,7 @@ class PetPostCard extends StatelessWidget {
           key: const ValueKey<String>('post655_chosen_me'),
           padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
           decoration: BoxDecoration(
-            color: _accent.withValues(alpha: 0.10),
+            color: AppColors.softTint(_accent, 0.10),
             borderRadius: BorderRadius.circular(14.r),
             border: Border.all(color: _accent.withValues(alpha: 0.35)),
           ),
@@ -526,7 +526,7 @@ class PetPostCard extends StatelessWidget {
               text: 'post655_withdraw'.tr,
               fontSize: 12.5,
               fontWeight: FontWeight.w600,
-              color: const Color(0xFF8A6C64),
+              color: const Color(0xFF8B553F),
             ),
           ),
         ),
@@ -561,7 +561,7 @@ class PetPostCard extends StatelessWidget {
     // v442 — détail prestataire : bordure boost teintée à l'accent du rôle
     // (vert walker / bleu sitter) pour matcher le ruban « BOOST ACTIF ».
     final boostBorderColor =
-        _isProviderView ? _accent : const Color(0xFFE8472A);
+        _isProviderView ? _accent : const Color(0xFFF5551A);
     // v569 — pastille du type de demande construite UNE fois (évite deux
     // constructions du même widget dans un feed qui défile).
     final typeChip = _requestTypeChip;
@@ -603,7 +603,7 @@ class PetPostCard extends StatelessWidget {
         boxShadow: isOwnerBoosted
             ? const [
                 BoxShadow(
-                  color: Color(0x2EE8472A), // alpha 0.18 hex-baked
+                  color: Color(0x2EF5551A), // alpha 0.18 hex-baked
                   blurRadius: 5,
                   offset: Offset(0, 2),
                 ),
@@ -660,7 +660,7 @@ class PetPostCard extends StatelessWidget {
                     // v569 — avatar 40 px (anneau fin à la couleur du rôle).
                     CircleAvatar(
                       radius: 20.r,
-                      backgroundColor: _apply661 ? U661.line(context) : _accent.withValues(alpha: 0.22),
+                      backgroundColor: _apply661 ? U661.line(context) : AppColors.softTint(_accent, 0.22),
                       // 663 (D4 du contrôle de ZOE, PAM) — propriétaire SANS photo : son initiale sur le fond
                       // teinté de son profil (rouge propriétaire), comme les autres avatars de l'app. Avant :
                       // l'image `assets/icons/placeholder.jpg`, un rond GRIS (204, 204, 204) — le gris est interdit.
@@ -1130,7 +1130,7 @@ class PetPostCard extends StatelessWidget {
                     margin: EdgeInsets.only(left: 6.w, top: 8.h, bottom: 2.h),
                     padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
                     decoration: BoxDecoration(
-                      color: _accent.withValues(alpha: 0.09),
+                      color: AppColors.softTint(_accent, 0.09),
                       borderRadius: BorderRadius.circular(14.r),
                       border: Border.all(color: _accent.withValues(alpha: 0.28)),
                     ),
@@ -1189,7 +1189,7 @@ class PetPostCard extends StatelessWidget {
                           ? U661.soft(context)
                           : _isProviderView
                           ? _accent
-                          : const Color(0xFFEF4444),
+                          : const Color(0xFFE63131),
                       tooltip: _isProviderView
                           ? 'post_action_save'.tr
                           : 'post_action_like'.tr,
@@ -1204,7 +1204,7 @@ class PetPostCard extends StatelessWidget {
                       // publication ; couleur de rôle en vue prestataire.
                       color: _isProviderView
                           ? _accent
-                          : const Color(0xFFEC4899),
+                          : const Color(0xFFFC4D7F),
                       tooltip: 'post_action_share'.tr,
                       onTap: onShare,
                     ),
@@ -1231,7 +1231,7 @@ class PetPostCard extends StatelessWidget {
                           child: PostSecondaryButton(
                             icon: Icons.edit_outlined,
                             label: 'post_action_edit'.tr,
-                            color: const Color(0xFFEC4899),
+                            color: const Color(0xFFFC4D7F),
                             onTap: isReserved ? null : onEdit,
                           ),
                         ),
@@ -1358,7 +1358,7 @@ class PetPostCard extends StatelessWidget {
               children: [
                 CircleAvatar(onBackgroundImageError: (p.avatar.isNotEmpty) ? netImageOnError620 : null, 
                   radius: 18.r,
-                  backgroundColor: _accent.withValues(alpha: 0.12),
+                  backgroundColor: AppColors.softTint(_accent, 0.12),
                   backgroundImage: p.avatar.isNotEmpty
                       ? CachedNetworkImageProvider(p.avatar, maxWidth: 150)
                           as ImageProvider
@@ -1472,9 +1472,9 @@ class PetPostCard extends StatelessWidget {
     return Container(
       padding: EdgeInsets.fromLTRB(10.w, 10.h, 10.w, 10.h),
       decoration: BoxDecoration(
-        color: _accent.withValues(alpha: 0.06),
+        color: AppColors.softTint(_accent, 0.06),
         borderRadius: BorderRadius.circular(14.r),
-        border: Border.all(color: _accent.withValues(alpha: 0.18)),
+        border: Border.all(color: AppColors.paleTint(_accent).withValues(alpha: 0.18)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1483,7 +1483,7 @@ class PetPostCard extends StatelessWidget {
             children: [
               CircleAvatar(onBackgroundImageError: (p.avatar.isNotEmpty) ? netImageOnError620 : null, 
                 radius: 20.r,
-                backgroundColor: _accent.withValues(alpha: 0.12),
+                backgroundColor: AppColors.softTint(_accent, 0.12),
                 backgroundImage: p.avatar.isNotEmpty
                     ? CachedNetworkImageProvider(p.avatar, maxWidth: 150)
                         as ImageProvider
@@ -1520,7 +1520,7 @@ class PetPostCard extends StatelessWidget {
             Container(
               padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
               decoration: BoxDecoration(
-                color: _accent.withValues(alpha: 0.12),
+                color: AppColors.softTint(_accent, 0.12),
                 borderRadius: BorderRadius.circular(8.r),
               ),
               child: InterText(
@@ -1675,11 +1675,11 @@ class PetPostCard extends StatelessWidget {
         // texte, thémé, y devenait blanc sur jaune clair : en sombre on garde
         // la teinte mais en fond translucide (règle des teintes de statut).
         color: Theme.of(context).brightness == Brightness.dark
-            ? const Color(0xFFF6D86B).withValues(alpha: 0.18)
-            : const Color(0xFFFEF9E7),
+            ? const Color(0xFFFFC45F).withValues(alpha: 0.18)
+            : const Color(0xFFFFF5E2),
         borderRadius: BorderRadius.circular(14.r),
         border: Border.all(
-          color: const Color(0xFFF6D86B).withValues(alpha: 0.6),
+          color: const Color(0xFFFFC45F).withValues(alpha: 0.6),
         ),
       ),
       child: Column(
@@ -1692,8 +1692,8 @@ class PetPostCard extends StatelessWidget {
                   // Audit mode sombre — le vieil or (#B8860B) disparaissait
                   // sur le fond sombre : variante éclaircie.
                   color: Theme.of(context).brightness == Brightness.dark
-                      ? const Color(0xFFF6D86B)
-                      : const Color(0xFFB8860B)),
+                      ? const Color(0xFFFFC45F)
+                      : const Color(0xFFB06300)),
               SizedBox(width: 8.w),
               InterText(
                 // v442 — titre adapté au rôle : promeneur (1 chien) →
@@ -1791,10 +1791,10 @@ class PetPostCard extends StatelessWidget {
   List<Widget> _petInfoChips(PostPet p) {
     final chips = <Widget>[];
     if (p.vaccinationStatus == 'up_to_date') {
-      chips.add(_infoChip('pet_vax_up_to_date'.tr, const Color(0xFF16A34A),
+      chips.add(_infoChip('pet_vax_up_to_date'.tr, const Color(0xFF078A3C),
           Icons.vaccines_rounded));
     } else if (p.vaccinationStatus == 'partial') {
-      chips.add(_infoChip('pet_vax_partial'.tr, const Color(0xFFF59E0B),
+      chips.add(_infoChip('pet_vax_partial'.tr, const Color(0xFFF09300),
           Icons.vaccines_rounded));
     }
     if (p.sterilized) {
@@ -1803,15 +1803,15 @@ class PetPostCard extends StatelessWidget {
     // Compatibilité : on surface celles qui sont 'compatible'.
     final c = p.compatibilities;
     if (c.withChildren == 'compatible') {
-      chips.add(_infoChip('pet_compat_children'.tr, const Color(0xFF2563EB),
+      chips.add(_infoChip('pet_compat_children'.tr, const Color(0xFF2B6AFD),
           Icons.child_care_rounded));
     }
     if (c.withDogs == 'compatible') {
-      chips.add(_infoChip('pet_compat_dogs'.tr, const Color(0xFF2563EB),
+      chips.add(_infoChip('pet_compat_dogs'.tr, const Color(0xFF2B6AFD),
           Icons.pets_rounded));
     }
     if (c.withCats == 'compatible') {
-      chips.add(_infoChip('pet_compat_cats'.tr, const Color(0xFF2563EB),
+      chips.add(_infoChip('pet_compat_cats'.tr, const Color(0xFF2B6AFD),
           Icons.pets_rounded));
     }
     return chips;
@@ -1820,7 +1820,7 @@ class PetPostCard extends StatelessWidget {
   Widget _infoChip(String label, Color color, IconData icon) => Container(
         padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
         decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.10),
+          color: AppColors.softTint(color, 0.10),
           borderRadius: BorderRadius.circular(10.r),
           border: Border.all(color: color.withValues(alpha: 0.3)),
         ),
@@ -1846,7 +1846,7 @@ class PetPostCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Icon(Icons.check_circle_rounded,
-                size: 13.sp, color: const Color(0xFF16A34A)),
+                size: 13.sp, color: const Color(0xFF078A3C)),
             SizedBox(width: 6.w),
             Expanded(
               child: InterText(
@@ -1941,9 +1941,9 @@ class PetPostCard extends StatelessWidget {
       width: double.infinity,
       padding: EdgeInsets.fromLTRB(14.w, 12.h, 14.w, 12.h),
       decoration: BoxDecoration(
-        color: _accent.withValues(alpha: 0.06),
+        color: AppColors.softTint(_accent, 0.06),
         borderRadius: BorderRadius.circular(14.r),
-        border: Border.all(color: _accent.withValues(alpha: 0.18)),
+        border: Border.all(color: AppColors.paleTint(_accent).withValues(alpha: 0.18)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2005,7 +2005,7 @@ class PetPostCard extends StatelessWidget {
         // 08/12 — essai réel : en mode sombre, fond rose pâle + texte clair
         // = illisible. Sombre → voile orange sur le fond de l'écran.
         color: Theme.of(context).brightness == Brightness.dark
-            ? AppColors.ownerAccent.withValues(alpha: 0.16)
+            ? AppColors.softTint(AppColors.ownerAccent, 0.16)
             : AppColors.scaffoldOwnerLight,
         borderRadius: BorderRadius.circular(14.r),
         border: Border.all(
@@ -2081,7 +2081,7 @@ class PetPostCard extends StatelessWidget {
         raw.contains('passeggi') ||
         raw.contains('gassi') ||
         raw.contains('passeio');
-    if (isWalk) return const Color(0xFF16A34A);
+    if (isWalk) return const Color(0xFF078A3C);
     final isSitting = raw.contains('sitting') ||
         raw.contains('garde') ||
         raw.contains('hébergement') ||
@@ -2092,7 +2092,7 @@ class PetPostCard extends StatelessWidget {
         raw.contains('guardia') ||
         raw.contains('betreuung') ||
         raw.contains('custodia');
-    if (isSitting) return const Color(0xFF2563EB);
+    if (isSitting) return const Color(0xFF2B6AFD);
     return null;
   }
 
@@ -2259,7 +2259,7 @@ class PetPostCard extends StatelessWidget {
         key: const ValueKey<String>('post_status_open'),
         padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
         decoration: BoxDecoration(
-          color: _accent.withValues(alpha: 0.12),
+          color: AppColors.softTint(_accent, 0.12),
           borderRadius: BorderRadius.circular(10.r),
         ),
         child: InterText(
@@ -2273,20 +2273,20 @@ class PetPostCard extends StatelessWidget {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
       decoration: BoxDecoration(
-        color: const Color(0xFFF59E0B).withValues(alpha: 0.14),
+        color: const Color(0xFFF09300).withValues(alpha: 0.14),
         borderRadius: BorderRadius.circular(10.r),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(Icons.schedule_rounded,
-              size: 11.sp, color: const Color(0xFFB45309)),
+              size: 11.sp, color: const Color(0xFFBA3408)),
           SizedBox(width: 4.w),
           InterText(
             text: 'post_status_pending'.tr,
             fontSize: 10.sp,
             fontWeight: FontWeight.w700,
-            color: const Color(0xFFB45309),
+            color: const Color(0xFFBA3408),
           ),
         ],
       ),
@@ -2372,17 +2372,17 @@ class PetPostCard extends StatelessWidget {
     final Color accent = ownerViewOfOwnPost
         ? AppColors.primaryColor
         : (role == 'walker'
-            ? const Color(0xFF16A34A)
+            ? const Color(0xFF078A3C)
             : role == 'sitter'
-                ? const Color(0xFF2563EB)
-                : const Color(0xFF8B6960));
+                ? const Color(0xFF2B6AFD)
+                : const Color(0xFF89543E));
     final String label = 'reserved_badge'.tr == 'reserved_badge'
         ? 'Réservé'
         : 'reserved_badge'.tr;
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
       decoration: BoxDecoration(
-        color: accent.withValues(alpha: 0.15),
+        color: AppColors.softTint(accent, 0.15),
         borderRadius: BorderRadius.circular(10.r),
         border: Border.all(color: accent.withValues(alpha: 0.4)),
       ),
@@ -2423,8 +2423,8 @@ class PetPostCard extends StatelessWidget {
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [
-            accent.withValues(alpha: 0.10),
-            accent.withValues(alpha: 0.04),
+            AppColors.paleTint(accent).withValues(alpha: 0.10),
+            AppColors.paleTint(accent).withValues(alpha: 0.04),
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -2558,8 +2558,8 @@ class PetPostCard extends StatelessWidget {
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [
-            accent.withValues(alpha: 0.10),
-            accent.withValues(alpha: 0.04),
+            AppColors.paleTint(accent).withValues(alpha: 0.10),
+            AppColors.paleTint(accent).withValues(alpha: 0.04),
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -2636,8 +2636,8 @@ class PetPostCard extends StatelessWidget {
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [
-            accent.withValues(alpha: 0.10),
-            accent.withValues(alpha: 0.04),
+            AppColors.paleTint(accent).withValues(alpha: 0.10),
+            AppColors.paleTint(accent).withValues(alpha: 0.04),
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -2964,7 +2964,7 @@ class PetPostCard extends StatelessWidget {
               text: 'common_refresh'.tr,
               fontSize: 12.sp,
               fontWeight: FontWeight.w500,
-              color: AppColors.primaryColor,
+              color: AppColors.ownerText,
             ),
           ),
         ],
@@ -3021,23 +3021,23 @@ class PetPostCard extends StatelessWidget {
       switch (ownerBoostTier) {
         case 'platinum':
           label = 'post_urgent_platinum'.tr;
-          bg = const Color(0xFFC81E1E);
+          bg = const Color(0xFFD32929);
           emoji = PawIcon.bolt;
           break;
         case 'gold':
           label = 'post_urgent_gold'.tr;
-          bg = const Color(0xFFE8472A);
+          bg = const Color(0xFFF5551A);
           emoji = PawIcon.rocket;
           break;
         case 'silver':
           label = 'post_urgent_silver'.tr;
-          bg = const Color(0xFFEA580C);
+          bg = const Color(0xFFE53715);
           emoji = PawIcon.rocket;
           break;
         case 'bronze':
         default:
           label = 'post_urgent_bronze'.tr;
-          bg = const Color(0xFFF59E0B);
+          bg = const Color(0xFFF09300);
           emoji = PawIcon.rocket;
       }
     }

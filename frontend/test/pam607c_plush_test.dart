@@ -363,7 +363,7 @@ class _RoleBoard extends StatelessWidget {
     Widget row(String role, Brightness b) => Theme(
           data: ThemeData(brightness: b),
           child: Container(
-            color: b == Brightness.dark ? const Color(0xFF1E1716) : const Color(0xFFF6EFE6),
+            color: b == Brightness.dark ? const Color(0xFF210702) : const Color(0xFFFFF2D8),
             padding: const EdgeInsets.all(8),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               for (final ic in [PawSymbols.help, PawSymbols.search, PawSymbols.refresh, PawSymbols.settings])

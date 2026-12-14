@@ -122,7 +122,8 @@ const List<String> cjkFontFallback = <String>[
 ];
 
 
-/// v540 — titres du design "handoff LAP" (Fredoka 500-700).
+/// Grands titres. 666 — police officielle de la charte : Poppins Bold (le nom
+/// de la classe date du design v540, il reste pour ne pas toucher les écrans).
 class FredokaText extends StatelessWidget {
   final String text;
   final double? fontSize;
@@ -151,13 +152,14 @@ class FredokaText extends StatelessWidget {
       textAlign: textAlign,
       maxLines: maxLines,
       overflow: maxLines != null ? TextOverflow.ellipsis : null,
-      style: GoogleFonts.fredoka(
-        fontSize: fontSize,
-        fontWeight: fontWeight,
+      style: GoogleFonts.poppins(
+        // Poppins est plus large : un cran plus petit pour la même place.
+        fontSize: fontSize == null ? null : fontSize! * 0.93,
+        fontWeight: FontWeight.w700,
         color: color,
-        letterSpacing: letterSpacing,
+        letterSpacing: letterSpacing ?? -0.3,
         height: height,
-      ),
+      ).copyWith(fontFamilyFallback: cjkFontFallback),
     );
   }
 }

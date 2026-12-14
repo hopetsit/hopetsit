@@ -468,7 +468,7 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
     }
     if (_isInProgress) {
       return BookingStatusStyle(
-        const Color(0xFF2563EB),
+        const Color(0xFF2B6AFD),
         'agr569_status_in_progress'.tr,
         Icons.pets_rounded,
       );
@@ -778,9 +778,9 @@ class _BookingAgreementScreenState extends State<BookingAgreementScreen>
                         pets: _booking.pets,
                         size: 54.w,
                         color: _viewerRole == 'walker'
-                            ? const Color(0xFF16A34A)
+                            ? const Color(0xFF078A3C)
                             : _viewerRole == 'sitter'
-                                ? const Color(0xFF2563EB)
+                                ? const Color(0xFF2B6AFD)
                                 : kPetOwnerRed655,
                       ),
                       // 661 — LE RENDEZ-VOUS d'abord (réservation payée) : où,

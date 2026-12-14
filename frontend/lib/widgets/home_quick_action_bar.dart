@@ -680,7 +680,7 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
               });
         return _QuickAction(
           kind: _Kind.ownerPay,
-          color: isWalker ? const Color(0xFF16A34A) : const Color(0xFF2563EB),
+          color: isWalker ? const Color(0xFF078A3C) : const Color(0xFF2B6AFD),
           // v569 — « à payer » : orange du rôle propriétaire, quel que soit
           // le prestataire (le nombre d'autres paiements est déjà dans le
           // titre, donc pas de pastille « +N » en plus).
@@ -727,7 +727,7 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
             : 'role_sitter'.tr;
         return _QuickAction(
           kind: _Kind.serviceAction,
-          color: const Color(0xFFC92A12), // orange owner
+          color: const Color(0xFFE53715), // orange owner
           tone: ActionTone.live, // remise / rendu de l'animal
           icon: Icons.task_alt_rounded,
           title: 'band_owner_confirm_title'.tr,
@@ -770,7 +770,7 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
         final codeNow = ctaKey != 'st0912_cta_see_booking';
         return _QuickAction(
           kind: _Kind.providerPaid,
-          color: const Color(0xFFC92A12),
+          color: const Color(0xFFE53715),
           tone: kStatusPink0912,
           icon: Icons.verified_rounded,
           title: title,
@@ -792,7 +792,7 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
         if (pay == 'pending_payment' || pay == 'requires_payment') {
           return _QuickAction(
             kind: _Kind.ownerPay,
-            color: const Color(0xFFFF9800),
+            color: const Color(0xFFF09300),
             // Paiement en retard = problème → rouge.
             tone: ActionTone.danger,
             icon: Icons.schedule_rounded,
@@ -818,7 +818,7 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
         final ownerName = b.owner.name.isNotEmpty ? b.owner.name : '—';
         return _QuickAction(
           kind: _Kind.providerAccept,
-          color: isWalker ? const Color(0xFF16A34A) : const Color(0xFF2563EB),
+          color: isWalker ? const Color(0xFF078A3C) : const Color(0xFF2B6AFD),
           // Demande reçue, à traiter → ambre (identique sitter/walker).
           tone: ActionTone.pending,
           icon: Icons.notifications_active_rounded,
@@ -852,8 +852,8 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
       const svcMaxAgeMs = 7 * 24 * 60 * 60 * 1000; // anti-stale 7 jours
       final isWalkerRole = widget.role == 'walker';
       final svcAccent = isWalkerRole
-          ? const Color(0xFF16A34A)
-          : const Color(0xFF2563EB);
+          ? const Color(0xFF078A3C)
+          : const Color(0xFF2B6AFD);
       // a) début dû.
       for (final b in bookings) {
         if ((b.paymentStatus ?? '').toLowerCase() != 'paid') continue;
@@ -933,7 +933,7 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
             : 'band_provider_fallback'.tr;
         return _QuickAction(
           kind: _Kind.ownerReview,
-          color: const Color(0xFFFFB300),
+          color: const Color(0xFFF09300),
           // Avis à laisser = action à traiter → ambre.
           tone: ActionTone.pending,
           extraCount: toReview.length - 1,
@@ -982,8 +982,8 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
         return _QuickAction(
           kind: _Kind.providerReleased,
           color: isWalkerRole
-              ? const Color(0xFF16A34A)
-              : const Color(0xFF2563EB),
+              ? const Color(0xFF078A3C)
+              : const Color(0xFF2B6AFD),
           tone: ActionTone.success,
           extraCount: released.length - 1,
           icon: Icons.account_balance_wallet_rounded,
@@ -1029,7 +1029,7 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
       final codeNow = ctaKey != 'st0912_cta_see_booking';
       return _QuickAction(
         kind: _Kind.providerPaid,
-        color: isWalker ? const Color(0xFF16A34A) : const Color(0xFF2563EB),
+        color: isWalker ? const Color(0xFF078A3C) : const Color(0xFF2B6AFD),
         tone: kStatusPink0912,
         icon: Icons.check_circle_rounded,
         title: title,
@@ -1260,7 +1260,7 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
               ? 'role_walker'.tr
               : 'role_sitter'.tr);
     final isWalker = first.providerRole == 'walker';
-    final color = isWalker ? const Color(0xFF16A34A) : const Color(0xFF2563EB);
+    final color = isWalker ? const Color(0xFF078A3C) : const Color(0xFF2B6AFD);
     // v569 — le « (+N) » collé au titre partait à la ligne / rognait le nom :
     // il devient une pastille compteur à droite du titre, et le nom du
     // candidat reste toujours visible.
@@ -1404,12 +1404,12 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
   Color _friendRoleAccent(String role) {
     switch (role) {
       case 'walker':
-        return const Color(0xFF16A34A);
+        return const Color(0xFF078A3C);
       case 'sitter':
-        return const Color(0xFF2563EB);
+        return const Color(0xFF2B6AFD);
       case 'owner':
       default:
-        return const Color(0xFFC92A12);
+        return const Color(0xFFE53715);
     }
   }
 
@@ -1465,7 +1465,7 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
     final displayName = name.isNotEmpty ? name : _friendRoleLabel(role);
     return _QuickAction(
       kind: _Kind.familyInvitation,
-      color: const Color(0xFF8B5CF6), // violet Famille PawFollow
+      color: const Color(0xFFFC4076), // violet Famille PawFollow
       // Famille PawFollow = suivi en direct → violet de la charte.
       tone: ActionTone.live,
       extraCount: pendingCount - 1,
@@ -1858,11 +1858,11 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
   Color _roleAccent() {
     switch (widget.role) {
       case 'walker':
-        return const Color(0xFF16A34A);
+        return const Color(0xFF078A3C);
       case 'sitter':
-        return const Color(0xFF2563EB);
+        return const Color(0xFF2B6AFD);
       default:
-        return const Color(0xFFC92A12);
+        return const Color(0xFFE53715);
     }
   }
 
@@ -2343,7 +2343,7 @@ class _HomeQuickActionBarState extends State<HomeQuickActionBar>
                               ? 'bob617_new_verified'
                               : 'bob617_new')
                           .tr,
-                tone: const Color(0xFFFFB400),
+                tone: const Color(0xFFF09300),
               ),
               if (priceLbl.isNotEmpty)
                 _sheetRow(

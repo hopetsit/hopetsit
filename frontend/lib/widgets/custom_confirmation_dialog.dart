@@ -50,7 +50,7 @@ class CustomConfirmationDialog extends StatelessWidget {
   /// passent un fond clair : on ne peut pas forcer du blanc).
   static Color _onColor(Color background) =>
       background.computeLuminance() > 0.6
-          ? const Color(0xFF201613)
+          ? const Color(0xFF210702)
           : AppColors.whiteColor;
 
   @override
@@ -60,7 +60,7 @@ class CustomConfirmationDialog extends StatelessWidget {
 
     final Color primaryBg = yesButtonColor ?? AppColors.primaryColor;
     final Color secondaryBg = cancelButtonColor ??
-        (dark ? const Color(0xFF3A2420) : const Color(0xFFFCE4D8)); // v599 — pêche pâle, jamais gris (bouton « Plus tard » / « Annuler » vu gris au simulateur)
+        (dark ? const Color(0xFF3A2420) : const Color(0xFFFFE4D3)); // v599 — pêche pâle, jamais gris (bouton « Plus tard » / « Annuler » vu gris au simulateur)
 
     // Teinte du disque : rouge si destructif, sinon la couleur de marque du
     // rôle courant (un fond clair passé par l'appelant serait invisible).
@@ -86,7 +86,7 @@ class CustomConfirmationDialog extends StatelessWidget {
                   color: AppColors.card(context),
                   borderRadius: BorderRadius.circular(24.r),
                   border: dark
-                      ? Border.all(color: AppColors.dividerDark, width: 1)
+                      ? Border.all(color: AppColors.dividerDarkForRole(), width: 1)
                       : null,
                   boxShadow: [
                     BoxShadow(
@@ -106,7 +106,7 @@ class CustomConfirmationDialog extends StatelessWidget {
                       height: 56.w,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: tint.withValues(alpha: dark ? 0.22 : 0.12),
+                        color: AppColors.softTint(tint, dark ? 0.22 : 0.12),
                         shape: BoxShape.circle,
                       ),
                       child: Icon(

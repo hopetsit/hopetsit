@@ -8,6 +8,7 @@
 //
 // HABILLAGE SEULEMENT (kit ui661 : surfaces teintées du profil, aucun gris, aucun dégradé) : ces widgets ne
 // lisent aucun contrôleur ; l'accueil leur donne les données déjà lues (dans son Obx) et les gestes.
+import 'package:hopetsit/utils/app_colors.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -22,11 +23,11 @@ import 'package:hopetsit/widgets/ui661.dart';
 Color roleColor663(String role) {
   switch (role) {
     case 'walker':
-      return const Color(0xFF16A34A);
+      return const Color(0xFF078A3C);
     case 'owner':
-      return const Color(0xFFC92A12);
+      return const Color(0xFFE53715);
     default:
-      return const Color(0xFF2563EB);
+      return const Color(0xFF2B6AFD);
   }
 }
 
@@ -381,8 +382,8 @@ class NewRequestAlert663 extends StatelessWidget {
     // Surface de l'alerte, posée sur l'en-tête coloré : la couleur du profil très pâle, PLEINE (jamais
     // translucide, jamais neutre) — même dose que le fond d'écran du kit (écart des canaux ≥ 14 : zéro gris).
     final Color surface = U661.dark(context)
-        ? Color.lerp(const Color(0xFF140E0C), accent, 0.20)!
-        : Color.lerp(Colors.white, accent, 0.11)!;
+        ? Color.lerp(const Color(0xFF210702), accent, 0.20)!
+        : AppColors.wash(accent, 0.11);
     final Color ink = U661.ink(context);
     final Color soft = U661.softFor(context, accent);
     final List<String> facts = <String>[price, distance, city].where((String x) => x.trim().isNotEmpty).toList();

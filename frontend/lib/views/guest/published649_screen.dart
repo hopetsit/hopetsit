@@ -5,6 +5,7 @@
 // (« pour être prévenu dès qu'un gardien répond ») — plus au lancement.
 // Mesure du 27/11 : avec l'app, 3 propriétaires sur 3 répondent aux
 // gardiens ; sans notification, la réponse du gardien n'est jamais vue.
+import 'package:hopetsit/utils/app_colors.dart';
 import 'package:firebase_messaging/firebase_messaging.dart'
     show AuthorizationStatus;
 import 'package:flutter/material.dart';
@@ -192,7 +193,7 @@ class _Published649ScreenState extends State<Published649Screen> {
                         height: 84.w,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          color: ok.withValues(alpha: 0.14),
+                          color: AppColors.softTint(ok, 0.14),
                           shape: BoxShape.circle,
                         ),
                         child: Icon(Icons.check_rounded, color: ok, size: 48.sp),
@@ -228,7 +229,7 @@ class _Published649ScreenState extends State<Published649Screen> {
                           key: const Key('need650_done_place'),
                           padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 7.h),
                           decoration: BoxDecoration(
-                            color: brand.withValues(alpha: 0.10),
+                            color: AppColors.softTint(brand, 0.10),
                             borderRadius: BorderRadius.circular(999),
                             border: Border.all(color: brand.withValues(alpha: 0.45)),
                           ),
@@ -268,7 +269,7 @@ class _Published649ScreenState extends State<Published649Screen> {
                                       height: 22.w,
                                       alignment: Alignment.center,
                                       decoration: BoxDecoration(
-                                        color: brand.withValues(alpha: 0.14),
+                                        color: AppColors.softTint(brand, 0.14),
                                         shape: BoxShape.circle,
                                       ),
                                       child: InterText(

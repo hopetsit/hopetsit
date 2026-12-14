@@ -64,7 +64,7 @@ class SitterCard extends StatelessWidget {
   final int? estimatedDays;
 
   /// Sitter segment accent — premium mockup blue.
-  static const Color _sitterBlue = Color(0xFF2563EB);
+  static const Color _sitterBlue = Color(0xFF2B6AFD);
 
   /// True when the sitter has configured NO availability at all (no calendar
   /// dates and no recurring weekly slots). Drives the "Indisponible" label.
@@ -111,7 +111,7 @@ class SitterCard extends StatelessWidget {
     final bio = sitter.bio?.trim() ?? '';
 
     final bool isBoosted = sitter.isBoosted;
-    const Color boostGold = Color(0xFFD4AF37);
+    const Color boostGold = Color(0xFFF5990A);
 
     // Tariff cells — only rates that are configured (> 0) are shown.
     final cells = <_TariffCell>[
@@ -224,7 +224,7 @@ class SitterCard extends StatelessWidget {
                     ? netImageOnError620
                     : null,
                 radius: 30.r,
-                backgroundColor: const Color(0xFF7FA3EE),
+                backgroundColor: const Color(0xFF84ABFF),
                 backgroundImage: avatarUrl.isNotEmpty
                     ? CachedNetworkImageProvider(avatarUrl, maxWidth: 180)
                     : null,
@@ -366,7 +366,7 @@ class SitterCard extends StatelessWidget {
                               text: 'service_card_block'.tr,
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
-                              color: AppColors.primaryColor,
+                              color: AppColors.ownerText,
                             ),
                           ],
                         ),
@@ -406,7 +406,7 @@ class SitterCard extends StatelessWidget {
 
   /// v444 — cœur favori. Plein rouge quand liké, contour sinon. Tap → toggle.
   Widget _buildFavoriteButton(BuildContext context) {
-    const Color favRed = Color(0xFFE53935);
+    const Color favRed = Color(0xFFE63131);
     return Semantics(
       button: true,
       label: isFavorite
@@ -458,7 +458,7 @@ class SitterCard extends StatelessWidget {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
       decoration: BoxDecoration(
-        color: _sitterBlue.withValues(alpha: 0.12),
+        color: AppColors.softTint(_sitterBlue, 0.12),
         borderRadius: BorderRadius.circular(8.r),
       ),
       child: InterText(
@@ -515,7 +515,7 @@ class SitterCard extends StatelessWidget {
     return Container(
       padding: EdgeInsets.symmetric(vertical: 10.h, horizontal: 4.w),
       decoration: BoxDecoration(
-        color: _sitterBlue.withValues(alpha: 0.06),
+        color: AppColors.softTint(_sitterBlue, 0.06),
         borderRadius: BorderRadius.circular(14.r),
         border: Border.all(
           color: _sitterBlue.withValues(alpha: 0.20),
@@ -569,7 +569,7 @@ class SitterCard extends StatelessWidget {
       width: double.infinity,
       padding: EdgeInsets.all(12.w),
       decoration: BoxDecoration(
-        color: _sitterBlue.withValues(alpha: 0.06),
+        color: AppColors.softTint(_sitterBlue, 0.06),
         borderRadius: BorderRadius.circular(14.r),
       ),
       child: Column(

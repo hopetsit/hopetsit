@@ -299,7 +299,7 @@ void _pin(Canvas c, Offset at, PawPinSpec639 s) {
 
 void _sheet(Canvas c, bool dark) {
   c.drawRect(const Rect.fromLTWH(0, 0, 420, 250),
-      Paint()..color = dark ? const Color(0xFF1B2026) : const Color(0xFFEAF0E4));
+      Paint()..color = dark ? const Color(0xFF1B2026) : const Color(0xFFD8F7E5));
   // 1. « Moi » et un ami, côte à côte : même taille
   const me = Offset(70, 70);
   _at(c, me, kPawMeSize642, _meMargin(crown: true),

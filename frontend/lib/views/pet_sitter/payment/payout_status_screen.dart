@@ -71,7 +71,7 @@ class PayoutStatusScreen extends StatelessWidget {
         width: 40.w,
         height: 40.w,
         decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.12),
+          color: AppColors.softTint(color, 0.12),
           borderRadius: BorderRadius.circular(12.r),
         ),
         child: Icon(icon, size: 20.sp, color: color),
@@ -261,11 +261,11 @@ class PayoutStatusScreen extends StatelessWidget {
   }
 
   Widget _buildStatusBadge(String text, bool isActive) {
-    final c = isActive ? const Color(0xFF16A34A) : const Color(0xFFF59E0B);
+    final c = isActive ? const Color(0xFF078A3C) : const Color(0xFFF09300);
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
       decoration: BoxDecoration(
-        color: c.withValues(alpha: 0.12),
+        color: AppColors.softTint(c, 0.12),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
@@ -330,7 +330,7 @@ class PayoutStatusScreen extends StatelessWidget {
           margin: EdgeInsets.only(bottom: 8.h),
           padding: EdgeInsets.all(12.w),
           decoration: BoxDecoration(
-            color: accent.withValues(alpha: 0.06),
+            color: AppColors.softTint(accent, 0.06),
             borderRadius: BorderRadius.circular(14.r),
           ),
           child: Row(
@@ -400,9 +400,9 @@ class PayoutStatusScreen extends StatelessWidget {
   Color _getVerificationColor(VerificationStatus status) {
     switch (status) {
       case VerificationStatus.verified:
-        return Colors.green;
+        return AppColors.walkerText;
       case VerificationStatus.pending:
-        return Colors.orange;
+        return AppColors.amberText;
       case VerificationStatus.rejected:
         return AppColors.errorColor;
       case VerificationStatus.notStarted:
@@ -452,9 +452,9 @@ class PayoutStatusScreen extends StatelessWidget {
   Color _getPayoutColor(PayoutStatus status) {
     switch (status) {
       case PayoutStatus.active:
-        return Colors.green;
+        return AppColors.walkerText;
       case PayoutStatus.pending:
-        return Colors.orange;
+        return AppColors.amberText;
       case PayoutStatus.restricted:
         return AppColors.errorColor;
       case PayoutStatus.notConnected:

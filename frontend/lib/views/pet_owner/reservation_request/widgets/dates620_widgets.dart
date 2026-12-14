@@ -79,11 +79,11 @@ class DateModeCards620 extends StatelessWidget {
             padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 11.h),
             decoration: BoxDecoration(
               color: selected
-                  ? accent.withValues(alpha: 0.08)
+                  ? AppColors.softTint(accent, 0.08)
                   : P662.field(context),
               borderRadius: BorderRadius.circular(14.r),
               border: Border.all(
-                color: selected ? accent : accent.withValues(alpha: 0.18),
+                color: selected ? accent : AppColors.paleTint(accent).withValues(alpha: 0.18),
                 width: selected ? 1.8 : 1,
               ),
             ),
@@ -93,7 +93,7 @@ class DateModeCards620 extends StatelessWidget {
                   width: 36.w,
                   height: 36.w,
                   decoration: BoxDecoration(
-                    color: selected ? accent : accent.withValues(alpha: 0.12),
+                    color: selected ? accent : AppColors.softTint(accent, 0.12),
                     borderRadius: BorderRadius.circular(11.r),
                   ),
                   alignment: Alignment.center,
@@ -240,7 +240,7 @@ class EstimateLine620 extends StatelessWidget {
       key: const Key('dates620_estimate'),
       padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
       decoration: BoxDecoration(
-        color: accent.withValues(alpha: 0.08),
+        color: AppColors.softTint(accent, 0.08),
         borderRadius: BorderRadius.circular(10.r),
         border: Border.all(color: accent.withValues(alpha: 0.3)),
       ),
@@ -274,7 +274,7 @@ class TbdHint620 extends StatelessWidget {
       key: const Key('dates620_tbd_hint'),
       padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
       decoration: BoxDecoration(
-        color: accent.withValues(alpha: 0.07),
+        color: AppColors.softTint(accent, 0.07),
         borderRadius: BorderRadius.circular(12.r),
         border: Border.all(color: accent.withValues(alpha: 0.25)),
       ),
@@ -313,7 +313,7 @@ class TargetProviderBanner620 extends StatelessWidget {
       width: double.infinity,
       padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
       decoration: BoxDecoration(
-        color: tone.withValues(alpha: 0.08),
+        color: AppColors.softTint(tone, 0.08),
         borderRadius: BorderRadius.circular(16.r),
         border: Border.all(color: tone.withValues(alpha: 0.35)),
       ),

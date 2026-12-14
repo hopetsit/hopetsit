@@ -28,8 +28,8 @@ import 'package:hopetsit/views/pet_owner/posts/widgets/post_candidates_sheet.dar
 import 'package:hopetsit/widgets/action_banner_kit.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 
-const Color kSitterBlue655 = Color(0xFF2563EB);
-const Color kWalkerGreen655 = Color(0xFF16A34A);
+const Color kSitterBlue655 = Color(0xFF2B6AFD);
+const Color kWalkerGreen655 = Color(0xFF078A3C);
 
 /// Portée d'une demande du propriétaire (GET /posts/my → `reach0512`).
 class OwnerReach655 {
@@ -398,7 +398,7 @@ class _Face655 extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [Color.lerp(role, Colors.white, 0.12)!, Color.lerp(role, Colors.black, 0.14)!],
+          colors: AppColors.gradientFor(role).colors,
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),

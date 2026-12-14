@@ -23,8 +23,8 @@
 // Signature au toucher : une EMPREINTE DE PATTE s'imprime là où le doigt
 // touche (plus de vague grise Material), le bouton s'enfonce à 0,97 et vibre
 // légèrement. Animation propre à chaque action : patte qui saute (Réserver),
-// avion en papier (Envoyer), petits cœurs (succès). Reflet qui passe toutes
-// les 6 s sur les boutons qui rapportent (`earns: true`). « Réduire les
+// avion en papier (Envoyer), petits cœurs (succès). 666 (14/12, charte
+// officielle) : dégradé à plat, plus aucun reflet. « Réduire les
 // animations » du téléphone → tout est fixe.
 //
 // États : chargement = petit rond DANS le bouton, libellé conservé, pas de
@@ -53,16 +53,8 @@ import 'package:hopetsit/widgets/paw_icons.dart';
 // Couleurs et utilitaires partagés
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Dégradé HORIZONTAL validé d'une couleur de rôle (les mêmes que le menu).
-LinearGradient pawRoleGradient(Color role) {
-  final Color a = Color.lerp(role, Colors.white, 0.10)!;
-  final Color b = Color.lerp(role, Colors.black, 0.16)!;
-  return LinearGradient(
-    colors: [a, b],
-    begin: Alignment.centerLeft,
-    end: Alignment.centerRight,
-  );
-}
+/// 666 — dégradé officiel d'un accent, à plat, 135° (charte du 14/12 : aucun reflet).
+LinearGradient pawRoleGradient(Color role) => AppColors.gradientFor(role);
 
 /// Coupe un libellé en deux lignes à l'espace le plus central (jamais au
 /// milieu d'un mot). Sans espace : une ligne, réduite par le FittedBox.
@@ -82,11 +74,11 @@ String pawTwoLines(String s) {
 
 /// Couleurs fixes des produits (NORME_DESIGN.md « Couleurs »).
 class PawProductColors {
-  static const Color pawFollow = Color(0xFF7C3AED);
-  static const Color pawBoost = Color(0xFF06B6D4);
-  static const Color premiumInk = Color(0xFF17141F);
-  static const Color premiumGold = Color(0xFFF4C04A);
-  static const Color pawSpotAmber = Color(0xFFE8920A);
+  static const Color pawFollow = Color(0xFFE02F68);
+  static const Color pawBoost = Color(0xFF1B50CC);
+  static const Color premiumInk = Color(0xFF210702);
+  static const Color premiumGold = Color(0xFFFFB83F);
+  static const Color pawSpotAmber = Color(0xFFE28800);
 }
 
 bool _isDark(BuildContext context) =>
@@ -162,7 +154,7 @@ class PawButton extends StatefulWidget {
   final String? disabledReason;
   final bool expand;
 
-  /// Reflet qui passe toutes les 6 s (Réserver, Payer).
+  /// Bouton qui rapporte (Réserver, Payer). 666 : plus de reflet, le marqueur reste pour l'appelant.
   final bool earns;
   final PawButtonAction action;
 
@@ -199,7 +191,6 @@ class _PawButtonState extends State<PawButton> with TickerProviderStateMixin {
   bool _busy = false;
   bool _done = false;
   final List<_PawPrint> _prints = <_PawPrint>[];
-  AnimationController? _sheen;
   AnimationController? _fx;
   Timer? _doneTimer;
 
@@ -214,25 +205,8 @@ class _PawButtonState extends State<PawButton> with TickerProviderStateMixin {
   }
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final bool wantSheen = widget.earns &&
-        !pawReduceMotion(context) &&
-        widget.kind == PawButtonKind.primary;
-    if (wantSheen && _sheen == null) {
-      _sheen = AnimationController(
-          vsync: this, duration: const Duration(seconds: 6))
-        ..repeat();
-    } else if (!wantSheen && _sheen != null) {
-      _sheen!.dispose();
-      _sheen = null;
-    }
-  }
-
-  @override
   void dispose() {
     _doneTimer?.cancel();
-    _sheen?.dispose();
     _fx?.dispose();
     for (final p in _prints) {
       p.controller.dispose();
@@ -327,7 +301,7 @@ class _PawButtonState extends State<PawButton> with TickerProviderStateMixin {
                 : (primary ? 56.h : 48.h));
     final double radius = widget.compact ? 14.r : (primary ? 18.r : 16.r);
     // Désactivé : teinte du rôle PÂLE et PLEINE, texte dans le foncé.
-    final Color paleFill = Color.lerp(base, Colors.white, 0.82)!;
+    final Color paleFill = AppColors.wash(base, 0.22);
     final Color lightOnDark = Color.lerp(base, Colors.white, 0.28)!;
     final Color fg = widget.textColor ??
         (link
@@ -411,7 +385,7 @@ class _PawButtonState extends State<PawButton> with TickerProviderStateMixin {
         ? null
         : widget.kind == PawButtonKind.product && base == PawProductColors.premiumInk
             ? const LinearGradient(
-                colors: [Color(0xFF2B2140), Color(0xFF15120D)],
+                colors: [Color(0xFF391408), Color(0xFF210702)],
                 begin: Alignment.centerLeft,
                 end: Alignment.centerRight,
               )
@@ -436,7 +410,7 @@ class _PawButtonState extends State<PawButton> with TickerProviderStateMixin {
               )
             : BoxDecoration(
                 color: active
-                    ? (isDark ? AppColors.cardDark : Colors.white)
+                    ? (isDark ? AppColors.cardDarkForRole() : Colors.white)
                     : paleFill.withValues(alpha: isDark ? 0.35 : 1),
                 borderRadius: BorderRadius.circular(radius),
                 border: Border.all(
@@ -456,40 +430,6 @@ class _PawButtonState extends State<PawButton> with TickerProviderStateMixin {
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          // Reflet verre : moitié haute plus claire (principal actif).
-          if (primary && active)
-            Positioned(
-              left: -14.w,
-              right: -14.w,
-              top: 0,
-              height: h / 2,
-              child: IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Colors.white.withValues(alpha: 0.18),
-                        Colors.white.withValues(alpha: 0.0),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          // Reflet qui passe (boutons qui rapportent).
-          if (_sheen != null && active)
-            Positioned.fill(
-              child: IgnorePointer(
-                child: AnimatedBuilder(
-                  animation: _sheen!,
-                  builder: (_, __) => CustomPaint(
-                    painter: _SheenPainter(_sheen!.value),
-                  ),
-                ),
-              ),
-            ),
           Center(child: content),
           // Empreintes de patte au toucher.
           for (final p in _prints)
@@ -725,34 +665,6 @@ class _PawPrintPainter extends CustomPainter {
       old.t != t || old.at != at || old.color != color;
 }
 
-class _SheenPainter extends CustomPainter {
-  _SheenPainter(this.t);
-  final double t; // 0 → 1 sur 6 s ; le reflet ne passe que sur les 14 % premiers
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (t > 0.14) return;
-    final double k = t / 0.14; // 0 → 1
-    final double x = -size.width * 0.35 + (size.width * 1.7) * k;
-    final Rect r = Rect.fromLTWH(x, 0, size.width * 0.28, size.height);
-    final Paint p = Paint()
-      ..shader = LinearGradient(
-        colors: [
-          Colors.white.withValues(alpha: 0),
-          Colors.white.withValues(alpha: 0.28),
-          Colors.white.withValues(alpha: 0),
-        ],
-      ).createShader(r);
-    canvas.save();
-    canvas.transform(Matrix4.skewX(-0.35).storage);
-    canvas.drawRect(r, p);
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(covariant _SheenPainter old) => old.t != t;
-}
-
 class _ActionFxPainter extends CustomPainter {
   _ActionFxPainter(this.action, this.t, this.color);
   final PawButtonAction action;
@@ -866,10 +778,7 @@ class _PawRoundButtonState extends State<PawRoundButton> {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [
-              Color.lerp(base, Colors.white, 0.14)!,
-              Color.lerp(base, Colors.black, 0.18)!,
-            ],
+            colors: AppColors.gradientFor(base).colors,
           ),
           border: Border.all(color: Colors.white.withValues(alpha: 0.7), width: 1.6),
           boxShadow: [
@@ -965,7 +874,7 @@ class PawChoicePill extends StatelessWidget {
           padding: EdgeInsets.symmetric(horizontal: 12.w),
           decoration: BoxDecoration(
             gradient: selected ? pawRoleGradient(base) : null,
-            color: selected ? null : base.withValues(alpha: isDark ? 0.2 : 0.10),
+            color: selected ? null : AppColors.softTint(base, isDark ? 0.2 : 0.10),
             borderRadius: BorderRadius.circular(12.r),
             border: selected ? null : Border.all(color: base.withValues(alpha: 0.35), width: 1),
           ),
@@ -1015,7 +924,7 @@ class PawMaterialButtonThemes {
   final Color _accent;
   final bool _dark;
 
-  Color get _pale => Color.lerp(_accent, _dark ? const Color(0xFF241916) : Colors.white, _dark ? 0.55 : 0.82)!;
+  Color get _pale => Color.lerp(_accent, _dark ? const Color(0xFF210702) : Colors.white, _dark ? 0.55 : 0.82)!;
   Color get _ink => _dark ? Color.lerp(_accent, Colors.white, 0.30)! : Color.lerp(_accent, Colors.black, 0.30)!;
 
   static const TextStyle _text = TextStyle(fontSize: 15, fontWeight: FontWeight.w700);

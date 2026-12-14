@@ -23,6 +23,7 @@
 //
 // HABILLAGE SEULEMENT : aucun widget de ce fichier ne porte de logique.
 
+import 'package:hopetsit/utils/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -34,34 +35,34 @@ class P662 {
   P662._();
 
   // ── Couleurs de rôle (NORME_DESIGN, fixes) ─────────────────────────────
-  static const Color owner = Color(0xFFC92A12);
-  static const Color ownerDeep = Color(0xFF9A2E17);
-  static const Color sitter = Color(0xFF2563EB);
-  static const Color walker = Color(0xFF16A34A);
-  static const Color error = Color(0xFFD32F2F);
+  static const Color owner = Color(0xFFE53715);
+  static const Color ownerDeep = Color(0xFFA82E06);
+  static const Color sitter = Color(0xFF2B6AFD);
+  static const Color walker = Color(0xFF078A3C);
+  static const Color error = Color(0xFFE63131);
 
   // ── Clair ───────────────────────────────────────────────────────────────
-  static const Color surfaceL = Color(0xFFFFF7F0); // crème chaud teinté (écart RVB 15)
-  static const Color fieldL = Color(0xFFFFF1E8); // champ crème teinté
-  static const Color lineL = Color(0xFFF2D6CB); // filet teinté
-  static const Color fieldLineL = Color(0xFFEDBBA8); // contour orange pâle
+  static const Color surfaceL = Color(0xFFFFFAF1); // crème chaud teinté (écart RVB 15)
+  static const Color fieldL = Color(0xFFFFF0E4); // champ crème teinté
+  static const Color lineL = Color(0xFFFFD6BD); // filet teinté
+  static const Color fieldLineL = Color(0xFFFFC09A); // contour orange pâle
   static const Color inkL = Color(0xFF2B1712); // texte principal (brun très foncé)
-  static const Color softL = Color(0xFF7A4434); // texte d'aide (brun chaud)
-  static const Color mutedL = Color(0xFFA9624C); // icônes discrètes
-  static const Color chipBgL = Color(0xFFFCEBE4); // puce au repos
-  static const Color chipFgL = Color(0xFF9A2E17); // texte de puce (orange foncé)
+  static const Color softL = Color(0xFF663421); // texte d'aide (brun chaud)
+  static const Color mutedL = Color(0xFF8F5A44); // icônes discrètes
+  static const Color chipBgL = Color(0xFFFFEBDE); // puce au repos
+  static const Color chipFgL = Color(0xFFA82E06); // texte de puce (orange foncé)
 
   // ── Sombre ──────────────────────────────────────────────────────────────
   static const Color surfaceD = Color(0xFF2A1D18);
   static const Color fieldD = Color(0xFF33221B);
   static const Color lineD = Color(0xFF4A2F25);
-  static const Color fieldLineD = Color(0xFF6E3B2A);
-  static const Color inkD = Color(0xFFF8E6DB);
-  static const Color softD = Color(0xFFE0BBAA);
-  static const Color mutedD = Color(0xFFC79580);
+  static const Color fieldLineD = Color(0xFF5A2A18);
+  static const Color inkD = Color(0xFFFFE4D2);
+  static const Color softD = Color(0xFFE4BDAA);
+  static const Color mutedD = Color(0xFFC0907B);
   static const Color chipBgD = Color(0xFF3D241B);
-  static const Color chipFgD = Color(0xFFF4B9A6);
-  static const Color ownerOnDark = Color(0xFFF2967D);
+  static const Color chipFgD = Color(0xFFFFC39F);
+  static const Color ownerOnDark = Color(0xFFFFA873);
 
   static bool dark(BuildContext c) => Theme.of(c).brightness == Brightness.dark;
 
@@ -83,15 +84,15 @@ class P662 {
 
   /// Fond pâle d'une couleur (tuile de service au repos, encart).
   static Color pale(BuildContext c, Color a) =>
-      dark(c) ? Color.lerp(surfaceD, a, 0.22)! : Color.lerp(Colors.white, a, 0.11)!;
+      dark(c) ? Color.lerp(surfaceD, a, 0.22)! : AppColors.wash(a, 0.11);
 
   /// Contour pâle d'une couleur.
   static Color paleLine(BuildContext c, Color a) =>
-      dark(c) ? Color.lerp(surfaceD, a, 0.50)! : Color.lerp(Colors.white, a, 0.32)!;
+      dark(c) ? Color.lerp(surfaceD, a, 0.50)! : AppColors.wash(a, 0.32);
 
   /// Bouton désactivé : orange pâle plein (jamais gris).
   static Color disabledBg(BuildContext c) =>
-      dark(c) ? Color.lerp(surfaceD, owner, 0.30)! : const Color(0xFFF6D3C8);
+      dark(c) ? Color.lerp(surfaceD, owner, 0.30)! : const Color(0xFFFFD7BE);
 
 
   /// Couleur d'un service : garde = bleu gardien, promenade = vert promeneur.
@@ -213,7 +214,7 @@ class P662 {
         yearStyle: _inter(15, FontWeight.w500, ink(c)),
         dayForegroundColor: WidgetStateProperty.resolveWith((Set<WidgetState> st) {
           if (st.contains(WidgetState.selected)) return Colors.white;
-          if (st.contains(WidgetState.disabled)) return d ? const Color(0xFF7D4E3E) : const Color(0xFFDDB3A4);
+          if (st.contains(WidgetState.disabled)) return d ? const Color(0xFF6D3B27) : const Color(0xFFDFB7A4);
           return ink(c);
         }),
         dayBackgroundColor: WidgetStateProperty.resolveWith(
@@ -423,7 +424,7 @@ class Step662 extends StatelessWidget {
         border: Border.all(color: error ? P662.error : P662.line(context), width: error ? 1.6 : 1),
         boxShadow: P662.dark(context)
             ? null
-            : const <BoxShadow>[BoxShadow(color: Color(0x0FC92A12), blurRadius: 28, offset: Offset(0, 3))],
+            : const <BoxShadow>[BoxShadow(color: Color(0x0FE53715), blurRadius: 28, offset: Offset(0, 3))],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

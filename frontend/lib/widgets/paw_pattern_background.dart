@@ -23,6 +23,7 @@
 // n'ont rien à changer : même API.
 import 'dart:math' as math;
 
+import 'package:hopetsit/utils/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:get_storage/get_storage.dart';
 
@@ -262,10 +263,10 @@ class PawPatternBackground extends StatelessWidget {
     final Color? base = !paintBase
         ? null
         : dark
-            // 662 — encre foncée DU PROFIL (l'ancien brun + 10 % donnait un
-            // kaki terne chez le promeneur, un gris-bleu chez le gardien).
-            ? Color.lerp(const Color(0xFF0E0A09), color, 0.18)
-            : Color.lerp(color, Colors.white, 0.885); // 662 — écart des canaux ≥ 14 (3 profils)
+            // 666 — la même encre que les autres pages du profil (mélangée au brun,
+            // elle virait au violet chez le gardien).
+            ? AppColors.nightPageFor(color)
+            : AppColors.pageFor(color); // 666 (couleurs de page officielles) ; 662 — écart des canaux ≥ 14 (3 profils)
     // Motifs : teinte plus soutenue du rôle (clair) / plus claire (sombre).
     final Color ink = dark ? Color.lerp(color, Colors.white, 0.35)! : color;
     return Stack(
@@ -317,7 +318,7 @@ class PawPatternPainter extends CustomPainter {
   /// Hachage déterministe d'une cellule : mêmes motifs / tailles / rotations
   /// à chaque frame, donc aucun scintillement.
   static int _hash(int c, int r) {
-    int h = (c * 73856093) ^ (r * 19349663) ^ 0x5bf03635;
+    int h = (c * 73856093) ^ (r * 19349663) ^ 0x5BEB4D4A;
     h ^= h >> 13;
     h *= 1274126177;
     h ^= h >> 16;

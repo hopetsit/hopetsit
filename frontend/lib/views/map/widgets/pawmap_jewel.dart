@@ -23,40 +23,38 @@ class PawJewelPalette {
   final Color mid;
   final Color dark;
 
+  /// 666 — charte officielle : deux tons à plat, 135° (plus de relief « bille »).
   LinearGradient get gradient => LinearGradient(
-        // 170° CSS ≈ du haut (légèrement à gauche) vers le bas.
-        begin: const Alignment(-0.17, -1),
-        end: const Alignment(0.17, 1),
-        colors: [light, mid, dark],
-        // CSS : clair à −20 %, moyen à 40 %, foncé à 100 % → recalé sur 0..1.
-        stops: const [0.0, 0.5, 1.0],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [light, mid],
       );
 }
 
 // §3.2 — code couleur des boutons.
 const PawJewelPalette kJewelChat =
-    PawJewelPalette(Color(0xFF6B9BFF), Color(0xFF3B6FE0), Color(0xFF2451B8));
+    PawJewelPalette(Color(0xFF4B82FF), Color(0xFF2B6AFD), Color(0xFF215DEB));
 const PawJewelPalette kJewelPhoto =
-    PawJewelPalette(Color(0xFFFFC06A), Color(0xFFF39A2B), Color(0xFFD97A0E));
+    PawJewelPalette(Color(0xFFFFB83F), Color(0xFFF59A0E), Color(0xFFD77F00));
 const PawJewelPalette kJewelSpots =
-    PawJewelPalette(Color(0xFFFFD76A), Color(0xFFF0B323), Color(0xFFCF9208));
+    PawJewelPalette(Color(0xFFFFC04F), Color(0xFFF6A21A), Color(0xFFC67300));
 /// 607 (idée de Daniel, 02/10) — bouton PawPoints de la barre de gauche :
 /// or-ambre plus chaud et plus profond que PawSpot (même palette que le site,
 /// JEWEL_PAWPOINTS de LEO).
 const PawJewelPalette kJewelPawPoints =
-    PawJewelPalette(Color(0xFFFFD86B), Color(0xFFE8A00A), Color(0xFFB07800));
+    PawJewelPalette(Color(0xFFFFC96A), Color(0xFFE28800), Color(0xFF9C5500));
 const PawJewelPalette kJewelTag =
-    PawJewelPalette(Color(0xFF52D6C6), Color(0xFF1FA89A), Color(0xFF0F7F70));
+    PawJewelPalette(Color(0xFF2B6AFD), Color(0xFF1B50CC), Color(0xFF143FA6));
 const PawJewelPalette kJewelFeed =
-    PawJewelPalette(Color(0xFF83503E), Color(0xFF452921), Color(0xFF1D1715));
+    PawJewelPalette(Color(0xFF3D1609), Color(0xFF210702), Color(0xFF210702));
 const PawJewelPalette kJewelReport =
-    PawJewelPalette(Color(0xFFFF806B), Color(0xFFE0402F), Color(0xFFB8261A));
+    PawJewelPalette(Color(0xFFF04A3A), Color(0xFFE63131), Color(0xFFC22323));
 const PawJewelPalette kJewelFriends =
-    PawJewelPalette(Color(0xFFFF8CC2), Color(0xFFE8448F), Color(0xFFC12A6E));
+    PawJewelPalette(Color(0xFFFD6A94), Color(0xFFFC4076), Color(0xFFE02F68));
 const PawJewelPalette kJewelRoute =
-    PawJewelPalette(Color(0xFF5FCC79), Color(0xFF2E9E48), Color(0xFF1D7A34));
+    PawJewelPalette(Color(0xFF12BF5C), Color(0xFF09A647), Color(0xFF078A3C));
 const PawJewelPalette kJewelAround =
-    PawJewelPalette(Color(0xFFB08CFF), Color(0xFF7B4DE0), Color(0xFF5A30BF));
+    PawJewelPalette(Color(0xFFFD6A94), Color(0xFFFC4076), Color(0xFFE02F68));
 /// v598 (28/09) — Daniel : « les 4 boutons en haut à droite, mettre le même
 /// orange que le menu ». L'orange du MENU du bas = la palette propriétaire de
 /// la pilule flottante (`kPawTabBarPalettes[PawNavRole.owner]`, haut #C92A12 →
@@ -94,17 +92,17 @@ PawJewelPalette pawJewelHeaderFor(String role) {
 // 27/09 — Daniel : « pas de gris dans toute l'app ni le web » → balade à
 // l'arrêt en NOIR chaud (encre de la marque #231715), jamais un gris neutre.
 const PawJewelPalette kJewelWalkOff =
-    PawJewelPalette(Color(0xFF3A2621), Color(0xFF231715), Color(0xFF150D0B));
+    PawJewelPalette(Color(0xFF3A2621), Color(0xFF210702), Color(0xFF210702));
 const PawJewelPalette kJewelWalkOn =
-    PawJewelPalette(Color(0xFF7FE39A), Color(0xFF2E9E48), Color(0xFF1D7A34));
+    PawJewelPalette(Color(0xFF12BF5C), Color(0xFF09A647), Color(0xFF078A3C));
 
 // §9 — couleurs par rôle (viseur, flèches, marqueur Moi, bouton principal).
 const PawJewelPalette kJewelOwner =
-    PawJewelPalette(Color(0xFFD9442C), Color(0xFFC92A12), Color(0xFF9E1F0B)); // v592 — orange foncé
+    PawJewelPalette(Color(0xFFF5551A), Color(0xFFE53715), Color(0xFFCF3A0B)); // v592 — orange foncé
 const PawJewelPalette kJewelSitter =
-    PawJewelPalette(Color(0xFF8AB8FF), Color(0xFF3B78E8), Color(0xFF1F4FBF));
+    PawJewelPalette(Color(0xFF4B82FF), Color(0xFF2B6AFD), Color(0xFF215DEB));
 const PawJewelPalette kJewelWalker =
-    PawJewelPalette(Color(0xFF7FE39A), Color(0xFF2E9E48), Color(0xFF1D7A34));
+    PawJewelPalette(Color(0xFF12BF5C), Color(0xFF09A647), Color(0xFF078A3C));
 
 PawJewelPalette pawJewelForRole(String role) {
   switch (role.toLowerCase()) {
@@ -138,11 +136,11 @@ LinearGradient pawRolesGradient(List<String> roles) {
 Color pawRoleSolid(String role) {
   switch (role.toLowerCase()) {
     case 'sitter':
-      return const Color(0xFF2F6FE0);
+      return const Color(0xFF2B6AFD);
     case 'walker':
-      return const Color(0xFF2A9A48);
+      return const Color(0xFF0A9A45);
     default:
-      return const Color(0xFFD8352A);
+      return const Color(0xFFE53715);
   }
 }
 
@@ -266,24 +264,6 @@ class _PawJewelState extends State<PawJewel> {
                         ),
                       ),
                     ),
-                    // Ombre intérieure en bas (inset 0 −3 5 rgba(0,0,0,.22)).
-                    Positioned.fill(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: RadialGradient(
-                            center: const Alignment(0, -0.35),
-                            radius: 0.95,
-                            colors: [
-                              Colors.transparent,
-                              Colors.transparent,
-                              AppColors.scrim(0.22),
-                            ],
-                            stops: const [0.0, 0.72, 1.0],
-                          ),
-                        ),
-                      ),
-                    ),
                     // Liseré intérieur blanc 1,5 px à 30 %.
                     Positioned.fill(
                       child: DecoratedBox(
@@ -292,29 +272,6 @@ class _PawJewelState extends State<PawJewel> {
                           border: Border.all(
                             color: Colors.white.withValues(alpha: widget.active ? 0.85 : 0.30),
                             width: widget.active ? 2.2 : 1.5,
-                          ),
-                        ),
-                      ),
-                    ),
-                    // Reflet : left/right 5, top 3, hauteur 45 %.
-                    Positioned(
-                      left: s * 0.13,
-                      right: s * 0.13,
-                      top: s * 0.08,
-                      height: s * 0.45,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.vertical(
-                            top: Radius.elliptical(s, s * 0.5),
-                            bottom: Radius.elliptical(s, s * 0.4),
-                          ),
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [
-                              Colors.white.withValues(alpha: 0.55),
-                              Colors.white.withValues(alpha: 0),
-                            ],
                           ),
                         ),
                       ),
@@ -363,7 +320,7 @@ class _PawJewelState extends State<PawJewel> {
 
 /// Pastille rouge 8 px (« Voir signaux »).
 class PawJewelDot extends StatelessWidget {
-  const PawJewelDot({super.key, this.color = const Color(0xFFE8402C)});
+  const PawJewelDot({super.key, this.color = const Color(0xFFF5551A)});
   final Color color;
   @override
   Widget build(BuildContext context) => Container(
@@ -391,12 +348,12 @@ class PawFollowersBadge extends StatelessWidget {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: const Color(0xFF2E9E48), width: 1.5),
+          border: Border.all(color: const Color(0xFF078A3C), width: 1.5),
         ),
         child: Text(
           count > 99 ? '99+' : '$count',
           style: const TextStyle(
-            color: Color(0xFF1F7A37),
+            color: Color(0xFF077A38),
             fontSize: 10.5,
             fontWeight: FontWeight.w800,
             height: 1,

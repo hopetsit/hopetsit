@@ -93,7 +93,7 @@ const OTHER = new Set(['new_message', 'application_new', 'application_pricing_up
   'price_offer_2211', 'post_published_617', 'post_dates_required', 'friend_request_received', 'family_invitation_received',
   'live_tracking_request_received', 'kyc_rejected', 'kyc_payment_succeeded', 'owner_publish_nudge_2711',
   'app_update_664', 'app_update_0912', 'service_disputed', 'payout_failed']);
-const APP_TARGET = { app_update_664: 664, app_update_0912: 660 };
+const APP_TARGET = { app_update_664: 666, app_update_0912: 660 };
 const known664 = (type) => {
   const t = String(type || '').toLowerCase();
   return t in BOOKING_DONE_AT || NEW_REQUEST.has(t) || REVIEW.has(t) || OTHER.has(t);

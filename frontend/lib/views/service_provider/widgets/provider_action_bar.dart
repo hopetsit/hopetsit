@@ -207,7 +207,7 @@ class _MessageButton extends StatelessWidget {
             width: 52.w,
             height: 52.h,
             decoration: BoxDecoration(
-              color: color.withValues(alpha: PawMapTheme.isDark(context) ? 0.22 : 0.10),
+              color: AppColors.softTint(color, PawMapTheme.isDark(context) ? 0.22 : 0.10),
               borderRadius: BorderRadius.circular(18.r),
               border: Border.all(color: color.withValues(alpha: locked ? 0.25 : 0.55), width: 1.4),
             ),

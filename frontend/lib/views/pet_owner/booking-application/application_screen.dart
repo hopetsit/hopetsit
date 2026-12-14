@@ -186,7 +186,7 @@ class _ApplicationScreenState extends State<ApplicationScreen> {
                       icon: Icons.send_rounded,
                       label: 'applications_tab_title'.tr,
                       count: _applicationsController.applications.length,
-                      color: const Color(0xFF1A73E8),
+                      color: const Color(0xFF2B6AFD),
                     ),
                     SizedBox(width: 10.w),
                     _summaryCard(
@@ -251,7 +251,7 @@ class _ApplicationScreenState extends State<ApplicationScreen> {
               width: 38.w,
               height: 38.w,
               decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.1),
+                color: AppColors.softTint(color, 0.1),
                 borderRadius: BorderRadius.circular(10.r),
               ),
               child: Icon(icon, size: 18.sp, color: color),
@@ -310,14 +310,14 @@ class _ApplicationScreenState extends State<ApplicationScreen> {
               Container(
                 padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 2.h),
                 decoration: BoxDecoration(
-                  color: isSelected ? Colors.white.withValues(alpha: 0.2) : AppColors.primaryColor.withValues(alpha: 0.1),
+                  color: isSelected ? Colors.white.withValues(alpha: 0.2) : AppColors.softTint(AppColors.primaryColor, 0.1),
                   borderRadius: BorderRadius.circular(10.r),
                 ),
                 child: InterText(
                   text: count.toString(),
                   fontSize: 10.sp,
                   fontWeight: FontWeight.w700,
-                  color: isSelected ? Colors.white : AppColors.primaryColor,
+                  color: isSelected ? Colors.white : AppColors.ownerText,
                 ),
               ),
             ],
@@ -394,7 +394,7 @@ class _ApplicationScreenState extends State<ApplicationScreen> {
                         padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
                         decoration: BoxDecoration(
                           color: item.type == 'application'
-                              ? const Color(0xFF1A73E8).withValues(alpha: 0.1)
+                              ? const Color(0xFF2B6AFD).withValues(alpha: 0.1)
                               : AppColors.primaryColor.withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(6.r),
                         ),
@@ -405,8 +405,8 @@ class _ApplicationScreenState extends State<ApplicationScreen> {
                           fontSize: 10.sp,
                           fontWeight: FontWeight.w600,
                           color: item.type == 'application'
-                              ? const Color(0xFF1A73E8)
-                              : AppColors.primaryColor,
+                              ? const Color(0xFF215DEB)
+                              : AppColors.ownerText,
                         ),
                       ),
                     ],

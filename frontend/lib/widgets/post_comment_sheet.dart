@@ -330,14 +330,14 @@ class _PostCommentSheetState extends State<PostCommentSheet> {
                           vertical: 2.h,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.primaryColor.withValues(alpha: 0.1),
+                          color: AppColors.softTint(AppColors.primaryColor, 0.1),
                           borderRadius: BorderRadius.circular(4.r),
                         ),
                         child: InterText(
                           text: comment.userRole,
                           fontSize: 10.sp,
                           fontWeight: FontWeight.w500,
-                          color: AppColors.primaryColor,
+                          color: AppColors.ownerText,
                         ),
                       ),
                     ],

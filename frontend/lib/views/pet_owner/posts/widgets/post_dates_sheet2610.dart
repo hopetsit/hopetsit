@@ -235,7 +235,7 @@ class _DatesSheetState extends State<_DatesSheet> {
         child: Container(
           padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
           decoration: BoxDecoration(
-            color: sel ? tone.withValues(alpha: 0.12) : AppColors.card(context),
+            color: sel ? AppColors.softTint(tone, 0.12) : AppColors.card(context),
             borderRadius: BorderRadius.circular(999),
             border: Border.all(color: sel ? tone : AppColors.divider(context), width: 1.5),
           ),
@@ -318,7 +318,7 @@ class _DatesSheetState extends State<_DatesSheet> {
               width: double.infinity,
               padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
               decoration: BoxDecoration(
-                color: tone.withValues(alpha: 0.10),
+                color: AppColors.softTint(tone, 0.10),
                 borderRadius: BorderRadius.circular(12.r),
               ),
               child: InterText(

@@ -28,7 +28,7 @@ import 'package:hopetsit/widgets/paw_button_kit.dart';
 import 'package:hopetsit/widgets/video655_owner.dart';
 
 /// Rouge propriétaire (cœur, prix).
-const Color _ownerRed = Color(0xFFC92A12);
+const Color _ownerRed = Color(0xFFE53715);
 
 // ───────────────────────────── cœur « Garder » ─────────────────────────────
 
@@ -269,7 +269,7 @@ class CandFilterEmpty655 extends StatelessWidget {
             height: 44.w,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: _ownerRed.withValues(alpha: 0.10),
+              color: AppColors.softTint(_ownerRed, 0.10),
               shape: BoxShape.circle,
             ),
             child: Icon(Icons.favorite_border_rounded, size: 20.sp, color: red),
@@ -396,7 +396,7 @@ class _TesProfils655State extends State<TesProfils655> {
               : SnackBarAction(
                   key: const Key('ret661_viewed_undo'),
                   label: 'ret661_viewed_undo'.tr,
-                  textColor: const Color(0xFFFFB4A6),
+                  textColor: const Color(0xFFFFC9A8),
                   onPressed: onUndo,
                 ),
         ),
@@ -424,7 +424,7 @@ class _TesProfils655State extends State<TesProfils655> {
           decoration: BoxDecoration(
             color: AppColors.card(context),
             borderRadius: BorderRadius.circular(20.r),
-            border: Border.all(color: _ownerRed.withValues(alpha: 0.16)),
+            border: Border.all(color: AppColors.paleTint(_ownerRed).withValues(alpha: 0.16)),
             boxShadow: <BoxShadow>[
               BoxShadow(
                 color: _ownerRed.withValues(alpha: 0.06),
@@ -445,7 +445,7 @@ class _TesProfils655State extends State<TesProfils655> {
                       height: 40.w,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: _ownerRed.withValues(alpha: 0.10),
+                        color: AppColors.softTint(_ownerRed, 0.10),
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
@@ -553,7 +553,7 @@ class _RowTitle655 extends StatelessWidget {
           Container(
             padding: EdgeInsets.symmetric(horizontal: 7.w, vertical: 1.h),
             decoration: BoxDecoration(
-              color: _ownerRed.withValues(alpha: 0.10),
+              color: AppColors.softTint(_ownerRed, 0.10),
               borderRadius: BorderRadius.circular(999),
             ),
             child: InterText(
@@ -793,7 +793,7 @@ class _ProfileTile655 extends StatelessWidget {
                           vertical: 2.h,
                         ),
                         decoration: BoxDecoration(
-                          color: _ownerRed.withValues(alpha: 0.09),
+                          color: AppColors.softTint(_ownerRed, 0.09),
                           borderRadius: BorderRadius.circular(999),
                         ),
                         child: OneLine657(child: InterText(

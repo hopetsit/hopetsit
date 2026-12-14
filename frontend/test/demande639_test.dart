@@ -546,7 +546,7 @@ void main() {
             Obx(() => BreedSuggestions639(
                   species: species.value,
                   controller: ctl,
-                  accent: const Color(0xFFC92A12),
+                  accent: const Color(0xFFE53715),
                 )),
           ]),
         ),

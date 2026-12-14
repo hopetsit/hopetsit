@@ -48,10 +48,10 @@ class FriendMarkerService extends GetxService {
   /// de charger.
   final RxInt rev = 0.obs;
 
-  static const _violetFamily = Color(0xFF8B5CF6);
+  static const _violetFamily = Color(0xFFFC4076);
   // v23.1.395 — anneau Paw Premium (or).
-  static const _goldPremium = Color(0xFFE8A00A);
-  static const _silver = Color(0xFFD7B3A9);
+  static const _goldPremium = Color(0xFFE28800);
+  static const _silver = Color(0xFFDFB6A3);
 
   String _cacheKey(String userId, String avatarUrl, String role, bool isFamily,
           bool isPremium) =>
@@ -182,10 +182,10 @@ class FriendMarkerService extends GetxService {
     final Color ringA;
     final Color ringB;
     if (isPremium) {
-      ringA = const Color(0xFFFFE27A);
+      ringA = const Color(0xFFFFCF7A);
       ringB = _goldPremium;
     } else if (isFamily) {
-      ringA = const Color(0xFFA78BFA);
+      ringA = const Color(0xFFFE98B4);
       ringB = _violetFamily;
     } else {
       ringA = Color.lerp(roleColor, Colors.white, 0.35)!;
@@ -263,7 +263,7 @@ class FriendMarkerService extends GetxService {
           Offset(cx, cy - photoRadius),
           Offset(cx, cy - photoRadius * 0.2),
           [
-            Colors.white.withValues(alpha: 0.28),
+            Colors.white.withValues(alpha: 0.0),
             Colors.white.withValues(alpha: 0.0),
           ],
         ),
@@ -310,11 +310,11 @@ class FriendMarkerService extends GetxService {
   Color _colorForRole(String role) {
     switch (role.toLowerCase()) {
       case 'walker':
-        return const Color(0xFF16A34A); // vert
+        return const Color(0xFF078A3C); // vert
       case 'sitter':
-        return const Color(0xFF2563EB); // bleu
+        return const Color(0xFF2B6AFD); // bleu
       case 'owner':
-        return const Color(0xFFC92A12); // orange brand
+        return const Color(0xFFE53715); // orange brand
       default:
         return _silver;
     }

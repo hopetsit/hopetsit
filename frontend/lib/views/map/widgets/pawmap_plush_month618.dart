@@ -28,18 +28,18 @@ const String kPawMonthlyStartKey618 = '2026-11';
 
 /// Couleur par défaut de chaque thème (le serveur envoie la sienne).
 const Map<String, Color> kPawMonthThemeColors618 = <String, Color>{
-  'snow': Color(0xFF5B8DEF),
-  'hearts': Color(0xFFE0457B),
-  'spring': Color(0xFF3FA34D),
-  'flowers': Color(0xFFD9569E),
-  'picnic': Color(0xFFE07A2E),
-  'beach': Color(0xFF1E9BD7),
-  'summer': Color(0xFFF2A516),
-  'holidays': Color(0xFF14A39A),
-  'back_to_school': Color(0xFF7A3FB8),
-  'halloween': Color(0xFFE8651A),
-  'autumn': Color(0xFFC2571A),
-  'winter': Color(0xFF2F6FD6),
+  'snow': Color(0xFF6795FF),
+  'hearts': Color(0xFFFC4076),
+  'spring': Color(0xFF09B950),
+  'flowers': Color(0xFFFC4076),
+  'picnic': Color(0xFFF5551A),
+  'beach': Color(0xFF215DEB),
+  'summer': Color(0xFFF09300),
+  'holidays': Color(0xFF1745B4),
+  'back_to_school': Color(0xFFE02F68),
+  'halloween': Color(0xFFED4718),
+  'autumn': Color(0xFFCF3A0B),
+  'winter': Color(0xFF2B6AFD),
 };
 
 /// Thème de chaque mois (miroir de MONTH_THEMES côté serveur).
@@ -125,7 +125,7 @@ class PawMonthly618 {
       key: key,
       theme: theme,
       label: label,
-      color: _hexColor(j['color']?.toString(), kPawMonthThemeColors618[theme] ?? const Color(0xFFC2571A)),
+      color: _hexColor(j['color']?.toString(), kPawMonthThemeColors618[theme] ?? const Color(0xFFCF3A0B)),
       caughtTypes: caught,
       complete: j['complete'] == true || caught.length >= kPawPlushTypes.length,
       bonusPoints: (j['bonusPoints'] as num?)?.toInt() ?? 500,
@@ -259,7 +259,7 @@ class PawMonthThemePainter618 extends CustomPainter {
           ..close();
         canvas.drawPath(tail, fill);
         canvas.drawPath(tail, edge);
-        _leaf(canvas, Offset(w * 0.84, h * 0.16), w * 0.13, const Color(0xFFE8901A));
+        _leaf(canvas, Offset(w * 0.84, h * 0.16), w * 0.13, const Color(0xFFF09300));
         break;
       case 'winter':
         // Bonnet à pompon.
@@ -283,11 +283,11 @@ class PawMonthThemePainter618 extends CustomPainter {
         _heart(canvas, Offset(w * 0.12, h * 0.3), w * 0.1, color);
         break;
       case 'spring':
-        _flower(canvas, Offset(w * 0.8, h * 0.14), w * 0.1, color, const Color(0xFFFFD34D));
+        _flower(canvas, Offset(w * 0.8, h * 0.14), w * 0.1, color, const Color(0xFFFFB83F));
         break;
       case 'flowers':
         for (final o in [Offset(w * 0.3, h * 0.12), Offset(w * 0.5, h * 0.06), Offset(w * 0.7, h * 0.12)]) {
-          _flower(canvas, o, w * 0.08, color, const Color(0xFFFFD34D));
+          _flower(canvas, o, w * 0.08, color, const Color(0xFFFFB83F));
         }
         break;
       case 'picnic':
@@ -319,7 +319,7 @@ class PawMonthThemePainter618 extends CustomPainter {
               ..style = PaintingStyle.stroke
               ..strokeWidth = math.max(1.5, w * 0.05)
               ..strokeCap = StrokeCap.round);
-        _sun(canvas, Offset(w * 0.86, h * 0.14), w * 0.08, const Color(0xFFF2A516));
+        _sun(canvas, Offset(w * 0.86, h * 0.14), w * 0.08, const Color(0xFFF09300));
         break;
       case 'summer':
         _sun(canvas, Offset(w * 0.84, h * 0.16), w * 0.1, color);
@@ -346,7 +346,7 @@ class PawMonthThemePainter618 extends CustomPainter {
         canvas.drawPath(top, fill);
         canvas.drawLine(Offset(w * 0.78, h * 0.15), Offset(w * 0.82, h * 0.32),
             Paint()
-              ..color = const Color(0xFFFFC23D)
+              ..color = const Color(0xFFFFB83F)
               ..strokeWidth = math.max(1, w * 0.03));
         break;
       case 'halloween':
@@ -366,7 +366,7 @@ class PawMonthThemePainter618 extends CustomPainter {
     c.drawPath(p, Paint()..color = col);
     c.drawLine(Offset(o.dx, o.dy - r * 0.6), Offset(o.dx, o.dy + r * 1.3),
         Paint()
-          ..color = const Color(0xFF8A3A06)
+          ..color = const Color(0xFF8E2705)
           ..strokeWidth = math.max(1, r * 0.18));
   }
 
@@ -423,12 +423,12 @@ class PawMonthThemePainter618 extends CustomPainter {
     c.drawOval(Rect.fromCenter(center: o, width: r * 2.2, height: r * 1.7), Paint()..color = col);
     c.drawOval(Rect.fromCenter(center: o, width: r * 0.9, height: r * 1.7),
         Paint()
-          ..color = const Color(0xFFB0430E)
+          ..color = const Color(0xFFBB3508)
           ..style = PaintingStyle.stroke
           ..strokeWidth = math.max(0.8, r * 0.14));
     c.drawLine(Offset(o.dx, o.dy - r * 0.85), Offset(o.dx + r * 0.2, o.dy - r * 1.25),
         Paint()
-          ..color = const Color(0xFF2E7D32)
+          ..color = const Color(0xFF078A3C)
           ..strokeWidth = math.max(1, r * 0.25)
           ..strokeCap = StrokeCap.round);
   }
@@ -557,7 +557,7 @@ class PawCollectionDoneBanner618 extends StatelessWidget {
       width: double.infinity,
       padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
       decoration: BoxDecoration(
-        gradient: LinearGradient(colors: [color, Color.lerp(color, const Color(0xFFFFC23D), 0.35)!]),
+        gradient: LinearGradient(colors: [color, Color.lerp(color, const Color(0xFFFFB83F), 0.35)!]),
         borderRadius: BorderRadius.circular(14.r),
       ),
       child: Row(children: [

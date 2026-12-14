@@ -1,3 +1,4 @@
+import 'package:hopetsit/utils/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -14,7 +15,7 @@ import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 /// avec l'e-mail → `POST /auth/owner-link { email, next, lang }` (route LEO du
 /// 06/11 : 200 neutre que le compte existe ou non ; `next` = la route
 /// mémorisée par le lien reçu sans session, sinon /posts).
-const Color _orange = Color(0xFFC92A12);
+const Color _orange = Color(0xFFE53715);
 
 /// Réponse attendue par l'utilisateur selon la réponse du serveur. Pure.
 ///   null statusCode / 2xx → `ownerlink636_sent` (neutre)
@@ -51,7 +52,7 @@ class OwnerLinkCard636 extends StatelessWidget {
         child: Container(
           padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
           decoration: BoxDecoration(
-            color: _orange.withValues(alpha: 0.07),
+            color: AppColors.softTint(_orange, 0.07),
             borderRadius: BorderRadius.circular(16.r),
             border: Border.all(color: _orange.withValues(alpha: 0.25)),
           ),

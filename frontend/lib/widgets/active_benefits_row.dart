@@ -308,7 +308,7 @@ class _ActiveBenefitsRowState extends State<ActiveBenefitsRow> {
           : 0;
       // v444 — Daniel : badge discret = jours restants dans une pastille
       // pleine NOIRE (Premium = le plus prestigieux).
-      children.add(_badge(context, PawIcon.crown, days, const Color(0xFF150F0D),
+      children.add(_badge(context, PawIcon.crown, days, const Color(0xFF210702),
           name: 'hero_benefit_premium'.tr));
     }
     if (hasIndividualPawFollow) {
@@ -316,20 +316,20 @@ class _ActiveBenefitsRowState extends State<ActiveBenefitsRow> {
           ? pawFollowExpiry.difference(now).inDays
           : 0;
       // Violet PawFollow.
-      children.add(_badge(context, PawIcon.route, days, const Color(0xFF7C3AED),
+      children.add(_badge(context, PawIcon.route, days, const Color(0xFFE02F68),
           name: 'hero_benefit_follow'.tr));
     }
     if (familyActive) {
       final days =
           familyExpiry != null ? familyExpiry.difference(now).inDays : 0;
       // Violet Famille (légèrement plus clair que PawFollow).
-      children.add(_badge(context, PawIcon.friends, days, const Color(0xFF8B5CF6),
+      children.add(_badge(context, PawIcon.friends, days, const Color(0xFFFC4076),
           name: 'hero_benefit_family'.tr));
     }
     if (boostActive) {
       final days = boostExpiry.difference(now).inDays;
       // Rouge PawBoost.
-      children.add(_badge(context, PawIcon.rocket, days, const Color(0xFFE8472A),
+      children.add(_badge(context, PawIcon.rocket, days, const Color(0xFFF5551A),
           name: 'hero_benefit_boost'.tr));
     }
     if (pawSpotActive) {
@@ -338,7 +338,7 @@ class _ActiveBenefitsRowState extends State<ActiveBenefitsRow> {
           ? (pawspotExpiry.difference(now).inHours / 24).ceil()
           : 0;
       // Jaune/doré PawSpot.
-      children.add(_badge(context, PawIcon.coin, days, const Color(0xFFE8A00A),
+      children.add(_badge(context, PawIcon.coin, days, const Color(0xFFE28800),
           name: 'hero_benefit_spot'.tr));
     }
     if (children.isEmpty) {
@@ -403,8 +403,8 @@ class _ActiveBenefitsRowState extends State<ActiveBenefitsRow> {
       );
     }
     // Texte SOMBRE sur le jaune PawSpot (contraste), BLANC sinon.
-    final onColor = color == const Color(0xFFE8A00A)
-        ? const Color(0xFF201614)
+    final onColor = color == const Color(0xFFE28800)
+        ? const Color(0xFF210702)
         : Colors.white;
     // v446 — Daniel : badges PLUS PETITS (ils étaient coupés sur la droite).
     final double fs = widget.compact ? 9.sp : 10.sp;

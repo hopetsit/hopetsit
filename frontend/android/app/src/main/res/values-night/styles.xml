@@ -17,7 +17,7 @@
          com.google.android.material:material). -->
     <style name="NormalTheme" parent="@android:style/Theme.Black.NoTitleBar">
         <!-- v23.1 part 25 — same fix as values/styles.xml mais en dark mode :
-             #121212 explicit pour éviter colorBackground système qui peut
+             #210702 explicite pour éviter colorBackground système qui peut
              leaker un gris sur certains skins OEM. -->
         <item name="android:windowBackground">@color/dark_window_bg</item>
     </style>

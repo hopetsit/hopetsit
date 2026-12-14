@@ -32,45 +32,45 @@ class ReportCategoryGridScreen extends StatelessWidget {
       type: ReportTypes.aggressiveDog,
       labelKey: 'report_cat_aggressive_dog',
       icon: Icons.report_problem_rounded,
-      color: Color(0xFFE53935),
+      color: Color(0xFFE63131),
     ),
     _CategoryDef(
       type: ReportTypes.hazard,
       labelKey: 'report_cat_hazard',
       icon: Icons.warning_amber_rounded,
-      color: Color(0xFFF59E0B),
+      color: Color(0xFFF09300),
     ),
     _CategoryDef(
       type: ReportTypes.waterActive,
       labelKey: 'report_cat_water_active',
       icon: Icons.water_drop_rounded,
-      color: Color(0xFF0288D1),
+      color: Color(0xFF1B50CC),
     ),
     _CategoryDef(
       type: ReportTypes.deadAnimal,
       labelKey: 'report_cat_accident',
       icon: Icons.medical_services_rounded,
-      color: Color(0xFFDC2626),
+      color: Color(0xFFE63131),
     ),
     // v23.1.293 — 2 nouveaux signalements GRATUITS (Daniel).
     _CategoryDef(
       type: ReportTypes.food,
       labelKey: 'report_cat_food',
       icon: Icons.restaurant_rounded,
-      color: Color(0xFF8BC34A),
+      color: Color(0xFF31C66E),
     ),
     _CategoryDef(
       type: ReportTypes.trash,
       labelKey: 'report_cat_trash',
       icon: Icons.delete_rounded,
-      color: Color(0xFF8B6960),
+      color: Color(0xFF89543E),
     ),
     // v414 — véto ouvert / de garde : gratuit (utile à toute la communauté).
     _CategoryDef(
       type: ReportTypes.vetOpen,
       labelKey: 'report_cat_vet_open',
       icon: Icons.local_hospital_rounded,
-      color: Color(0xFF00897B),
+      color: Color(0xFF0F3287),
     ),
   ];
 
@@ -80,92 +80,92 @@ class ReportCategoryGridScreen extends StatelessWidget {
       type: ReportTypes.lostPet,
       labelKey: 'report_cat_lost_pet',
       icon: Icons.pets_rounded,
-      color: Color(0xFFEC407A),
+      color: Color(0xFFFC4076),
     ),
     _CategoryDef(
       type: ReportTypes.foundPet,
       labelKey: 'report_cat_found_pet',
       icon: Icons.handshake_rounded,
-      color: Color(0xFFFB923C),
+      color: Color(0xFFFFB031),
     ),
     _CategoryDef(
       type: ReportTypes.poison,
       labelKey: 'report_cat_poison',
       icon: Icons.dangerous_rounded,
-      color: Color(0xFF795548),
+      color: Color(0xFF713E2A),
     ),
     _CategoryDef(
       type: ReportTypes.trap,
       labelKey: 'report_cat_trap',
       icon: Icons.gps_off_rounded,
-      color: Color(0xFF8B6960),
+      color: Color(0xFF89543E),
     ),
     _CategoryDef(
       type: ReportTypes.strayPet,
       labelKey: 'report_cat_stray_pet',
       icon: Icons.pets_outlined,
-      color: Color(0xFFA855F7),
+      color: Color(0xFFFD6591),
     ),
     _CategoryDef(
       type: ReportTypes.busyTraffic,
       labelKey: 'report_cat_busy_traffic',
       icon: Icons.directions_car_rounded,
-      color: Color(0xFFEF4444),
+      color: Color(0xFFE63131),
     ),
     _CategoryDef(
       type: ReportTypes.fireSmoke,
       labelKey: 'report_cat_fire_smoke',
       icon: Icons.local_fire_department_rounded,
-      color: Color(0xFFEA580C),
+      color: Color(0xFFE53715),
     ),
     _CategoryDef(
       type: ReportTypes.flood,
       labelKey: 'report_cat_flood',
       icon: Icons.water_rounded,
-      color: Color(0xFF3B82F6),
+      color: Color(0xFF4B82FF),
     ),
     _CategoryDef(
       type: ReportTypes.fallenTree,
       labelKey: 'report_cat_fallen_tree',
       icon: Icons.park_rounded,
-      color: Color(0xFF16A34A),
+      color: Color(0xFF078A3C),
     ),
     _CategoryDef(
       type: ReportTypes.chemical,
       labelKey: 'report_cat_chemical',
       icon: Icons.science_rounded,
-      color: Color(0xFF9333EA),
+      color: Color(0xFFFC4076),
     ),
     _CategoryDef(
       type: ReportTypes.wildlife,
       labelKey: 'report_cat_wildlife',
       icon: Icons.cruelty_free_rounded,
-      color: Color(0xFF14B8A6),
+      color: Color(0xFF1B50CC),
     ),
     // v414 — 3 nouveaux types Premium (Daniel : "nouveau detail signeaux").
     _CategoryDef(
       type: ReportTypes.leashRequired,
       labelKey: 'report_cat_leash_required',
       icon: Icons.pets_rounded,
-      color: Color(0xFF644B45),
+      color: Color(0xFF64321F),
     ),
     _CategoryDef(
       type: ReportTypes.heatHotGround,
       labelKey: 'report_cat_heat_hot_ground',
       icon: Icons.local_fire_department_outlined,
-      color: Color(0xFFFF5722),
+      color: Color(0xFFFD6D1C),
     ),
     _CategoryDef(
       type: ReportTypes.tickZone,
       labelKey: 'report_cat_tick_zone',
       icon: Icons.bug_report_rounded,
-      color: Color(0xFF6D4C41),
+      color: Color(0xFF663421),
     ),
     _CategoryDef(
       type: ReportTypes.other,
       labelKey: 'report_cat_other',
       icon: Icons.more_horiz_rounded,
-      color: Color(0xFF8B6960),
+      color: Color(0xFF89543E),
     ),
   ];
 
@@ -179,7 +179,7 @@ class ReportCategoryGridScreen extends StatelessWidget {
         title: Row(
           children: [
             Icon(Icons.add_circle_rounded,
-                color: const Color(0xFFDC2626), size: 22.sp),
+                color: const Color(0xFFE63131), size: 22.sp),
             SizedBox(width: 8.w),
             InterText(
               text: 'report_screen_title'.tr,
@@ -220,7 +220,7 @@ class ReportCategoryGridScreen extends StatelessWidget {
             _sectionHeader(
               context,
               icon: Icons.check_circle_rounded,
-              color: const Color(0xFF16A34A),
+              color: const Color(0xFF078A3C),
               label: 'report_section_free'.tr,
               hint: 'report_section_free_hint'.tr,
             ),
@@ -248,7 +248,7 @@ class ReportCategoryGridScreen extends StatelessWidget {
             _sectionHeader(
               context,
               icon: Icons.workspace_premium_rounded,
-              color: const Color(0xFFF59E0B),
+              color: const Color(0xFFF09300),
               label: 'report_section_premium'.tr,
               hint: 'report_section_premium_hint'.tr,
             ),
@@ -258,22 +258,22 @@ class ReportCategoryGridScreen extends StatelessWidget {
             Container(
               padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
               decoration: BoxDecoration(
-                color: const Color(0xFF8B5CF6).withValues(alpha: 0.08),
+                color: const Color(0xFFFC4076).withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(10.r),
                 border: Border.all(
-                    color: const Color(0xFF8B5CF6).withValues(alpha: 0.25)),
+                    color: const Color(0xFFFC4076).withValues(alpha: 0.25)),
               ),
               child: Row(
                 children: [
                   Icon(Icons.auto_awesome_rounded,
-                      size: 14.sp, color: const Color(0xFF7C3AED)),
+                      size: 14.sp, color: const Color(0xFFE02F68)),
                   SizedBox(width: 8.w),
                   Expanded(
                     child: InterText(
                       text: 'premium_signals_note'.tr,
                       fontSize: 11.sp,
                       fontWeight: FontWeight.w600,
-                      color: const Color(0xFF7C3AED),
+                      color: const Color(0xFFB91D50),
                       maxLines: 3,
                     ),
                   ),
@@ -313,7 +313,7 @@ class ReportCategoryGridScreen extends StatelessWidget {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.08),
+        color: AppColors.softTint(color, 0.08),
         borderRadius: BorderRadius.circular(12.r),
         border: Border.all(color: color.withValues(alpha: 0.25), width: 1),
       ),
@@ -391,10 +391,10 @@ class ReportCategoryGridScreen extends StatelessWidget {
         child: Container(
           padding: EdgeInsets.all(6.w),
           decoration: BoxDecoration(
-            color: cat.color.withValues(alpha: 0.08),
+            color: AppColors.softTint(cat.color, 0.08),
             borderRadius: BorderRadius.circular(12.r),
             border: Border.all(
-              color: cat.color.withValues(alpha: 0.22),
+              color: AppColors.paleTint(cat.color).withValues(alpha: 0.22),
               width: 1.1,
             ),
             boxShadow: [
@@ -459,7 +459,7 @@ class ReportCategoryGridScreen extends StatelessWidget {
                   child: Container(
                     padding: EdgeInsets.all(2),
                     decoration: const BoxDecoration(
-                      color: Color(0xFFF59E0B),
+                      color: Color(0xFFF09300),
                       shape: BoxShape.circle,
                     ),
                     child: Icon(Icons.star_rounded,

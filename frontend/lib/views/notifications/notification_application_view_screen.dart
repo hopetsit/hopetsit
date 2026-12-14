@@ -298,7 +298,7 @@ class _NotificationApplicationViewScreenState
                       text: 'notifications_open_sitter_profile'.tr,
                       fontSize: 14.sp,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.primaryColor,
+                      color: AppColors.ownerText,
                     ),
                   ),
                 ],

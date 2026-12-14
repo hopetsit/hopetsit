@@ -42,7 +42,7 @@ import 'package:hopetsit/widgets/paw_pattern_background.dart';
 import 'package:hopetsit/widgets/rounded_text_button.dart';
 
 /// Vert « vacciné » de la marque (éclairci en sombre par `accentOn`).
-const Color _kVaccineGreen = Color(0xFF16A34A);
+const Color _kVaccineGreen = Color(0xFF078A3C);
 
 class MyPetsScreen extends StatelessWidget {
   const MyPetsScreen({super.key});
@@ -248,7 +248,7 @@ class MyPetsScreen extends StatelessWidget {
             height: 104.w,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: _accent.withValues(alpha: 0.10),
+              color: AppColors.softTint(_accent, 0.10),
               shape: BoxShape.circle,
             ),
             child: Icon(Icons.pets_rounded,
@@ -463,7 +463,7 @@ class _PetCardState extends State<_PetCard> {
   Widget _photo(
       BuildContext context, String? imageUrl, Color accent, Color accentText) {
     final Widget fallback = Container(
-      color: accent.withValues(alpha: 0.12),
+      color: AppColors.softTint(accent, 0.12),
       alignment: Alignment.center,
       child: Icon(Icons.pets_rounded, color: accentText, size: 30.sp),
     );
@@ -496,7 +496,7 @@ class _PetCardState extends State<_PetCard> {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
       decoration: BoxDecoration(
-        color: c.withValues(alpha: 0.14),
+        color: AppColors.softTint(c, 0.14),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(

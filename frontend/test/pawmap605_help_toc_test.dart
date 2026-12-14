@@ -28,7 +28,10 @@ void main() {
       expect(pawmap605I18n[l]!['pm605_help_toc']!.trim(), isNotEmpty, reason: l);
       expect(balade599I18n[l]!['help599_t_dot']!.trim(), isNotEmpty, reason: l);
     }
-    expect(balade599I18n['fr']!['help599_t_dot'], 'Le contour de la patte du menu');
+    expect(balade599I18n['fr']!['help599_t_dot'], 'Le chiot du menu');
+    for (final l in balade599I18n.keys) {
+      expect(balade599I18n[l]!['nav666_pawmap_live'], startsWith('PawMap'), reason: l);
+    }
   });
 
   for (final width in const [375.0, 768.0]) {
@@ -55,12 +58,12 @@ void main() {
     });
   }
 
-  testWidgets('La Balade : petite patte au contour VERT (plus de rond vert)', (t) async {
+  testWidgets('La Balade : le chiot du menu et ses ondes vertes', (t) async {
     await _open(t);
     final paw = find.byKey(const ValueKey<String>('help_balade_dot_paw'), skipOffstage: false);
     expect(paw, findsOneWidget);
-    final glyph = t.widget<PawGlyph>(find.descendant(of: paw, matching: find.byType(PawGlyph), skipOffstage: false));
-    expect(glyph.rimColor, PawLiveDot.green);
-    expect(find.text('Le contour de la patte du menu', skipOffstage: false), findsOneWidget);
+    final live = t.widget<PawMapLiveLogo>(find.descendant(of: paw, matching: find.byType(PawMapLiveLogo), skipOffstage: false));
+    expect(live.color, PawNavTokens.live);
+    expect(find.text('Le chiot du menu', skipOffstage: false), findsOneWidget);
   });
 }

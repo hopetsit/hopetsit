@@ -84,9 +84,9 @@ class ForegroundAlert664 {
 
   static Color accentFor(String recipientRole) {
     final r = recipientRole.toLowerCase();
-    if (r.contains('walker')) return const Color(0xFF16A34A); // vert du profil promeneur
-    if (r.contains('sitter')) return const Color(0xFF2563EB);
-    if (r.contains('owner')) return const Color(0xFFC92A12);
+    if (r.contains('walker')) return const Color(0xFF078A3C); // vert du profil promeneur
+    if (r.contains('sitter')) return const Color(0xFF2B6AFD);
+    if (r.contains('owner')) return const Color(0xFFE53715);
     return AppColors.activeRoleAccent();
   }
 

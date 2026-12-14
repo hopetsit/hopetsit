@@ -359,7 +359,7 @@ class _FriendCardState extends State<FriendCard> {
                         ),
                         if (other.isPremium) ...[
                           SizedBox(width: 4.w),
-                          Icon(Icons.workspace_premium_rounded, size: 14.sp, color: const Color(0xFFE0A100)),
+                          Icon(Icons.workspace_premium_rounded, size: 14.sp, color: const Color(0xFFD07A00)),
                         ],
                       ],
                     ),

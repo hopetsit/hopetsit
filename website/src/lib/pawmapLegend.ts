@@ -135,10 +135,10 @@ export const PLACE_COLOR: Record<string, string> = {
   vet: "#C22323",
   shop: "#945000",
   groomer: "#E23069",
-  park: "#0F3083",
+  park: "#066B32",
   beach: "#123B9C",
   water: "#103288",
-  trainer: "#066230",
+  trainer: "#B86B00",
   hotel: "#1B51CE",
   restaurant: "#C63809",
   other: "#6A3825",
@@ -306,8 +306,8 @@ export function rolesRingGradient(roles: string[] | null | undefined, fallback: 
 }
 /** 27/09 — halo ROSE d'un ami (un seul halo : PawBoost > PawFollow > ami). */
 export const FRIEND_GLOW = "box-shadow:0 0 0 4px rgba(253,86,134,.40),0 0 14px 4px rgba(253,86,134,.62),0 3px 8px rgba(106,29,4,.35);";
-/** 640 — halo rose NET d'un ami en photo (liseré blanc 3 px, anneau rose plein 4 px, lueur) — même rose que l'app (#FD7199). */
-export const FRIEND_GLOW_640 = "box-shadow:0 0 0 3px #fff,0 0 0 7px #FD7199,0 0 18px 6px rgba(253,113,153,.6),0 3px 8px rgba(106,29,4,.35);";
+/** 640 — halo rose NET d'un ami en photo (liseré blanc 3 px, anneau rose plein 4 px, lueur) — même rose que l'app (#FF86A9). */
+export const FRIEND_GLOW_640 = "box-shadow:0 0 0 3px #fff,0 0 0 7px #FF86A9,0 0 18px 6px rgba(255,134,169,.6),0 3px 8px rgba(106,29,4,.35);";
 /**
  * 641 (PAM, Daniel 10/11 : « les pastilles amis sont trop grandes, juste un peu plus grosses que les
  * pastilles normales ») — la photo d'un ami passe de 56 à 30 px : avec son liseré blanc (1 px) et son anneau
@@ -328,7 +328,7 @@ export const ME_PX_1111 = ME_SMALL_1111 ? FRIEND_PX_641 + 6 : 56;
 /** Diamètre passé à `photoPinHtml` pour un ami : 30 (641) ou 56 (640, coupe-circuit). */
 export const FRIEND_PHOTO_PX_641 = FRIEND_SMALL_641 ? FRIEND_PX_641 : 56;
 /** 641 — halo rose d'un ami en petit format : liseré blanc 1 px, anneau rose plein 2 px, lueur courte. */
-export const FRIEND_GLOW_641 = "box-shadow:0 0 0 1px #fff,0 0 0 3px #FD7199,0 0 10px 5px rgba(253,113,153,.55),0 2px 5px rgba(106,29,4,.3);";
+export const FRIEND_GLOW_641 = "box-shadow:0 0 0 1px #fff,0 0 0 3px #FF86A9,0 0 10px 5px rgba(255,134,169,.55),0 2px 5px rgba(106,29,4,.3);";
 const HEART_640 = '<path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>';
 /** 640 — cœur d'un ami, coin haut gauche de sa photo (20 px, dégradé rose, liseré blanc). */
 export function friendHeartBadge640(size = 20, offset = -4): string {

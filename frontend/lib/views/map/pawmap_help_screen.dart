@@ -31,6 +31,7 @@
 // Noms, icônes et couleurs des boutons : UNE source, `kPawRailSpecs` /
 // `kPawDockSpecs` (`pawmap_rail.dart`) et `kPawCapsuleSpecs` — les mêmes que
 // le menu de personnalisation du rail et l'appui long sur la carte.
+import 'package:hopetsit/utils/app_colors.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -63,12 +64,12 @@ import '../../widgets/paw_tab_bar.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
 
 // ── Palette de l'aide (chaude, jamais grise) ──────────────────────────────
-const Color _cream = Color(0xFFFFFBF7);
-const Color _creamDeep = Color(0xFFFCEDE4);
-const Color _inkWarm = Color(0xFF231715);
+const Color _cream = Color(0xFFFFFAF1);
+const Color _creamDeep = Color(0xFFFFEBDE);
+const Color _inkWarm = Color(0xFF210702);
 const Color _cardDark = Color(0xFF321E18);
-const Color _cardDarkDeep = Color(0xFF241916);
-const Color _lineLight = Color(0xFFF3E3DA);
+const Color _cardDarkDeep = Color(0xFF210702);
+const Color _lineLight = Color(0xFFFFE5D6);
 const Color _lineDark = Color(0xFF41271E);
 
 class PawMapHelpScreen extends StatefulWidget {
@@ -291,8 +292,8 @@ class _PawMapHelpScreenState extends State<PawMapHelpScreen> {
         help: 'help2709_duo_b'.tr,
         color: PawMapLegend.sitter,
         wide: true));
-    add('premium', c: const Color(0xFFB7791F));
-    add('boost', c: const Color(0xFF0E7490));
+    add('premium', c: const Color(0xFFC57200));
+    add('boost', c: const Color(0xFF123B9C));
     rows.add(_pinRow(_followEntry(),
         title: 'help2709_follow_t'.tr,
         help: 'help2709_follow_b'.tr,
@@ -306,7 +307,7 @@ class _PawMapHelpScreenState extends State<PawMapHelpScreen> {
     ));
     add('verified', c: PawMapLegend.sitter);
     // 639 — point vert « disponible aujourd'hui », rangé avec les personnes.
-    add('available', c: const Color(0xFF0B7A3B));
+    add('available', c: const Color(0xFF065C2D));
     add('member_group');
     add('request', c: PawMapLegend.owner);
     return rows;
@@ -368,7 +369,7 @@ class _PawMapHelpScreenState extends State<PawMapHelpScreen> {
                     if (e.key == 'spot')
                       _pinRow(_spotNamedEntry(e.label),
                           help: 'help2709_spotname_b'.tr,
-                          color: const Color(0xFFB7791F),
+                          color: const Color(0xFFC57200),
                           wide: true),
                   ],
                   // Signalement : inchangé (emoji du type), décrit sans image.
@@ -525,7 +526,7 @@ class _PawMapHelpScreenState extends State<PawMapHelpScreen> {
                         width: 40.w, height: 40.w, fit: BoxFit.contain,
                         errorBuilder: (_, __, ___) => const _RoundIcon(
                             icon: Icons.emoji_events_rounded,
-                            color: Color(0xFFE8A00A),
+                            color: Color(0xFFE28800),
                             filled: true)),
                     title: 'help607_plush_gold'.tr,
                     help: 'help607_plush_bonus'.tr,
@@ -552,7 +553,7 @@ class _PawMapHelpScreenState extends State<PawMapHelpScreen> {
                     key: const ValueKey<String>('help611_ranks'),
                     icon: const _RoundIcon(
                         icon: Icons.military_tech_rounded,
-                        color: Color(0xFFE07A2E),
+                        color: Color(0xFFF5551A),
                         filled: true),
                     title: 'help611_ranks_t'.tr,
                     help: 'help611_ranks_b'.tr,
@@ -563,7 +564,7 @@ class _PawMapHelpScreenState extends State<PawMapHelpScreen> {
                     key: const ValueKey<String>('help607_pawpoints'),
                     icon: const _RoundIcon(
                         icon: Icons.stars_rounded,
-                        color: Color(0xFFE8A00A),
+                        color: Color(0xFFE28800),
                         filled: true),
                     title: 'help612_earn_t'.tr,
                     help: 'pp607_help_points_body'.tr,
@@ -595,7 +596,7 @@ class _PawMapHelpScreenState extends State<PawMapHelpScreen> {
                     key: const ValueKey<String>('help609_verified'),
                     icon: const _RoundIcon(
                         icon: Icons.verified_rounded,
-                        color: Color(0xFF2563EB),
+                        color: Color(0xFF2B6AFD),
                         filled: true),
                     title: 'help609_verified_title'.tr,
                     help: 'help609_verified_body'.tr,
@@ -661,12 +662,12 @@ class _PawMapHelpScreenState extends State<PawMapHelpScreen> {
                 title: 'help619_r610_sec'.tr,
                 example: 'help619_r610_ex'.tr,
                 children: [
-                  _plainRow('r610_see', Icons.visibility_rounded, const Color(0xFFB42318),
+                  _plainRow('r610_see', Icons.visibility_rounded, const Color(0xFFC22323),
                       filled: true,
                       titleKey: 'help619_r610_see_t',
                       helpKey: 'help619_r610_see_b'),
                   _plainRow('r610_danger', Icons.health_and_safety_rounded,
-                      const Color(0xFFD32F2F),
+                      const Color(0xFFE63131),
                       filled: true,
                       titleKey: 'help619_r610_danger_t',
                       helpKey: 'help619_r610_danger_b'),
@@ -680,7 +681,7 @@ class _PawMapHelpScreenState extends State<PawMapHelpScreen> {
                       filled: true,
                       titleKey: 'help619_r610_lost_t',
                       helpKey: 'help619_r610_lost_b'),
-                  _plainRow('r610_sam', Icons.favorite_rounded, const Color(0xFFE8A00A),
+                  _plainRow('r610_sam', Icons.favorite_rounded, const Color(0xFFE28800),
                       filled: true,
                       titleKey: 'help619_r610_sam_t',
                       helpKey: 'help619_r610_sam_b'),
@@ -859,11 +860,11 @@ PawLegendEntry _followEntry() {
 /// v587 — texte courant de l'aide : encre chaude #3B2A26 (jamais de gris),
 /// crème chaude en mode sombre.
 Color _warmBody(BuildContext context) =>
-    PawMapTheme.isDark(context) ? const Color(0xFFEBDDD6) : const Color(0xFF42261F);
+    PawMapTheme.isDark(context) ? const Color(0xFFFFDFCD) : const Color(0xFF42261F);
 
 /// Encre des titres : #231715 le jour, crème la nuit.
 Color _titleInk(BuildContext context) =>
-    PawMapTheme.isDark(context) ? const Color(0xFFFBEFE6) : _inkWarm;
+    PawMapTheme.isDark(context) ? const Color(0xFFFFECDF) : _inkWarm;
 
 bool _reduceMotion(BuildContext context) =>
     MediaQuery.maybeDisableAnimationsOf(context) ?? false;
@@ -945,12 +946,12 @@ BoxDecoration _cardDecoration(BuildContext context, {Color? border}) {
     border: Border.all(
       color: border ??
           (dark
-              ? const Color(0xFFFF9A85).withValues(alpha: 0.18)
+              ? const Color(0xFFFFB588).withValues(alpha: 0.18)
               : PawMapTheme.accent.withValues(alpha: 0.16)),
     ),
     boxShadow: [
       BoxShadow(
-        color: (dark ? const Color(0xFF0E0605) : const Color(0xFF9A3412))
+        color: (dark ? const Color(0xFF210702) : const Color(0xFFA82E06))
             .withValues(alpha: dark ? 0.35 : 0.10),
         blurRadius: 18,
         offset: const Offset(0, 8),
@@ -1053,9 +1054,9 @@ class _MiniMapPainter extends CustomPainter {
     canvas.save();
     canvas.clipRRect(rr);
     canvas.drawRRect(
-        rr, Paint()..color = dark ? const Color(0xFF3A2620) : const Color(0xFFFFEBDD));
+        rr, Paint()..color = dark ? const Color(0xFF3A2620) : const Color(0xFFFFE9DA));
     final street = Paint()
-      ..color = dark ? const Color(0xFF55362B) : const Color(0xFFF6D2BC)
+      ..color = dark ? const Color(0xFF4C2011) : const Color(0xFFFFD0B2)
       ..strokeWidth = w * 0.07
       ..strokeCap = StrokeCap.round;
     canvas.drawLine(Offset(-4, h * 0.62), Offset(w + 4, h * 0.38), street);
@@ -1063,7 +1064,7 @@ class _MiniMapPainter extends CustomPainter {
     canvas.drawLine(Offset(w * 0.72, -4), Offset(w * 0.8, h + 4), street..strokeWidth = w * 0.045);
     // Parc.
     canvas.drawCircle(Offset(w * 0.12, h * 0.18), w * 0.14,
-        Paint()..color = const Color(0xFF16A34A).withValues(alpha: dark ? 0.35 : 0.22));
+        Paint()..color = const Color(0xFF078A3C).withValues(alpha: dark ? 0.35 : 0.22));
     canvas.restore();
 
     void dot(Offset c, Color col, {Color? glow}) {
@@ -1115,10 +1116,10 @@ class _PrivacyCard extends StatelessWidget {
       width: double.infinity,
       padding: EdgeInsets.all(14.w),
       decoration: BoxDecoration(
-        color: dark ? const Color(0xFF15291B) : const Color(0xFFE9F7EE),
+        color: dark ? const Color(0xFF15291B) : const Color(0xFFE4FAED),
         borderRadius: BorderRadius.circular(22.r),
         border: Border.all(
-            color: (dark ? const Color(0xFF43B862) : const Color(0xFF2E9E48))
+            color: (dark ? const Color(0xFF1CBF5E) : const Color(0xFF078A3C))
                 .withValues(alpha: 0.4)),
       ),
       child: Row(
@@ -1132,7 +1133,7 @@ class _PrivacyCard extends StatelessWidget {
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [Color(0xFF43B862), Color(0xFF1F7A37)],
+                colors: [Color(0xFF1CBF5E), Color(0xFF077A38)],
               ),
             ),
             child: Icon(Icons.lock_rounded, color: Colors.white, size: 20.sp),
@@ -1146,14 +1147,14 @@ class _PrivacyCard extends StatelessWidget {
                     style: PawMapTheme.fontOn(context,
                         size: 14.sp,
                         weight: FontWeight.w800,
-                        color: dark ? const Color(0xFF7FE39A) : const Color(0xFF1F7A37))),
+                        color: dark ? const Color(0xFF76DDA1) : const Color(0xFF077A38))),
                 SizedBox(height: 3.h),
                 Text('help2709_priv_b'.tr,
                     style: PawMapTheme.fontOn(context,
                         size: 12.5.sp,
                         weight: FontWeight.w500,
                         height: 1.4,
-                        color: dark ? const Color(0xFFDDEFE2) : const Color(0xFF1B4D2B))),
+                        color: dark ? const Color(0xFFD0F5E0) : const Color(0xFF1B4D2B))),
               ],
             ),
           ),
@@ -1181,10 +1182,10 @@ class _RadiusPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final c = size.center(Offset.zero);
     final r = size.width / 2 - 2;
-    const green = Color(0xFF2E9E48);
+    const green = Color(0xFF078A3C);
     canvas.drawCircle(c, r, Paint()..color = green.withValues(alpha: dark ? 0.22 : 0.14));
     final dash = Paint()
-      ..color = dark ? const Color(0xFF7FE39A) : green
+      ..color = dark ? const Color(0xFF76DDA1) : green
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.8
       ..strokeCap = StrokeCap.round;
@@ -1204,7 +1205,7 @@ class _RadiusPainter extends CustomPainter {
       ..lineTo(c.dx - hs * 0.5, c.dy)
       ..lineTo(c.dx - hs * 0.7, c.dy)
       ..close();
-    canvas.drawPath(house, Paint()..color = dark ? const Color(0xFFDDEFE2) : const Color(0xFF1F7A37));
+    canvas.drawPath(house, Paint()..color = dark ? const Color(0xFFD0F5E0) : const Color(0xFF077A38));
     // Le rond affiché, quelque part dans le rayon.
     final p = c + Offset(r * 0.52, -r * 0.5);
     canvas.drawCircle(p, size.width * 0.11, Paint()..color = Colors.white);
@@ -1302,7 +1303,7 @@ class _SectionTitle extends StatelessWidget {
                 gradient: const LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [Color(0xFFE0553F), PawMapTheme.accent, Color(0xFF9E1F0B)],
+                  colors: [Color(0xFFFD6D1C), PawMapTheme.accent, Color(0xFFCF3A0B)],
                 ),
                 boxShadow: [
                   BoxShadow(
@@ -1392,7 +1393,7 @@ class _RoundIcon extends StatelessWidget {
                 end: Alignment.bottomRight,
                 colors: [Color.lerp(color, Colors.white, 0.14)!, color])
             : null,
-        color: filled ? null : color.withValues(alpha: 0.14),
+        color: filled ? null : AppColors.softTint(color, 0.14),
         shape: BoxShape.circle,
         border: Border.all(
             color: filled ? Colors.white : color.withValues(alpha: 0.45),
@@ -1533,7 +1534,7 @@ class _HaloTrioState extends State<_HaloTrio> with SingleTickerProviderStateMixi
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(Icons.workspace_premium_rounded,
-                  size: 16.sp, color: const Color(0xFFE2A21A)),
+                  size: 16.sp, color: const Color(0xFFF09300)),
               SizedBox(height: 4.h),
               FittedBox(
                 fit: BoxFit.scaleDown,
@@ -1593,7 +1594,7 @@ class _Example extends StatelessWidget {
                   style: PawMapTheme.fontOn(context,
                       size: 12.5.sp,
                       weight: FontWeight.w800,
-                      color: dark ? const Color(0xFFFF9A85) : PawMapTheme.accent),
+                      color: dark ? const Color(0xFFFFB588) : PawMapTheme.accent),
                 ),
                 TextSpan(
                   text: text,
@@ -1639,11 +1640,11 @@ class _FaqCard extends StatelessWidget {
             height: 24.w,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: PawMapTheme.accent.withValues(alpha: dark ? 0.3 : 0.12),
+              color: AppColors.softTint(PawMapTheme.accent, dark ? 0.3 : 0.12),
               shape: BoxShape.circle,
             ),
             child: Icon(Icons.question_mark_rounded,
-                size: 14.sp, color: dark ? const Color(0xFFFF9A85) : PawMapTheme.accent),
+                size: 14.sp, color: dark ? const Color(0xFFFFB588) : PawMapTheme.accent),
           ),
           SizedBox(width: 10.w),
           Expanded(
@@ -1694,7 +1695,7 @@ class _VisibilityCard extends StatelessWidget {
                 width: 26.w,
                 height: 26.w,
                 decoration: BoxDecoration(
-                  color: c.withValues(alpha: dark ? 0.28 : 0.12),
+                  color: AppColors.softTint(c, dark ? 0.28 : 0.12),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(icon, size: 15.sp, color: PawMapTheme.toneOn(context, c)),
@@ -1776,7 +1777,7 @@ class _LiveShareCard extends StatelessWidget {
               gradient: const LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [Color(0xFF9B6BF5), PawMapLegend.pawFollow],
+                colors: [Color(0xFFFD779D), PawMapLegend.pawFollow],
               ),
               shape: BoxShape.circle,
               boxShadow: [
@@ -2062,8 +2063,8 @@ class _TocChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color fill = dark ? const Color(0xFF3A2420) : const Color(0xFFFCE4D8);
-    final Color ink = dark ? const Color(0xFFFBEFE6) : const Color(0xFF7A1D0C);
+    final Color fill = dark ? const Color(0xFF3A2420) : const Color(0xFFFFE4D3);
+    final Color ink = dark ? const Color(0xFFFFECDF) : const Color(0xFF832404);
     return Semantics(
       button: true,
       label: number == null ? label : '$number. $label',
@@ -2092,7 +2093,7 @@ class _TocChip extends StatelessWidget {
                       gradient: const LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
-                        colors: [Color(0xFFE0553F), PawMapTheme.accent, Color(0xFF9E1F0B)],
+                        colors: [Color(0xFFFD6D1C), PawMapTheme.accent, Color(0xFFCF3A0B)],
                       ),
                       border: Border.all(color: Colors.white, width: 1.4),
                     ),
@@ -2125,33 +2126,18 @@ class _TocChip extends StatelessWidget {
   }
 }
 
-/// v605 — la patte du menu en petit, CONTOUR VERT (un ami est en direct) :
-/// le même dessin que le menu (`PawGlyph`), jamais un simple point.
+/// 666 — le chiot du menu avec ses ondes vertes (un ami est en direct) :
+/// le même dessin que le menu.
 class _GreenRimPaw extends StatelessWidget {
   const _GreenRimPaw({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 44.w,
-      height: 44.w,
-      child: FittedBox(
-        fit: BoxFit.contain,
-        child: SizedBox(
-          width: kPawTabBarPawBox,
-          height: kPawTabBarPawBox,
-          child: PawGlyph(
-            size: kPawTabBarPawBox,
-            rimColor: PawLiveDot.green,
-            toeProgress: const <double>[1, 1, 1, 1],
-            toeOpacity: const <double>[1, 1, 1, 1],
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => SizedBox(
+        width: 44.w,
+        height: 44.w,
+        child: Center(child: PawMapLiveLogo(width: 44.w)),
+      );
 }
-
 
 /// 612 — une ligne par rang : la pastille telle qu'affichée dans l'app
 /// (profil, fiche de la carte) et « dès N PawPoints ».
@@ -2210,7 +2196,7 @@ class _WeekBadge619 extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFFA9703F), Color(0xFF6B4F3A), Color(0xFF4A2E1A)],
+          colors: [Color(0xFFD88000), Color(0xFF62301D), Color(0xFF4A2E1A)],
         ),
         border: Border.all(color: Colors.white, width: 2),
         boxShadow: [

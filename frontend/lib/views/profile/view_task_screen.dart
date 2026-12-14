@@ -187,7 +187,7 @@ class ViewTaskScreen extends StatelessWidget {
               text: 'common_delete'.tr,
               fontSize: 14.sp,
               fontWeight: FontWeight.w700,
-              color: AppColors.primaryColor,
+              color: AppColors.ownerText,
             ),
           ),
         ],

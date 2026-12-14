@@ -33,7 +33,7 @@ ok("ami : photo 30 px, 36 px tout compris = +10 à +15 % d'une pastille normale,
   assert.equal(m.FRIEND_PX_641, 30);
   assert.equal(m.FRIEND_PHOTO_PX_641, 30);
   const blanc = num(m.FRIEND_GLOW_641, /0 0 0 (\d+)px #fff/);
-  const rose = num(m.FRIEND_GLOW_641, /0 0 0 (\d+)px #FD7199/);
+  const rose = num(m.FRIEND_GLOW_641, /0 0 0 (\d+)px #FF86A9/);
   assert.equal(blanc, 1);
   assert.equal(rose, 3); // 1 px de blanc + 2 px de rose
   const total = m.FRIEND_PX_641 + 2 * rose;
@@ -90,7 +90,7 @@ ok("« moi » : inchangé (56 px, anneau 3 px + liseré 2 px, jamais de halo ros
   assert.match(h, /padding:3px;box-shadow/);
   assert.match(h, /border:2px solid #fff;/);
   assert.match(h, /width:24px;height:24px;/); // couronne de « moi »
-  assert.ok(!h.includes("#FD7199"));
+  assert.ok(!h.includes("#FF86A9"));
   assert.equal(count(h, /data-heart-640/g), 0);
 });
 

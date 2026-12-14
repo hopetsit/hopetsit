@@ -18,7 +18,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:hopetsit/views/booking/widgets/booking_ui_kit.dart';
 import 'package:hopetsit/widgets/paw_pattern_background.dart';
 
-const Color _kOwnerAccent = Color(0xFFC92A12);
+const Color _kOwnerAccent = Color(0xFFE53715);
 
 /// Les 4 onglets réels de la page Réservations.
 const List<String> _values = <String>['all', 'refunded', 'paid', 'factures'];
@@ -304,7 +304,7 @@ void main() {
       const PawPatternPainter same =
           PawPatternPainter(color: _kOwnerAccent, opacity: 0.05);
       const PawPatternPainter other =
-          PawPatternPainter(color: Color(0xFF2563EB), opacity: 0.05);
+          PawPatternPainter(color: Color(0xFF2B6AFD), opacity: 0.05);
       const PawPatternPainter fainter =
           PawPatternPainter(color: _kOwnerAccent, opacity: 0.02);
       expect(a.shouldRepaint(same), isFalse);

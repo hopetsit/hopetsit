@@ -13,7 +13,7 @@ class NotificationBadge extends StatelessWidget {
     super.key,
     required this.count,
     this.cap = 9,
-    this.background = const Color(0xFFE53935),
+    this.background = const Color(0xFFE63131),
     this.foreground = Colors.white,
   });
 

@@ -16,7 +16,7 @@ import 'package:hopetsit/localization/v565/fixes576_i18n.dart';
 import 'package:hopetsit/localization/v565/profile575_i18n.dart';
 import 'package:hopetsit/views/profile/widgets/profile_about_fields.dart';
 
-const Color _kWalker = Color(0xFF16A34A);
+const Color _kWalker = Color(0xFF078A3C);
 
 class _T extends Translations {
   @override

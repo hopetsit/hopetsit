@@ -124,14 +124,14 @@ class ProfileCompletionCard extends StatelessWidget {
               Container(
                 padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
                 decoration: BoxDecoration(
-                  color: accent.withValues(alpha: 0.12),
+                  color: AppColors.softTint(accent, 0.12),
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: InterText(
                   text: '$percent %',
                   fontSize: 12.sp,
                   fontWeight: FontWeight.w800,
-                  color: accent,
+                  color: AppColors.accentOn(context, accent),
                 ),
               ),
             ],
@@ -142,7 +142,7 @@ class ProfileCompletionCard extends StatelessWidget {
             child: LinearProgressIndicator(
               value: percent / 100,
               minHeight: 8.h,
-              backgroundColor: accent.withValues(alpha: 0.12),
+              backgroundColor: AppColors.softTint(accent, 0.12),
               valueColor: AlwaysStoppedAnimation<Color>(accent),
             ),
           ),
@@ -164,20 +164,20 @@ class ProfileCompletionCard extends StatelessWidget {
                   child: Container(
                     padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 7.h),
                     decoration: BoxDecoration(
-                      color: accent.withValues(alpha: 0.08),
+                      color: AppColors.softTint(accent, 0.08),
                       borderRadius: BorderRadius.circular(999),
                       border: Border.all(color: accent.withValues(alpha: 0.30)),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.add_rounded, size: 14.sp, color: accent),
+                        Icon(Icons.add_rounded, size: 14.sp, color: AppColors.accentOn(context, accent)),
                         SizedBox(width: 4.w),
                         OneLine657(child: InterText(
                           text: m.labelKey.tr,
                           fontSize: 12.sp,
                           fontWeight: FontWeight.w600,
-                          color: accent,
+                          color: AppColors.accentOn(context, accent),
                           maxLines: 1,
                         )),
                       ],

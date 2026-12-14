@@ -31,7 +31,7 @@ class BillingMissingBanner extends StatelessWidget {
     return Padding(
       padding: margin ?? EdgeInsets.zero,
       child: Material(
-        color: accent.withValues(alpha: 0.08),
+        color: AppColors.softTint(accent, 0.08),
         borderRadius: BorderRadius.circular(16.r),
         clipBehavior: Clip.antiAlias,
         child: InkWell(

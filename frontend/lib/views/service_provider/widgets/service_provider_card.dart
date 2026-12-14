@@ -192,13 +192,13 @@ class _ServiceProviderCardState extends State<ServiceProviderCard> {
           color: AppColors.card(context),
           borderRadius: BorderRadius.circular(11.r),
           border: widget.isBoosted
-              ? Border.all(color: const Color(0xFFD4AF37), width: 2.5)
+              ? Border.all(color: const Color(0xFFF5990A), width: 2.5)
               : null,
           boxShadow: [
             // v23.1 part 250 — perf : blur boost 14→8 (peinture GPU low-end).
             if (widget.isBoosted)
               BoxShadow(
-                color: const Color(0xFFD4AF37).withValues(alpha: 0.35),
+                color: const Color(0xFFF5990A).withValues(alpha: 0.35),
                 blurRadius: 8,
                 spreadRadius: 1,
               ),
@@ -307,7 +307,7 @@ class _ServiceProviderCardState extends State<ServiceProviderCard> {
                                       // v449 — vérifié = VERT + plus gros (gaté
                                       // sur identityVerified = KYC payé 3€).
                                       Icons.verified,
-                                      color: const Color(0xFF16A34A),
+                                      color: const Color(0xFF078A3C),
                                       size: 18.sp,
                                     ),
                                   ),
@@ -318,7 +318,7 @@ class _ServiceProviderCardState extends State<ServiceProviderCard> {
                                   Tooltip(
                                     message: 'top_sitter_badge'.tr,
                                     child: Icon(Icons.emoji_events_rounded,
-                                        color: const Color(0xFFD97706), size: 16.sp),
+                                        color: const Color(0xFFCE7900), size: 16.sp),
                                   ),
                                 ],
                                 // v23.1 part 253 — badge Boost harmonise
@@ -479,8 +479,7 @@ class _ServiceProviderCardState extends State<ServiceProviderCard> {
                                   Container(
                                     padding: EdgeInsets.all(6.w),
                                     decoration: BoxDecoration(
-                                      color: AppColors.primaryColor.withValues(alpha: 
-                                        0.1,
+                                      color: AppColors.softTint(AppColors.primaryColor, 0.1,
                                       ),
                                       borderRadius: BorderRadius.circular(6.r),
                                     ),
@@ -496,7 +495,7 @@ class _ServiceProviderCardState extends State<ServiceProviderCard> {
                                       text: 'service_card_block'.tr,
                                       fontSize: 14.sp,
                                       fontWeight: FontWeight.w600,
-                                      color: AppColors.primaryColor,
+                                      color: AppColors.ownerText,
                                     ),
                                   ),
                                 ],
@@ -764,17 +763,17 @@ class _ServiceProviderCardState extends State<ServiceProviderCard> {
                                 if (widget.identityVerified) ...[
                                   SizedBox(width: 4.w),
                                   Icon(Icons.verified,
-                                      color: const Color(0xFF16A34A), size: 16.sp),
+                                      color: const Color(0xFF078A3C), size: 16.sp),
                                 ],
                                 if (widget.isTopSitter) ...[
                                   SizedBox(width: 4.w),
                                   Icon(Icons.emoji_events_rounded,
-                                      size: 14.sp, color: const Color(0xFFE0A100)),
+                                      size: 14.sp, color: const Color(0xFFD07A00)),
                                 ],
                                 if (widget.isBoosted) ...[
                                   SizedBox(width: 4.w),
                                   Icon(Icons.local_fire_department_rounded,
-                                      size: 14.sp, color: const Color(0xFFE0361F)),
+                                      size: 14.sp, color: const Color(0xFFEB4317)),
                                 ],
                               ],
                             ),
@@ -833,7 +832,7 @@ class _ServiceProviderCardState extends State<ServiceProviderCard> {
                       padding: EdgeInsets.symmetric(
                           horizontal: 10.w, vertical: 4.h),
                       decoration: BoxDecoration(
-                        color: accent.withValues(alpha: 0.12),
+                        color: AppColors.softTint(accent, 0.12),
                         borderRadius: BorderRadius.circular(14.r),
                       ),
                       child: PoppinsText(
@@ -1114,12 +1113,12 @@ class _ServiceProviderCardState extends State<ServiceProviderCard> {
     final serviceLower = (widget.booking?.serviceType ?? '').toLowerCase();
     if (serviceLower.contains('walking') ||
         serviceLower.contains('dog_walking')) {
-      return const Color(0xFF16A34A);
+      return const Color(0xFF078A3C);
     }
     if (serviceLower.contains('sitting') ||
         serviceLower.contains('day_care') ||
         serviceLower.contains('boarding')) {
-      return const Color(0xFF2563EB);
+      return const Color(0xFF2B6AFD);
     }
     return AppColors.primaryColor;
   }
@@ -1161,7 +1160,7 @@ class _ServiceProviderCardState extends State<ServiceProviderCard> {
                   text: priceLabel,
                   fontSize: 12.sp,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.primaryColor,
+                  color: AppColors.ownerText,
                 ),
               ),
             ),
@@ -1172,7 +1171,7 @@ class _ServiceProviderCardState extends State<ServiceProviderCard> {
                 width: double.infinity,
                 padding: EdgeInsets.symmetric(vertical: 8.h, horizontal: 12.w),
                 decoration: BoxDecoration(
-                  color: AppColors.primaryColor.withValues(alpha: 0.08),
+                  color: AppColors.softTint(AppColors.primaryColor, 0.08),
                   borderRadius: BorderRadius.circular(12.r),
                 ),
                 child: Row(
@@ -1184,7 +1183,7 @@ class _ServiceProviderCardState extends State<ServiceProviderCard> {
                       text: '${'estimated_cost_label'.tr}: ${CurrencyHelper.formatCompact(widget.currencyCode, widget.estimatedCost!)}',
                       fontSize: 13.sp,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.primaryColor,
+                      color: AppColors.ownerText,
                     ),
                     SizedBox(width: 4.w),
                     InterText(

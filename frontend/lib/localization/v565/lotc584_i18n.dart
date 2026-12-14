@@ -30,7 +30,7 @@ const Map<String, Map<String, String>> lotC584I18n =
     'pawmap_legend_spot_group': 'Several PawSpots',
     'pawmap_legend_request': "An owner's request (price inside)",
     'pawmap_legend_premium': 'Crown = Paw Premium member',
-    'pawmap_legend_boost': 'Turquoise glow + rocket = PawBoost profile or listing',
+    'pawmap_legend_boost': 'Blue glow + rocket = PawBoost profile or listing',
     'pawmap_legend_verified': 'Blue check = verified identity',
     'pawmap_legend_friends_only':
         'Dotted ring + crossed eye = you are visible to your friends only',
@@ -143,7 +143,7 @@ const Map<String, Map<String, String>> lotC584I18n =
     'pawmap_legend_spot_group': 'Plusieurs PawSpots',
     'pawmap_legend_request': "Demande d'un propriétaire (prix dedans)",
     'pawmap_legend_premium': 'Couronne = membre Paw Premium',
-    'pawmap_legend_boost': 'Lueur turquoise + fusée = profil ou annonce PawBoost',
+    'pawmap_legend_boost': 'Lueur bleu + fusée = profil ou annonce PawBoost',
     'pawmap_legend_verified': 'Coche bleue = identité vérifiée',
     'pawmap_legend_friends_only':
         'Anneau pointillé + œil barré = tu es visible par tes amis seulement',
@@ -256,7 +256,7 @@ const Map<String, Map<String, String>> lotC584I18n =
     'pawmap_legend_spot_group': 'Varios PawSpots',
     'pawmap_legend_request': 'Solicitud de un propietario (precio dentro)',
     'pawmap_legend_premium': 'Corona = miembro Paw Premium',
-    'pawmap_legend_boost': 'Brillo turquesa + cohete = perfil o anuncio PawBoost',
+    'pawmap_legend_boost': 'Brillo azul + cohete = perfil o anuncio PawBoost',
     'pawmap_legend_verified': 'Marca azul = identidad verificada',
     'pawmap_legend_friends_only':
         'Anillo punteado + ojo tachado = solo tus amigos te ven',
@@ -482,7 +482,7 @@ const Map<String, Map<String, String>> lotC584I18n =
     'pawmap_legend_spot_group': 'Più PawSpot',
     'pawmap_legend_request': 'Richiesta di un proprietario (prezzo dentro)',
     'pawmap_legend_premium': 'Corona = membro Paw Premium',
-    'pawmap_legend_boost': 'Bagliore turchese + razzo = profilo o annuncio PawBoost',
+    'pawmap_legend_boost': 'Bagliore blu + razzo = profilo o annuncio PawBoost',
     'pawmap_legend_verified': 'Spunta blu = identità verificata',
     'pawmap_legend_friends_only':
         'Anello tratteggiato + occhio barrato = ti vedono solo i tuoi amici',
@@ -595,7 +595,7 @@ const Map<String, Map<String, String>> lotC584I18n =
     'pawmap_legend_spot_group': 'Vários PawSpots',
     'pawmap_legend_request': 'Pedido de um dono (preço dentro)',
     'pawmap_legend_premium': 'Coroa = membro Paw Premium',
-    'pawmap_legend_boost': 'Brilho turquesa + foguetão = perfil ou anúncio PawBoost',
+    'pawmap_legend_boost': 'Brilho azul + foguetão = perfil ou anúncio PawBoost',
     'pawmap_legend_verified': 'Visto azul = identidade verificada',
     'pawmap_legend_friends_only':
         'Anel tracejado + olho riscado = só os teus amigos te veem',
@@ -708,7 +708,7 @@ const Map<String, Map<String, String>> lotC584I18n =
     'pawmap_legend_spot_group': '여러 PawSpot',
     'pawmap_legend_request': '반려인의 요청 (가격 표시)',
     'pawmap_legend_premium': '왕관 = Paw Premium 회원',
-    'pawmap_legend_boost': '청록빛 + 로켓 = PawBoost 프로필 또는 게시물',
+    'pawmap_legend_boost': '파랑빛 + 로켓 = PawBoost 프로필 또는 게시물',
     'pawmap_legend_verified': '파란 체크 = 신원 확인됨',
     'pawmap_legend_friends_only': '점선 테두리 + 가려진 눈 = 친구에게만 보임',
     'pawmap_legend_report': '제보 (48시간)',
@@ -813,7 +813,7 @@ const Map<String, Map<String, String>> lotC584I18n =
     'pawmap_legend_spot_group': '複数のPawSpot',
     'pawmap_legend_request': '飼い主のリクエスト（料金つき）',
     'pawmap_legend_premium': '王冠 = Paw Premium会員',
-    'pawmap_legend_boost': 'ターコイズの光 + ロケット = PawBoostのプロフィールや投稿',
+    'pawmap_legend_boost': '青の光 + ロケット = PawBoostのプロフィールや投稿',
     'pawmap_legend_verified': '青いチェック = 本人確認済み',
     'pawmap_legend_friends_only': '点線の輪 + 目のマーク = 友だちだけに表示中',
     'pawmap_legend_report': '報告（48時間）',

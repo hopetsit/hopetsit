@@ -26,7 +26,7 @@ class BoostBadge extends StatelessWidget {
       padding: EdgeInsets.symmetric(horizontal: 9.w, vertical: 4.5.h),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFFFFA000), Color(0xFFEF4444)],
+          colors: [Color(0xFFF09300), Color(0xFFE63131)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -37,7 +37,7 @@ class BoostBadge extends StatelessWidget {
         ),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFFEF4444).withValues(alpha: 0.32),
+            color: const Color(0xFFE63131).withValues(alpha: 0.32),
             blurRadius: 8,
             spreadRadius: -2,
             offset: const Offset(0, 3),
@@ -76,7 +76,7 @@ class TopProviderBadge extends StatelessWidget {
       padding: EdgeInsets.symmetric(horizontal: 9.w, vertical: 4.5.h),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFFFFE9A8), Color(0xFFF6D169)],
+          colors: [Color(0xFFFFE0A7), Color(0xFFFFC35D)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -87,7 +87,7 @@ class TopProviderBadge extends StatelessWidget {
         ),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFFB8860B).withValues(alpha: 0.26),
+            color: const Color(0xFFB06300).withValues(alpha: 0.26),
             blurRadius: 8,
             spreadRadius: -2,
             offset: const Offset(0, 3),
@@ -98,7 +98,7 @@ class TopProviderBadge extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(Icons.workspace_premium_rounded,
-              size: 12.sp, color: const Color(0xFF8A6508)),
+              size: 12.sp, color: const Color(0xFF7F4300)),
           SizedBox(width: 4.w),
           OneLine657(child: InterText(
             text: 'top_badge'.tr,
@@ -106,7 +106,7 @@ class TopProviderBadge extends StatelessWidget {
             fontWeight: FontWeight.w800,
             maxLines: 1,
             letterSpacing: 0.1,
-            color: const Color(0xFF8A6508),
+            color: const Color(0xFF7F4300),
           )),
         ],
       ),

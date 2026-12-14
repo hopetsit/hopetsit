@@ -201,7 +201,7 @@ Widget _host(Widget child,
     {Locale locale = const Locale('fr', 'FR'),
     double scale = 1.0,
     Brightness brightness = Brightness.light,
-    Color accent = const Color(0xFFC92A12),
+    Color accent = const Color(0xFFE53715),
     GlobalKey? boundary}) {
   return lotdApp(
     Builder(
@@ -797,7 +797,7 @@ void main() {
             ),
             const SizedBox(height: 16),
             ColoredBox(
-              color: const Color(0xFF188A42),
+              color: const Color(0xFF077A38),
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(12, 0, 12, 14),
                 child: Column(
@@ -812,7 +812,7 @@ void main() {
                       distance: '4,5 km',
                       city: 'Saint-Rémy-lès-Chevreuse',
                       others: 2,
-                      accent: const Color(0xFF16A34A),
+                      accent: const Color(0xFF078A3C),
                       onOpen: () {},
                       onOthers: () {},
                     ),
@@ -822,7 +822,7 @@ void main() {
                       price: '',
                       distance: '~8 km',
                       compact: true,
-                      accent: const Color(0xFF16A34A),
+                      accent: const Color(0xFF078A3C),
                       onOpen: () {},
                     ),
                   ],
@@ -835,7 +835,7 @@ void main() {
     for (final Locale l in kLocales) {
       testWidgets('${l.languageCode} · 320 px · texte ×1,5 : rien ne déborde, rien n\'est coupé', (tester) async {
         lotdPhone(tester, width: 320, height: 2600);
-        await tester.pumpWidget(_host(Builder(builder: (_) => all(const Color(0xFFC92A12))), locale: l, scale: 1.5));
+        await tester.pumpWidget(_host(Builder(builder: (_) => all(const Color(0xFFE53715))), locale: l, scale: 1.5));
         await lotdSettle(tester);
         expect(tester.takeException(), isNull);
         // Aucune clé brute, aucun texte tronqué en « … » par le rendu.
@@ -858,7 +858,7 @@ void main() {
       int opened = 0;
       lotdPhone(tester);
       await tester.pumpWidget(_host(MessagesCard663(
-          writers: writers.take(2).toList(), accent: const Color(0xFFC92A12), onOpen: () => opened++)));
+          writers: writers.take(2).toList(), accent: const Color(0xFFE53715), onOpen: () => opened++)));
       await lotdSettle(tester);
       expect(find.text('À lire'), findsOneWidget);
       expect(find.text("2 gardiens et promeneurs t'ont écrit"), findsOneWidget);
@@ -873,7 +873,7 @@ void main() {
       final taps = <String>[];
       lotdPhone(tester);
       await tester.pumpWidget(_host(MoreLines663(
-        accent: const Color(0xFFC92A12),
+        accent: const Color(0xFFE53715),
         max: 2,
         onSeeAll: () => taps.add('all'),
         lines: <MoreLine663>[
@@ -895,7 +895,7 @@ void main() {
     testWidgets('rien de caché : la ligne des messages reste visible même derrière 4 dossiers', (tester) async {
       lotdPhone(tester, height: 1200);
       await tester.pumpWidget(_host(MoreLines663(
-        accent: const Color(0xFFC92A12),
+        accent: const Color(0xFFE53715),
         onSeeAll: () {},
         lines: <MoreLine663>[
           for (final id in <String>['b1', 'b2', 'b3', 'b4', 'b5'])
@@ -926,13 +926,13 @@ void main() {
               distance: '4,5 km',
               city: 'Zone test',
               others: 2,
-              accent: const Color(0xFF16A34A),
+              accent: const Color(0xFF078A3C),
               onOpen: () => opened++,
               onOthers: () => others++,
             ),
           ],
         ),
-        accent: const Color(0xFF16A34A),
+        accent: const Color(0xFF078A3C),
       ));
       await lotdSettle(tester);
       expect(find.text('Nouvelle promenade près de chez toi'), findsOneWidget);
@@ -956,10 +956,10 @@ void main() {
           slot: 'Demain, dimanche 13 décembre · 10 h 30–11 h 30 · 1 h',
           distance: '~8 km',
           compact: true,
-          accent: const Color(0xFF2563EB),
+          accent: const Color(0xFF2B6AFD),
           onOpen: () => opened++,
         ),
-        accent: const Color(0xFF2563EB),
+        accent: const Color(0xFF2B6AFD),
       ));
       await lotdSettle(tester);
       expect(find.text('Nouvelle garde près de chez toi'), findsOneWidget);
@@ -978,7 +978,7 @@ void main() {
               onPressed: () => showUnreadSheet663(
                 context,
                 writers: writers,
-                accent: const Color(0xFFC92A12),
+                accent: const Color(0xFFE53715),
                 onOpen: (UnreadWriter663 w) => got.add(w.conversationId),
                 onSeeAll: () => got.add('all'),
               ),
@@ -1007,7 +1007,7 @@ void main() {
       testWidgets('capture ${b.name} (écrite seulement si ACC663_SHOT est donné)', (tester) async {
         final key = GlobalKey();
         lotdPhone(tester, width: 375, height: 1500);
-        await tester.pumpWidget(_host(Builder(builder: (_) => all(const Color(0xFFC92A12))), brightness: b, boundary: key));
+        await tester.pumpWidget(_host(Builder(builder: (_) => all(const Color(0xFFE53715))), brightness: b, boundary: key));
         await lotdSettle(tester);
         expect(tester.takeException(), isNull);
         if (_shots.isEmpty) return;

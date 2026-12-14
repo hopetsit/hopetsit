@@ -80,7 +80,7 @@ Future<bool> showPaymentConfirmSheet(
                 width: 44.w,
                 height: 44.w,
                 decoration: BoxDecoration(
-                  color: c.withValues(alpha: 0.12),
+                  color: AppColors.softTint(c, 0.12),
                   borderRadius: BorderRadius.circular(14.r),
                 ),
                 child: Icon(icon, color: c, size: 22.sp),
@@ -546,7 +546,7 @@ class SavedCardRow extends StatelessWidget {
   Widget _chip(String label, Color color) => Container(
         padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
         decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.12),
+          color: AppColors.softTint(color, 0.12),
           borderRadius: BorderRadius.circular(999),
         ),
         child: OneLine657(child: InterText(

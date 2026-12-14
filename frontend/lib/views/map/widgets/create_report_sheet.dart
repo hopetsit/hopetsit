@@ -322,7 +322,7 @@ class _CreateReportSheetState extends State<CreateReportSheet> {
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: AppColors.primaryColor.withValues(alpha: 0.12),
+                    color: AppColors.softTint(AppColors.primaryColor, 0.12),
                   ),
                   child: Icon(Icons.campaign_rounded,
                       size: 19.sp,
@@ -409,7 +409,7 @@ class _CreateReportSheetState extends State<CreateReportSheet> {
                     horizontal: 10.w, vertical: 6.h),
                 decoration: BoxDecoration(
                   color:
-                      AppColors.primaryColor.withValues(alpha: 0.08),
+                      AppColors.softTint(AppColors.primaryColor, 0.08),
                   borderRadius: BorderRadius.circular(8.r),
                 ),
                 child: Row(
@@ -547,12 +547,12 @@ class _CreateReportSheetState extends State<CreateReportSheet> {
     // quasi illisible ; en sombre on prend un vert clair (le clair ne bouge pas).
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final Color green =
-        isDark ? const Color(0xFF4ADE80) : AppColors.greenColor;
+        isDark ? const Color(0xFF4BCF81) : AppColors.greenColor;
     return Container(
       key: key,
       padding: EdgeInsets.all(10.w),
       decoration: BoxDecoration(
-        color: green.withValues(alpha: isDark ? 0.12 : 0.06),
+        color: AppColors.softTint(green, isDark ? 0.12 : 0.06),
         borderRadius: BorderRadius.circular(12.r),
         border: Border.all(color: green.withValues(alpha: 0.25), width: 1),
       ),
@@ -641,7 +641,7 @@ class _CreateReportSheetState extends State<CreateReportSheet> {
                   fontSize: 10.sp,
                   fontWeight: FontWeight.w600,
                   color: exhausted
-                      ? AppColors.primaryColor
+                      ? AppColors.ownerText
                       : AppColors.textSecondary(context),
                   maxLines: 2,
                 ),

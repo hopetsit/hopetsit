@@ -134,11 +134,11 @@ class _AddFriendTabState extends State<AddFriendTab>
                 backgroundColor: Colors.white,
                 eyeStyle: const QrEyeStyle(
                   eyeShape: QrEyeShape.square,
-                  color: Color(0xFF201613),
+                  color: Color(0xFF210702),
                 ),
                 dataModuleStyle: const QrDataModuleStyle(
                   dataModuleShape: QrDataModuleShape.square,
-                  color: Color(0xFF201613),
+                  color: Color(0xFF210702),
                 ),
               ),
             ),
@@ -275,7 +275,7 @@ class _AddFriendTabState extends State<AddFriendTab>
                 width: 40.w,
                 height: 40.w,
                 decoration: BoxDecoration(
-                  color: accent.withValues(alpha: 0.12),
+                  color: AppColors.softTint(accent, 0.12),
                   borderRadius: BorderRadius.circular(14.r),
                 ),
                 child:
@@ -367,7 +367,7 @@ class _AddFriendTabState extends State<AddFriendTab>
   }) {
     final accent = widget.accent;
     return Material(
-      color: accent.withValues(alpha: 0.08),
+      color: AppColors.softTint(accent, 0.08),
       borderRadius: BorderRadius.circular(16.r),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -450,7 +450,7 @@ class _AddFriendTabState extends State<AddFriendTab>
     } else if (ctrl.hasPendingRequestTo(id)) {
       action = FriendsBadge(
         label: 'friends566_state_sent'.tr,
-        color: const Color(0xFFB45309),
+        color: const Color(0xFFBA3408),
         icon: Icons.hourglass_top_rounded,
       );
     } else if (ctrl.incomingRequestFrom(id) != null) {

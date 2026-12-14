@@ -233,7 +233,7 @@ String pawClusterSignature626<T>(
   for (final it in items) {
     final p = posOf(it);
     final s = '${idOf(it)}@${(p.lat * 1e5).round()},${(p.lng * 1e5).round()}';
-    h = (h + s.hashCode * 0x9E3779B1) & 0x3fffffffffff; // somme : ordre indifférent
+    h = (h + s.hashCode * 0x9E1F58E0) & 0x3fffffffffff; // somme : ordre indifférent
     h ^= s.length;
     n++;
   }

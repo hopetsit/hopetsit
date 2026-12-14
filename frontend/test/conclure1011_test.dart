@@ -626,7 +626,7 @@ void main() {
           'ko': const Locale('ko', 'KR'), 'ja': const Locale('ja', 'JP'), 'pl': const Locale('pl', 'PL'),
         }[lang]!;
         await t.pumpWidget(lotdApp(
-          const Scaffold(body: Center(child: VehicleBadge1011(accent: Color(0xFF2563EB)))),
+          const Scaffold(body: Center(child: VehicleBadge1011(accent: Color(0xFF2B6AFD)))),
           locale: locale,
         ));
         await lotdSettle(t);

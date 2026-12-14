@@ -123,7 +123,7 @@ class SetDatesBanner620 extends StatelessWidget {
       width: double.infinity,
       padding: EdgeInsets.fromLTRB(12.w, 10.h, 12.w, 10.h),
       decoration: BoxDecoration(
-        color: tone.withValues(alpha: 0.08),
+        color: AppColors.softTint(tone, 0.08),
         borderRadius: BorderRadius.circular(14.r),
         border: Border.all(color: tone.withValues(alpha: 0.35)),
       ),
@@ -201,7 +201,7 @@ class StaleBanner620 extends StatelessWidget {
       width: double.infinity,
       padding: EdgeInsets.fromLTRB(12.w, 10.h, 12.w, 10.h),
       decoration: BoxDecoration(
-        color: tone.withValues(alpha: 0.08),
+        color: AppColors.softTint(tone, 0.08),
         borderRadius: BorderRadius.circular(14.r),
         border: Border.all(color: tone.withValues(alpha: 0.35)),
       ),

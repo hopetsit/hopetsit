@@ -95,7 +95,7 @@ class MapSheetTitle extends StatelessWidget {
         height: 38.w,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: tone.withValues(alpha: _isDark(context) ? 0.22 : 0.12),
+          color: AppColors.softTint(tone, _isDark(context) ? 0.22 : 0.12),
           shape: BoxShape.circle,
         ),
         child: icon != null
@@ -253,7 +253,7 @@ class MapChoiceRow extends StatelessWidget {
             height: disc,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: tone.withValues(alpha: _isDark(context) ? 0.22 : 0.12),
+              color: AppColors.softTint(tone, _isDark(context) ? 0.22 : 0.12),
               shape: BoxShape.circle,
             ),
             child: Icon(icon, size: dense ? 17.sp : 19.sp, color: tone),
@@ -433,7 +433,7 @@ class MapDialogShell extends StatelessWidget {
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
                             color:
-                                tone.withValues(alpha: dark ? 0.22 : 0.12),
+                                AppColors.softTint(tone, dark ? 0.22 : 0.12),
                             shape: BoxShape.circle,
                           ),
                           child: Icon(icon, size: 26.sp, color: tone),
@@ -878,7 +878,7 @@ class MapEmptyBlock extends StatelessWidget {
               height: disc,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: tone.withValues(alpha: _isDark(context) ? 0.18 : 0.09),
+                color: AppColors.softTint(tone, _isDark(context) ? 0.18 : 0.09),
               ),
             ),
             Icon(icon, size: compact ? 32.sp : 44.sp, color: tone),

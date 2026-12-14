@@ -362,9 +362,9 @@ class OwnerNearby661 extends StatelessWidget {
   /// Appui sur la ligne du nombre : la liste des gardiens (onglet du bas).
   final VoidCallback? onSeeAll;
 
-  static const Color _sitter = Color(0xFF2563EB);
-  static const Color _walker = Color(0xFF16A34A);
-  static const Color _owner = Color(0xFFC92A12);
+  static const Color _sitter = Color(0xFF2B6AFD);
+  static const Color _walker = Color(0xFF078A3C);
+  static const Color _owner = Color(0xFFE53715);
 
   @override
   Widget build(BuildContext context) {

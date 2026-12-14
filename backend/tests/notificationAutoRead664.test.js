@@ -261,10 +261,10 @@ describe('amis, famille, messages, compte', () => {
   });
 
   test('mise à jour de l\'app : lue quand l\'appareil le plus récent est à jour ; identité vérifiée ; relance « publie »', async () => {
-    await M.Owner.collection.updateOne({ _id: owner }, { $set: { fcmDevices: [{ token: 'a', appBuild: 663, at: new Date() }, { token: 'b', appBuild: 664, at: new Date(Date.now() - DAY) }], kycStatus: 'rejected' } });
+    await M.Owner.collection.updateOne({ _id: owner }, { $set: { fcmDevices: [{ token: 'a', appBuild: 665, at: new Date() }, { token: 'b', appBuild: 666, at: new Date(Date.now() - DAY) }], kycStatus: 'rejected' } });
     const n = [await notif('app_update_664'), await notif('kyc_rejected'), await notif('owner_publish_nudge_2711')];
     await pass(); for (const x of n) expect(await unread(x)).toBe(true);
-    await M.Owner.collection.updateOne({ _id: owner }, { $set: { 'fcmDevices.0.appBuild': 664, kycStatus: 'verified' } });
+    await M.Owner.collection.updateOne({ _id: owner }, { $set: { 'fcmDevices.0.appBuild': 666, kycStatus: 'verified' } });
     await post({ createdAt: new Date(Date.now() + 1000) });
     await pass(); for (const x of n) expect(await unread(x)).toBe(false);
   });

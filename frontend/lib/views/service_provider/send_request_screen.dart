@@ -69,7 +69,7 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
   /// accent colors on the Owner side.
   Color get _roleColor => widget.serviceProviderRole == 'walker'
       ? AppColors.greenColor
-      : const Color(0xFF1A73E8);
+      : const Color(0xFF2B6AFD);
 
   @override
   Widget build(BuildContext context) {
@@ -343,7 +343,7 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
     // v20.0.14 — if true the card is outlined in orange to signal a missing field
     bool hasError = false,
   }) {
-    final errorColor = const Color(0xFFF59E0B); // amber-500
+    final errorColor = const Color(0xFFF09300); // amber-500
     return Container(
       width: double.infinity,
       padding: EdgeInsets.all(16.w),
@@ -375,7 +375,7 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
                 width: 36.w,
                 height: 36.w,
                 decoration: BoxDecoration(
-                  color: _roleColor.withValues(alpha: 0.12),
+                  color: AppColors.softTint(_roleColor, 0.12),
                   borderRadius: BorderRadius.circular(10.r),
                 ),
                 alignment: Alignment.center,
@@ -492,7 +492,7 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
                     ),
                     selected: isSel,
                     onSelected: (_) => controller.togglePetSelection(p.id),
-                    selectedColor: _roleColor.withValues(alpha: 0.18),
+                    selectedColor: AppColors.softTint(_roleColor, 0.18),
                     checkmarkColor: _roleColor,
                   );
                 }),
@@ -767,7 +767,7 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
                 ? ColorScheme.dark(
                     primary: _roleColor,
                     onPrimary: AppColors.whiteColor,
-                    surface: AppColors.cardDark,
+                    surface: AppColors.cardDarkForRole(),
                     onSurface: AppColors.textPrimaryDark,
                   )
                 : ColorScheme.light(
@@ -838,7 +838,7 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
         // Audit mode sombre — cadran et fond étaient figés en clair.
         final isDark = Theme.of(context).brightness == Brightness.dark;
         final Color surface =
-            isDark ? AppColors.cardDark : AppColors.whiteColor;
+            isDark ? AppColors.cardDarkForRole() : AppColors.whiteColor;
         final Color onSurface =
             isDark ? AppColors.textPrimaryDark : AppColors.blackColor;
         final Color fieldFill =
@@ -1325,8 +1325,8 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
         decoration: BoxDecoration(
           gradient: LinearGradient(
             colors: [
-              _roleColor.withValues(alpha: 0.10),
-              _roleColor.withValues(alpha: 0.03),
+              AppColors.paleTint(_roleColor).withValues(alpha: 0.10),
+              AppColors.paleTint(_roleColor).withValues(alpha: 0.03),
             ],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
@@ -1407,7 +1407,7 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
                     _buildBreakdownRow(
                       context,
                       icon: Icons.check_circle_rounded,
-                      iconColor: const Color(0xFF16A34A),
+                      iconColor: const Color(0xFF078A3C),
                       label: 'send_request_provider_receives'.tr,
                       amount:
                           CurrencyHelper.format(currency, providerGross) /* 624 */,

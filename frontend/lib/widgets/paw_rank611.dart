@@ -87,15 +87,15 @@ class PawRankStyle611 {
 
   static const List<PawRankStyle611> _all = <PawRankStyle611>[
     // Découvreur — miel
-    PawRankStyle611(Color(0xFFE0A045), Color(0xFFFCEBCB), Color(0xFF7A4A06), Color(0xFF4A2F0A), Color(0xFFFFD58C)),
+    PawRankStyle611(Color(0xFFFFA721), Color(0xFFFFEAC3), Color(0xFF703A00), Color(0xFF4A2F0A), Color(0xFFFFD68C)),
     // Explorateur — orange
-    PawRankStyle611(Color(0xFFE07A2E), Color(0xFFFDE2CC), Color(0xFF8A3A06), Color(0xFF52260A), Color(0xFFFFBE8A)),
+    PawRankStyle611(Color(0xFFF5551A), Color(0xFFFFEAC4), Color(0xFF8E2705), Color(0xFF52260A), Color(0xFFFFD58A)),
     // Guide — brique
-    PawRankStyle611(Color(0xFFC9442A), Color(0xFFFADAD2), Color(0xFF8A2410), Color(0xFF55190E), Color(0xFFFFAE9C)),
+    PawRankStyle611(Color(0xFFE53715), Color(0xFFFFE0CC), Color(0xFF992A05), Color(0xFF55190E), Color(0xFFFFC49F)),
     // Ambassadeur — violet royal
-    PawRankStyle611(Color(0xFF7A3FB8), Color(0xFFEBDDFB), Color(0xFF4B1D85), Color(0xFF34175A), Color(0xFFD9BCFF)),
+    PawRankStyle611(Color(0xFFE02F68), Color(0xFFFFDFE9), Color(0xFF971845), Color(0xFF431A0C), Color(0xFFFFC9D8)),
     // Légende — or
-    PawRankStyle611(Color(0xFFC9961A), Color(0xFFFBEDC4), Color(0xFF6E4E00), Color(0xFF4A3604), Color(0xFFFFDC73)),
+    PawRankStyle611(Color(0xFFD37C00), Color(0xFFFFE7BC), Color(0xFF6E4E00), Color(0xFF4A3604), Color(0xFFFFCC73)),
   ];
 
   static PawRankStyle611 of(int level) => _all[(level - 1).clamp(0, 4)];
@@ -233,7 +233,7 @@ class PawRankProgress611 extends StatelessWidget {
                     widthFactor: rank.progress,
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        gradient: LinearGradient(colors: [st.base, Color.lerp(st.base, const Color(0xFFFFC23D), 0.35)!]),
+                        gradient: LinearGradient(colors: [st.base, Color.lerp(st.base, const Color(0xFFFFB83F), 0.35)!]),
                       ),
                     ),
                   ),

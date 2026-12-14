@@ -33,8 +33,8 @@ class MyRatesScreen extends StatelessWidget {
   const MyRatesScreen({super.key, required this.role, this.focus = ''});
 
   Color get _accent => role == 'walker'
-      ? const Color(0xFF16A34A)
-      : const Color(0xFF2563EB);
+      ? const Color(0xFF078A3C)
+      : const Color(0xFF2B6AFD);
 
   @override
   Widget build(BuildContext context) {
@@ -485,7 +485,7 @@ class _FocusBox646 extends StatelessWidget {
       margin: EdgeInsets.only(bottom: 4.h),
       padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
       decoration: BoxDecoration(
-        color: accent.withValues(alpha: 0.12),
+        color: AppColors.softTint(accent, 0.12),
         borderRadius: BorderRadius.circular(16.r),
         border: Border.all(color: accent, width: 1.6),
       ),
@@ -666,7 +666,7 @@ class _VisitDurationRow extends StatelessWidget {
             child: Container(
               padding: EdgeInsets.symmetric(horizontal: 18.w, vertical: 9.h),
               decoration: BoxDecoration(
-                color: selected ? accent : accent.withValues(alpha: 0.08),
+                color: selected ? accent : AppColors.softTint(accent, 0.08),
                 borderRadius: BorderRadius.circular(20.r),
                 border: Border.all(
                     color: selected ? accent : accent.withValues(alpha: 0.3)),

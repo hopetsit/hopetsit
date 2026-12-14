@@ -45,8 +45,8 @@ class VerifiedBadge extends StatelessWidget {
 
     // Palette VERTE confiance (green 700 -> 500) — gradient premium, lisible en
     // dark mode.
-    const c1 = Color(0xFF15803D); // Green 700
-    const c2 = Color(0xFF22C55E); // Green 500
+    const c1 = Color(0xFF077A38); // Green 700
+    const c2 = Color(0xFF09B950); // Green 500
 
     // v569 — liseré blanc : le badge se pose souvent sur une photo de profil,
     // où un dégradé vert sans contour se perd. Pilule complète (999) pour

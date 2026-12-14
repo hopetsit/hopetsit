@@ -80,10 +80,10 @@ class PawFocusCard extends StatelessWidget {
     final bool dark = PawMapTheme.isDark(context);
     final PawJewelPalette pal = info.friend
         ? const PawJewelPalette(
-            Color(0xFFF47BB2), Color(0xFFE35A9A), Color(0xFFD6377F))
+            Color(0xFFFE84A7), Color(0xFFFD5686), Color(0xFFEA356D))
         : pawJewelForRole(info.role);
-    final Color ink = dark ? const Color(0xFFFAECE9) : const Color(0xFF231310);
-    final Color sub = dark ? const Color(0xFFCA9C92) : const Color(0xFF875245);
+    final Color ink = dark ? const Color(0xFFFFEDE1) : const Color(0xFF231310);
+    final Color sub = dark ? const Color(0xFFCB9E8A) : const Color(0xFF77442F);
     return TweenAnimationBuilder<double>(
       key: ValueKey<String>('pawmap_focus_${info.key}'),
       tween: Tween<double>(begin: 0, end: 1),
@@ -109,14 +109,14 @@ class PawFocusCard extends StatelessWidget {
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: dark
-                    ? const [Color(0xEB33201A), Color(0xE61C0F0B)]
-                    : const [Color(0xF2FFFFFF), Color(0xE0FCEBE4)],
+                    ? const [Color(0xEB33201A), Color(0xE6210702)]
+                    : const [Color(0xF2FFFFFF), Color(0xE0FFEBDE)],
               ),
               borderRadius: BorderRadius.circular(22),
               border: Border.all(
                 color: dark
                     ? Colors.white.withValues(alpha: 0.08)
-                    : const Color(0xFF78281E).withValues(alpha: 0.08),
+                    : const Color(0xFF942905).withValues(alpha: 0.08),
               ),
               boxShadow: [
                 BoxShadow(
@@ -176,7 +176,7 @@ class PawFocusCard extends StatelessWidget {
                               width: 8,
                               height: 8,
                               decoration: const BoxDecoration(
-                                color: Color(0xFF2E9E48),
+                                color: Color(0xFF078A3C),
                                 shape: BoxShape.circle,
                               ),
                             ),
@@ -243,7 +243,7 @@ class PawFocusCard extends StatelessWidget {
                             border: Border.all(
                               color: dark
                                   ? Colors.white.withValues(alpha: 0.12)
-                                  : const Color(0xFF78281E).withValues(alpha: 0.12),
+                                  : const Color(0xFF942905).withValues(alpha: 0.12),
                             ),
                           ),
                           child: PawSymbol(PawSymbols.close, size: 16, color: sub),
@@ -348,21 +348,21 @@ class PawVerifiedPill extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.fromLTRB(4, 2, 7, 2),
           decoration: BoxDecoration(
-            color: const Color(0xFFE8F0FD),
+            color: const Color(0xFFEAF1FF),
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: const Color(0xFF2F6FE0).withValues(alpha: 0.35)),
+            border: Border.all(color: const Color(0xFF2B6AFD).withValues(alpha: 0.35)),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.verified_rounded, size: 13, color: Color(0xFF2F6FE0)),
+              const Icon(Icons.verified_rounded, size: 13, color: Color(0xFF2B6AFD)),
               const SizedBox(width: 3),
               Text(
                 'v609_verified_short'.tr,
                 style: GoogleFonts.poppins(
                   fontSize: 10.5,
                   fontWeight: FontWeight.w700,
-                  color: const Color(0xFF1E4FB0),
+                  color: const Color(0xFF1B50CC),
                   height: 1.1,
                 ),
               ),

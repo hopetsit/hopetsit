@@ -346,7 +346,7 @@ class _PetDetailScreenState extends State<PetDetailScreen> {
           width: 30.w,
           height: 30.w,
           decoration: BoxDecoration(
-            color: AppColors.primaryColor.withValues(alpha: 0.10),
+            color: AppColors.softTint(AppColors.primaryColor, 0.10),
             shape: BoxShape.circle,
           ),
           alignment: Alignment.center,
@@ -506,7 +506,7 @@ class _PetDetailScreenState extends State<PetDetailScreen> {
                   height: 56.w,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: AppColors.primaryColor.withValues(alpha: 0.10),
+                    color: AppColors.softTint(AppColors.primaryColor, 0.10),
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
@@ -574,7 +574,7 @@ class _PetDetailScreenState extends State<PetDetailScreen> {
       child: Container(
         padding: EdgeInsets.symmetric(vertical: 12.h, horizontal: 10.w),
         decoration: BoxDecoration(
-          color: AppColors.primaryColor.withValues(alpha: 0.06),
+          color: AppColors.softTint(AppColors.primaryColor, 0.06),
           borderRadius: BorderRadius.circular(PostCardKit.blockRadius.r),
           border: Border.all(
             color: AppColors.primaryColor.withValues(alpha: 0.18),
@@ -595,7 +595,7 @@ class _PetDetailScreenState extends State<PetDetailScreen> {
               text: value,
               fontSize: 14.sp,
               fontWeight: FontWeight.w700,
-              color: AppColors.primaryColor,
+              color: AppColors.ownerText,
               maxLines: 1,
               textAlign: TextAlign.center,
             )),
@@ -678,7 +678,7 @@ class _PetDetailScreenState extends State<PetDetailScreen> {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
       decoration: BoxDecoration(
-        color: AppColors.primaryColor.withValues(alpha: 0.08),
+        color: AppColors.softTint(AppColors.primaryColor, 0.08),
         border: Border.all(
           color: AppColors.primaryColor.withValues(alpha: 0.30),
         ),
@@ -689,7 +689,7 @@ class _PetDetailScreenState extends State<PetDetailScreen> {
         // Avant : texte GRIS sur contour orange — illisible en mode sombre.
         fontSize: 12.5.sp,
         fontWeight: FontWeight.w600,
-        color: AppColors.primaryColor,
+        color: AppColors.ownerText,
       ),
     );
   }

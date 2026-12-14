@@ -1,3 +1,4 @@
+import 'package:hopetsit/views/shared/widgets/home_hero3110.dart' show pop3110;
 import 'package:hopetsit/utils/currency_helper.dart';
 import 'package:flutter/material.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
@@ -81,8 +82,8 @@ class _LoyaltyCardState extends State<LoyaltyCard>
   }
 
   /// Or « PawPremium » (charte noir/or).
-  static const Color _gold = Color(0xFFF4C04A);
-  static const Color _goldDeep = Color(0xFFC8920A);
+  static const Color _gold = Color(0xFFFFB83F);
+  static const Color _goldDeep = Color(0xFFC06F00);
 
   @override
   Widget build(BuildContext context) {
@@ -115,7 +116,7 @@ class _LoyaltyCardState extends State<LoyaltyCard>
                   height: 38.w,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: _gold.withValues(alpha: 0.16),
+                    color: AppColors.softTint(_gold, 0.16),
                     borderRadius: BorderRadius.circular(12.r),
                   ),
                   child: Icon(Icons.workspace_premium_rounded,
@@ -125,7 +126,7 @@ class _LoyaltyCardState extends State<LoyaltyCard>
                 Expanded(
                   child: Text(
                     'loyalty_title'.tr,
-                    style: TextStyle(
+                    style: pop3110(
                       fontSize: 15.sp,
                       fontWeight: FontWeight.w800,
                       color: AppColors.textPrimary(context),
@@ -139,13 +140,13 @@ class _LoyaltyCardState extends State<LoyaltyCard>
                         EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
                     constraints: BoxConstraints(maxWidth: 120.w),
                     decoration: BoxDecoration(
-                      color: _gold.withValues(alpha: 0.16),
+                      color: AppColors.softTint(_gold, 0.16),
                       borderRadius: BorderRadius.circular(999.r),
                     ),
                     child: OneLine657(child: Text(
                       'loyalty_premium_badge'.tr,
                       maxLines: 1,
-                      style: TextStyle(
+                      style: pop3110(
                         fontSize: 11.sp,
                         color: _goldDeep,
                         fontWeight: FontWeight.w800,
@@ -170,7 +171,7 @@ class _LoyaltyCardState extends State<LoyaltyCard>
             ],
             Text(
               'misc569_loyalty_next'.tr.toUpperCase(),
-              style: TextStyle(
+              style: pop3110(
                 fontSize: 10.sp,
                 fontWeight: FontWeight.w800,
                 letterSpacing: 0.4,
@@ -192,13 +193,13 @@ class _LoyaltyCardState extends State<LoyaltyCard>
               Container(
                 padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 9.h),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF16A34A).withValues(alpha: 0.10),
+                  color: const Color(0xFF078A3C).withValues(alpha: 0.10),
                   borderRadius: BorderRadius.circular(14.r),
                 ),
                 child: Row(
                   children: [
                     Icon(Icons.card_giftcard_rounded,
-                        size: 17.sp, color: const Color(0xFF16A34A)),
+                        size: 17.sp, color: const Color(0xFF078A3C)),
                     SizedBox(width: 8.w),
                     Expanded(
                       child: Text(
@@ -206,13 +207,13 @@ class _LoyaltyCardState extends State<LoyaltyCard>
                           'amount': CurrencyHelper.number(credits), // 624
                           'currency': ctrl.currency.value,
                         }),
-                        style: TextStyle(
+                        style: pop3110(
                           fontSize: 12.5.sp,
                           fontWeight: FontWeight.w700,
                           // Audit mode sombre — vert foncé #15803D ≈ 2,8:1
                           // sur la carte sombre.
                           color: AppColors.accentOn(
-                              context, const Color(0xFF15803D)),
+                              context, const Color(0xFF077A38)),
                         ),
                       ),
                     ),
@@ -249,7 +250,7 @@ class _LoyaltyCardState extends State<LoyaltyCard>
           child: LinearProgressIndicator(
             value: value,
             minHeight: 6.h,
-            backgroundColor: color.withValues(alpha: 0.14),
+            backgroundColor: AppColors.softTint(color, 0.14),
             valueColor: AlwaysStoppedAnimation<Color>(color),
           ),
         ),

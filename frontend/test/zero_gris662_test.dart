@@ -39,17 +39,8 @@ class Gris662Exception {
 }
 
 const List<Gris662Exception> kExceptions662 = <Gris662Exception>[
-  // Identité PawSpot « noir et or » (légende PawMap validée le 23/09) :
-  // dégradé noir du jeton PawSpot non doré. Couleur d'identité, pas un gris
-  // d'habillage.
-  Gris662Exception('views/map/widgets/pawmap_pins.dart', '0xFF3A3232',
-      'noir du jeton PawSpot (identité noir et or, légende validée)'),
   // PawPremium = noir / or (« Premium #3A3028→#0F0B08 titre #FFD34D »,
   // handoff Paw Buttons validé le 12/09) : couleur d'identité.
-  Gris662Exception('views/boost/coin_shop_screen.dart', '0xFF3A3028',
-      'carte PawPremium noir et or (identité validée)'),
-  Gris662Exception('widgets/boost_profile_card.dart', '0xFF3A3028',
-      'pastille PawPremium noir et or (identité validée)'),
   // Bouton « Balade en direct » : maquette de Daniel du 13/12/2026, renvoyée deux fois (« c'est lui »), à suivre
   // à l'identique. Ivoire des minutes, gris-vert des secondes et du point hors ligne. Ce bouton seulement.
   Gris662Exception('views/map/widgets/walk_premium664.dart', '0xFFF7F3EA', 'minutes : maquette de Daniel (13/12)'),

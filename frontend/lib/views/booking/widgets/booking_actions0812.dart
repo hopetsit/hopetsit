@@ -274,7 +274,7 @@ class BookingActions0812 {
                   padding:
                       EdgeInsets.symmetric(horizontal: 26.w, vertical: 14.h),
                   decoration: BoxDecoration(
-                    color: accent.withValues(alpha: 0.10),
+                    color: AppColors.softTint(accent, 0.10),
                     borderRadius: BorderRadius.circular(18.r),
                     border: Border.all(color: accent.withValues(alpha: 0.35)),
                   ),

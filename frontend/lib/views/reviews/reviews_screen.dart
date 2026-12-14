@@ -303,7 +303,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
               text: 'common_retry'.tr,
               fontSize: 14.sp,
               fontWeight: FontWeight.w700,
-              color: AppColors.primaryColor,
+              color: AppColors.ownerText,
             ),
           ),
         ],
@@ -359,7 +359,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: avatar == null
-                    ? AppColors.primaryColor.withValues(alpha: 0.12)
+                    ? AppColors.softTint(AppColors.primaryColor, 0.12)
                     : null,
                 border: Border.all(
                   color: AppColors.primaryColor.withValues(alpha: 0.18),
@@ -394,14 +394,14 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
                       vertical: 4.h,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.primaryColor.withValues(alpha: 0.10),
+                      color: AppColors.softTint(AppColors.primaryColor, 0.10),
                       borderRadius: BorderRadius.circular(999),
                     ),
                     child: OneLine657(child: InterText(
                       text: role,
                       fontSize: 11.sp,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.primaryColor,
+                      color: AppColors.ownerText,
                       maxLines: 1,
                     )),
                   ),
@@ -554,7 +554,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
                   fontSize: 12.sp,
                   fontWeight: FontWeight.w500,
                   color: length >= _maxChars
-                      ? AppColors.primaryColor
+                      ? AppColors.ownerText
                       : _mutedGrey,
                   maxLines: 1,
                 ));
@@ -565,7 +565,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
           Container(
             padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 10.h),
             decoration: BoxDecoration(
-              color: dark ? const Color(0xFF251A17) : Colors.white,
+              color: dark ? const Color(0xFF210702) : Colors.white,
               borderRadius: BorderRadius.circular(14.r),
               border: Border.all(color: AppColors.divider(context), width: 1),
             ),
@@ -702,7 +702,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
         decoration: BoxDecoration(
           gradient: enabled
               ? const LinearGradient(
-                  colors: [Color(0xFFD83C28), Color(0xFFC92A12)],
+                  colors: [Color(0xFFE53715), Color(0xFFE53715)],
                   begin: Alignment.centerLeft,
                   end: Alignment.centerRight,
                 )
@@ -714,7 +714,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
           boxShadow: enabled
               ? const [
                   BoxShadow(
-                    color: Color(0x33C92A12),
+                    color: Color(0x33E53715),
                     blurRadius: 16,
                     offset: Offset(0, 6),
                   ),

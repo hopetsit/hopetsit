@@ -479,7 +479,7 @@ const handleAirwallexWebhook = async (req, res) => {
           // 04/10/2026 (FLO) — montant réellement débité, lu par l'e-mail
           // interne « Paiement reçu » (crochet du modèle Booking).
           booking.$locals.paymentAlertAmount = { amount: data?.amount, currency: data?.currency };
-          const won661 = await claimPaidSave661(booking, { source: 'webhook', intentId: piId });
+          const won661 = await claimPaidSave661(booking, { source: 'webhook', intentId: piId, pi: data });
           // 663 — écart entre le montant débité et le total : alerte admin seulement (la réservation reste payée).
           if (won661) require('../services/amountGuard663').checkCharged663(booking, { amount: data?.amount, currency: data?.currency, source: 'webhook', intentId: piId });
           if (!won661) {

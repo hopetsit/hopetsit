@@ -26,14 +26,14 @@ import 'package:hopetsit/widgets/rounded_text_button.dart';
 /// Dégradé « garde » — bleu gardien (v571, Daniel : « mets-la en bleu » :
 /// même code couleur que l'onglet Pet-sitters, vert = promeneurs).
 List<Color> ownerSittingGradient() => const <Color>[
-  Color(0xFF2F6FD6),
-  Color(0xFF1E4FB0),
+  Color(0xFF2B6AFD),
+  Color(0xFF215DEB),
 ];
 
 /// Dégradé « promenade » — vert promeneur.
 const List<Color> kOwnerWalkingGradient = <Color>[
-  Color(0xFF2FAE4E),
-  Color(0xFF15803D),
+  Color(0xFF078A3C),
+  Color(0xFF077A38),
 ];
 
 // ───────────────────────────────────────────────────────────────────────────
@@ -358,8 +358,8 @@ class OwnerFirstPostCard extends StatelessWidget {
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                   colors: <Color>[
-                    tint.withValues(alpha: 0.18),
-                    tint.withValues(alpha: 0.06),
+                    AppColors.paleTint(tint).withValues(alpha: 0.18),
+                    AppColors.paleTint(tint).withValues(alpha: 0.06),
                   ],
                 ),
               ),
@@ -519,8 +519,8 @@ class OwnerProvidersEmpty extends StatelessWidget {
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                       colors: <Color>[
-                        accent.withValues(alpha: 0.20),
-                        accent.withValues(alpha: 0.05),
+                        AppColors.paleTint(accent).withValues(alpha: 0.20),
+                        AppColors.paleTint(accent).withValues(alpha: 0.05),
                       ],
                     ),
                   ),
@@ -634,7 +634,7 @@ class OwnerInviteCard extends StatelessWidget {
                 width: 42.w,
                 height: 42.w,
                 decoration: BoxDecoration(
-                  color: tint.withValues(alpha: 0.12),
+                  color: AppColors.softTint(tint, 0.12),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
@@ -737,7 +737,7 @@ class OwnerAddPetCard extends StatelessWidget {
                 width: 32.w,
                 height: 32.w,
                 decoration: BoxDecoration(
-                  color: tint.withValues(alpha: 0.12),
+                  color: AppColors.softTint(tint, 0.12),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(Icons.pets_rounded, size: 17.sp, color: tint),

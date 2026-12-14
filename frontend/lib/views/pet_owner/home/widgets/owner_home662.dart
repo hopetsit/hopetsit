@@ -31,18 +31,18 @@ import 'package:hopetsit/widgets/ret655_widgets.dart'
 import 'package:hopetsit/widgets/ui661.dart';
 import 'package:hopetsit/widgets/video655_owner.dart';
 
-const Color _kOwner662 = Color(0xFFC92A12);
-const Color _kSitter662 = Color(0xFF2563EB);
-const Color _kWalker662 = Color(0xFF16A34A);
+const Color _kOwner662 = Color(0xFFE53715);
+const Color _kSitter662 = Color(0xFF2B6AFD);
+const Color _kWalker662 = Color(0xFF078A3C);
 
 /// Dégradés des tuiles (mêmes couleurs que le menu et les boutons du rôle).
 const List<Color> kSittingGradient662 = <Color>[
-  Color(0xFF2F6FD6),
-  Color(0xFF1E4FB0),
+  Color(0xFF2B6AFD),
+  Color(0xFF215DEB),
 ];
 const List<Color> kWalkingGradient662 = <Color>[
-  Color(0xFF22A04A),
-  Color(0xFF15803D),
+  Color(0xFF0A9A45),
+  Color(0xFF077A38),
 ];
 
 // ───────────────────────── « De quoi as-tu besoin ? » ─────────────────────────
@@ -297,7 +297,7 @@ class _NeedTile662State extends State<NeedTile662> {
                         Text(
                           widget.subtitle,
                           style: T661
-                              .caption(context, color: const Color(0xFFF4F8FF))
+                              .caption(context, color: const Color(0xFFF5F8FF))
                               .copyWith(
                                 // Jamais plus grand que le titre réduit.
                                 fontSize: (widget.titleSize * 0.8).clamp(10.5, 13.5).toDouble(),
@@ -385,7 +385,7 @@ class _OwnerFavorites662State extends State<OwnerFavorites662> {
               : SnackBarAction(
                   key: const Key('ret661_viewed_undo'),
                   label: 'ret661_viewed_undo'.tr,
-                  textColor: const Color(0xFFFFB4A6),
+                  textColor: const Color(0xFFFFC9A8),
                   onPressed: onUndo,
                 ),
         ),

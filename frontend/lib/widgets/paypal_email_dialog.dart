@@ -69,7 +69,7 @@ class PayPalEmailDialog extends StatelessWidget {
                   color: AppColors.card(context),
                   borderRadius: BorderRadius.circular(24.r),
                   border: dark
-                      ? Border.all(color: AppColors.dividerDark, width: 1)
+                      ? Border.all(color: AppColors.dividerDarkForRole(), width: 1)
                       : null,
                   boxShadow: [
                     BoxShadow(
@@ -88,7 +88,7 @@ class PayPalEmailDialog extends StatelessWidget {
                       height: 56.w,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: accent.withValues(alpha: dark ? 0.22 : 0.12),
+                        color: AppColors.softTint(accent, dark ? 0.22 : 0.12),
                         shape: BoxShape.circle,
                       ),
                       child: Icon(

@@ -302,7 +302,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
           title: Row(
             children: [
               Icon(Icons.notifications_active_rounded,
-                  color: AppColors.accentOn(context, const Color(0xFFF59E0B)),
+                  color: AppColors.accentOn(context, const Color(0xFFF09300)),
                   size: 22.sp),
               SizedBox(width: 8.w),
               // v573 — titre d'écran en PoppinsText (règle du nouveau design).
@@ -408,7 +408,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
                         padding: EdgeInsets.symmetric(
                             horizontal: 12.w, vertical: 8.h),
                         decoration: BoxDecoration(
-                          color: AppColors.primaryColor.withValues(alpha: 0.08),
+                          color: AppColors.softTint(AppColors.primaryColor, 0.08),
                           borderRadius: BorderRadius.circular(20.r),
                           border: Border.all(
                             color: AppColors.primaryColor.withValues(alpha: 0.25),
@@ -763,19 +763,19 @@ class _EmptyState extends StatelessWidget {
                   _ActionPill(
                     icon: Icons.search_rounded,
                     label: 'alerts_action_see_nearby'.tr,
-                    color: const Color(0xFFC92A12),
+                    color: const Color(0xFFE53715),
                     onTap: onSeeNearby,
                   ),
                   _ActionPill(
                     icon: Icons.location_searching_rounded,
                     label: 'alerts_action_widen'.tr,
-                    color: const Color(0xFFF59E0B),
+                    color: const Color(0xFFF09300),
                     onTap: onWidenSearch,
                   ),
                   _ActionPill(
                     icon: Icons.notifications_active_rounded,
                     label: 'alerts_action_enable_notifs'.tr,
-                    color: const Color(0xFF2563EB),
+                    color: const Color(0xFF2B6AFD),
                     onTap: onEnableNotifs,
                   ),
                 ],
@@ -794,14 +794,14 @@ class _EmptyState extends StatelessWidget {
               padding: EdgeInsets.all(14.w),
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
-                  colors: [Color(0xFFDC2626), Color(0xFFC92A12)],
+                  colors: [Color(0xFFE63131), Color(0xFFE53715)],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
                 borderRadius: BorderRadius.circular(20.r),
                 boxShadow: [
                   BoxShadow(
-                    color: const Color(0xFFDC2626).withValues(alpha: 0.35),
+                    color: const Color(0xFFE63131).withValues(alpha: 0.35),
                     blurRadius: 12,
                     offset: const Offset(0, 4),
                   ),
@@ -851,7 +851,7 @@ class _EmptyState extends StatelessWidget {
               Expanded(
                 child: _InfoCard(
                   icon: Icons.verified_user_rounded,
-                  iconColor: const Color(0xFF16A34A),
+                  iconColor: const Color(0xFF078A3C),
                   title: 'alerts_info_community_title'.tr,
                   subtitle: 'alerts_info_community_msg'.tr,
                 ),
@@ -859,7 +859,7 @@ class _EmptyState extends StatelessWidget {
               Expanded(
                 child: _InfoCard(
                   icon: Icons.location_on_rounded,
-                  iconColor: const Color(0xFFC92A12),
+                  iconColor: const Color(0xFFE53715),
                   title: 'alerts_info_nearby_title'.tr,
                   subtitle: 'alerts_info_nearby_msg'.tr,
                 ),
@@ -867,7 +867,7 @@ class _EmptyState extends StatelessWidget {
               Expanded(
                 child: _InfoCard(
                   icon: Icons.notifications_active_rounded,
-                  iconColor: const Color(0xFF8B5CF6),
+                  iconColor: const Color(0xFFFC4076),
                   title: 'alerts_info_smart_title'.tr,
                   subtitle: 'alerts_info_smart_msg'.tr,
                 ),
@@ -899,14 +899,14 @@ class _SignalLostBanner extends StatelessWidget {
           padding: EdgeInsets.all(12.w),
           decoration: BoxDecoration(
             gradient: const LinearGradient(
-              colors: [Color(0xFFDC2626), Color(0xFFC92A12)],
+              colors: [Color(0xFFE63131), Color(0xFFE53715)],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
             borderRadius: BorderRadius.circular(18.r),
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFFDC2626).withValues(alpha: 0.30),
+                color: const Color(0xFFE63131).withValues(alpha: 0.30),
                 blurRadius: 10,
                 offset: const Offset(0, 3),
               ),
@@ -1067,7 +1067,7 @@ class _GpsRequiredState extends StatelessWidget {
         // Outlined Material bruts). Les deux actions sont inchangées.
         MapEmptyBlock(
           icon: Icons.location_off_rounded,
-          tint: const Color(0xFFF59E0B),
+          tint: const Color(0xFFF09300),
           title: 'alerts_no_gps_title'.tr,
           message: 'alerts_no_gps_msg'.tr,
         ),
@@ -1109,14 +1109,14 @@ class _ReportCard extends StatelessWidget {
   ({Color color, String label}) _severity() {
     // 610 — tout danger (règle B) est urgent, comme un animal perdu.
     if (report.type == ReportTypes.lostPet || ReportTypes.isDanger(report.type)) {
-      return (color: const Color(0xFFDC2626), label: 'alerts_severity_urgent'.tr);
+      return (color: const Color(0xFFE63131), label: 'alerts_severity_urgent'.tr);
     }
     switch (report.type) {
       case ReportTypes.poop:
       case ReportTypes.waterBroken:
-        return (color: const Color(0xFFF59E0B), label: 'alerts_severity_medium'.tr);
+        return (color: const Color(0xFFF09300), label: 'alerts_severity_medium'.tr);
       default:
-        return (color: const Color(0xFF16A34A), label: 'alerts_severity_info'.tr);
+        return (color: const Color(0xFF078A3C), label: 'alerts_severity_info'.tr);
     }
   }
 
@@ -1175,7 +1175,7 @@ class _ReportCard extends StatelessWidget {
             child: Container(
               width: 60.w,
               height: 60.w,
-              color: sevTone.withValues(alpha: 0.10),
+              color: AppColors.softTint(sevTone, 0.10),
               child: report.photoUrl.isNotEmpty
                   ? CachedNetworkImage(
                       imageUrl: report.photoUrl,
@@ -1242,7 +1242,7 @@ class _ReportCard extends StatelessWidget {
           Container(
             padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
             decoration: BoxDecoration(
-              color: sevTone.withValues(alpha: 0.15),
+              color: AppColors.softTint(sevTone, 0.15),
               borderRadius: BorderRadius.circular(10.r),
               border: Border.all(color: sevTone.withValues(alpha: 0.4)),
             ),

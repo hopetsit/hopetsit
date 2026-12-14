@@ -34,7 +34,7 @@ class PhoneShareCard extends StatelessWidget {
   // bleu) au lieu de l'orange fixe.
   Color get _orangeBrand => ChatRoleTheme.current().accent;
   Color get _accentLight => ChatRoleTheme.current().accent.withValues(alpha: 0.75);
-  static const _callGreen = Color(0xFF16A34A);
+  static const _callGreen = Color(0xFF078A3C);
 
   Future<void> _call() async {
     final digits = phone.replaceAll(RegExp(r'[^\d+]'), '');
@@ -141,10 +141,10 @@ class PhoneShareCard extends StatelessWidget {
                     padding: EdgeInsets.symmetric(
                         horizontal: 12.w, vertical: 12.h),
                     decoration: BoxDecoration(
-                      color: _orangeBrand.withValues(alpha: 0.10),
+                      color: AppColors.softTint(_orangeBrand, 0.10),
                       borderRadius: BorderRadius.circular(12.r),
                       border: Border.all(
-                        color: _orangeBrand.withValues(alpha: 0.20),
+                        color: AppColors.paleTint(_orangeBrand).withValues(alpha: 0.20),
                         width: 1,
                       ),
                     ),

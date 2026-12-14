@@ -117,8 +117,8 @@ class PaymentResultScreen extends StatelessWidget {
                         ? 'status_paid_label'.tr
                         : 'status_payment_failed_label'.tr),
                 color: pending654
-                    ? const Color(0xFFE8920A)
-                    : (isSuccess ? const Color(0xFF16A34A) : AppColors.errorColor),
+                    ? const Color(0xFFE28800)
+                    : (isSuccess ? const Color(0xFF078A3C) : AppColors.errorColor),
               ),
               if (isSuccess && amount != null) ...[
                 SizedBox(height: 14.h),

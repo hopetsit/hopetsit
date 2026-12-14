@@ -80,7 +80,7 @@ class ProfileChoiceChips extends StatelessWidget {
               // (inputFill) = EXACTEMENT la couleur du scaffold → pastilles
               // invisibles, zone perçue comme vide. Fond carte (blanc) +
               // bordure plus marquée → chips toujours nettement visibles.
-              color: isSel ? accent.withValues(alpha: 0.15) : AppColors.card(context),
+              color: isSel ? AppColors.softTint(accent, 0.15) : AppColors.card(context),
               borderRadius: BorderRadius.circular(999.r),
               border: Border.all(
                 color: isSel ? accent : AppColors.divider(context),

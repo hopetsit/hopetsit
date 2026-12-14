@@ -271,7 +271,7 @@ class PetToggleRow extends StatelessWidget {
               width: 34.w,
               height: 34.w,
               decoration: BoxDecoration(
-                color: accent.withValues(alpha: 0.12),
+                color: AppColors.softTint(accent, 0.12),
                 borderRadius: BorderRadius.circular(10.r),
               ),
               child: Icon(icon, size: 17.sp, color: accent),
@@ -395,7 +395,7 @@ class _PetParticularityInputState extends State<PetParticularityInput> {
                   .map((p) => Container(
                         padding: EdgeInsets.only(left: 12.w, right: 6.w, top: 6.h, bottom: 6.h),
                         decoration: BoxDecoration(
-                          color: accent.withValues(alpha: 0.10),
+                          color: AppColors.softTint(accent, 0.10),
                           borderRadius: BorderRadius.circular(999),
                         ),
                         child: Row(

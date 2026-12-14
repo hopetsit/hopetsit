@@ -107,12 +107,12 @@ class _LoginScreenState extends State<LoginScreen> {
     const ink = Color(0xFF2A1712);
     final titleColor = isDark ? Colors.white : ink;
     final mutedColor =
-        isDark ? AppColors.textSecondaryDark : const Color(0xFF764A40);
+        isDark ? AppColors.textSecondaryDark : const Color(0xFF6A3825);
 
     return StatusBarLight656(
       // 656 — heure et icônes lisibles sur ce fond clair.
       child: Scaffold(
-      backgroundColor: isDark ? AppColors.backgroundDark : const Color(0xFFFFF9F4),
+      backgroundColor: isDark ? AppColors.backgroundDark : const Color(0xFFFFFAF1),
       // v578 — le motif de pattes se place DANS le dégradé, sinon le fond
       // opaque le recouvrait et on ne voyait rien.
       body: Container(
@@ -122,7 +122,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [Color(0xFFFFF9F4), Color(0xFFFFF3EA)],
+                  colors: [Color(0xFFFFFAF1), Color(0xFFFFFAF1)],
                 ),
               ),
         child: PawPatternBackground(
@@ -154,7 +154,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         icon: isDark
                             ? Icons.light_mode_rounded
                             : Icons.dark_mode_rounded,
-                        color: isDark ? Colors.amber : const Color(0xFF764A40),
+                        color: isDark ? Colors.amber : const Color(0xFF6A3825),
                         onTap: () => Get.changeThemeMode(
                           Get.isDarkMode ? ThemeMode.light : ThemeMode.dark,
                         ),
@@ -174,21 +174,19 @@ class _LoginScreenState extends State<LoginScreen> {
                   Container(
                     width: 76.w,
                     height: 76.w,
+                    // 666 — le logo officiel sans cadre ni bordure (charte).
                     decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(22.r),
-                      border: Border.all(color: const Color(0xFFF3D3C8)),
+                      borderRadius: BorderRadius.circular(19.r),
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(0xFFC92A12).withValues(alpha: 0.10),
+                          color: const Color(0xFFE53715).withValues(alpha: 0.10),
                           blurRadius: 22,
                           offset: const Offset(0, 10),
                         ),
                       ],
                     ),
-                    padding: EdgeInsets.all(7.w),
                     child: ClipRRect(
-                      borderRadius: BorderRadius.circular(15.r),
+                      borderRadius: BorderRadius.circular(19.r),
                       child: Image.asset(
                         'assets/brand/png/apple-icon-original.png',
                         fit: BoxFit.cover,
@@ -215,8 +213,8 @@ class _LoginScreenState extends State<LoginScreen> {
                       HeartBeat(
                         child: PawIconWidget(PawIcon.heart,
                             size: 24.sp,
-                            color: const Color(0xFFC92A12),
-                            fill: const Color(0xFFC92A12)),
+                            color: const Color(0xFFE53715),
+                            fill: const Color(0xFFE53715)),
                       ),
                     ],
                   ),
@@ -275,18 +273,18 @@ class _LoginScreenState extends State<LoginScreen> {
                     width: double.infinity,
                     padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 16.h),
                     decoration: BoxDecoration(
-                      color: isDark ? AppColors.surfaceDark : Colors.white,
+                      color: isDark ? AppColors.surfaceDarkForRole() : Colors.white,
                       borderRadius: BorderRadius.circular(24.r),
                       border: Border.all(
                         color: isDark
-                            ? AppColors.dividerDark
-                            : const Color(0xFFFBE3DA),
+                            ? AppColors.dividerDarkForRole()
+                            : const Color(0xFFFFE5D4),
                       ),
                       boxShadow: isDark
                           ? null
                           : [
                               BoxShadow(
-                                color: const Color(0xFFC92A12)
+                                color: const Color(0xFFE53715)
                                     .withValues(alpha: 0.05),
                                 blurRadius: 24,
                                 offset: const Offset(0, 12),
@@ -350,15 +348,15 @@ class _LoginScreenState extends State<LoginScreen> {
                                       value: _remember,
                                       onChanged: (v) => setState(
                                           () => _remember = v ?? false),
-                                      activeColor: const Color(0xFFC92A12),
+                                      activeColor: const Color(0xFFE53715),
                                       shape: RoundedRectangleBorder(
                                         borderRadius:
                                             BorderRadius.circular(6.r),
                                       ),
                                       side: BorderSide(
                                         color: isDark
-                                            ? AppColors.dividerDark
-                                            : const Color(0xFFE3B5A7),
+                                            ? AppColors.dividerDarkForRole()
+                                            : const Color(0xFFE4BDAA),
                                         width: 1.6,
                                       ),
                                       materialTapTargetSize:
@@ -395,7 +393,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 text: 'forgot_password'.tr,
                                 fontSize: 12.5.sp,
                                 fontWeight: FontWeight.w700,
-                                color: const Color(0xFFC92A12),
+                                color: const Color(0xFFCF3A0B),
                                 textAlign: TextAlign.end,
                                 maxLines: 2,
                               ),
@@ -410,7 +408,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           () => CustomButton(
                             height: 54.h,
                             radius: 18.r,
-                            bgColor: const Color(0xFFC92A12),
+                            bgColor: const Color(0xFFE53715),
                             onTap: controller.isLoading.value ? null : _login,
                             child: controller.isLoading.value
                                 ? SizedBox(
@@ -537,11 +535,11 @@ class _LoginScreenState extends State<LoginScreen> {
                       padding: EdgeInsets.symmetric(vertical: 13.h),
                       decoration: BoxDecoration(
                         color: isDark
-                            ? AppColors.surfaceDark
-                            : const Color(0xFFFDF2F8),
+                            ? AppColors.surfaceDarkForRole()
+                            : const Color(0xFFFFFAF1),
                         borderRadius: BorderRadius.circular(16.r),
                         border: Border.all(
-                          color: const Color(0xFFF472B6)
+                          color: const Color(0xFFFD7DA1)
                               .withValues(alpha: 0.55),
                           width: 1.4,
                         ),
@@ -549,15 +547,15 @@ class _LoginScreenState extends State<LoginScreen> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          PawIconWidget(PawIcon.paw, size: 16.sp, color: const Color(0xFFBE185D)),
+                          PawIconWidget(PawIcon.paw, size: 16.sp, color: const Color(0xFFC42259)),
                           SizedBox(width: 8.w),
                           PoppinsText(
                             text: 'guest_continue_without'.tr,
                             fontSize: 13.5.sp,
                             fontWeight: FontWeight.w700,
                             color: isDark
-                                ? const Color(0xFFF472B6)
-                                : const Color(0xFFBE185D),
+                                ? const Color(0xFFFD7DA1)
+                                : const Color(0xFFC42259),
                           ),
                         ],
                       ),
@@ -583,7 +581,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           text: 'login_create'.tr,
                           fontSize: 13.sp,
                           fontWeight: FontWeight.w800,
-                          color: const Color(0xFFC92A12),
+                          color: const Color(0xFFCF3A0B),
                         ),
                       ),
                     ],
@@ -610,10 +608,10 @@ class _LoginScreenState extends State<LoginScreen> {
       child: Container(
         padding: EdgeInsets.all(10.w),
         decoration: BoxDecoration(
-          color: isDark ? AppColors.surfaceDark : Colors.white,
+          color: isDark ? AppColors.surfaceDarkForRole() : Colors.white,
           borderRadius: BorderRadius.circular(12.r),
           border: Border.all(
-            color: isDark ? AppColors.dividerDark : const Color(0xFFF3D3C8),
+            color: isDark ? AppColors.dividerDarkForRole() : const Color(0xFFFFD5BB),
           ),
         ),
         child: Icon(icon, size: 21.sp, color: color),
@@ -623,7 +621,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Widget _labelDivider(
       BuildContext context, String label, bool isDark, Color mutedColor) {
-    final line = isDark ? AppColors.dividerDark : const Color(0xFFEFCFC4);
+    final line = isDark ? AppColors.dividerDarkForRole() : const Color(0xFFFFD0B3);
     return Row(
       children: [
         Expanded(child: Divider(color: line, thickness: 1)),
@@ -686,10 +684,10 @@ class _ResumeCard extends StatelessWidget {
       width: double.infinity,
       padding: EdgeInsets.all(12.w),
       decoration: BoxDecoration(
-        color: isDark ? AppColors.surfaceDark : Colors.white,
+        color: isDark ? AppColors.surfaceDarkForRole() : Colors.white,
         borderRadius: BorderRadius.circular(20.r),
         border: Border.all(
-          color: isDark ? AppColors.dividerDark : const Color(0xFFF3D3C8),
+          color: isDark ? AppColors.dividerDarkForRole() : const Color(0xFFFFD5BB),
         ),
         boxShadow: [
           BoxShadow(
@@ -707,7 +705,7 @@ class _ResumeCard extends StatelessWidget {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               border: Border.all(
-                color: const Color(0xFFE25822).withValues(alpha: 0.5),
+                color: const Color(0xFFEF4918).withValues(alpha: 0.5),
                 width: 2,
               ),
             ),
@@ -743,7 +741,7 @@ class _ResumeCard extends StatelessWidget {
                   fontWeight: FontWeight.w500,
                   color: isDark
                       ? AppColors.textSecondaryDark
-                      : const Color(0xFF764A40),
+                      : const Color(0xFF6A3825),
                   maxLines: 1,
                 )),
               ],
@@ -759,7 +757,7 @@ class _ResumeCard extends StatelessWidget {
                   EdgeInsets.symmetric(horizontal: 16.w, vertical: 9.h),
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
-                  colors: [Color(0xFFE25822), Color(0xFFC92A12)],
+                  colors: [Color(0xFFEF4918), Color(0xFFE53715)],
                 ),
                 borderRadius: BorderRadius.circular(99.r),
               ),
@@ -778,9 +776,9 @@ class _ResumeCard extends StatelessWidget {
   }
 
   Widget _fallbackAvatar() => Container(
-        color: const Color(0xFFFFF3EA),
+        color: const Color(0xFFFFFAF1),
         child: Center(
-          child: PawIconWidget(PawIcon.paw, size: 20.sp, color: const Color(0xFFC92A12)),
+          child: PawIconWidget(PawIcon.paw, size: 20.sp, color: const Color(0xFFE53715)),
         ),
       );
 }
@@ -820,14 +818,14 @@ class _SocialLoginButton extends StatelessWidget {
       opacity: onTap == null && !isLoading ? 0.5 : 1,
       child: Material(
         color: isAppleButton
-            ? const Color(0xFF191210)
-            : (isDark ? AppColors.surfaceDark : Colors.white),
+            ? const Color(0xFF210702)
+            : (isDark ? AppColors.surfaceDarkForRole() : Colors.white),
         borderRadius: BorderRadius.circular(14.r),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
-          splashColor: fg.withValues(alpha: 0.10),
-          highlightColor: fg.withValues(alpha: 0.05),
+          splashColor: AppColors.paleTint(fg).withValues(alpha: 0.10),
+          highlightColor: AppColors.paleTint(fg).withValues(alpha: 0.05),
           child: Container(
             width: double.infinity,
             height: 52.h,
@@ -837,8 +835,8 @@ class _SocialLoginButton extends StatelessWidget {
                   ? null
                   : Border.all(
                       color: isDark
-                          ? AppColors.dividerDark
-                          : const Color(0xFFF0CFC4),
+                          ? AppColors.dividerDarkForRole()
+                          : const Color(0xFFFFD1B4),
                       width: 1.2,
                     ),
             ),

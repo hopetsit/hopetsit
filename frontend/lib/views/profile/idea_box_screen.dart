@@ -174,7 +174,7 @@ class _IdeaBoxScreenState extends State<IdeaBoxScreen> {
             width: 84.w,
             height: 84.w,
             decoration: BoxDecoration(
-              color: accent.withValues(alpha: 0.12),
+              color: AppColors.softTint(accent, 0.12),
               shape: BoxShape.circle,
             ),
             child: Center(

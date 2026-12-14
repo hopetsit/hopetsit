@@ -239,7 +239,7 @@ void main() {
       await t.pump();
       await t.pump(const Duration(milliseconds: 300));
       expect(r, AlertOutcome664.shown);
-      expect(find.byType(PawGlyph664), findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('paw_banner664')), findsOneWidget);
       expect(find.text('Nouveau candidat'), findsOneWidget);
       expect(find.text('Une personne a répondu · à ta demande'), findsOneWidget);
       expect(sounds, <String>['sounds/bark.m4a']);
@@ -254,7 +254,7 @@ void main() {
       expect(sounds.length, 1);
       await t.pump(const Duration(seconds: 6));
       await t.pump(const Duration(milliseconds: 300));
-      expect(find.byType(PawGlyph664), findsNothing, reason: 'se ferme seule');
+      expect(find.byKey(const ValueKey<String>('paw_banner664')), findsNothing, reason: 'se ferme seule');
     });
 
     testWidgets('app qu\'on vient de quitter : rien dans l\'app, c\'est au système d\'afficher et de sonner', (t) async {
@@ -278,7 +278,7 @@ void main() {
       ForegroundAlert664.show(payload: push('n2'), title: 'Deux', body: 'b');
       await t.pump();
       await t.pump(const Duration(milliseconds: 300));
-      expect(find.byType(PawGlyph664), findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('paw_banner664')), findsOneWidget);
       expect(find.text('Deux'), findsOneWidget);
       PawBanner664.dismiss();
       await t.pump(const Duration(seconds: 6));
@@ -394,9 +394,9 @@ void main() {
   });
 
   test('traits blancs : aucun point du fond n\'est plus clair que le fond, 3 profils, clair et sombre, tous les motifs', () async {
-    for (final role in const <Color>[Color(0xFFC92A12), Color(0xFF2563EB), Color(0xFF16A34A)]) {
+    for (final role in const <Color>[Color(0xFFE53715), Color(0xFF2B6AFD), Color(0xFF078A3C)]) {
       for (final dark in <bool>[false, true]) {
-        final base = dark ? Color.lerp(const Color(0xFF0E0A09), role, 0.18)! : Color.lerp(role, Colors.white, 0.885)!;
+        final base = dark ? Color.lerp(const Color(0xFF210702), role, 0.18)! : Color.lerp(role, Colors.white, 0.885)!;
         final ink = dark ? Color.lerp(role, Colors.white, 0.35)! : role;
         final rec = ui.PictureRecorder();
         PawPatternPainter(color: ink, opacity: dark ? 0.10 : 0.09, motifs: PawMotif.values.toSet(), base: base)

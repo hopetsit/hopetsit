@@ -169,7 +169,7 @@ class _Tint665 {
   final String role;
   bool get _own => role == 'owner';
   Color get _a => profileAccentFor(role);
-  static const Color _night = Color(0xFF1F0F0A);
+  static const Color _night = Color(0xFF210702);
   Color surface(BuildContext c) => _own
       ? P662.surface(c)
       : Color.lerp(P662.dark(c) ? _night : Colors.white, _a, P662.dark(c) ? 0.13 : 0.05)!;

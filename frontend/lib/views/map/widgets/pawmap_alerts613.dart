@@ -44,9 +44,9 @@ PawAlertLevel pawAlertLevel613(String type) => switch (type) {
 
 /// Couleurs (aucun gris) : rouge danger, orange attention, bleu info.
 Color pawAlertColor613(PawAlertLevel l) => switch (l) {
-      PawAlertLevel.danger => const Color(0xFFDC2626),
-      PawAlertLevel.attention => const Color(0xFFEA580C),
-      PawAlertLevel.info => const Color(0xFF2563EB),
+      PawAlertLevel.danger => const Color(0xFFE63131),
+      PawAlertLevel.attention => const Color(0xFFF5551A),
+      PawAlertLevel.info => const Color(0xFF2B6AFD),
     };
 
 /// Alerte « fraîche » : moins de 2 h.

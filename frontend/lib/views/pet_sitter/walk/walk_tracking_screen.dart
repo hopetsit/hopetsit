@@ -149,7 +149,7 @@ class _WalkTrackingScreenState extends State<WalkTrackingScreen> {
     // compteur de positions, un seul grand bouton Démarrer / Terminer.
     final active = _walkId != null;
     final accent = currentRoleAccent();
-    final live = const Color(0xFF16A34A);
+    final live = const Color(0xFF078A3C);
     final stateColor = active ? live : accent;
     return ProfileSubPageScaffold(
       title: 'live_track_title'.tr,

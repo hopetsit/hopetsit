@@ -300,8 +300,8 @@ class ChatOpen0812 {
             accent: route == ChatRoute0812.ownerToProvider
                 ? AppColors.primaryColor
                 : (route == ChatRoute0812.walkerToOwner
-                    ? const Color(0xFF16A34A)
-                    : const Color(0xFF2563EB)),
+                    ? const Color(0xFF078A3C)
+                    : const Color(0xFF2B6AFD)),
             onAction: route == ChatRoute0812.ownerToProvider
                 ? onSendRequest
                 : onApply,
@@ -370,7 +370,7 @@ Future<void> showChatGateSheet0812(
         decoration: BoxDecoration(
           color: AppColors.card(sheetCtx),
           borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
-          border: dark ? Border.all(color: AppColors.dividerDark) : null,
+          border: dark ? Border.all(color: AppColors.dividerDarkForRole()) : null,
         ),
         padding: EdgeInsets.fromLTRB(
             20.w, 14.h, 20.w, 16.h + appBottomInset(sheetCtx)),
@@ -396,7 +396,7 @@ Future<void> showChatGateSheet0812(
                     width: 40.w,
                     height: 40.w,
                     decoration: BoxDecoration(
-                      color: accent.withValues(alpha: 0.12),
+                      color: AppColors.softTint(accent, 0.12),
                       shape: BoxShape.circle,
                     ),
                     child: Icon(Icons.chat_bubble_rounded,
@@ -443,7 +443,7 @@ Future<void> showChatGateSheet0812(
                 key: const Key('chat0812_gate_shop'),
                 label: 'c0812_gate_shop'.tr,
                 icon: Icons.workspace_premium_rounded,
-                tone: const Color(0xFF1C1726),
+                tone: const Color(0xFF210702),
                 kind: ActionPillKind.outlined,
                 expand: true,
                 onPressed: () {

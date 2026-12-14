@@ -66,16 +66,12 @@ class TrackingRequestSheet extends StatelessWidget {
   /// Callback declenche au tap "Suivre mon animal".
   final Future<void> Function() onConfirm;
 
-  static const _orange = Color(0xFFC92A12);
+  static const _orange = Color(0xFFE53715);
 
   /// Encart orange PÂLE construit à partir de la surface du thème : reste
   /// lisible en mode sombre (avant : `#FFF1ED` en dur).
-  static Color _orangeBg(BuildContext context) => Color.alphaBlend(
-        _orange.withValues(
-          alpha: Theme.of(context).brightness == Brightness.dark ? 0.22 : 0.08,
-        ),
-        AppColors.card(context),
-      );
+  static Color _orangeBg(BuildContext context) => AppColors.softTint(
+      _orange, Theme.of(context).brightness == Brightness.dark ? 0.22 : 0.08);
 
   /// Décoration commune des 3 cartes — surface du thème, jamais du blanc dur.
   static BoxDecoration _cardDecoration(BuildContext context) => BoxDecoration(
@@ -203,7 +199,7 @@ class TrackingRequestSheet extends StatelessWidget {
                 child: Container(
                   width: 56.w,
                   height: 56.w,
-                  color: _orange.withValues(alpha: 0.12),
+                  color: AppColors.softTint(_orange, 0.12),
                   child: avatar.isNotEmpty
                       ? CachedNetworkImage(
                           imageUrl: avatar,
@@ -361,7 +357,7 @@ class TrackingRequestSheet extends StatelessWidget {
               child: Container(
                 width: 38.w,
                 height: 38.w,
-                color: _orange.withValues(alpha: 0.10),
+                color: AppColors.softTint(_orange, 0.10),
                 child: avatar.isNotEmpty
                     ? CachedNetworkImage(
                         imageUrl: avatar,

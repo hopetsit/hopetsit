@@ -473,7 +473,7 @@ class _GuestDiscoveryScreenState extends State<GuestDiscoveryScreen> {
                     width: 21.w,
                     height: 21.w,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF4C04A),
+                      color: const Color(0xFFFFB83F),
                       shape: BoxShape.circle,
                       border: Border.all(
                         color: AppColors.card(context),
@@ -500,7 +500,7 @@ class _GuestDiscoveryScreenState extends State<GuestDiscoveryScreen> {
           Container(
             padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 2.5.h),
             decoration: BoxDecoration(
-              color: roleColor.withValues(alpha: 0.12),
+              color: AppColors.softTint(roleColor, 0.12),
               borderRadius: BorderRadius.circular(99.r),
             ),
             child: OneLine657(child: InterText(
@@ -529,7 +529,7 @@ class _GuestDiscoveryScreenState extends State<GuestDiscoveryScreen> {
             height: 72.w,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: brand.withValues(alpha: 0.08),
+              color: AppColors.softTint(brand, 0.08),
               border: Border.all(
                 color: brand.withValues(alpha: 0.45),
                 width: 1.6,
@@ -558,7 +558,7 @@ class _GuestDiscoveryScreenState extends State<GuestDiscoveryScreen> {
   }
 
   Widget _fallbackAvatar(Color color) => Container(
-        color: color.withValues(alpha: 0.15),
+        color: AppColors.softTint(color, 0.15),
         child: Icon(Icons.pets, color: color, size: 26.sp),
       );
 
@@ -643,7 +643,7 @@ class _GuestDiscoveryScreenState extends State<GuestDiscoveryScreen> {
                         width: 26.w,
                         height: 26.w,
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF4C04A),
+                          color: const Color(0xFFFFB83F),
                           shape: BoxShape.circle,
                           border: Border.all(
                             color: AppColors.card(context),
@@ -676,7 +676,7 @@ class _GuestDiscoveryScreenState extends State<GuestDiscoveryScreen> {
                     padding:
                         EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
                     decoration: BoxDecoration(
-                      color: roleColor.withValues(alpha: 0.12),
+                      color: AppColors.softTint(roleColor, 0.12),
                       borderRadius: BorderRadius.circular(99.r),
                     ),
                     child: InterText(
@@ -692,7 +692,7 @@ class _GuestDiscoveryScreenState extends State<GuestDiscoveryScreen> {
                       padding: EdgeInsets.symmetric(
                           horizontal: 10.w, vertical: 4.h),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF4C04A),
+                        color: const Color(0xFFFFB83F),
                         borderRadius: BorderRadius.circular(99.r),
                       ),
                       child: InterText(
@@ -713,7 +713,7 @@ class _GuestDiscoveryScreenState extends State<GuestDiscoveryScreen> {
                 children: [
                   if (rating > 0) ...[
                     Icon(Icons.star_rounded,
-                        size: 16.sp, color: const Color(0xFFF4C04A)),
+                        size: 16.sp, color: const Color(0xFFFFB83F)),
                     InterText(
                       text:
                           ' ${rating.toStringAsFixed(1)}${reviews > 0 ? ' ($reviews)' : ''}',
@@ -793,7 +793,7 @@ class _GuestDiscoveryScreenState extends State<GuestDiscoveryScreen> {
                       height: 26.w,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: roleColor.withValues(alpha: 0.12),
+                        color: AppColors.softTint(roleColor, 0.12),
                         borderRadius: BorderRadius.circular(9.r),
                       ),
                       child: Icon(Icons.sell_rounded,

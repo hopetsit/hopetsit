@@ -145,7 +145,7 @@ class _HandoverProofSheetState extends State<HandoverProofSheet> {
                   height: 150.h,
                   width: double.infinity,
                   decoration: BoxDecoration(
-                    color: AppColors.greyColor.withValues(alpha: 0.10),
+                    color: AppColors.softTint(AppColors.greyColor, 0.10),
                     borderRadius: BorderRadius.circular(14.r),
                     border: Border.all(
                       color: _photo != null

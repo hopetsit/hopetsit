@@ -367,7 +367,7 @@ class _OwnerPaymentsScreenState extends State<OwnerPaymentsScreen> {
             width: 56.w,
             height: 56.w,
             decoration: BoxDecoration(
-              color: AppColors.primaryColor.withValues(alpha: 0.10),
+              color: AppColors.softTint(AppColors.primaryColor, 0.10),
               shape: BoxShape.circle,
             ),
             child: Icon(Icons.favorite_rounded,
@@ -443,9 +443,9 @@ class _OwnerPaymentsScreenState extends State<OwnerPaymentsScreen> {
   Widget _buildHistoryRow(Map<String, dynamic> h) {
     final providerRole = (h['providerRole']?.toString() ?? '').toLowerCase();
     final Color accent = providerRole == 'walker'
-        ? const Color(0xFF16A34A)
+        ? const Color(0xFF078A3C)
         : providerRole == 'sitter'
-            ? const Color(0xFF2563EB)
+            ? const Color(0xFF2B6AFD)
             : AppColors.primaryColor;
 
     String formatDate(String? iso) {

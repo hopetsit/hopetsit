@@ -68,7 +68,7 @@ void main() {
               body: LayoutBuilder(builder: (ctx, c) {
                 final avail = c.maxHeight - menuH;
                 return Stack(children: [
-                  Positioned.fill(child: Container(color: const Color(0xFFDDEEDD))),
+                  Positioned.fill(child: Container(color: const Color(0xFFCFF5DF))),
                   Positioned(
                     left: 0,
                     right: 0,

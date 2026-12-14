@@ -151,7 +151,7 @@ class _PromoCodeScreenState extends State<PromoCodeScreen> {
                 width: 72.w,
                 height: 72.w,
                 decoration: BoxDecoration(
-                  color: widget.accent.withValues(alpha: 0.12),
+                  color: AppColors.softTint(widget.accent, 0.12),
                   borderRadius: BorderRadius.circular(20.r),
                 ),
                 child: Icon(
@@ -232,7 +232,7 @@ class _PromoCodeScreenState extends State<PromoCodeScreen> {
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14.r),
                     borderSide: BorderSide(
-                      color: hasError ? Colors.red : AppColors.divider(context),
+                      color: hasError ? AppColors.errorColor : AppColors.divider(context),
                     ),
                   ),
                   focusedBorder: OutlineInputBorder(
@@ -255,13 +255,13 @@ class _PromoCodeScreenState extends State<PromoCodeScreen> {
                 child: Row(
                   children: [
                     Icon(Icons.error_outline_rounded,
-                        size: 16.sp, color: Colors.red),
+                        size: 16.sp, color: AppColors.errorColor),
                     SizedBox(width: 6.w),
                     Expanded(
                       child: InterText(
                         text: msg,
                         fontSize: 12.sp,
-                        color: Colors.red,
+                        color: AppColors.errorColor,
                         maxLines: 3,
                       ),
                     ),
@@ -354,7 +354,7 @@ class _PromoCodeScreenState extends State<PromoCodeScreen> {
     return Container(
       padding: EdgeInsets.all(16.w),
       decoration: BoxDecoration(
-        color: widget.accent.withValues(alpha: 0.08),
+        color: AppColors.softTint(widget.accent, 0.08),
         borderRadius: BorderRadius.circular(16.r),
         border: Border.all(color: widget.accent.withValues(alpha: 0.4)),
       ),

@@ -64,7 +64,7 @@ Future<ui.Image> _fakePhoto(Color bgA, Color bgB, Color hair, Color shirt) {
   // épaules
   c.drawOval(const Rect.fromLTWH(40, 290, 220, 200), Paint()..color = shirt);
   // cou + visage
-  const skin = Color(0xFFE9B48E);
+  const skin = Color(0xFFFFAD7B);
   c.drawRect(const Rect.fromLTWH(128, 230, 44, 70), Paint()..color = skin);
   c.drawOval(const Rect.fromLTWH(95, 120, 110, 140), Paint()..color = skin);
   // cheveux
@@ -80,7 +80,7 @@ Future<ui.Image> _fakePhoto(Color bgA, Color bgB, Color hair, Color shirt) {
       math.pi - 0.4,
       false,
       Paint()
-        ..color = const Color(0xFFB23A48)
+        ..color = const Color(0xFF8A543E)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 4
         ..strokeCap = StrokeCap.round);
@@ -322,8 +322,8 @@ void main() {
       ];
 
   const double cellW = 128, cellH = 150, pad = 14, titleH = 26;
-  const cream = Color(0xFFF0EBE1);
-  const night = Color(0xFF231C2B);
+  const cream = Color(0xFFFFEDCC);
+  const night = Color(0xFF210702);
 
   void paintBoard(Canvas c, List<List<_Pin>> light, List<_Pin> dark) {
     const cols = 7;
@@ -352,7 +352,7 @@ void main() {
                   fontFamilyFallback: const ['Roboto'],
                   fontSize: 10,
                   fontWeight: FontWeight.w600,
-                  color: isDark ? const Color(0xFFF6F1EE) : PawMapLegend.ink)),
+                  color: isDark ? const Color(0xFFFFFAF1) : PawMapLegend.ink)),
           textDirection: TextDirection.ltr,
           maxLines: 2,
           textAlign: TextAlign.center,
@@ -366,12 +366,12 @@ void main() {
     ui.Image? board;
     await tester.runAsync(() async {
       await ensurePawPinFonts();
-      photoA = await _fakePhoto(const Color(0xFF7FB3E8), const Color(0xFF2C5DA8),
-          const Color(0xFF4A2A18), const Color(0xFF1F7A37));
-      photoB = await _fakePhoto(const Color(0xFFF7C59F), const Color(0xFFD9534F),
-          const Color(0xFF1A1210), const Color(0xFF2458C9));
-      photoC = await _fakePhoto(const Color(0xFFB8E0C2), const Color(0xFF3E8E5A),
-          const Color(0xFFC48A3A), const Color(0xFFD6377F));
+      photoA = await _fakePhoto(const Color(0xFF7FA7FF), const Color(0xFF1B50CC),
+          const Color(0xFF4A2A18), const Color(0xFF077A38));
+      photoB = await _fakePhoto(const Color(0xFFFFC19B), const Color(0xFFEC504C),
+          const Color(0xFF1A1210), const Color(0xFF215DEB));
+      photoC = await _fakePhoto(const Color(0xFF9EE9BE), const Color(0xFF0A9A45),
+          const Color(0xFFF09300), const Color(0xFFEA356D));
       final light = rows();
       final dark = darkRow();
       const cols = 7;
@@ -395,12 +395,12 @@ void main() {
 
   test('orange FONCÉ partout (Daniel 26/09) : aucun orange clair', () {
     final (a, b) = PawMapLegend.ringGradient(PawMapLegend.owner);
-    expect(a, const Color(0xFFC92A12));
-    expect(b, const Color(0xFF9E1F0B));
+    expect(a, const Color(0xFFE53715));
+    expect(b, const Color(0xFFCF3A0B));
     final (pa, pb) = PawMapPinPainter.priceBubbleColors('owner');
-    expect(pa, const Color(0xFFC92A12));
-    expect(pb, const Color(0xFF9E1F0B));
-    expect(PawMapLegend.roleDark('owner'), const Color(0xFF9E1F0B));
+    expect(pa, const Color(0xFFE53715));
+    expect(pb, const Color(0xFFCF3A0B));
+    expect(PawMapLegend.roleDark('owner'), const Color(0xFFCF3A0B));
   });
 
   testWidgets('les halos s’éteignent DANS le bitmap (jamais coupés net)',

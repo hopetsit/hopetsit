@@ -111,7 +111,7 @@ void main() {
         await t.pumpWidget(lotdApp(Scaffold(
           body: SingleChildScrollView(
             child: ProfilePreferencesTab(
-              accent: const Color(0xFF16A34A),
+              accent: const Color(0xFF078A3C),
               prefs: const ProfilePreferences(),
               onSave: (u) async => sent.add(u.toJson()['wallpaper'] as String),
               onLanguage: () {},
@@ -226,11 +226,11 @@ void main() {
                 child: PawCollapsibleBar(
                   left: left,
                   collapsed: collapsed,
-                  tint: const Color(0xFF2563EB),
+                  tint: const Color(0xFF2B6AFD),
                   onToggle: () => set(() => collapsed = !collapsed),
                   child: Container(
                       key: const ValueKey('bar'), width: 56, height: 220,
-                      color: const Color(0xFFFFFBF7)),
+                      color: const Color(0xFFFFFAF1)),
                 ),
               ),
             ]),

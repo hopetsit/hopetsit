@@ -107,9 +107,9 @@ class PawfollowRequestCard extends StatelessWidget {
   final bool busy;
   final DateTime? expiresAt;
 
-  static const _green = Color(0xFF16A34A);
+  static const _green = Color(0xFF078A3C);
 
-  static const _orangeBrand = Color(0xFFC92A12);
+  static const _orangeBrand = Color(0xFFE53715);
 
   @override
   Widget build(BuildContext context) {
@@ -173,7 +173,7 @@ class PawfollowRequestCard extends StatelessWidget {
       statusIcon = Icons.flag_rounded;
     } else if (status == 'accepted') {
       statusBadge = 'pawfollow_status_accepted'.tr;
-      statusColor = const Color(0xFF16A34A);
+      statusColor = const Color(0xFF078A3C);
       statusIcon = Icons.check_circle_rounded;
     } else if (status == 'refused') {
       statusBadge = 'pawfollow_status_refused'.tr;
@@ -181,7 +181,7 @@ class PawfollowRequestCard extends StatelessWidget {
       statusIcon = Icons.cancel_rounded;
     } else {
       statusBadge = 'pawfollow_status_pending'.tr;
-      statusColor = const Color(0xFFF59E0B);
+      statusColor = const Color(0xFFF09300);
       statusIcon = Icons.schedule_rounded;
     }
 
@@ -220,7 +220,7 @@ class PawfollowRequestCard extends StatelessWidget {
                     height: 38.w,
                     decoration: BoxDecoration(
                       gradient: const LinearGradient(
-                        colors: [_orangeBrand, Color(0xFFFF6B45)],
+                        colors: [_orangeBrand, Color(0xFFFE8845)],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                       ),
@@ -263,7 +263,7 @@ class PawfollowRequestCard extends StatelessWidget {
                     padding: EdgeInsets.symmetric(
                         horizontal: 8.w, vertical: 4.h),
                     decoration: BoxDecoration(
-                      color: statusColor.withValues(alpha: 0.12),
+                      color: AppColors.softTint(statusColor, 0.12),
                       borderRadius: BorderRadius.circular(20.r),
                       border: Border.all(
                         color: statusColor.withValues(alpha: 0.40),
@@ -299,7 +299,7 @@ class PawfollowRequestCard extends StatelessWidget {
                   // Audit mode sombre — filet clair en dur = trait lumineux
                   // sur la carte sombre.
                   color: Theme.of(context).brightness == Brightness.dark
-                      ? AppColors.dividerDark
+                      ? AppColors.dividerDarkForRole()
                       : AppColors.softForRole()),
               Padding(
                 padding: EdgeInsets.fromLTRB(14.w, 12.h, 14.w, 12.h),
@@ -310,7 +310,7 @@ class PawfollowRequestCard extends StatelessWidget {
                       height: 44.w,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: _orangeBrand.withValues(alpha: 0.12),
+                        color: AppColors.softTint(_orangeBrand, 0.12),
                         border: Border.all(color: _orangeBrand, width: 1.5),
                       ),
                       clipBehavior: Clip.antiAlias,
@@ -363,7 +363,7 @@ class PawfollowRequestCard extends StatelessWidget {
                   padding: EdgeInsets.symmetric(
                       horizontal: 12.w, vertical: 10.h),
                   decoration: BoxDecoration(
-                    color: _orangeBrand.withValues(alpha: 0.10),
+                    color: AppColors.softTint(_orangeBrand, 0.10),
                     borderRadius: BorderRadius.circular(12.r),
                     border: Border.all(
                       color: _orangeBrand.withValues(alpha: 0.25),
@@ -399,7 +399,7 @@ class PawfollowRequestCard extends StatelessWidget {
                   decoration: BoxDecoration(
                     // v23.1.276 — gris clair fixe → teinte adaptative (le titre
                     // GPS textPrimary blanc était invisible sur gris clair en dark).
-                    color: _orangeBrand.withValues(alpha: 0.08),
+                    color: AppColors.softTint(_orangeBrand, 0.08),
                     borderRadius: BorderRadius.circular(12.r),
                   ),
                   child: Row(
@@ -409,7 +409,7 @@ class PawfollowRequestCard extends StatelessWidget {
                         height: 36.w,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: _orangeBrand.withValues(alpha: 0.12),
+                          color: AppColors.softTint(_orangeBrand, 0.12),
                         ),
                         child: Icon(Icons.gps_fixed_rounded,
                             color: _orangeBrand, size: 18.sp),
@@ -449,7 +449,7 @@ class PawfollowRequestCard extends StatelessWidget {
                   // Audit mode sombre — filet clair en dur = trait lumineux
                   // sur la carte sombre.
                   color: Theme.of(context).brightness == Brightness.dark
-                      ? AppColors.dividerDark
+                      ? AppColors.dividerDarkForRole()
                       : AppColors.softForRole()),
               Padding(
                 padding: EdgeInsets.fromLTRB(14.w, 12.h, 14.w, 10.h),
@@ -580,7 +580,7 @@ class PawfollowRequestCard extends StatelessWidget {
                         padding: EdgeInsets.symmetric(
                             horizontal: 12.w, vertical: 10.h),
                         decoration: BoxDecoration(
-                          color: _green.withValues(alpha: 0.12),
+                          color: AppColors.softTint(_green, 0.12),
                           borderRadius: BorderRadius.circular(14.r),
                           border: Border.all(
                               color: _green.withValues(alpha: 0.55),
@@ -604,7 +604,7 @@ class PawfollowRequestCard extends StatelessWidget {
                                 text: 'pawmap602_card_live'.tr,
                                 fontSize: 12.5.sp,
                                 fontWeight: FontWeight.w800,
-                                color: const Color(0xFF15803D),
+                                color: const Color(0xFF066B32),
                                 maxLines: 2,
                               ),
                             ),
@@ -659,7 +659,7 @@ class PawfollowRequestCard extends StatelessWidget {
                 margin: EdgeInsets.all(10.w),
                 padding: EdgeInsets.all(10.w),
                 decoration: BoxDecoration(
-                  color: _orangeBrand.withValues(alpha: 0.10),
+                  color: AppColors.softTint(_orangeBrand, 0.10),
                   borderRadius: BorderRadius.circular(12.r),
                 ),
                 child: Row(

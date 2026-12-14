@@ -237,8 +237,8 @@ class GuestLandingScreen extends StatelessWidget {
                           child: GuestRoleTile(
                             photo: 'assets/images/guest/prop-new.png',
                             gradient: const <Color>[
-                              Color(0xFFE25822),
-                              Color(0xFFC92A12),
+                              Color(0xFFEF4918),
+                              Color(0xFFE53715),
                             ],
                             title: 'role_pet_owner'.tr,
                             subtitle: 'guest_role_owner_sub'.tr,
@@ -250,8 +250,8 @@ class GuestLandingScreen extends StatelessWidget {
                           child: GuestRoleTile(
                             photo: 'assets/images/guest/sit-new.png',
                             gradient: const <Color>[
-                              Color(0xFF2F6FD6),
-                              Color(0xFF1E4FB0),
+                              Color(0xFF2B6AFD),
+                              Color(0xFF215DEB),
                             ],
                             title: 'role_pet_sitter'.tr,
                             subtitle: 'guest_role_sitter_sub'.tr,
@@ -271,8 +271,8 @@ class GuestLandingScreen extends StatelessWidget {
                           child: GuestRoleTile(
                             photo: 'assets/images/guest/walk-new.png',
                             gradient: const <Color>[
-                              Color(0xFF2FAE4E),
-                              Color(0xFF15803D),
+                              Color(0xFF078A3C),
+                              Color(0xFF077A38),
                             ],
                             title: 'role_pet_walker'.tr,
                             subtitle: 'guest_role_walker_sub'.tr,
@@ -345,7 +345,7 @@ class GuestLandingScreen extends StatelessWidget {
                                     icon: Icons.apple,
                                     // Noir Apple imposé par les règles de
                                     // marque : il ne suit pas le thème.
-                                    bg: const Color(0xFF191210),
+                                    bg: const Color(0xFF210702),
                                     fg: Colors.white,
                                     onTap: () => Get.find<AuthController>()
                                         .loginWithApple(),
@@ -464,20 +464,20 @@ class _TrustBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Vert « confiance » de la marque, éclairci sur fond sombre.
-    final Color green = AppColors.accentOn(context, const Color(0xFF3F6B2E));
+    final Color green = AppColors.accentOn(context, const Color(0xFF077A38));
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
       decoration: BoxDecoration(
         // 662 (ZOE) — vert OPAQUE en clair : le vert translucide posé sur le
         // fond orangé virait au beige (230,219,210).
         color: Theme.of(context).brightness == Brightness.dark
-            ? green.withValues(alpha: 0.16)
-            : Color.alphaBlend(AppColors.walkerAccent.withValues(alpha: 0.16), Colors.white),
+            ? AppColors.softTint(green, 0.16)
+            : AppColors.wash(AppColors.walkerAccent, 0.16),
         borderRadius: BorderRadius.circular(999.r),
         border: Border.all(
             color: Theme.of(context).brightness == Brightness.dark
                 ? green.withValues(alpha: 0.40)
-                : Color.alphaBlend(AppColors.walkerAccent.withValues(alpha: 0.42), Colors.white),
+                : AppColors.wash(AppColors.walkerAccent, 0.42),
             width: 1),
       ),
       child: Row(
@@ -615,7 +615,7 @@ class GuestRoleTile extends StatelessWidget {
                             decoration: BoxDecoration(
                               color: filled
                                   ? Colors.white.withValues(alpha: 0.25)
-                                  : tint.withValues(alpha: 0.14),
+                                  : AppColors.paleTint(tint).withValues(alpha: 0.14),
                               shape: BoxShape.circle,
                             ),
                             child: Icon(

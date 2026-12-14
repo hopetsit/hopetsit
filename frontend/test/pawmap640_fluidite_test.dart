@@ -29,7 +29,7 @@ Future<ui.Image> _avatar() async {
       const Rect.fromLTWH(0, 0, 168, 168),
       Paint()
         ..shader = const LinearGradient(
-                colors: [Color(0xFFEF4324), Color(0xFF0E7C86)])
+                colors: [Color(0xFFF5551A), Color(0xFF113792)])
             .createShader(const Rect.fromLTWH(0, 0, 168, 168)));
   c.drawCircle(const Offset(84, 70), 34, Paint()..color = const Color(0xFFFFE9DC));
   return rec.endRecording().toImage(168, 168);

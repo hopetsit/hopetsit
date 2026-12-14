@@ -383,7 +383,7 @@ class _HandoverActionSheetState extends State<HandoverActionSheet> {
                                 width: 40.w,
                                 height: 40.w,
                                 decoration: BoxDecoration(
-                                  color: accent.withValues(alpha: 0.12),
+                                  color: AppColors.softTint(accent, 0.12),
                                   borderRadius: BorderRadius.circular(12.r),
                                 ),
                                 child: Icon(
@@ -677,8 +677,8 @@ class _GpsChip extends StatelessWidget {
     final color = !done
         ? G662.soft(context)
         : ok
-        ? const Color(0xFF16A34A)
-        : const Color(0xFFE8920A);
+        ? const Color(0xFF078A3C)
+        : const Color(0xFFE28800);
     return Container(
       key: const ValueKey<String>('aff663_gps_chip'),
       padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
@@ -721,5 +721,5 @@ class _GpsChip extends StatelessWidget {
 /// Écart max − min des canaux ≥ 24 (règle « zéro gris » des pastilles), en clair comme en sombre.
 Color gpsChipFill663(BuildContext context, {required bool done, required bool ok}) {
   if (!done) return G662.quiet(context);
-  return G662.quiet(context, accent: ok ? const Color(0xFF16A34A) : const Color(0xFFE8920A));
+  return G662.quiet(context, accent: ok ? const Color(0xFF078A3C) : const Color(0xFFE28800));
 }

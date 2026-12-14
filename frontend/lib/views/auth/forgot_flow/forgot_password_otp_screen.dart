@@ -36,7 +36,7 @@ class ForgotPasswordOtpScreen extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         border: Border.all(
-          color: isDark ? AppColors.dividerDark : AppColors.lineLightForRole(),
+          color: isDark ? AppColors.dividerDarkForRole() : AppColors.lineLightForRole(),
         ),
         borderRadius: BorderRadius.circular(14.r),
         color: isDark ? AppColors.inputFill(context) : Colors.white,
@@ -158,7 +158,7 @@ class ForgotPasswordOtpScreen extends StatelessWidget {
                         ),
                         decoration: BoxDecoration(
                           color: isDark
-                              ? AppColors.surfaceDark
+                              ? AppColors.surfaceDarkForRole()
                               : Colors.white,
                           borderRadius: BorderRadius.circular(99.r),
                           border:
@@ -223,7 +223,7 @@ class ForgotPasswordOtpScreen extends StatelessWidget {
                               text: 'forgot_password_resend_code'.tr,
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.primaryColor,
+                              color: AppColors.ownerText,
                             ),
                           ],
                         ),
@@ -258,7 +258,7 @@ class ForgotPasswordOtpScreen extends StatelessWidget {
                         text: 'forgot_password_change_email'.tr,
                         fontSize: 13,
                         fontWeight: FontWeight.w800,
-                        color: AppColors.primaryColor,
+                        color: AppColors.ownerText,
                         maxLines: 2,
                       ),
                     ),

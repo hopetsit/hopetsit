@@ -180,7 +180,7 @@ class _PublishReservationRequestScreenState
   Color get _muted => P662.soft(context);
   Color get _field => P662.chipBg(context);
   static const Color _accent = P662.owner;
-  static const Color _ok = Color(0xFF16A34A);
+  static const Color _ok = Color(0xFF078A3C);
 
   @override
   Widget build(BuildContext context) {
@@ -1231,7 +1231,7 @@ class _PublishReservationRequestScreenState
               width: double.infinity,
               padding: EdgeInsets.all(12.w),
               decoration: BoxDecoration(
-                color: P662.owner.withValues(alpha: 0.06),
+                color: AppColors.softTint(P662.owner, 0.06),
                 borderRadius: BorderRadius.circular(12.r),
               ),
               child: Column(
@@ -1415,7 +1415,7 @@ class _PublishReservationRequestScreenState
           _priceFocus661.hasFocus &&
           defaultTargetPlatform == TargetPlatform.iOS;
       final Color hintColor = ready
-          ? (P662.dark(context) ? const Color(0xFF6EE7A0) : const Color(0xFF15803D))
+          ? (P662.dark(context) ? const Color(0xFF6CDA9A) : const Color(0xFF077A38))
           : (tried ? P662.error : P662.chipFg(context));
       return Padding(
         padding: EdgeInsets.only(bottom: kb),
@@ -1428,7 +1428,7 @@ class _PublishReservationRequestScreenState
           border: Border(top: BorderSide(color: P662.paleLine(context, _accent))),
           boxShadow: P662.dark(context)
               ? null
-              : const <BoxShadow>[BoxShadow(color: Color(0x1FC92A12), blurRadius: 24, offset: Offset(0, -6))],
+              : const <BoxShadow>[BoxShadow(color: Color(0x1FE53715), blurRadius: 24, offset: Offset(0, -6))],
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -2024,7 +2024,7 @@ class _PublishReservationRequestScreenState
         width: double.infinity,
         padding: EdgeInsets.symmetric(vertical: 14.h),
         decoration: BoxDecoration(
-          color: P662.owner.withValues(alpha: 0.05),
+          color: AppColors.softTint(P662.owner, 0.05),
           borderRadius: BorderRadius.circular(14.r),
           border: Border.all(
             color: P662.owner.withValues(alpha: 0.4),
@@ -2433,7 +2433,7 @@ class _PublishReservationRequestScreenState
           padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 11.h),
           decoration: BoxDecoration(
             color: selected
-                ? accent.withValues(alpha: 0.08)
+                ? AppColors.softTint(accent, 0.08)
                 : P662.field(context),
             borderRadius: BorderRadius.circular(14.r),
             border: Border.all(
@@ -2448,7 +2448,7 @@ class _PublishReservationRequestScreenState
                 height: 38.w,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: selected ? accent : accent.withValues(alpha: 0.14),
+                  color: selected ? accent : AppColors.softTint(accent, 0.14),
                   borderRadius: BorderRadius.circular(11.r),
                 ),
                 child: PawIconWidget(icon,
@@ -2789,7 +2789,7 @@ class _PublishReservationRequestScreenState
                               ),
                               boxShadow: [
                                 BoxShadow(
-                                  color: const Color(0x33C92A12),
+                                  color: const Color(0x33E53715),
                                   blurRadius: 4,
                                   offset: const Offset(0, 2),
                                 ),

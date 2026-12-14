@@ -27,8 +27,8 @@ import 'package:hopetsit/widgets/dotted_invite_card.dart';
 import 'package:hopetsit/utils/bottom_inset.dart';
 import 'package:hopetsit/services/app_log655.dart';
 
-const Color _liveGreen = Color(0xFF16A34A);
-const Color _liveAmber = Color(0xFFE8920A);
+const Color _liveGreen = Color(0xFF078A3C);
+const Color _liveAmber = Color(0xFFE28800);
 
 class PeopleLiveScreen extends StatelessWidget {
   const PeopleLiveScreen({super.key});

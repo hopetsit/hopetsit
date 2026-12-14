@@ -39,17 +39,17 @@ const bool kShowPinPrices2610 = false;
 /// Couleurs des rôles de la maquette (pleines, vives — README §Couleurs).
 class PawRole2610 {
   PawRole2610._();
-  static const Color owner = Color(0xFFF23B16);
-  static const Color sitter = Color(0xFF1A6CFF);
-  static const Color walker = Color(0xFF12B350);
-  static const Color gold = Color(0xFFF6B400);
+  static const Color owner = Color(0xFFF5551A);
+  static const Color sitter = Color(0xFF3B75FE);
+  static const Color walker = Color(0xFF0A9A45);
+  static const Color gold = Color(0xFFF09300);
   static const Color goldInk = Color(0xFF7A4500);
-  static const Color live = Color(0xFFE8452F);
-  static const Color clusterDark = Color(0xFF262123);
-  static const Color inkLight = Color(0xFF1D1719);
-  static const Color inkDark = Color(0xFFFAECE9);
-  static const Color mutedLight = Color(0xFF875245);
-  static const Color mutedDark = Color(0xFFCA9C92);
+  static const Color live = Color(0xFFF85F1B);
+  static const Color clusterDark = Color(0xFF210702);
+  static const Color inkLight = Color(0xFF210702);
+  static const Color inkDark = Color(0xFFFFEDE1);
+  static const Color mutedLight = Color(0xFF77442F);
+  static const Color mutedDark = Color(0xFFCB9E8A);
 
   static Color color(String role) {
     switch (role.trim().toLowerCase()) {
@@ -257,13 +257,13 @@ void paintRing2610(
   PawMapPinPainter.cssShadow(canvas, disc,
       dy: 4, blur: 10, spread: -2, color: PawRole2610.glow(main));
   PawMapPinPainter.cssShadow(canvas, disc,
-      dy: 2, blur: 3, color: const Color(0x40000000));
+      dy: 2, blur: 3, color: const Color(0x40210702));
   if (halo630) {
     // 630 — liseré BLANC 3 pt entre le rond et l'anneau plein (site : `0 0 0 3px #fff`),
     // posé APRÈS les ombres pour rester blanc ; le filet gris .16 du rond saute.
     canvas.drawCircle(c, 28, Paint()..color = Colors.white);
   } else {
-    canvas.drawCircle(c, 26, Paint()..color = const Color(0x29000000)); // .16
+    canvas.drawCircle(c, 26, Paint()..color = const Color(0x29210702)); // .16
   }
   canvas.drawCircle(c, 25, Paint()..color = Colors.white);
   // Anneau 5 pt, centré à 5,5 du bord (r 19,5).
@@ -299,8 +299,8 @@ void paintRing2610(
     for (var i = 0; i < n; i++) {
       final cc = Offset(c.dx - total / 2 + d / 2 + i * (d + gap), c.dy + 17 + d / 2);
       PawMapPinPainter.cssShadow(canvas, _circle(cc, d / 2), dy: 2, blur: 3,
-          color: const Color(0x4D000000));
-      canvas.drawCircle(cc, d / 2 + 3, Paint()..color = const Color(0x1F000000));
+          color: const Color(0x4D210702));
+      canvas.drawCircle(cc, d / 2 + 3, Paint()..color = const Color(0x1F210702));
       canvas.drawCircle(cc, d / 2 + 2, Paint()..color = Colors.white);
       canvas.drawCircle(cc, d / 2, Paint()..color = PawRole2610.color(rs[i]));
       PawMapPinPainter.drawIcon(canvas, PawRole2610.icon(rs[i]), cc, 10.5, Colors.white);
@@ -310,7 +310,7 @@ void paintRing2610(
   if (premium) {
     final cc = Offset(c.dx + 25 + 4 - 8.5, c.dy - 25 - 4 + 8.5);
     PawMapPinPainter.cssShadow(canvas, _circle(cc, 8.5), dy: 1, blur: 3,
-        color: const Color(0x40000000));
+        color: const Color(0x40210702));
     canvas.drawCircle(cc, 10, Paint()..color = Colors.white);
     canvas.drawCircle(cc, 8.5, Paint()..color = PawRole2610.gold);
     _drawFaCrown(canvas, cc, 7.5, PawRole2610.goldInk);
@@ -326,7 +326,7 @@ void paintRing2610(
   if (kPawRingExtras2610 && verified) {
     final cc = n > 1 ? Offset(c.dx + 23.5, c.dy - 3.5) : Offset(c.dx - 18.5, c.dy + 18.5);
     PawMapPinPainter.cssShadow(canvas, _circle(cc, 7.5), dy: 1, blur: 3,
-        color: const Color(0x40000000));
+        color: const Color(0x40210702));
     canvas.drawCircle(cc, 9, Paint()..color = Colors.white);
     PawMapPinPainter.drawVerifiedBadge(canvas, cc, 15);
   }
@@ -351,7 +351,7 @@ void paintRing2610(
   } else if (kPawRingExtras2610 && status != null) {
     canvas.drawCircle(dot, 6.5, Paint()..color = Colors.white);
     canvas.drawCircle(dot, 5,
-        Paint()..color = status ? const Color(0xFF16A34A) : const Color(0xFFC2410C));
+        Paint()..color = status ? const Color(0xFF078A3C) : const Color(0xFFCF3A0B));
   }
 }
 
@@ -443,8 +443,8 @@ void paintCluster2610(
   final sz = pawClusterBitmap2610(labelPrefix: labelPrefix, labelPrice: labelPrice);
   final c = Offset(sz.width / 2, kClusterMargin2610 + 24);
   final disc = _circle(c, 24);
-  PawMapPinPainter.cssShadow(canvas, disc, dy: 3, blur: 3, color: const Color(0x40000000));
-  canvas.drawCircle(c, 27.5, Paint()..color = const Color(0x2E000000)); // .18
+  PawMapPinPainter.cssShadow(canvas, disc, dy: 3, blur: 3, color: const Color(0x40210702));
+  canvas.drawCircle(c, 27.5, Paint()..color = const Color(0x2E210702)); // .18
   canvas.drawCircle(c, 26.5, Paint()..color = Colors.white);
   canvas.drawCircle(c, 24, Paint()..color = dark ? PawRole2610.clusterDark : Colors.white);
   final parts = <(String, int)>[
@@ -478,7 +478,7 @@ void paintCluster2610(
         const Radius.circular(11));
     final path = Path()..addRRect(r);
     PawMapPinPainter.cssShadow(canvas, path,
-        dy: 4, blur: 10, spread: -4, color: const Color(0x4D000000));
+        dy: 4, blur: 10, spread: -4, color: const Color(0x4D210702));
     canvas.drawRRect(r, Paint()..color = dark ? PawRole2610.clusterDark : Colors.white);
     canvas.drawRRect(
         r.deflate(0.75),
@@ -565,8 +565,8 @@ void paintBubble2610(Canvas canvas, List<PawPriceSeg2610> segs, {double tailDx =
     ..addRRect(body)
     ..addPath(tail, Offset.zero);
   // drop-shadow(0 0 .6px rgba(0,0,0,.4)) + drop-shadow(0 2px 2px rgba(0,0,0,.22)).
-  PawMapPinPainter.cssShadow(canvas, shape, dy: 2, blur: 2, color: const Color(0x38000000));
-  PawMapPinPainter.cssShadow(canvas, shape, blur: 1.2, color: const Color(0x66000000));
+  PawMapPinPainter.cssShadow(canvas, shape, dy: 2, blur: 2, color: const Color(0x38210702));
+  PawMapPinPainter.cssShadow(canvas, shape, blur: 1.2, color: const Color(0x66210702));
   canvas.drawPath(shape, Paint()..color = Colors.white);
   var x = left + 2;
   for (final s in segs) {
@@ -649,7 +649,7 @@ class _PawRoleButton2610State extends State<PawRoleButton2610> {
           // CSS : 0 3 8 −2 halo, 0 0 0 1.5 #fff, 0 0 0 2.5 rgba(0,0,0,.12)
           // (Flutter peint la liste dans l'ordre : le dernier est dessus).
           boxShadow: [
-            const BoxShadow(color: Color(0x1F000000), spreadRadius: 2.5),
+            const BoxShadow(color: Color(0x1F210702), spreadRadius: 2.5),
             const BoxShadow(color: Colors.white, spreadRadius: 1.5),
             BoxShadow(
                 color: glow,
@@ -706,8 +706,8 @@ void paintPlaceCluster625(Canvas canvas,
   final sz = pawClusterBitmap2610();
   final c = Offset(sz.width / 2, kClusterMargin2610 + 24);
   PawMapPinPainter.cssShadow(canvas, _circle(c, 24),
-      dy: 3, blur: 3, color: const Color(0x40000000));
-  canvas.drawCircle(c, 27.5, Paint()..color = const Color(0x2E000000));
+      dy: 3, blur: 3, color: const Color(0x40210702));
+  canvas.drawCircle(c, 27.5, Paint()..color = const Color(0x2E210702));
   canvas.drawCircle(c, 26.5, Paint()..color = Colors.white);
   canvas.drawCircle(c, 24, Paint()..color = dark ? PawRole2610.clusterDark : Colors.white);
   canvas.drawCircle(

@@ -62,10 +62,10 @@ const String kEvCandFromMap655 = 'app_cand_pawmap';
 
 /// Hachage FNV-1a 32 bits (déterministe, sans dépendance).
 int _fnv655(String s) {
-  var h = 0x811c9dc5;
+  var h = 0x811E56DA;
   for (final c in s.codeUnits) {
     h ^= c;
-    h = (h * 0x01000193) & 0xffffffff;
+    h = (h * 0x01113691) & 0xffffffff;
   }
   return h;
 }
@@ -992,7 +992,7 @@ class CandRow655 extends StatelessWidget {
                               size: 14.sp,
                               color: AppColors.accentOn(
                                 context,
-                                const Color(0xFF15803D),
+                                const Color(0xFF077A38),
                               ),
                             ),
                           ],
@@ -1080,7 +1080,7 @@ class RejectLink655 extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color tone = AppColors.accentOn(context, const Color(0xFFB91C1C));
+    final Color tone = AppColors.accentOn(context, const Color(0xFFC22323));
     return Semantics(
       button: true,
       child: InkWell(

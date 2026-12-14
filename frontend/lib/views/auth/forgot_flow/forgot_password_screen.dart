@@ -104,10 +104,10 @@ class ForgotFlowCard extends StatelessWidget {
       width: double.infinity,
       padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 16.h),
       decoration: BoxDecoration(
-        color: isDark ? AppColors.surfaceDark : Colors.white,
+        color: isDark ? AppColors.surfaceDarkForRole() : Colors.white,
         borderRadius: BorderRadius.circular(24.r),
         border: Border.all(
-          color: isDark ? AppColors.dividerDark : const Color(0xFFF1E8E0),
+          color: isDark ? AppColors.dividerDarkForRole() : const Color(0xFFFFEDCC),
         ),
         boxShadow: isDark
             ? null

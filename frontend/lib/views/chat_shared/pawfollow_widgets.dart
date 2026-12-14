@@ -35,14 +35,14 @@ import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 
 /// Violet PawFollow (CLAUDE.md « Marque »).
-const Color kPawFollowPurple = Color(0xFF7C3AED);
-const Color kPawFollowPurpleSoft = Color(0xFF9B6BF5);
-const Color kPawFollowPurpleDark = Color(0xFF6D28D9);
-const Color kPawFollowLive = Color(0xFF22C55E);
+const Color kPawFollowPurple = Color(0xFFE02F68);
+const Color kPawFollowPurpleSoft = Color(0xFFFD779D);
+const Color kPawFollowPurpleDark = Color(0xFFE02F68);
+const Color kPawFollowLive = Color(0xFF09B950);
 
 /// Violet clair réservé au MODE SOMBRE : `kPawFollowPurple` en texte ou en
 /// bordure sur un fond sombre tombe sous le seuil de lisibilité.
-const Color kPawFollowPurpleOnDark = Color(0xFFC4B5FD);
+const Color kPawFollowPurpleOnDark = Color(0xFFFFC2D3);
 
 const LinearGradient kPawFollowGradient = LinearGradient(
   colors: [kPawFollowPurpleSoft, kPawFollowPurple, kPawFollowPurpleDark],
@@ -678,7 +678,7 @@ bool _dark(BuildContext context) =>
 
 /// Rouge d'erreur lisible sur les deux fonds (valeur claire inchangée).
 Color _errorFg(BuildContext context) =>
-    _dark(context) ? const Color(0xFFF87171) : AppColors.errorColor;
+    _dark(context) ? const Color(0xFFF68B84) : AppColors.errorColor;
 
 /// Violet PawFollow en texte / bordure (valeur claire inchangée).
 Color _pfPurpleFg(BuildContext context) =>
@@ -903,7 +903,7 @@ class _PawFollowRequestSheetState extends State<_PawFollowRequestSheet> {
           Container(
             padding: EdgeInsets.all(12.w),
             decoration: BoxDecoration(
-              color: kPawFollowPurple.withValues(alpha: 0.07),
+              color: AppColors.softTint(kPawFollowPurple, 0.07),
               borderRadius: BorderRadius.circular(18.r),
               border: Border.all(
                 color: kPawFollowPurple.withValues(alpha: 0.18),
@@ -1012,7 +1012,7 @@ class _PawFollowRequestSheetState extends State<_PawFollowRequestSheet> {
             Builder(builder: (ctx) {
               final isDark = Theme.of(ctx).brightness == Brightness.dark;
               final okGreen =
-                  isDark ? const Color(0xFF4ADE80) : const Color(0xFF16A34A);
+                  isDark ? const Color(0xFF4BCF81) : const Color(0xFF078A3C);
               return Container(
                 width: double.infinity,
                 padding:

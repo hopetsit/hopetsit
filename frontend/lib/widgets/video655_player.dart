@@ -20,7 +20,7 @@ import 'package:hopetsit/utils/video655.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 
 /// Fond du lecteur (brun très sombre, le même que le site — pas un gris).
-const Color kVideoBg655 = Color(0xFF231815);
+const Color kVideoBg655 = Color(0xFF210702);
 
 /// Page web du lecteur (pure, testée). `src` et `poster` sont échappés.
 String videoPlayerHtml655(
@@ -214,7 +214,7 @@ class _Video655PlayerState extends State<Video655Player> {
                       text: widget.badge!,
                       fontSize: 12,
                       fontWeight: FontWeight.w800,
-                      color: widget.badgeColor ?? const Color(0xFF1D4ED8),
+                      color: widget.badgeColor ?? const Color(0xFF215DEB),
                     ),
                   ),
                 ),
@@ -253,7 +253,7 @@ class _Video655PlayerState extends State<Video655Player> {
                     BoxShadow(color: AppColors.shadow(0.25), blurRadius: 16, offset: const Offset(0, 6)),
                   ],
                 ),
-                child: Icon(Icons.play_arrow_rounded, size: 40.w, color: const Color(0xFF15803D)),
+                child: Icon(Icons.play_arrow_rounded, size: 40.w, color: const Color(0xFF077A38)),
               ),
             ),
             if ((widget.video?.durationSec ?? 0) > 0)
@@ -307,13 +307,13 @@ class _Video655PlayerState extends State<Video655Player> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
-                    Icon(Icons.play_arrow_rounded, size: 20.sp, color: const Color(0xFF1D4ED8)),
+                    Icon(Icons.play_arrow_rounded, size: 20.sp, color: const Color(0xFF215DEB)),
                     SizedBox(width: 6.w),
                     InterText(
                       text: 'vid655_vid_retry'.tr,
                       fontSize: 15,
                       fontWeight: FontWeight.w800,
-                      color: const Color(0xFF1D4ED8),
+                      color: const Color(0xFF215DEB),
                     ),
                   ],
                 ),

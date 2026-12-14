@@ -267,7 +267,7 @@ void main() {
       Widget column(Brightness b) {
         final bool dark = b == Brightness.dark;
         final Color bg = dark ? kEventCardDark661 : Colors.white;
-        final Color ink = dark ? const Color(0xFFF5EFEE) : const Color(0xFF17141F);
+        final Color ink = dark ? const Color(0xFFFFFAF1) : const Color(0xFF210702);
         Widget chip(EventStyle661 s, {Color? fill}) => Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
               decoration: BoxDecoration(color: fill ?? s.tint(b), borderRadius: BorderRadius.circular(999)),

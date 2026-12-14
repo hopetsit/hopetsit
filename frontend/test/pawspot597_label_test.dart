@@ -22,7 +22,7 @@ void main() {
       const cellW = 170.0, cellH = 110.0;
       board = await renderPinImage(cellW * cells.length, cellH, (c) {
         c.drawRect(const Rect.fromLTWH(0, 0, cellW * 5, cellH),
-            Paint()..color = const Color(0xFFEFE7DC));
+            Paint()..color = const Color(0xFFFFEBC6));
         for (var i = 0; i < cells.length; i++) {
           final (golden, label) = cells[i];
           final size = golden ? PawMapLegend.spotGoldSize : PawMapLegend.spotSize;

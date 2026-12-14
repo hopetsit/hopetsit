@@ -292,7 +292,7 @@ class _LiveWalkMapScreenState extends State<LiveWalkMapScreen> {
     // position / aucune balade / erreur avec « Réessayer »), boutons clairs
     // (recentrer, itinéraire PawMap), barre claire couleur du rôle.
     final accent = currentRoleAccent();
-    const live = Color(0xFF16A34A);
+    const live = Color(0xFF078A3C);
     final walkerGreen = AppColors.walkerAccent;
     return ProfileSubPageScaffold(
       title: 'live_walk_title'.tr,
@@ -384,7 +384,7 @@ class _LiveWalkMapScreenState extends State<LiveWalkMapScreen> {
 
   Widget _statusBanner(BuildContext context, Color live, Color accent) {
     final isLive = _state == 'live';
-    final c = isLive ? live : const Color(0xFFF59E0B);
+    final c = isLive ? live : const Color(0xFFF09300);
     // 09/12 (lot H) — direct actif mais sans signal récent : « Position indisponible ».
     final label = isLive
         ? (_signalStale ? 'live0912_no_position'.tr : 'v565_pay_walk_live'.tr)

@@ -145,7 +145,7 @@ class _FriendsPetsTabState extends State<FriendsPetsTab> {
             child: Container(
               width: 50.r,
               height: 50.r,
-              color: accent.withValues(alpha: 0.15),
+              color: AppColors.softTint(accent, 0.15),
               child: avatar.isNotEmpty
                   ? CachedNetworkImage(
                       imageUrl: avatar,
@@ -342,7 +342,7 @@ class _FriendsMessagesTabState extends State<FriendsMessagesTab> {
           // tache blanche sur le fond sombre, et l'icône rouge foncé dessus
           // n'était plus lisible. Clair inchangé.
           final bool isDark = Theme.of(context).brightness == Brightness.dark;
-          const Color ctaRed = Color(0xFFC92A12);
+          const Color ctaRed = Color(0xFFE53715);
           final Color illuIcon =
               isDark ? Color.lerp(ctaRed, Colors.white, 0.45)! : ctaRed;
           return ListView(
@@ -362,11 +362,11 @@ class _FriendsMessagesTabState extends State<FriendsMessagesTab> {
                           colors: isDark
                               ? [
                                   ctaRed.withValues(alpha: 0.26),
-                                  ctaRed.withValues(alpha: 0.12),
+                                  AppColors.paleTint(ctaRed).withValues(alpha: 0.12),
                                 ]
                               : [
-                                  const Color(0xFFFFF1ED),
-                                  const Color(0xFFFFE4D6),
+                                  const Color(0xFFFFFAF1),
+                                  const Color(0xFFFFE5D4),
                                 ],
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
@@ -493,7 +493,7 @@ class _FriendsMessagesTabState extends State<FriendsMessagesTab> {
         children: [
           CircleAvatar(onBackgroundImageError: ((avatar.isNotEmpty && avatar.startsWith('http'))) ? netImageOnError620 : null, 
             radius: 22.r,
-            backgroundColor: AppColors.primaryColor.withValues(alpha: 0.15),
+            backgroundColor: AppColors.softTint(AppColors.primaryColor, 0.15),
             // v23.1 part 231 — perf : CachedNetworkImageProvider 150px.
             backgroundImage:
                 (avatar.isNotEmpty && avatar.startsWith('http'))

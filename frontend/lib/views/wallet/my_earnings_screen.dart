@@ -72,7 +72,7 @@ List<EarningRow0812> earningRows0812(List<Map<String, dynamic>> raws) {
 }
 
 /// 09/12 (lot F) — rose « gain confirmé » (cahier §1), lisible sur blanc (6:1).
-const Color kEarnedRose0912 = Color(0xFFBE185D);
+const Color kEarnedRose0912 = Color(0xFFC42259);
 
 /// 09/12 (lot F) — montants de la carte du wallet, lus sur les données réelles
 /// (aucun chiffre inventé) : gains déjà crédités sur le wallet, retraits en
@@ -410,7 +410,7 @@ class _MyEarningsScreenState extends State<MyEarningsScreen> {
       key: const Key('m0812_action_iban'),
       padding: EdgeInsets.all(14.w),
       decoration: BoxDecoration(
-        color: c.withValues(alpha: 0.08),
+        color: AppColors.softTint(c, 0.08),
         borderRadius: BorderRadius.circular(16.r),
         border: Border.all(color: c.withValues(alpha: 0.35)),
       ),

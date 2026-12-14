@@ -1,3 +1,4 @@
+import 'package:hopetsit/utils/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -132,7 +133,7 @@ class _PawMapPanelHandleState extends State<PawMapPanelHandle>
             // Audit mode sombre — le panneau PawMap est passé en anthracite :
             // la pilule pêche en dur y formait une barre claire.
             color: PawMapTheme.isDark(context)
-                ? PawMapTheme.accent.withValues(alpha: 0.18)
+                ? AppColors.softTint(PawMapTheme.accent, 0.18)
                 : PawMapTheme.pastelPeach,
             borderRadius: BorderRadius.circular(999),
           ),

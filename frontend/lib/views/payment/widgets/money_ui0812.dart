@@ -50,7 +50,7 @@ class MoneyStatusChip0812 extends StatelessWidget {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 9.w, vertical: 4.h),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
+        color: AppColors.softTint(color, 0.12),
         borderRadius: BorderRadius.circular(20.r),
       ),
       child: Row(
@@ -101,7 +101,7 @@ class MoneyBookingHeader0812 extends StatelessWidget {
       children: [
         CircleAvatar(
           radius: 22.r,
-          backgroundColor: accent.withValues(alpha: 0.12),
+          backgroundColor: AppColors.softTint(accent, 0.12),
           backgroundImage: avatar.isNotEmpty ? NetworkImage(avatar) : null,
           child: avatar.isNotEmpty ? null : Icon(Icons.pets, color: accent, size: 20.sp),
         ),

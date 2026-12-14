@@ -28,7 +28,7 @@ class WalletShortcut656 extends StatelessWidget {
     return Padding(
       padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 0),
       child: Material(
-        color: accent.withValues(alpha: 0.10),
+        color: AppColors.softTint(accent, 0.10),
         borderRadius: BorderRadius.circular(14.r),
         child: InkWell(
           key: const ValueKey<String>('wallet_shortcut656'),

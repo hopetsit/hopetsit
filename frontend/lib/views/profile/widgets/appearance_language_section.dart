@@ -149,7 +149,7 @@ class _LanguageTile extends StatelessWidget {
               width: 38.w,
               height: 38.w,
               decoration: BoxDecoration(
-                color: accent.withValues(alpha: 0.12),
+                color: AppColors.softTint(accent, 0.12),
                 borderRadius: BorderRadius.circular(10.r),
               ),
               child: Icon(Icons.translate_rounded, size: 18.sp, color: accent),

@@ -327,7 +327,7 @@ class _ServiceProviderDetailContent extends StatelessWidget {
     return PublicProfileStatusPill(
       icon: online ? Icons.check_circle_rounded : Icons.circle_outlined,
       label: _localizedStatusLabel(status),
-      tone: online ? const Color(0xFF16A34A) : AppColors.greyColor,
+      tone: online ? const Color(0xFF078A3C) : AppColors.greyColor,
     );
   }
 

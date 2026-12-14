@@ -153,17 +153,17 @@ class ProfileCategories extends StatelessWidget {
   bool get _isOwner => role == 'owner';
   bool get _isSitter => role == 'sitter';
 
-  static const Color _purple = Color(0xFF6A5AE0);
-  static const Color _amber = Color(0xFFE8920A);
-  static const Color _gold = Color(0xFFE8A00A);
-  static const Color _blue = Color(0xFF1A73E8);
+  static const Color _purple = Color(0xFFFC5383);
+  static const Color _amber = Color(0xFFE28800);
+  static const Color _gold = Color(0xFFE28800);
+  static const Color _blue = Color(0xFF2B6AFD);
   /// v600 — encre chaude (terre cuite) pour « Conditions » : l'ancien taupe
   /// #B69C96 à 12 % sur blanc rendait GRIS (règle zéro gris, Daniel 29/09).
-  static const Color _ink = Color(0xFF8B4A32);
+  static const Color _ink = Color(0xFF6E3C28);
 
   /// Exposée pour le test `guest600_titles_test` (saturation ≥ 0,25).
   static const Color helpInk = _ink;
-  static const Color _warn = Color(0xFFF59E0B);
+  static const Color _warn = Color(0xFFF09300);
 
   @override
   Widget build(BuildContext context) {
@@ -192,7 +192,7 @@ class ProfileCategories extends StatelessWidget {
           icon: PawIcon.friends,
           title: 'profile585_friends_title'.tr,
           subtitle: subtitle,
-          color: const Color(0xFFE0457B),
+          color: const Color(0xFFFC4076),
           onTap: () => Get.to(() => const FriendsScreen()),
         );
     if (!Get.isRegistered<FriendController>()) {
@@ -225,7 +225,7 @@ class ProfileCategories extends StatelessWidget {
             icon: PawIcon.home,
             title: 'profile585_family_title'.tr,
             subtitle: 'profile585_family_sub'.tr,
-            color: const Color(0xFF7C3AED),
+            color: const Color(0xFFE02F68),
             onTap: () => Get.to(() => const FriendsScreen(initialIndex: 3)),
           ),
           ProfileRow(

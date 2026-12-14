@@ -15,7 +15,7 @@ import 'package:hopetsit/views/chat_shared/chat_models.dart';
 import 'package:hopetsit/views/chat_shared/chat_time.dart';
 
 /// Bleu « lu » de WhatsApp.
-const Color kChatReadBlue = Color(0xFF34B7F1);
+const Color kChatReadBlue = Color(0xFF4B82FF);
 
 String chatReceiptLabel(ChatReceiptStatus status) {
   switch (status) {

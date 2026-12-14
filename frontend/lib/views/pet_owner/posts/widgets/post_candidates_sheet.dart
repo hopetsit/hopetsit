@@ -386,7 +386,7 @@ Future<bool?> _showModernConfirm({
                   height: 56.w,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: tone.withValues(alpha: dark ? 0.22 : 0.12),
+                    color: AppColors.softTint(tone, dark ? 0.22 : 0.12),
                     shape: BoxShape.circle,
                   ),
                   child: Icon(icon,
@@ -922,7 +922,7 @@ class _CandidatesSheetBodyState extends State<_CandidatesSheetBody> {
       context,
       firstName: name.split(' ').first,
       questions: questions644(isWalker: isWalker, animalKind: _animalKind(), tbd: tbd),
-      roleColor: isWalker ? const Color(0xFF16A34A) : const Color(0xFF2563EB),
+      roleColor: isWalker ? const Color(0xFF078A3C) : const Color(0xFF2B6AFD),
     );
     if (draft == null || !mounted) return;
     await _write(app, draft: draft);
@@ -1442,7 +1442,7 @@ class _CandidatesSheetBodyState extends State<_CandidatesSheetBody> {
             height: 64.w,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: AppColors.primaryColor.withValues(alpha: 0.10),
+              color: AppColors.softTint(AppColors.primaryColor, 0.10),
               shape: BoxShape.circle,
             ),
             child: Icon(Icons.groups_2_rounded,
@@ -1639,7 +1639,7 @@ class FastChoose627 extends StatelessWidget {
                     size: 13.sp,
                     color: k == 'cand628_g_holiday'
                         ? AppColors.accentOn(context, owner)
-                        : AppColors.accentOn(context, const Color(0xFF15803D)),
+                        : AppColors.accentOn(context, const Color(0xFF077A38)),
                   ),
                   SizedBox(width: 6.w),
                   Expanded(
@@ -1655,7 +1655,7 @@ class FastChoose627 extends StatelessWidget {
                       height: 1.3,
                       color: k == 'cand628_g_holiday'
                           ? AppColors.accentOn(context, owner)
-                          : AppColors.accentOn(context, const Color(0xFF15803D)),
+                          : AppColors.accentOn(context, const Color(0xFF077A38)),
                       maxLines: 3,
                     ),
                   ),
@@ -1683,7 +1683,7 @@ class _TbdBanner2610 extends StatelessWidget {
       width: double.infinity,
       padding: EdgeInsets.fromLTRB(12.w, 10.h, 12.w, 10.h),
       decoration: BoxDecoration(
-        color: tone.withValues(alpha: 0.08),
+        color: AppColors.softTint(tone, 0.08),
         borderRadius: BorderRadius.circular(14.r),
         border: Border.all(color: tone, width: 1.5),
       ),
@@ -1904,7 +1904,7 @@ class _CandidateCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final avatarUrl = app.sitter.avatar.url;
     final isWalker = app.providerRole == 'walker';
-    final Color role = isWalker ? const Color(0xFF16A34A) : const Color(0xFF2563EB);
+    final Color role = isWalker ? const Color(0xFF078A3C) : const Color(0xFF2B6AFD);
     final Color roleOn = AppColors.accentOn(context, role);
     final String name = app.sitter.name.isNotEmpty ? app.sitter.name : 'provider_unknown'.tr;
     final String first = name.split(' ').first;

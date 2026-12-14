@@ -1,4 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:hopetsit/utils/ux651.dart';
 import 'package:hopetsit/utils/currency_helper.dart';
 import 'package:hopetsit/utils/slot_display663.dart'; // 663 — créneau unique d'une promenade
 import 'package:hopetsit/widgets/net_image620.dart';
@@ -213,6 +214,14 @@ class _OwnerBookingDetailScreenState extends State<OwnerBookingDetailScreen> {
   /// 656 — date dans le format de la langue (« lun. 28 déc. 2026 », comme la
   /// liste des réservations) : avant, l'ordre anglais écrit en dur donnait
   /// « Lun, Déc 28, 2026 ». L'heure suit en phrase (« à 8 h »).
+  /// 666 — garde sur plusieurs jours : « 17 → 19 déc. » (seul le premier jour
+  /// s'affichait). Vide pour un seul jour : l'écriture d'avant reste.
+  String _days666(BookingModel b) {
+    final String from = b.serviceDay.trim(), to = b.endDay.trim();
+    if (from.isEmpty || to.isEmpty || from == to) return '';
+    return dateRange651(serviceDay: from, endDay: to, dayOnly: true);
+  }
+
   String _formatBookingDate(String? dateIso, String? rawTimeSlot,
       {String? day, bool? dayOnly}) {
     final String slot = (rawTimeSlot ?? '').trim();
@@ -236,6 +245,11 @@ class _OwnerBookingDetailScreenState extends State<OwnerBookingDetailScreen> {
       return '';
     }
     switch (serviceType) {
+      case 'pet_sitting': // 666 — « Pet Sitting » restait en anglais
+      case 'house_sitting':
+        return 'service_house_sitting'.tr;
+      case 'day_care':
+        return 'publish_request_service_daycare'.tr;
       case 'long_stay':
         return 'owner_service_long_term_care'.tr;
       case 'dog_walking':
@@ -493,7 +507,9 @@ class _OwnerBookingDetailScreenState extends State<OwnerBookingDetailScreen> {
                       'owner_info_date'.tr,
                       // 663 (G2 + D2 du contrôle de ZOE) — promenade à heure précise : le créneau unique, écrit
                       // comme partout (« Aujourd'hui · 19 h 45–20 h 45 »), avec l'heure de fin.
-                      walkSlotOfBooking663(booking).isNotEmpty
+                      _days666(booking).isNotEmpty
+                          ? _days666(booking)
+                          : walkSlotOfBooking663(booking).isNotEmpty
                           ? walkSlotOfBooking663(booking)
                           : _formatBookingDate(
                             booking.date,
@@ -781,7 +797,7 @@ class _OwnerBookingDetailScreenState extends State<OwnerBookingDetailScreen> {
                         ? 'booking589_follow_sitting'.tr
                         : 'booking589_follow_walk'.tr,
                     icon: Icons.podcasts_rounded,
-                    color: const Color(0xFF7C3AED),
+                    color: const Color(0xFFE02F68),
                     onTap: () => _followProviderLive(_liveBooking ?? booking),
                   ),
                 ),
@@ -879,7 +895,7 @@ class _OwnerBookingDetailScreenState extends State<OwnerBookingDetailScreen> {
                     children: [
                       Icon(
                         canFreeCancelation ? Icons.cancel_outlined : Icons.warning_amber_rounded,
-                        color: canFreeCancelation ? Colors.red : Colors.orange,
+                        color: canFreeCancelation ? AppColors.errorColor : AppColors.amberText,
                         size: 24.sp,
                       ),
                       SizedBox(width: 8.w),
@@ -908,8 +924,8 @@ class _OwnerBookingDetailScreenState extends State<OwnerBookingDetailScreen> {
                         padding: EdgeInsets.all(12.w),
                         decoration: BoxDecoration(
                           color: canFreeCancelation
-                              ? Colors.green.shade50
-                              : Colors.orange.shade50,
+                              ? AppColors.softTint(AppColors.walkerText, 0.12)
+                              : AppColors.softTint(AppColors.amberText, 0.14),
                           borderRadius: BorderRadius.circular(8.r),
                         ),
                         child: Row(
@@ -918,8 +934,8 @@ class _OwnerBookingDetailScreenState extends State<OwnerBookingDetailScreen> {
                               Icons.schedule,
                               size: 16.sp,
                               color: canFreeCancelation
-                                  ? Colors.green
-                                  : Colors.orange,
+                                  ? AppColors.walkerText
+                                  : AppColors.amberText,
                             ),
                             SizedBox(width: 8.w),
                             Expanded(
@@ -930,8 +946,8 @@ class _OwnerBookingDetailScreenState extends State<OwnerBookingDetailScreen> {
                                 ),
                                 fontSize: 12.sp,
                                 color: canFreeCancelation
-                                    ? Colors.green.shade800
-                                    : Colors.orange.shade800,
+                                    ? AppColors.walkerText
+                                    : AppColors.amberText,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -952,7 +968,7 @@ class _OwnerBookingDetailScreenState extends State<OwnerBookingDetailScreen> {
                     if (canFreeCancelation)
                       ElevatedButton(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.red,
+                          backgroundColor: AppColors.errorColor,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(8.r),
                           ),
@@ -976,15 +992,15 @@ class _OwnerBookingDetailScreenState extends State<OwnerBookingDetailScreen> {
             child: Container(
               height: 48.h,
               decoration: BoxDecoration(
-                color: Colors.red.shade50,
+                color: AppColors.errorColor,
                 borderRadius: BorderRadius.circular(24.r),
-                border: Border.all(color: Colors.red.shade200),
+                border: Border.all(color: AppColors.errorColor),
               ),
               alignment: Alignment.center,
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.cancel_outlined, color: Colors.red, size: 18.sp),
+                  Icon(Icons.cancel_outlined, color: AppColors.errorColor, size: 18.sp),
                   SizedBox(width: 8.w),
                   InterText(
                     text: canFreeCancelation
@@ -992,7 +1008,7 @@ class _OwnerBookingDetailScreenState extends State<OwnerBookingDetailScreen> {
                         : 'cancel_72h_not_free_button'.tr,
                     fontSize: 14.sp,
                     fontWeight: FontWeight.w600,
-                    color: Colors.red,
+                    color: AppColors.errorColor,
                   ),
                 ],
               ),
@@ -1025,7 +1041,7 @@ class _OwnerBookingDetailScreenState extends State<OwnerBookingDetailScreen> {
           width: 36.w,
           height: 36.w,
           decoration: BoxDecoration(
-            color: AppColors.primaryColor.withValues(alpha: 0.1),
+            color: AppColors.softTint(AppColors.primaryColor, 0.1),
             borderRadius: BorderRadius.circular(10.r),
           ),
           child: Icon(icon, size: 18.sp, color: AppColors.primaryColor),
@@ -1138,7 +1154,7 @@ class _OwnerBookingDetailScreenState extends State<OwnerBookingDetailScreen> {
                     text: medication,
                     fontSize: 13.sp,
                     fontWeight: FontWeight.w500,
-                    color: AppColors.primaryColor,
+                    color: AppColors.ownerText,
                   ),
                 ],
               ],
@@ -1183,7 +1199,7 @@ class _OwnerBookingDetailScreenState extends State<OwnerBookingDetailScreen> {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
+        color: AppColors.softTint(color, 0.1),
         borderRadius: BorderRadius.circular(20.r),
         border: Border.all(color: color, width: 1),
       ),
@@ -1200,15 +1216,15 @@ class _OwnerBookingDetailScreenState extends State<OwnerBookingDetailScreen> {
 
   Color _bookingStatusColor(String s) {
     switch (s) {
-      case 'pending': return Colors.orange;
+      case 'pending': return AppColors.amberText;
       case 'accepted':
       case 'agreed': return AppColors.primaryColor;
       case 'rejected':
       case 'cancelled':
       case 'payment_failed': return AppColors.errorColor; // 663 (D5)
-      case 'refunded': return const Color(0xFF0F766E); // 663 (D5) — comme le badge de paiement
+      case 'refunded': return const Color(0xFF0F3083); // 663 (D5) — comme le badge de paiement
       case 'paid': // 663 (D5)
-      case 'completed': return Colors.green;
+      case 'completed': return AppColors.walkerText;
       default: return AppColors.primaryColor;
     }
   }
@@ -1241,10 +1257,10 @@ class _OwnerBookingDetailScreenState extends State<OwnerBookingDetailScreen> {
 
   Color _paymentStatusColor(String s) {
     switch (s) {
-      case 'paid': return Colors.green;
-      case 'pending': return Colors.orange;
+      case 'paid': return AppColors.walkerText;
+      case 'pending': return AppColors.amberText;
       case 'failed': return AppColors.errorColor;
-      case 'refunded': return const Color(0xFF0F766E);
+      case 'refunded': return const Color(0xFF0F3083);
       default: return AppColors.greyColor;
     }
   }

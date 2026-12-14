@@ -148,7 +148,7 @@ void main() {
   group('fiche de l\'animal (widget)', () {
     testWidgets('sans photo : illustration de l\'espèce, aucune invitation côté prestataire', (t) async {
       lotdPhone(t, width: 393, height: 1400);
-      await t.pumpWidget(_sheetApp(PetSheets655(pets: <PostPet>[_p('a', 'Rex', breed: 'Corgi', age: 3)], accent: const Color(0xFF2563EB))));
+      await t.pumpWidget(_sheetApp(PetSheets655(pets: <PostPet>[_p('a', 'Rex', breed: 'Corgi', age: 3)], accent: const Color(0xFF2B6AFD))));
       await lotdSettle(t);
       expect(t.takeException(), isNull);
       expect(find.byKey(const ValueKey<String>('pet655_sheet_a')), findsOneWidget);
@@ -160,7 +160,7 @@ void main() {
     testWidgets('couleur du rôle (comme le site) : gardien = titre bleu, propriétaire = rouge', (t) async {
       lotdPhone(t, width: 393, height: 1400);
       Color? titleColor() => t.widget<Text>(find.text('FICHE DE REX')).style?.color;
-      await t.pumpWidget(_sheetApp(PetSheets655(pets: <PostPet>[_p('a', 'Rex')], accent: const Color(0xFF2563EB))));
+      await t.pumpWidget(_sheetApp(PetSheets655(pets: <PostPet>[_p('a', 'Rex')], accent: const Color(0xFF2B6AFD))));
       await lotdSettle(t);
       final hb = HSLColor.fromColor(titleColor()!).hue;
       expect(hb, inInclusiveRange(200, 240));
@@ -175,7 +175,7 @@ void main() {
       lotdPhone(t, width: 393, height: 600);
       await t.pumpWidget(_sheetApp(Wrap(children: <Widget>[
         for (final c in <String>['dog', 'cat', 'bird', 'rabbit', 'other'])
-          PetPill(label: c, selected: false, accent: const Color(0xFFC92A12), pawIcon: petSpeciesPawIcon(c), onTap: () {}),
+          PetPill(label: c, selected: false, accent: const Color(0xFFE53715), pawIcon: petSpeciesPawIcon(c), onTap: () {}),
       ])));
       await lotdSettle(t);
       expect(t.takeException(), isNull);

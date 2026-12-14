@@ -47,7 +47,7 @@ void main() {
         Scaffold(
           body: SingleChildScrollView(
             child: ProfilePreferencesTab(
-              accent: const Color(0xFFC92A12),
+              accent: const Color(0xFFE53715),
               prefs: const ProfilePreferences(),
               onSave: (_) async {},
               onLanguage: () {},

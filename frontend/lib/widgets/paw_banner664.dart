@@ -8,7 +8,6 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart' show snackSurface663;
-import 'package:hopetsit/widgets/paw_glyph664.dart';
 
 class PawBanner664 {
   PawBanner664._();
@@ -178,12 +177,12 @@ class _PawBannerCardState664 extends State<_PawBannerCard664> with SingleTickerP
                             constraints: const BoxConstraints(minHeight: 60),
                             padding: const EdgeInsets.fromLTRB(10, 9, 14, 9),
                             decoration: BoxDecoration(
-                              color: dark ? const Color(0xFF251A17) : snackSurface663(context),
+                              color: dark ? const Color(0xFF210702) : snackSurface663(context),
                               borderRadius: BorderRadius.circular(18),
                               border: Border.all(color: widget.accent.withValues(alpha: dark ? 0.55 : 0.30)),
                               boxShadow: <BoxShadow>[
                                 BoxShadow(
-                                  color: dark ? const Color(0x667A2A16) : const Color(0x267A2A16),
+                                  color: dark ? const Color(0x668E2705) : const Color(0x268E2705),
                                   blurRadius: 22,
                                   offset: const Offset(0, 8),
                                 ),
@@ -191,15 +190,17 @@ class _PawBannerCardState664 extends State<_PawBannerCard664> with SingleTickerP
                             ),
                             child: Row(
                               children: <Widget>[
-                                Container(
-                                  width: 40,
-                                  height: 40,
-                                  alignment: Alignment.center,
-                                  decoration: BoxDecoration(
-                                    color: widget.accent,
-                                    borderRadius: BorderRadius.circular(12),
+                                // 666 — l'icône officielle (le chiot), comme sur
+                                // le téléphone : on reconnaît HoPetSit tout de suite.
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(11),
+                                  child: Image.asset(
+                                    'assets/brand/png/ic_launcher.png',
+                                    width: 40,
+                                    height: 40,
+                                    cacheWidth: 132,
+                                    fit: BoxFit.cover,
                                   ),
-                                  child: const PawGlyph664(color: Colors.white, size: 25),
                                 ),
                                 const SizedBox(width: 11),
                                 Expanded(

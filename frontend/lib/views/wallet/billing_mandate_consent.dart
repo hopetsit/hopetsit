@@ -20,7 +20,7 @@ import 'package:hopetsit/widgets/app_text.dart';
 import 'package:intl/intl.dart';
 
 /// Orange HoPetSit (préférence de Daniel) pour la case et l'icône du mandat.
-const Color kBillingMandateOrange = Color(0xFFC92A12);
+const Color kBillingMandateOrange = Color(0xFFE53715);
 
 /// Case du mandat + bouton de confirmation du retrait.
 ///
@@ -141,7 +141,7 @@ class _BillingMandateWithdrawGateState
           padding: EdgeInsets.all(12.w),
           decoration: BoxDecoration(
             color: _checked
-                ? kBillingMandateOrange.withValues(alpha: 0.08)
+                ? AppColors.softTint(kBillingMandateOrange, 0.08)
                 : AppColors.card(context),
             borderRadius: BorderRadius.circular(16.r),
             border: Border.all(

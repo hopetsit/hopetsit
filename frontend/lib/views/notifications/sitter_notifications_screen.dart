@@ -146,7 +146,7 @@ class _SitterNotificationsScreenState extends State<SitterNotificationsScreen> {
                   Container(
                     padding: EdgeInsets.all(24.w),
                     decoration: BoxDecoration(
-                      color: AppColors.activeRoleAccent().withValues(alpha: 0.08),
+                      color: AppColors.softTint(AppColors.activeRoleAccent(), 0.08),
                       shape: BoxShape.circle,
                     ),
                     child: Icon(

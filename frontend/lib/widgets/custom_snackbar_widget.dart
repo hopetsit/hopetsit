@@ -240,22 +240,22 @@ class _BannerStyle {
 
 const Map<_BannerKind, _BannerStyle> _kBannerStyles = <_BannerKind, _BannerStyle>{
   _BannerKind.success: _BannerStyle(
-    Color(0xFF16A34A),
+    Color(0xFF078A3C),
     Icons.check_rounded,
     Duration(seconds: 3),
   ),
   _BannerKind.error: _BannerStyle(
-    Color(0xFFDC2626),
+    Color(0xFFE63131),
     Icons.close_rounded,
     Duration(seconds: 4),
   ),
   _BannerKind.warning: _BannerStyle(
-    Color(0xFFE8920A),
+    Color(0xFFE28800),
     Icons.priority_high_rounded,
     Duration(seconds: 4),
   ),
   _BannerKind.info: _BannerStyle(
-    Color(0xFF2563EB),
+    Color(0xFF2B6AFD),
     Icons.info_outline_rounded,
     Duration(seconds: 3),
   ),
@@ -451,11 +451,11 @@ class _BannerCardState extends State<_BannerCard>
     final bool dark = Theme.of(context).brightness == Brightness.dark;
     // 663 (D4 du contrôle de ZOE, PAM) — plus de bandeau à fond BLANC pur (Daniel, 11/12 : « jamais de fond
     // blanc ») : le plus pâle du profil en clair.
-    final Color surface = dark ? const Color(0xFF251A17) : snackSurface663(context);
+    final Color surface = dark ? const Color(0xFF210702) : snackSurface663(context);
     final Color titleColor =
-        dark ? const Color(0xFFFAECE9) : const Color(0xFF201613);
+        dark ? const Color(0xFFFFEDE1) : const Color(0xFF210702);
     final Color messageColor =
-        dark ? const Color(0xFFAF9B96) : const Color(0xFF82665E);
+        dark ? const Color(0xFFBF8F79) : const Color(0xFF834E39);
     // Lot D — liseré à l'encre du rôle (le noir à 8 % lisait « gris »).
     final Color borderColor =
         dark ? const Color(0x26FFFFFF) : AppColors.shadow(0.10);
@@ -506,8 +506,8 @@ class _BannerCardState extends State<_BannerCard>
                             boxShadow: [
                               BoxShadow(
                                 color: dark
-                                    ? const Color(0x667A2A16)
-                                    : const Color(0x1F7A2A16),
+                                    ? const Color(0x668E2705)
+                                    : const Color(0x1F8E2705),
                                 blurRadius: 22,
                                 offset: const Offset(0, 8),
                               ),

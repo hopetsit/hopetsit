@@ -225,7 +225,7 @@ class _PlanRequiredCard extends StatelessWidget {
       padding: EdgeInsets.all(20.w),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFF8B5CF6), Color(0xFF6D28D9)],
+          colors: [Color(0xFFFC4076), Color(0xFFE02F68)],
           begin: Alignment.centerLeft,
           end: Alignment.centerRight,
         ),
@@ -333,7 +333,7 @@ class _FamilyHeroCard extends StatelessWidget {
                 height: 46.w,
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
-                    colors: [Color(0xFF8B5CF6), Color(0xFF6D28D9)],
+                    colors: [Color(0xFFFC4076), Color(0xFFE02F68)],
                     begin: Alignment.centerLeft,
                     end: Alignment.centerRight,
                   ),
@@ -378,7 +378,7 @@ class _FamilyHeroCard extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: i < n
                           ? kFamilyViolet
-                          : kFamilyViolet.withValues(alpha: 0.14),
+                          : AppColors.paleTint(kFamilyViolet).withValues(alpha: 0.14),
                       borderRadius: BorderRadius.circular(999),
                     ),
                   ),
@@ -664,7 +664,7 @@ class _FamilyMemberCardState extends State<FamilyMemberCard> {
                         ),
                         if (m['isPremium'] == true) ...[
                           SizedBox(width: 4.w),
-                          Icon(Icons.workspace_premium_rounded, size: 14.sp, color: const Color(0xFFE0A100)),
+                          Icon(Icons.workspace_premium_rounded, size: 14.sp, color: const Color(0xFFD07A00)),
                         ],
                       ],
                     ),
@@ -686,7 +686,7 @@ class _FamilyMemberCardState extends State<FamilyMemberCard> {
                         if (isPending)
                           FriendsBadge(
                             label: 'family_member_pending'.tr,
-                            color: const Color(0xFFB45309),
+                            color: const Color(0xFFBA3408),
                             icon: Icons.hourglass_top_rounded,
                           ),
                       ],

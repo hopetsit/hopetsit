@@ -191,7 +191,7 @@ class _ProviderPayoutHistoryScreenState
 
     return ProfileRow(
       icon: Icons.check_circle_rounded,
-      color: const Color(0xFF16A34A),
+      color: const Color(0xFF078A3C),
       title: booking.owner.name.isNotEmpty
           ? booking.owner.name
           : booking.petName,
@@ -205,7 +205,7 @@ class _ProviderPayoutHistoryScreenState
             text: '+${CurrencyHelper.format(currency, net)}',
             fontSize: 14.sp,
             fontWeight: FontWeight.w800,
-            color: const Color(0xFF16A34A),
+            color: const Color(0xFF077A38),
           ),
           BookingStatusChip(
             status: booking.status,

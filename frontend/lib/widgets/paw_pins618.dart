@@ -68,11 +68,11 @@ class PawPinStyle618 {
   final Color dark;
   final Color ink;
 
-  static const PawPinStyle618 gold = PawPinStyle618(Color(0xFFFFD86B), Color(0xFFD99A06), Color(0xFF5A3C00));
+  static const PawPinStyle618 gold = PawPinStyle618(Color(0xFFFFC96A), Color(0xFFCE7900), Color(0xFF5A3C00));
   // Argent bleuté : jamais un gris (saturation HSL ≥ 25 %).
-  static const PawPinStyle618 silver = PawPinStyle618(Color(0xFFD4E2F4), Color(0xFF7E9CC4), Color(0xFF1F3654));
-  static const PawPinStyle618 bronze = PawPinStyle618(Color(0xFFF2B27A), Color(0xFFB0602A), Color(0xFF4A2208));
-  static const PawPinStyle618 packLeader = PawPinStyle618(Color(0xFFB58AF0), Color(0xFF6A2FB0), Colors.white);
+  static const PawPinStyle618 silver = PawPinStyle618(Color(0xFFCFDEFF), Color(0xFF8FB2FF), Color(0xFF1F3654));
+  static const PawPinStyle618 bronze = PawPinStyle618(Color(0xFFFFCA6C), Color(0xFFCF3A0B), Color(0xFF4A2208));
+  static const PawPinStyle618 packLeader = PawPinStyle618(Color(0xFFFE8EAD), Color(0xFFCA255C), Colors.white);
 
   /// 1..3 = podium, 4 = 1er Chef de meute.
   static PawPinStyle618 of(int code) => switch (code) {
@@ -113,7 +113,7 @@ class PawPinDisc618 extends StatelessWidget {
           colors: [st.light, st.dark],
         ),
         border: Border.all(
-          color: code == 4 ? const Color(0xFFFFC94A) : Colors.white,
+          color: code == 4 ? const Color(0xFFFFB83F) : Colors.white,
           width: size >= 20 ? 1.6 : 1.2,
         ),
         boxShadow: [
@@ -122,7 +122,7 @@ class PawPinDisc618 extends StatelessWidget {
       ),
       child: code == 4
           ? PawIconWidget(PawIcon.paw,
-              size: size * 0.56, color: const Color(0xFFFFE08A), fill: const Color(0xFFFFE08A))
+              size: size * 0.56, color: const Color(0xFFFFD58A), fill: const Color(0xFFFFD58A))
           : Text(
               '$code',
               style: GoogleFonts.poppins(

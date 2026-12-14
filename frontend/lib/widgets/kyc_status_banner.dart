@@ -99,7 +99,7 @@ class _KycStatusBannerState extends State<KycStatusBanner> {
 
     if (isKycVerified) {
       return _banner(
-        color: const Color(0xFF16A34A),
+        color: const Color(0xFF078A3C),
         icon: Icons.verified_rounded,
         label: 'kyc_banner_verified'.tr,
         sublabel: 'kyc_banner_verified_sub'.tr,
@@ -109,7 +109,7 @@ class _KycStatusBannerState extends State<KycStatusBanner> {
     }
     if (isKycRejected) {
       return _banner(
-        color: const Color(0xFFE53935),
+        color: const Color(0xFFE63131),
         icon: Icons.cancel_outlined,
         label: 'kyc_banner_rejected'.tr,
         sublabel: 'kyc_banner_rejected_sub'.tr,
@@ -119,7 +119,7 @@ class _KycStatusBannerState extends State<KycStatusBanner> {
     }
     if (isKycPending) {
       return _banner(
-        color: const Color(0xFFF39C12),
+        color: const Color(0xFFF09300),
         icon: Icons.hourglass_top_rounded,
         label: 'kyc_banner_pending'.tr,
         sublabel: 'kyc_banner_pending_sub'.tr,
@@ -183,7 +183,7 @@ class _KycStatusBannerState extends State<KycStatusBanner> {
                   height: 40.w,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.14),
+                    color: AppColors.softTint(color, 0.14),
                     shape: BoxShape.circle,
                   ),
                   child: Icon(icon, color: color, size: 20.sp),
@@ -257,7 +257,7 @@ class _KycStatusBannerState extends State<KycStatusBanner> {
       padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
       constraints: BoxConstraints(maxWidth: 120.w),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
+        color: AppColors.softTint(color, 0.12),
         borderRadius: BorderRadius.circular(999.r),
       ),
       child: Row(

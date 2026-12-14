@@ -66,35 +66,35 @@ class U661 {
   // HSL ≥ 25 % (teinte 10°–25°, brun chaud / pêche), clair comme sombre.
   // Les variantes teintées du PROFIL sont dans [lineFor], [quietFor],
   // [softFor] (couleur du profil à faible dose).
-  static const Color ivory = Color(0xFFF5EEE6);
-  static const Color ivoryDark = Color(0xFF1A100C);
-  static const Color surfaceLight = Color(0xFFFFFCF8);
+  static const Color ivory = AppColors.cream;
+  static const Color ivoryDark = Color(0xFF210702);
+  static const Color surfaceLight = Color(0xFFFFFAF1);
   static const Color surfaceDark = Color(0xFF261A16);
-  static const Color lineLight = Color(0xFFEFD9CC);
+  static const Color lineLight = Color(0xFFFCDCCA);
   static const Color lineDark = Color(0xFF4A332B);
-  static const Color inkLight = Color(0xFF2A1B16);
-  static const Color inkDark = Color(0xFFFAECE9); // 662 — encre claire teintée (plus de sable)
-  static const Color softLight = Color(0xFF6B4636);
-  static const Color softDark = Color(0xFFE0BFAE);
-  static const Color mutedLight = Color(0xFF9A6656);
-  static const Color mutedDark = Color(0xFFC49A86);
+  static const Color inkLight = Color(0xFF210702);
+  static const Color inkDark = Color(0xFFFFEDE1); // 662 — encre claire teintée (plus de sable)
+  static const Color softLight = Color(0xFF602E1B);
+  static const Color softDark = Color(0xFFE6C0AD);
+  static const Color mutedLight = Color(0xFF8C5640);
+  static const Color mutedDark = Color(0xFFC1927D);
 
   /// Fond d'une pastille / puce au repos (pêche très pâle, jamais gris).
-  static const Color quietLight = Color(0xFFFBE9E2);
+  static const Color quietLight = Color(0xFFFFEADB);
   static const Color quietDark = Color(0xFF3A2622);
 
   /// « À faire » : jaune doux.
-  static const Color todoBgLight = Color(0xFFFDF1D2);
+  static const Color todoBgLight = Color(0xFFFFEDCA);
   static const Color todoFgLight = Color(0xFF7A5200);
   static const Color todoBgDark = Color(0xFF3A2E12);
-  static const Color todoFgDark = Color(0xFFF2CF77);
+  static const Color todoFgDark = Color(0xFFFFC869);
 
   static bool dark(BuildContext c) => Theme.of(c).brightness == Brightness.dark;
 
   /// 662 — couleur du profil retenue par le dernier fond posé ([bg] /
   /// [Backdrop661], construits AVANT leur contenu). Les neutres ci-dessous en
   /// sont teintés sans relire le stockage à chaque appel. Défaut : propriétaire.
-  static Color _role = const Color(0xFFC92A12);
+  static Color _role = AppColors.primaryColor;
 
   /// La couleur du profil courant telle que le kit la voit.
   static Color get roleTint => _role;
@@ -107,8 +107,8 @@ class U661 {
     final Color a = accent ?? AppColors.activeRoleAccent();
     _role = a;
     return dark(c)
-        ? Color.lerp(const Color(0xFF140E0C), a, 0.15)!
-        : Color.lerp(Colors.white, a, 0.11)!;
+        ? Color.lerp(const Color(0xFF210702), a, 0.15)!
+        : AppColors.pageFor(a);
   }
 
   /// Opacité du motif de pattes : discret et régulier, jamais criard.
@@ -120,11 +120,11 @@ class U661 {
   /// vert / orange très pâle en clair, encre foncée du profil en sombre (le
   /// brun unique ressortait au milieu des écrans bleus et verts).
   static Color surface(BuildContext c) => dark(c)
-      ? Color.lerp(const Color(0xFF140E0C), _role, 0.20)!
+      ? Color.lerp(const Color(0xFF210702), _role, 0.20)!
       // ZOE phase 5 : la crème (jaune) + 6 % de bleu donnait un gris neutre
       // (242,242,245) chez le gardien. On part du BLANC : blanc rosé / bleuté /
       // vert d'eau, jamais neutre.
-      : Color.lerp(Colors.white, _role, 0.06)!;
+      : AppColors.cardFor(_role);
 
   /// Filet 1 px et séparateurs : la couleur du profil à faible dose.
   static Color line(BuildContext c) => lineFor(c, _role);
@@ -147,12 +147,12 @@ class U661 {
   /// 662 — filet teinté de [accent].
   static Color lineFor(BuildContext c, Color accent) => dark(c)
       ? Color.lerp(surfaceDark, accent, 0.42)!
-      : Color.lerp(surfaceLight, accent, 0.30)!;
+      : AppColors.wash(accent, 0.28);
 
   /// 662 — fond de pastille / encart teinté de [accent] (très pâle, opaque).
   static Color quietFor(BuildContext c, Color accent) => dark(c)
       ? Color.lerp(surfaceDark, accent, 0.28)!
-      : Color.lerp(surfaceLight, accent, 0.20)!;
+      : AppColors.wash(accent, 0.15);
 
   /// 662 — texte secondaire teinté de [accent].
   static Color softFor(BuildContext c, Color accent) => dark(c)
@@ -179,11 +179,11 @@ class U661 {
   }
 
   static Color accentText(BuildContext c, Color accent) =>
-      dark(c) ? Color.lerp(accent, Colors.white, 0.38)! : accent;
+      dark(c) ? Color.lerp(accent, Colors.white, 0.38)! : AppColors.textFor(accent);
 
   /// Teinte légère de l'accent (puce sélectionnée, encart).
   static Color accentTint(BuildContext c, Color accent) =>
-      accent.withValues(alpha: dark(c) ? 0.20 : 0.08);
+      AppColors.softTint(accent, dark(c) ? 0.20 : 0.12);
 
   /// Filet de l'accent (puce sélectionnée).
   static Color accentLine(BuildContext c, Color accent) =>
@@ -192,16 +192,16 @@ class U661 {
   /// Bouton désactivé : la couleur du rôle PÂLE et pleine (jamais grise).
   static Color disabledBg(BuildContext c, Color accent) => dark(c)
       ? Color.lerp(surfaceDark, accent, 0.28)!
-      : Color.lerp(Colors.white, accent, 0.18)!;
+      : AppColors.wash(accent, 0.20);
   static Color disabledFg(BuildContext c, Color accent) => dark(c)
       ? Color.lerp(accent, Colors.white, 0.55)!
       : Color.lerp(accent, Colors.black, 0.35)!;
 
   /// 661 (2e passe) — encart « confirmé » : rose très doux, jamais saturé.
   static Color confirmBg(BuildContext c) =>
-      dark(c) ? const Color(0xFF3A1F1A) : const Color(0xFFFBEFEA);
+      dark(c) ? const Color(0xFF3A1F1A) : const Color(0xFFFFEEE2);
   static Color confirmFg(BuildContext c) =>
-      dark(c) ? const Color(0xFFF2B8A8) : const Color(0xFF9A2E17);
+      dark(c) ? const Color(0xFFFFC39F) : const Color(0xFFA82E06);
 
   /// 661 (2e passe) — thème des sélecteurs Material (calendrier, heure) :
   /// surface claire, aucun voile rose (Material 3 teinte sinon la surface
@@ -287,7 +287,7 @@ class T661 {
   /// Titre d'écran (Poppins 22 / 600).
   static TextStyle screenTitle(BuildContext c) => GoogleFonts.poppins(
         fontSize: 22,
-        fontWeight: FontWeight.w600,
+        fontWeight: FontWeight.w700,
         height: 1.25,
         letterSpacing: -0.3,
         color: U661.ink(c),
@@ -296,7 +296,7 @@ class T661 {
   /// Titre de carte (Poppins 17 / 600).
   static TextStyle cardTitle(BuildContext c) => GoogleFonts.poppins(
         fontSize: 17,
-        fontWeight: FontWeight.w600,
+        fontWeight: FontWeight.w700,
         height: 1.3,
         letterSpacing: -0.1,
         color: U661.ink(c),

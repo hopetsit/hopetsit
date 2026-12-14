@@ -60,7 +60,7 @@ void main() {
         body: SingleChildScrollView(
           child: ProfileCategories(
             role: role,
-            accent: const Color(0xFF16A34A),
+            accent: const Color(0xFF078A3C),
             host: host,
             onEditProfile: () {},
           ),
@@ -167,7 +167,7 @@ void main() {
     await tester.pumpWidget(lotdApp(Scaffold(
       body: SingleChildScrollView(
         child: ProfilePreferencesTab(
-          accent: const Color(0xFF16A34A),
+          accent: const Color(0xFF078A3C),
           prefs: const ProfilePreferences(),
           onSave: (u) => host.savePreferences(u.toJson()),
           onLanguage: () {},

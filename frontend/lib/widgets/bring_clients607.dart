@@ -36,7 +36,7 @@ class PioneerBadge607 extends StatelessWidget {
       key: const ValueKey<String>('neo607_pioneer_badge'),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: accent.withValues(alpha: 0.12),
+        color: AppColors.softTint(accent, 0.12),
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: accent.withValues(alpha: 0.45)),
       ),
@@ -147,7 +147,7 @@ class _PillButton607 extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: filled ? accent : accent.withValues(alpha: 0.10),
+      color: filled ? accent : AppColors.softTint(accent, 0.10),
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
@@ -353,7 +353,7 @@ class _MyLinkSheet607State extends State<MyLinkSheet607> {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(14, 8, 6, 8),
       decoration: BoxDecoration(
-        color: accent.withValues(alpha: 0.07),
+        color: AppColors.softTint(accent, 0.07),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: accent.withValues(alpha: 0.25)),
       ),
@@ -414,7 +414,7 @@ class _MyLinkProfileTile607State extends State<MyLinkProfileTile607> {
                   width: 40,
                   height: 40,
                   decoration: BoxDecoration(
-                    color: accent.withValues(alpha: 0.12),
+                    color: AppColors.softTint(accent, 0.12),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Icon(Icons.qr_code_2_rounded, color: accent),

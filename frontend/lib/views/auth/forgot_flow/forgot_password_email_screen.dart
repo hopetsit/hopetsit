@@ -116,7 +116,7 @@ class ForgotPasswordEmailScreen extends StatelessWidget {
                         text: 'title_login'.tr,
                         fontSize: 13,
                         fontWeight: FontWeight.w800,
-                        color: AppColors.primaryColor,
+                        color: AppColors.ownerText,
                       ),
                     ),
                   ],

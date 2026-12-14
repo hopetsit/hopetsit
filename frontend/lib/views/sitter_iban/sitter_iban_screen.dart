@@ -172,8 +172,8 @@ class _SitterIbanScreenState extends State<SitterIbanScreen> {
                                     ? 'payout_iban_verified'.tr
                                     : 'payout_iban_pending'.tr,
                                 color: verified
-                                    ? const Color(0xFF16A34A)
-                                    : const Color(0xFFE8920A),
+                                    ? const Color(0xFF078A3C)
+                                    : const Color(0xFFE28800),
                               ),
                               _infoRow(context, Icons.person_outline_rounded,
                                   'payout_label_holder'.tr, '${current['ibanHolder'] ?? ''}'),

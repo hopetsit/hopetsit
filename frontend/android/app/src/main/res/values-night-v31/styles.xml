@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- v570 — Android 12+ (API 31) : l'écran de démarrage est géré par le
      système (SplashScreen API) et ignore windowBackground. On impose donc
-     l'aplat #DD4430 + une icône transparente pour n'afficher QUE la couleur.
+     l'aplat #F5551A + une icône transparente pour n'afficher QUE la couleur.
      ⚠️ Le qualificateur `night` a priorité sur `v31` : d'où le jumeau
      values-night-v31/styles.xml. -->
 <resources>

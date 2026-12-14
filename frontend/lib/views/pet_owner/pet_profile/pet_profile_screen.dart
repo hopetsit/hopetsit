@@ -840,7 +840,7 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
   }
 
   Widget _avatarPlaceholder(BuildContext context, double size) => ColoredBox(
-        color: _accent.withValues(alpha: _dark(context) ? 0.26 : 0.14),
+        color: AppColors.softTint(_accent, _dark(context) ? 0.26 : 0.14),
         child: Center(
           child: Icon(Icons.pets_rounded,
               size: size * 0.42, color: AppColors.accentOn(context, _accent)),
@@ -881,7 +881,7 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 9.w, vertical: 4.h),
       decoration: BoxDecoration(
-        color: _accent.withValues(alpha: _dark(context) ? 0.22 : 0.10),
+        color: AppColors.softTint(_accent, _dark(context) ? 0.22 : 0.10),
         borderRadius: BorderRadius.circular(14.r),
       ),
       child: Row(
@@ -908,12 +908,12 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
 
   /// Badge vaccination — vert LISIBLE en sombre (`accentOn`).
   Widget _vaccinationBadge(BuildContext context) {
-    const Color green = Color(0xFF16A34A);
+    const Color green = Color(0xFF078A3C);
     final Color fg = AppColors.accentOn(context, green);
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
       decoration: BoxDecoration(
-        color: green.withValues(alpha: _dark(context) ? 0.26 : 0.12),
+        color: AppColors.softTint(green, _dark(context) ? 0.26 : 0.12),
         borderRadius: BorderRadius.circular(12.r),
       ),
       child: Row(
@@ -1295,7 +1295,7 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color:
-                        _accent.withValues(alpha: _dark(context) ? 0.24 : 0.12),
+                        AppColors.softTint(_accent, _dark(context) ? 0.24 : 0.12),
                     shape: BoxShape.circle,
                   ),
                   child: Icon(icon,
@@ -1326,12 +1326,12 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
   }
 
   Widget _miniUpToDate(BuildContext context) {
-    const Color green = Color(0xFF16A34A);
+    const Color green = Color(0xFF078A3C);
     final Color fg = AppColors.accentOn(context, green);
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
       decoration: BoxDecoration(
-        color: green.withValues(alpha: _dark(context) ? 0.26 : 0.12),
+        color: AppColors.softTint(green, _dark(context) ? 0.26 : 0.12),
         borderRadius: BorderRadius.circular(12.r),
       ),
       child: OneLine657(child: InterText(
@@ -1350,7 +1350,7 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
           children: <Widget>[
             Icon(Icons.check_circle_rounded,
                 size: 17.sp,
-                color: AppColors.accentOn(context, const Color(0xFF16A34A))),
+                color: AppColors.accentOn(context, const Color(0xFF078A3C))),
             SizedBox(width: 8.w),
             Expanded(
               child: InterText(
@@ -1397,10 +1397,10 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
 
   Widget _compatRow(BuildContext context, String label, String value) {
     final Color base = value == 'compatible'
-        ? const Color(0xFF16A34A)
+        ? const Color(0xFF078A3C)
         : value == 'supervised'
-            ? const Color(0xFFF59E0B)
-            : const Color(0xFFDC2626);
+            ? const Color(0xFFF09300)
+            : const Color(0xFFE63131);
     final Color fg = AppColors.accentOn(context, base);
     return Padding(
       padding: EdgeInsets.symmetric(vertical: 5.h),
@@ -1418,7 +1418,7 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
           Container(
             padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
             decoration: BoxDecoration(
-              color: base.withValues(alpha: _dark(context) ? 0.26 : 0.12),
+              color: AppColors.softTint(base, _dark(context) ? 0.26 : 0.12),
               borderRadius: BorderRadius.circular(12.r),
             ),
             child: OneLine657(child: InterText(
@@ -1437,7 +1437,7 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
   /// Ligne « Label : Oui/Non » avec pastille colorée (pucé, stérilisé…).
   Widget _yesNoRow(BuildContext context, String label, bool value) {
     final Color base =
-        value ? const Color(0xFF16A34A) : const Color(0xFFB69C95);
+        value ? const Color(0xFF078A3C) : const Color(0xFFC2937E);
     final Color fg = AppColors.accentOn(context, base);
     return Padding(
       padding: EdgeInsets.symmetric(vertical: 5.h),
@@ -1455,7 +1455,7 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
           Container(
             padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
             decoration: BoxDecoration(
-              color: base.withValues(alpha: _dark(context) ? 0.26 : 0.12),
+              color: AppColors.softTint(base, _dark(context) ? 0.26 : 0.12),
               borderRadius: BorderRadius.circular(12.r),
             ),
             child: OneLine657(child: InterText(
@@ -1478,7 +1478,7 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
           children: <Widget>[
             Icon(Icons.check_circle_rounded,
                 size: 17.sp,
-                color: AppColors.accentOn(context, const Color(0xFF16A34A))),
+                color: AppColors.accentOn(context, const Color(0xFF078A3C))),
             SizedBox(width: 8.w),
             Expanded(
               child: InterText(
@@ -1526,8 +1526,8 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
       padding: EdgeInsets.all(10.w),
       decoration: BoxDecoration(
         color: danger
-            ? AppColors.errorColor.withValues(alpha: dark ? 0.18 : 0.08)
-            : _accent.withValues(alpha: dark ? 0.14 : 0.07),
+            ? AppColors.softTint(AppColors.errorColor, dark ? 0.18 : 0.08)
+            : AppColors.paleTint(_accent).withValues(alpha: dark ? 0.14 : 0.07),
         borderRadius: BorderRadius.circular(12.r),
       ),
       child: InterText(

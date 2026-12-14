@@ -96,8 +96,8 @@ class _IbanSetupScreenState extends State<IbanSetupScreen> {
   late final BankAccounts661Api _api661 = widget.api661 ?? BankAccounts661Api();
   bool get _add661 => widget.addMode661;
 
-  static const Color _green = Color(0xFF16A34A);
-  static const Color _amber = Color(0xFFE8920A);
+  static const Color _green = Color(0xFF078A3C);
+  static const Color _amber = Color(0xFFE28800);
 
   Color get _accent {
     final role =
@@ -577,7 +577,7 @@ class _IbanSetupScreenState extends State<IbanSetupScreen> {
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFE53935),
+              backgroundColor: const Color(0xFFE63131),
             ),
             onPressed: () => Get.back(result: true),
             child: Text(
@@ -1068,7 +1068,7 @@ class _IbanSetupScreenState extends State<IbanSetupScreen> {
                             SizedBox(height: 8.h),
                             ProfileSecondaryButton(
                               label: 'bank0912_delete'.tr,
-                              accent: const Color(0xFFE53935),
+                              accent: const Color(0xFFE63131),
                               icon: Icons.delete_outline_rounded,
                               onTap: _isLoading ? null : _confirmDelete,
                             ),

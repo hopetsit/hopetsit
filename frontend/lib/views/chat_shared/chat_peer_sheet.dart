@@ -269,7 +269,7 @@ class _ActionButton extends StatelessWidget {
     return Material(
       color: filled
           ? color
-          : color.withValues(alpha: isDark ? 0.18 : 0.08),
+          : AppColors.softTint(color, isDark ? 0.18 : 0.08),
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
@@ -322,7 +322,7 @@ class _StatePill extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 14),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: isDark ? 0.16 : 0.08),
+        color: AppColors.softTint(color, isDark ? 0.16 : 0.08),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: color.withValues(alpha: 0.35)),
       ),

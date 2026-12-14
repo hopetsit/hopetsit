@@ -32,13 +32,13 @@ Widget _help(Color accent) => ProfileGroupCard(children: [
         icon: PawIcon.map,
         title: 'Comprendre la PawMap',
         subtitle: 'Épingles, rail, découverte guidée',
-        color: Color(0xFF6A5AE0),
+        color: Color(0xFFFC5383),
       ),
       const ProfileRow(
         icon: PawIcon.bulb,
         title: 'Boîte à idées',
         subtitle: 'Une idée pour HoPetSit ?',
-        color: Color(0xFFF59E0B),
+        color: Color(0xFFF09300),
       ),
       const ProfileRow(
         icon: PawIcon.doc,

@@ -140,7 +140,7 @@ Widget _profilePage({
                       statusChip: const PublicProfileStatusPill(
                         icon: Icons.check_circle_rounded,
                         label: 'Disponible',
-                        tone: Color(0xFF16A34A),
+                        tone: Color(0xFF078A3C),
                       ),
                       location: 'Villeneuve-Saint-Georges, Île-de-France',
                       rating: null,

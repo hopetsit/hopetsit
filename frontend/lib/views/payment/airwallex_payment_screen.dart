@@ -1002,7 +1002,7 @@ class _AirwallexPaymentScreenState extends State<AirwallexPaymentScreen> {
             children: [
               CircleAvatar(
                 radius: 22.r,
-                backgroundColor: accent.withValues(alpha: 0.15),
+                backgroundColor: AppColors.softTint(accent, 0.15),
                 child: Icon(Icons.person, color: accent, size: 22.sp),
               ),
               SizedBox(width: 12.w),
@@ -1132,7 +1132,7 @@ class _AirwallexPaymentScreenState extends State<AirwallexPaymentScreen> {
           color: AppColors.appBar(context),
           borderRadius: BorderRadius.circular(12.r),
           border: Border.all(
-            color: accent.withValues(alpha: 0.20), width: 1,
+            color: AppColors.paleTint(accent).withValues(alpha: 0.20), width: 1,
           ),
         ),
         child: Column(
@@ -1197,7 +1197,7 @@ class _AirwallexPaymentScreenState extends State<AirwallexPaymentScreen> {
           padding: EdgeInsets.all(10.w),
           decoration: BoxDecoration(
             color: isSelected
-                ? accent.withValues(alpha: 0.10)
+                ? AppColors.softTint(accent, 0.10)
                 : AppColors.scaffold(context),
             borderRadius: BorderRadius.circular(8.r),
             border: Border.all(
@@ -1265,7 +1265,7 @@ class _AirwallexPaymentScreenState extends State<AirwallexPaymentScreen> {
     return Container(
       padding: EdgeInsets.all(12.w),
       decoration: BoxDecoration(
-        color: accent.withValues(alpha: 0.08),
+        color: AppColors.softTint(accent, 0.08),
         borderRadius: BorderRadius.circular(12.r),
         border: Border.all(color: accent.withValues(alpha: 0.25)),
       ),

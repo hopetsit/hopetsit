@@ -176,7 +176,7 @@ ok("LIEUX : groupe en rond « Anneau » 48 px, anneau plein 7 px à la couleur d
   const h = legend.placeClusterHtml(6, "park");
   assert.match(h, /width:48px;height:48px/);
   assert.match(h, /border-radius:50%/);
-  assert.match(h, /stroke="#0F3083" stroke-width="7"/);
+  assert.match(h, /stroke="#066B32" stroke-width="7"/);
   assert.doesNotMatch(h, /border-radius:8px/);
   assert.match(h, />6</);
   const d = legend.placeClusterHtml(120, "vet", true);

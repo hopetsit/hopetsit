@@ -101,7 +101,7 @@ class CreatePasswordCard650 extends StatelessWidget {
                     height: 34.w,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: tint.withValues(alpha: 0.12),
+                      color: AppColors.softTint(tint, 0.12),
                       shape: BoxShape.circle,
                     ),
                     child: Icon(Icons.key_rounded, size: 18.sp, color: tint),

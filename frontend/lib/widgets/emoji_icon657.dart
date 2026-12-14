@@ -21,9 +21,9 @@ class EmojiSpec657 {
   final Color? tint;
 }
 
-const Color _bronze657 = Color(0xFFB87333);
-const Color _silver657 = Color(0xFF7C93B8); // argent bleuté
-const Color _gold657 = Color(0xFFE0A100);
+const Color _bronze657 = Color(0xFFDB8300);
+const Color _silver657 = Color(0xFF8FB2FF); // argent bleuté
+const Color _gold657 = Color(0xFFD07A00);
 
 /// Émoji (sans sélecteur de variante) → icône du kit.
 const Map<String, EmojiSpec657> kEmojiIcons657 = <String, EmojiSpec657>{
@@ -36,23 +36,23 @@ const Map<String, EmojiSpec657> kEmojiIcons657 = <String, EmojiSpec657>{
   '\u{1F947}': EmojiSpec657(Icons.military_tech_rounded, _gold657),
   '\u{1F3C5}': EmojiSpec657(Icons.military_tech_rounded),
   '\u{1F3C6}': EmojiSpec657(Icons.emoji_events_rounded, _gold657),
-  '\u{1F7E3}': EmojiSpec657(Icons.circle, Color(0xFF7C3AED)),
+  '\u{1F7E3}': EmojiSpec657(Icons.circle, Color(0xFFE02F68)),
   '\u{1F7E1}': EmojiSpec657(Icons.circle, _gold657),
-  '\u{1F7E2}': EmojiSpec657(Icons.circle, Color(0xFF16A34A)),
-  '\u{1F338}': EmojiSpec657(Icons.local_florist_rounded, Color(0xFFE0568B)),
+  '\u{1F7E2}': EmojiSpec657(Icons.circle, Color(0xFF078A3C)),
+  '\u{1F338}': EmojiSpec657(Icons.local_florist_rounded, Color(0xFFFC4F80)),
   '\u{1F6A9}': EmojiSpec657(Icons.flag_rounded),
-  '\u{2764}': EmojiSpec657(Icons.favorite_rounded, Color(0xFFE0361F)),
+  '\u{2764}': EmojiSpec657(Icons.favorite_rounded, Color(0xFFEB4317)),
   '\u{1FA99}': EmojiSpec657(Icons.paid_rounded, _gold657),
   '\u{1F48E}': EmojiSpec657(Icons.diamond_rounded),
-  '\u{1F525}': EmojiSpec657(Icons.local_fire_department_rounded, Color(0xFFE0361F)),
+  '\u{1F525}': EmojiSpec657(Icons.local_fire_department_rounded, Color(0xFFEB4317)),
   '\u{1F451}': EmojiSpec657(Icons.workspace_premium_rounded, _gold657),
   '\u{1F511}': EmojiSpec657(Icons.key_rounded),
   '\u{1F4CD}': EmojiSpec657(Icons.place_rounded),
   '\u{1F4C5}': EmojiSpec657(Icons.calendar_month_rounded),
   '\u{1F4BC}': EmojiSpec657(Icons.account_balance_wallet_rounded),
   '\u{2795}': EmojiSpec657(Icons.add_rounded),
-  '\u{2705}': EmojiSpec657(Icons.check_circle_rounded, Color(0xFF16A34A)),
-  '\u{26A0}': EmojiSpec657(Icons.warning_amber_rounded, Color(0xFFB45309)),
+  '\u{2705}': EmojiSpec657(Icons.check_circle_rounded, Color(0xFF078A3C)),
+  '\u{26A0}': EmojiSpec657(Icons.warning_amber_rounded, Color(0xFFBA3408)),
   '\u{2B50}': EmojiSpec657(Icons.star_rounded, _gold657),
   '\u{1F31F}': EmojiSpec657(Icons.star_rounded, _gold657),
   '\u{1F4F8}': EmojiSpec657(Icons.photo_camera_rounded),

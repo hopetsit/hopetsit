@@ -54,7 +54,7 @@ class EmailVerificationScreen extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         border: Border.all(
-          color: isDark ? AppColors.dividerDark : AppColors.lineLightForRole(),
+          color: isDark ? AppColors.dividerDarkForRole() : AppColors.lineLightForRole(),
         ),
         borderRadius: BorderRadius.circular(16.r),
         color: isDark ? AppColors.inputFill(context) : Colors.white,
@@ -152,7 +152,7 @@ class EmailVerificationScreen extends StatelessWidget {
                         ),
                         decoration: BoxDecoration(
                           color: isDark
-                              ? AppColors.surfaceDark
+                              ? AppColors.surfaceDarkForRole()
                               : Colors.white,
                           borderRadius: BorderRadius.circular(99.r),
                           border: Border.all(
@@ -211,7 +211,7 @@ class EmailVerificationScreen extends StatelessWidget {
                             ),
                             decoration: BoxDecoration(
                               color: isDark
-                                  ? AppColors.surfaceDark
+                                  ? AppColors.surfaceDarkForRole()
                                   : Colors.white,
                               borderRadius: BorderRadius.circular(99.r),
                               border: Border.all(
@@ -251,7 +251,7 @@ class EmailVerificationScreen extends StatelessWidget {
                                           ),
                                     fontSize: 13,
                                     fontWeight: FontWeight.w800,
-                                    color: AppColors.primaryColor,
+                                    color: AppColors.ownerText,
                                   ),
                                 ),
                               ],

@@ -45,7 +45,7 @@ class PendingRequestsBanner extends StatelessWidget {
                 : Padding(
                     padding: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 2.h),
                     child: Material(
-                      color: accent.withValues(alpha: 0.09),
+                      color: AppColors.softTint(accent, 0.09),
                       borderRadius: BorderRadius.circular(16.r),
                       clipBehavior: Clip.antiAlias,
                       child: InkWell(

@@ -23,7 +23,7 @@ import 'package:get/get.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/apply_distance617.dart';
 import 'package:hopetsit/widgets/app_text.dart';
-import 'package:hopetsit/widgets/paw_tab_bar.dart' show PawGlyph;
+import 'package:hopetsit/widgets/paw_tab_bar.dart' show PawMapLogo;
 import 'package:hopetsit/views/shared/widgets/home_hero3110.dart';
 import 'package:hopetsit/views/shared/widgets/home640_kit.dart';
 import 'package:hopetsit/views/shared/widgets/provider_home3110.dart';
@@ -65,21 +65,6 @@ class _HomeEmptyIllustrationState extends State<HomeEmptyIllustration>
     super.dispose();
   }
 
-  /// Progression d'un doigt (0 rangé → 1 sorti) à l'instant [t] du cycle.
-  static double _toe(double t, int i) {
-    const double inStart = 0.02, inLen = 0.08; // les 4 rentrent ensemble
-    final double outStart = 0.14 + 0.07 * i; // puis ressortent en cascade
-    const double outLen = 0.16;
-    if (t < inStart) return 1;
-    if (t < inStart + inLen) {
-      return 1 - Curves.easeInCubic.transform((t - inStart) / inLen);
-    }
-    if (t < outStart) return 0;
-    if (t < outStart + outLen) {
-      return Curves.easeOutBack.transform((t - outStart) / outLen);
-    }
-    return 1;
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -91,8 +76,6 @@ class _HomeEmptyIllustrationState extends State<HomeEmptyIllustration>
           final double t = _loop.value;
           // Respiration : 2 allers-retours par cycle, amplitude discrète.
           final double breath = 0.5 - 0.5 * math.cos(t * 4 * math.pi);
-          final List<double> toes =
-              List<double>.generate(4, (int i) => _toe(t, i));
           return SizedBox(
             width: size,
             height: size,
@@ -107,8 +90,8 @@ class _HomeEmptyIllustrationState extends State<HomeEmptyIllustration>
                     shape: BoxShape.circle,
                     gradient: RadialGradient(
                       colors: <Color>[
-                        widget.accent.withValues(alpha: 0.10 + 0.06 * breath),
-                        widget.accent.withValues(alpha: 0.04),
+                        AppColors.paleTint(widget.accent).withValues(alpha: 0.10 + 0.06 * breath),
+                        AppColors.paleTint(widget.accent).withValues(alpha: 0.04),
                       ],
                     ),
                   ),
@@ -118,11 +101,7 @@ class _HomeEmptyIllustrationState extends State<HomeEmptyIllustration>
                   _ring(size, (t * 2 + phase) % 1.0),
                 Transform.scale(
                   scale: 1.0 + 0.035 * breath,
-                  child: PawGlyph(
-                    size: size * 0.52,
-                    toeProgress: toes,
-                    toeOpacity: toes,
-                  ),
+                  child: PawMapLogo(size: size * 0.58),
                 ),
               ],
             ),
@@ -193,7 +172,7 @@ class HomeEmptyActionCard extends StatelessWidget {
                   height: 38.w,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: accent.withValues(alpha: 0.12),
+                    color: AppColors.softTint(accent, 0.12),
                     borderRadius: BorderRadius.circular(12.r),
                   ),
                   child: Icon(icon, size: 19.sp, color: accent),
@@ -341,9 +320,9 @@ class HomeRadiusHintCard extends StatelessWidget {
       padding: EdgeInsets.fromLTRB(14.w, 12.h, 12.w, 12.h),
       margin: EdgeInsets.only(bottom: 14.h),
       decoration: BoxDecoration(
-        color: accent.withValues(alpha: 0.07),
+        color: AppColors.softTint(accent, 0.07),
         borderRadius: BorderRadius.circular(18.r),
-        border: Border.all(color: accent.withValues(alpha: 0.20), width: 1),
+        border: Border.all(color: AppColors.paleTint(accent).withValues(alpha: 0.20), width: 1),
       ),
       child: Row(
         children: <Widget>[
@@ -430,10 +409,10 @@ class HomeDistancePill extends StatelessWidget {
         child: Container(
           padding: EdgeInsets.symmetric(horizontal: 9.w, vertical: 4.h),
           decoration: BoxDecoration(
-            color: accent.withValues(alpha: 0.10),
+            color: AppColors.softTint(accent, 0.10),
             borderRadius: BorderRadius.circular(999.r),
             border: Border.all(
-              color: accent.withValues(alpha: 0.22),
+              color: AppColors.paleTint(accent).withValues(alpha: 0.22),
               width: 1,
             ),
           ),
@@ -475,9 +454,9 @@ class HomeTooFarCard617 extends StatelessWidget {
       padding: EdgeInsets.fromLTRB(14.w, 12.h, 12.w, 12.h),
       margin: EdgeInsets.only(bottom: 14.h),
       decoration: BoxDecoration(
-        color: accent.withValues(alpha: 0.07),
+        color: AppColors.softTint(accent, 0.07),
         borderRadius: BorderRadius.circular(18.r),
-        border: Border.all(color: accent.withValues(alpha: 0.20), width: 1),
+        border: Border.all(color: AppColors.paleTint(accent).withValues(alpha: 0.20), width: 1),
       ),
       child: Row(
         children: <Widget>[
@@ -488,7 +467,7 @@ class HomeTooFarCard617 extends StatelessWidget {
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: accent.withValues(alpha: 0.12),
+                color: AppColors.softTint(accent, 0.12),
                 borderRadius: BorderRadius.circular(13),
               ),
               child: Icon(

@@ -286,7 +286,7 @@ const bookingSchema = new mongoose.Schema(
     // 661 (FLO) — trace de la prise de main atomique du passage « payée » (utils/paymentClaim661.js) :
     // quel chemin l'a faite (confirm | webhook) et pour quelle intention. Un seul gagnant par réservation.
     paidClaim661: {
-      type: new mongoose.Schema({ source: String, intentId: String, at: Date }, { _id: false }),
+      type: new mongoose.Schema({ source: String, intentId: String, at: Date, method: String }, { _id: false }) /* method : 666, moyen de paiement (googlepay, applepay, card) */,
       default: undefined,
     },
     // 661 (FLO) — verrou court de création d'intention (double appui sur « Payer »).

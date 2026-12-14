@@ -62,7 +62,7 @@ IconData pawReportFallbackIcon613(String type) => switch (type) {
 IconData pawReportIcon657(String type) => pawReportFallbackIcon613(type);
 
 /// Couleur de l'icône de secours (lisible sur blanc, jamais grise).
-const Color kPawReportFallbackInk613 = Color(0xFFC92A12);
+const Color kPawReportFallbackInk613 = Color(0xFFE53715);
 
 /// Y a-t-il de l'ENCRE au centre de l'image (RGBA brut) ? « Encre » = pixel
 /// opaque nettement plus sombre ou plus coloré que le blanc du disque.
@@ -90,7 +90,7 @@ bool pawPinHasInk613(ByteData rgba, int w, int h, {int box = 26, int minPixels =
 Future<ui.Image> pawPaintReportPin613({
   String? emoji,
   IconData? icon,
-  Color ringColor = const Color(0xFFC92A12),
+  Color ringColor = const Color(0xFFE53715),
   double ringWidth = 3.0,
   bool fresh = false,
 }) async {
@@ -155,7 +155,7 @@ class PawReportPin613 {
 /// L'épingle d'un signalement : l'emoji s'il se dessine, sinon l'icône ;
 /// anneau à la couleur de la gravité ([ringColor]), auréole si [fresh].
 Future<PawReportPin613> pawBuildReportPin613(String type, String emoji,
-    {Color ringColor = const Color(0xFFC92A12), bool fresh = false}) async {
+    {Color ringColor = const Color(0xFFE53715), bool fresh = false}) async {
   final img = await pawPaintReportPin613(emoji: emoji, ringColor: ringColor, fresh: fresh);
   final raw = await img.toByteData(format: ui.ImageByteFormat.rawRgba);
   final useFallback = raw == null || !pawPinHasInk613(raw, img.width, img.height);

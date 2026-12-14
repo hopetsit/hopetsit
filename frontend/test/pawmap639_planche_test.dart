@@ -15,7 +15,7 @@ const double _sc = 3;
 
 void _cross(Canvas c, Offset p) {
   final paint = Paint()
-    ..color = const Color(0x55000000)
+    ..color = const Color(0x55210702)
     ..strokeWidth = 1 / _sc;
   c.drawLine(p.translate(-40, 0), p.translate(40, 0), paint);
   c.drawLine(p.translate(0, -40), p.translate(0, 40), paint);
@@ -55,7 +55,7 @@ void _bubble(Canvas c, Offset at, List<PawPriceSeg639> segs,
 
 void _sheet(Canvas c, bool dark) {
   c.drawRect(const Rect.fromLTWH(0, 0, 560, 430),
-      Paint()..color = dark ? const Color(0xFF1B2026) : const Color(0xFFEAF0E4));
+      Paint()..color = dark ? const Color(0xFF1B2026) : const Color(0xFFD8F7E5));
   // quelques « rues » pour juger le contraste sur un fond de carte
   final road = Paint()
     ..color = dark ? const Color(0xFF2C343D) : const Color(0xFFFFFFFF)

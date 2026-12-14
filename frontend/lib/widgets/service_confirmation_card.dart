@@ -112,9 +112,9 @@ class _ServiceConfirmationCardState extends State<ServiceConfirmationCard> {
   Color get _accent =>
       widget.accent ??
       (widget.role == 'walker'
-          ? const Color(0xFF16A34A)
+          ? const Color(0xFF078A3C)
           : widget.role == 'sitter'
-              ? const Color(0xFF2563EB)
+              ? const Color(0xFF2B6AFD)
               : AppColors.primaryColor);
 
   @override
@@ -275,7 +275,7 @@ class _ServiceConfirmationCardState extends State<ServiceConfirmationCard> {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
       decoration: BoxDecoration(
-        color: c.withValues(alpha: 0.12),
+        color: AppColors.softTint(c, 0.12),
         borderRadius: BorderRadius.circular(999),
       ),
       child: OneLine657(child: InterText(
@@ -494,7 +494,7 @@ class _ServiceConfirmationCardState extends State<ServiceConfirmationCard> {
         } else if (now.difference(start).inMinutes >= 60 &&
             now.difference(start).inHours < 48) {
           text = 'v565_ho_pickup_overdue'.tr;
-          color = const Color(0xFFE8920A);
+          color = const Color(0xFFE28800);
         }
       }
     } else if (!_returned) {
@@ -516,7 +516,7 @@ class _ServiceConfirmationCardState extends State<ServiceConfirmationCard> {
         width: double.infinity,
         padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
         decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.10),
+          color: AppColors.softTint(color, 0.10),
           borderRadius: BorderRadius.circular(12.r),
         ),
         child: Row(
@@ -555,7 +555,7 @@ class _ServiceConfirmationCardState extends State<ServiceConfirmationCard> {
                 : 'booking_leave_review'.tr,
             icon: Icons.star_rounded,
             onTap: widget.onReview,
-            color: const Color(0xFFFFB300),
+            color: const Color(0xFFF09300),
             outlined: widget.reviewed,
           ),
         ],
@@ -593,7 +593,7 @@ class _ServiceConfirmationCardState extends State<ServiceConfirmationCard> {
             label: 'v565_ho_btn_returned'.tr,
             icon: Icons.home_rounded,
             onTap: widget.onComplete,
-            color: const Color(0xFF16A34A),
+            color: const Color(0xFF078A3C),
           ),
         ];
       }
@@ -627,7 +627,7 @@ class _ServiceConfirmationCardState extends State<ServiceConfirmationCard> {
                 label: 'v565_ho_btn_confirm_return'.tr,
                 icon: Icons.check_circle_rounded,
                 onTap: widget.onConfirm,
-                color: const Color(0xFF16A34A),
+                color: const Color(0xFF078A3C),
               ),
             ),
             SizedBox(width: 10.w),
@@ -636,7 +636,7 @@ class _ServiceConfirmationCardState extends State<ServiceConfirmationCard> {
                 action: 'dispute',
                 label: 'service_card_dispute_btn'.tr,
                 onTap: widget.onDispute,
-                color: const Color(0xFFDC2626),
+                color: const Color(0xFFE63131),
                 outlined: true,
               ),
             ),
@@ -746,9 +746,9 @@ class _ServiceConfirmationCardState extends State<ServiceConfirmationCard> {
   Widget _infoLine(BuildContext context, String text,
       {bool green = false, bool warn = false}) {
     final c = green
-        ? const Color(0xFF16A34A)
+        ? const Color(0xFF078A3C)
         : warn
-            ? const Color(0xFFDC2626)
+            ? const Color(0xFFE63131)
             : AppColors.textSecondary(context);
     final Widget line = InterText(
       text: text,

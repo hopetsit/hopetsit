@@ -90,7 +90,7 @@ void main() {
               body: Center(
                 child: PawPlushHint(
                   count: n,
-                  accent: const Color(0xFFD83C28),
+                  accent: const Color(0xFFE53715),
                   onTap: () => opened++,
                   onClose: () => closed++,
                 ),

@@ -126,7 +126,7 @@ class BlockedUsersScreen extends StatelessWidget {
                       height: 50.h,
                       // v571 — mode sombre : #F1F2F4 = disque blanc éblouissant.
                       color: Theme.of(context).brightness == Brightness.dark
-                          ? AppColors.dividerDark
+                          ? AppColors.dividerDarkForRole()
                           : AppColors.lightGrey,
                       child: Center(
                         child: CircularProgressIndicator(
@@ -190,7 +190,7 @@ class BlockedUsersScreen extends StatelessWidget {
             onPressed: () =>
                 controller.showUnblockUserDialog(context, user.id, user.name),
             style: TextButton.styleFrom(
-              backgroundColor: accent.withValues(alpha: 0.12),
+              backgroundColor: AppColors.softTint(accent, 0.12),
               foregroundColor: accent,
               padding: EdgeInsets.symmetric(horizontal: 12.w),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),

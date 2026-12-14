@@ -192,7 +192,7 @@ void main() {
       await ensurePawPinFonts();
       board = await renderPinImage(2 * w + gap + 2 * pad, h + 2 * pad, (c) {
         c.drawRect(Rect.fromLTWH(0, 0, 2 * w + gap + 2 * pad, h + 2 * pad),
-            Paint()..color = const Color(0xFFF0EBE1));
+            Paint()..color = const Color(0xFFFFEDCC));
         c.save();
         c.translate(pad + (w - baseW) / 2, pad);
         _friend(c, above: false);

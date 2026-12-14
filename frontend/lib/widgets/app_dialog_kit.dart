@@ -100,7 +100,7 @@ class AppDialogCard extends StatelessWidget {
               color: AppColors.card(context),
               borderRadius: BorderRadius.circular(22.r),
               border: dark
-                  ? Border.all(color: AppColors.dividerDark, width: 1)
+                  ? Border.all(color: AppColors.dividerDarkForRole(), width: 1)
                   : null,
               boxShadow: <BoxShadow>[
                 BoxShadow(
@@ -120,7 +120,7 @@ class AppDialogCard extends StatelessWidget {
                     height: 56.w,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: tint.withValues(alpha: dark ? 0.22 : 0.12),
+                      color: AppColors.softTint(tint, dark ? 0.22 : 0.12),
                       shape: BoxShape.circle,
                     ),
                     child: Icon(icon, color: tint, size: 27.sp),
@@ -393,7 +393,7 @@ class AppChoiceRow extends StatelessWidget {
           padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 11.h),
           decoration: BoxDecoration(
             color: selected
-                ? on.withValues(alpha: dark ? 0.16 : 0.08)
+                ? AppColors.softTint(on, dark ? 0.16 : 0.08)
                 : Colors.transparent,
             borderRadius: BorderRadius.circular(14.r),
             border: Border.all(
@@ -411,7 +411,7 @@ class AppChoiceRow extends StatelessWidget {
                   height: 34.w,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: on.withValues(alpha: dark ? 0.18 : 0.12),
+                    color: AppColors.softTint(on, dark ? 0.18 : 0.12),
                     borderRadius: BorderRadius.circular(10.r),
                   ),
                   child: Icon(icon, size: 17.sp, color: on),

@@ -26,7 +26,7 @@ Widget _gate({DateTime? acceptedAt, required List<bool> calls, bool loading = fa
         acceptedAt: acceptedAt,
         acceptedVersion: acceptedAt == null ? '' : '2.4',
         currentVersion: '2.4',
-        accent: const Color(0xFFC92A12),
+        accent: const Color(0xFFE53715),
         buttonLabel: 'Confirmer le retrait',
         loading: loading,
         onConfirm: ({required bool mandateJustChecked}) async {

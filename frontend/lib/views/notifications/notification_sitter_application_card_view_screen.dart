@@ -201,7 +201,7 @@ class _NotificationSitterApplicationCardViewScreenState
                   children: [
                     CircleAvatar(onBackgroundImageError: (avatarUrl.isNotEmpty) ? netImageOnError620 : null, 
                       radius: 30.r,
-                      backgroundColor: AppColors.primaryColor.withValues(alpha: 0.15),
+                      backgroundColor: AppColors.softTint(AppColors.primaryColor, 0.15),
                       // v23.1 part 250 — perf cache + maxWidth (avatar 60px).
                       backgroundImage: avatarUrl.isNotEmpty
                           ? CachedNetworkImageProvider(avatarUrl, maxWidth: 180)
@@ -449,8 +449,8 @@ class _NotificationSitterApplicationCardViewScreenState
                             color: ((booking.serviceType ?? '')
                                         .toLowerCase()
                                         .contains('walking'))
-                                ? const Color(0xFF16A34A)
-                                : const Color(0xFF2563EB),
+                                ? const Color(0xFF078A3C)
+                                : const Color(0xFF2B6AFD),
                             borderRadius: BorderRadius.circular(14.r),
                           ),
                           child: Row(
