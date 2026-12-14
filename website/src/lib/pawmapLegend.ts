@@ -658,6 +658,18 @@ export function requestBubbleHtml(o: { priceLabel?: string | null; service: "sit
   return `<div style="position:relative;width:100%;display:flex;flex-direction:column;align-items:center;">${mine}<div style="position:relative;height:26px;background:linear-gradient(135deg,${a},${b});color:#fff;border-radius:9px;padding:0 ${o.priceLabel ? 9 : 7}px;display:inline-flex;align-items:center;gap:4px;font:700 12px/1 ${POPPINS};white-space:nowrap;${glow}">${icon}${o.priceLabel ? `<span>${escapeHtml(o.priceLabel)}</span>` : ""}</div><svg viewBox="0 0 12 7" width="12" height="7" style="display:block;margin-top:1px;" aria-hidden="true"><path d="M0 0h12L6 7z" fill="${b}"/></svg>${o.boosted ? rocketBadge(16) : ""}</div>`;
 }
 
+/** 1617 — demande d'un propriétaire sur la carte PUBLIQUE : bulle orange translucide, pastille du service et mots
+ *  (14/12 : sortie telle quelle de PublicPawMap pour que l'aide « ? » montre le même dessin). */
+const MS_WALK_1617 = "M13.5 5.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM9.8 8.9 7 23h2.1l1.8-8 2.1 2v6h2v-7.5l-2.1-2 .6-3c1.3 1.5 3.2 2.5 5.5 2.5v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1L6 8.3V13h2V9.6l1.8-.7z";
+const MS_HOME_1617 = "M12 3 2 12h3v8h5v-6h4v6h5v-8h3L12 3z";
+export function publicRequestBubbleHtml(service: "sitting" | "walk", text: string): string {
+  const icon = `<svg viewBox="0 0 24 24" width="13" height="13" fill="#fff" aria-hidden="true"><path d="${service === "walk" ? MS_WALK_1617 : MS_HOME_1617}"/></svg>`;
+  return `<div style="position:relative;display:flex;flex-direction:column;align-items:center;">
+    <div style="height:26px;background:rgba(229,55,21,.82);color:#fff;border-radius:9px;padding:0 9px;display:inline-flex;align-items:center;gap:5px;font:700 11.5px/1 Poppins,Inter,system-ui,sans-serif;white-space:nowrap;box-shadow:0 0 0 2px #fff,0 6px 12px -4px rgba(106,29,4,.5);backdrop-filter:blur(2px);">${icon}<span>${text.replace(/</g, "&lt;")}</span></div>
+    <svg viewBox="0 0 12 7" width="12" height="7" style="display:block;margin-top:1px;" aria-hidden="true"><path d="M0 0h12L6 7z" fill="rgba(229,55,21,.82)"/></svg>
+  </div>`;
+}
+
 /**
  * Ordre d'empilement (25/09, PawMap 584) : les PERSONNES passent toujours
  * au-dessus des lieux. Leaflet empile par `y écran + zIndexOffset` : des

@@ -47,6 +47,7 @@ import {
   ROLE_COLOR,
   PAWMAP_KEYFRAMES,
   PIN_Z,
+  publicRequestBubbleHtml,
 } from "@/lib/pawmapLegend";
 import { safeFly } from "@/lib/safeFly";
 import { AppIcon } from "@/components/AppIcon";
@@ -54,7 +55,7 @@ import { CollisionPass607 } from "@/components/CollisionPass607";
 import { clusterIndex2710, clusterTapTarget2710, mergeCache2710, viewRadiusKm2710, type ClusterIndex2710 } from "@/lib/pawmapGroups2710";
 import { PAWMAP_2610_CSS, PIN_2610, SPIDER_MAX_2610, cachedIcon2610, popOnce2610, clusterHtml2610, profilePinHtml2610, splitPrice2610, visibleRoles2610, type Price2610, type Role2610 } from "@/lib/pawmap2610";
 import { VerifiedPill } from "@/components/VerifiedPill";
-import { PawMapLegendModal } from "@/components/PawMapLegendModal";
+import { PawMapLegendLazy } from "@/components/PawMapLegendLazy";
 import { trackSiteEvent } from "@/components/SiteAnalytics";
 import { askHref, askLabel, askNote, dm } from "@/lib/i18n/demander2809";
 
@@ -73,17 +74,11 @@ function memberIcon(p: PublicProvider, caption: string | null, o: { selected?: b
 }
 // 1617 — bulle orange #CF3A0B translucide + pastille du service (garde / promenade),
 // pointe sur la position FLOUTÉE (~1 km, floutage serveur). Aucun nom, aucune adresse.
-const MS_WALK_1617 = "M13.5 5.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM9.8 8.9 7 23h2.1l1.8-8 2.1 2v6h2v-7.5l-2.1-2 .6-3c1.3 1.5 3.2 2.5 5.5 2.5v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1L6 8.3V13h2V9.6l1.8-.7z";
-const MS_HOME_1617 = "M12 3 2 12h3v8h5v-6h4v6h5v-8h3L12 3z";
 function requestBubbleIcon(b: PublicRequestBubble, serviceLabel: string, daysLabel: string | null, fromLabel?: string | null): L.DivIcon {
-  const icon = `<svg viewBox="0 0 24 24" width="13" height="13" fill="#fff" aria-hidden="true"><path d="${b.service === "walk" ? MS_WALK_1617 : MS_HOME_1617}"/></svg>`;
   // 26/10 (2610) — aucun prix sur la carte par défaut : le « dès X » reste dans la fiche de la demande.
   void fromLabel;
   const text = [serviceLabel, daysLabel].filter(Boolean).join(" · ");
-  const html = `<div style="position:relative;display:flex;flex-direction:column;align-items:center;">
-    <div style="height:26px;background:rgba(229,55,21,.82);color:#fff;border-radius:9px;padding:0 9px;display:inline-flex;align-items:center;gap:5px;font:700 11.5px/1 Poppins,Inter,system-ui,sans-serif;white-space:nowrap;box-shadow:0 0 0 2px #fff,0 6px 12px -4px rgba(106,29,4,.5);backdrop-filter:blur(2px);">${icon}<span>${text.replace(/</g, "&lt;")}</span></div>
-    <svg viewBox="0 0 12 7" width="12" height="7" style="display:block;margin-top:1px;" aria-hidden="true"><path d="M0 0h12L6 7z" fill="rgba(229,55,21,.82)"/></svg>
-  </div>`;
+  const html = publicRequestBubbleHtml(b.service === "walk" ? "walk" : "sitting", text);
   return L.divIcon({ className: "hps-l-request-public", html, iconSize: [110, 34], iconAnchor: [55, 34], popupAnchor: [0, -32] });
 }
 
@@ -669,7 +664,7 @@ export default function PublicPawMap({ center, zoom = 12, height = "60vh", compa
         </div>
       )}
 
-      <PawMapLegendModal open={legendOpen} onClose={() => setLegendOpen(false)} />
+      {legendOpen && <PawMapLegendLazy open onClose={() => setLegendOpen(false)} compact={compact} dark={dark} />}
       {vidOf?.video && <VideoModal0512 video={vidOf.video} name={vidOf.name || roleLabel[vidOf.role]} role={vidOf.role} providerId={vidOf.id} where="map" onClose={closeVid} />}
     </div>
   );

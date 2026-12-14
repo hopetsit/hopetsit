@@ -1,442 +1,264 @@
 "use client";
 
-// 24/09/2026 — LOT B : le bouton « ? » de la carte ouvre CETTE légende en
-// images (9 langues). Les dessins sont ceux des épingles réelles
-// (lib/pawmapLegend.ts) : ce ne sont pas des copies qui pourraient diverger.
-// Mémo : rond = personne · goutte = lieu · carré = groupe de lieux ·
-// noir et or = PawSpot · rose = ami.
-// 25/09 (587, point 10) — plus explicative : sections Se repérer · Voir qui est
-// autour · Être visible / en direct · Agir · Réglages ; pour chaque bouton, à
-// quoi il sert, pourquoi, le geste exact (clés h587_*, lib/i18n/help587.ts,
-// mêmes textes que l'app) ; un exemple par section ; une FAQ.
+// 14/12/2026 (LEO) — ordre de Daniel : « mettre à jour la page Comprendre la map, nouvelles icônes, couleurs, et
+// mieux faite ». L'aide « ? » de la carte, refaite :
+//   · l'essentiel d'abord : les gens, le direct, les boutons, les signalements, les lieux ; les bonus sont repliés ;
+//   · AUCUN dessin recopié : épingles de lib/pawmap2610, lib/pawmapLegend et lib/alerts613, boutons de PawJewel,
+//     PawMapControls1412 et WalkButton664, traîne de lib/trail612 — les mêmes modules que /map. Si la carte change,
+//     l'aide change avec elle ;
+//   · identité officielle (chiot repère, dégradé orange), phrases courtes (lib/i18n/help1412.ts, 9 langues) ;
+//   · les noms des boutons sont ceux de la carte et de l'app.
+// Chargée à la demande (PawMapLegendLazy) : ni ses dessins ni ses textes ne pèsent sur l'ouverture de la carte.
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useT } from "@/lib/i18n/LanguageProvider";
-import { BOOST_2610, FOLLOW_2610, PAWMAP_2610_CSS, clusterHtml2610, priceBubbleHtml2610, profilePinHtml2610 } from "@/lib/pawmap2610";
-import {
-  memberPinHtml,
-  photoPinHtml,
-  memberClusterHtml,
-  placePinHtml,
-  placeClusterHtml,
-  spotPinHtml,
-  spotClusterHtml,
-  requestBubbleHtml,
-  PAWMAP_KEYFRAMES,
-  ROLE_COLOR,
-  PAWBOOST_TURQUOISE,
-  PAWFOLLOW_VIOLET,
-  PREMIUM_GOLD,
-  FRIEND_PINK,
-  FRIEND_PHOTO_PX_641,
-  ME_PX_1111,
-} from "@/lib/pawmapLegend";
+import { h1412, type HelpKey1412 } from "@/lib/i18n/help1412";
+import { p1617 } from "@/lib/i18n/publier1617";
+import Link from "@/components/SiteLink";
+import { PAWMAP_2610_CSS, clusterHtml2610, priceBubbleHtml2610, profilePinHtml2610, type ProfilePin2610 } from "@/lib/pawmap2610";
+import { FRIEND_PHOTO_PX_641, ME_PX_1111, PAWMAP_KEYFRAMES, photoPinHtml, placeClusterHtml, placePinHtml, publicRequestBubbleHtml, requestBubbleHtml, spotClusterHtml, spotPinHtml } from "@/lib/pawmapLegend";
+import { alertPinHtml613, emojiDraws613, reportEmoji613 } from "@/lib/alerts613";
+import { TRAIL_COLOR_612, TRAIL_WEIGHT_612, fadedTrail612, type TrailPoint } from "@/lib/trail612";
 import { AppIcon, type AppIconName } from "@/components/AppIcon";
-import { RankGlyph611, RankPill611 } from "@/components/Rank611";
+import { JEWEL, JEWEL_CSS, JEWEL_PAWPOINTS, JEWEL_ROLE, JewelDot, MENU_PALETTE, PawJewel, PawMapFonts, PawSymbol, ROLE_SOLID_UI } from "@/components/PawJewel";
+import { BarEditBtn, BarTab, CapsuleBtn, FollowPillBody1412, MainMapBtnBody1412, SEE_FAMILIES_1412, TopBtn2610, WalkBadge } from "@/components/PawMapControls1412";
+import { WALK_CSS_664, WalkButton664, WalkLabel664 } from "@/components/WalkButton664";
+import { EyeIcon } from "@/components/MapVisibility";
+import { RankPill611 } from "@/components/Rank611";
 import { RANK_KEYS_611, RANK_MINS_611 } from "@/lib/ranks611";
 import { pinDiscHtml } from "@/lib/pins1910";
 
-// 25/09 (586) — dessins des nouveaux contrôles de la carte (poignée, Publier,
-// Direct, œil), mêmes couleurs que sur /map.
-import { alertPinHtml613, emojiDraws613, reportEmoji613 } from "@/lib/alerts613";
-/** 613 — trois épingles d'alerte (danger, attention, info) pour la légende ; jamais de rond vide. */
-function alertTrio613(): string {
-  const pin = (type: string, fresh: boolean) => alertPinHtml613(type, { size: 28, fresh, emojiOk: emojiDraws613(reportEmoji613(type)) });
-  return `<div data-alert-trio="" style="position:relative;width:56px;height:56px;">`
-    + `<div style="position:absolute;left:0;top:2px;">${pin("hazard", true)}</div>`
-    + `<div style="position:absolute;right:0;top:2px;">${pin("construction", false)}</div>`
-    + `<div style="position:absolute;left:14px;bottom:0;">${pin("water_active", false)}</div></div>`;
-}
-function roundHtml(bg: string, inner: string, shadow: string, size = 40) {
-  return `<span style="display:grid;place-items:center;width:${size}px;height:${size}px;border-radius:999px;background:${bg};border:1.5px solid #fff;box-shadow:0 6px 14px -6px ${shadow}">${inner}</span>`;
-}
-const MEGAPHONE = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 10v4h3l7 4V6l-7 4zM17 9a4 4 0 0 1 0 6M19.5 7a7.5 7.5 0 0 1 0 10"/></svg>';
-const LIVE = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="2.6" fill="#fff" stroke="none"/><path d="M8.2 8.2a5.4 5.4 0 0 0 0 7.6M15.8 8.2a5.4 5.4 0 0 1 0 7.6M5.3 5.3a9.5 9.5 0 0 0 0 13.4M18.7 5.3a9.5 9.5 0 0 1 0 13.4"/></svg>';
-function eyesHtml() {
-  const eye = '<path d="M2.4 12C3.4 9.4 7 5.2 12 5.2s8.6 4.2 9.6 6.8c-1 2.6-4.6 6.8-9.6 6.8S3.4 14.6 2.4 12z"/><circle cx="12" cy="12" r="3"/>';
-  const svg = (inner: string) => `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#210702" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
-  return `<span style="display:flex;flex-direction:column;align-items:center;gap:3px">${svg(eye)}${svg(eye + '<path d="M18.2 14.6c-.9-.9-2.4-.3-2.4.9 0 1.5 2.4 3 2.4 3s2.4-1.5 2.4-3c0-1.2-1.5-1.8-2.4-.9z" fill="#FD729A" stroke="#fff" stroke-width="1.2"/>')}${svg('<path d="M3 3l18 18M10.6 5.3c.5-.1.9-.1 1.4-.1 5 0 8.6 4.2 9.6 6.8-.4 1-1.2 2.3-2.4 3.5M6.6 6.6C4.3 8.1 2.9 10.4 2.4 12c1 2.6 4.6 6.8 9.6 6.8 1.7 0 3.2-.4 4.5-1.1M9.9 9.9a3 3 0 0 0 4.2 4.2"/>')}</span>`;
-}
+type Role = "owner" | "sitter" | "walker";
 
-/** 587 (point 3) — languette des barres repliables (verre chaud + chevron). */
-function barTabHtml(side: "left" | "right") {
-  const d = side === "left" ? "M14 7l-5 5 5 5" : "M10 7l5 5-5 5";
-  return `<span style="display:grid;place-items:center;width:22px;height:38px;border-radius:12px;background:linear-gradient(180deg,#FFF8E9,#FFF4E0);border:1px solid #fff;box-shadow:0 6px 14px -8px rgba(159,44,6,.55)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#391408" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg></span>`;
-}
+/** Portraits dessinés (aucune vraie personne) posés dans les ronds d'exemple. */
+const KATHY = "/pawmap/aide_kathy.svg";
+const PAUL = "/pawmap/aide_paul.svg";
+/** profilePinHtml2610 n'accepte que des photos https : on lui en donne une, puis on met le portrait local. */
+const STUB = "https://aide.invalid/portrait";
+const pinWithPhoto = (o: ProfilePin2610, src: string) => profilePinHtml2610({ ...o, avatar: STUB }).replace(STUB, src);
+const alertPin = (type: string, size: number, fresh = false) => alertPinHtml613(type, { size, fresh, emojiOk: emojiDraws613(reportEmoji613(type)) });
 
-/** 589 — rond orange signature de l'en-tête (« ? », Actualiser, roue Options). */
-const ORANGE_BG = "linear-gradient(135deg,#F5551A,#E53715)";
-const QMARK = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.5-2.7 4.3"/><circle cx="12" cy="18" r="1.1" fill="#fff" stroke="none"/></svg>';
-const REFRESH = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.35-5.65"/><path d="M20.5 3.5v5h-5"/></svg>';
-const GEAR = '<svg viewBox="0 0 24 24" width="20" height="20"><path fill="#fff" fill-rule="evenodd" d="M10.3 2.2h3.4l.5 2.5c.6.2 1.2.5 1.7.8l2.2-1.3 2.4 2.4-1.3 2.2c.3.5.6 1.1.8 1.7l2.5.5v3.4l-2.5.5c-.2.6-.5 1.2-.8 1.7l1.3 2.2-2.4 2.4-2.2-1.3c-.5.3-1.1.6-1.7.8l-.5 2.5h-3.4l-.5-2.5c-.6-.2-1.2-.5-1.7-.8l-2.2 1.3-2.4-2.4 1.3-2.2c-.3-.5-.6-1.1-.8-1.7l-2.5-.5v-3.4l2.5-.5c.2-.6.5-1.2.8-1.7L3.5 6.6l2.4-2.4 2.2 1.3c.5-.3 1.1-.6 1.7-.8zM12 8.4a3.6 3.6 0 1 0 0 7.2 3.6 3.6 0 0 0 0-7.2z"/></svg>';
-/** 589 — bouton « Personnaliser » de l'app : pastille blanche, liseré orange, flèches + crayon. */
-function customHtml() {
-  return `<span style="display:grid;place-items:center;width:40px;height:40px;border-radius:999px;background:#fff;border:1.8px solid #CF3A0B;box-shadow:0 6px 14px -8px #CF3A0B"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#CF3A0B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v11M4 7l3-3 3 3M4 12l3 3 3-3"/><path d="M13.5 19.5l.6-2.6 5.6-5.6a1.4 1.4 0 0 1 2 2l-5.6 5.6z"/></svg></span>`;
-}
-
-function seeChipsHtml() {
-  const dot = (bg: string, ring = "#fff") => `<span style="width:14px;height:14px;border-radius:5px;background:${bg};border:1.5px solid ${ring}"></span>`;
-  return `<span style="display:grid;grid-template-columns:repeat(4,14px);gap:3px">${["#FD729A", "#CF3A0B", "#215DEB", "#078A3C", "#123B9C", "#210702", "#E22F2F", "#CF3A0B"].map((c, i) => dot(c, i === 5 ? "#FFB437" : "#fff")).join("")}</span>`;
-}
-
-
-// 25/09 (587, point 10) — icônes du rail, copie des `RAIL_SVG` de /map (eux-mêmes
-// identiques à l'app) : la légende montre EXACTEMENT les boutons de la carte.
-const RAIL_ICON = {
-  around: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M12 22s-7.5-6.5-7.5-12A7.5 7.5 0 0 1 19.5 10c0 5.5-7.5 12-7.5 12z"/><g fill="rgba(106,29,4,.34)"><circle cx="10.2" cy="7.2" r="1.1"/><circle cx="13.8" cy="7.2" r="1.1"/><circle cx="8.4" cy="9.4" r="1"/><circle cx="15.6" cy="9.4" r="1"/><path d="M12 9.3c-1.7 0-3.3 1.6-3.3 3.1 0 .9.8 1.7 1.7 1.7.6 0 1.1-.3 1.6-.3s1 .3 1.6.3c.9 0 1.7-.8 1.7-1.7 0-1.5-1.6-3.1-3.3-3.1z"/></g></svg>',
-  route: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18c0-5 3-6 6-6s6-1 6-6" stroke-dasharray="3 2.6"/><circle cx="6" cy="18" r="2.6" fill="#FFFFFF" stroke="none"/><path d="M18 2.5c-1.8 0-3.2 1.4-3.2 3.2 0 2.2 3.2 5.3 3.2 5.3s3.2-3.1 3.2-5.3c0-1.8-1.4-3.2-3.2-3.2z" fill="#FFFFFF" stroke="none"/></svg>',
-  chat: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M12 3C6.9 3 3 6.3 3 10.4c0 2 1 3.9 2.6 5.2L4.8 20l4.6-1.9c.8.2 1.7.3 2.6.3 5.1 0 9-3.3 9-7.4S17.1 3 12 3z"/><g fill="rgba(106,29,4,.34)"><circle cx="8.6" cy="10.6" r="1.1"/><circle cx="12" cy="10.6" r="1.1"/><circle cx="15.4" cy="10.6" r="1.1"/></g></svg>',
-  photo: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M9 4h6l1.4 2.2H20a1.6 1.6 0 0 1 1.6 1.6V18A1.6 1.6 0 0 1 20 19.6H4A1.6 1.6 0 0 1 2.4 18V7.8A1.6 1.6 0 0 1 4 6.2h3.6z"/><circle cx="12" cy="12.8" r="3.6" fill="rgba(106,29,4,.34)"/></svg>',
-  spot: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M12 22s-7.5-6.5-7.5-12A7.5 7.5 0 0 1 19.5 10c0 5.5-7.5 12-7.5 12z"/><path d="M12 5.4l1.4 2.9 3.1.4-2.3 2.2.6 3.1L12 12.5 9.2 14l.6-3.1-2.3-2.2 3.1-.4z" fill="rgba(106,29,4,.34)"/></svg>',
-  add: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M12 22s-7.5-6.5-7.5-12A7.5 7.5 0 0 1 19.5 10c0 5.5-7.5 12-7.5 12z"/><path d="M10.9 6h2.2v2.9H16v2.2h-2.9V14h-2.2v-2.9H8V8.9h2.9z" fill="rgba(106,29,4,.34)"/></svg>',
-  report: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M12 2.8 22.6 21H1.4z"/><path d="M10.9 9h2.2v6h-2.2zM10.9 16.5h2.2v2.2h-2.2z" fill="rgba(106,29,4,.4)"/></svg>',
-  feed: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M5 2.5h2.2V21.5H5z"/><path d="M7.2 3.5h11.3l-2.4 4.5 2.4 4.5H7.2z"/><circle cx="18.5" cy="5" r="3.6" fill="#F85E1B" stroke="#fff" stroke-width="1.4"/></svg>',
+// ── Couleurs de l'aide : clair, et nuit quand la carte est en mode nuit. Toutes teintées (zéro gris). ──
+const THEME = {
+  light: { "--h-bg": "#FFF9F0", "--h-card": "#FFFFFF", "--h-soft": "#FFF0E2", "--h-line": "#FFD6BD", "--h-ink": "#210702", "--h-sub": "#5E2713", "--h-accent": "#CF3A0B", "--h-land": "#FFF1D6", "--h-park": "#D6F0BE", "--h-road": "#FFD795", "--h-water": "#C6DEFF" },
+  dark: { "--h-bg": "#250A04", "--h-card": "#37140A", "--h-soft": "#42190D", "--h-line": "#6A2F1B", "--h-ink": "#FFECDF", "--h-sub": "#FFD2B6", "--h-accent": "#FFB588", "--h-land": "#4A1F10", "--h-park": "#24502B", "--h-road": "#7A3A1A", "--h-water": "#1C3B7A" },
 } as const;
-function railHtml(k: keyof typeof RAIL_ICON, g1: string, g2: string) {
-  return `<span style="display:grid;place-items:center;width:40px;height:40px;border-radius:999px;background:linear-gradient(165deg,${g1},${g2});border:1.5px solid #fff;box-shadow:0 6px 14px -6px ${g2}"><span style="display:block;width:20px;height:20px">${RAIL_ICON[k].replace("<svg ", '<svg width="20" height="20" ')}</span></span>`;
-}
-
-/** Pastille ronde d'icône (même dessin que la capsule de /map). */
-function RoundIcon({ name, color, filled = false }: { name: AppIconName; color: string; filled?: boolean }) {
-  return (
-    <span
-      className="grid h-10 w-10 place-items-center rounded-full"
-      style={filled
-        ? { background: `linear-gradient(165deg,${color},${color})`, border: "1.5px solid #fff", boxShadow: `0 6px 14px -6px ${color}` }
-        : { background: `${color}24`, border: `1px solid ${color}73` }}
-    >
-      <AppIcon name={name} size={20} color={filled ? "#fff" : color} />
-    </span>
-  );
-}
-
-// 30/09 — sommaire cliquable (demande de Daniel) : une couleur du kit par
-// section, reprise sur la pastille numérotée du sommaire ET du titre. Jamais de
-// couleur « encre » à faible opacité (elle redeviendrait grise) : les teintes
-// pâles sont des crèmes fixes, les couleurs vives restent pleines.
-const SECTION_COLOR: Record<string, string> = {
-  find: "#CF3A0B",
-  see: "linear-gradient(135deg,#FC4076,#E02F68)",
-  live: "#123B9C",
-  walk: "#078A3C",
-  act: "#215DEB",
-  set: "#FC4076",
-  reports: "#E22F2F",
-  faq: "#210702",
-  pioneer: "linear-gradient(135deg,#F5551A,#E53715)",
-  plush: "linear-gradient(135deg,#0A9A45,#078A3C)",
-  ranks: "linear-gradient(135deg,#FFC04F,#FFA91F)",
+const INK = { color: "var(--h-ink)" };
+const SUB = { color: "var(--h-sub)" };
+const CARD = { background: "var(--h-card)", border: "1px solid var(--h-line)" };
+/** Textes colorés lisibles sur fond clair / fond nuit. */
+const TINT: Record<string, [string, string]> = {
+  owner: ["#C42F08", "#FFB588"], sitter: ["#1B50CC", "#A9C4FF"], walker: ["#066B32", "#8FE5B2"], pink: ["#B81F54", "#FFA9C2"], gold: ["#854700", "#FFCB6B"], red: ["#C22323", "#FFA79E"],
 };
 
-// 02/10 (607) — badge « Pionnier » (même dessin que la page /s et la fiche
-// membre de /map) et peluche de la Balade (PNG de PAM, même fichier que l'app).
-export function pioneerBadgeHtml(label: string): string {
-  // Rond drapeau (jamais de texte coupé) + mot « Pionnier » en dessous, sur 2 lignes au besoin.
-  return `<span style="display:inline-flex;flex-direction:column;align-items:center;gap:3px;width:60px"><span style="display:grid;place-items:center;width:40px;height:40px;border-radius:999px;background:linear-gradient(135deg,#F5551A,#E53715);border:1.5px solid #fff;box-shadow:0 6px 14px -6px #CF3A0B"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg></span><span style="max-width:60px;text-align:center;color:#CF3A0B;font:800 10px/1.1 Poppins,Inter,system-ui,sans-serif;overflow-wrap:anywhere">${label}</span></span>`;
+/** Dessin non cliquable : les vrais boutons de la carte, sans focus clavier ni lecteur d'écran (le texte à côté le dit). */
+function Still({ children, className = "" }: { children: ReactNode; className?: string }) {
+  const inert = { inert: "" } as Record<string, string>;
+  return <span {...inert} aria-hidden="true" className={`pointer-events-none inline-grid place-items-center ${className}`}>{children}</span>;
 }
-// Petit ourson dessiné (rond vert de la Balade) ; remplacé par le PNG de PAM
-// (même fichier que l'app) dès qu'il est livré : PLUSH_PIN_SRC.
-export const PLUSH_PIN_SRC: string | null = "/plush/teddy.png";
-function plushHtml(): string {
-  if (PLUSH_PIN_SRC) return `<img src="${PLUSH_PIN_SRC}" alt="" width="48" height="48" style="width:48px;height:48px;object-fit:contain;filter:drop-shadow(0 4px 8px rgba(7,139,61,.45))"/>`;
-  return `<span style="display:grid;place-items:center;width:46px;height:46px;border-radius:999px;background:linear-gradient(135deg,#0A9A45,#078A3C);border:2px solid #fff;box-shadow:0 6px 14px -6px #078A3C"><svg viewBox="0 0 40 40" width="32" height="32"><circle cx="11" cy="11" r="6" fill="#F09300"/><circle cx="29" cy="11" r="6" fill="#F09300"/><circle cx="11" cy="11" r="3" fill="#FFD993"/><circle cx="29" cy="11" r="3" fill="#FFD993"/><circle cx="20" cy="21" r="13" fill="#F99E12"/><ellipse cx="20" cy="26" rx="6.5" ry="5" fill="#FFD993"/><circle cx="15" cy="19" r="1.8" fill="#210702"/><circle cx="25" cy="19" r="1.8" fill="#210702"/><ellipse cx="20" cy="24.5" rx="2.4" ry="1.7" fill="#210702"/><path d="M17.5 28.2q2.5 1.8 5 0" stroke="#210702" stroke-width="1.3" fill="none" stroke-linecap="round"/></svg></span>`;
+function Pin({ html, scale = 1, className = "" }: { html: string; scale?: number; className?: string }) {
+  return <span aria-hidden="true" className={`pointer-events-none inline-grid place-items-center ${className}`} style={scale !== 1 ? { transform: `scale(${scale})` } : undefined} dangerouslySetInnerHTML={{ __html: html }} />;
 }
-function NumBadge({ n, id, size = 24 }: { n: number; id: string; size?: number }) {
+
+/** Un bout de plan dessiné (parc, rues, eau) : les repères se lisent comme sur la carte. `v` change le cadrage. */
+function MiniMap({ v = 0 }: { v?: number }) {
+  const t = ["", "translate(160 0) scale(-1 1)", "translate(0 90) scale(1 -1)", "translate(160 90) scale(-1 -1)"][v % 4];
   return (
-    <span
-      aria-hidden="true"
-      className="grid shrink-0 place-items-center rounded-full font-extrabold leading-none text-white"
-      style={{ width: size, height: size, fontSize: size >= 28 ? 14 : 12.5, background: SECTION_COLOR[id] || "#CF3A0B", boxShadow: "0 0 0 2px #fff, 0 4px 10px -4px rgba(33,7,2,.45)" }}
-    >
-      {n}
-    </span>
+    <svg aria-hidden="true" viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full" style={{ background: "var(--h-land)" }}>
+      <g transform={t}>
+        <path d="M-6 -6h62c6 14-4 30-22 34-16 4-30 0-40-6z" fill="var(--h-park)" />
+        <path d="M118 96c2-18 18-30 48-30v30z" fill="var(--h-water)" />
+        <g fill="none" stroke="var(--h-road)" strokeLinecap="round"><path d="M-8 64C40 54 70 78 168 34" strokeWidth="7" /><path d="M84 -8c-6 34 10 62 4 106" strokeWidth="5" /><path d="M40 98c2-16 10-22 14-32M118 -8c2 22 14 34 48 44" strokeWidth="3.5" /></g>
+      </g>
+    </svg>
   );
 }
 
-type Row = { html?: string; node?: ReactNode; title: string; body?: string; color?: string; /** 612 — ligne d'un rang : la pastille puis son seuil, sur une ligne. */ wide?: boolean; /** 29/09 — petite bulle sous le titre (texte exact de la carte). */ chip?: { text: string; color: string; border: string; bg?: string } };
-type Section = { id: string; title: string; rows: Row[]; example?: string; /** 02/10 (607) — petite galerie (les 5 peluches), sous le titre. */ gallery?: { src: string; label: string }[]; /** 02/10 — lien « en savoir plus ». */ link?: { href: string; label: string }; image?: { src: string; srcSet?: string; darkSrc?: string; darkSrcSet?: string; alt: string } };
+/** Carte illustrée : le dessin sur un bout de plan, puis un titre et une phrase. `row` = dessin à gauche sur téléphone. */
+function Tile({ pic, title, body, color, v = 0, row = false, wide = false, h = 88 }: { pic: ReactNode; title: string; body: string; color?: string; v?: number; row?: boolean; /** dessin plus large sur téléphone (étiquette sous la photo). */ wide?: boolean; h?: number }) {
+  return (
+    <li className={`flex min-w-0 overflow-hidden rounded-[20px] ${row ? "flex-row items-stretch sm:flex-col" : "flex-col"}`} style={CARD}>
+      <span className={`relative grid shrink-0 place-items-center overflow-hidden ${row ? (wide ? "w-[132px] sm:w-full" : "w-[112px] sm:w-full") : "w-full"}`} style={{ minHeight: h }}>
+        <MiniMap v={v} />
+        <span className="relative grid place-items-center">{pic}</span>
+      </span>
+      <span className={`block min-w-0 flex-1 px-3 py-2.5 ${row ? "self-center sm:self-auto" : ""}`}>
+        <span className="block font-display text-[14px] font-bold leading-tight [overflow-wrap:anywhere]" style={{ color: color || "var(--h-ink)" }}>{title}</span>
+        <span className="mt-1 block text-[13px] leading-snug [overflow-wrap:break-word]" style={SUB}>{body}</span>
+      </span>
+    </li>
+  );
+}
+/** Ligne : le dessin, un titre (facultatif), une phrase. */
+function Row({ pic, title, body, w = 48 }: { pic: ReactNode; title?: ReactNode; body: ReactNode; w?: number }) {
+  return (
+    <li className="flex min-w-0 items-center gap-3 py-1.5">
+      <span className="grid min-h-[46px] shrink-0 place-items-center" style={{ width: w }}>{pic}</span>
+      <span className="min-w-0 flex-1">
+        {title && <span className="block text-[14px] font-bold leading-tight [overflow-wrap:anywhere]" style={INK}>{title}</span>}
+        <span className={`block text-[13px] leading-snug ${title ? "mt-0.5" : ""}`} style={SUB}>{body}</span>
+      </span>
+    </li>
+  );
+}
+function Box({ title, children, className = "" }: { title?: string; children: ReactNode; className?: string }) {
+  return (
+    <div className={`mt-3 rounded-[20px] px-3.5 py-3 sm:px-4 ${className}`} style={CARD}>
+      {title && <h4 className="font-display text-[15px] font-bold leading-tight" style={INK}>{title}</h4>}
+      {children}
+    </div>
+  );
+}
 
-// 29/09 — section « La Balade » : dessins compacts (56 px) de ce que l'on voit
-// vraiment sur /map : pilule verte du direct, tracé violet PawFollow.
-function walkPillHtml(minTxt: string) {
-  // 601 — le drapeau Balade de la barre de droite : badge vert compact (durée,
-  // œil + nombre de suiveurs) posé au-dessus du bouton Balade en direct.
-  const eye = '<svg viewBox="0 0 24 24" width="11" height="11" fill="#fff"><path d="M12 5C6.5 5 2.7 9.1 1.5 12c1.2 2.9 5 7 10.5 7s9.3-4.1 10.5-7C21.3 9.1 17.5 5 12 5zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8z"/><circle cx="12" cy="12" r="2"/></svg>';
-  const walker = '<svg viewBox="0 0 24 24" width="20" height="20" fill="#fff"><circle cx="13.5" cy="4.5" r="2"/><path d="M9.8 8.9 7 23h2.1l1.8-8 2.1 2v6h2v-7.5l-2.1-2 .6-3A7.3 7.3 0 0 0 19 13v-2a5 5 0 0 1-4.3-2.4l-1-1.6a2 2 0 0 0-1.7-1c-.3 0-.5.1-.8.1L6 8.3V13h2V9.6z"/></svg>';
-  return `<span style="display:inline-flex;flex-direction:column;align-items:center;gap:3px"><span style="display:flex;flex-direction:column;align-items:center;width:44px;padding:4px 3px;border-radius:12px;background:linear-gradient(170deg,#6ADA99 -20%,#078039 45%,#06552A 100%);border:1.4px solid #fff;box-shadow:0 3px 8px rgba(7,119,55,.35);color:#fff;font:800 10.5px/1.05 Poppins,Inter,system-ui,sans-serif;white-space:nowrap"><span>${minTxt}</span><span style="display:inline-flex;align-items:center;gap:2px;margin-top:2px;font-size:9.5px;font-weight:700">${eye}2</span></span><span style="display:grid;place-items:center;width:38px;height:38px;border-radius:999px;background:linear-gradient(170deg,#6ADA99 -20%,#078039 40%,#06552A 100%);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.3),0 6px 12px -5px #089C45CC">${walker}</span></span>`;
+type SecId = "people" | "live" | "buttons" | "reports" | "places" | "more" | "faq";
+const SEC: Record<SecId, { icon: AppIconName; bg: string }> = {
+  people: { icon: "people", bg: "linear-gradient(135deg,#FD6D1C,#E53715)" },
+  live: { icon: "walker", bg: "linear-gradient(135deg,#FC4076,#E02F68)" },
+  buttons: { icon: "pin", bg: "linear-gradient(135deg,#2B6AFD,#215DEB)" },
+  reports: { icon: "megaphone", bg: "linear-gradient(135deg,#F04A3A,#C22323)" },
+  places: { icon: "map", bg: "linear-gradient(135deg,#0A9A45,#078A3C)" },
+  more: { icon: "star", bg: "linear-gradient(135deg,#F09300,#B86B00)" },
+  faq: { icon: "question", bg: "linear-gradient(135deg,#3D1609,#210702)" },
+};
+function SecDisc({ id, size }: { id: SecId; size: number }) {
+  return <span aria-hidden="true" className="grid shrink-0 place-items-center rounded-full" style={{ width: size, height: size, background: SEC[id].bg }}><AppIcon name={SEC[id].icon} size={Math.round(size * 0.58)} color="#fff" /></span>;
 }
-/** 14/12 (666) — nouveau menu de l'app : le chiot officiel et ses ondes vertes
- *  quand un ami est en direct (avant : le contour de l'ancienne patte). */
-function menuDotHtml() {
-  return `<span style="position:relative;display:inline-grid;place-items:center;width:62px;height:44px"><svg viewBox="0 0 62 30" width="62" height="30" style="position:absolute;top:3px;left:0" fill="none" stroke="#09B950" stroke-width="2" stroke-linecap="round"><path d="M43.72 7.05A15 15 0 0 1 43.72 22.95M18.28 7.05A15 15 0 0 0 18.28 22.95M48.66 5.61A20 20 0 0 1 48.66 24.39M13.34 5.61A20 20 0 0 0 13.34 24.39"/></svg><img src="/mascotte.svg" alt="" width="33" height="33" style="position:relative;width:33px;height:33px;object-fit:contain"/></span>`;
+function Section({ id, title, lead, tag, children }: { id: SecId; title: string; lead?: string; tag?: string; children: ReactNode }) {
+  return (
+    <section id={`legend-part-${id}`} aria-labelledby={`legend-sec-${id}`} className="mt-8">
+      <div className="flex items-center gap-3">
+        <SecDisc id={id} size={38} />
+        <h3 id={`legend-sec-${id}`} tabIndex={-1} className="min-w-0 font-display text-[21px] font-bold leading-tight tracking-[-0.02em] outline-none [overflow-wrap:anywhere] sm:text-2xl" style={INK}>{title}</h3>
+      </div>
+      {tag && <p className="mt-2 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-bold" style={{ background: "var(--h-soft)", color: "var(--h-accent)" }}><AppIcon name="lock" size={13} color="currentColor" />{tag}</p>}
+      {lead && <p className="mt-2 text-[15px] leading-snug" style={SUB}>{lead}</p>}
+      {children}
+    </section>
+  );
 }
+function Fold({ id, pic, title, children }: { id: string; pic: ReactNode; title: string; children: ReactNode }) {
+  return (
+    <details data-legend-fold={id} className="group mt-2.5 rounded-[20px]" style={CARD}>
+      <summary className="flex min-h-[60px] cursor-pointer list-none items-center gap-3 rounded-[20px] px-3.5 py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#CF3A0B] [&::-webkit-details-marker]:hidden">
+        <span className="grid h-11 w-11 shrink-0 place-items-center">{pic}</span>
+        <span className="min-w-0 flex-1 font-display text-[15px] font-bold leading-tight [overflow-wrap:anywhere]" style={INK}>{title}</span>
+        <span className="shrink-0 transition-transform group-open:rotate-90 motion-reduce:transition-none" style={{ color: "var(--h-accent)" }}><AppIcon name="arrow-right" size={17} color="currentColor" /></span>
+      </summary>
+      <div className="px-3.5 pb-4 sm:px-4">{children}</div>
+    </details>
+  );
+}
+const P = ({ children }: { children: ReactNode }) => <p className="mt-2 whitespace-pre-line text-[13px] leading-snug [overflow-wrap:break-word]" style={SUB}>{children}</p>;
+
+/** Badge « Pionnier » : rond drapeau (même dessin que la fiche membre de /map). */
+const PIONEER = '<span style="display:grid;place-items:center;width:40px;height:40px;border-radius:999px;background:linear-gradient(135deg,#F5551A,#E53715);border:1.5px solid #fff"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg></span>';
+
+// ── La scène du direct : repère 340 × 232. Le tracé passe par les mêmes 5 morceaux fondus que sur la carte. ──
+const SCENE_W = 340;
+const SCENE_H = 232;
+const WALK_PATH: TrailPoint[] = Array.from({ length: 41 }, (_, i) => {
+  const u = i / 40; const a = (1 - u) ** 3, b = 3 * u * (1 - u) ** 2, c = 3 * u * u * (1 - u), d = u ** 3;
+  return [a * 34 + b * 70 + c * 120 + d * 190, a * 150 + b * 60 + c * 170 + d * 84] as TrailPoint;
+});
+const [KX, KY] = WALK_PATH[WALK_PATH.length - 1];
+function Num({ n, x, y }: { n: number; x: number; y: number }) {
+  return <span aria-hidden="true" className="absolute z-[3] grid h-[26px] w-[26px] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full font-display text-[13px] font-extrabold text-white" style={{ left: `${(x / SCENE_W) * 100}%`, top: `${(y / SCENE_H) * 100}%`, background: "linear-gradient(135deg,#F5551A,#E53715)", boxShadow: "0 0 0 2px #fff" }}>{n}</span>;
+}
+function LiveScene({ caption, status, meLabel, me, dark }: { caption: string; status: string; meLabel: string; me: Role; dark: boolean }) {
+  const at = (x: number, y: number) => ({ left: `${(x / SCENE_W) * 100}%`, top: `${(y / SCENE_H) * 100}%` });
+  return (
+    <figure className="min-w-0">
+      <div className="relative w-full overflow-hidden rounded-[22px]" style={{ aspectRatio: `${SCENE_W} / ${SCENE_H}`, border: "1px solid var(--h-line)" }} data-live-scene-1412="">
+        <MiniMap />
+        <svg aria-hidden="true" viewBox={`0 0 ${SCENE_W} ${SCENE_H}`} className="absolute inset-0 h-full w-full">
+          {fadedTrail612(WALK_PATH).map((part, i) => (
+            <polyline key={i} points={part.pts.map((p) => p.join(",")).join(" ")} fill="none" stroke={TRAIL_COLOR_612} strokeWidth={TRAIL_WEIGHT_612} strokeOpacity={part.alpha} strokeLinejoin="round" strokeLinecap="butt" vectorEffect="non-scaling-stroke" />
+          ))}
+        </svg>
+        <span className="absolute -translate-x-1/2 -translate-y-1/2" style={at(KX, KY)}><Pin html={photoPinHtml({ role: "owner", name: "Kathy", avatar: KATHY, followed: true, online: true, size: FRIEND_PHOTO_PX_641 })} /></span>
+        <span className="absolute -translate-x-1/2 -translate-y-1/2" style={at(298, 106)}><Pin html={photoPinHtml({ role: me, name: meLabel, me: true, meLabel, size: ME_PX_1111 })} /></span>
+        <span className="absolute -translate-x-1/2 -translate-y-1/2" style={at(268, 34)}><Pin html={profilePinHtml2610({ roles: ["sitter"], dark })} /></span>
+        <Num n={1} x={KX + 40} y={KY - 24} />
+        <Num n={2} x={54} y={88} />
+        {/* Pastille du suivi : la même que sur la carte. */}
+        <span className="absolute inset-x-0 bottom-3 flex justify-center">
+          <span aria-hidden="true" className="relative inline-flex min-h-[44px] items-center gap-2 rounded-full bg-cream py-1 pl-1 pr-3 text-xs font-bold text-[#210702] shadow-[0_8px_24px_-6px_rgba(164,27,75,0.45)] ring-1 ring-[#FFDCE6]">
+            <FollowPillBody1412 name="Kathy" avatar={KATHY} role="owner" lost={false} status={status} />
+            <AppIcon name="arrow-right" size={14} color="#E13069" className="-rotate-90" />
+            <span className="absolute -right-2 -top-3 grid h-[26px] w-[26px] place-items-center rounded-full font-display text-[13px] font-extrabold text-white" style={{ background: "linear-gradient(135deg,#F5551A,#E53715)", boxShadow: "0 0 0 2px #fff" }}>3</span>
+          </span>
+        </span>
+      </div>
+      <figcaption className="mt-2 text-center text-[13px] font-semibold leading-snug" style={SUB}>{caption}</figcaption>
+    </figure>
+  );
+}
+
+const CATS: [string, string][] = [["vet", "map_cat_vet"], ["shop", "map_cat_shop"], ["groomer", "map_cat_groomer"], ["park", "map_cat_park"], ["beach", "map_cat_beach"], ["water", "map_cat_water"], ["trainer", "map_cat_trainer"], ["hotel", "map_cat_hotel"], ["restaurant", "map_cat_restaurant"], ["other", "map_cat_other"]];
+const LEVELS: { t: HelpKey1412; bg: string; types: string[] }[] = [
+  { t: "r_red", bg: "linear-gradient(135deg,#E63131,#C22323)", types: ["poison", "trap", "aggressive_dog"] },
+  { t: "r_orange", bg: "linear-gradient(135deg,#F5551A,#CF3A0B)", types: ["construction", "water_broken", "heat_hot_ground"] },
+  { t: "r_blue", bg: "linear-gradient(135deg,#2B6AFD,#215DEB)", types: ["lost_pet", "found_pet", "water_active"] },
+];
 
 /**
- * `role` absent = la petite carte publique (accueil, /pawmap) : seulement les
- * épingles et la FAQ, ses autres boutons n'existent pas là. Avec `role` (la
- * vraie /map) : tous les boutons, par section, SEULEMENT ceux du rôle (Direct =
- * gardien / promeneur, Publier = propriétaire), comme sur la carte.
+ * `role` absent = la carte publique (accueil, /pawmap) : ses propres boutons, et « Avec ton compte » sur ce que seule
+ * la carte connectée montre. Avec `role` (/map) : les boutons de CE rôle. `compact` = la petite carte de l'accueil.
+ * `dark` = le mode nuit de la carte.
  */
-export function PawMapLegendModal({ open, onClose, role }: { open: boolean; onClose: () => void; role?: "owner" | "sitter" | "walker" }) {
+export function PawMapLegendModal({ open, onClose, role, compact = false, dark = false }: { open: boolean; onClose: () => void; role?: Role; compact?: boolean; dark?: boolean }) {
+  // Tous les hooks AVANT le retour anticipé (un hook placé après « if (!open) return null » plante la page en production).
   const { t, lang } = useT();
-  // 30/09 — hooks AVANT le retour anticipé (piège : un hook placé après
-  // « if (!open) return null » plante la page en production).
+  const panelRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const tocRef = useRef<HTMLElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
   const [showBack, setShowBack] = useState(false);
+  // Balade d'exemple : partie il y a 12 minutes, une fois pour toutes.
+  const [now0] = useState(() => Date.now());
   useEffect(() => {
     if (!open) return;
     setShowBack(false);
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    const before = document.activeElement as HTMLElement | null;
+    closeRef.current?.focus({ preventScroll: true });
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { e.stopPropagation(); onCloseRef.current(); return; }
+      // Le clavier reste dans la fenêtre : Tab après le dernier élément revient au premier, et inversement ; si un clic
+      // dans le texte a fait perdre le focus, il revient dans l'aide, jamais dans la page derrière.
+      if (e.key !== "Tab" || !panelRef.current) return;
+      const items = [...panelRef.current.querySelectorAll<HTMLElement>("button:not([tabindex='-1']), a[href], summary")].filter((x) => !x.closest("[inert]") && x.getClientRects().length > 0);
+      const first = items[0], last = items[items.length - 1], cur = document.activeElement;
+      if (!first) return;
+      const out = !panelRef.current.contains(cur);
+      if (e.shiftKey ? out || cur === first : out || cur === last) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
+    };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+    return () => { window.removeEventListener("keydown", onKey); before?.focus?.({ preventScroll: true }); };
+  }, [open]);
   if (!open) return null;
 
+  const h = (k: HelpKey1412) => h1412(lang, k);
   const full = role !== undefined;
-  const roleK = role ?? "owner";
-  const provider = roleK === "sitter" || roleK === "walker";
-  const visExplained = [
-    `${t("v587_all_t")} — ${t("v587_all_d")}`,
-    `${t("v587_friends_t")} — ${t("v587_friends_d")}`,
-    `${t("v587_hidden_t")} — ${t("v587_hidden_d")}`,
-    t("v587_live"),
-    t("v587_where"),
-  ].join("\n");
-
-  // 27/09 — Daniel : expliquer les couleurs du bouton « Profil » selon le
-  // rôle et la bulle double prix (mêmes couleurs que la carte).
-  const pill = (bg: string, label: string) => (
-    <span className="inline-flex h-[20px] items-center rounded-full px-2 text-[9.5px] font-bold text-white" style={{ background: bg, boxShadow: "inset 0 0 0 1px rgba(255,255,255,.3)" }}>{label}</span>
-  );
-  const roleColorsRow: Row = {
-    node: (
-      <span className="flex flex-col items-center gap-[3px]">
-        {pill("linear-gradient(135deg,#F5551A,#E53715)", "›")}
-        {pill("linear-gradient(90deg,#6191FF 44%,#078039 56%)", "››")}
-        {pill("linear-gradient(90deg,#F5551A 27%,#6191FF 39%,#6191FF 61%,#078039 73%)", "›››")}
-      </span>
-    ),
-    title: t("priv2709_roles_t"),
-    body: t("priv2709_roles_b"),
-    color: "#210702",
-  };
-  const duoRow: Row = {
-    // 26/10 (2610) — la bulle de la carte : un segment plein par rôle (gardien puis promeneur).
-    html: `<span style="position:relative;display:inline-block;width:46px;height:30px;"><span style="position:absolute;left:50%;bottom:0;width:150px;height:36px;transform:translateX(-50%) scale(.5);transform-origin:50% 100%;">${priceBubbleHtml2610([{ role: "sitter", amount: "20 €", unit: "" }, { role: "walker", amount: "12 €", unit: "" }], 0)}</span></span>`,
-    title: t("priv2709_duo_t"),
-    body: t("priv2709_duo_b"),
-    color: ROLE_COLOR.sitter,
-  };
-  const pins: Row[] = [
-    { html: photoPinHtml({ role: "owner", name: "Moi", me: true, size: ME_PX_1111, meLabel: t("legend_me_label") }), title: t("legend_me"), body: t("legend_me_body"), color: ROLE_COLOR.owner },
-    // 27/09 — mon rond en « amis seulement » / « masqué » (pointillés + œil barré).
-    { html: photoPinHtml({ role: "owner", name: "Moi", me: true, size: ME_PX_1111, friendsOnly: true, meLabel: t("legend_me_label") }), title: t("priv2709_mefr_t"), body: t("priv2709_mefr_b"), color: "#210702" },
-    // 640 puis 641 — ami : sa PHOTO, halo rose net + cœur ; le contour garde les couleurs de ses rôles.
-    // 641 : à peine plus gros qu'une pastille normale (40 px tout compris), même taille que sur la carte.
-    { html: photoPinHtml({ role: "sitter", roles: ["sitter", "walker"], name: "Léa Martin", online: true, heart: true, size: FRIEND_PHOTO_PX_641 }), title: t("legend_friend"), body: t("legend_friend_body"), color: FRIEND_PINK },
-    { html: profilePinHtml2610({ roles: ["owner"] }), title: t("legend_member_owner"), body: t("legend_member_owner_body"), color: ROLE_COLOR.owner },
-    { html: profilePinHtml2610({ roles: ["sitter"] }), title: t("legend_member_sitter"), body: t("legend_member_sitter_body"), color: ROLE_COLOR.sitter },
-    { html: profilePinHtml2610({ roles: ["walker"] }), title: t("legend_member_walker"), body: t("legend_member_walker_body"), color: ROLE_COLOR.walker },
-    // 02/10 (609) — identité vérifiée : coche bleue. 639 (pastilles v2) : sur le bord droit du rond
-    // (le bas à gauche revient au point « disponible aujourd'hui »).
-    { html: profilePinHtml2610({ roles: ["sitter"], verified: true }), title: t("help609_verified_title"), body: t("help609_verified_body"), color: "#215DEB" },
-    // 639 (CONTRATS §5) — point vert 8 px en bas à gauche : disponible aujourd'hui (gardiens et promeneurs).
-    { html: profilePinHtml2610({ roles: ["sitter"], availableDot: true }), title: t("map_available_today"), body: t("legend639_available_body"), color: "#077A38" },
-    roleColorsRow,
-    duoRow,
-    { html: profilePinHtml2610({ roles: ["sitter"], premium: true }), title: t("legend_premium"), body: t("legend_premium_body"), color: PREMIUM_GOLD },
-    { html: profilePinHtml2610({ roles: ["walker"], boosted: true }), title: t("legend_boost"), body: t("legend_boost_body"), color: PAWBOOST_TURQUOISE },
-    { html: profilePinHtml2610({ roles: ["walker"], pawFollow: true }), title: t("legend_follow"), body: t("legend_follow_body"), color: PAWFOLLOW_VIOLET },
-    // 27/09 — un seul halo à la fois (PawBoost > PawFollow > ami) + couronne.
-    { node: (
-        <span className="flex items-center gap-[5px]">
-          {[["rgba(33,93,235,.75)", BOOST_2610], ["rgba(252,64,118,.75)", FOLLOW_2610], ["rgba(253,86,134,.62)", "#FD5686"]].map(([g, c]) => (
-            <span key={c} className="block h-[13px] w-[13px] rounded-full border-2 border-white" style={{ background: c, boxShadow: `0 0 7px 3px ${g}` }} />
-          ))}
-        </span>
-      ), title: t("priv2709_halo_t"), body: t("priv2709_halo_b"), color: "#210702" },
-    { html: clusterHtml2610({ counts: { sitter: 2, walker: 1, owner: 1 }, total: 4 }), title: t("legend_member_group"), body: t("legend_member_group_body"), color: ROLE_COLOR.sitter },
-    { html: memberClusterHtml(3, "walker", true), title: t("legend_member_group_friend"), body: t("legend_member_group_friend_body"), color: FRIEND_PINK },
-    { html: requestBubbleHtml({ service: "sitting", priceLabel: null }), title: t("legend_request"), body: t("legend_request_body"), color: ROLE_COLOR.owner },
-    { html: placePinHtml("vet"), title: t("legend_place"), body: t("legend_place_body") },
-    { html: placeClusterHtml(6, "park"), title: t("legend_place_group"), body: t("legend_place_group_body") },
-    { html: spotPinHtml("path_walk", false), title: t("legend_spot"), body: t("legend_spot_body") },
-    { html: spotPinHtml("path_walk", true), title: t("legend_spot_gold"), body: t("legend_spot_gold_body"), color: PREMIUM_GOLD },
-    { html: spotClusterHtml(3), title: t("legend_spot_group") },
-    // 613 — la nouvelle épingle d'alerte de l'app : anneau rouge / orange / bleu selon la gravité.
-    { html: alertTrio613(), title: t("legend_report"), body: t("legend_report_body") },
-  ];
-  const roleColor = ROLE_COLOR[roleK];
-
-  // 29/09 — Daniel : « La Balade » expliquée. TEXTES DE PAM (help599_*,
-  // ~/hopetsit-social/pawmap_599/balade_textes_9langues.json), mot pour mot :
-  // site et app disent la même chose. Visible aussi sur la carte publique.
-  // Le contour vert/rouge de la patte du menu n'existe que dans l'app → « Dans l'app ».
-  const walkSection: Section = {
-    id: "walk",
-    title: t("help599_sec_balade"),
-    example: t("help599_ex_balade"),
-    // 29/09 01 h 38 — l'image de PAM (même fichier que l'app, sans mot) : claire / nuit, @2x et @3x.
-    image: {
-      src: "/pawmap/balade_604_clair@2x.png", srcSet: "/pawmap/balade_604_clair@2x.png 2x, /pawmap/balade_604_clair@3x.png 3x",
-      darkSrc: "/pawmap/balade_604_nuit@2x.png", darkSrcSet: "/pawmap/balade_604_nuit@2x.png 2x, /pawmap/balade_604_nuit@3x.png 3x",
-      alt: t("help599_img_caption"),
-    },
-    rows: [
-      { html: walkPillHtml(t("p601_pawmap601_walk_min").replace("{n}", "12")), title: `${t("help599_t_me")} · « ${t("m590_on_walk")} · ${t("p601_pawmap601_walk_min").replace("{n}", "12")} · ${t("bal2909_followers").replace("{n}", "2")} »`, body: t("help599_b_me"), color: "#077A38" },
-      { html: photoPinHtml({ role: "walker", name: "Kathy", followed: true, online: true, size: FRIEND_PHOTO_PX_641 }), title: t("help599_t_others"), body: t("help599_b_others"), color: PAWFOLLOW_VIOLET, chip: { text: t("bal2909_live_now"), color: ROLE_COLOR.walker, border: FRIEND_PINK } },
-      { html: menuDotHtml(), title: `${t("help599_t_dot")} · ${t("p589_in_app")}`, body: t("help599_b_dot"), color: "#078A3C" },
-    ],
-  };
-
-  // 02/10 (607) — décision de Daniel : « Ramène tes clients / Pionnier » et
-  // « Les peluches de la Balade », mêmes clés et mêmes textes que l'app
-  // (help607_*, lib/i18n/site607.ts). Visibles aussi sur la carte publique.
-  // 612 — seuils écrits comme dans l'app (séparateur de milliers de la langue).
-  // « always » : l'app écrit 3.000 en espagnol et 3 000 en polonais, là où le navigateur écrirait 3000.
+  const me: Role = role ?? "owner";
+  const tint = (k: string) => TINT[k][dark ? 1 : 0];
+  const solid = ROLE_SOLID_UI[me];
+  const started = now0 - 12 * 60_000;
+  const minTxt = (n: number) => t("ago_min").replace("{n}", String(n));
   const fmtInt = (v: number): string => { try { return new Intl.NumberFormat(lang, { useGrouping: "always" } as unknown as Intl.NumberFormatOptions).format(v); } catch { return String(v); } };
-  const sections607: Section[] = [
-    { id: "pioneer", title: t("help607_pioneer_title"), rows: [{ html: pioneerBadgeHtml(t("help607_pioneer_badge")), title: "", body: t("help607_pioneer_body") }] },
-    {
-      id: "plush",
-      title: t("help607_plush_title"),
-      // 02/10 (Daniel) — les 5 peluches côte à côte (PNG de PAM) + la dorée à part, avec le barème.
-      gallery: ["teddy", "bunny", "kitty", "puppy", "fox"].map((ty, i) => ({ src: `/plush/${ty}.png`, label: t(`help607_plush_names_${i + 1}`) })),
-      rows: [
-        { html: plushHtml(), title: "", body: t("help607_plush_body") },
-        { html: `<img src="/plush/teddy_gold.png" alt="" width="52" height="52" style="width:52px;height:52px;object-fit:contain;filter:drop-shadow(0 4px 8px rgba(197,114,0,.5))"/>`, title: t("help607_plush_gold"), body: t("help607_plush_bonus"), color: "#793F00" },
-        // 19/10 (618 §C) — collection du mois (dès le 01/11/2026, +500 et badge chaque mois).
-        { html: `<span data-legend-month="" style="display:grid;place-items:center;width:46px;height:46px;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 2.5px #C63809,0 6px 14px -6px #C63809"><img src="/plush/fox.png" alt="" width="34" height="34" style="width:34px;height:34px;object-fit:contain"/></span>`, title: `${t("p1910_month_t")} · ${t("p1910_month_soon")}`, body: t("p1910_month_b"), color: "#AB2F06" },
-      ],
-      link: { href: "/pawpoints-guide", label: t("ppg_link") },
-    },
-    // 05/10 (612) — « Les rangs » : section à part, comme l'app (pawmap_help_screen.dart §6).
-    // Les 5 vraies pastilles + « dès N PawPoints » (help612_rank_from), la règle
-    // (help611_ranks_b), puis « Comment gagner des points » (help612_earn_t +
-    // pp607_help_points_body). Textes de PAM, copiés de l'app, 9 langues.
-    {
-      id: "ranks",
-      title: t("help611_ranks_t"),
-      link: { href: "/pawpoints-guide", label: t("ppg_link") },
-      rows: [
-        ...RANK_KEYS_611.map((key, i): Row => ({
-          wide: true,
-          node: <RankPill611 rank={{ key, level: i + 1, pointsEarned: RANK_MINS_611[i], nextAt: null, nextKey: null }} mode="auto" />,
-          title: "",
-          body: t("help612_rank_from").replace("{n}", fmtInt(RANK_MINS_611[i])),
-        })),
-        { node: <span data-legend-ranks="" className="grid h-[46px] w-[46px] place-items-center rounded-full" style={{ background: "linear-gradient(135deg,#FFC04F,#FFA91F)", border: "2px solid #fff", boxShadow: "0 6px 14px -6px #8B4B00" }}><RankGlyph611 level={5} size={22} color="#FFFFFF" /></span>, title: t("help611_ranks_t"), body: t("help611_ranks_b"), color: "#793F00" },
-        { html: `<span data-legend-earn="" style="display:grid;place-items:center;width:46px;height:46px;border-radius:999px;background:linear-gradient(135deg,#FFC04F,#FFA91F);border:2px solid #fff;box-shadow:0 6px 14px -6px #9C5500;font-size:22px">🪙</span>`, title: t("help612_earn_t"), body: t("pp607_help_points_body"), color: "#793F00" },
-        // 19/10 (618 §A) — Paw Premium double tous les points gagnés.
-        { html: `<span data-legend-x2="" style="display:grid;place-items:center;width:46px;height:46px;border-radius:999px;background:linear-gradient(165deg,#3B0F03,#210702);border:2px solid #fff;box-shadow:0 6px 14px -6px #210702;font:900 16px/1 Inter,system-ui,sans-serif;color:#FFBB46">×2</span>`, title: t("p1910_premium_t"), body: t("p1910_premium_b"), color: "#793F00" },
-        // 19/10 (618 §B) — pins : podium or/argent/bronze + « 1er Ambassadeur », honorifiques.
-        { html: `<span data-legend-pins="" style="display:grid;grid-template-columns:repeat(2,20px);gap:3px;width:46px;justify-content:center">${pinDiscHtml(1, 20)}${pinDiscHtml(2, 20)}${pinDiscHtml(3, 20)}${pinDiscHtml("first", 20)}</span>`, title: t("p1910_pins_t"), body: t("p1910_pins_b"), color: "#793F00" },
-      ],
-    },
+  const seenTxt = t("friend_seen_ago").replace("{ago}", minTxt(12));
+  const noop = () => {};
+  const account = full ? undefined : h("account");
+  const symbolsBtn = (name: string) => <PawSymbol name={name} size={21} />;
+
+  const toc: { id: SecId; title: string }[] = [
+    { id: "people", title: h("s_people") }, { id: "live", title: h("s_live") }, { id: "buttons", title: h("s_btn") }, { id: "reports", title: h("s_rep") },
+    { id: "places", title: h("s_places") }, { id: "more", title: h("s_more") }, { id: "faq", title: t("h587_faq_title") },
   ];
-
-  // 04/10 (610) — règle B (REGLES_610.md) : tout le monde voit tous les
-  // signalements ; signaler un danger = gratuit et illimité ; confort = 1 par
-  // semaine sans abonnement ; « Geste du bon Samaritain » (24 h de Premium
-  // offert, jamais le mot « récompense »). Clés r610_* (lib/i18n/rules610.ts).
-  const SHIELD = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6z"/><path d="m8.8 12.2 2.3 2.3 4.3-4.6"/></svg>';
-  const WEEK = '<span style="font:800 12px/1 Poppins,Inter,system-ui,sans-serif;color:#fff;letter-spacing:-.02em">1/7</span>';
-  const PAWLOST = '<svg viewBox="0 0 24 24" width="19" height="19" fill="#fff"><circle cx="6.5" cy="9" r="2.1"/><circle cx="10" cy="5.6" r="2.1"/><circle cx="14" cy="5.6" r="2.1"/><circle cx="17.5" cy="9" r="2.1"/><path d="M12 10.5c-3 0-6 3.6-6 6.2 0 1.7 1.4 2.6 3 2.3 1.1-.2 2-.6 3-.6s1.9.4 3 .6c1.6.3 3-.6 3-2.3 0-2.6-3-6.2-6-6.2z"/></svg>';
-  const HEART = '<svg viewBox="0 0 24 24" width="19" height="19" fill="#fff"><path d="M12 20.5s-7.5-4.4-7.5-10A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.9c0 5.6-7.5 10-7.5 10z"/></svg>';
-  const reportsSection: Section = {
-    id: "reports",
-    title: t("r610_sec"),
-    example: t("r610_ex"),
-    rows: [
-      { html: alertTrio613(), title: t("r610_see_t"), body: t("r610_see_b"), color: "#C22323" },
-      { html: roundHtml("linear-gradient(165deg,#F47E78,#E83938 55%,#CA2626)", SHIELD, "#E22F2F"), title: t("r610_danger_t"), body: t("r610_danger_b"), color: "#C22323" },
-      { html: roundHtml("linear-gradient(165deg,#804B36,#7A2204 55%,#461203)", WEEK, "rgba(63,23,10,.8)"), title: t("r610_comfort_t"), body: t("r610_comfort_b"), color: "#210702" },
-      { html: roundHtml("linear-gradient(135deg,#F5551A,#E53715)", PAWLOST, "#CF3A0B"), title: t("r610_lost_t"), body: t("r610_lost_b"), color: ROLE_COLOR.owner },
-      { html: roundHtml("linear-gradient(135deg,#FFC04F,#FFA91F)", HEART, "#9C5500"), title: t("r610_sam_t"), body: t("r610_sam_b"), color: "#793F00" },
-    ],
-  };
-
-  const sections: Section[] = full
-    ? [
-        {
-          id: "find", title: t("h587_sec_find"), example: t("h587_ex_find"),
-          rows: [
-            // 589 — les ronds orange de l'en-tête : « ? » puis Actualiser.
-            { html: roundHtml(ORANGE_BG, QMARK, "rgba(205,39,39,0.85)"), title: t("p589_t_legendbtn"), body: t("p589_b_legendbtn"), color: "#CF3A0B" },
-            { html: roundHtml(ORANGE_BG, REFRESH, "rgba(205,39,39,0.85)"), title: t("p589_refresh"), body: t("p589_b_refresh"), color: "#CF3A0B" },
-            { node: <RoundIcon name="pin" color="#CF3A0B" />, title: t("h587_t_pins"), body: t("h587_b_pins") },
-            ...pins,
-            { node: <RoundIcon name="locate" color={roleColor} filled />, title: t("map_locate_btn"), body: t("h587_b_locate"), color: roleColor },
-            { node: <span className="grid h-10 w-10 place-items-center rounded-full border border-[#210702]/40 bg-[#210702]/10 text-base font-extrabold leading-none text-[#210702] dark:text-[#FFECDF]">±</span>, title: t("h587_t_zoom"), body: t("h587_b_zoom") },
-            { node: <RoundIcon name="globe" color="#CF3A0B" />, title: t("h587_t_sat"), body: t("h587_b_sat") },
-            { node: <RoundIcon name="search" color="#215DEB" />, title: t("h587_t_search"), body: t("h587_b_search") },
-            { html: railHtml("around", "#FE8AAA", "#F03970"), title: t("map_around_title"), body: t("h587_b_around") },
-            { html: railHtml("route", "#1DC05F", "#077F39"), title: t("map_directions_btn"), body: t("h587_b_directions") },
-            { node: <RoundIcon name="map" color="#215DEB" />, title: t("h587_t_fade"), body: t("h587_b_fade") },
-          ],
-        },
-        {
-          id: "see", title: t("h587_sec_see"), example: t("h587_ex_see"),
-          rows: [
-            { html: seeChipsHtml(), title: t("m586_see_title"), body: t("h587_b_see") },
-            { node: <RoundIcon name="friends" color={FRIEND_PINK} />, title: t("map_live_friends"), body: t("h587_b_live_friends"), color: FRIEND_PINK },
-            { node: <RoundIcon name="people" color="#FC4076" />, title: t("map_members_show"), body: t("h587_b_members"), color: "#FC4076" },
-            { node: <RoundIcon name="friends" color={FRIEND_PINK} filled />, title: t("map_friends_btn"), body: t("h587_b_friends"), color: FRIEND_PINK },
-            { html: railHtml("spot", "#FFB539", "#ED9100"), title: t("map_panel_spots_title"), body: t("h587_b_spots") },
-            { html: railHtml("feed", "#6D3B27", "#280B04"), title: t("map_panel_reports_title"), body: t("h587_b_feed") },
-          ],
-        },
-        {
-          id: "live", title: t("h587_sec_live"), example: provider ? t("h601_ex_live_walker") : t("h587_ex_live_owner"),
-          rows: [
-            { html: eyesHtml(), title: t("m586_leg_eye_t"), body: t("h587_b_eye"), color: "#210702" },
-            // 587 — Daniel : les 3 réglages en clair, mêmes phrases que le réglage (vis587).
-            { html: eyesHtml(), title: t("v587_title"), body: visExplained, color: "#210702" },
-            // 587 — le Direct existe pour les 3 profils (propriétaire compris).
-            { html: `<span style="display:flex;gap:4px">${roundHtml("linear-gradient(135deg,#210702,#210702)", LIVE, "rgba(106,29,4,0.7)", 30)}${roundHtml("linear-gradient(135deg,#0A9A45,#078A3C)", LIVE, "#078A3C", 30)}</span>`, title: t("p601_pawmap590_walk"), body: `${t("h601_b_direct")} ${t("p589_direct_account")}`, color: "#210702" },
-          ],
-        },
-        walkSection,
-        {
-          id: "act", title: t("h587_sec_act"), example: t("h587_ex_act"),
-          rows: [
-            ...(!provider
-              ? [{ html: roundHtml("linear-gradient(135deg,#F5551A,#E53715)", MEGAPHONE, "#CF3A0B"), title: t("m586_publish"), body: t("h587_b_publish"), color: ROLE_COLOR.owner }]
-              : []),
-            // 02/10 (607) — bouton PawPoints de la barre de gauche.
-            { html: `<span style="display:grid;place-items:center;width:40px;height:40px;border-radius:999px;background:linear-gradient(135deg,#FFC04F,#FFA91F);border:1.5px solid #fff;box-shadow:0 6px 14px -6px #9C5500"><img src="/plush/teddy.png" alt="" width="26" height="26" style="width:26px;height:26px;object-fit:contain"/></span>`, title: t("ppr607_btn"), body: t("ppr607_help"), color: "#793F00" },
-            { html: railHtml("chat", "#749FFF", "#2360EF"), title: t("dash_card_messages_title"), body: t("h587_b_chat") },
-            { html: railHtml("photo", "#FFC765", "#E28800"), title: t("map_spot_photo_label"), body: t("h587_b_photo") },
-            { html: railHtml("add", "#326FFD", "#1541AB"), title: t("map_tag_spot_cta"), body: t("h587_b_tag") },
-            { html: railHtml("report", "#FF995E", "#EB4217"), title: t("map_report_cta"), body: t("h587_b_report") },
-          ],
-        },
-        reportsSection,
-        {
-          id: "set", title: t("h587_sec_set"), example: t("h587_ex_set"),
-          rows: [
-            // 589 — la roue « Options de la carte » remplace la pilule du bas.
-            { html: roundHtml(ORANGE_BG, GEAR, "rgba(205,39,39,0.85)"), title: t("p589_options"), body: t("p589_b_options"), color: "#CF3A0B" },
-            { html: `<span style="display:flex;gap:4px">${barTabHtml("left")}${barTabHtml("right")}</span>`, title: t("m587_leg_bars_t"), body: t("m587_leg_bars_b"), color: "#210702" },
-            { node: <RoundIcon name="moon" color="#210702" />, title: t("p589_night"), body: t("p589_b_night") },
-            { node: <RoundIcon name="crown" color="#FC4076" />, title: t("map_subs_title"), body: t("h587_b_subs"), color: "#FC4076" },
-            // 589 — « Modifier ma barre » n'existe que dans l'app : dit clairement.
-            { html: customHtml(), title: `${t("p589_custom_t")} · ${t("p589_in_app")}`, body: t("p589_b_custom"), color: "#CF3A0B" },
-          ],
-        },
-        ...sections607,
-      ]
-    : [{ id: "find", title: t("h587_sec_find"), rows: [{ node: <RoundIcon name="pin" color="#CF3A0B" />, title: t("h587_t_pins"), body: t("h587_b_pins") }, ...pins] }, walkSection, reportsSection, ...sections607];
-
-  // 587 — « Qui voit ma position ? » = les phrases du réglage, mot pour mot.
-  const faq = [1, 2, 3, 4].map((n) => ({ q: t(`h587_q${n}`), a: n === 2 ? visExplained : t(`h587_a${n}`) }));
-
-  // 30/09 — sommaire : sections numérotées dans l'ordre d'affichage, FAQ en dernier.
-  const toc = [...sections.map((s) => ({ id: s.id, title: s.title })), { id: "faq", title: t("h587_faq_title") }].map((x, i) => ({ ...x, n: i + 1 }));
   const reduceMotion = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  // Défile DANS la fenêtre (le conteneur qui défile), jamais la page derrière.
-  const goTo = (id: string) => {
+  // Défile DANS la fenêtre, jamais la page derrière.
+  const goTo = (id: SecId) => {
     const box = scrollRef.current;
     const target = document.getElementById(`legend-part-${id}`);
     if (!box || !target) return;
@@ -455,6 +277,39 @@ export function PawMapLegendModal({ open, onClose, role }: { open: boolean; onCl
     const past = box.scrollTop > nav.offsetTop + nav.offsetHeight;
     if (past !== showBack) setShowBack(past);
   };
+  // La carte publique ne montre ni amis, ni lieux, ni signalements : son coup d'œil non plus.
+  const glance: [string, string][] = !full ? [
+    [pinWithPhoto({ roles: ["sitter"] }, PAUL), h("person")],
+    [clusterHtml2610({ counts: { sitter: 2, walker: 1 }, total: 3, dark }), h("group")],
+    [spotPinHtml("path_walk", false, { size: 30 }), t("legend_spot")],
+  ] : [
+    [pinWithPhoto({ roles: ["sitter"] }, PAUL), h("person")],
+    [photoPinHtml({ role: "owner", name: "Kathy", avatar: KATHY, heart: true, size: FRIEND_PHOTO_PX_641 }), t("legend_friend")],
+    [clusterHtml2610({ counts: { sitter: 2, walker: 1, owner: 1 }, total: 4, dark }), h("group")],
+    [placePinHtml("vet", 26), t("legend_place")],
+    [spotPinHtml("path_walk", false, { size: 30 }), t("legend_spot")],
+    [alertPin("hazard", 36), h("alert")],
+  ];
+  const signs: [string, string][] = [
+    [profilePinHtml2610({ roles: ["sitter"], verified: true }), h("verified")],
+    [profilePinHtml2610({ roles: ["walker"], availableDot: true }), h("available")],
+    [profilePinHtml2610({ roles: ["sitter"], premium: true }), h("premium")],
+    [profilePinHtml2610({ roles: ["walker"], boosted: true }), h("boost")],
+    [profilePinHtml2610({ roles: ["sitter"], pawFollow: true }), h("follow")],
+  ];
+  const jewel = (pal: (typeof JEWEL)[keyof typeof JEWEL], icon: string) => <Still><PawJewel palette={pal} icon={icon} label="" /></Still>;
+  const eyeBtn = (state: "all" | "friends" | "hidden") => (
+    <Still><CapsuleBtn dark={dark} color={solid} label="" pressed={state !== "all"} onClick={noop} badge={state === "friends" ? <span className="block h-[9px] w-[9px] rounded-full" style={{ background: "#FC4076", boxShadow: "0 0 0 1.5px #FFFFFF" }} /> : undefined}><EyeIcon state={state} /></CapsuleBtn></Still>
+  );
+  const walkBtn = (on: boolean) => (
+    <Still className="justify-items-center">
+      {on && <WalkBadge startedAt={started} followers={2} nowTs={now0} t={t} />}
+      <WalkButton664 live={on} startedAt={on ? started : null} title="" status="" aria={() => ""} onClick={noop} />
+      <WalkLabel664 live={on} text={t(on ? "p601_pawmap590_walk_live" : "p601_pawmap590_walk")} />
+    </Still>
+  );
+  const seeIcon: Record<keyof typeof SEE_FAMILIES_1412, AppIconName> = { friends: "friends", owner: "paw", sitter: "home", walker: "walker", places: "pin", spots: "star", reports: "megaphone", requests: "megaphone" };
+  const whiteBtn = (name: AppIconName) => <Still className="h-11 w-11 rounded-full bg-white text-[#210702] shadow-lg"><AppIcon name={name} size={21} /></Still>;
 
   return (
     <div
@@ -463,169 +318,344 @@ export function PawMapLegendModal({ open, onClose, role }: { open: boolean; onCl
       aria-modal="true"
       aria-labelledby="pawmap-legend-title"
       onClick={onClose}
+      data-help-1412={dark ? "dark" : "light"}
     >
-      <style dangerouslySetInnerHTML={{ __html: `${PAWMAP_KEYFRAMES}${PAWMAP_2610_CSS}@keyframes hps-dot-pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,255,255,.7)}50%{box-shadow:0 0 0 5px rgba(255,255,255,0)}}.hps-dot-pulse{animation:hps-dot-pulse 1.4s ease-out infinite}` }} />
+      <PawMapFonts />
+      <style dangerouslySetInnerHTML={{ __html: `${PAWMAP_KEYFRAMES}${PAWMAP_2610_CSS}${JEWEL_CSS}${WALK_CSS_664}@media (prefers-reduced-motion: reduce){[data-help-1412] *{animation:none !important}}` }} />
       <div
-        ref={scrollRef}
-        onScroll={onScroll}
-        data-legend-scroll=""
-        className="relative max-h-[88vh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-[28px] bg-white p-4 shadow-2xl sm:rounded-[28px] sm:p-7 dark:bg-[#210702]"
+        ref={panelRef}
+        className="relative flex max-h-[92vh] w-full max-w-[760px] flex-col overflow-hidden rounded-t-[28px] shadow-2xl sm:max-h-[90vh] sm:rounded-[28px]"
+        style={{ ...(THEME[dark ? "dark" : "light"] as Record<string, string>), background: "var(--h-bg)" }}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h2 id="pawmap-legend-title" className="font-display text-xl font-bold tracking-[-0.02em] text-[#210702] dark:text-[#FFECDF]">
-              {t("legend_title")}
-            </h2>
-            <p className="mt-1 text-sm text-[#391408] dark:text-[#FFD9C1]">{full ? t("h587_intro") : t("legend_intro")}</p>
+        {/* Bandeau de marque : le chiot repère sur le dégradé officiel. La croix reste toujours à portée. */}
+        <div className="hps-brand flex shrink-0 items-center gap-3 py-3.5 pl-4 pr-3 sm:gap-4 sm:py-5 sm:pl-7 sm:pr-5">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/mascotte.svg" alt="" width={64} height={64} className="hps-mascotte h-[58px] w-[58px] shrink-0 object-contain sm:h-[76px] sm:w-[76px]" />
+          <div className="min-w-0 flex-1">
+            <h2 id="pawmap-legend-title" className="font-display text-[21px] font-bold leading-[1.12] tracking-[-0.02em] text-white [overflow-wrap:anywhere] sm:text-[28px]">{h("title")}</h2>
+            <p className="mt-1 text-[14px] font-medium leading-snug text-white sm:text-[16px]">{h("sub")}</p>
           </div>
           <button
+            ref={closeRef}
             type="button"
             onClick={onClose}
             aria-label={t("map_close")}
-            className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#FFEFE3] text-[#210702] transition hover:bg-[#FFE1CF] dark:bg-[#381308] dark:text-[#FFECDF]"
+            className="grid h-11 w-11 shrink-0 place-items-center self-start rounded-full bg-white text-[#CF3A0B] transition hover:bg-[#FFEBDE] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-white"
           >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M6 6l12 12M6 18L18 6" /></svg>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M6 18L18 6" /></svg>
           </button>
         </div>
 
-        {/* 30/09 — sommaire cliquable : chaque titre mène directement à sa section. */}
-        <nav ref={tocRef} aria-labelledby="legend-toc-title" className="mt-4 rounded-[22px] border border-[#FFD6BD] bg-[#FFF4EA] p-3 dark:border-[#461C0E] dark:bg-[#270A04]">
-          <p id="legend-toc-title" className="px-1 text-[12px] font-extrabold uppercase tracking-[0.06em] text-[#CF3A0B] dark:text-[#FFB588]">{t("toc3009_title")}</p>
-          <ul className="mt-2 grid grid-cols-2 gap-1.5">
-            {toc.map((x) => (
-              <li key={x.id} className="min-w-0">
-                <button
-                  type="button"
-                  data-toc={x.id}
-                  onClick={() => goTo(x.id)}
-                  className="flex min-h-[44px] w-full items-center gap-2 rounded-2xl border border-[#FFD6BD] bg-white px-2.5 py-1.5 text-left transition hover:border-[#CF3A0B] hover:bg-[#FFEBDE] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#CF3A0B] dark:border-[#461C0E] dark:bg-[#210702] dark:hover:border-[#FFB588] dark:hover:bg-[#381308]"
-                >
-                  <NumBadge n={x.n} id={x.id} />
-                  <span className="min-w-0 break-words text-[13px] font-bold leading-tight text-[#210702] dark:text-[#FFECDF]">{x.title}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </nav>
-
-        <p className="mt-4 rounded-2xl bg-[#210702] px-4 py-3 text-sm font-semibold text-[#FFB437]">{t("legend_memo")}</p>
-
-        {/* 27/09 — Daniel : qui voit ma position. 04/10 (610, règle A) : amis à leur vraie position, les autres ~1 km, « Masqué » = personne. */}
-        <div className="mt-3 flex items-start gap-3 rounded-2xl border border-[#089C45]/40 bg-[#E4FAED] px-4 py-3 dark:border-[#1CBF5E]/40 dark:bg-[#210702]">
-          <span aria-hidden="true" className="grid h-9 w-9 shrink-0 place-items-center rounded-full" style={{ background: "linear-gradient(135deg,#0A9A45,#078A3C)" }}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><rect x="5" y="11" width="14" height="10" rx="2.5" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
-          </span>
-          <span className="min-w-0">
-            <span className="block text-sm font-bold text-[#077A38] dark:text-[#76DDA1]">{t("priv2709_title")}</span>
-            <span className="mt-0.5 block break-words text-[13px] leading-snug text-[#321006] dark:text-[#D0F5E0]">{t("priv2709_body")}</span>
-          </span>
-        </div>
-
-        {sections.map((sec, si) => (
-          <section key={sec.id} id={`legend-part-${sec.id}`} aria-labelledby={`legend-sec-${sec.id}`} className="mt-6">
-            <h3 id={`legend-sec-${sec.id}`} tabIndex={-1} className="flex items-center gap-2.5 font-display text-lg font-bold text-[#210702] outline-none dark:text-[#FFECDF]">
-              <NumBadge n={si + 1} id={sec.id} size={28} />
-              <span className="min-w-0 break-words">{sec.title}</span>
-            </h3>
-            {sec.image && (
-              // 29/09 — image de la section = celle de PAM (même fichier que l'app), nette à 2× / 3×,
-              // version nuit quand le mode sombre est actif ; légende d'image en dessous.
-              <figure className="mt-3">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={sec.image.src} srcSet={sec.image.srcSet} alt={sec.image.alt} width={720} height={430} loading="lazy" className={`block h-auto w-full rounded-[20px] border border-[#FC4076]/25 shadow-[0_10px_24px_-14px_rgba(251,64,118,0.6)] ${sec.image.darkSrc ? "dark:hidden" : ""}`} />
-                {sec.image.darkSrc && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={sec.image.darkSrc} srcSet={sec.image.darkSrcSet} alt={sec.image.alt} width={720} height={430} loading="lazy" className="hidden h-auto w-full rounded-[20px] border border-[#FC4076]/40 shadow-[0_10px_24px_-14px_rgba(251,64,118,0.6)] dark:block" />
-                )}
-                <figcaption className="mt-1.5 break-words text-center text-[12px] font-semibold leading-snug text-[#391408] dark:text-[#FFD9C1]">{sec.image.alt}</figcaption>
-              </figure>
-            )}
-            {sec.gallery && (
-              <ul className="mt-3 grid grid-cols-5 gap-1.5" data-legend-gallery={sec.id}>
-                {sec.gallery.map((g) => (
-                  <li key={g.src} className="flex min-w-0 flex-col items-center rounded-2xl bg-[#ECFCF2] px-1 py-2 text-center dark:bg-[#210702]">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={g.src} alt="" width={44} height={44} className="h-11 w-11 object-contain" />
-                    <span className="mt-1 w-full break-words text-[11px] font-bold leading-tight text-[#054522] dark:text-[#A9ECC6]">{g.label}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <ul className="mt-2 space-y-1.5">
-              {sec.rows.map((r, i) => r.wide ? (
-                <li key={`${sec.id}-${i}`} data-legend-rank-row="" className="flex min-w-0 items-center gap-2.5 rounded-2xl px-1 py-1.5 sm:px-2">
-                  <span className="shrink-0">{r.node}</span>
-                  <span className="min-w-0 break-words text-[13px] font-bold leading-snug text-[#391408] dark:text-[#FFD9C1]">{r.body}</span>
-                </li>
-              ) : (
-                <li key={`${sec.id}-${i}`} className="flex items-start gap-3 rounded-2xl px-1 py-2 sm:gap-4 sm:px-2">
-                  {r.node
-                    ? <span className="grid h-14 w-14 shrink-0 place-items-center">{r.node}</span>
-                    : <span className="grid h-14 w-14 shrink-0 place-items-center sm:h-16 sm:w-16" dangerouslySetInnerHTML={{ __html: r.html || "" }} />}
-                  <span className="min-w-0 flex-1 pt-1">
-                    {r.title && <span className="block break-words text-sm font-bold dark:!text-[#FFECDF]" style={{ color: r.color || "#210702" }}>{r.title}</span>}
-                    {r.chip && (
-                      <span className="mt-1 inline-block rounded-full px-2 py-[1px] text-[11px] font-bold leading-[1.3]" style={{ color: r.chip.color, background: r.chip.bg || "#fff", border: `1.5px solid ${r.chip.border}`, boxShadow: "0 1px 4px rgba(106,29,4,.25)" }}>{r.chip.text}</span>
-                    )}
-                    {r.body && <span className="mt-0.5 block whitespace-pre-line break-words text-[13px] leading-snug text-[#391408] dark:text-[#FFD9C1]">{r.body}</span>}
-                  </span>
+        <div ref={scrollRef} onScroll={onScroll} data-legend-scroll="" className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-6 pt-4 sm:px-7 sm:pb-8 sm:pt-6">
+          {/* En un coup d'œil : 6 repères, 6 mots. */}
+          <div className="rounded-[22px] p-3.5" style={{ background: "var(--h-soft)" }}>
+            <p className="font-display text-[15px] font-bold" style={INK}>{h("glance")}</p>
+            <ul className={`mt-2.5 grid grid-cols-3 gap-x-2 gap-y-3 ${full ? "sm:grid-cols-6" : ""}`}>
+              {glance.map(([html, label]) => (
+                <li key={label} className="flex min-w-0 flex-col items-center text-center">
+                  <span className="grid h-[46px] place-items-center"><Pin html={html} /></span>
+                  <span className="mt-1 w-full text-[12.5px] font-bold leading-tight [overflow-wrap:anywhere]" style={INK}>{label}</span>
                 </li>
               ))}
             </ul>
-            {sec.link && (
-              <a href={sec.link.href} className="mt-1 inline-flex min-h-[44px] items-center gap-1 px-1 text-[13px] font-extrabold text-[#A82E06] underline-offset-2 hover:underline dark:text-[#FFB588]">
-                {sec.link.label} →
-              </a>
-            )}
-            {sec.example && (
-              <p className="mt-2 flex items-start gap-2.5 rounded-2xl border border-[#E28800]/45 bg-[#FFEBDE] px-3.5 py-3 text-[13px] leading-snug text-[#391408] dark:bg-[#270A04] dark:text-[#FFD9C1]">
-                <span aria-hidden="true" className="shrink-0 text-base leading-none">💡</span>
-                <span className="min-w-0 break-words"><strong className="font-extrabold text-[#CF3A0B] dark:text-[#FFB588]">{t("h587_ex_label")} · </strong>{sec.example}</span>
-              </p>
-            )}
-          </section>
-        ))}
-
-        <section id="legend-part-faq" aria-labelledby="legend-sec-faq" className="mt-6">
-          <h3 id="legend-sec-faq" tabIndex={-1} className="flex items-center gap-2.5 font-display text-lg font-bold text-[#210702] outline-none dark:text-[#FFECDF]">
-            <NumBadge n={sections.length + 1} id="faq" size={28} />
-            <span className="min-w-0 break-words">{t("h587_faq_title")}</span>
-          </h3>
-          <div className="mt-2 space-y-2">
-            {faq.map((f) => (
-              <details key={f.q} className="group rounded-2xl border border-[#CF3A0B]/25 bg-white px-3.5 py-3 dark:bg-[#270A04]" open={full}>
-                <summary className="cursor-pointer list-none break-words text-sm font-extrabold text-[#210702] dark:text-[#FFECDF]">{f.q}</summary>
-                <p className="mt-1.5 whitespace-pre-line break-words text-[13px] leading-snug text-[#391408] dark:text-[#FFD9C1]">{f.a}</p>
-              </details>
-            ))}
           </div>
-        </section>
 
-        <button
-          type="button"
-          onClick={onClose}
-          className="mt-5 inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[18px] bg-owner px-5 text-sm font-semibold text-white transition hover:bg-owner-dark dark:bg-[#E53715]"
-        >
-          <AppIcon name="check" size={18} />
-          {t("legend_close")}
-        </button>
+          {/* Sommaire cliquable. */}
+          <nav ref={tocRef} aria-label={t("toc3009_title")} className="mt-3 flex flex-wrap gap-2">
+            {toc.map((x) => (
+              <button
+                key={x.id}
+                type="button"
+                data-toc={x.id}
+                onClick={() => goTo(x.id)}
+                className="inline-flex min-h-[44px] max-w-full items-center gap-2 rounded-full py-1.5 pl-1.5 pr-3.5 text-left text-[13.5px] font-bold leading-tight transition hover:brightness-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CF3A0B]"
+                style={{ ...CARD, ...INK }}
+              >
+                <SecDisc id={x.id} size={30} />
+                <span className="min-w-0 [overflow-wrap:anywhere]">{x.title}</span>
+              </button>
+            ))}
+          </nav>
 
-        {/* 30/09 — retour au sommaire : collé en bas de la fenêtre dès qu'on a dépassé le sommaire. */}
-        <div className="pointer-events-none sticky bottom-0 z-10 flex h-0 justify-end">
+          {/* ── 1. LES GENS ── */}
+          <Section id="people" title={h("s_people")} lead={h("p_lead")}>
+            <ul className="mt-3 grid gap-2.5 sm:grid-cols-3">
+              {full
+                ? <Tile row pic={<Pin scale={1.35} html={profilePinHtml2610({ roles: ["owner"] })} />} title={t("legend_member_owner")} body={h("owner")} color={tint("owner")} />
+                : <Tile row wide pic={<span className="flex flex-col items-center gap-1"><Pin html={publicRequestBubbleHtml("sitting", p1617(lang, "bubble_sitting"))} /><Pin html={publicRequestBubbleHtml("walk", p1617(lang, "bubble_walk"))} /></span>} title={t("legend_request")} body={h("request")} color={tint("owner")} />}
+              <Tile row v={1} pic={<Pin scale={1.35} html={profilePinHtml2610({ roles: ["sitter"] })} />} title={t("legend_member_sitter")} body={h("sitter")} color={tint("sitter")} />
+              <Tile row v={2} pic={<Pin scale={1.35} html={profilePinHtml2610({ roles: ["walker"] })} />} title={t("legend_member_walker")} body={h("walker")} color={tint("walker")} />
+            </ul>
+            <ul className={`mt-2.5 grid grid-cols-2 gap-2.5 ${full ? "sm:grid-cols-3" : ""}`}>
+              {full && <Tile v={3} h={96} pic={<span className="-mt-4"><Pin html={photoPinHtml({ role: me, name: t("legend_me_label"), me: true, size: ME_PX_1111, meLabel: t("legend_me_label") })} /></span>} title={t("legend_me")} body={h("me")} />}
+              {full && <Tile h={96} pic={<Pin scale={1.2} html={photoPinHtml({ role: "owner", name: "Kathy", avatar: KATHY, heart: true, online: true, size: FRIEND_PHOTO_PX_641 })} />} title={t("legend_friend")} body={h("friend")} color={tint("pink")} />}
+              {me === "owner"
+                ? <Tile v={1} h={96} pic={<Pin html={profilePinHtml2610({ roles: ["sitter"], selected: true, pop: false, prices: [{ role: "sitter", amount: "20 €", unit: "" }], dark })} className="mt-9" />} title={h("price_t")} body={h("price")} />
+                : <Tile v={1} h={96} pic={<span className="relative mt-9 grid place-items-center"><Pin html={requestBubbleHtml({ service: "walk", priceLabel: null })} /><Pin className="absolute left-1/2 top-0" html={priceBubbleHtml2610([{ role: "owner", amount: "20 €", unit: "" }], 4, { dark })} /></span>} title={h("budget_t")} body={h("budget")} />}
+              {full && <Tile v={2} h={96} pic={<span className="flex items-center gap-5"><Pin html={profilePinHtml2610({ roles: ["sitter", "walker"] })} /><Pin html={profilePinHtml2610({ roles: ["owner", "sitter", "walker"] })} /></span>} title={h("multi_t")} body={h("multi")} />}
+              <Tile v={3} h={96} pic={<Pin scale={1.25} html={clusterHtml2610({ counts: full ? { sitter: 2, walker: 1, owner: 1 } : { sitter: 2, walker: 1 }, total: full ? 4 : 3, dark })} />} title={h("group")} body={h("group_b")} />
+              {full && <Tile h={96} pic={<span className="flex items-center gap-5"><Pin scale={1.15} html={requestBubbleHtml({ service: "sitting", priceLabel: null })} /><Pin scale={1.15} html={requestBubbleHtml({ service: "walk", priceLabel: null })} /></span>} title={t("legend_request")} body={h("request")} color={tint("owner")} />}
+            </ul>
+            <Box title={h("signs_t")}>
+              <ul className="mt-1.5 grid gap-x-5 sm:grid-cols-2">
+                <Row w={46} pic={<Pin html={pinWithPhoto({ roles: ["sitter"] }, PAUL)} />} body={h("photo")} />
+                {signs.filter((_, i) => full || i === 0 || i === 1 || i === 3).map(([html, txt]) => <Row key={txt} w={46} pic={<Pin html={html} />} body={txt} />)}
+              </ul>
+              {full && <p className="mt-2 rounded-2xl px-3 py-2 text-[13px] font-semibold leading-snug" style={{ background: "var(--h-soft)", ...INK }}>{h("halo")}</p>}
+            </Box>
+          </Section>
+
+          {/* ── 2. LE DIRECT ── */}
+          <Section id="live" title={h("s_live")} lead={h("l_lead")} tag={account}>
+            <div className="mt-3 grid gap-4 sm:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] sm:items-center">
+              <LiveScene caption={h("l_scene")} status={`${t("live_state_live")} · ${t("ago_s").replace("{n}", "4")}`} meLabel={t("legend_me_label")} me={me} dark={dark} />
+              <ol className="space-y-3">
+                {([["l1_t", "l1"], ["l2_t", "l2"], ["l3_t", "l3"]] as [HelpKey1412, HelpKey1412][]).map(([a, b], i) => (
+                  <li key={a} className="flex items-start gap-3">
+                    <span aria-hidden="true" className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-full font-display text-[15px] font-extrabold text-white" style={{ background: "linear-gradient(135deg,#F5551A,#E53715)" }}>{i + 1}</span>
+                    <span className="min-w-0 pt-0.5">
+                      <span className="block font-display text-[15px] font-bold leading-tight" style={INK}>{h(a)}</span>
+                      <span className="mt-0.5 block text-[13.5px] leading-snug" style={SUB}>{h(b)}</span>
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+            <h4 className="mt-5 font-display text-[16px] font-bold" style={INK}>{h("st_t")}</h4>
+            <ul className="mt-2 grid gap-2.5 sm:grid-cols-3">
+              <Tile row wide v={1} h={96} pic={<Pin html={photoPinHtml({ role: "owner", name: "Kathy", avatar: KATHY, followed: true, online: true, size: FRIEND_PHOTO_PX_641 })} />} title={t("live_state_live")} body={h("st_live")} color={tint("pink")} />
+              <Tile row wide v={2} h={96} pic={<span className="-mt-5"><Pin html={photoPinHtml({ role: "owner", name: "Kathy", avatar: KATHY, followed: true, lost: true, online: false, caption: t("live_state_lost"), size: FRIEND_PHOTO_PX_641 })} /></span>} title={t("live_state_lost")} body={h("st_lost")} color={tint("owner")} />
+              <Tile row wide v={3} h={96} pic={<span className="-mt-5"><Pin scale={seenTxt.length > 20 ? 0.8 : 1} html={photoPinHtml({ role: "owner", name: "Kathy", avatar: KATHY, heart: true, caption: seenTxt, size: FRIEND_PHOTO_PX_641 })} /></span>} title={seenTxt} body={h("st_seen")} />
+            </ul>
+            <Box title={h("you_t")}>
+              <div className="mt-2 flex items-center gap-4">
+                <span className="grid w-[64px] shrink-0 place-items-center">{walkBtn(true)}</span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[13.5px] leading-snug" style={SUB}>{h("you")}</p>
+                  <Link href="/download" className="mt-1 inline-flex min-h-[44px] items-center gap-1.5 text-[13.5px] font-bold underline-offset-2 hover:underline" style={{ color: "var(--h-accent)" }}><AppIcon name="download" size={16} color="currentColor" />{t("nav_download")}</Link>
+                </div>
+              </div>
+            </Box>
+            <Box title={t("v587_title")}>
+              <ul className="mt-1.5">
+                {(["all", "friends", "hidden"] as const).map((v) => (
+                  <Row key={v} w={full ? 104 : 48} title={t(`v587_${v}_t`)} body={t(`v587_${v}_d`)} pic={
+                    <span className="flex items-center gap-2">{eyeBtn(v)}{full && <Pin html={photoPinHtml({ role: me, name: t("legend_me_label"), me: true, size: ME_PX_1111, friendsOnly: v !== "all" }).replace(/<span style="position:absolute;top:43px[^>]*>[^<]*<\/span>/, "")} />}</span>
+                  } />
+                ))}
+              </ul>
+              <p className="mt-2 rounded-2xl px-3 py-2 text-[13px] font-semibold leading-snug" style={{ background: "var(--h-soft)", ...INK }}>{h("eye")}</p>
+            </Box>
+          </Section>
+
+          {/* ── 3. LES BOUTONS ── */}
+          <Section id="buttons" title={h("s_btn")} lead={h("b_lead")}>
+            {full ? (
+              <>
+                <Box title={h("b_top")}>
+                  <ul className="mt-1.5 grid gap-x-5 sm:grid-cols-2">
+                    <Row pic={<Still className="h-[34px] w-[34px] rounded-full"><span className="grid h-[34px] w-[34px] place-items-center rounded-full" style={{ background: "linear-gradient(135deg,#FC4076,#E02F68)", border: "1.5px solid #fff" }}><AppIcon name="friends" size={18} color="#fff" /></span></Still>} title={t("map_friends_btn")} body={h("f_friends")} />
+                    <Row pic={<Still><TopBtn2610 role={me} icon="question_mark" label="" onClick={noop} /></Still>} title={t("p589_t_legendbtn")} body={h("f_help")} />
+                    <Row pic={<Still><TopBtn2610 role={me} icon="search" label="" onClick={noop} /></Still>} title={t("h587_t_search")} body={h("f_search")} />
+                    <Row pic={<Still><TopBtn2610 role={me} icon="refresh" label="" onClick={noop} /></Still>} title={t("p589_refresh")} body={h("f_refresh")} />
+                    <Row pic={<Still><TopBtn2610 role={me} icon="settings" label="" onClick={noop} /></Still>} title={t("p589_options")} body={h("f_options")} />
+                  </ul>
+                </Box>
+                <Box title={h("b_left")}>
+                  <ul className="mt-1.5 grid gap-x-5 sm:grid-cols-2">
+                    <Row title={t("ppr607_btn")} body={h("f_points")} pic={
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <Still><PawJewel palette={JEWEL_PAWPOINTS} label=""><img src="/plush/teddy.png" alt="" width={26} height={26} className="relative h-[26px] w-[26px] object-contain" /></PawJewel></Still>
+                    } />
+                    <Row pic={jewel(JEWEL.around, "explore_nearby")} title={t("p601_pawmap_btn_around")} body={h("f_around")} />
+                    <Row pic={jewel(JEWEL.route, "route")} title={t("p601_pawmap_btn_directions")} body={h("f_route")} />
+                    <Row pic={jewel(JEWEL.friends, "group")} title={t("p601_v565_live_friends_title")} body={h("f_live")} />
+                    <Row pic={jewel(JEWEL.chat, "forum")} title={t("dash_card_messages_title")} body={h("f_chat")} />
+                    <Row pic={jewel(JEWEL.photo, "photo_camera")} title={t("p601_pawmap_btn_spot_photo")} body={h("f_photo")} />
+                    <Row pic={jewel(JEWEL.spots, "award_star")} title={t("p601_pawmap_view_spots_btn")} body={h("f_spots")} />
+                    <Row pic={jewel(JEWEL.tag, "add_location_alt")} title={t("p601_pawmap_tag_spot")} body={h("f_tag")} />
+                    <Row pic={jewel(JEWEL.report, "warning")} title={t("p601_pawmap_btn_send")} body={h("f_report")} />
+                  </ul>
+                </Box>
+                <Box title={h("b_right")}>
+                  <ul className="mt-1.5 grid gap-x-5 sm:grid-cols-2">
+                    <Row w={68} pic={jewel(JEWEL_ROLE[me] as unknown as (typeof JEWEL)["chat"], "my_location")} title={t("map_locate_btn")} body={h("f_locate")} />
+                    <Row w={68} pic={<Still><span className="flex -space-x-5"><CapsuleBtn dark={dark} color={solid} label="" onClick={noop}>{symbolsBtn("add")}</CapsuleBtn><CapsuleBtn dark={dark} color={solid} label="" onClick={noop}>{symbolsBtn("remove")}</CapsuleBtn></span></Still>} title={h("f_zoom_t")} body={h("f_zoom")} />
+                    <Row w={68} pic={<Still><CapsuleBtn dark={dark} color={solid} label="" onClick={noop}>{symbolsBtn("public")}</CapsuleBtn></Still>} title={t("p601_pawmap601_satellite")} body={h("f_sat")} />
+                    <Row w={68} pic={<Still><CapsuleBtn dark={dark} color="#FC4076" label="" pressed onClick={noop}>{symbolsBtn("groups")}</CapsuleBtn></Still>} title={t("map_members_show")} body={h("f_everyone")} />
+                    <Row w={68} pic={<Still><PawJewel palette={JEWEL.feed} icon="tour" label="" badge={<JewelDot />} /></Still>} title={t("p601_pawmap_view_reports_btn")} body={h("f_feed")} />
+                    <Row w={68} pic={walkBtn(false)} title={t("p601_pawmap590_walk")} body={h("f_walk")} />
+                    <Row w={68} pic={eyeBtn("all")} title={t("p601_pawmap586_vis_btn")} body={h("f_eye")} />
+                    <Row w={68} pic={<Still className="justify-items-center"><MainMapBtnBody1412 role={me} dark={dark} label={t(me === "owner" ? "m586_publish" : "map_seek_requests")} /></Still>} title={t(me === "owner" ? "m586_publish" : "map_seek_requests")} body={h(me === "owner" ? "f_publish" : "f_requests")} />
+                    <Row w={68} pic={<Still><BarEditBtn dark={dark} label="" onClick={noop} /></Still>} title={t("p601_pawmap_rail_customize")} body={h("f_edit")} />
+                    <Row w={68} pic={<Still className="relative h-12 w-12"><span className="absolute left-1/2 top-0 block h-[52px] w-0"><BarTab side="left" collapsed={false} dark={dark} color={solid} menu={MENU_PALETTE[me]} label="" onClick={noop} className="-ml-4" /></span></Still>} title={h("f_tabs_t")} body={h("f_tabs")} />
+                  </ul>
+                </Box>
+                <Box title={t("m586_see_title")}>
+                  <p className="mt-1 text-[13px] leading-snug" style={SUB}>{h("see")}</p>
+                  <ul className="mt-2.5 flex flex-wrap gap-1.5">
+                    {(Object.keys(SEE_FAMILIES_1412) as (keyof typeof SEE_FAMILIES_1412)[]).map((k) => (
+                      <li key={k} className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl px-2.5 text-[12.5px] font-bold" style={{ background: SEE_FAMILIES_1412[k].bg, color: SEE_FAMILIES_1412[k].fg, boxShadow: dark && k === "spots" ? "inset 0 0 0 1px #FFB437" : undefined }}>
+                        {k === "reports" ? <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M12 2.8 22.6 21H1.4z" /><path d="M10.9 9h2.2v6h-2.2zM10.9 16.5h2.2v2.2h-2.2z" fill="#E22F2F" /></svg> : <AppIcon name={seeIcon[k]} size={15} color="currentColor" />}
+                        {t(SEE_FAMILIES_1412[k].label)}
+                      </li>
+                    ))}
+                  </ul>
+                </Box>
+              </>
+            ) : (
+              <Box>
+                <ul className="grid gap-x-5 sm:grid-cols-2">
+                  <Row pic={whiteBtn("question")} title={t("p589_t_legendbtn")} body={h("f_help")} />
+                  {!compact && <Row pic={whiteBtn("moon")} title={t("map_dark_mode")} body={h("f_moon")} />}
+                  {!compact && <Row pic={<Still className="h-11 w-11 rounded-full bg-white text-[#1B50CC] shadow-lg"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></Still>} title={t("v609_filter_verified")} body={h("f_verified")} />}
+                  <Row pic={<Still className="h-9 w-11 rounded-full bg-cream text-[13px] font-bold text-[#210702] shadow-lg">12</Still>} title={h("f_count_t")} body={h("f_count")} />
+                </ul>
+              </Box>
+            )}
+          </Section>
+
+          {/* ── 4. LES SIGNALEMENTS ── */}
+          <Section id="reports" title={h("s_rep")} lead={h("r_lead")} tag={account}>
+            <ul className="mt-3 grid gap-2.5 sm:grid-cols-3">
+              {LEVELS.map((l) => (
+                <li key={l.t} className="min-w-0 overflow-hidden rounded-[20px]" style={CARD}>
+                  <p className="px-3 py-2 font-display text-[14px] font-bold leading-tight text-white" style={{ background: l.bg }}>{h(l.t)}</p>
+                  <ul className="grid grid-cols-3 gap-1 px-1.5 py-3">
+                    {l.types.map((ty) => (
+                      <li key={ty} className="flex min-w-0 flex-col items-center text-center">
+                        <Pin html={alertPin(ty, 40)} />
+                        <span className="mt-1 w-full hyphens-auto text-[11.5px] font-semibold leading-tight [overflow-wrap:anywhere]" style={INK}>{t(`map_rtype_${ty}`)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </li>
+              ))}
+            </ul>
+            <Box>
+              <ul>
+                {full && <Row w={50} pic={<Still><PawJewel palette={JEWEL.feed} icon="tour" label="" badge={<JewelDot />} /></Still>} body={h("r_show")} />}
+                <Row w={50} pic={<Pin html={alertPin("poison", 44, true)} />} body={h("r_fresh")} />
+                <Row w={50} pic={<span aria-hidden="true" className="grid h-10 w-10 place-items-center rounded-full" style={{ background: "linear-gradient(135deg,#0A9A45,#078A3C)" }}><AppIcon name="check" size={20} color="#fff" /></span>} body={h("r_confirm")} />
+              </ul>
+            </Box>
+            <Box>
+              <ul className="grid gap-x-5 sm:grid-cols-2">
+                <Row pic={<Pin html={alertPin("hazard", 38)} />} title={t("r610_danger_t")} body={h("r_danger")} />
+                <Row pic={<Pin html={alertPin("lost_pet", 38)} />} title={t("r610_lost_t")} body={h("r_lost")} />
+                <Row pic={<Pin html={alertPin("construction", 38)} />} title={t("r610_comfort_t")} body={h("r_comfort")} />
+                <Row pic={<span aria-hidden="true" className="grid h-9 w-9 place-items-center rounded-full" style={{ background: "linear-gradient(135deg,#FC4076,#E02F68)" }}><AppIcon name="heart-fill" size={18} color="#fff" /></span>} title={t("r610_sam_t")} body={h("r_sam")} />
+              </ul>
+            </Box>
+          </Section>
+
+          {/* ── 5. LES LIEUX ET LES PAWSPOTS ── */}
+          <Section id="places" title={h("s_places")} lead={h("pl_lead")}>
+            <Box>
+              {account && <p className="mb-1 text-[12px] font-bold" style={{ color: "var(--h-accent)" }}>{account}</p>}
+              <ul className="grid grid-cols-2 gap-x-2 gap-y-1 sm:grid-cols-5 sm:gap-y-3">
+                {CATS.map(([c, k]) => (
+                  <li key={c} className="flex min-w-0 items-center gap-2 py-1 sm:flex-col sm:py-0 sm:text-center">
+                    <Pin html={placePinHtml(c, 26)} />
+                    <span className="min-w-0 hyphens-auto text-[12.5px] font-semibold leading-tight [overflow-wrap:anywhere] sm:w-full" style={INK}>{t(k)}</span>
+                  </li>
+                ))}
+              </ul>
+            </Box>
+            <ul className={`mt-2.5 grid grid-cols-2 gap-2.5 ${full ? "sm:grid-cols-4" : "max-sm:[&>li:last-child]:col-span-2 sm:grid-cols-3"}`}>
+              {full && <Tile h={96} pic={<Pin html={placeClusterHtml(6, "park", dark)} />} title={t("legend_place_group")} body={h("pl_group")} color={tint("walker")} />}
+              <Tile v={1} h={96} pic={<Pin html={spotPinHtml("path_walk", false)} />} title={t("legend_spot")} body={h("spot")} />
+              <Tile v={2} h={96} pic={<Pin html={spotPinHtml("path_walk", true)} />} title={t("legend_spot_gold")} body={h("gold")} color={tint("gold")} />
+              <Tile v={3} h={96} pic={<Pin html={spotClusterHtml(3)} />} title={h("sgroup_t")} body={h("sgroup")} />
+            </ul>
+          </Section>
+
+          {/* ── 6. LES BONUS (repliés) ── */}
+          <Section id="more" title={h("s_more")} tag={account}>
+            <Fold id="plush" title={t("help607_plush_title")} pic={
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src="/plush/teddy.png" alt="" width={42} height={42} className="h-[42px] w-[42px] object-contain" />
+            }>
+              <P>{h("plush")}</P>
+              <ul className="mt-3 grid grid-cols-5 gap-1.5" data-legend-gallery="plush">
+                {["teddy", "bunny", "kitty", "puppy", "fox"].map((ty, i) => (
+                  <li key={ty} className="flex min-w-0 flex-col items-center rounded-2xl px-1 py-2 text-center" style={{ background: "var(--h-soft)" }}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={`/plush/${ty}.png`} alt="" width={44} height={44} loading="lazy" className="h-11 w-11 object-contain" />
+                    <span className="mt-1 w-full text-[11px] font-bold leading-tight [overflow-wrap:anywhere]" style={INK}>{t(`help607_plush_names_${i + 1}`)}</span>
+                  </li>
+                ))}
+              </ul>
+              <ul className="mt-2">
+                <Row w={50} title={t("help607_plush_gold")} body={<span className="whitespace-pre-line">{t("help607_plush_bonus")}</span>} pic={
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src="/plush/teddy_gold.png" alt="" width={48} height={48} loading="lazy" className="h-12 w-12 object-contain" />
+                } />
+                <Row w={50} title={t("p1910_month_t")} body={h("month")} pic={
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src="/plush/fox.png" alt="" width={42} height={42} loading="lazy" data-legend-month="" className="h-[42px] w-[42px] object-contain" />
+                } />
+              </ul>
+            </Fold>
+            <Fold id="ranks" title={t("help611_ranks_t")} pic={<Pin html={pinDiscHtml(1, 34)} />}>
+              <P>{t("help611_ranks_b")}</P>
+              <ul className="mt-2">
+                {RANK_KEYS_611.map((key, i) => (
+                  <li key={key} data-legend-rank-row="" className="flex min-w-0 items-center gap-2.5 py-1.5">
+                    <span className="shrink-0"><RankPill611 rank={{ key, level: i + 1, pointsEarned: RANK_MINS_611[i], nextAt: null, nextKey: null }} mode={dark ? "dark" : "light"} /></span>
+                    <span className="min-w-0 text-[13px] font-bold leading-snug" style={SUB}>{t("help612_rank_from").replace("{n}", fmtInt(RANK_MINS_611[i]))}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-3 font-display text-[14px] font-bold" style={INK}>{t("help612_earn_t")}</p>
+              <P>{t("pp607_help_points_body")}</P>
+              <p className="mt-3 font-display text-[14px] font-bold" style={INK}>{t("p1910_premium_t")}</p>
+              <P>{t("p1910_premium_b")}</P>
+              <p className="mt-3 flex items-center gap-2 font-display text-[14px] font-bold" style={INK}>{t("p1910_pins_t")}<span aria-hidden="true" className="inline-flex gap-1" data-legend-pins="" dangerouslySetInnerHTML={{ __html: `${pinDiscHtml(1, 20)}${pinDiscHtml(2, 20)}${pinDiscHtml(3, 20)}${pinDiscHtml("first", 20)}` }} /></p>
+              <P>{t("p1910_pins_b")}</P>
+              <Link href="/pawpoints-guide" className="mt-1 inline-flex min-h-[44px] items-center gap-1 text-[13.5px] font-bold underline-offset-2 hover:underline" style={{ color: "var(--h-accent)" }}>{t("ppg_link")}<AppIcon name="arrow-right" size={14} color="currentColor" /></Link>
+            </Fold>
+            <Fold id="pioneer" title={t("help607_pioneer_title")} pic={<Pin html={PIONEER} />}><P>{t("help607_pioneer_body")}</P></Fold>
+          </Section>
+
+          {/* ── 7. QUESTIONS ── */}
+          <Section id="faq" title={t("h587_faq_title")}>
+            {([[t("h587_q2"), t("priv2709_body")], [t("h587_q1"), h("a_friends")], ...(full ? [[t("h587_q4"), h("a_btn")]] : [])] as [string, string][]).map(([q, a]) => (
+              <div key={q} className="mt-2.5 rounded-[20px] px-3.5 py-3 sm:px-4" style={CARD}>
+                <h4 className="font-display text-[14.5px] font-bold leading-tight" style={INK}>{q}</h4>
+                <p className="mt-1 text-[13.5px] leading-snug" style={SUB}>{a}</p>
+              </div>
+            ))}
+          </Section>
+
+          {!full && (
+            <Link href="/signup" className="mt-6 flex min-h-[52px] w-full items-center justify-center rounded-[18px] px-5 text-center text-[15px] font-bold text-white transition hover:brightness-105" style={{ background: "linear-gradient(135deg,#F5551A,#E53715)" }}>{t("ppg_cta_signup")}</Link>
+          )}
           <button
             type="button"
-            onClick={backToToc}
-            tabIndex={showBack ? 0 : -1}
-            aria-hidden={!showBack}
-            data-toc-back=""
-            className={`pointer-events-auto -mt-[60px] mb-2 inline-flex min-h-[44px] items-center gap-1.5 self-end rounded-full px-4 text-[13px] font-extrabold text-white shadow-[0_10px_22px_-10px_rgba(229,55,21,0.9)] transition-opacity duration-200 ${showBack ? "opacity-100" : "pointer-events-none opacity-0"}`}
-            style={{ background: "linear-gradient(135deg,#F5551A,#E53715)", border: "1.5px solid #fff" }}
+            onClick={onClose}
+            className={`${full ? "mt-6 text-white" : "mt-2.5"} flex min-h-[52px] w-full items-center justify-center gap-2 rounded-[18px] px-5 text-[15px] font-bold transition hover:brightness-105`}
+            style={full ? { background: "linear-gradient(135deg,#F5551A,#E53715)" } : { background: "var(--h-card)", color: "var(--h-accent)", boxShadow: "inset 0 0 0 1.5px var(--h-accent)" }}
           >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 14l6-6 6 6" /></svg>
-            {t("toc3009_back")}
+            <AppIcon name="check" size={18} color="currentColor" />
+            {t("legend_close")}
           </button>
         </div>
+
+        {/* Retour au sommaire, dès qu'on l'a dépassé. */}
+        <button
+          type="button"
+          onClick={backToToc}
+          tabIndex={showBack ? 0 : -1}
+          aria-hidden={!showBack}
+          aria-label={t("toc3009_back")}
+          data-toc-back=""
+          className={`absolute bottom-3 right-3 z-10 inline-flex h-[46px] min-w-[46px] items-center justify-center gap-1.5 rounded-full bg-[#210702] px-3 sm:px-4 text-[13px] font-bold text-white shadow-[0_10px_22px_-10px_rgba(33,7,2,0.9)] ring-2 ring-white transition-opacity duration-200 sm:right-5 ${showBack ? "opacity-100" : "pointer-events-none opacity-0"}`}
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 14l6-6 6 6" /></svg>
+          <span className="hidden sm:inline">{t("toc3009_back")}</span>
+        </button>
       </div>
     </div>
   );
