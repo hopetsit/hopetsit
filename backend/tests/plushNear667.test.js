@@ -69,9 +69,32 @@ describe('une personne loin du centre de sa ville', () => {
     expect((await plush.listActive({ userId, ...DANIEL })).nearbyCount).toBe(a.nearbyCount);
     expect(await PawPlush.countDocuments({})).toBe(total);
   });
-  test('un compte de test ne fait pas poser de complément', async () => {
-    await person('camille@exemple.fr'); const userId = await person('camille+test@exemple.fr'); await places();
-    expect((await plush.listActive({ userId, ...DANIEL })).nearbyCount).toBe(0);
+  test('une ville sans aucun membre (Nice) : des peluches quand même', async () => {
+    const userId = await person('camille@exemple.fr');
+    const NICE = { lat: 43.7102, lng: 7.262 };
+    for (let i = 0; i < 5; i += 1) await poi(`way/n${i}`, 'park', NICE.lat + i * 0.004, NICE.lng);
+    expect((await plush.listActive({ userId, ...NICE })).nearbyCount).toBeGreaterThanOrEqual(3);
+  });
+  test('village inconnu de la carte : parcs publics d\'OpenStreetMap, jamais un lieu privé, 3 au total, une fois', async () => {
+    const userId = await person('camille@exemple.fr');
+    const V = { lat: 44.05, lng: 5.05 };
+    const asked = [];
+    plush._setGreenFetch667(async (q) => { asked.push(q); return [0, 1, 2, 3, 4].map((i) => ({ type: 'way', center: { lat: V.lat + i * 0.004, lon: V.lng }, tags: { leisure: 'park' } })); });
+    expect((await plush.listActive({ userId, ...V })).nearbyCount).toBe(0); // la réponse n'attend pas OpenStreetMap
+    for (let i = 0; i < 60 && (await PawPlush.countDocuments({})) < 3; i += 1) await new Promise((r) => setTimeout(r, 20));
+    await new Promise((r) => setTimeout(r, 60));
+    expect((await plush.listActive({ userId, ...V })).nearbyCount).toBe(3);
+    expect(asked).toHaveLength(1);
+    expect(asked[0]).toContain('"access"!~"^(private|no|customers|permit)$"');
+    expect(asked[0]).not.toMatch(/exemple|Camille/);
+    plush._setGreenFetch667(null);
+  });
+  test('OpenStreetMap en panne : rien ne casse, pas de rafale', async () => {
+    const userId = await person('camille@exemple.fr'); let n = 0;
+    plush._setGreenFetch667(async () => { n += 1; throw new Error('504'); });
+    for (let i = 0; i < 4; i += 1) { expect((await plush.listActive({ userId, lat: 44.05, lng: 5.05 })).nearbyCount).toBe(0); await new Promise((r) => setTimeout(r, 30)); }
+    expect(n).toBe(1);
+    plush._setGreenFetch667(null);
   });
   test('rapide : un tirage fait n\'est plus relu à chaque appel', async () => {
     const userId = await person('camille@exemple.fr'); await places();

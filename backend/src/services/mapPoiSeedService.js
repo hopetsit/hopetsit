@@ -596,6 +596,7 @@ module.exports = {
   getJobStatus: getSeedJob,
   listJobs: listSeedJobs,
   // Internal helpers also re-exported for tests / reuse.
+  fetchOverpass, // 667 — peluches : parcs publics autour d'une personne
   seedCategory,
   COUNTRY_BBOX,
   CATEGORY_TAGS,

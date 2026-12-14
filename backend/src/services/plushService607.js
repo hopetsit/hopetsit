@@ -782,6 +782,68 @@ async function drawOnce667(city, { now, nearOnly = false }) {
 /** 667 — case de ~5 km autour d'une personne, pour le complément de proximité. */
 const nearKey667 = (lat, lng) => `z:n:${Math.floor(lat / 0.05)}:${Math.floor(lng / 0.05)}`;
 
+// 667 (Daniel, 14/12 : « il faut des peluches dans chaque ville », un ami à Nice n'en voyait aucune) — au moins 3
+// peluches à moins de 5 km, PARTOUT où quelqu'un ouvre la carte. Avant, seules les villes d'un membre actif depuis
+// 30 jours avaient un tirage : 0 à Nice, Lyon, Nantes, Madrid, Londres, Tokyo… malgré des dizaines de parcs connus.
+const NEAR_GOAL_667 = 3;
+let _greenFetch667 = null; // remplaçable (tests)
+
+/**
+ * Lieux publics autour d'un point, demandés à OpenStreetMap : parcs, aires de jeux, plages, fontaines ; jamais un lieu
+ * privé. Seulement là où la base de la carte n'a rien. Position arrondie (~100 m), aucune donnée de la personne.
+ */
+async function greenSites667(lat, lng) {
+  if (String(process.env.PLUSH_OSM_667 || '').trim().toLowerCase() === 'off') return [];
+  const fetchEls = _greenFetch667 || (process.env.NODE_ENV === 'test' ? null : require('./mapPoiSeedService').fetchOverpass);
+  if (!fetchEls) return [];
+  const around = `(around:4000,${lat.toFixed(3)},${lng.toFixed(3)})`;
+  const open = '["access"!~"^(private|no|customers|permit)$"]';
+  const els = await fetchEls(`[out:json][timeout:25];(nwr["leisure"~"^(park|dog_park|playground)$"]${open}${around};nwr["natural"="beach"]${open}${around};node["amenity"="drinking_water"]${open}${around};);out center 150;`);
+  const out = [];
+  for (const e of els || []) {
+    const la = Number(e.lat ?? (e.center && e.center.lat)); const ln = Number(e.lon ?? (e.center && e.center.lon));
+    if (!Number.isFinite(la) || !Number.isFinite(ln) || EXCLUDED_PARK_RE.test(String((e.tags && e.tags.name) || ''))) continue;
+    if (!out.some((o) => metersBetween(o.lat, o.lng, la, ln) < 150)) out.push({ lat: la, lng: ln });
+  }
+  return out;
+}
+
+/** Complète jusqu'à NEAR_GOAL_667 peluches autour d'un point, sur ces lieux publics. En arrière-plan. */
+const _topping667 = new Set();
+async function topUp667({ key, label, lat, lng }, { now = Date.now() } = {}) {
+  const day = dayKeyFor(lng, now, lat);
+  const k = `osm|${key}|${day}`;
+  if (_topping667.has(k) || (_drawn667.get(k) || 0) > now) return 0;
+  _topping667.add(k);
+  let created = 0;
+  try {
+    const sites = await greenSites667(lat, lng);
+    const area = { $geoWithin: { $centerSphere: [[lng, lat], VIEW_RADIUS_M / 6371000] } };
+    const here = await PawPlush.find({ day, copyOf: null, location: area }).select('location').lean();
+    const busy = here.map((p) => ({ lat: p.location.coordinates[1], lng: p.location.coordinates[0] }));
+    const slots = new Set((await PawPlush.find({ cityKey: key, day }).select('slot').lean()).map((p) => p.slot));
+    const rnd = seededRandom(hashString(`osm|${key}|${day}`)); // change chaque jour
+    const pool = sites.filter((x) => !busy.some((b) => metersBetween(b.lat, b.lng, x.lat, x.lng) < 150));
+    for (let slot = 0; slot <= 4 && pool.length && busy.length < NEAR_GOAL_667; slot += 1) {
+      if (slots.has(slot)) continue;
+      const p = pool.splice(Math.floor(rnd() * pool.length), 1)[0];
+      try {
+        await PawPlush.create({
+          cityKey: key, cityLabel: label, day, slot, type: PLUSH_TYPES[Math.floor(rnd() * PLUSH_TYPES.length)],
+          location: { type: 'Point', coordinates: [p.lng, p.lat] }, expireAt: new Date(now + 3 * 86400000),
+        });
+        busy.push(p); created += 1;
+      } catch (e) { if (e && e.code !== 11000) throw e; }
+    }
+    _drawn667.set(k, now + (busy.length ? 26 * 60 * 60 * 1000 : EMPTY_RETRY_MS_667));
+    if (created) logger.info(`🧸 [plush] ${created} peluche(s) ajoutée(s) près de ${label || key} (${day}) — ${sites.length} lieux publics OSM`);
+  } catch (e) {
+    _drawn667.set(k, now + 10 * 60 * 1000); // carte OSM occupée : on réessaie dans 10 min
+    logger.warn(`[plush] lieux publics ${key} : ${e.message}`);
+  } finally { _topping667.delete(k); }
+  return created;
+}
+
 async function listActive({ userId, lat, lng, now = Date.now() }) {
   await fixIndexesOnce();
   const empty = {
@@ -816,11 +878,15 @@ async function listActive({ userId, lat, lng, now = Date.now() }) {
       $or: [{ caughtByPerson: null }, { golden: { $ne: true }, caughtByPerson: { $ne: me.key } }],
     }
     : { day: { $in: days }, caughtByPerson: null, testCopy: { $ne: true }, location: area };
-  // 667 — rien à 5 km de cette personne (elle est loin du centre de sa ville) : un complément autour d'ELLE, une fois
-  // par jour et par case de ~5 km, sur de vrais lieux publics. Pas pour un compte de test, ni quota du jour atteint.
-  if (!me.test && !caughtToday && !(await PawPlush.exists({ day: { $in: days }, copyOf: null, location: area }))) {
-    const label = [...cities].sort((a, b) => metersBetween(lat, lng, a.lat, a.lng) - metersBetween(lat, lng, b.lat, b.lng))[0]?.label || '';
-    await drawOnce667({ key: nearKey667(lat, lng), label, lat, lng }, { now, nearOnly: true });
+  // 667 — moins de 3 peluches à 5 km de cette personne : un complément autour d'ELLE, une fois par jour et par case de
+  // ~5 km, sur les lieux publics de la carte ; s'il n'y en a pas assez, sur ceux d'OpenStreetMap (en arrière-plan : la
+  // carte les montre à sa lecture suivante).
+  const nearby667 = () => PawPlush.countDocuments({ day: { $in: days }, copyOf: null, location: area });
+  if (!caughtToday && (await nearby667()) < NEAR_GOAL_667) {
+    const label = [...cities].sort((x, y) => metersBetween(lat, lng, x.lat, x.lng) - metersBetween(lat, lng, y.lat, y.lng))[0]?.label || '';
+    const spot = { key: nearKey667(lat, lng), label, lat, lng };
+    await drawOnce667(spot, { now, nearOnly: true });
+    if ((await nearby667()) < NEAR_GOAL_667) topUp667(spot, { now }).catch(() => {});
   }
   // Le compte de test ne revoit pas celles dont il a déjà une copie.
   // Peluches dont j'ai déjà une copie (test, ou « à deux » du 611) : plus montrées.
@@ -1137,7 +1203,9 @@ const PLUSH_RULES = Object.freeze({
 });
 
 module.exports = {
-  nearKey667, _resetDraws667: () => _drawn667.clear(), // 667
+  nearKey667, topUp667, greenSites667, NEAR_GOAL_667, // 667
+  _resetDraws667: () => { _drawn667.clear(); _topping667.clear(); },
+  _setGreenFetch667: (fn) => { _greenFetch667 = fn; },
   PLUSH_RULES,
   MONTHLY_POINTS,
   MONTHLY_START_KEY,
