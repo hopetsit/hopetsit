@@ -182,10 +182,11 @@ describe('remise, retour, avis', () => {
     await M.Booking.collection.updateOne({ _id: b }, { $set: { confirmationStatus: 'confirmed', 'handover.returnOwnerConfirmedAt': new Date() } });
     const review = await notif('BOOKING_COMPLETED', { bookingId: b }); const review2 = await notif('review_request_617', { bookingId: b });
     await pass();
-    expect([await unread(confirmReturn), await unread(review), await unread(review2)]).toEqual([false, true, true]);
+    // 667 — deux demandes d'avis du même service : seule la plus récente (la nommée) reste à voir.
+    expect([await unread(confirmReturn), await unread(review), await unread(review2)]).toEqual([false, false, true]);
 
     await raw(M.Review, { bookingId: b, reviewerId: sitter, rating: 5 }); // l'avis de l'AUTRE ne compte pas
-    await pass(); expect(await unread(review)).toBe(true);
+    await pass(); expect(await unread(review2)).toBe(true);
     await raw(M.Review, { bookingId: b, reviewerId: owner, rating: 5 });
     await pass(); expect([await unread(review), await unread(review2)]).toEqual([false, false]);
   });
@@ -368,5 +369,38 @@ describe('déclenchement', () => {
     await wait(3000);
     expect(await unread(n)).toBe(false);
     expect(await M.Notification.countDocuments({ type: 'booking_paid_owner', readAt: null })).toBe(1);
+  });
+});
+
+describe('667 — fin de service : une seule information reste à voir, la dernière', () => {
+  const DONE = { status: 'paid', paymentStatus: 'paid', confirmationStatus: 'confirmed', payoutStatus: 'completed' };
+  test('prestataire : « Retour confirmé » et « Crédité » lues, « Réservation terminée · avis » reste jusqu\'à l\'avis', async () => {
+    const b = await booking(DONE);
+    const ret = await sitterNotif('handover_return_confirmed', { bookingId: b });
+    expect((await pass('sitter')).read).toBe(0); // seule, elle reste à voir
+    const wal = await sitterNotif('wallet_credited', { bookingId: b, amount: '18' });
+    await pass('sitter');
+    expect([await unread(ret), await unread(wal)]).toEqual([false, true]);
+    const end = await sitterNotif('BOOKING_COMPLETED', { bookingId: b });
+    await pass('sitter');
+    expect([await unread(wal), await unread(end)]).toEqual([false, true]);
+    await raw(M.Review, { bookingId: b, reviewerId: sitter, revieweeId: owner, rating: 5 });
+    await pass('sitter');
+    expect(await unread(end)).toBe(false);
+  });
+  test('un message ou un autre dossier ne remplace rien', async () => {
+    const b = await booking(DONE); const b2 = await booking(DONE);
+    const ret = await sitterNotif('handover_return_confirmed', { bookingId: b });
+    await sitterNotif('NEW_MESSAGE', { bookingId: b, conversationId: id() });
+    await sitterNotif('wallet_credited', { bookingId: b2 });
+    await pass('sitter');
+    expect(await unread(ret)).toBe(true);
+  });
+  test('propriétaire : « Réservation terminée » laisse la place à la demande d\'avis nommée', async () => {
+    const b = await booking(DONE);
+    const end = await notif('BOOKING_COMPLETED', { bookingId: b });
+    const ask = await notif('review_request_617', { bookingId: b, providerName: 'Paul' });
+    await pass();
+    expect([await unread(end), await unread(ask)]).toEqual([false, true]);
   });
 });

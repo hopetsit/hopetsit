@@ -64,7 +64,7 @@
     "emailBody": "<p>Twoje zgłoszenie zostało odrzucone przez właściciela. Aplikuj dalej na inne oferty.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Otwórz w aplikacji</a></p>"
   },
   "NEW_MESSAGE": {
-    "title": "Nowa wiadomość od {{senderName}}",
+    "title": "{{senderName}} · Nowa wiadomość",
     "body": "{{preview}}",
     "emailSubject": "{{senderName}} napisał(a) do Ciebie na HoPetSit",
     "emailBody": "<p><strong>{{senderName}}</strong> wysłał Ci nową wiadomość:</p><blockquote>{{preview}}</blockquote><p data-rh2411=\"1\" style=\"color:#666;margin-bottom:8px\">Odpowiedz jednym kliknięciem, używając przycisku poniżej — na stronie lub w aplikacji. Nie odpowiadaj na tego e-maila: {{senderName}} go nie otrzyma.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#2563EB;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Otwórz rozmowę</a></p><p style=\"color:#666;font-size:12px;\">Jeśli przycisk nie działa, skopiuj ten link do przeglądarki: {{emailLink}}</p>"

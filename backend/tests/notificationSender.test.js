@@ -124,7 +124,7 @@ describe('sendNotification', () => {
       data: { conversationId: CONV, messageId: 'm'.repeat(24).replace(/m/g, 'a'), preview: 'Hi' },
     });
     const title = mockSendMulticast.mock.calls[0][0].notification.title;
-    expect(title.trim().endsWith('Camille') || title.includes('HoPetSit')).toBe(true);
+    expect(title).toMatch(/^(Camille|HoPetSit) · \S/); // 667 — « Camille · Nouveau message »
   });
 
   test('catégorie coupée → ni push ni e-mail, in-app conservée', async () => {

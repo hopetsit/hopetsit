@@ -513,15 +513,24 @@ const sendPush = async (tokens, title, body, data, opts = {}) => {
   for (const [b, list] of lots) {
     if (!list.length) continue;
     if (b != null) out.badges.push({ badge: b, tokens: list.length });
-    const r = await sendPushBatch(list, title, body, data, { ...opts, badge: b });
-    out.successCount += r?.successCount || 0;
-    out.failureCount += r?.failureCount || 0;
-    out.responses.push(...(r?.responses || []));
-    noteResults(list, r, false);
+    // 667 — un lot par capacité d'affichage quand la notification a une image (sinon un seul lot, comme avant).
+    const groups = new Map();
+    for (const t of list) {
+      const cap = opts.rich ? require('../utils/rdvPush667').capability667(tokens.platformByToken?.get(t), tokens.buildByToken?.get(t)) : '';
+      if (!groups.has(cap)) groups.set(cap, []);
+      groups.get(cap).push(t);
+    }
+    for (const [cap, sub] of groups) {
+      const r = await sendPushBatch(sub, title, body, data, { ...opts, badge: b, cap });
+      out.successCount += r?.successCount || 0;
+      out.failureCount += r?.failureCount || 0;
+      out.responses.push(...(r?.responses || []));
+      noteResults(sub, r, false);
+    }
   }
   if (genericList.length) {
     const g = opts.generic;
-    const r = await sendPushBatch(genericList, g.title, g.body, g.data || {}, { ...opts, badge: null, collapseId: null });
+    const r = await sendPushBatch(genericList, g.title, g.body, g.data || {}, { ...opts, badge: null, collapseId: null, rich: null });
     out.successCount += r?.successCount || 0;
     out.failureCount += r?.failureCount || 0;
     out.responses.push(...(r?.responses || []));
@@ -533,7 +542,7 @@ const sendPush = async (tokens, title, body, data, opts = {}) => {
 
 const purgeAll663 = () => require('./pushTrace663').purgeAllEnabled();
 
-const sendPushBatch = async (list, title, body, data, { userId, role, sound, badge = null, collapseId = null } = {}) => {
+const sendPushBatch = async (list, title, body, data, { userId, role, sound, badge = null, collapseId = null, rich = null, cap = '' } = {}) => {
   // v565 §2 — son choisi par l'utilisateur (défaut = comportement v558).
   const snd = pushSoundConfig(sound);
   // v599 (ZOE) — Daniel : « à chaque message, pas besoin ». Une seule
@@ -577,6 +586,21 @@ const sendPushBatch = async (list, title, body, data, { userId, role, sound, bad
       },
     },
   };
+  // 667 (paquet « Push » de Daniel) — rappel et départ de balade : grande image + « Voir la balade » / « Écrire à … ».
+  if (rich) {
+    if (rich.ttlSec) {
+      message.android.ttl = rich.ttlSec * 1000;
+      message.apns.headers['apns-expiration'] = String(Math.floor(Date.now() / 1000) + rich.ttlSec);
+    }
+    if (cap === 'ios' || cap === 'data') Object.assign(message.data, rich.data);
+    if (cap === 'ios') message.apns.payload.aps['mutable-content'] = 1; // l'extension de l'app pose image et boutons
+    if (cap === 'image') message.android.notification.imageUrl = rich.image; // Android sait montrer l'image, pas les boutons
+    if (cap === 'data') {
+      // Seule l'app sait poser des boutons sur Android : le message part SANS bloc « notification », l'app l'affiche.
+      message.data.title = String(title || ''); message.data.body = String(body || '');
+      delete message.notification; delete message.android.notification;
+    }
+  }
   const result = await firebaseAdmin.messaging().sendEachForMulticast(message);
   if (result && (result.failureCount || 0) > 0) {
     logger.warn(
@@ -789,8 +813,14 @@ const prepareNotification = async ({ userId, role, type, rawData = {}, emailExtr
   // ouvre sa session sans mot de passe (/posts/confirmer?l=<jeton>&next=<cible>), sinon il
   // tombe sur la page de connexion (mesuré le 23/10 : 32 candidatures → 0 réponse).
   renderData.emailLink = await leadOwnerEmailLink(role, userId, renderData.emailLink, SITE_BASE);
-  const title = render(tmpl.title, renderData);
-  const body = render(tmpl.body, renderData);
+  // 667 — l'animal et le prénom dans la notification, quand ils sont connus ; l'e-mail garde son texte complet.
+  if (!data.push667) {
+    const p667 = await require('../utils/rdvPush667').build667({ type, role, data });
+    if (p667) data.push667 = p667;
+  }
+  const named667 = require('../utils/rdvPush667').render667(data.push667, locale);
+  const title = named667 ? named667.title : render(tmpl.title, renderData);
+  const body = named667 ? named667.body : render(tmpl.body, renderData);
   const emailSubject = render(tmpl.emailSubject, renderData);
   // v566 — gabarit commun (viewport mobile, bouton centré, lien de secours, pied de
   // page traduit) + repli texte avec le lien (clients mail sans HTML).
@@ -1156,6 +1186,7 @@ const sendNotification = async ({
         {
           userId, role, sound: prefs.sound, badge: badgeCount, badgeTokens: allTokens.badgeTokens,
           badgeForToken, // 610
+          rich: await require('../utils/rdvPush667').rich667({ type, data, locale }), // 667 — image et boutons
           // v599 — une notification par conversation.
           collapseId: conversationIdForPush ? `conv:${conversationIdForPush}` : null,
           generic: generic663, // 663
@@ -1386,6 +1417,8 @@ const renderNotificationContent = (type, data = {}, userLanguage) => {
   try {
     const locale = resolveLocale(userLanguage);
     let safeData = data && typeof data === 'object' ? data : {};
+    const named667 = require('../utils/rdvPush667').render667(safeData.push667, locale); // 667 — mêmes mots qu'à l'envoi
+    if (named667) return named667;
     // 615 (ZOE) — la cloche RE-REND le texte à la lecture : il faut les mêmes
     // compléments qu'à l'envoi, sinon le texte est troué (mesuré sur le banc :
     // « Camille Durand cherche  · . » pour une alerte 612, et le texte

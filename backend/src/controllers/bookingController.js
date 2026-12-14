@@ -7146,26 +7146,9 @@ const confirmService = async (req, res) => {
         { $set: { status: 'ended', endedAt: new Date() } },
       );
     } catch (e) { logger.warn('[confirmService] walk session close failed', e); }
-    // Release now (best-effort ; le scheduler rattrape sinon). IMPORTANT : le
-    // payout exige booking.status='paid' (cf processProviderPayoutForBooking),
-    // donc on le fait AVANT le hook de complétion.
-    try {
-      await processProviderPayoutForBooking(booking);
-    } catch (e) { logger.warn('[confirmService] payout release failed (scheduler will retry)', e); }
-    // v23.1.271 — Daniel : "top sitter/walker reste à 0". Le statut Top
-    // (loyalty) ne se mettait jamais à jour car le flux de confirmation ne
-    // déclenchait pas onBookingCompleted. On le déclenche ici : recompute Top
-    // sitter/walker + Premium owner + crédits fidélité (les compteurs incluent
-    // désormais les services confirmés, cf loyaltyService).
-    try {
-      await onBookingCompleted(booking);
-    } catch (e) { logger.warn('[confirmService] loyalty hook failed', e?.message || e); }
-    // 0412 (B3) — demande d'avis au propriétaire (cloche + push, jamais d'e-mail ; l'e-mail « avis » part 2 à 6 jours
-    // plus tard par le cycle de vie). Elle n'était envoyée que par l'ancien `completeBooking`, que le parcours réel
-    // n'appelle plus. Une seule fois par réservation (registre ReviewRequest617). Ne lève jamais.
-    try {
-      require('../services/reviewRequest617').requestReviewForBooking(booking).catch(() => {});
-    } catch (e) { logger.warn(`[confirmService] demande d'avis : ${e?.message || e}`); }
+    // 667 (Daniel, 14/12 : « mettre tout dans le bon ordre ») — la cloche raconte l'histoire dans l'ordre :
+    // « Retour confirmé », puis « Crédité sur le wallet », puis « Réservation terminée · laisse un avis ».
+    // Avant, « Retour confirmé » partait en DERNIER et se retrouvait tout en haut.
     try {
       const { sendNotification } = require('../services/notificationSender');
       const buildEmailLink = require('../utils/emailLinkBuilder').buildEmailLink;
@@ -7186,6 +7169,26 @@ const confirmService = async (req, res) => {
         });
       }
     } catch (e) { logger.warn('[confirmService] notif failed', e); }
+    // Release now (best-effort ; le scheduler rattrape sinon). IMPORTANT : le
+    // payout exige booking.status='paid' (cf processProviderPayoutForBooking),
+    // donc on le fait AVANT le hook de complétion.
+    try {
+      await processProviderPayoutForBooking(booking);
+    } catch (e) { logger.warn('[confirmService] payout release failed (scheduler will retry)', e); }
+    // v23.1.271 — Daniel : "top sitter/walker reste à 0". Le statut Top
+    // (loyalty) ne se mettait jamais à jour car le flux de confirmation ne
+    // déclenchait pas onBookingCompleted. On le déclenche ici : recompute Top
+    // sitter/walker + Premium owner + crédits fidélité (les compteurs incluent
+    // désormais les services confirmés, cf loyaltyService).
+    try {
+      await onBookingCompleted(booking);
+    } catch (e) { logger.warn('[confirmService] loyalty hook failed', e?.message || e); }
+    // 0412 (B3) — demande d'avis au propriétaire (cloche + push, jamais d'e-mail ; l'e-mail « avis » part 2 à 6 jours
+    // plus tard par le cycle de vie). Elle n'était envoyée que par l'ancien `completeBooking`, que le parcours réel
+    // n'appelle plus. Une seule fois par réservation (registre ReviewRequest617). Ne lève jamais.
+    try {
+      require('../services/reviewRequest617').requestReviewForBooking(booking).catch(() => {});
+    } catch (e) { logger.warn(`[confirmService] demande d'avis : ${e?.message || e}`); }
     return res.json({
       success: true,
       confirmationStatus: 'confirmed',

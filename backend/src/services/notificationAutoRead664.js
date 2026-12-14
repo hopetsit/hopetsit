@@ -8,7 +8,10 @@
  *     toute seule dès que c'est fait, ou que ce n'est plus possible (demande pourvue, annulée, passée…) ;
  *   · une fois une étape du dossier franchie, les notifications des étapes d'AVANT (même demande, même
  *     réservation) passent aussi en lues ; celle de l'étape en cours reste non lue ;
- *   · l'information finale (remboursé, versé, refusé…) reste comme avant : lue quand on l'ouvre ;
+ *   · 667 (Daniel, 14/12 : « qui sont lues une fois l'action finie ou validée ») — fin d'un service : seule la
+ *     DERNIÈRE information du dossier reste non lue (« Réservation terminée · laisse un avis », jusqu'à l'avis) ;
+ *     « Retour confirmé », « Crédité sur le wallet »… passent en lues dès que la suivante est arrivée ;
+ *   · les autres informations finales (remboursé, versé, refusé…) : lues quand on les ouvre ;
  *   · dans le doute (dossier illisible, type inconnu) : on ne touche à rien.
  *
  * L'état vient TOUJOURS de la base (réservation, candidature, demande, amitié, avis…), jamais du texte. Décision
@@ -94,9 +97,13 @@ const OTHER = new Set(['new_message', 'application_new', 'application_pricing_up
   'live_tracking_request_received', 'kyc_rejected', 'kyc_payment_succeeded', 'owner_publish_nudge_2711',
   'app_update_664', 'app_update_0912', 'service_disputed', 'payout_failed']);
 const APP_TARGET = { app_update_664: 666, app_update_0912: 660 };
+// 667 — informations de fin de service : remplacées par la suivante du même dossier.
+const FINAL_INFO = new Set(['handover_return_confirmed', 'handover_return_auto', 'service_confirmed', 'walk_finished', 'wallet_credited', 'booking_completed']);
+// Ne fait pas avancer le dossier : ne « remplace » donc rien.
+const NOT_A_STEP = new Set(['new_message', 'live_session_ended', 'live_still_active', 'live_tracking_request_received', 'live_tracking_accepted', 'live_tracking_refused']);
 const known664 = (type) => {
   const t = String(type || '').toLowerCase();
-  return t in BOOKING_DONE_AT || NEW_REQUEST.has(t) || REVIEW.has(t) || OTHER.has(t);
+  return t in BOOKING_DONE_AT || NEW_REQUEST.has(t) || REVIEW.has(t) || OTHER.has(t) || FINAL_INFO.has(t);
 };
 
 /** Réponse du prestataire à un prix proposé (envoyée sous le type `application_new`). */
@@ -109,7 +116,7 @@ const isWholeRequest = (d) => !!d.reminder615 || d.reminder617 === 'x48' || !!d.
  * Décision pour UNE notification. Pure. Renvoie la raison (chaîne) si elle doit passer en lue, sinon null.
  * ctx : { now, mine:Set<id>, bookings, apps, appsByPost, posts, friendships, invites, conversations, messages :
  *         Map (id → document ou null si lu et introuvable ; absent = pas lu → on ne décide rien),
- *         reviewed:Set<bookingId>, me:{ kycVerified, appBuild, lastPublishedAt } }
+ *         reviewed:Set<bookingId>, steps:Map<bookingId, [{ id, type }]> (notifications du dossier, lues ou non), me:{ kycVerified, appBuild, lastPublishedAt } }
  */
 function decide664(n, ctx) {
   const t = String((n && n.type) || '').toLowerCase();
@@ -151,6 +158,14 @@ function decide664(n, ctx) {
     if (t === 'handover_picked_up' && (h.pickupOwnerConfirmedAt || h.pickupAutoConfirmedAt)) return 'step_done';
     if ((t === 'handover_returned' || t === 'service_completion_request') && b.confirmationStatus === 'disputed') return 'answered';
     return null;
+  }
+  // 667 — fin de service : remplacée par une information plus récente du même dossier ? « Réservation terminée »
+  // demande un avis : seule la demande d'avis nommée (« Comment s'est passée la garde avec Inès ? ») la remplace.
+  if (FINAL_INFO.has(t) && bookingId) {
+    const self = String(n._id || '');
+    const next = ((ctx.steps && ctx.steps.get(bookingId)) || []).some((x) => x.id > self && x.type !== t
+      && (t === 'booking_completed' ? x.type === 'review_request_617' : !NOT_A_STEP.has(x.type)));
+    if (self && next) return 'next_step';
   }
   if (REVIEW.has(t)) {
     if (!bookingId) return null;
@@ -307,7 +322,7 @@ async function loadContext664(notifs, profiles, now) {
   const M = (name) => require(`../models/${name}`);
   const ctx = {
     now, mine, bookings: new Map(), apps: new Map(), appsByPost: new Map(), posts: new Map(), friendships: new Map(),
-    invites: new Map(), conversations: new Map(), messages: new Map(), reviewed: new Set(), me: {},
+    invites: new Map(), conversations: new Map(), messages: new Map(), reviewed: new Set(), steps: new Map(), me: {},
   };
 
   const appIds = pick('applicationId');
@@ -338,6 +353,16 @@ async function loadContext664(notifs, profiles, now) {
       const ids = pick('bookingId', (n) => REVIEW.has(String(n.type).toLowerCase()));
       if (!ids.length) return;
       for (const r of await M('Review').find({ bookingId: { $in: ids }, reviewerId: { $in: mineIds } }).select('bookingId').lean()) ctx.reviewed.add(String(r.bookingId));
+    })(),
+    (async () => {
+      const ids = pick('bookingId', (n) => FINAL_INFO.has(String(n.type).toLowerCase()));
+      if (!ids.length) return;
+      const { recipientFilter } = require('../utils/notifPerson610');
+      for (const x of await M('Notification').find({ ...recipientFilter(profiles), 'data.bookingId': { $in: ids } }).select('type data.bookingId').lean()) {
+        const k = oid(x.data && x.data.bookingId);
+        if (!ctx.steps.has(k)) ctx.steps.set(k, []);
+        ctx.steps.get(k).push({ id: String(x._id), type: String(x.type).toLowerCase() });
+      }
     })(),
     (async () => {
       if (!has('kyc_rejected', 'kyc_payment_succeeded', 'app_update_664', 'app_update_0912')) return;

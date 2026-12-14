@@ -275,6 +275,8 @@ describe('B3 — demande d\'avis', () => {
     // le prestataire reçoit toujours « rendu confirmé » et « réservation terminée »
     expect(of('handover_return_confirmed')).toHaveLength(1);
     expect(of('BOOKING_COMPLETED').map((p) => p.role).sort()).toEqual(['owner', 'sitter']);
+    // 667 — dans l'ordre de l'histoire : rendu confirmé AVANT « réservation terminée ».
+    expect(of('handover_return_confirmed')[0]).toBe(mockSent.find((p) => ['handover_return_confirmed', 'wallet_credited', 'BOOKING_COMPLETED'].includes(p.type)));
     // 2e appel (déjà confirmé) puis rappel direct : pas de 2e demande
     await call(ctl.confirmService, { user: { id: String(ownerId), role: 'owner' }, params: { id: String(b._id) } });
     expect(await review.requestReviewForBooking(await Booking.findById(b._id))).toMatchObject({ sent: false, why: 'already' });

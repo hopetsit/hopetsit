@@ -180,16 +180,21 @@ function seededRandom(seed) {
 
 /**
  * Choisit 3 à 5 parcs (moins s'il n'y en a pas assez) et un type de peluche
- * pour chacun. [parks] = [{ _id, lat, lng }], déjà filtrés.
+ * pour chacun. [parks] = [{ _id, lat, lng, far }], déjà filtrés.
+ * 667 — un lieu `far` (5 à 10 km du centre) ne passe jamais devant un lieu proche : les 3 premières peluches sont
+ * proches tant qu'il y a des lieux proches.
  */
+const NEAR_MIN_667 = 3;
 function pickPlushies(parks, cityKey, day) {
   const rnd = seededRandom(hashString(`${cityKey}|${day}`));
   const want = 3 + Math.floor(rnd() * 3);
   const pool = [...parks].sort((a, b) => String(a._id).localeCompare(String(b._id)));
   const out = [];
   while (out.length < want && pool.length) {
-    const i = Math.floor(rnd() * pool.length);
-    const p = pool.splice(i, 1)[0];
+    const near = out.length < NEAR_MIN_667 ? pool.filter((x) => !x.far) : [];
+    const from = near.length ? near : pool;
+    const p = from[Math.floor(rnd() * from.length)];
+    pool.splice(pool.indexOf(p), 1);
     out.push({ slot: out.length, park: p, type: PLUSH_TYPES[Math.floor(rnd() * PLUSH_TYPES.length)] });
   }
   return out;
@@ -469,7 +474,11 @@ function goldenSlotFor(picks, lastGoldenPoiId) {
   return other ? other.slot : picks[0].slot;
 }
 
-async function ensureDraw(city, { now = Date.now() } = {}) {
+/**
+ * [nearOnly] (667) : complément autour d'une personne — lieux à 5 km seulement, jamais de dorée (la ville a déjà
+ * les siennes).
+ */
+async function ensureDraw(city, { now = Date.now(), nearOnly = false } = {}) {
   const day = dayKeyFor(city.lng, now, city.lat);
   if (await PawPlush.exists({ cityKey: city.key, day })) return { day, created: 0 };
   const taken = new Set();
@@ -481,13 +490,16 @@ async function ensureDraw(city, { now = Date.now() } = {}) {
   // baignade), puis les fontaines et plages OSM. Jamais une route ni une
   // adresse privée. 618 : dès que le vivier a moins de POOL_MIN lieux (pour
   // que les peluches puissent changer de place), puis rayon élargi.
-  // Ordre : d'abord d'autres parcs à chiens (rayon élargi) — avec 3 parcs ou
-  // plus, le tirage reste 100 % parcs à chiens (règle 610) ; les lieux publics
-  // de repli n'entrent que s'il y a moins de 3 parcs.
-  if (parks.length < POOL_MIN) parks = parks.concat(await parkSites(city, day, taken, PARK_RADIUS_WIDE_KM));
+  // 667 (14/12, Daniel à Pego : « les peluches ont disparu ») — mesuré en prod : 5 peluches posées pour Pego, AUCUNE à
+  // moins de 5 km de lui, alors que 4 fontaines étaient tout près. Le tirage allait chercher des parcs jusqu'à 10 km
+  // AVANT les lieux publics proches. Ordre désormais : le PROCHE d'abord (parcs à 5 km, puis lieux publics à 5 km s'il
+  // y a moins de 3 parcs) ; le lointain (`far`) ne fait que compléter le vivier. Avec 3 parcs proches ou plus, le
+  // tirage reste 100 % parcs à chiens (règle 610).
   if (parks.length < 3) parks = parks.concat(await fallbackSites(city, day, taken, PARK_RADIUS_KM, parks));
-  if (parks.length < 3 || (parks.length < POOL_MIN && parks.some((p) => p.fallback))) {
-    parks = parks.concat(await fallbackSites(city, day, taken, PARK_RADIUS_WIDE_KM, parks));
+  if (!nearOnly && parks.length < POOL_MIN) {
+    const far = (list) => list.map((x) => ({ ...x, far: true }));
+    parks = parks.concat(far(await parkSites(city, day, taken, PARK_RADIUS_WIDE_KM)));
+    if (parks.length < 3) parks = parks.concat(far(await fallbackSites(city, day, taken, PARK_RADIUS_WIDE_KM, parks)));
   }
   if (!parks.length) return { day, created: 0 };
   // Rotation : les lieux des jours précédents de CETTE ville.
@@ -499,7 +511,7 @@ async function ensureDraw(city, { now = Date.now() } = {}) {
   previous.forEach((x) => usedByDay.get(x.day) && usedByDay.get(x.day).add(String(x.poiId)));
   const candidates = rotationCandidates(parks, usedByDay, city.key, day);
   const picks = pickPlushies(candidates, city.key, day);
-  const golden = isGoldenDay(city.key, day);
+  const golden = !nearOnly && isGoldenDay(city.key, day);
   let goldenSlot = -1;
   if (golden) {
     const lastGold = await PawPlush.findOne({ cityKey: city.key, golden: true, copyOf: null, day: { $lt: day } })
@@ -751,6 +763,25 @@ function publicPlush(p) {
 
 // ── API ─────────────────────────────────────────────────────────────────────
 
+// 667 — la liste attendait une lecture par ville du voisinage, l'une après l'autre, à CHAQUE appel (mesuré en prod le
+// 14/12 : 3,4 s à Paris, 12,3 s à Dallas ; l'iPhone abandonnait). Un tirage fait n'est plus relu, une zone sans aucun
+// lieu n'est retentée qu'une fois par heure, et les zones se lisent ensemble.
+const EMPTY_RETRY_MS_667 = 60 * 60 * 1000;
+const _drawn667 = new Map(); // `${clé}|${jour}` → ne plus regarder avant (ms)
+async function drawOnce667(city, { now, nearOnly = false }) {
+  const k = `${city.key}|${dayKeyFor(city.lng, now, city.lat)}`;
+  if ((_drawn667.get(k) || 0) > now) return;
+  try {
+    const r = await ensureDraw(city, { now, nearOnly });
+    const posed = r.created > 0 || await PawPlush.exists({ cityKey: city.key, day: r.day });
+    if (_drawn667.size > 4000) _drawn667.clear();
+    _drawn667.set(k, now + (posed ? 26 * 60 * 60 * 1000 : EMPTY_RETRY_MS_667));
+  } catch (e) { logger.warn(`[plush] ${city.key} : ${e.message}`); }
+}
+
+/** 667 — case de ~5 km autour d'une personne, pour le complément de proximité. */
+const nearKey667 = (lat, lng) => `z:n:${Math.floor(lat / 0.05)}:${Math.floor(lng / 0.05)}`;
+
 async function listActive({ userId, lat, lng, now = Date.now() }) {
   await fixIndexesOnce();
   const empty = {
@@ -764,9 +795,7 @@ async function listActive({ userId, lat, lng, now = Date.now() }) {
   const walking = !!walkSessionOf(me.ids, now);
   const cities = (await activeCities({ now }))
     .filter((c) => metersBetween(lat, lng, c.lat, c.lng) <= CITY_REACH_KM * 1000);
-  for (const c of cities) {
-    try { await ensureDraw(c, { now }); } catch (e) { logger.warn(`[plush] ${c.key} : ${e.message}`); }
-  }
+  for (let i = 0; i < cities.length; i += 8) await Promise.all(cities.slice(i, i + 8).map((c) => drawOnce667(c, { now })));
   const today = dayKeyFor(lng, now, lat);
   const days = [...new Set([today, ...cities.map((c) => dayKeyFor(c.lng, now, c.lat))])];
   const area = { $geoWithin: { $centerSphere: [[lng, lat], VIEW_RADIUS_M / 6371000] } };
@@ -787,6 +816,12 @@ async function listActive({ userId, lat, lng, now = Date.now() }) {
       $or: [{ caughtByPerson: null }, { golden: { $ne: true }, caughtByPerson: { $ne: me.key } }],
     }
     : { day: { $in: days }, caughtByPerson: null, testCopy: { $ne: true }, location: area };
+  // 667 — rien à 5 km de cette personne (elle est loin du centre de sa ville) : un complément autour d'ELLE, une fois
+  // par jour et par case de ~5 km, sur de vrais lieux publics. Pas pour un compte de test, ni quota du jour atteint.
+  if (!me.test && !caughtToday && !(await PawPlush.exists({ day: { $in: days }, copyOf: null, location: area }))) {
+    const label = [...cities].sort((a, b) => metersBetween(lat, lng, a.lat, a.lng) - metersBetween(lat, lng, b.lat, b.lng))[0]?.label || '';
+    await drawOnce667({ key: nearKey667(lat, lng), label, lat, lng }, { now, nearOnly: true });
+  }
   // Le compte de test ne revoit pas celles dont il a déjà une copie.
   // Peluches dont j'ai déjà une copie (test, ou « à deux » du 611) : plus montrées.
   const mine = new Set((await PawPlush.find({ caughtByPerson: me.key, copyOf: { $ne: null }, day: { $in: days } })
@@ -1102,6 +1137,7 @@ const PLUSH_RULES = Object.freeze({
 });
 
 module.exports = {
+  nearKey667, _resetDraws667: () => _drawn667.clear(), // 667
   PLUSH_RULES,
   MONTHLY_POINTS,
   MONTHLY_START_KEY,
