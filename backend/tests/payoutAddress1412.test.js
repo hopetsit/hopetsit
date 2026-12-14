@@ -21,12 +21,12 @@ describe('province du titulaire', () => {
   });
   test('code postal saisi : province directe, aucun appel réseau', async () => {
     net(() => null);
-    expect(await pa.resolvePayoutAddress({ countryCode: 'ES', postalCode: '03780' })).toEqual({ postalCode: '03780', state: 'ES-A' });
+    expect(await pa.resolvePayoutAddress({ countryCode: 'ES', postalCode: '03780' })).toMatchObject({ countryCode: 'ES', postalCode: '03780', state: 'ES-A' });
     expect(calls).toEqual([]);
   });
   test('Pego sans code postal (le vrai cas) : 03780 / ES-A, jamais Madrid ; position arrondie', async () => {
     net((u) => (u.includes('/search') ? [row('es', '03780', 'ES-A', 'ES-VC')] : row('es', '03769', 'ES-A', 'ES-VC')));
-    expect(await pa.resolvePayoutAddress({ countryCode: 'ES', city: 'Pego', coordinates: [-0.0584209, 38.8428083], residenceCountry: 'ES' })).toEqual({ postalCode: '03780', state: 'ES-A' });
+    expect(await pa.resolvePayoutAddress({ countryCode: 'ES', city: 'Pego', coordinates: [-0.0584209, 38.8428083], residenceCountry: 'ES' })).toMatchObject({ postalCode: '03780', state: 'ES-A' });
     expect(calls.join(' ')).not.toContain('38.8428');
   });
   test('deux villes du même nom : la position tranche', async () => {
@@ -38,15 +38,23 @@ describe('province du titulaire', () => {
     expect((await pa.resolvePayoutAddress({ countryCode: 'IT', postalCode: '20121' })).state).toBe('IT-MI');
     expect((await pa.resolvePayoutAddress({ countryCode: 'IT', postalCode: '11100' })).state).toBe('IT-23');
   });
-  test('introuvable, ou habitant d\'un autre pays : erreur claire, rien d\'inventé', async () => {
+  test('introuvable : erreur claire, rien d\'inventé', async () => {
     net(() => null);
     await expect(pa.resolvePayoutAddress({ countryCode: 'ES', city: 'Pego' })).rejects.toMatchObject({ code: 'PAYOUT_ADDRESS_INCOMPLETE' });
-    await expect(pa.resolvePayoutAddress({ countryCode: 'ES', postalCode: '33000', residenceCountry: 'FR' })).rejects.toThrow(/profil FR, banque ES/);
   });
   test('France : rien ne change, aucun appel', async () => {
     net(() => null);
-    expect(await pa.resolvePayoutAddress({ countryCode: 'FR', city: 'Paris', postalCode: '75017' })).toEqual({ postalCode: '75017', state: '' });
+    expect(await pa.resolvePayoutAddress({ countryCode: 'FR', city: 'Paris', postalCode: '75017' })).toMatchObject({ countryCode: 'FR', postalCode: '75017', state: '', exact: false });
     expect(calls).toEqual([]);
+  });
+  test('banque ailleurs (règle de Daniel) : c\'est l\'adresse du domicile qui part, avec son pays', async () => {
+    net(() => null);
+    expect(await pa.resolvePayoutAddress({ countryCode: 'ES', postalCode: '33000', city: 'Bordeaux', residenceCountry: 'FR' })).toEqual({ countryCode: 'FR', postalCode: '33000', state: '', exact: true });
+    expect(await pa.resolvePayoutAddress({ countryCode: 'FR', postalCode: '03780', residenceCountry: 'ES' })).toEqual({ countryCode: 'ES', postalCode: '03780', state: 'ES-A', exact: true });
+    net((u) => (u.includes('/reverse') ? row('gb', 'SW1A 1AA', undefined, 'GB-ENG') : null));
+    expect(await pa.resolvePayoutAddress({ countryCode: 'IT', city: 'London', coordinates: [-0.14, 51.5], residenceCountry: 'UK' })).toEqual({ countryCode: 'GB', postalCode: 'SW1A 1AA', state: '', exact: true });
+    net(() => [row('us', '75205', 'US-TX-113', 'US-TX')]);
+    expect(await pa.resolvePayoutAddress({ countryCode: 'ES', postalCode: '75205', residenceCountry: 'US' })).toEqual({ countryCode: 'US', postalCode: '75205', state: 'US-TX', exact: true });
   });
   test('corps envoyé à Airwallex : ES-A, 03780, rue d\'au moins 5 caractères ; France sans « state »', async () => {
     net((u) => (u.includes('/search') ? [row('es', '03780', 'ES-A')] : row('es', '03769', 'ES-A')));
@@ -59,7 +67,10 @@ describe('province du titulaire', () => {
       const awx = require('../src/services/airwallexService');
       await awx.createBeneficiary({ providerId: 'p', holderName: 'A B', iban: 'ES9121000418450200051332', addressLine: 'Pego', addressCity: 'Pego', addressCountryCode: 'ES', addressCoordinates: [-0.058, 38.842], residenceCountry: 'ES' });
       await awx.createBeneficiary({ providerId: 'p', holderName: 'A B', iban: 'FR7630006000011234567890189', addressLine: '1 rue X', addressCity: 'Paris', addressCountryCode: 'FR', postalCode: '75017' });
+      await awx.createBeneficiary({ providerId: 'p', holderName: 'A B', iban: 'ES9121000418450200051332', addressLine: '3 rue Y', addressCity: 'Bordeaux', addressCountryCode: 'ES', postalCode: '33000', residenceCountry: 'FR' });
     } finally { global.fetch = old; }
+    expect(sent[2].beneficiary.address).toEqual({ street_address: '3 rue Y', city: 'Bordeaux', country_code: 'FR', postcode: '33000' });
+    expect(sent[2].beneficiary.bank_details.bank_country_code).toBe('ES');
     expect(sent[0].beneficiary.address).toEqual({ street_address: 'Pego, 03780 Pego', city: 'Pego', country_code: 'ES', postcode: '03780', state: 'ES-A' });
     expect(sent[1].beneficiary.address).toEqual({ street_address: '1 rue X', city: 'Paris', country_code: 'FR', postcode: '75017' });
   });

@@ -667,7 +667,7 @@ async function createBeneficiary({
   // v23.1.383 — adresse calculée AVANT l'appel pour pouvoir la joindre au
   // message d'erreur si Airwallex la rejette (diagnostic admin).
   const benefAddress = (() => {
-    const cc = (addressCountryCode || country || 'ES').toUpperCase();
+    const cc = resolved.countryCode;
     // Formats de code postal par pays — un candidat extrait du profil n'est
     // retenu que s'il matche, sinon repli sur un défaut VALIDE.
     const ZIP_RE = {
@@ -698,7 +698,7 @@ async function createBeneficiary({
     const re = ZIP_RE[cc];
     const candidates = [fromProfile, fromAddress].filter(Boolean);
     const NO_DEFAULT = new Set(['US', 'CA', 'KR', 'JP', 'AU']);
-    const zip = candidates.find((z) => (re ? re.test(z) : true))
+    const zip = (resolved.exact && resolved.postalCode) || candidates.find((z) => (re ? re.test(z) : true))
       || DEFAULT_ZIP[cc] || (NO_DEFAULT.has(cc) ? '' : '1000');
     const st = resolved.state;
     let street = String(addressLine || '').trim();

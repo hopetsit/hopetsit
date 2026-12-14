@@ -8,15 +8,18 @@
  *
  * Ordre : code postal saisi → ville du profil → position du profil (arrondie à ~1 km, comme reverseCity663).
  * Rien n'est jamais inventé : province introuvable → erreur claire, le retrait reste en attente et réessaie.
- * Autres pays : adresse rendue telle quelle.
+ * Autres pays : adresse rendue telle quelle. Banque dans un autre pays que le domicile : vraie adresse du domicile.
  */
 const logger = require('./logger');
 
 const UA = 'HoPetSit/23.1 (https://www.hopetsit.com; contact@hopetsit.com)';
 const TIMEOUT_MS = 5000;
 const GAP_MS = 1100; // Nominatim : 1 requête par seconde au plus
-const NEEDS_STATE = new Set(['ES', 'IT']);
+const FIVE_DIGITS = new Set(['ES', 'IT']);
+// Pays où Airwallex exige la province / l'État (schémas relus le 14/12).
+const NEEDS_STATE = new Set(['ES', 'IT', 'US', 'CA', 'AU']);
 const ZIP_RE = /^\d{5}$/;
+const ZIP_ANY = /^(?=.*\d)[A-Za-z0-9][A-Za-z0-9 -]{2,9}$/;
 
 // Espagne : les 2 premiers chiffres du code postal SONT la province.
 const ES_BY_PREFIX = {
@@ -62,29 +65,41 @@ function pick(row, cc) {
   const a = (Array.isArray(row) ? row[0] : row) || {};
   const ad = a.address || {};
   if (String(ad.country_code || '').toUpperCase() !== cc) return null;
-  const postcode = ZIP_RE.test(String(ad.postcode || '')) ? String(ad.postcode) : '';
-  // lvl6 = province ; à défaut lvl4 = région (Vallée d'Aoste : IT-23, acceptée par Airwallex).
-  const iso = [ad['ISO3166-2-lvl6'], ad['ISO3166-2-lvl4']].find((v) => String(v || '').startsWith(`${cc}-`)) || '';
+  const raw = String(ad.postcode || '').trim();
+  const postcode = (FIVE_DIGITS.has(cc) ? ZIP_RE : ZIP_ANY).test(raw) ? raw : '';
+  if (!NEEDS_STATE.has(cc)) return postcode ? { postcode, state: '' } : null;
+  // Espagne, Italie : lvl6 = province, à défaut lvl4 = région (Vallée d'Aoste : IT-23). USA, Canada, Australie : lvl4.
+  const levels = FIVE_DIGITS.has(cc) ? ['ISO3166-2-lvl6', 'ISO3166-2-lvl4'] : ['ISO3166-2-lvl4'];
+  const iso = levels.map((k) => ad[k]).find((v) => String(v || '').startsWith(`${cc}-`)) || '';
   const state = (cc === 'ES' && esProvince(postcode)) || iso;
   return state ? { postcode, state } : null;
 }
 
 const incomplete = (message) => Object.assign(new Error(message), { code: 'PAYOUT_ADDRESS_INCOMPLETE' });
 
+/**
+ * → { countryCode, postalCode, state, exact }. `exact` : vraie adresse trouvée, à envoyer telle quelle.
+ * Règle de Daniel du 14/12 : « les gens ont le droit d'avoir des comptes en banque ailleurs ». Quand le profil
+ * (`residenceCountry`) est dans un autre pays que la banque, c'est l'adresse de RÉSIDENCE qui part, avec son pays.
+ */
 async function resolvePayoutAddress({ countryCode, city, postalCode, state, coordinates, residenceCountry } = {}) {
-  const cc = String(countryCode || '').toUpperCase();
+  const bankCc = String(countryCode || '').toUpperCase();
+  let home = String(residenceCountry || '').trim().toUpperCase();
+  if (home === 'UK') home = 'GB';
+  const abroad = /^[A-Z]{2}$/.test(home) && home !== bankCc;
+  const cc = abroad ? home : bankCc;
   const zip = String(postalCode || '').trim();
   let st = String(state || '').trim().toUpperCase();
-  if (!NEEDS_STATE.has(cc)) return { postalCode: zip, state: st };
+  // Même pays, hors Espagne / Italie : rien ne change.
+  if (!abroad && !FIVE_DIGITS.has(cc)) return { countryCode: cc, postalCode: zip, state: st, exact: false };
+  const out = (p, s) => ({ countryCode: cc, postalCode: p, state: s, exact: true });
   if (!st.startsWith(`${cc}-`)) st = '';
-  // IBAN espagnol d'une personne qui habite la France : son 33000 (Bordeaux) deviendrait « Asturies ». On refuse net.
-  const home = String(residenceCountry || '').trim().toUpperCase();
-  if (/^[A-Z]{2}$/.test(home) && home !== cc) throw incomplete(`Adresse du titulaire hors du pays de la banque (profil ${home}, banque ${cc}) : à compléter à la main.`);
-  if (ZIP_RE.test(zip)) {
-    if (st) return { postalCode: zip, state: st };
-    if (cc === 'ES' && esProvince(zip)) return { postalCode: zip, state: esProvince(zip) };
+  if ((FIVE_DIGITS.has(cc) ? ZIP_RE : ZIP_ANY).test(zip)) {
+    if (!NEEDS_STATE.has(cc)) return out(zip, '');
+    if (st) return out(zip, st);
+    if (cc === 'ES' && esProvince(zip)) return out(zip, esProvince(zip));
     const byZip = pick(await _get('search', { postalcode: zip, country: cc.toLowerCase(), limit: '1' }), cc);
-    if (byZip) return { postalCode: zip, state: byZip.state };
+    if (byZip) return out(zip, byZip.state);
   }
   const name = String(city || '').trim();
   const byCity = name ? pick(await _get('search', { city: name, country: cc.toLowerCase(), limit: '1' }), cc) : null;
@@ -93,10 +108,10 @@ async function resolvePayoutAddress({ countryCode, city, postalCode, state, coor
   const byPoint = hasPoint
     ? pick(await _get('reverse', { lat: lat.toFixed(2), lon: lng.toFixed(2), zoom: '16' }), cc) : null;
   // Deux villes du même nom : la position du profil tranche.
-  const agree = byCity && (!byPoint || byPoint.state === byCity.state);
-  const best = [agree ? byCity : null, byPoint].find((x) => x && x.postcode);
-  if (best) return { postalCode: best.postcode, state: best.state };
-  throw incomplete('Code postal et province introuvables : le prestataire doit indiquer son code postal dans son profil.');
+  const agree = byCity && (!byPoint || (NEEDS_STATE.has(cc) && byPoint.state === byCity.state));
+  const best = [agree ? byCity : null, byPoint, byPoint ? null : byCity].find((x) => x && x.postcode);
+  if (best) return out(best.postcode, best.state);
+  throw incomplete('Code postal introuvable : le prestataire doit indiquer son code postal dans son profil.');
 }
 
 module.exports = {

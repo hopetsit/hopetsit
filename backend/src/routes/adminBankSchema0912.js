@@ -44,7 +44,8 @@ router.get('/', requireAdmin, async (req, res) => {
       bankCountryCode: country,
       accountCurrency: currency,
       localClearingSystem: clearing || undefined,
-      addressCountryCode: country,
+      // 14/12 — ?address=FR : banque et domicile dans deux pays différents.
+      addressCountryCode: /^[A-Za-z]{2}$/.test(String(req.query.address || '')) ? String(req.query.address) : country,
     });
     return res.json({ country, currency, local, airwallex: schema || null });
   } catch (e) {
