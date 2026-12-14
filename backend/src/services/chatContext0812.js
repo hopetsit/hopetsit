@@ -222,6 +222,7 @@ function rankOf(d, now) {
     case 'booking_waiting_provider': return past ? 15 : 92;
     case 'booking_paid': return past ? 40 : 90;
     case 'application_waiting_owner': return past ? 12 : 70;
+    case 'request_open': return 60; // 667 — après une candidature ouverte, avant tout ce qui est fini
     case 'booking_done': return 35;
     case 'booking_closed': return 10;
     case 'application_not_chosen': return 20;
@@ -247,10 +248,49 @@ async function petsOf(ids) {
 }
 
 /**
+ * 667 (Daniel, 14/12 : « bouton Postuler dans la conversation quand un gardien écrit sans avoir postulé ») — demandes
+ * EN LIGNE de l'autre personne auxquelles je peux postuler avec mon profil actif et auxquelles je n'ai pas répondu.
+ * Mesuré : 13/12, trois gardiens écrivent à une propriétaire et aucun ne postule ; 14/12, même chose. Le propriétaire ne
+ * peut choisir qu'une candidature : un message seul ne mène à rien. Coupe-circuit : CHAT_APPLY_667=off.
+ */
+async function openRequests667({ viewerId, viewerRole, myOids, otherOids, now }) {
+  if (String(process.env.CHAT_APPLY_667 || '').trim().toLowerCase() === 'off') return [];
+  if (viewerRole !== 'sitter' && viewerRole !== 'walker') return [];
+  const Post = require('../models/Post');
+  const Application = require('../models/Application');
+  const posts = await Post.find({
+    ownerId: { $in: otherOids }, postType: 'request', hidden: { $ne: true }, status: { $ne: 'closed' },
+    'reservedBy.bookingId': { $in: [null] },
+    $or: require('../utils/openRequest1111').dateOpenOr(now), // même règle que les listes des prestataires
+  }).sort({ startDate: 1, createdAt: -1 }).limit(10).lean();
+  if (!posts.length) return [];
+  const { serviceFamily } = require('../utils/serviceLocation587');
+  const fits = posts.filter((p) => (serviceFamily(p.serviceTypes) === 'walk') === (viewerRole === 'walker'));
+  if (!fits.length) return [];
+  const applied = await Application.find({
+    postId: { $in: fits.map((p) => p._id) }, $or: [{ sitterId: { $in: myOids } }, { walkerId: { $in: myOids } }],
+  }).select('postId').lean();
+  const done = new Set(applied.map((a) => idOf(a.postId)));
+  const left = fits.filter((p) => !done.has(idOf(p)));
+  if (!left.length) return [];
+  // Même règle que l'envoi : trop loin = refus, donc pas de bouton.
+  const me = await require(viewerRole === 'walker' ? '../models/Walker' : '../models/Sitter').findById(viewerId).select('location').lean();
+  const { checkApplicantDistance } = require('../utils/applicationDistance1610');
+  const out = [];
+  for (const p of left) {
+    // eslint-disable-next-line no-await-in-loop
+    const d = await checkApplicantDistance({ post: p, provider: me }).catch(() => ({ ok: true }));
+    if (d.ok) out.push(p);
+  }
+  // Demandes datées d'abord (la plus proche en tête), « dates à prévoir » ensuite.
+  return [...out.filter((p) => p.startDate), ...out.filter((p) => !p.startDate)];
+}
+
+/**
  * Contexte du fil `conversation` pour l'utilisateur `viewerId`.
  * @returns {Promise<{forbidden?:true, context:null|object}>}
  */
-async function contextFor({ conversation, viewerId, now = new Date() }) {
+async function contextFor({ conversation, viewerId, viewerRole = '', now = new Date() }) {
   const Application = require('../models/Application');
   const Booking = require('../models/Booking');
   const myIds = await identity599.identityIds(viewerId);
@@ -295,6 +335,26 @@ async function contextFor({ conversation, viewerId, now = new Date() }) {
     const viewerSide = mine.has(idOf(booking.ownerId)) ? 'owner' : 'provider';
     const d = describe({ booking, viewerSide, now });
     items.push({ d, viewerSide, at: new Date(booking.updatedAt || booking.createdAt || 0).getTime(), petIds: booking.petIds || [] });
+  }
+  // 667 — sa demande en ligne, pas encore de candidature de ma part. Jamais bloquant.
+  let open667 = [];
+  try {
+    open667 = await openRequests667({ viewerId, viewerRole: String(viewerRole || '').toLowerCase(), myOids: A, otherOids: B, now });
+  } catch (e) {
+    require('../utils/logger').warn(`[chatContext0812] demandes ouvertes illisibles : ${e && e.message}`);
+  }
+  for (const [i667, post] of open667.entries()) {
+    const d = describe({ post, viewerSide: 'provider', now });
+    items.push({
+      d: {
+        ...d, state: 'request_open', awaiting: 'provider', nextAction: 'apply', providerRole: String(viewerRole).toLowerCase(),
+        serviceLocation: post.serviceLocation || '', placeChosen667: post.placeChosen667 === true,
+        animalTypes: Array.isArray(post.animalTypes) ? post.animalTypes : [],
+      },
+      viewerSide: 'provider',
+      at: -i667, // ordre d'openRequests667
+      petIds: post.petIds && post.petIds.length ? post.petIds : (post.petId ? [post.petId] : []),
+    });
   }
   if (!items.length) return { context: null };
   items.sort((x, y) => (rankOf(y.d, now) - rankOf(x.d, now)) || (y.at - x.at));

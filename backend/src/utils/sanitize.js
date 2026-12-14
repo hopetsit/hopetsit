@@ -692,6 +692,7 @@ const sanitizePost = (postDoc, opts) => {
     .map((s) => (typeof s === 'string' ? s.trim() : String(s).trim()))
     .filter(Boolean);
   post.houseSittingVenue = postDoc.houseSittingVenue || null;
+  post.placeChosen667 = postDoc.placeChosen667 === true; // 667
 
   if (postDoc.petId) {
     if (typeof postDoc.petId === 'object' && postDoc.petId._id) {

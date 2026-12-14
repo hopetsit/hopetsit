@@ -58,6 +58,16 @@ const resolveServiceLocation = ({ serviceTypes, serviceLocation, meetingPoint, h
   return {};
 };
 
+/**
+ * 667 — le propriétaire a-t-il VRAIMENT choisi le lieu ? true : valeur reçue et valide (ou visite, toujours chez lui) ;
+ * null : rien reçu, ou l'appelant dit que c'est sa valeur par défaut (`placeChosen: false`). Pure.
+ */
+const placeChosen667 = ({ serviceTypes, serviceLocation, houseSittingVenue, placeChosen } = {}) => {
+  if (serviceFamily(serviceTypes) === 'visit') return true;
+  if (placeChosen === false || placeChosen === 'false') return null;
+  return resolveServiceLocation({ serviceTypes, serviceLocation, houseSittingVenue }).serviceLocation ? true : null;
+};
+
 /** Copie le lieu d'une annonce (ou d'une candidature) vers la cible. */
 const copyServiceLocation = (from, target) => {
   if (!from || !target) return target;
@@ -70,6 +80,7 @@ const copyServiceLocation = (from, target) => {
 };
 
 module.exports = {
+  placeChosen667,
   SITTING_LOCATIONS,
   WALK_LOCATIONS,
   ALL_SERVICE_LOCATIONS,

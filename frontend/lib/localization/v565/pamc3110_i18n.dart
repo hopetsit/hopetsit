@@ -4,7 +4,7 @@
 const Map<String, Map<String, String>> pamc3110I18n =
     <String, Map<String, String>>{
   'fr': <String, String>{
-    'pamc3110_row_sub': "Page d'ouverture, bouton Balade rapide",
+    'pamc3110_row_sub': "Page d'ouverture, Balade rapide, ami en direct",
     'pamc3110_tab': "Ouverture",
     'pamc3110_open_title': "L'app s'ouvre sur",
     'pamc3110_open_sub': "Au lancement, et quand tu reviens après plus de 30 min. Un lien ou une notification garde toujours la priorité.",
@@ -30,7 +30,7 @@ const Map<String, Map<String, String>> pamc3110I18n =
     'pamc3110_qw_sec': "s", // 633
   },
   'en': <String, String>{
-    'pamc3110_row_sub': "Start screen, Quick walk button",
+    'pamc3110_row_sub': "Start screen, Quick walk, friend live",
     'pamc3110_tab': "Start screen",
     'pamc3110_open_title': "The app opens on",
     'pamc3110_open_sub': "At launch, and when you come back after more than 30 min. A link or a notification always comes first.",
@@ -56,7 +56,7 @@ const Map<String, Map<String, String>> pamc3110I18n =
     'pamc3110_qw_sec': "s", // 633
   },
   'es': <String, String>{
-    'pamc3110_row_sub': "Pantalla de inicio, botón Paseo rápido",
+    'pamc3110_row_sub': "Pantalla de inicio, Paseo rápido, amigo en directo",
     'pamc3110_tab': "Inicio",
     'pamc3110_open_title': "La app se abre en",
     'pamc3110_open_sub': "Al abrirla, y cuando vuelves tras más de 30 min. Un enlace o una notificación siempre tienen prioridad.",
@@ -82,7 +82,7 @@ const Map<String, Map<String, String>> pamc3110I18n =
     'pamc3110_qw_sec': "s", // 633
   },
   'de': <String, String>{
-    'pamc3110_row_sub': "Startbildschirm, Knopf Schneller Spaziergang",
+    'pamc3110_row_sub': "Startbildschirm, Schneller Spaziergang, Freund live",
     'pamc3110_tab': "Start",
     'pamc3110_open_title': "Die App öffnet sich mit",
     'pamc3110_open_sub': "Beim Start und wenn du nach mehr als 30 Min. zurückkommst. Ein Link oder eine Benachrichtigung hat immer Vorrang.",
@@ -108,7 +108,7 @@ const Map<String, Map<String, String>> pamc3110I18n =
     'pamc3110_qw_sec': "s", // 633
   },
   'it': <String, String>{
-    'pamc3110_row_sub': "Schermata iniziale, pulsante Passeggiata rapida",
+    'pamc3110_row_sub': "Schermata iniziale, Passeggiata rapida, amico in diretta",
     'pamc3110_tab': "Avvio",
     'pamc3110_open_title': "L'app si apre su",
     'pamc3110_open_sub': "All'avvio e quando torni dopo più di 30 min. Un link o una notifica hanno sempre la priorità.",
@@ -134,7 +134,7 @@ const Map<String, Map<String, String>> pamc3110I18n =
     'pamc3110_qw_sec': "s", // 633
   },
   'pt': <String, String>{
-    'pamc3110_row_sub': "Ecrã inicial, botão Passeio rápido",
+    'pamc3110_row_sub': "Ecrã inicial, Passeio rápido, amigo em direto",
     'pamc3110_tab': "Abertura",
     'pamc3110_open_title': "A app abre em",
     'pamc3110_open_sub': "Ao abrir e quando voltas após mais de 30 min. Uma ligação ou uma notificação têm sempre prioridade.",
@@ -160,7 +160,7 @@ const Map<String, Map<String, String>> pamc3110I18n =
     'pamc3110_qw_sec': "s", // 633
   },
   'ko': <String, String>{
-    'pamc3110_row_sub': "시작 화면, 빠른 산책 버튼",
+    'pamc3110_row_sub': "시작 화면, 빠른 산책, 라이브 중인 친구",
     'pamc3110_tab': "시작 화면",
     'pamc3110_open_title': "앱 시작 화면",
     'pamc3110_open_sub': "앱을 열 때, 그리고 30분 넘게 자리를 비웠다가 돌아올 때 적용돼요. 링크나 알림이 항상 우선이에요.",
@@ -186,7 +186,7 @@ const Map<String, Map<String, String>> pamc3110I18n =
     'pamc3110_qw_sec': "초", // 633
   },
   'ja': <String, String>{
-    'pamc3110_row_sub': "起動画面、クイック散歩ボタン",
+    'pamc3110_row_sub': "起動画面、クイック散歩、ライブ中の友だち",
     'pamc3110_tab': "起動画面",
     'pamc3110_open_title': "アプリの起動画面",
     'pamc3110_open_sub': "起動時と、30分以上離れて戻ったときに適用されます。リンクや通知は常に優先されます。",
@@ -212,7 +212,7 @@ const Map<String, Map<String, String>> pamc3110I18n =
     'pamc3110_qw_sec': "秒", // 633
   },
   'pl': <String, String>{
-    'pamc3110_row_sub': "Ekran startowy, przycisk Szybki spacer",
+    'pamc3110_row_sub': "Ekran startowy, Szybki spacer, znajomy na żywo",
     'pamc3110_tab': "Start",
     'pamc3110_open_title': "Aplikacja otwiera się na",
     'pamc3110_open_sub': "Przy uruchomieniu i gdy wracasz po ponad 30 min. Link lub powiadomienie zawsze mają pierwszeństwo.",

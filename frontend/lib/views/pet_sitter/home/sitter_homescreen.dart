@@ -1,4 +1,5 @@
 import 'package:hopetsit/widgets/provider_todo661.dart';
+import 'package:hopetsit/utils/place667.dart';
 import 'package:hopetsit/utils/units657.dart';
 import 'package:hopetsit/utils/apply_pets655.dart';
 import 'package:hopetsit/widgets/notif_nudge622.dart';
@@ -1991,6 +1992,14 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
     final String gainNote661 = _myPrice655[post.id] == null && ownerFixedEstimate661(post) != null
         ? 'apply661_owner_price_note'.tr
         : '';
+    final String place667 = placeSentence667(
+      serviceType: post.serviceTypes.isEmpty ? null : post.serviceTypes.first,
+      serviceLocation: post.serviceLocation,
+      chosen: post.placeChosen667,
+      ownerFirst: post.owner.name.trim().split(RegExp(r'\s+')).first,
+      petTypes: post.pets.map((p) => p.category).toList(),
+      petCount: post.pets.isEmpty ? 1 : post.pets.length,
+    );
     final Widget card = Padding(
       padding: EdgeInsets.only(bottom: 16.h),
       child: PetPostCard(
@@ -2008,6 +2017,7 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
         pets: post.pets,
         ownerBio: post.owner.bio,
         serviceLocation: post.serviceLocation,
+        placeSentence: place667,
         meetingPoint: post.meetingPoint,
         meetingPointHidden: post.meetingPointHidden655,
         budgetLabel: post.budgetLabel,
@@ -2168,6 +2178,7 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
           time: _postTimeLabel(post),
           duration: duration661,
           where: locationLabel ?? '',
+          place: place667,
           gain: gain661,
           gainNote: gainNote661,
           hint: missingRate == null ? '' : gainHintKey646(missingRate).tr,
@@ -2327,6 +2338,7 @@ class _SitterHomescreenState extends State<SitterHomescreen> {
           time: _postTimeLabel(post), // 661
           duration: duration661, // 661
           city: locationLabel ?? '',
+          place: place667,
           gain: gain,
           hint: missingRate == null
               ? ''

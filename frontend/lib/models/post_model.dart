@@ -28,6 +28,8 @@ class PostModel {
   /// Sprint 5 / v435 — lieu de garde choisi par l'owner :
   /// 'at_owner' | 'at_sitter' | 'both'. Affiché sur la carte d'annonce.
   final String? serviceLocation;
+  /// 667 — le propriétaire a vraiment choisi ce lieu (sinon valeur par défaut).
+  final bool placeChosen667;
   /// v587 (point 8) — adresse / quartier du point de rendez-vous (promenade).
   final String? meetingPoint;
   /// BOB 06/12 — lieu de RDV masqué par le serveur (promeneur sans réservation payée).
@@ -128,6 +130,7 @@ class PostModel {
     this.visitsPerDay,
     this.houseSittingVenue,
     this.serviceLocation,
+    this.placeChosen667 = false,
     this.meetingPoint,
     this.meetingPointHidden655 = false,
     this.budget = 0,
@@ -245,6 +248,7 @@ class PostModel {
       visitsPerDay: (json['visitsPerDay'] as num?)?.toInt(),
       houseSittingVenue: json['houseSittingVenue'] as String?,
       serviceLocation: json['serviceLocation'] as String?,
+      placeChosen667: json['placeChosen667'] == true,
       meetingPoint: json['meetingPoint'] as String?,
       meetingPointHidden655: json['meetingPointHidden655'] == true,
       budget: (json['budget'] as num?)?.toDouble() ?? 0,
@@ -358,6 +362,7 @@ class PostModel {
       visitsPerDay: visitsPerDay,
       houseSittingVenue: houseSittingVenue,
       serviceLocation: serviceLocation,
+      placeChosen667: placeChosen667,
       meetingPoint: meetingPoint,
       meetingPointHidden655: meetingPointHidden655,
       budget: budget,

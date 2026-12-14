@@ -1,147 +1,242 @@
-// 619 (PAM, 23/10/2026) — « Comprendre la PawMap » aussi complète que la page
-// web /pawmap (ordre de Daniel du 23/10 : « la page n'est pas complète
-// comparée à celle du web »). Les blocs du site qui manquaient dans l'app,
-// avec les MÊMES textes (pack `help619_i18n.dart`, 9 langues) :
-//   · [PawHelpHero619]          — la patte-pin animée sur sa tuile orange, le
-//     titre et le sous-titre du site, la ligne « positions approximatives » ;
-//   · [PawHelpSteps619]         — « Comment ça marche » en 3 étapes 01 · 02 · 03 ;
-//   · [PawHelpCategories619]    — les 9 catégories de lieux, chacune avec SON
-//     glyphe maison (`PawGlyphs.place`, le même que la goutte de la carte) et
-//     SA couleur pleine (`PawMapLegend.placeColor`) ;
-//   · [PawHelpPointsTeaser619]  — l'encart or « PawPoints : ton activité
-//     récompensée » + « Voir mes PawPoints » ;
-//   · [PawHelpNews619]          — collection du mois (5 peluches habillées),
-//     pins or / argent / bronze / 1er Chef de meute, ×2 Premium ;
-//   · [PawHelpSubscriptions619] — ce qui est gratuit, ce que chaque abonnement
-//     ajoute (3 cartes en verre dépoli PawFollow / PawSpot / PawPremium) et la
-//     bande PawPremium.
-// Aucun gris (teintes chaudes pleines, crèmes fixes), mode sombre lisible,
-// 375 px sans débordement (Wrap / LayoutBuilder, jamais de texte coupé).
+// 667 (PAM, 14/12/2026) — les briques de « Comprendre la PawMap ».
+//
+// Règle de ce fichier : l'aide NE REDESSINE RIEN. Chaque image est le vrai
+// composant ou le vrai peintre de la carte et du menu, posé ici sans action :
+//   · épingles, halos, bulles        → `pawmap_pins.dart` (paintPin639…) ;
+//   · signalements                   → `pawBuildReportPin613` ;
+//   · menu et ses ondes « en direct » → `PawTabBar` (paw_tab_bar.dart) ;
+//   · bouton Balade, pilule Direct   → `PawWalkJewel`, `PawMapDirectPill` ;
+//   · barres et en-tête              → `PawJewel`, `PawCapsuleButton`, …
+// Un dessin qui change sur la carte change donc tout seul dans l'aide.
+//
+// Couleurs : celles du profil (AppColors.cardFor / softTint / gradientFor),
+// fonds toujours OPAQUES, aucun gris, clair et sombre.
+import 'dart:math' as math;
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
-import 'package:hopetsit/utils/units657.dart';
 
+import '../../../models/map_report_model.dart';
+import '../../../utils/app_colors.dart';
 import '../../../utils/pawmap_theme.dart';
+import '../../../utils/units657.dart';
+import '../../../widgets/one_line657.dart';
 import '../../../widgets/paw_card_icons.dart';
-import '../../../widgets/paw_icons.dart';
-import '../../../widgets/paw_pins618.dart';
 import '../../../widgets/paw_tab_bar.dart';
+import 'paw_rail_button.dart' show pawSiteGlass;
+import 'pawmap_alerts613.dart';
 import 'pawmap_pins.dart';
 import 'pawmap_plush_month618.dart';
+import 'pawmap_rail.dart' show kPawDockSpecs;
+import 'pawmap_report_pin613.dart';
+import 'pawmap_sheet.dart' show PawMapDockRow;
 
-// ── Palette locale (mêmes crèmes que l'écran d'aide) ───────────────────────
-const Color _inkWarm = Color(0xFF210702);
-const Color _cardDark = Color(0xFF321E18);
-const Color _creamDeep = Color(0xFFFFEBDE);
-const Color _goldInk = Color(0xFF793F00);
-const Color _goldInkDark = Color(0xFFFFD58A);
+// ── Mesures et textes ──────────────────────────────────────────────────────
 
-Color _titleInk(BuildContext c) =>
-    PawMapTheme.isDark(c) ? const Color(0xFFFFECDF) : _inkWarm;
-Color _warmBody(BuildContext c) =>
-    PawMapTheme.isDark(c) ? const Color(0xFFFFDFCD) : const Color(0xFF42261F);
-bool _reduceMotion(BuildContext c) =>
-    MediaQuery.maybeDisableAnimationsOf(c) ?? false;
+/// Tailles qui suivent le téléphone mais ne doublent pas sur une tablette
+/// (`.w` et `.sp` y valent ×1,95).
+double helpW(num v) => math.min(v.w, v * 1.25);
+double helpSp(num v) => math.min(v.sp, v * 1.25);
 
-/// Bouton pilule plein (dégradé), texte blanc, jamais coupé (2 lignes au
-/// besoin), zone tactile ≥ 44.
-class _PillButton extends StatelessWidget {
-  const _PillButton({
-    super.key,
-    required this.label,
-    required this.colors,
-    required this.onTap,
-    this.ink = Colors.white,
-  });
+/// Texte prêt à lire : miles pour un compte américain, « 48 h » et « 1 km »
+/// jamais coupés en bout de ligne.
+String helpText(String s) =>
+    Units657.text(s).replaceAllMapped(_unit, (m) => '${m[1]}\u00a0${m[2]}');
+final RegExp _unit = RegExp(r'(\d) (h|km|mi|m|min)\b');
 
-  final String label;
-  final List<Color> colors;
-  final VoidCallback onTap;
-  final Color ink;
+TextStyle helpTitleStyle(BuildContext c, {double size = 14, Color? color}) => PawMapTheme.fontOn(
+  c,
+  size: helpSp(size),
+  weight: FontWeight.w700,
+  height: 1.2,
+  color: color ?? AppColors.textPrimary(c),
+);
 
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: label,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          customBorder: const StadiumBorder(),
-          child: Ink(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: colors),
-              borderRadius: BorderRadius.circular(999),
-              boxShadow: [
-                BoxShadow(
-                    color: colors.last.withValues(alpha: 0.35),
-                    blurRadius: 12,
-                    offset: const Offset(0, 5)),
-              ],
-            ),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: 46.h),
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: 18.w, vertical: 8.h),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Flexible(
-                      child: Text(
-                        label,
-                        textAlign: TextAlign.center,
-                        maxLines: 2,
-                        style: PawMapTheme.fontOn(context,
-                            size: 13.5.sp,
-                            weight: FontWeight.w800,
-                            color: ink,
-                            height: 1.15),
-                      ),
-                    ),
-                    SizedBox(width: 6.w),
-                    Icon(Icons.arrow_forward_rounded, size: 16.sp, color: ink),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
+TextStyle helpBodyStyle(BuildContext c, {double size = 12.5}) => PawMapTheme.fontOn(
+  c,
+  size: helpSp(size),
+  weight: FontWeight.w500,
+  height: 1.4,
+  color: AppColors.textSecondaryStrong(c),
+);
+
+bool _dark(BuildContext c) => PawMapTheme.isDark(c);
+
+/// Surface d'une section : papier teinté du profil, opaque.
+BoxDecoration helpCardDecoration(BuildContext c, Color accent) => BoxDecoration(
+  color: _dark(c) ? AppColors.cardDarkForRole() : AppColors.cardFor(accent),
+  borderRadius: BorderRadius.circular(24.r),
+  border: Border.all(
+    color: _dark(c) ? AppColors.dividerDarkForRole() : AppColors.wash(accent, 0.26),
+  ),
+);
+
+/// Case posée DANS une section (tuile, scène, question).
+BoxDecoration helpTileDecoration(BuildContext c, Color accent, {double radius = 18}) =>
+    BoxDecoration(
+      color: AppColors.softTint(accent, 0.12),
+      borderRadius: BorderRadius.circular(radius.r),
     );
-  }
+
+/// Une image de la carte : jamais touchable, jamais lue deux fois.
+class HelpStill extends StatelessWidget {
+  const HelpStill({super.key, required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(child: IgnorePointer(child: child));
 }
 
-// ── 1. Le héros : patte-pin animée + titre et sous-titre du site ───────────
+// ── Les épingles, par les vrais peintres ───────────────────────────────────
 
-/// La scène du site (`PawMapHeroBadge`) : la patte-pin sur sa tuile orange,
-/// les quatre doigts qui sortent puis rentrent doucement (fixe quand l'OS
-/// demande de réduire les animations), puis le titre et le sous-titre de la
-/// page /pawmap et la ligne « positions approximatives ».
+/// Une épingle dessinée directement sur la toile (nette à toute échelle).
+class HelpPin extends StatefulWidget {
+  const HelpPin({
+    super.key,
+    required this.width,
+    required this.height,
+    required this.paint,
+    this.scale = 1,
+  });
+
+  /// Pastille d'un membre, exactement celle de la carte.
+  factory HelpPin.member(PawPinSpec639 spec, {Key? key, double scale = 1}) {
+    final s = pawPinBitmap639(spec);
+    return HelpPin(
+      key: key,
+      width: s.width,
+      height: s.height,
+      scale: scale,
+      paint: (c) => paintPin639(c, spec),
+    );
+  }
+
+  final double width;
+  final double height;
+  final double scale;
+  final void Function(Canvas canvas) paint;
+
+  @override
+  State<HelpPin> createState() => _HelpPinState();
+}
+
+class _HelpPinState extends State<HelpPin> {
+  bool _fonts = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Les chiffres et « Moi » attendent la police des épingles.
+    ensurePawPinFonts().then((_) {
+      if (mounted) setState(() => _fonts = true);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => HelpStill(
+    child: CustomPaint(
+      size: Size(widget.width * widget.scale, widget.height * widget.scale),
+      painter: _PinPainter(widget.paint, widget.scale, _fonts),
+    ),
+  );
+}
+
+class _PinPainter extends CustomPainter {
+  const _PinPainter(this.draw, this.scale, this.fonts);
+  final void Function(Canvas) draw;
+  final double scale;
+  final bool fonts;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.scale(scale);
+    draw(canvas);
+  }
+
+  @override
+  bool shouldRepaint(covariant _PinPainter old) => true;
+}
+
+/// Mon rond : ma couleur, l'étiquette « Moi ».
+Widget helpMePin(String role, {double scale = 1}) {
+  final Color c = PawMapLegend.roleColor(role);
+  return HelpPin(
+    scale: scale,
+    width: PawMapPinPainter.photoBitmapSize(kPawMeSize642),
+    height: PawMapPinPainter.photoBitmapSize(kPawMeSize642, withLabel: true),
+    paint: (cv) => PawMapPinPainter.paintPhotoDot(
+      cv,
+      avatar: null,
+      ringColor: c,
+      fallbackTint: c,
+      size: kPawMeSize642,
+      me: true,
+      label: 'pawmap_me_label'.tr,
+      crownSize: kPawMeCrown642,
+    ),
+  );
+}
+
+/// Un ami : anneau rose, cœur, point vert. [followed] = halo framboise de la
+/// personne que je suis ; [lost] = signal perdu (rond pâli).
+Widget helpFriendPin({bool followed = false, bool lost = false, double scale = 1}) {
+  final double m = followed
+      ? PawMapPinPainter.photoMarginGlow
+      : (kPawFriendPhoto640 ? PawMapPinPainter.photoMarginFriend640 : PawMapPinPainter.photoMargin);
+  final double s = PawMapPinPainter.photoBitmapSize(kPawFriendSize640, margin: m);
+  return HelpPin(
+    scale: scale,
+    width: s,
+    height: s,
+    paint: (cv) => PawMapPinPainter.paintPhotoDot(
+      cv,
+      avatar: null,
+      ringColor: PawMapLegend.friend,
+      fallbackTint: PawMapLegend.sitter,
+      // Comme la carte : l'icône du rôle hors direct, la patte en direct.
+      fallbackIcon: followed || lost ? Icons.pets_rounded : PawMapLegend.roleIcon('sitter'),
+      size: kPawFriendSize640,
+      online: !lost,
+      dimmed: lost,
+      followPhase: followed ? 1 / kBoostPhases : null,
+      margin: m,
+    ),
+  );
+}
+
+// ── Le héros ───────────────────────────────────────────────────────────────
+
+/// Le chiot officiel sur son dégradé orange (le même que l'icône de l'app),
+/// puis les 3 gestes pour commencer.
 class PawHelpHero619 extends StatefulWidget {
-  const PawHelpHero619({super.key});
+  const PawHelpHero619({super.key, required this.steps});
+
+  /// Les 3 gestes : (dessin, phrase).
+  final List<(Widget, String)> steps;
 
   @override
   State<PawHelpHero619> createState() => _PawHelpHero619State();
 }
 
-class _PawHelpHero619State extends State<PawHelpHero619>
-    with SingleTickerProviderStateMixin {
+class _PawHelpHero619State extends State<PawHelpHero619> with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
-      vsync: this, duration: const Duration(milliseconds: 2800));
+    vsync: this,
+    duration: const Duration(milliseconds: 2800),
+  );
 
   @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && !_reduceMotion(context)) _c.repeat(reverse: true);
-    });
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final bool still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (still) {
+      _c
+        ..stop()
+        ..value = 1;
+    } else if (!_c.isAnimating) {
+      _c.repeat(reverse: true);
+    }
   }
 
   @override
@@ -152,389 +247,103 @@ class _PawHelpHero619State extends State<PawHelpHero619>
 
   @override
   Widget build(BuildContext context) {
-    final dark = PawMapTheme.isDark(context);
-    final tile = Container(
-      width: 92.w,
-      height: 92.w,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(26.r),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFFFD6D1C), Color(0xFFF5551A), Color(0xFFE53715)],
-        ),
-        boxShadow: [
-          BoxShadow(
-              color: PawMapTheme.accent.withValues(alpha: 0.4),
-              blurRadius: 18,
-              offset: const Offset(0, 8)),
-        ],
-      ),
-      child: Center(
-        child: AnimatedBuilder(
-          animation: _c,
-          builder: (_, __) {
-            final t = Curves.easeInOutCubic.transform(_c.value);
-            return Transform.scale(
-              scale: 0.86 + 0.14 * t,
-              child: PawMapLogo(size: 70.w),
-            );
-          },
-        ),
-      ),
-    );
+    final List<(Widget, String)> steps = widget.steps;
     return Container(
       key: const ValueKey<String>('help619_hero'),
       width: double.infinity,
-      padding: EdgeInsets.fromLTRB(16.w, 18.h, 16.w, 16.h),
+      padding: EdgeInsets.fromLTRB(helpW(16), 18.h, helpW(16), 16.h),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
+        gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: dark
-              ? const [Color(0xFF3A2016), _cardDark]
-              : const [Color(0xFFFFF0E4), Color(0xFFFFFAF1)],
+          colors: [AppColors.brandLight, AppColors.brandMid, AppColors.brandDeep],
         ),
-        borderRadius: BorderRadius.circular(24.r),
-        border: Border.all(
-            color: PawMapTheme.accent.withValues(alpha: dark ? 0.35 : 0.2)),
-        boxShadow: [
-          BoxShadow(
-              color: (dark ? const Color(0xFF210702) : const Color(0xFFA82E06))
-                  .withValues(alpha: dark ? 0.35 : 0.10),
-              blurRadius: 18,
-              offset: const Offset(0, 8)),
-        ],
+        borderRadius: BorderRadius.circular(28.r),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          ExcludeSemantics(child: tile),
-          SizedBox(height: 14.h),
-          Text(
-            'help619_title'.tr,
-            textAlign: TextAlign.center,
-            style: PawMapTheme.fontOn(context,
-                size: 21.sp,
-                weight: FontWeight.w800,
-                height: 1.12,
-                letterSpacing: -0.4,
-                color: _titleInk(context)),
-          ),
-          SizedBox(height: 8.h),
-          Text(
-            'help619_sub'.tr,
-            textAlign: TextAlign.center,
-            style: PawMapTheme.fontOn(context,
-                size: 13.sp,
-                weight: FontWeight.w500,
-                height: 1.4,
-                color: _warmBody(context)),
-          ),
-          SizedBox(height: 12.h),
           Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Padding(
-                padding: EdgeInsets.only(top: 1.h),
-                child: PawIconWidget(PawIcon.lock,
-                    size: 15.sp,
-                    color: dark ? const Color(0xFF76DDA1) : const Color(0xFF077A38)),
-              ),
-              SizedBox(width: 6.w),
-              Flexible(
-                child: Text(
-                  Units657.text('help619_privacy'.tr),
-                  textAlign: TextAlign.center,
-                  style: PawMapTheme.fontOn(context,
-                      size: 12.sp,
-                      weight: FontWeight.w700,
-                      height: 1.3,
-                      color: dark ? const Color(0xFF76DDA1) : const Color(0xFF077A38)),
+              ExcludeSemantics(
+                child: AnimatedBuilder(
+                  animation: _c,
+                  builder: (_, child) => Transform.translate(
+                    offset: Offset(0, -4 * Curves.easeInOut.transform(_c.value)),
+                    child: child,
+                  ),
+                  child: PawMapLogo(size: helpW(92)),
                 ),
               ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// ── 2. « Comment ça marche » : 3 étapes ────────────────────────────────────
-
-class PawHelpSteps619 extends StatelessWidget {
-  const PawHelpSteps619({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final dark = PawMapTheme.isDark(context);
-    const keys = ['help619_step1', 'help619_step2', 'help619_step3'];
-    return Padding(
-      padding: EdgeInsets.symmetric(vertical: 6.h),
-      child: Column(
-        children: [
-          for (var i = 0; i < keys.length; i++)
-            Padding(
-              padding: EdgeInsets.only(bottom: i == keys.length - 1 ? 0 : 10.h),
-              child: Container(
-                key: ValueKey<String>('help619_step_${i + 1}'),
-                width: double.infinity,
-                padding: EdgeInsets.fromLTRB(14.w, 12.h, 14.w, 14.h),
-                decoration: BoxDecoration(
-                  color: dark ? const Color(0xFF3A2420) : _creamDeep,
-                  borderRadius: BorderRadius.circular(18.r),
-                ),
+              SizedBox(width: helpW(12)),
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '0${i + 1}',
-                      style: PawMapTheme.fontOn(context,
-                          size: 12.sp,
-                          weight: FontWeight.w800,
-                          letterSpacing: 2.4,
-                          color: dark ? const Color(0xFFFFB588) : PawMapTheme.accent),
+                      'h667_title'.tr,
+                      style: PawMapTheme.fontOn(
+                        context,
+                        size: helpSp(20),
+                        weight: FontWeight.w800,
+                        height: 1.15,
+                        letterSpacing: -0.3,
+                        color: Colors.white,
+                      ),
                     ),
                     SizedBox(height: 6.h),
                     Text(
-                      keys[i].tr,
-                      style: PawMapTheme.fontOn(context,
-                          size: 13.5.sp,
-                          weight: FontWeight.w600,
-                          height: 1.45,
-                          color: _titleInk(context)),
+                      'h667_sub'.tr,
+                      style: PawMapTheme.fontOn(
+                        context,
+                        size: helpSp(13),
+                        weight: FontWeight.w600,
+                        height: 1.35,
+                        color: Colors.white,
+                      ),
                     ),
                   ],
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-// ── 3. Les 9 catégories de lieux ───────────────────────────────────────────
-
-/// Les catégories de la carte, avec le glyphe maison de leur goutte.
-const List<String> kPawHelpCategories619 = <String>[
-  'vet', 'shop', 'groomer', 'park', 'beach', 'water', 'trainer', 'hotel', 'restaurant',
-];
-
-class PawHelpCategories619 extends StatelessWidget {
-  const PawHelpCategories619({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final dark = PawMapTheme.isDark(context);
-    return Padding(
-      padding: EdgeInsets.symmetric(vertical: 6.h),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // La pastille du site : « 9 catégories · 177 pays · … ».
-          Container(
-            padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 7.h),
-            decoration: BoxDecoration(
-              color: dark ? const Color(0xFF3A2420) : _creamDeep,
-              borderRadius: BorderRadius.circular(999),
-            ),
-            child: Text(
-              'help619_categories'.tr,
-              style: PawMapTheme.fontOn(context,
-                  size: 12.sp,
-                  weight: FontWeight.w800,
-                  color: dark ? const Color(0xFFFFB588) : const Color(0xFF832404)),
-            ),
-          ),
-          SizedBox(height: 8.h),
-          Text(
-            'help619_places_note'.tr,
-            style: PawMapTheme.fontOn(context,
-                size: 12.5.sp,
-                weight: FontWeight.w500,
-                height: 1.4,
-                color: _warmBody(context)),
-          ),
-          SizedBox(height: 12.h),
-          LayoutBuilder(
-            builder: (context, box) {
-              final double w = (box.maxWidth - 8.w) / 2;
-              return Wrap(
-                spacing: 8.w,
-                runSpacing: 8.h,
-                children: [
-                  for (final cat in kPawHelpCategories619)
-                    SizedBox(
-                      width: w,
-                      child: _CategoryTile(cat: cat),
-                    ),
-                ],
-              );
-            },
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _CategoryTile extends StatelessWidget {
-  const _CategoryTile({required this.cat});
-
-  final String cat;
-
-  @override
-  Widget build(BuildContext context) {
-    final dark = PawMapTheme.isDark(context);
-    final Color color = PawMapLegend.placeColor(cat);
-    return Container(
-      key: ValueKey<String>('help619_cat_$cat'),
-      padding: EdgeInsets.fromLTRB(8.w, 8.h, 10.w, 8.h),
-      decoration: BoxDecoration(
-        color: dark ? const Color(0xFF3A2420) : _creamDeep,
-        borderRadius: BorderRadius.circular(16.r),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 38.w,
-            height: 38.w,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Color.lerp(color, Colors.white, 0.16)!, color],
-              ),
-              border: Border.all(color: Colors.white, width: 1.6),
-              boxShadow: [
-                BoxShadow(
-                    color: color.withValues(alpha: 0.4),
-                    blurRadius: 8,
-                    offset: const Offset(0, 3)),
-              ],
-            ),
-            child: Center(
-              child: CustomPaint(
-                size: Size(19.w, 19.w),
-                painter: _GlyphPainter(PawGlyphs.place[cat]!, Colors.white),
-              ),
-            ),
-          ),
-          SizedBox(width: 9.w),
-          Expanded(
-            child: Text(
-              'help619_cat_$cat'.tr,
-              maxLines: 3,
-              style: PawMapTheme.fontOn(context,
-                  size: 12.5.sp,
-                  weight: FontWeight.w700,
-                  height: 1.2,
-                  color: _titleInk(context)),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Un glyphe de la famille maison (grille 24) peint en plein dans sa boîte.
-class _GlyphPainter extends CustomPainter {
-  const _GlyphPainter(this.d, this.color);
-
-  final String d;
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    PawMapPinPainter.drawGlyph(
-        canvas, PawSvgPath.parse(d), Offset.zero & size, color);
-  }
-
-  @override
-  bool shouldRepaint(covariant _GlyphPainter old) =>
-      old.d != d || old.color != color;
-}
-
-// ── 4. Encart PawPoints (or) ───────────────────────────────────────────────
-
-class PawHelpPointsTeaser619 extends StatelessWidget {
-  const PawHelpPointsTeaser619({super.key, required this.onSeePoints});
-
-  final VoidCallback onSeePoints;
-
-  @override
-  Widget build(BuildContext context) {
-    final dark = PawMapTheme.isDark(context);
-    return Container(
-      key: const ValueKey<String>('help619_points_teaser'),
-      margin: EdgeInsets.symmetric(vertical: 8.h),
-      padding: EdgeInsets.all(14.w),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: dark
-              ? const [Color(0xFF3A2D10), Color(0xFF2A2010)]
-              : const [Color(0xFFFFF1D6), Color(0xFFFFFAF1), Color(0xFFFFFFFF)],
-        ),
-        borderRadius: BorderRadius.circular(20.r),
-        border: Border.all(color: const Color(0xFFFFDB98)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 48.w,
-                height: 48.w,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(16.r),
-                  gradient: const LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [Color(0xFFFFDFA3), Color(0xFFFFB83F)],
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                        color: const Color(0xFF9C5500).withValues(alpha: 0.45),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4)),
-                  ],
-                ),
-                child: Center(
-                  child: PawIconWidget(PawIcon.paw,
-                      size: 26.sp,
-                      color: const Color(0xFF7A4E00),
-                      fill: const Color(0xFF7A4E00)),
-                ),
-              ),
-              SizedBox(width: 12.w),
-              Expanded(
-                child: Text(
-                  'pp607_teaser_title'.tr,
-                  style: PawMapTheme.fontOn(context,
-                      size: 15.sp,
-                      weight: FontWeight.w800,
-                      height: 1.2,
-                      color: dark ? _goldInkDark : _goldInk),
                 ),
               ),
             ],
           ),
-          SizedBox(height: 12.h),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: _PillButton(
-              key: const ValueKey<String>('help619_see_points'),
-              label: 'help619_see_all'.tr,
-              colors: const [Color(0xFFFFB83F), Color(0xFFD47D00), Color(0xFF9C5500)],
-              onTap: onSeePoints,
+          SizedBox(height: 14.h),
+          Container(
+            key: const ValueKey<String>('help667_steps'),
+            width: double.infinity,
+            padding: EdgeInsets.symmetric(horizontal: helpW(12), vertical: 6.h),
+            decoration: BoxDecoration(
+              color: AppColors.cream,
+              borderRadius: BorderRadius.circular(20.r),
+            ),
+            child: Column(
+              children: [
+                for (final s in steps)
+                  Padding(
+                    padding: EdgeInsets.symmetric(vertical: 5.h),
+                    child: Row(
+                      children: [
+                        SizedBox(
+                          width: helpW(44),
+                          height: helpW(44),
+                          child: FittedBox(fit: BoxFit.scaleDown, child: s.$1),
+                        ),
+                        SizedBox(width: helpW(12)),
+                        Expanded(
+                          child: Text(
+                            s.$2,
+                            style: PawMapTheme.fontOn(
+                              context,
+                              size: helpSp(13.5),
+                              weight: FontWeight.w700,
+                              height: 1.25,
+                              color: AppColors.ink,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
             ),
           ),
         ],
@@ -543,198 +352,578 @@ class PawHelpPointsTeaser619 extends StatelessWidget {
   }
 }
 
-// ── 5. Nouveautés : collection du mois · pins · ×2 Premium ─────────────────
+// ── Le menu et ses ondes ───────────────────────────────────────────────────
 
-class PawHelpNews619 extends StatelessWidget {
-  const PawHelpNews619({super.key, required this.onPawPoints});
-
-  final VoidCallback onPawPoints;
-
-  @override
-  Widget build(BuildContext context) {
-    final dark = PawMapTheme.isDark(context);
-    const Color month = Color(0xFFCF3A0B);
-    final plush = Padding(
-      padding: EdgeInsets.only(top: 2.h),
-      child: Wrap(
-        spacing: 4.w,
-        children: [
-          for (final ty in const ['teddy', 'bunny', 'kitty', 'puppy', 'fox'])
-            PawThemedPlush618(type: ty, theme: 'autumn', color: month, size: 42.w),
-        ],
-      ),
-    );
-    final pins = Wrap(
-      spacing: 6.w,
-      children: [
-        for (final code in const [1, 2, 3, 4]) PawPinDisc618(code: code, size: 34.w),
-      ],
-    );
-    final x2 = Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Image.asset('assets/images/pawpremium_logo.png',
-            width: 40.w,
-            height: 40.w,
-            fit: BoxFit.contain,
-            errorBuilder: (_, __, ___) => PawIconWidget(PawIcon.crown,
-                size: 36.sp,
-                color: const Color(0xFFFFB83F),
-                fill: const Color(0xFFFFB83F))),
-        SizedBox(width: 10.w),
-        Text('×2',
-            style: PawMapTheme.fontOn(context,
-                size: 28.sp,
-                weight: FontWeight.w800,
-                color: const Color(0xFFFFB83F))),
-      ],
-    );
-    return Padding(
-      padding: EdgeInsets.symmetric(vertical: 6.h),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _NewsCard(
-            id: 'month',
-            visual: plush,
-            title: 'help619_month_t'.tr,
-            chip: 'help619_month_soon'.tr,
-            chipColor: month,
-            body: 'help619_month_b'.tr,
-            colors: dark
-                ? const [Color(0xFF3F2414), Color(0xFF2E1A10)]
-                : const [Color(0xFFFFF5E2), Color(0xFFFFFFFF)],
-            ring: const Color(0xFFFFC5A2),
-            titleColor: dark ? const Color(0xFFFFB88E) : const Color(0xFFA82E06),
-          ),
-          SizedBox(height: 10.h),
-          _NewsCard(
-            id: 'pins',
-            visual: pins,
-            title: 'help619_pins_t'.tr,
-            body: 'help619_pins_b'.tr,
-            colors: dark
-                ? const [Color(0xFF3A2D10), Color(0xFF2A2010)]
-                : const [Color(0xFFFFF1D6), Color(0xFFFFFFFF)],
-            ring: const Color(0xFFFFDB98),
-            titleColor: dark ? _goldInkDark : _goldInk,
-          ),
-          SizedBox(height: 10.h),
-          _NewsCard(
-            id: 'premium',
-            visual: x2,
-            title: 'help619_premium_t'.tr,
-            body: 'help619_premium_b'.tr,
-            colors: const [Color(0xFF2A2219), Color(0xFF210702)],
-            ring: const Color(0xFF4A3A22),
-            titleColor: const Color(0xFFFFB83F),
-            bodyColor: const Color(0xFFFFFAF1),
-          ),
-          SizedBox(height: 10.h),
-          Text(
-            'help619_no_money'.tr,
-            textAlign: TextAlign.center,
-            style: PawMapTheme.fontOn(context,
-                size: 12.5.sp,
-                weight: FontWeight.w700,
-                height: 1.35,
-                color: _warmBody(context)),
-          ),
-          SizedBox(height: 10.h),
-          Center(
-            child: _PillButton(
-              key: const ValueKey<String>('help619_ppg_link'),
-              label: 'help619_ppg_link'.tr,
-              colors: const [Color(0xFFFFB83F), Color(0xFFD47D00), Color(0xFF9C5500)],
-              onTap: onPawPoints,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _NewsCard extends StatelessWidget {
-  const _NewsCard({
-    required this.id,
-    required this.visual,
-    required this.title,
-    required this.body,
-    required this.colors,
-    required this.ring,
-    required this.titleColor,
-    this.chip,
-    this.chipColor,
-    this.bodyColor,
-  });
-
-  final String id;
-  final Widget visual;
-  final String title;
-  final String body;
-  final List<Color> colors;
-  final Color ring;
-  final Color titleColor;
-  final String? chip;
-  final Color? chipColor;
-  final Color? bodyColor;
+/// Le VRAI menu du bas, deux fois : sur un autre onglet (ondes crème) et sur
+/// la PawMap (ondes vertes). Couleur du menu = celle du profil.
+class PawHelpMenuWaves667 extends StatelessWidget {
+  const PawHelpMenuWaves667({super.key, required this.role});
+  final String role;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      key: ValueKey<String>('help619_news_$id'),
-      width: double.infinity,
-      padding: EdgeInsets.all(14.w),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-            begin: Alignment.topLeft, end: Alignment.bottomRight, colors: colors),
-        borderRadius: BorderRadius.circular(20.r),
-        border: Border.all(color: ring),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ConstrainedBox(
-            constraints: BoxConstraints(minHeight: 44.h),
-            child: Align(alignment: Alignment.centerLeft, child: visual),
-          ),
-          SizedBox(height: 10.h),
-          Text(title,
-              style: PawMapTheme.fontOn(context,
-                  size: 17.sp,
-                  weight: FontWeight.w800,
-                  height: 1.15,
-                  color: titleColor)),
-          if (chip != null) ...[
-            SizedBox(height: 6.h),
-            Container(
-              padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
-              decoration: BoxDecoration(
-                color: chipColor ?? PawMapTheme.accent,
-                borderRadius: BorderRadius.circular(999),
+    final PawNavRole nav = switch (role) {
+      'sitter' => PawNavRole.sitter,
+      'walker' => PawNavRole.walker,
+      _ => PawNavRole.owner,
+    };
+    Widget bar(bool onMap) {
+      const double w = 390;
+      final MediaQueryData mq = MediaQuery.of(context);
+      return HelpStill(
+        child: SizedBox(
+          width: math.min(MediaQuery.sizeOf(context).width, 440),
+          child: FittedBox(
+            fit: BoxFit.fitWidth,
+            child: MediaQuery(
+              data: mq.copyWith(size: const Size(w, 844), textScaler: TextScaler.noScaling),
+              child: SizedBox(
+                width: w,
+                height: kPawTabBarPillHeight + kPawTabBarBottomMargin,
+                child: PawTabBar(
+                  key: ValueKey<String>('help667_menu_${onMap ? 'on' : 'off'}'),
+                  currentIndex: onMap ? 2 : 0,
+                  onTap: (_) {},
+                  role: nav,
+                  liveFriends: 1,
+                  systemInset: 0,
+                  labels: <String>[
+                    'nav_home'.tr,
+                    'nav_chat'.tr,
+                    'nav_pawmap'.tr,
+                    'nav_bookings'.tr,
+                    'nav_profile'.tr,
+                  ],
+                ),
               ),
-              child: Text(chip!,
-                  style: PawMapTheme.fontOn(context,
-                      size: 11.5.sp, weight: FontWeight.w800, color: Colors.white)),
             ),
-          ],
+          ),
+        ),
+      );
+    }
+
+    Widget caption(String key) => Padding(
+      padding: EdgeInsets.only(top: 2.h, bottom: 6.h),
+      child: Text(key.tr, textAlign: TextAlign.center, style: helpTitleStyle(context, size: 12.5)),
+    );
+    return Center(
+      child: Column(
+        children: [
+          bar(false),
+          caption('h667_wave_off'),
           SizedBox(height: 6.h),
-          Text(body,
-              style: PawMapTheme.fontOn(context,
-                  size: 13.sp,
-                  weight: FontWeight.w500,
-                  height: 1.45,
-                  color: bodyColor ?? _warmBody(context))),
+          bar(true),
+          caption('h667_wave_on'),
         ],
       ),
     );
   }
 }
 
-// ── 6. Abonnements : gratuit / avec, en verre dépoli ───────────────────────
+// ── Un bout de carte ───────────────────────────────────────────────────────
 
-/// Les trois offres du site (`SubscriptionsExplainer`), dans l'ordre du site.
+/// Fond de plan (rues, parc) sur lequel on pose les vrais boutons et ronds.
+/// Toujours clair : dans l'app aussi, le plan reste clair en thème sombre (le
+/// mode nuit de la carte est un réglage à part).
+class PawHelpMapStrip667 extends StatelessWidget {
+  const PawHelpMapStrip667({super.key, required this.children, this.minHeight = 92});
+  final List<Widget> children;
+  final double minHeight;
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: BorderRadius.circular(18.r),
+    child: CustomPaint(
+      painter: const _StreetsPainter(),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: minHeight.h, minWidth: double.infinity),
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: helpW(10), vertical: 12.h),
+          child: HelpStill(
+            child: Wrap(
+              alignment: WrapAlignment.spaceEvenly,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              runAlignment: WrapAlignment.center,
+              spacing: helpW(14),
+              runSpacing: 10.h,
+              children: [
+                // À sa taille, réduit s'il est trop large : jamais coupé.
+                for (final w in children) FittedBox(fit: BoxFit.scaleDown, child: w),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class _StreetsPainter extends CustomPainter {
+  const _StreetsPainter();
+
+  @override
+  void paint(Canvas canvas, Size s) {
+    canvas.drawRect(Offset.zero & s, Paint()..color = PawMapTheme.mapBg);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(s.width * 0.62, -10, s.width * 0.26, s.height * 0.62),
+        const Radius.circular(14),
+      ),
+      Paint()..color = const Color(0xFFC6F3D9),
+    );
+    final Paint street = Paint()
+      ..color = Colors.white
+      ..strokeWidth = 9
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(Offset(-6, s.height * 0.78), Offset(s.width + 6, s.height * 0.5), street);
+    canvas.drawLine(Offset(s.width * 0.26, -6), Offset(s.width * 0.36, s.height + 6), street);
+    canvas.drawLine(Offset(s.width * 0.93, -6), Offset(s.width * 0.86, s.height + 6), street);
+  }
+
+  @override
+  bool shouldRepaint(covariant _StreetsPainter old) => false;
+}
+
+/// Le verre de la barre de droite : ses boutons sont dessinés pour lui.
+class HelpBarGlass667 extends StatelessWidget {
+  const HelpBarGlass667({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+    decoration: pawSiteGlass(context, radius: 22),
+    child: child,
+  );
+}
+
+/// Une action de « Raccourcis » (options de la carte) : la case [index] de la
+/// VRAIE rangée `PawMapDockRow`, cadrée sur son icône (ordre de
+/// [kPawDockSpecs], vérifié par test/aide667_test.dart).
+class HelpDockIcon667 extends StatelessWidget {
+  const HelpDockIcon667({super.key, required this.index});
+  final int index;
+
+  @override
+  Widget build(BuildContext context) {
+    final double cell = 44.w; // icône 40 + 2 de marge de chaque côté
+    void none() {}
+    return ClipRect(
+      child: SizedBox(
+        width: 40.w,
+        height: 40.w,
+        child: OverflowBox(
+          alignment: Alignment.topLeft,
+          minWidth: cell * kPawDockSpecs.length,
+          maxWidth: cell * kPawDockSpecs.length,
+          minHeight: 0,
+          maxHeight: double.infinity,
+          child: Transform.translate(
+            offset: Offset(-cell * index - 2.w, -6.h),
+            child: PawMapDockRow(
+              grid: true,
+              nightMode: false,
+              onSos: none,
+              onShare: none,
+              onLayers: none,
+              onNight: none,
+              onHistory: none,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Disque des deux grandes tuiles « Amis » et « Mes abonnements ».
+class HelpQuickDisc667 extends StatelessWidget {
+  const HelpQuickDisc667({super.key, required this.icon, required this.color});
+  final IconData icon;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: helpW(40),
+    height: helpW(40),
+    decoration: BoxDecoration(shape: BoxShape.circle, color: color),
+    child: Icon(icon, size: helpW(21), color: Colors.white),
+  );
+}
+
+/// Petit téléphone : où se trouve ce groupe de boutons à l'écran.
+enum HelpWhere { left, right, top, options }
+
+class PawHelpWhere667 extends StatelessWidget {
+  const PawHelpWhere667(this.where, {super.key, required this.accent});
+  final HelpWhere where;
+  final Color accent;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: CustomPaint(
+      size: Size(helpW(22), helpW(34)),
+      painter: _WherePainter(
+        where,
+        AppColors.accentOn(context, accent),
+        AppColors.softTint(accent, _dark(context) ? 0.34 : 0.20),
+      ),
+    ),
+  );
+}
+
+class _WherePainter extends CustomPainter {
+  const _WherePainter(this.where, this.accent, this.fill);
+  final HelpWhere where;
+  final Color accent;
+  final Color fill;
+
+  @override
+  void paint(Canvas canvas, Size s) {
+    final double w = s.width, h = s.height;
+    final RRect phone = RRect.fromRectAndRadius(
+      Rect.fromLTWH(1, 1, w - 2, h - 2),
+      Radius.circular(w * 0.24),
+    );
+    canvas.drawRRect(phone, Paint()..color = fill);
+    canvas.drawRRect(
+      phone,
+      Paint()
+        ..color = accent
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6,
+    );
+    final Rect zone = switch (where) {
+      HelpWhere.left => Rect.fromLTWH(w * 0.17, h * 0.30, w * 0.20, h * 0.46),
+      HelpWhere.right => Rect.fromLTWH(w * 0.63, h * 0.30, w * 0.20, h * 0.46),
+      HelpWhere.top => Rect.fromLTWH(w * 0.34, h * 0.12, w * 0.49, h * 0.12),
+      HelpWhere.options => Rect.fromLTWH(w * 0.17, h * 0.52, w * 0.66, h * 0.34),
+    };
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(zone, Radius.circular(w * 0.1)),
+      Paint()..color = accent,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _WherePainter old) =>
+      old.where != where || old.accent != accent || old.fill != fill;
+}
+
+// ── Signalements ───────────────────────────────────────────────────────────
+
+/// L'épingle d'un signalement, fabriquée par la fonction de la carte (emoji du
+/// type, anneau à la couleur de la gravité, lueur si [fresh]).
+class PawHelpReportPin667 extends StatefulWidget {
+  const PawHelpReportPin667({super.key, required this.type, this.fresh = false, this.size = 44});
+  final String type;
+  final bool fresh;
+  final double size;
+
+  @override
+  State<PawHelpReportPin667> createState() => _PawHelpReportPin667State();
+}
+
+class _PawHelpReportPin667State extends State<PawHelpReportPin667> {
+  Uint8List? _png;
+
+  @override
+  void initState() {
+    super.initState();
+    pawBuildReportPin613(
+      widget.type,
+      ReportTypes.emoji(widget.type),
+      ringColor: pawAlertColor613(pawAlertLevel613(widget.type)),
+      fresh: widget.fresh,
+    ).then((p) {
+      if (mounted) setState(() => _png = p.png);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final double s = helpW(widget.size);
+    return HelpStill(
+      child: SizedBox(
+        width: s,
+        height: s,
+        child: _png == null
+            ? null
+            : Image.memory(_png!, filterQuality: FilterQuality.medium, gaplessPlayback: true),
+      ),
+    );
+  }
+}
+
+// ── Lieux ──────────────────────────────────────────────────────────────────
+
+/// Les catégories de la carte, chacune avec SA goutte.
+const List<String> kPawHelpCategories619 = <String>[
+  'vet',
+  'shop',
+  'groomer',
+  'park',
+  'beach',
+  'water',
+  'trainer',
+  'hotel',
+  'restaurant',
+];
+
+class PawHelpCategories619 extends StatelessWidget {
+  const PawHelpCategories619({super.key, required this.accent});
+  final Color accent;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final double gap = helpW(8);
+      // 3 colonnes sur tablette, 2 sur téléphone.
+      final int n = box.maxWidth > 520 ? 3 : 2;
+      final double w = ((box.maxWidth - gap * (n - 1)) / n).floorToDouble();
+      return Wrap(
+        spacing: gap,
+        runSpacing: gap,
+        children: [
+          for (final cat in kPawHelpCategories619)
+            Container(
+              key: ValueKey<String>('help619_cat_$cat'),
+              width: w,
+              constraints: BoxConstraints(minHeight: 56.h),
+              padding: EdgeInsets.symmetric(horizontal: helpW(6), vertical: 4.h),
+              decoration: helpTileDecoration(context, accent, radius: 16),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: helpW(40),
+                    height: helpW(48),
+                    child: FittedBox(
+                      child: HelpPin(
+                        width: PawMapPinPainter.dropBitmapWidth(PawMapLegend.placeSize),
+                        height: PawMapPinPainter.dropHeight(PawMapLegend.placeSize),
+                        paint: (c) => PawMapPinPainter.paintPlaceDrop(c, category: cat),
+                      ),
+                    ),
+                  ),
+                  SizedBox(width: helpW(4)),
+                  Expanded(
+                    child: _WordFit(
+                      'help619_cat_$cat'.tr,
+                      style: helpTitleStyle(context, size: 12.5),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      );
+    },
+  );
+}
+
+/// Réduction à appliquer à [style] pour que le plus long mot de [texts] tienne
+/// entier dans [width] (« Haustierfreundliche », « Wyprowadzacz » à 320 px).
+double helpWordFit(BuildContext context, List<String> texts, TextStyle style, double width) {
+  double k = 1;
+  for (final text in texts) {
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    k = math.min(k, width / (painter.minIntrinsicWidth + 1));
+    painter.dispose();
+  }
+  return k;
+}
+
+class _WordFit extends StatelessWidget {
+  const _WordFit(this.text, {required this.style});
+  final String text;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) => Text(
+      text,
+      style: style.copyWith(
+        fontSize: style.fontSize! * helpWordFit(context, [text], style, box.maxWidth),
+      ),
+    ),
+  );
+}
+
+/// Trois cases égales : un dessin et un mot (profils, gravités). Même taille de
+/// texte dans les trois, aucun mot coupé.
+class PawHelpTrio667 extends StatelessWidget {
+  const PawHelpTrio667({super.key, required this.items});
+  final List<({String id, Color tone, Color? ink, Widget visual, String label})> items;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final double gap = helpW(8), pad = helpW(5);
+      final double w = (box.maxWidth - 2 * gap) / 3;
+      final TextStyle base = helpTitleStyle(context, size: 13);
+      final double k = helpWordFit(context, [for (final i in items) i.label], base, w - 2 * pad);
+      return IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var n = 0; n < items.length; n++) ...[
+              if (n > 0) SizedBox(width: gap),
+              Expanded(
+                child: Container(
+                  key: ValueKey<String>(items[n].id),
+                  padding: EdgeInsets.symmetric(horizontal: pad, vertical: 12.h),
+                  decoration: helpTileDecoration(context, items[n].tone),
+                  child: Column(
+                    children: [
+                      items[n].visual,
+                      SizedBox(height: 6.h),
+                      Text(
+                        items[n].label,
+                        textAlign: TextAlign.center,
+                        style: base.copyWith(fontSize: base.fontSize! * k, color: items[n].ink),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      );
+    },
+  );
+}
+
+// ── Peluches ───────────────────────────────────────────────────────────────
+
+/// Les 5 peluches et la dorée, nom dessous.
+class PawHelpPlushGallery667 extends StatelessWidget {
+  const PawHelpPlushGallery667({super.key});
+
+  static const List<String> types = <String>['teddy', 'bunny', 'kitty', 'puppy', 'fox'];
+
+  @override
+  Widget build(BuildContext context) {
+    Widget item(String asset, String label, Key key) => SizedBox(
+      key: key,
+      width: helpW(84),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Image.asset(
+            asset,
+            width: helpW(56),
+            height: helpW(56),
+            fit: BoxFit.contain,
+            errorBuilder: (_, __, ___) => SizedBox(width: helpW(56), height: helpW(56)),
+          ),
+          SizedBox(height: 4.h),
+          // 657 (raccord 8) — nom entier, jamais « … ».
+          OneLine657(
+            alignment: Alignment.center,
+            child: Text(
+              label,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              style: helpTitleStyle(context, size: 11.5),
+            ),
+          ),
+        ],
+      ),
+    );
+    return Center(
+      child: Wrap(
+        alignment: WrapAlignment.center,
+        spacing: helpW(10),
+        runSpacing: 10.h,
+        children: [
+          for (var i = 0; i < types.length; i++)
+            item(
+              'assets/images/plush607_${types[i]}.png',
+              'help607_plush_names_${i + 1}'.tr,
+              ValueKey<String>('help607_plush_${types[i]}'),
+            ),
+          item(
+            'assets/images/plush607_teddy_gold.png',
+            'help607_plush_gold'.tr,
+            const ValueKey<String>('help607_plush_golden'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Thème de la collection d'un mois (mêmes 12 thèmes, dans l'ordre des mois,
+/// que le serveur : `MONTH_THEMES`).
+String pawHelpMonthTheme667(int month) =>
+    kPawMonthThemeColors618.keys.elementAt(month.clamp(1, 12) - 1);
+
+/// Les 5 peluches dans la tenue du mois EN COURS.
+class PawHelpMonthPlush667 extends StatelessWidget {
+  const PawHelpMonthPlush667({super.key, this.month});
+
+  /// Tests ; sinon le mois du téléphone.
+  final int? month;
+
+  @override
+  Widget build(BuildContext context) {
+    final String theme = pawHelpMonthTheme667(month ?? DateTime.now().month);
+    return Wrap(
+      alignment: WrapAlignment.center,
+      spacing: helpW(8),
+      runSpacing: 6.h,
+      children: [
+        for (final ty in PawHelpPlushGallery667.types)
+          PawThemedPlush618(
+            type: ty,
+            theme: theme,
+            color: kPawMonthThemeColors618[theme]!,
+            size: helpW(48),
+          ),
+      ],
+    );
+  }
+}
+
+/// « +20  chaque peluche » : un gain et sa raison, en or.
+class PawHelpGain667 extends StatelessWidget {
+  const PawHelpGain667({super.key, required this.points, required this.text});
+  final String points;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.symmetric(vertical: 4.h),
+    child: Row(
+      children: [
+        Container(
+          width: helpW(58),
+          padding: EdgeInsets.symmetric(vertical: 5.h),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: PawMapLegend.gold,
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: Text(
+            points,
+            maxLines: 1,
+            style: helpTitleStyle(context, size: 13.5, color: AppColors.ink),
+          ),
+        ),
+        SizedBox(width: helpW(10)),
+        Expanded(child: Text(helpText(text), style: helpBodyStyle(context, size: 13))),
+      ],
+    ),
+  );
+}
+
+// ── Abonnements ────────────────────────────────────────────────────────────
+
 /// [tab] = onglet de la boutique (`CoinShopScreen.initialTab`).
 class PawHelpPlan619 {
   const PawHelpPlan619(this.id, this.name, this.accent, this.tab, this.svg);
@@ -751,287 +940,122 @@ const List<PawHelpPlan619> kPawHelpPlans619 = <PawHelpPlan619>[
   PawHelpPlan619('pp', 'PawPremium', Color(0xFFB06300), 3, PawCardIcons.premium),
 ];
 
+/// Ce qui est gratuit, puis une carte par abonnement (toute la carte ouvre la
+/// boutique au bon onglet).
 class PawHelpSubscriptions619 extends StatelessWidget {
   const PawHelpSubscriptions619({super.key, required this.onOpenShop});
-
-  /// Ouvre la boutique sur l'onglet de l'offre (1 PawFollow · 2 PawSpot ·
-  /// 3 Paw Premium).
   final ValueChanged<int> onOpenShop;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.symmetric(vertical: 6.h),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            'help619_sub_sub'.tr,
-            style: PawMapTheme.fontOn(context,
-                size: 13.sp,
-                weight: FontWeight.w500,
-                height: 1.45,
-                color: _warmBody(context)),
-          ),
-          SizedBox(height: 12.h),
-          for (final p in kPawHelpPlans619) ...[
-            _GlassPlanCard(plan: p, onOpen: () => onOpenShop(p.tab)),
-            SizedBox(height: 10.h),
-          ],
-          _PremiumBand(onOpen: () => onOpenShop(3)),
-        ],
-      ),
-    );
-  }
-}
-
-/// Carte « verre dépoli » : fond teinté de l'offre, reflet en haut, liseré
-/// à sa couleur. En mode sombre le reflet est teinté (jamais un blanc
-/// translucide, qui redeviendrait gris).
-class _GlassPlanCard extends StatelessWidget {
-  const _GlassPlanCard({required this.plan, required this.onOpen});
-
-  final PawHelpPlan619 plan;
-  final VoidCallback onOpen;
-
-  @override
-  Widget build(BuildContext context) {
-    final dark = PawMapTheme.isDark(context);
-    final Color a = plan.accent;
-    final Color accentOn = dark ? Color.lerp(a, Colors.white, 0.45)! : a;
-    final Color base1 = dark ? Color.lerp(a, Colors.black, 0.62)! : Color.lerp(a, Colors.white, 0.86)!;
-    final Color base2 = dark ? Color.lerp(a, Colors.black, 0.78)! : Color.lerp(a, Colors.white, 0.95)!;
-    final Color inner = dark ? Color.lerp(a, Colors.black, 0.84)! : Colors.white.withValues(alpha: 0.88);
-    final String free = 'help619_sub_${plan.id}_free'.tr;
-    final String plus = 'help619_sub_${plan.id}_plus'.tr;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(22.r),
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [base1, base2]),
-              ),
-            ),
-          ),
-          Container(
-            key: ValueKey<String>('help619_plan_${plan.id}'),
-            width: double.infinity,
-            padding: EdgeInsets.all(14.w),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(22.r),
-              border: Border.all(color: a.withValues(alpha: dark ? 0.55 : 0.35), width: 1.2),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 52.w,
-                      height: 52.w,
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                              color: a.withValues(alpha: 0.35),
-                              blurRadius: 10,
-                              offset: const Offset(0, 4)),
-                        ],
-                      ),
-                      child: Center(
-                        child: SvgPicture.string(plan.svg, width: 30.w, height: 30.w),
-                      ),
+    final Color green = _dark(context) ? const Color(0xFF76DDA1) : AppColors.walkerText;
+    return Column(
+      children: [
+        Container(
+          key: const ValueKey<String>('help667_free'),
+          width: double.infinity,
+          padding: EdgeInsets.all(helpW(14)),
+          decoration: helpTileDecoration(context, AppColors.walkerAccent),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.check_circle_rounded, size: helpSp(20), color: green),
+                  SizedBox(width: helpW(8)),
+                  Expanded(
+                    child: Text(
+                      'help619_sub_free_label'.tr,
+                      style: helpTitleStyle(context, size: 15, color: green),
                     ),
-                    SizedBox(width: 12.w),
-                    Expanded(
-                      child: Text(plan.name,
-                          style: PawMapTheme.fontOn(context,
-                              size: 18.sp,
-                              weight: FontWeight.w800,
-                              color: _titleInk(context))),
-                    ),
-                  ],
-                ),
-                SizedBox(height: 12.h),
-                Text('help619_sub_free_label'.tr.toUpperCase(),
-                    style: PawMapTheme.fontOn(context,
-                        size: 10.5.sp,
-                        weight: FontWeight.w800,
-                        letterSpacing: 1.2,
-                        color: _warmBody(context))),
-                SizedBox(height: 3.h),
-                Text(free,
-                    style: PawMapTheme.fontOn(context,
-                        size: 13.sp,
-                        weight: FontWeight.w500,
-                        height: 1.45,
-                        color: _titleInk(context))),
-                // 611 — l'itinéraire vers un AMI est gratuit.
-                if (plan.id == 'pf') ...[
-                  SizedBox(height: 6.h),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Padding(
-                        padding: EdgeInsets.only(top: 2.h),
-                        child: Icon(Icons.check_rounded,
-                            size: 16.sp,
-                            color: dark ? const Color(0xFF76DDA1) : const Color(0xFF077A38)),
-                      ),
-                      SizedBox(width: 4.w),
-                      Expanded(
-                        child: Text('help619_route_free'.tr,
-                            style: PawMapTheme.fontOn(context,
-                                size: 13.sp,
-                                weight: FontWeight.w700,
-                                height: 1.35,
-                                color: dark ? const Color(0xFF76DDA1) : const Color(0xFF077A38))),
-                      ),
-                    ],
                   ),
                 ],
-                SizedBox(height: 10.h),
-                Container(
-                  width: double.infinity,
-                  padding: EdgeInsets.all(12.w),
-                  decoration: BoxDecoration(
-                    color: inner,
-                    borderRadius: BorderRadius.circular(16.r),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('${'help619_sub_plus_label'.tr} ${plan.name}'.toUpperCase(),
-                          style: PawMapTheme.fontOn(context,
-                              size: 10.5.sp,
-                              weight: FontWeight.w800,
-                              letterSpacing: 1.2,
-                              color: accentOn)),
-                      SizedBox(height: 3.h),
-                      Text(plus,
-                          style: PawMapTheme.fontOn(context,
-                              size: 13.sp,
-                              weight: FontWeight.w500,
-                              height: 1.45,
-                              color: _titleInk(context))),
-                    ],
-                  ),
-                ),
-                SizedBox(height: 8.h),
-                Semantics(
-                  button: true,
-                  child: InkWell(
-                    key: ValueKey<String>('help619_plan_cta_${plan.id}'),
-                    onTap: onOpen,
-                    borderRadius: BorderRadius.circular(12.r),
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 8.h),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Flexible(
-                            child: Text('${'help619_sub_cta'.tr} ${plan.name}',
-                                style: PawMapTheme.fontOn(context,
-                                    size: 13.5.sp,
-                                    weight: FontWeight.w800,
-                                    color: accentOn)),
-                          ),
-                          SizedBox(width: 4.w),
-                          Icon(Icons.arrow_forward_rounded, size: 16.sp, color: accentOn),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// La bande PawPremium du site : noir et or, logo, sous-titre, bouton.
-class _PremiumBand extends StatelessWidget {
-  const _PremiumBand({required this.onOpen});
-
-  final VoidCallback onOpen;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      key: const ValueKey<String>('help619_premium_band'),
-      width: double.infinity,
-      padding: EdgeInsets.all(16.w),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF2A2219), Color(0xFF210702)],
-        ),
-        borderRadius: BorderRadius.circular(22.r),
-        border: Border.all(color: const Color(0xFF4A3A22)),
-        boxShadow: [
-          BoxShadow(
-              color: const Color(0xFF210702).withValues(alpha: 0.35),
-              blurRadius: 16,
-              offset: const Offset(0, 6)),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Image.asset('assets/images/pawpremium_logo.png',
-                  width: 56.w,
-                  height: 56.w,
-                  fit: BoxFit.contain,
-                  errorBuilder: (_, __, ___) => PawIconWidget(PawIcon.crown,
-                      size: 44.sp,
-                      color: const Color(0xFFFFB83F),
-                      fill: const Color(0xFFFFB83F))),
-              SizedBox(width: 12.w),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('PawPremium',
-                        style: PawMapTheme.fontOn(context,
-                            size: 18.sp,
-                            weight: FontWeight.w800,
-                            color: const Color(0xFFFFB83F))),
-                    SizedBox(height: 3.h),
-                    Text('help619_premium_sub'.tr,
-                        style: PawMapTheme.fontOn(context,
-                            size: 13.sp,
-                            weight: FontWeight.w500,
-                            height: 1.4,
-                            color: const Color(0xFFFFFAF1))),
-                  ],
-                ),
+              ),
+              SizedBox(height: 4.h),
+              Text(
+                helpText('h667_free_b'.tr),
+                style: helpBodyStyle(
+                  context,
+                  size: 13,
+                ).copyWith(color: AppColors.textPrimary(context)),
               ),
             ],
           ),
-          SizedBox(height: 14.h),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: _PillButton(
-              key: const ValueKey<String>('help619_premium_cta'),
-              label: 'help619_premium_cta'.tr,
-              colors: const [Color(0xFFFFDFA3), Color(0xFFFFB83F)],
-              ink: const Color(0xFF210702),
-              onTap: onOpen,
+        ),
+        for (final p in kPawHelpPlans619) _plan(context, p),
+      ],
+    );
+  }
+
+  Widget _plan(BuildContext context, PawHelpPlan619 p) {
+    // PawPremium = noir et or, son identité ; les deux autres à leur teinte.
+    final bool premium = p.id == 'pp';
+    final Color tone = premium
+        ? PawMapLegend.gold
+        : _dark(context)
+        ? Color.lerp(p.accent, Colors.white, 0.45)!
+        : Color.lerp(p.accent, AppColors.ink, 0.28)!;
+    final Color text = premium ? AppColors.cream : AppColors.textPrimary(context);
+    return Padding(
+      padding: EdgeInsets.only(top: 8.h),
+      child: Semantics(
+        button: true,
+        child: Material(
+          key: ValueKey<String>('help619_plan_${p.id}'),
+          color: premium ? AppColors.ink : AppColors.softTint(p.accent, 0.13),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18.r),
+            side: premium
+                ? const BorderSide(color: PawMapLegend.gold, width: 1.4)
+                : BorderSide.none,
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            key: ValueKey<String>('help619_plan_cta_${p.id}'),
+            onTap: () => onOpenShop(p.tab),
+            child: Padding(
+              padding: EdgeInsets.all(helpW(12)),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: helpW(46),
+                    height: helpW(46),
+                    alignment: Alignment.center,
+                    decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                    child: SvgPicture.string(p.svg, width: helpW(27), height: helpW(27)),
+                  ),
+                  SizedBox(width: helpW(12)),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          p.name,
+                          style: helpTitleStyle(
+                            context,
+                            size: 15,
+                            color: premium ? PawMapLegend.gold : null,
+                          ),
+                        ),
+                        SizedBox(height: 2.h),
+                        Text(
+                          'h667_${p.id}_b'.tr,
+                          style: helpBodyStyle(context).copyWith(color: text),
+                        ),
+                        SizedBox(height: 6.h),
+                        Text(
+                          '${'help619_sub_cta'.tr} ›',
+                          style: helpTitleStyle(context, size: 13, color: tone),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-        ],
+        ),
       ),
     );
   }

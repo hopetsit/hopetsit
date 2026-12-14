@@ -19,10 +19,7 @@ import 'package:hopetsit/localization/v565/cand655_i18n.dart';
 import 'package:hopetsit/localization/v565/help587_i18n.dart';
 import 'package:hopetsit/localization/v565/lotc584_i18n.dart';
 import 'package:hopetsit/localization/v565/map_i18n.dart';
-import 'package:hopetsit/views/map/pawmap_help_screen.dart';
-import 'package:hopetsit/views/map/widgets/paw_rail_button.dart';
 import 'package:hopetsit/views/map/widgets/pawmap_buttons.dart';
-import 'package:hopetsit/views/map/widgets/pawmap_rail.dart';
 import 'package:hopetsit/views/map/widgets/pawmap_pins.dart';
 import 'package:hopetsit/views/map/widgets/pawmap_sheets.dart';
 
@@ -395,17 +392,10 @@ void main() {
     });
   });
 
-  group('légende « ? » = écran « Comprendre la PawMap » (réutilisable, Profil › Aide)', () {
-    testWidgets('une ligne par épingle de LEGENDE_PAWMAP.md, le mémo, chaque bouton du rail et du dock, « Voir sur la carte »',
+  group('légende : les épingles de LEGENDE_PAWMAP.md', () {
+    testWidgets('une entrée par épingle, dans l\'ordre',
         (tester) async {
-      tester.view.physicalSize = const Size(393 * 3, 852 * 3);
-      tester.view.devicePixelRatio = 3;
-      addTearDown(tester.view.reset);
-      await tester.pumpWidget(_page(const PawMapHelpScreen()));
-      await tester.pump(const Duration(milliseconds: 50));
-      expect(tester.takeException(), isNull);
-      expect(find.text('Comprendre la PawMap'), findsOneWidget);
-      expect(find.textContaining('Rond = une personne'), findsOneWidget);
+      await tester.pumpWidget(_page(const SizedBox()));
       final entries = pawLegendEntries();
       expect(entries.map((e) => e.key).toList(), [
         'me', 'friend', 'member_owner', 'member_sitter', 'member_walker',
@@ -414,37 +404,7 @@ void main() {
         'available', // 639 — point vert « Disponible aujourd'hui »
         'friends_only',
       ]);
-      // Toutes les lignes existent (défilement simple, rien de paresseux).
-      for (final e in entries) {
-        expect(find.byKey(ValueKey<String>('legend_${e.key}'), skipOffstage: false),
-            findsOneWidget, reason: e.key);
-      }
-      expect(find.byKey(const ValueKey<String>('legend_report'), skipOffstage: false),
-          findsOneWidget);
-      // UNE source : chaque bouton du rail et du dock, avec son explication.
-      for (final spec in kPawRailSpecs) {
-        expect(find.byKey(ValueKey<String>('help_rail_${spec.id}'), skipOffstage: false),
-            findsOneWidget, reason: spec.id);
-        // v587 (point 10) — explication détaillée (à quoi, pourquoi, geste).
-        expect(find.text('help587_b_${spec.id}'.tr, skipOffstage: false), findsWidgets,
-            reason: spec.id);
-      }
-      for (final d in kPawDockSpecs) {
-        expect(find.byKey(ValueKey<String>('help_dock_${d.id}'), skipOffstage: false),
-            findsOneWidget, reason: d.id);
-      }
-      // Un appui sur un bouton du rail = la MÊME explication que l'appui long.
-      final around = find.byKey(const ValueKey<String>('help_rail_around'), skipOffstage: false);
-      await tester.ensureVisible(around);
-      await tester.pump(const Duration(milliseconds: 300));
-      await tester.tap(find.descendant(of: around, matching: find.byType(PawRailButton)));
-      await tester.pump(const Duration(milliseconds: 400));
-      expect(find.byType(PawRailHelpSheet), findsOneWidget);
-      expect(find.text('help587_b_around'.tr), findsWidgets);
-      // Bouton du bas.
-      expect(find.byKey(const ValueKey<String>('pawmap_help_see_map'), skipOffstage: false),
-          findsOneWidget);
-      expect(find.textContaining('Voir sur', skipOffstage: false), findsOneWidget);
+      // L'écran lui-même : test/aide667_test.dart (667).
     });
   });
 

@@ -8,9 +8,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hopetsit/localization/v565/pawpoints607_i18n.dart';
 import 'package:hopetsit/localization/v565/v565_i18n.dart' show v565Packs;
-import 'package:hopetsit/localization/v565/pioneer607_i18n.dart';
-import 'package:hopetsit/utils/units657.dart';
+import 'package:hopetsit/localization/v565/help667_i18n.dart';
 import 'package:hopetsit/views/map/pawmap_help_screen.dart';
+import 'package:hopetsit/views/map/widgets/pawmap_help619_sections.dart' show helpText;
 
 import 'lotd_harness.dart';
 
@@ -113,23 +113,22 @@ void main() {
 
   for (final width in const [375.0, 768.0]) {
     for (final l in _langs) {
-      testWidgets('aide ${width.toInt()} px $l : sections 5 peluches/PawPoints et 6 Pionnier', (t) async {
+      testWidgets('aide ${width.toInt()} px $l : peluches, PawPoints et Pionnier (667)', (t) async {
         t.view.physicalSize = Size(width * 2, 812 * 2);
         t.view.devicePixelRatio = 2;
         addTearDown(t.view.reset);
         await t.pumpWidget(lotdApp(const PawMapHelpScreen(role: 'sitter'), locale: Locale(l)));
         await t.pump(const Duration(milliseconds: 100));
-        final d = pawpoints607I18n[l]!;
-        for (final key in const ['help607_plush', 'help607_pawpoints', 'help607_pioneer']) {
+        final d = help667I18n[l]!;
+        for (final key in const ['help607_plush_gallery', 'help607_pawpoints', 'help607_pioneer']) {
           final f = find.byKey(ValueKey<String>(key), skipOffstage: false);
           await t.ensureVisible(f);
           await t.pump(const Duration(milliseconds: 50));
           expect(f, findsOneWidget, reason: key);
         }
-        expect(find.text(d['pp607_help_points_body']!, skipOffstage: false), findsOneWidget);
+        expect(find.text(d['h667_earn_b']!, skipOffstage: false), findsOneWidget);
         // raccord657 : l'aide PawMap affiche les distances en miles en anglais US.
-        expect(find.text(Units657.text(pioneer607I18n[l]!['help607_pioneer_body']!), skipOffstage: false), findsOneWidget);
-        // 612 (PAM) — section 6 « Les rangs » ajoutée (les PawPoints y sont) : 9 sections.
+        expect(find.text(helpText(d['h667_pioneer_b']!), skipOffstage: false), findsOneWidget);
         expect(kPawHelpSections.map((s) => s.$2).whereType<int>().toList(), [1, 2, 3, 4, 5, 6, 7, 8, 9]);
         expect(t.takeException(), isNull);
       });

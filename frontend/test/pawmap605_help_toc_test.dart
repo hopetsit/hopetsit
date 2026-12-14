@@ -1,14 +1,12 @@
 // v605 (30/09) — « Comprendre la PawMap » : Daniel, « vu que tout est
 // numéroté, fais un menu avec les titres pour aller directement à la section
-// sans défiler ». Sommaire cliquable en haut (numéro + titre, 9 langues) ;
-// « Le point vert du menu » devient « Le contour de la patte du menu », avec
-// une petite patte au contour vert au lieu d'un rond vert.
+// sans défiler ». Sommaire cliquable en haut (9 langues). Les ondes du menu dans
+// l'aide : test/aide667_test.dart.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hopetsit/localization/v565/balade599_i18n.dart';
 import 'package:hopetsit/localization/v565/pawmap605_i18n.dart';
 import 'package:hopetsit/views/map/pawmap_help_screen.dart';
-import 'package:hopetsit/widgets/paw_tab_bar.dart';
 
 import 'lotd_harness.dart';
 
@@ -48,22 +46,14 @@ void main() {
         for (var i = 0; i < 8; i++) {
           await t.pump(const Duration(milliseconds: 80));
         }
-        final title = sec.$1 == 'faq'
-            ? find.byKey(const ValueKey<String>('help_faq'))
-            : find.byKey(ValueKey<String>('help_sec_${sec.$1}'));
+        final title = find.byKey(ValueKey<String>('help_sec_${sec.$1}'));
         final top = t.getTopLeft(title).dy;
-        expect(top, inInclusiveRange(0, 260), reason: '${sec.$1} : titre à y=$top');
+        // Dernière section, plus courte que l'écran : la page est tout en bas.
+        final pos = Scrollable.of(t.element(title)).position;
+        final double limit = pos.pixels >= pos.maxScrollExtent - 1 ? 600 : 260;
+        expect(top, inInclusiveRange(0, limit), reason: '${sec.$1} : titre à y=$top');
       }
       expect(t.takeException(), isNull);
     });
   }
-
-  testWidgets('La Balade : le chiot du menu et ses ondes vertes', (t) async {
-    await _open(t);
-    final paw = find.byKey(const ValueKey<String>('help_balade_dot_paw'), skipOffstage: false);
-    expect(paw, findsOneWidget);
-    final live = t.widget<PawMapLiveLogo>(find.descendant(of: paw, matching: find.byType(PawMapLiveLogo), skipOffstage: false));
-    expect(live.color, PawNavTokens.live);
-    expect(find.text('Le chiot du menu', skipOffstage: false), findsOneWidget);
-  });
 }

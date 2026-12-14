@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:hopetsit/widgets/ui661.dart';
 import 'package:hopetsit/views/pet_sitter/widgets/short_post_card655.dart'
     show myApplicationPrices655, Apply661, ApplyBar661, ApplyBarState661, applyDuration661, showApplySheet661, priceCurrency665;
+import 'package:hopetsit/utils/place667.dart';
 import 'package:hopetsit/utils/owner_price_estimate661.dart';
 import 'package:hopetsit/utils/currency_helper.dart';
 import 'package:hopetsit/utils/map_ui_state.dart' show openMainTabOr;
@@ -372,6 +373,16 @@ class _NotificationPostViewScreenState
         (post.distanceKm655 != null) ? '${post.distanceKm655!.round()} km' : '',
       ].where((x) => x.isNotEmpty).join(' · ');
 
+  /// 667 — « Tu gardes son chien chez Corinne ».
+  String _place667(PostModel post) => placeSentence667(
+        serviceType: post.serviceTypes.isEmpty ? null : post.serviceTypes.first,
+        serviceLocation: post.serviceLocation,
+        chosen: post.placeChosen667,
+        ownerFirst: post.owner.name.trim().split(RegExp(r'\s+')).first,
+        petTypes: post.pets.map((p) => p.category).toList(),
+        petCount: post.pets.isEmpty ? 1 : post.pets.length,
+      );
+
   /// Feuille courte : true = envoyer.
   Future<bool> _confirmApply661(PostModel post) {
     final missing = _missingRateFor(post);
@@ -385,6 +396,7 @@ class _NotificationPostViewScreenState
       time: _postTimeLabel663(post),
       duration: _duration661(post),
       where: _where661(post),
+      place: _place667(post),
       gain: _gain661(post),
       gainNote: _gainNote661(post),
       hint: missing == null ? '' : gainHintKey646(missing).tr,
@@ -732,6 +744,7 @@ class _NotificationPostViewScreenState
               pets: post.pets,
               ownerBio: post.owner.bio,
               serviceLocation: post.serviceLocation,
+              placeSentence: isProvider ? _place667(post) : '',
               meetingPoint: post.meetingPoint,
               meetingPointHidden: post.meetingPointHidden655,
               budgetLabel: post.budgetLabel,

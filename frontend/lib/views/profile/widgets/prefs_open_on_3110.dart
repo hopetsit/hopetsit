@@ -14,6 +14,7 @@ import 'package:hopetsit/widgets/app_switch.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/paw_button_kit.dart';
 import 'package:hopetsit/widgets/paw_icons.dart';
+import 'package:hopetsit/widgets/paw_tab_bar.dart' show PawMapLiveLogo;
 
 class PrefsOpenOnTab3110 extends StatelessWidget {
   final Color accent;
@@ -30,6 +31,9 @@ class PrefsOpenOnTab3110 extends StatelessWidget {
         SizedBox(height: 18.h),
         _title(context, 'pamc3110_qw_title'.tr),
         _quickWalkCard(context),
+        SizedBox(height: 18.h),
+        _title(context, 'live667_title'.tr),
+        _friendLiveCard(context),
         SizedBox(height: 10.h),
         Padding(
           padding: EdgeInsets.only(left: 4.w),
@@ -127,6 +131,68 @@ class PrefsOpenOnTab3110 extends StatelessWidget {
           ],
         );
       }),
+    );
+  }
+
+  /// 667 (Daniel, 14/12) — « ami en direct » : les ondes du menu et le vol vers
+  /// l'ami, chacun avec son interrupteur.
+  Widget _friendLiveCard(BuildContext context) {
+    Widget row(String id, String title, String sub, RxBool value,
+            Future<void> Function(bool) onChanged) =>
+        Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  PoppinsText(
+                    text: title.tr,
+                    fontSize: 14.sp,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textPrimary(context),
+                    maxLines: 2,
+                  ),
+                  SizedBox(height: 2.h),
+                  InterText(
+                    text: sub.tr,
+                    fontSize: 11.sp,
+                    color: AppColors.textSecondary(context),
+                    maxLines: 4,
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(width: 8.w),
+            Obx(() => AppSwitch(
+                  key: ValueKey<String>(id),
+                  value: value.value,
+                  accent: accent,
+                  onChanged: (v) => onChanged(v),
+                )),
+          ],
+        );
+    return Container(
+      key: const ValueKey<String>('live667_card'),
+      padding: EdgeInsets.fromLTRB(14.w, 12.h, 14.w, 12.h),
+      decoration: _card(context),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              PawMapLiveLogo(width: 50.w),
+              SizedBox(width: 10.w),
+              Expanded(
+                child: row('live667_waves_switch', 'live667_waves',
+                    'live667_waves_sub', OpenOnPrefs3110.friendWaves,
+                    OpenOnPrefs3110.setFriendWaves),
+              ),
+            ],
+          ),
+          SizedBox(height: 14.h),
+          row('live667_fly_switch', 'live667_fly', 'live667_fly_sub',
+              OpenOnPrefs3110.friendFly, OpenOnPrefs3110.setFriendFly),
+        ],
+      ),
     );
   }
 

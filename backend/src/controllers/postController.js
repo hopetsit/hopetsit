@@ -10,7 +10,7 @@ const Pet = require('../models/Pet');
 const { identityGroup, selfIdSet } = require('../utils/identityGroup');
 // v575 — audit P1-7 : durée de promenade portée par l'annonce.
 const { isValidWalkDuration } = require('../utils/walkDuration');
-const { resolveServiceLocation } = require('../utils/serviceLocation587');
+const { resolveServiceLocation, placeChosen667 } = require('../utils/serviceLocation587');
 // v587 (budget, option A de Daniel) — « Mon budget » facultatif.
 const { resolveBudget, publicBudget } = require('../utils/postBudget587');
 const { resolveExtras, publicExtras } = require('../utils/postExtras1011');
@@ -693,6 +693,7 @@ const createPost = async (req, res) => {
     Object.assign(postPayload, resolveServiceLocation({
       serviceTypes: normalizedServices, serviceLocation, meetingPoint, houseSittingVenue,
     }));
+    postPayload.placeChosen667 = placeChosen667({ serviceTypes: normalizedServices, serviceLocation, houseSittingVenue, placeChosen: req.body?.placeChosen });
     // v587 — budget facultatif (devise du propriétaire par défaut).
     Object.assign(postPayload, resolveBudget(req.body, owner && owner.currency));
     // 661 — « Prix de la prestation » confirmé par le propriétaire : il fera foi pour les candidatures.
@@ -1672,6 +1673,7 @@ const getNearbyRequestPosts = async (req, res) => {
         : require('../utils/postText655e').cleanText655e(require('../services/textModerationService').moderateText(post.body || '').clean),
       serviceTypes: post.serviceTypes || [],
       serviceLocation: post.serviceLocation || '',
+      placeChosen667: post.placeChosen667 === true, // 667 — lieu vraiment choisi (sinon l'app écrit « à voir ensemble »)
       // 655 (06/12, BOB) — point de rendez-vous (texte libre, souvent l'adresse) : position toujours floutée ici,
       // donc jamais le texte (champ présent, vide). Le texte n'est rendu qu'aux lecteurs « exact » de la demande
       // (propriétaire, prestataire dont la réservation liée est payée) par GET /posts/by-id/:id, et au prestataire dans
@@ -2283,6 +2285,7 @@ const createPostWithMedia = async (req, res) => {
       Object.assign(postPayload, resolveServiceLocation({
         serviceTypes: normalizedServices, serviceLocation, meetingPoint, houseSittingVenue,
       }));
+      postPayload.placeChosen667 = placeChosen667({ serviceTypes: normalizedServices, serviceLocation, houseSittingVenue, placeChosen: req.body?.placeChosen });
       // v587 — budget facultatif, aussi avec photo.
       Object.assign(postPayload, resolveBudget(req.body, owner && owner.currency));
       Object.assign(postPayload, require('../utils/ownerPrice661').resolveFlag(req.body, postPayload.budget)); // 661
@@ -2536,6 +2539,7 @@ const updatePost = async (req, res) => {
       if (resolved.serviceLocation) {
         post.serviceLocation = resolved.serviceLocation;
         post.meetingPoint = resolved.meetingPoint;
+        if (serviceLocation !== undefined) post.placeChosen667 = true; // 667 — lieu choisi en modifiant la demande
       }
     }
 

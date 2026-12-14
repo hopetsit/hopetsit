@@ -19,6 +19,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/units657.dart';
 
 import '../../../utils/pawmap_theme.dart';
@@ -880,7 +881,7 @@ class _PawRailCustomizeSheetState extends State<PawRailCustomizeSheet> {
                   color: shown
                       ? spec.color.withValues(
                           alpha: PawMapTheme.isDark(context) ? 0.18 : 0.08)
-                      : PawMapTheme.veilOn(context, 0.04, darkAlpha: 0.10),
+                      : AppColors.softTint(AppColors.activeRoleAccent(), 0.08), // PAM 14/12 : zéro gris
                   borderRadius: BorderRadius.circular(16.r),
                   border: Border.all(
                       color: spec.color.withValues(alpha: shown ? 0.35 : 0.12)),

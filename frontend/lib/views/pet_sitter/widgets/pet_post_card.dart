@@ -115,6 +115,9 @@ class PetPostCard extends StatelessWidget {
   /// réservation. Null/vide ⇒ la case est masquée.
   final String? serviceLocation;
 
+  /// 667 — le lieu de la garde en une phrase (prestataire) ; '' = rien.
+  final String placeSentence;
+
   /// v587 (point 8) — adresse / quartier du point de rendez-vous (promenade).
   final String? meetingPoint;
   /// BOB 06/12 — lieu de RDV masqué par le serveur (`meetingPointHidden655`).
@@ -232,6 +235,7 @@ class PetPostCard extends StatelessWidget {
     this.pets,
     this.ownerBio,
     this.serviceLocation,
+    this.placeSentence = '',
     this.meetingPoint,
     this.meetingPointHidden = false,
     this.onAddPetPhoto,
@@ -816,6 +820,7 @@ class PetPostCard extends StatelessWidget {
                 time: (serviceTime ?? '').trim(),
                 duration: applyDuration661,
                 where: _where661,
+                place: placeSentence,
                 gain: _gain661,
                 hint: _gain661.isEmpty ? (priceHint ?? '').trim() : '',
                 gainNote: applyGainNote661,

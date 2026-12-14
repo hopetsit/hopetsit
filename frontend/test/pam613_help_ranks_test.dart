@@ -18,7 +18,6 @@ const _langs = <(String, String)>[
 List<String> truncatedIn(WidgetTester t) {
   final keys = <Key>[
     for (final k in kPawRankKeys611) ValueKey<String>('help612_rank_$k'),
-    const ValueKey<String>('help611_ranks'),
     const ValueKey<String>('help607_pawpoints'),
   ];
   final out = <String>[];

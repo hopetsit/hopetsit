@@ -3754,7 +3754,7 @@ class _PawMapScreenState extends State<PawMapScreen>
                 height: 36.w,
                 decoration: BoxDecoration(
                   color: recent
-                      ? PawMapTheme.veilOn(context, 0.05, darkAlpha: 0.12)
+                      ? AppColors.softTint(AppColors.activeRoleAccent(), 0.12) // PAM 14/12 : zéro gris
                       : (PawMapTheme.isDark(context)
                           ? PawMapTheme.accent.withValues(alpha: 0.18)
                           : PawMapTheme.pastelPeach),
@@ -11603,9 +11603,11 @@ class _PawMapScreenState extends State<PawMapScreen>
           // Bulle d'aide, sous l'AppBar. Rien ne passe devant : la bannière du
           // haut et le panneau sont masqués pendant le placement.
           Positioned(
-            top: 12.h,
-            left: 20.w,
-            right: 20.w,
+            // PAM 14/12 — la carte va jusqu'en haut de l'écran : sans la
+            // hauteur de la barre d'état, l'aide passait SOUS l'heure.
+            top: math.max(MediaQuery.of(context).viewPadding.top, 28.0) + 8.h,
+            left: 14.w,
+            right: 66.w, // la barre de boutons de droite reste dégagée
             child: IgnorePointer(
               child: Center(
                 child: Container(
@@ -11717,8 +11719,10 @@ class _PawMapScreenState extends State<PawMapScreen>
                             child: Container(
                               padding: EdgeInsets.symmetric(vertical: 12.h),
                               decoration: BoxDecoration(
-                                color: PawMapTheme.veilOn(context, 0.05,
-                                    darkAlpha: 0.12),
+                                // PAM 14/12 — un voile d'encre à 5 % donnait un
+                                // gris (#F4F3F2) : ton pâle du profil, opaque.
+                                color: AppColors.softTint(
+                                    AppColors.activeRoleAccent(), 0.12),
                                 borderRadius: BorderRadius.circular(13.r),
                               ),
                               child: Center(

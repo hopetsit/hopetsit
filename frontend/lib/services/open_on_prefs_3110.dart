@@ -155,6 +155,9 @@ class OpenOnPrefs3110 {
   static const String kLastTab = 'open_on_last_tab_3110';
   static const String kQuickWalkVisible = 'quick_walk_visible_3110';
   static const String kQuickWalkSide = 'quick_walk_side_3110';
+  // 667 (Daniel, 14/12) — « ami en direct » : réglable dans le profil.
+  static const String kFriendWaves = 'friend_waves_667';
+  static const String kFriendFly = 'friend_fly_667';
   static const String kPausedAt = 'open_on_paused_at_3110';
 
   /// Seuil « retour depuis l'arrière-plan » (Daniel : 30 min).
@@ -166,6 +169,14 @@ class OpenOnPrefs3110 {
   static final Rx<OpenOnChoice3110> openOn = OpenOnChoice3110.auto.obs;
   static final RxBool quickWalkVisible = true.obs;
   static final Rx<QuickWalkSide3110> quickWalkSide = QuickWalkSide3110.right.obs;
+
+
+  /// 667 — ondes autour du chiot du menu quand un ami est en direct. Mon propre
+  /// direct, lui, se voit toujours (on ne cache jamais que je suis suivi).
+  static final RxBool friendWaves = true.obs;
+
+  /// 667 — toucher PawMap ouvre la carte sur l'ami en direct.
+  static final RxBool friendFly = true.obs;
 
   static bool _loaded = false;
 
@@ -179,6 +190,8 @@ class OpenOnPrefs3110 {
       final v = b.read(kQuickWalkVisible);
       quickWalkVisible.value = v is bool ? v : true;
       quickWalkSide.value = QuickWalkSide3110.fromCode(b.read(kQuickWalkSide));
+      friendWaves.value = b.read(kFriendWaves) != false;
+      friendFly.value = b.read(kFriendFly) != false;
     } catch (e) {
       debugPrint('[OpenOn3110] lecture impossible : $e');
     }
@@ -197,6 +210,16 @@ class OpenOnPrefs3110 {
   static Future<void> setQuickWalkSide(QuickWalkSide3110 s) async {
     quickWalkSide.value = s;
     await _write(kQuickWalkSide, s.code);
+  }
+
+  static Future<void> setFriendWaves(bool v) async {
+    friendWaves.value = v;
+    await _write(kFriendWaves, v);
+  }
+
+  static Future<void> setFriendFly(bool v) async {
+    friendFly.value = v;
+    await _write(kFriendFly, v);
   }
 
   /// Dernier onglet visité (0-3 ; le Profil n'est pas mémorisé).
@@ -315,5 +338,7 @@ class OpenOnPrefs3110 {
     openOn.value = OpenOnChoice3110.home;
     quickWalkVisible.value = true;
     quickWalkSide.value = QuickWalkSide3110.right;
+    friendWaves.value = true;
+    friendFly.value = true;
   }
 }

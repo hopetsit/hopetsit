@@ -163,6 +163,11 @@ const postSchema = new mongoose.Schema(
       default: 'at_owner',
     },
     meetingPoint: { type: String, trim: true, maxlength: 200, default: '' },
+    // 667 (14/12/2026, question d'un gardien : « chez le propriétaire ou chez moi ? ») — true = le propriétaire a
+    // VRAIMENT choisi le lieu. null = inconnu : `at_owner` est aussi la valeur par défaut des formulaires rapides
+    // (pub, site, parcours court de l'app), qui ne posent pas la question. Sans ce marqueur l'app affirmait un choix
+    // jamais fait. Écrit par utils/serviceLocation587.placeChosen667.
+    placeChosen667: { type: Boolean, default: null },
     // v587 (budget, option A de Daniel) — « Mon budget », facultatif : montant
     // saisi par le propriétaire dans sa devise (utils/postBudget587.js).
     budget: { type: Number, min: 0, default: null },

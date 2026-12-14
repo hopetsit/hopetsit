@@ -39,6 +39,12 @@ function lieuFor(body, lead) {
   return lead && lead.lieu === 'at_sitter' ? 'at_sitter' : 'at_owner';
 }
 
+/** 667 — une réponse explicite (page de confirmation) fait foi. */
+function noteLieuGiven(body, lead) {
+  const v = body && body.lieu;
+  if (lead && (v === 'at_sitter' || v === 'at_owner')) lead.lieuGiven = true;
+}
+
 /** Demande telle que le site la publierait (cf. website posts/create). */
 function postInputFor(lead, lieu) {
   const fr = lead.lang === 'fr';
@@ -114,6 +120,8 @@ function postInputFor(lead, lieu) {
     input.serviceTypes = [journee ? 'day_care' : 'house_sitting'];
     input.houseSittingVenue = chezGardien ? 'sitters_home' : 'owners_home';
     input.serviceLocation = chezGardien ? 'at_sitter' : 'at_owner';
+    // 667 — le formulaire rapide ne demande pas le lieu : « chez le propriétaire » est alors une valeur par défaut.
+    input.placeChosen = chezGardien || lead.lieuGiven === true;
   }
   return input;
 }
@@ -484,6 +492,7 @@ router.post('/:id/confirm', async (req, res) => {
     const lead = await AdLead.findById(req.params.id);
     if (!lead) return res.status(404).json({ error: 'not_found' });
     const lieu = lieuFor(req.body, lead);
+    noteLieuGiven(req.body, lead);
     const hadPost0611 = !!lead.postId;
     // 30/11 (ZOE) — un vrai clic du lien de l'e-mail prouve la boîte (même règle que plus bas) ; un script, non.
     const proven650 = require('../utils/ownerReturn2610').isRealOrigin(require('../utils/ownerReturn2610').classifyOrigin(req));
@@ -685,6 +694,7 @@ adminRouter.post('/:id/publish', requireAdmin, async (req, res) => {
     if (!lead) return res.status(404).json({ error: 'not_found' });
     const already = !!lead.postId;
     const lieu = lieuFor(req.body, lead);
+    noteLieuGiven(req.body, lead);
     const r = await publishLead(lead, lieu);
     if (r.status !== 200) return res.status(r.status).json(r.body);
     return res.status(200).json({

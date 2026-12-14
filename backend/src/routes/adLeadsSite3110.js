@@ -310,6 +310,7 @@ router.post('/site', async (req, res) => {
     const budgetN = Number(String(b.budget == null ? '' : b.budget).replace(/\s/g, '').replace(',', '.'));
     const extras1011 = {
       lieu,
+      lieuGiven: b.lieu === 'at_sitter' || b.lieu === 'at_owner', // 667 — vraie réponse, pas la valeur par défaut
       timeFrom: cleanTime(b.timeFrom) || '',
       timeTo: cleanTime(b.timeTo) || '',
       noCar: toBool(b.noCar) === true,

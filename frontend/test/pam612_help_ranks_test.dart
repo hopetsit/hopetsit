@@ -32,9 +32,9 @@ void main() {
     }
   });
 
-  test('section « Les rangs » au sommaire, numéro 6', () {
+  test('section « PawPoints et rangs » au sommaire, numéro 7 (667)', () {
     final s = kPawHelpSections.firstWhere((e) => e.$1 == 'ranks');
-    expect(s.$2, 6);
+    expect(s.$2, 7);
   });
 
   for (final w in const [375.0, 768.0]) {

@@ -165,8 +165,11 @@ class ShortPostCard655 extends StatelessWidget {
     this.otherChosen = false,
     this.time = '',
     this.duration = '',
+    this.place = '',
   });
 
+  /// 667 — « Tu gardes son chien chez Corinne » ; '' = rien à dire.
+  final String place;
   /// 661 — heure (« 14:00 → 15:00 ») ; '' = aucune heure réelle.
   final String time;
   /// 661 — durée lisible (« 45 min », « 3 jours ») ; '' = inconnue.
@@ -344,6 +347,28 @@ class ShortPostCard655 extends StatelessWidget {
                     ],
                   ],
                 ),
+                // 667 — chez qui se passe la garde, en pleine largeur (dans la
+                // colonne du haut, le prénom était coupé à 375 px).
+                if (place.isNotEmpty)
+                  Padding(
+                    key: ValueKey<String>('short667_place_$postId'),
+                    padding: EdgeInsets.only(top: 10.h),
+                    child: Row(
+                      children: [
+                        Icon(Icons.home_rounded, size: 18.sp, color: ink),
+                        SizedBox(width: 8.w),
+                        Expanded(
+                          child: InterText(
+                            text: place,
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.textPrimary(context),
+                            maxLines: 2,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 // 662 — sans tarif, la phrase « Ajoute ton prix… » passe SOUS les
                 // lignes d'information, en pleine largeur : elle n'écrase plus
                 // la date, la durée ni le lieu à 360 dp.
@@ -681,7 +706,11 @@ class ApplyFacts661 extends StatelessWidget {
     this.onHintTap,
     this.onPetTap,
     this.gainNote = '',
+    this.place = '',
   });
+
+  /// 667 — le lieu de la garde, en une phrase.
+  final String place;
 
   final Color accent;
   final List<PostPet> pets;
@@ -747,6 +776,11 @@ class ApplyFacts661 extends StatelessWidget {
         if (when.isNotEmpty) _Fact661(icon: Icons.event_outlined, text: when, ink: ink),
         if (duration.isNotEmpty) _Fact661(icon: Icons.schedule_rounded, text: duration, ink: ink),
         if (where.isNotEmpty) _Fact661(icon: Icons.place_outlined, text: where, ink: ink),
+        if (place.isNotEmpty)
+          KeyedSubtree(
+            key: const ValueKey<String>('apply667_place'),
+            child: _Fact661(icon: Icons.home_outlined, text: place, ink: ink),
+          ),
         if (gain.isNotEmpty || hint.isNotEmpty) ...<Widget>[
           const SizedBox(height: 16),
           ApplyGainPanel661(accent: accent, gain: gain, hint: hint, onHintTap: onHintTap, gainNote: gainNote),
@@ -956,6 +990,7 @@ Future<bool> showApplySheet661(
   String date = '',
   String time = '',
   String where = '',
+  String place = '', // 667
   String gain = '',
   String hint = '',
   String ownerFirst = '',
@@ -981,6 +1016,7 @@ Future<bool> showApplySheet661(
       date: date,
       time: time,
       where: where,
+      place: place,
       gain: gain,
       hint: hint,
       ownerFirst: ownerFirst,
@@ -1005,6 +1041,7 @@ class ApplySheet661 extends StatefulWidget {
     this.date = '',
     this.time = '',
     this.where = '',
+    this.place = '',
     this.gain = '',
     this.hint = '',
     this.ownerFirst = '',
@@ -1021,6 +1058,7 @@ class ApplySheet661 extends StatefulWidget {
   final String date;
   final String time;
   final String where;
+  final String place;
   final String gain;
   final String hint;
   final String ownerFirst;
@@ -1107,6 +1145,7 @@ class _ApplySheet661State extends State<ApplySheet661> {
                   time: time,
                   duration: duration,
                   where: where,
+                  place: widget.place,
                   gain: gain,
                   hint: hint,
                   gainNote: gainNote,

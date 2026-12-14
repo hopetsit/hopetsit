@@ -15,12 +15,15 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:hopetsit/data/network/api_client.dart';
 import 'package:hopetsit/data/network/api_exception.dart';
+import 'package:hopetsit/repositories/post_repository.dart';
 import 'package:hopetsit/repositories/sitter_repository.dart';
 import 'package:hopetsit/services/deep_link_service.dart';
 import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/currency_helper.dart';
+import 'package:hopetsit/utils/place667.dart';
 import 'package:hopetsit/utils/ux651.dart';
 import 'package:hopetsit/views/chat_shared/chat_open0812.dart';
+import 'package:hopetsit/views/notifications/notification_post_view_screen.dart';
 import 'package:hopetsit/widgets/action_banner_kit.dart';
 import 'package:hopetsit/widgets/app_text.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
@@ -60,7 +63,7 @@ class ChatOffer0812 {
 }
 
 /// Les boutons que la barre peut montrer.
-enum ChatCtxAction0812 { acceptOffer, keepPrice, pay, answerBooking, seeBooking }
+enum ChatCtxAction0812 { acceptOffer, keepPrice, pay, answerBooking, seeBooking, apply }
 
 class ChatContext0812 {
   const ChatContext0812({
@@ -81,7 +84,17 @@ class ChatContext0812 {
     this.petNames = const <String>[],
     this.petPhoto = '',
     this.others = 0,
+    this.postId,
+    this.serviceLocation = '',
+    this.placeChosen = false,
+    this.animalTypes = const <String>[],
   });
+
+  /// 667 — demande en ligne à laquelle je n'ai pas encore postulé.
+  final String? postId;
+  final String serviceLocation;
+  final bool placeChosen;
+  final List<String> animalTypes;
 
   final String state;
 
@@ -176,6 +189,12 @@ class ChatContext0812 {
       petNames: pets,
       petPhoto: _s(raw['petPhoto']),
       others: raw['others'] is num ? (raw['others'] as num).toInt() : 0,
+      postId: _id(raw['postId']),
+      serviceLocation: _s(raw['serviceLocation']),
+      placeChosen: raw['placeChosen667'] == true,
+      animalTypes: raw['animalTypes'] is List
+          ? (raw['animalTypes'] as List).map((e) => _s(e)).toList()
+          : const <String>[],
     );
   }
 }
@@ -252,6 +271,8 @@ String chatStatusLine0812(ChatContext0812 c, String peerFirst) {
       return price.isEmpty
           ? f('c0812_st_wait_choice_noprice')
           : f('c0812_st_wait_choice').replaceAll('{price}', price);
+    case 'request_open': // 667 — il a écrit, il n'a pas postulé
+      return c.isOwner ? '' : f('apply667_chat_status');
     case 'application_not_chosen':
       return c.isOwner ? 'c0812_st_not_chosen_owner'.tr : f('c0812_st_not_chosen');
     case 'booking_waiting_provider':
@@ -275,9 +296,26 @@ String chatNetLine0812(ChatContext0812 c) {
   return net.isEmpty ? '' : 'c0812_st_offer_net'.tr.replaceAll('{net}', net);
 }
 
+/// 667 — « Tu gardes son chien chez Corinne » (demande pas encore postulée). Pure.
+String chatPlaceLine667(ChatContext0812 c, String peerFirst) {
+  if (c.isOwner || c.state != 'request_open') return '';
+  return placeSentence667(
+    serviceType: c.serviceType,
+    serviceLocation: c.serviceLocation,
+    chosen: c.placeChosen,
+    ownerFirst: peerFirst,
+    petTypes: c.animalTypes,
+    petCount: c.petNames.isEmpty ? 1 : c.petNames.length,
+  );
+}
+
 /// Les boutons à montrer au rôle connecté. Pure.
 List<ChatCtxAction0812> chatActions0812(ChatContext0812 c) {
   switch (c.nextAction) {
+    case 'apply':
+      if (!c.isOwner && c.postId != null) {
+        return const [ChatCtxAction0812.apply];
+      }
     case 'answer_offer':
       if (!c.isOwner && c.applicationId != null) {
         return const [ChatCtxAction0812.acceptOffer, ChatCtxAction0812.keepPrice];
@@ -306,7 +344,11 @@ class ChatContextBar0812 extends StatefulWidget {
     this.watch,
     this.fetcher,
     this.onAnswerOffer,
+    this.onApply667,
   });
+
+  /// Test : remplace l'ouverture de la demande.
+  final Future<void> Function(String postId)? onApply667;
 
   final String conversationId;
   final String peerName;
@@ -403,10 +445,51 @@ class _ChatContextBar0812State extends State<ChatContextBar0812> {
     }
   }
 
+  /// 667 — « Postuler » : la demande s'ouvre (lieu, dates, gain, « Proposer un
+  /// autre prix ») avec sa barre « Postuler ». Au retour, le bandeau se relit :
+  /// il passe à « en attente de sa réponse ».
+  Future<void> _apply667(String postId) async {
+    if (_answering) return;
+    setState(() => _answering = true);
+    try {
+      if (widget.onApply667 != null) {
+        await widget.onApply667!(postId);
+      } else {
+        final repo = Get.isRegistered<PostRepository>()
+            ? Get.find<PostRepository>()
+            : PostRepository(Get.find<ApiClient>());
+        final post = await repo.getPostById(postId);
+        if (!mounted) return;
+        if (post == null) throw StateError('demande introuvable');
+        setState(() => _answering = false);
+        await Get.to(() => NotificationPostViewScreen(post: post));
+      }
+    } catch (_) {
+      CustomSnackbar.showInfo(
+          title: 'notifications_title'.tr, message: 'notif602_post_gone'.tr);
+    } finally {
+      if (mounted) setState(() => _answering = false);
+      await _load();
+    }
+  }
+
   Widget _button(ChatContext0812 c, ChatCtxAction0812 a, bool primary) {
     final tone = widget.accent;
     final kind = primary ? ActionPillKind.filled : ActionPillKind.outlined;
     switch (a) {
+      case ChatCtxAction0812.apply:
+        return ActionPillButton(
+          key: const Key('chat667_apply'),
+          label: 'apply661_apply'.tr,
+          icon: Icons.send_rounded,
+          tone: tone,
+          kind: kind,
+          compact: true,
+          expand: true,
+          haptic: true,
+          busy: _answering,
+          onPressed: () => _apply667(c.postId!),
+        );
       case ChatCtxAction0812.acceptOffer:
         return ActionPillButton(
           key: const Key('chat0812_accept_offer'),
@@ -478,6 +561,7 @@ class _ChatContextBar0812State extends State<ChatContextBar0812> {
     final summary = chatSummaryLine0812(c);
     final status = chatStatusLine0812(c, first);
     final net = chatNetLine0812(c);
+    final place = chatPlaceLine667(c, first);
     final actions = chatActions0812(c);
     final bool dark = Theme.of(context).brightness == Brightness.dark;
     final accentText = AppColors.accentOn(context, widget.accent);
@@ -522,6 +606,17 @@ class _ChatContextBar0812State extends State<ChatContextBar0812> {
                         color: c.myTurn
                             ? accentText
                             : AppColors.textSecondaryStrong(context),
+                        maxLines: 2,
+                      ),
+                    ],
+                    if (place.isNotEmpty) ...[
+                      SizedBox(height: 2.h),
+                      InterText(
+                        key: const Key('chat667_place'),
+                        text: place,
+                        fontSize: 12.sp,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textSecondaryStrong(context),
                         maxLines: 2,
                       ),
                     ],

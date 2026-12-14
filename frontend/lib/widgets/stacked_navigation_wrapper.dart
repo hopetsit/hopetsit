@@ -151,6 +151,12 @@ class _StackedNavigationWrapperState extends State<StackedNavigationWrapper>
     } else if (state == AppLifecycleState.resumed) {
       final pausedAt = OpenOnPrefs3110.pausedAt();
       OpenOnPrefs3110.clearPaused();
+      // 667 — un ami parti en balade pendant que l'app dormait : on relit tout
+      // de suite (avant : jusqu'à 2 min sans les ondes si la socket tardait).
+      if (pausedAt != null && Get.isRegistered<LiveMapService>()) {
+        // ignore: discarded_futures
+        Get.find<LiveMapService>().refreshFriendPositions();
+      }
       if (openOnResumeCounts3110(pausedAt, DateTime.now())) {
         // Un lien ou une notification qui a réveillé l'app arrive dans la
         // foulée : on lui laisse le temps de pousser son écran.
@@ -446,6 +452,7 @@ class _StackedNavigationWrapperState extends State<StackedNavigationWrapper>
         pawMapLiveListRequest610.value++;
       }
       if (action == PawTabLiveAction610.focusOne &&
+          OpenOnPrefs3110.friendFly.value && // 667 — réglable
           one != null &&
           one.userId.isNotEmpty) {
         pawMapPendingFriend.value = PawMapFriendFocus(
@@ -690,7 +697,10 @@ class _StackedNavigationWrapperState extends State<StackedNavigationWrapper>
             // 666 — ondes « en direct » autour du chiot : un ami, la famille
             // ou une personne suivie est en balade, ou MA balade est suivie
             // (lu en direct, socket + relecture).
-            liveFriends: live?.liveFriendsCount.value ?? 0,
+            // 667 — réglable : Profil › Préférences › Ouverture.
+            liveFriends: OpenOnPrefs3110.friendWaves.value
+                ? (live?.liveFriendsCount.value ?? 0)
+                : 0,
             myLive: live?.meLive.value ?? false,
             // v604 — mon direct ne part plus.
             myLiveLost: live?.myLiveIsLost ?? false,

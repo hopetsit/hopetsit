@@ -1736,7 +1736,7 @@ const getConversationContext0812 = async (req, res) => {
   try {
     const conversation = await identity599.resolveConversation(req.params.id);
     if (!conversation) return res.status(404).json({ error: 'Conversation not found.' });
-    const out = await require('../services/chatContext0812').contextFor({ conversation, viewerId: String(req.user?.id || '') });
+    const out = await require('../services/chatContext0812').contextFor({ conversation, viewerId: String(req.user?.id || ''), viewerRole: String(req.user?.role || '') });
     if (out.forbidden) return res.status(403).json({ error: 'You are not part of this conversation.' });
     return res.json({ conversationId: String(conversation._id), context: out.context || null });
   } catch (error) {

@@ -50,6 +50,7 @@ const adLeadSchema = new mongoose.Schema(
     // 1011 (BOB, accord de Daniel) — précisions du formulaire : lieu choisi (jusqu'ici calculé puis perdu),
     // horaires « HH:MM », « je n'ai pas de voiture », budget. Tout est facultatif.
     lieu: { type: String, enum: ['at_owner', 'at_sitter'], default: 'at_owner' },
+    lieuGiven: { type: Boolean, default: false }, // 667 — le lieu vient d'une réponse, pas de la valeur par défaut
     timeFrom: { type: String, default: '', trim: true, maxlength: 5 },
     timeTo: { type: String, default: '', trim: true, maxlength: 5 },
     noCar: { type: Boolean, default: false },
