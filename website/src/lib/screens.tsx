@@ -11,28 +11,25 @@
 // avec photo), Paris, 9:41, mêmes noms et dimensions (1080×2348, q82).
 
 export type ScreenShot = { src: string; alt: string; w?: number; h?: number };
-// 02/10/2026 (609, LEO) — captures 609 de PAM (webp 768 × 1669) là où elles
-// existent sans montrer de vrai membre identifiable (règle de BOB) : la carte
-// (une seule membre, prénom seul), l'accueil gardien « Ramène tes clients »,
-// la collection PawPoints. Le héro de la carte est la capture FR pour toutes
-// les langues : les 3 variantes EN montrent plusieurs vrais membres nommés.
-const W609 = 768;
-const H609 = 1669;
+// 14/12/2026 (666, BOB) — jeu refait avec la nouvelle identité (chiot, menu
+// flottant, couleurs officielles) : comptes d'essai, aucun vrai membre, 9:41.
+const W666 = 768;
+const H666 = 1670;
 
 const EN: ScreenShot[] = [
-  { src: "/screens/v609/fr/01-carte.webp", alt: "PawMap", w: W609, h: H609 },
-  { src: "/screens/v580/en/02-report.jpg", alt: "Alerts" },
-  { src: "/screens/v609/en/00-sitter-home.webp", alt: "Sitter home", w: W609, h: H609 },
-  { src: "/screens/v609/en/05-pawpoints.webp", alt: "PawPoints", w: W609, h: H609 },
-  { src: "/screens/v580/en/07-shop.jpg", alt: "Shop" },
+  { src: "/screens/v666/en/01-pawmap.webp", alt: "PawMap", w: W666, h: H666 },
+  { src: "/screens/v666/en/02-accueil.webp", alt: "Owner home", w: W666, h: H666 },
+  { src: "/screens/v666/en/03-reservations.webp", alt: "Confirmed bookings", w: W666, h: H666 },
+  { src: "/screens/v666/en/04-promeneur.webp", alt: "Dog walker home", w: W666, h: H666 },
+  { src: "/screens/v666/en/05-boutique.webp", alt: "Shop", w: W666, h: H666 },
 ];
 
 const FR: ScreenShot[] = [
-  { src: "/screens/v609/fr/01-carte.webp", alt: "PawMap", w: W609, h: H609 },
-  { src: "/screens/v580/fr/02-signaler.jpg", alt: "Alertes" },
-  { src: "/screens/v609/fr/00-accueil-gardien.webp", alt: "Accueil gardien", w: W609, h: H609 },
-  { src: "/screens/v609/fr/05-pawpoints.webp", alt: "PawPoints", w: W609, h: H609 },
-  { src: "/screens/v580/fr/07-boutique.jpg", alt: "Boutique" },
+  { src: "/screens/v666/fr/01-pawmap.webp", alt: "PawMap", w: W666, h: H666 },
+  { src: "/screens/v666/fr/02-accueil.webp", alt: "Accueil propriétaire", w: W666, h: H666 },
+  { src: "/screens/v666/fr/03-reservations.webp", alt: "Rendez-vous confirmés", w: W666, h: H666 },
+  { src: "/screens/v666/fr/04-promeneur.webp", alt: "Accueil promeneur", w: W666, h: H666 },
+  { src: "/screens/v666/fr/05-boutique.webp", alt: "Boutique", w: W666, h: H666 },
 ];
 
 /** Jeu complet (5 visuels, une seule carte) pour la langue courante. */
@@ -46,8 +43,8 @@ export function screensPreviewFor(lang: string): ScreenShot[] {
 }
 
 /** Capture PawMap mise en avant (Paris en FR, Dallas sinon). */
-export function pawmapShotFor(_lang: string): string {
-  return "/screens/v609/fr/01-carte.webp";
+export function pawmapShotFor(lang: string): string {
+  return lang === "fr" ? "/screens/v666/fr/01-pawmap.webp" : "/screens/v666/en/01-pawmap.webp";
 }
 
 /** Cadre de téléphone sobre (bord sombre, coins très arrondis, ombre douce). */
