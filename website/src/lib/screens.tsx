@@ -11,40 +11,33 @@
 // avec photo), Paris, 9:41, mêmes noms et dimensions (1080×2348, q82).
 
 export type ScreenShot = { src: string; alt: string; w?: number; h?: number };
-// 14/12/2026 (666, BOB) — jeu refait avec la nouvelle identité (chiot, menu
-// flottant, couleurs officielles) : comptes d'essai, aucun vrai membre, 9:41.
-const W666 = 768;
-const H666 = 1670;
+// 15/12/2026 (667, BOB, ordre de Daniel) — jeu refait avec l'app de la 667 : photos de profil, PawMap vivante, et la
+// capture dans la LANGUE du visiteur (6 jeux ; polonais, coréen et japonais voient l'anglais). Données de démonstration :
+// aucun vrai membre, aucune note inventée, photos libres de droits. Source : ~/hopetsit-social/preuves/captures_667.
+const W667 = 768;
+const H667 = 1669;
+const SETS_667 = ["fr", "en", "es", "de", "it", "pt"] as const;
+type Set667 = (typeof SETS_667)[number];
+const FILES_667 = ["01-accueil", "02-candidats", "04-pawmap", "03-conversation"] as const;
+const ALT_667: Record<Set667, [string, string, string, string]> = {
+  fr: ["Accueil : trois candidats ont répondu", "Comparer les candidats et leurs prix", "PawMap : gardiens, promeneurs et lieux du quartier", "Écrire au gardien avant de choisir"],
+  en: ["Home: three candidates have replied", "Compare candidates and their prices", "PawMap: sitters, walkers and places nearby", "Message the sitter before you choose"],
+  es: ["Inicio: tres candidatos han respondido", "Compara los candidatos y sus precios", "PawMap: cuidadores, paseadores y lugares del barrio", "Escribe al cuidador antes de elegir"],
+  de: ["Start: drei Bewerber haben geantwortet", "Bewerber und Preise vergleichen", "PawMap: Tiersitter, Gassigeher und Orte in der Nähe", "Dem Tiersitter schreiben, bevor du wählst"],
+  it: ["Home: tre candidati hanno risposto", "Confronta i candidati e i loro prezzi", "PawMap: pet sitter, dog walker e luoghi del quartiere", "Scrivi al pet sitter prima di scegliere"],
+  pt: ["Início: três candidatos responderam", "Compara os candidatos e os preços", "PawMap: pet sitters, passeadores e locais do bairro", "Escreve ao pet sitter antes de escolher"],
+};
+const set667 = (lang: string): Set667 => ((SETS_667 as readonly string[]).includes(lang) ? (lang as Set667) : "en");
 
-const EN: ScreenShot[] = [
-  { src: "/screens/v666/en/01-pawmap.webp", alt: "PawMap", w: W666, h: H666 },
-  { src: "/screens/v666/en/02-accueil.webp", alt: "Owner home", w: W666, h: H666 },
-  { src: "/screens/v666/en/03-reservations.webp", alt: "Confirmed bookings", w: W666, h: H666 },
-  { src: "/screens/v666/en/04-promeneur.webp", alt: "Dog walker home", w: W666, h: H666 },
-  { src: "/screens/v666/en/05-boutique.webp", alt: "Shop", w: W666, h: H666 },
-];
-
-const FR: ScreenShot[] = [
-  { src: "/screens/v666/fr/01-pawmap.webp", alt: "PawMap", w: W666, h: H666 },
-  { src: "/screens/v666/fr/02-accueil.webp", alt: "Accueil propriétaire", w: W666, h: H666 },
-  { src: "/screens/v666/fr/03-reservations.webp", alt: "Rendez-vous confirmés", w: W666, h: H666 },
-  { src: "/screens/v666/fr/04-promeneur.webp", alt: "Accueil promeneur", w: W666, h: H666 },
-  { src: "/screens/v666/fr/05-boutique.webp", alt: "Boutique", w: W666, h: H666 },
-];
-
-/** Jeu complet (5 visuels, une seule carte) pour la langue courante. */
-export function screensFor(lang: string): ScreenShot[] {
-  return lang === "fr" ? FR : EN;
-}
-
-/** Les 4 premiers, pour la bande de la page /download. */
+/** Les 4 captures de la langue ; l'accueil du site montre les 3 premières, /download les 4. */
 export function screensPreviewFor(lang: string): ScreenShot[] {
-  return screensFor(lang).slice(0, 4);
+  const l = set667(lang);
+  return FILES_667.map((f, i) => ({ src: `/screens/v667/${l}/${f}.webp`, alt: ALT_667[l][i], w: W667, h: H667 }));
 }
 
-/** Capture PawMap mise en avant (Paris en FR, Dallas sinon). */
+/** Capture PawMap mise en avant (Paris, ou le Texas en anglais). */
 export function pawmapShotFor(lang: string): string {
-  return lang === "fr" ? "/screens/v666/fr/01-pawmap.webp" : "/screens/v666/en/01-pawmap.webp";
+  return `/screens/v667/${set667(lang)}/04-pawmap.webp`;
 }
 
 /** Cadre de téléphone sobre (bord sombre, coins très arrondis, ombre douce). */

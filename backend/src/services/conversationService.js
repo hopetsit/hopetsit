@@ -323,8 +323,10 @@ const sendMessage = async ({ conversationId, senderRole, senderId, body, attachm
     attachments: normalizedAttachments,
   });
 
+  // 667 (15/12/2026) — la LISTE des conversations montre le même texte que la conversation : elle recopiait le texte
+  // d'origine, donc une adresse ou un numéro masqués dans le fil restaient lisibles juste à côté.
   conversation.lastMessage = buildLastMessagePreview({
-    body: trimmedBody,
+    body: effectiveBody,
     attachments: normalizedAttachments,
   });
   // v575 — audit P2-1 : nature du dernier message, pour que l'app rende

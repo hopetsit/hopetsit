@@ -7,26 +7,50 @@ const MASK = '[MASQUÉ]';
 
 const countDigits = (s) => (s.match(/\d/g) || []).length;
 
+// 667 (15/12/2026) — une DATE n'est pas un numéro : « du 24.12.2026 au 26.12.2026 » était masqué en entier.
+// On ne retire que des dates à l'année complète (20xx) : « 06.12.34.56.78 » reste un numéro.
+const DATES = new RegExp(
+  '(?<!\\d)(?:(?:0?[1-9]|[12]\\d|3[01])[.\\-\\s](?:0?[1-9]|1[0-2])[.\\-\\s]20\\d{2}' +
+    '|20\\d{2}[.\\-\\s](?:0[1-9]|1[0-2])[.\\-\\s](?:0[1-9]|[12]\\d|3[01]))(?!\\d)',
+  'g'
+);
+
 const maskPhonesInText = (input) => {
   if (!input || typeof input !== 'string') return input;
   return input.replace(CANDIDATE, (match) =>
-    countDigits(match) >= 8 ? MASK : match
+    countDigits(match.replace(DATES, ' ')) >= 8 ? MASK : match
   );
 };
 
 // v19.1.3 — block email addresses in chat to prevent users bypassing the
 // platform. Catches standard emails + obfuscations like "user (at) domain",
 // "user[dot]com", "user@domain dot com".
-const EMAIL_STRICT = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g;
-// Obfuscated pattern: word [at|(at)|AT ] word [dot|(.)|DOT] tld
-const EMAIL_OBFUSCATED =
-  /\b[A-Za-z0-9._%+-]+\s*[\[\(]?\s*(?:at|AT|arobase|@)\s*[\]\)]?\s*[A-Za-z0-9.-]+\s*[\[\(]?\s*(?:dot|DOT|point|\.)\s*[\]\)]?\s*[A-Za-z]{2,}\b/g;
+// 667 — longueurs bornées (64 avant le @, comme la norme) : un très long texte ne fait plus travailler le serveur pour rien.
+const EMAIL_STRICT = /[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]{1,63}(?:\.[A-Za-z0-9-]{1,63}){0,4}\.[A-Za-z]{2,24}\b/g;
+// 667 (15/12/2026) — l'ancien motif acceptait « at » À L'INTÉRIEUR d'un mot et un point suivi d'un espace :
+// « demain matin. Merci » devenait « demain [MASQUÉ] », « bring water. Thanks » → « bring [MASQUÉ] ».
+// Maintenant : le « at » est un signe (@), entre parenthèses, ou un mot SÉPARÉ ; le point est collé à la fin de
+// l'adresse, entre parenthèses, ou écrit en toutes lettres ; et la terminaison doit exister.
+const NAME = '[A-Za-z0-9._%+-]{1,64}';
+const HOST = '[A-Za-z0-9-]{1,63}(?:\\.[A-Za-z0-9-]{1,63}){0,3}';
+const TLD = '(?:com|fr|net|org|eu|info|io|co|uk|es|de|it|pt|be|ch|ca|us|pl|nl|kr|jp|me|app|dev|gmail|email)';
+const SURE_TLD = '(?:com|fr|net|org|eu|info|io|uk|co)';
+const DOT_SIGN = '(?:\\.|\\s+\\.\\s*|\\s*[\\[(]\\s*(?:dot|point|punto|ponto|punkt|\\.)\\s*[\\])]\\s*)';
+const DOT_WORD = '\\s+(?:dot|point|punto|ponto|punkt)\\s+';
+// « at this point it is late », « at some point » : de l'anglais, pas une adresse.
+const NOT_HOST = '(?!(?:this|that|some|one|any|a|an|the|which|what|home|noon|night|least|all)\\b)';
+const EMAIL_OBFUSCATED = [
+  // « jean @ gmail.com », « jean (at) gmail (dot) com », « jean[at]gmail[dot]com »
+  `\\b${NAME}\\s*(?:@|[\\[(]\\s*(?:at|arobase|arroba|chiocciola|@)\\s*[\\])])\\s*${HOST}(?:${DOT_SIGN}|${DOT_WORD})${TLD}\\b`,
+  // « jean arobase gmail point com » : mots jamais employés ailleurs
+  `\\b${NAME}\\s+(?:arobase|arroba|chiocciola)\\s+${HOST}(?:${DOT_SIGN}|${DOT_WORD})${TLD}\\b`,
+  // « john at gmail.com », « john at gmail dot com » : « at » est un mot courant en anglais, on reste strict
+  `\\b${NAME}\\s+at\\s+${NOT_HOST}${HOST}(?:\\.${TLD}|\\s*[\\[(]\\s*(?:dot|point)\\s*[\\])]\\s*${TLD}|\\s+(?:dot|point)\\s+${SURE_TLD})\\b`,
+].map((src) => new RegExp(src, 'gi'));
 
 const maskEmailsInText = (input) => {
   if (!input || typeof input !== 'string') return input;
-  return input
-    .replace(EMAIL_STRICT, MASK)
-    .replace(EMAIL_OBFUSCATED, MASK);
+  return EMAIL_OBFUSCATED.reduce((out, re) => out.replace(re, MASK), input.replace(EMAIL_STRICT, MASK));
 };
 
 // Convenience helper: masks both phone numbers and email addresses.
