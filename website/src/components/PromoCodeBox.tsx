@@ -105,12 +105,12 @@ export function PromoCodeBox({
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="inline-flex items-center gap-2 rounded-full bg-owner-light px-4 py-2 text-sm font-semibold text-owner-dark transition hover:brightness-95"
+          className="inline-flex items-center gap-2 rounded-full bg-tint px-4 py-2 text-sm font-semibold text-[var(--hps-role-ink)] transition hover:brightness-95"
         >
           <span aria-hidden="true">🎁</span>
           {t("promo_have_code")}
           {publicPromo && (
-            <span className="rounded-full bg-cream/80 px-2 py-0.5 font-mono text-xs tracking-wide text-owner-dark">
+            <span className="rounded-full bg-cream/80 px-2 py-0.5 font-mono text-xs tracking-wide text-[var(--hps-role-ink)]">
               {publicPromo.code}
             </span>
           )}
@@ -130,7 +130,7 @@ export function PromoCodeBox({
           sur le site, une phrase TRADUITE (9 langues) + le code ; le message
           d'origine n'est montré qu'en anglais. */}
       {publicPromo && loggedIn && (
-        <p className="mt-2 rounded-2xl bg-owner-light px-3 py-2 text-xs font-medium text-owner-dark" data-promo-line="">
+        <p className="mt-2 rounded-2xl bg-tint px-3 py-2 text-xs font-medium text-[var(--hps-role-ink)]" data-promo-line="">
           🎉 {lang === "en" && publicPromo.message ? <>{publicPromo.message}{" "}<span className="font-mono font-semibold">{publicPromo.code}</span></> : (() => {
             const [a, b] = t("promo607_current").split("{code}");
             return <>{a}<span className="font-mono font-semibold">{publicPromo.code}</span>{b}</>;
@@ -141,7 +141,7 @@ export function PromoCodeBox({
       {!loggedIn ? (
         <Link
           href="/login"
-          className="mt-3 inline-flex items-center rounded-full bg-owner px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-owner-dark"
+          className="mt-3 inline-flex items-center rounded-full hps-role-bg px-5 py-2.5 text-sm font-semibold text-white transition hover:brightness-95"
         >
           {t("promo_login_first")}
         </Link>
@@ -166,13 +166,13 @@ export function PromoCodeBox({
               }}
               placeholder={t("promo_placeholder")}
               aria-label={t("promo_title")}
-              className="min-w-0 flex-1 rounded-full border-0 bg-white px-4 py-2.5 text-sm uppercase tracking-wide text-[#210702] outline-none ring-1 ring-line focus:ring-2 focus:ring-owner/40"
+              className="min-w-0 flex-1 rounded-full border-0 bg-white px-4 py-2.5 text-sm uppercase tracking-wide text-[#210702] outline-none ring-1 ring-line focus:ring-2 focus:ring-[var(--z-accent)]"
             />
             <button
               type="button"
               onClick={() => void apply()}
               disabled={state.kind === "busy" || !code.trim()}
-              className="shrink-0 rounded-full bg-owner px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-owner-dark disabled:opacity-50"
+              className="shrink-0 rounded-full hps-role-bg px-6 py-2.5 text-sm font-semibold text-white transition hover:brightness-95 disabled:opacity-50"
             >
               {state.kind === "busy" ? "…" : t("promo_apply")}
             </button>

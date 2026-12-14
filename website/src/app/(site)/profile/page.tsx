@@ -367,7 +367,7 @@ export default function ProfilePage() {
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="mt-1.5 text-[13px] font-semibold text-owner-dark hover:underline"
+            className="mt-1.5 text-[13px] font-semibold text-[var(--hps-role-ink)] hover:underline"
           >
             {g("prof_photo_change")}
           </button>
@@ -428,7 +428,7 @@ export default function ProfilePage() {
                   setEmailStep("form");
                   setEmailMsg(null);
                 }}
-                className="shrink-0 rounded-full bg-owner-light px-4 py-2 text-xs font-semibold text-owner-dark transition hover:brightness-95"
+                className="shrink-0 rounded-full bg-tint px-4 py-2 text-xs font-semibold text-[var(--hps-role-ink)] transition hover:brightness-95"
               >
                 {t("profile_email_change")}
               </button>
@@ -445,7 +445,7 @@ export default function ProfilePage() {
                       value={newEmail}
                       onChange={(e) => setNewEmail(e.target.value)}
                       autoComplete="email"
-                      className="w-full rounded-xl border-0 bg-white px-4 py-2.5 text-sm ring-1 ring-line focus:outline-none focus:ring-2 focus:ring-owner/40"
+                      className="w-full rounded-xl border-0 bg-white px-4 py-2.5 text-sm ring-1 ring-line focus:outline-none focus:ring-2 focus:ring-[var(--z-accent)]"
                     />
                   </label>
                   <label className="block">
@@ -455,7 +455,7 @@ export default function ProfilePage() {
                       value={emailPassword}
                       onChange={(e) => setEmailPassword(e.target.value)}
                       autoComplete="current-password"
-                      className="w-full rounded-xl border-0 bg-white px-4 py-2.5 text-sm ring-1 ring-line focus:outline-none focus:ring-2 focus:ring-owner/40"
+                      className="w-full rounded-xl border-0 bg-white px-4 py-2.5 text-sm ring-1 ring-line focus:outline-none focus:ring-2 focus:ring-[var(--z-accent)]"
                     />
                   </label>
                   <div className="flex flex-wrap items-center gap-2">
@@ -463,7 +463,7 @@ export default function ProfilePage() {
                       type="button"
                       onClick={(e) => void handleEmailRequest(e)}
                       disabled={emailBusy || !newEmail.trim() || !emailPassword}
-                      className="rounded-full bg-owner px-5 py-2 text-sm font-semibold text-white transition hover:bg-owner-dark disabled:opacity-50"
+                      className="rounded-full hps-role-bg px-5 py-2 text-sm font-semibold text-white transition hover:brightness-95 disabled:opacity-50"
                     >
                       {emailBusy ? "…" : t("profile_email_send")}
                     </button>
@@ -492,7 +492,7 @@ export default function ProfilePage() {
                       autoComplete="one-time-code"
                       value={emailCode}
                       onChange={(e) => setEmailCode(e.target.value)}
-                      className="w-full rounded-xl border-0 bg-white px-4 py-2.5 text-sm tracking-[0.3em] ring-1 ring-line focus:outline-none focus:ring-2 focus:ring-owner/40"
+                      className="w-full rounded-xl border-0 bg-white px-4 py-2.5 text-sm tracking-[0.3em] ring-1 ring-line focus:outline-none focus:ring-2 focus:ring-[var(--z-accent)]"
                     />
                   </label>
                   <div className="flex flex-wrap items-center gap-2">
@@ -500,7 +500,7 @@ export default function ProfilePage() {
                       type="button"
                       onClick={(e) => void handleEmailConfirm(e)}
                       disabled={emailBusy || emailCode.trim().length < 4}
-                      className="rounded-full bg-owner px-5 py-2 text-sm font-semibold text-white transition hover:bg-owner-dark disabled:opacity-50"
+                      className="rounded-full hps-role-bg px-5 py-2 text-sm font-semibold text-white transition hover:brightness-95 disabled:opacity-50"
                     >
                       {emailBusy ? "…" : t("profile_email_confirm")}
                     </button>

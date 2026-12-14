@@ -248,7 +248,7 @@ export const TERMS: LegalDocByLang = {
     sections: [
     { type: "p", html: `Les présentes conditions d'utilisation (les « Conditions ») régissent votre utilisation du marché HoPetSit (le « Service »), exploité par CARDELLI HERMANOS LIMITED (exerçant ses activités sous le nom de HoPetSit), une société constituée à Hong Kong (la « Société », « nous », « notre »).` },
     { type: "h2", html: `1. Le service` },
-    { type: "p", html: `HoPetSit est une place de marché mettant en relation les propriétaires d'animaux avec des gardiens d'animaux indépendants et des promeneurs de chiens partout dans le monde (177 pays, dont l'Union européenne, le Royaume-Uni, la Suisse, la Norvège et les États-Unis). Nous sommes nous-mêmes <strong>not</strong> un fournisseur de services de soins pour animaux de compagnie. Nous facilitons la mise en relation, le chat sécurisé, le traitement des paiements et la résolution des litiges entre utilisateurs.` },
+    { type: "p", html: `HoPetSit est une place de marché mettant en relation les propriétaires d'animaux avec des gardiens d'animaux indépendants et des promeneurs de chiens partout dans le monde (177 pays, dont l'Union européenne, le Royaume-Uni, la Suisse, la Norvège et les États-Unis). Nous ne sommes <strong>pas</strong> nous-mêmes un fournisseur de services de soins pour animaux de compagnie. Nous facilitons la mise en relation, le chat sécurisé, le traitement des paiements et la résolution des litiges entre utilisateurs.` },
     { type: "h2", html: `2. Éligibilité` },
     { type: "ul", html: [
       `Vous devez avoir au moins 18 ans pour vous inscrire en tant que gardien ou marcheur.`,
