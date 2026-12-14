@@ -194,6 +194,38 @@ function LiveScene({ caption, status, meLabel, me, dark }: { caption: string; st
   );
 }
 
+// ── Le bouton PawMap du menu de l'app (667) : mêmes couleurs, mêmes ondes que `paw_tab_bar.dart` (repère 62 × 30). ──
+// Vert = moi en direct, blanc = un ami. Le vert a un liseré crème pour rester lisible sur la barre, comme dans l'app.
+const MENU_BAR_667: Record<Role, [string, string]> = { owner: ["#F5551A", "#C9400E"], sitter: ["#2B6AFD", "#1B50CC"], walker: ["#078A3C", "#066B32"] };
+const WAVES_667 = ["M43.72 7.05A15 15 0 0 1 43.72 22.95M18.28 7.05A15 15 0 0 0 18.28 22.95", "M48.66 5.61A20 20 0 0 1 48.66 24.39M13.34 5.61A20 20 0 0 0 13.34 24.39"];
+function MenuTile667({ role, mine, title, body }: { role: Role; mine: boolean; title: string; body: string }) {
+  const [bar, rim] = MENU_BAR_667[role];
+  const w = { fill: "none", strokeLinecap: "round" as const };
+  return (
+    <li className="flex min-w-0 items-center gap-3 rounded-[20px] px-3 py-3" style={CARD} data-menu-667={mine ? "me" : "friend"}>
+      <span aria-hidden="true" className="grid h-[76px] w-[104px] shrink-0 content-center justify-items-center rounded-[20px]" style={{ background: bar, boxShadow: `inset 0 -5px 0 ${rim}` }}>
+        <span className="relative block h-[40px] w-[74px]">
+          <svg viewBox="0 0 62 30" className="absolute left-0 top-0 h-[36px] w-[74px]">
+            {WAVES_667.map((d) => (
+              <g key={d}>
+                {mine && <path d={d} {...w} stroke="#FFFAF1" strokeWidth={4} />}
+                <path d={d} {...w} stroke={mine ? "#09B950" : "#FFFFFF"} strokeWidth={2} />
+              </g>
+            ))}
+          </svg>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/mascotte.svg" alt="" width={40} height={40} className="absolute left-1/2 top-[2px] h-[40px] w-[40px] -translate-x-1/2" draggable={false} />
+        </span>
+        <span className="mt-0.5 font-display text-[11px] font-semibold leading-[14px] text-cream">PawMap</span>
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-display text-[14px] font-bold leading-tight [overflow-wrap:anywhere]" style={INK}>{title}</span>
+        <span className="mt-1 block text-[13px] leading-snug [overflow-wrap:break-word]" style={SUB}>{body}</span>
+      </span>
+    </li>
+  );
+}
+
 const CATS: [string, string][] = [["vet", "map_cat_vet"], ["shop", "map_cat_shop"], ["groomer", "map_cat_groomer"], ["park", "map_cat_park"], ["beach", "map_cat_beach"], ["water", "map_cat_water"], ["trainer", "map_cat_trainer"], ["hotel", "map_cat_hotel"], ["restaurant", "map_cat_restaurant"], ["other", "map_cat_other"]];
 const LEVELS: { t: HelpKey1412; bg: string; types: string[] }[] = [
   { t: "r_red", bg: "linear-gradient(135deg,#E63131,#C22323)", types: ["poison", "trap", "aggressive_dog"] },
@@ -422,6 +454,12 @@ export function PawMapLegendModal({ open, onClose, role, compact = false, dark =
                 ))}
               </ol>
             </div>
+            <h4 className="mt-5 font-display text-[16px] font-bold" style={INK}>{h("menu_t")}</h4>
+            <ul className="mt-2 grid gap-2.5 sm:grid-cols-2">
+              <MenuTile667 role={me} mine title={h("menu_me_t")} body={h("menu_me")} />
+              <MenuTile667 role={me} mine={false} title={h("menu_friend_t")} body={h("menu_friend")} />
+            </ul>
+            <P>{h("menu_tap")}</P>
             <h4 className="mt-5 font-display text-[16px] font-bold" style={INK}>{h("st_t")}</h4>
             <ul className="mt-2 grid gap-2.5 sm:grid-cols-3">
               <Tile row wide v={1} h={96} pic={<Pin html={photoPinHtml({ role: "owner", name: "Kathy", avatar: KATHY, followed: true, online: true, size: FRIEND_PHOTO_PX_641 })} />} title={t("live_state_live")} body={h("st_live")} color={tint("pink")} />
