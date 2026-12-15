@@ -563,6 +563,19 @@ function maxBurst0712(list, windowMs = NETWORK_BURST_MS_0712) {
  *    builds confondus (une ligne = route + écran + build + plate-forme : avec peu d'utilisateurs connectés, une panne
  *    de quelques minutes ne met jamais 3 comptes sur la même ligne).
  */
+const SENDING_MS_1512 = 10 * 1000;
+const SENDING_ROUTES_1512 = 3;
+/**
+ * 15/12/2026 (BOB, « Réservations » à tort « à traiter ») — l'app regroupe les échecs répétés d'une même page en UN
+ * événement (« ×5 ») daté de son premier échec : son heure s'éloigne de celle des autres pages, et la page semblait
+ * tombée seule. Dans le MÊME envoi, au moins 3 autres routes du même téléphone sans réponse = le téléphone était coupé.
+ */
+function sameSendingCut1512(o, mine) {
+  if (!Number.isFinite(o.got)) return false;
+  const routes = new Set();
+  for (const x of mine) if (x.route !== o.route && Math.abs(x.got - o.got) <= SENDING_MS_1512) routes.add(x.route);
+  return routes.size >= SENDING_ROUTES_1512;
+}
 function networkVerdict0712(docs) {
   const list = (Array.isArray(docs) ? docs : [])
     .filter((d) => d && d.who && kindOf0612(d) === 'network')
@@ -570,6 +583,7 @@ function networkVerdict0712(docs) {
       fp: d.fp,
       who: String(d.who),
       t: occTime0712(d),
+      got: d.createdAt != null ? new Date(d.createdAt).getTime() : NaN, // réception : un envoi = un même instant
       route: String(d.route || ''),
       slow: String(d.code || '').toUpperCase() === 'TIMEOUT' || /timeout/i.test(String(d.message || '')),
       server: networkThreshold0712(d) === 3,
@@ -587,7 +601,10 @@ function networkVerdict0712(docs) {
     const alone = new Set();
     for (const o of l) {
       if (!o.slow || alone.has(o.who)) continue;
-      if (!byWho.get(o.who).some((x) => x.route !== o.route && Math.abs(x.t - o.t) <= NETWORK_NEAR_MS_0712)) alone.add(o.who);
+      const mine = byWho.get(o.who);
+      if (mine.some((x) => x.route !== o.route && Math.abs(x.t - o.t) <= NETWORK_NEAR_MS_0712)) continue;
+      if (sameSendingCut1512(o, mine)) continue;
+      alone.add(o.who);
     }
     perFp.set(fp, { burst: burstWindow0712(l, NETWORK_BURST_MS_0712).n, alone: alone.size });
   }
@@ -762,6 +779,9 @@ function minorReason1012(r) {
     return 'reseau_telephone';
   }
   const noRoute = !String(r.route || '').trim();
+  // 15/12 — demande faite SANS compte (mode invité, avant la connexion) : la personne ne voit rien, l'app s'est juste
+  // abstenue. Jamais mineure si un vrai compte l'a eue (ce serait une session perdue), ni à partir de 10 téléphones.
+  if (noRoute && r.kind === 'bug' && /jeton manquant\s*$/i.test(String(r.message || '')) && !(Number(r.userAccounts24h) > 0)) return 'sans_compte';
   if (noRoute && String(r.code || '').toUpperCase() === 'LOAD_FAILED' && String(r.screen || '').toLowerCase().startsWith('pawmap')) return 'image_pawmap';
   return '';
 }

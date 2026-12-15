@@ -47,3 +47,34 @@ describe('minorReason1012 — vrais signaux gardés', () => {
     expect(minorReason1012({ kind: 'network', accounts24h: 3, code: 'SIGNIN_APPLE_FAILED', screen: 'connexion' })).toBe('');
   });
 });
+
+// 15/12/2026 (BOB, « 2 erreurs à traiter » de Daniel).
+describe('1512 — appel sans compte, page regroupée « ×5 » pendant une coupure', () => {
+  const { minorReason1012, networkVerdict0712 } = require('../src/services/appLog655');
+  test('« jeton manquant » sans aucun compte = mineur ; avec un vrai compte, ou 10 téléphones = à traiter', () => {
+    const r = { kind: 'bug', code: 'LOAD_FAILED', screen: 'demarrage', route: '', message: 'ApiException(-) jeton manquant', accounts24h: 5, userAccounts24h: 0 };
+    expect(minorReason1012(r)).toBe('sans_compte');
+    expect(minorReason1012({ ...r, userAccounts24h: 1 })).toBe('');
+    expect(minorReason1012({ ...r, accounts24h: 10 })).toBe('');
+    expect(minorReason1012({ ...r, message: 'ApiException(500) panne' })).toBe('');
+  });
+  const c = Date.UTC(2026, 11, 14, 18, 0); const MIN = 60000;
+  const doc = (who, route, at, got) => ({ fp: route, who, at: new Date(at), createdAt: new Date(got), code: 'LOAD_FAILED', screen: 'x', route, message: 'ApiTimeoutException' });
+  test('même envoi avec 3 autres pages en panne : téléphone coupé, même si la page regroupée a une heure plus ancienne', () => {
+    const docs = [];
+    for (const who of ['a', 'b', 'c']) {
+      docs.push(doc(who, '/bookings/my', c - 40 * MIN, c)); // « ×5 », datée du premier échec
+      for (const r of ['/posts', '/friends', '/conversations/list']) docs.push(doc(who, r, c - MIN, c + 200));
+    }
+    expect(networkVerdict0712(docs).perFp.get('/bookings/my').alone).toBe(0);
+  });
+  test('une vraie route lente reste vue : le reste du téléphone répond (ou 2 autres pages seulement)', () => {
+    const docs = [];
+    for (const who of ['a', 'b', 'c']) {
+      docs.push(doc(who, '/bookings/my', c - 40 * MIN, c));
+      for (const r of ['/posts', '/friends']) docs.push(doc(who, r, c - MIN, c));
+    }
+    expect(networkVerdict0712(docs).perFp.get('/bookings/my').alone).toBe(3);
+    expect(networkVerdict0712(['a', 'b', 'c'].map((w) => doc(w, '/bookings/my', c, c))).perFp.get('/bookings/my').alone).toBe(3);
+  });
+});

@@ -22,12 +22,21 @@ import {
   type Pins1910,
   type PublicPins1910,
 } from "@/lib/pins1910";
+import { currentMonth1910, monthPlushSrc1910, type CurrentMonth1910 } from "@/lib/month1910";
 
 const INK = "#210702";
 const SOFT = "#6A3825";
 const PLUSH = ["teddy", "bunny", "kitty", "puppy", "fox"];
-/** Couleur de la collection du mois quand le serveur n'en donne pas : l'orange d'automne de novembre. */
+/** Couleur de la collection du mois tant que le mois n'est pas connu. */
 const MONTH_FALLBACK = "#C63809";
+
+/** Le mois en cours, connu seulement dans le navigateur (pages fabriquées à l'avance). */
+export function useMonth1910(): CurrentMonth1910 | null {
+  const { lang } = useT();
+  const [m, setM] = useState<CurrentMonth1910 | null>(null);
+  useEffect(() => { setM(currentMonth1910(lang)); }, [lang]);
+  return m;
+}
 
 function Disc({ kind, size }: { kind: 1 | 2 | 3 | "first"; size: number }) {
   return <span className="inline-flex shrink-0" aria-hidden="true" dangerouslySetInnerHTML={{ __html: pinDiscHtml(kind, size) }} />;
@@ -67,20 +76,22 @@ export function PinChips1910({ pins, compact = false, className = "" }: { pins: 
 /** Les 3 nouveautés du 618, expliquées (mêmes chiffres que le serveur). */
 export function PawNews1910({ className = "", withLink = false }: { className?: string; withLink?: boolean }) {
   const { t } = useT();
+  const month = useMonth1910();
   const cards = [
     {
       id: "month",
       title: t("p1910_month_t"),
       body: t("p1910_month_b"),
-      chip: t("p1910_month_soon"),
+      chip: month ? month.chip : "\u00A0",
       bg: "linear-gradient(160deg,#FFF4DE,#FFFFFF 75%)",
       ring: "#FFC5A2",
       titleColor: "#AB2F06",
       visual: (
-        <span className="flex -space-x-3" aria-hidden="true">
+        // 15/12 — les peluches ENTIÈRES, habillées du mois en cours (les marges vides des images se chevauchent).
+        <span className="-ml-5 flex -space-x-9" aria-hidden="true" data-month-plush={month?.theme || ""}>
           {PLUSH.map((ty) => (
             // eslint-disable-next-line @next/next/no-img-element
-            <img key={ty} src={`/plush/${ty}.png`} alt="" width={44} height={44} className="h-11 w-11 rounded-full bg-white object-contain p-0.5" style={{ boxShadow: `0 0 0 2px ${MONTH_FALLBACK}` }} />
+            <img key={ty} src={monthPlushSrc1910(ty, month?.theme)} alt="" width={84} height={84} className="h-[84px] w-[84px] shrink-0 object-contain" />
           ))}
         </span>
       ),
@@ -125,9 +136,9 @@ export function PawNews1910({ className = "", withLink = false }: { className?: 
       <div className="mt-8 grid gap-4 md:grid-cols-3">
         {cards.map((c) => (
           <article key={c.id} className="flex min-w-0 flex-col rounded-[24px] p-5 md:p-6" style={{ background: c.bg, boxShadow: `inset 0 0 0 1px ${c.ring}` }} data-news-card={c.id}>
-            <div className="flex min-h-[48px] items-center">{c.visual}</div>
+            <div className="flex min-h-[84px] items-center">{c.visual}</div>
             <h3 className="mt-4 text-balance font-display text-xl font-extrabold tracking-[-0.01em]" style={{ color: c.titleColor }}>{c.title}</h3>
-            {c.chip && <span className="mt-2 inline-flex w-fit rounded-full px-3 py-1 text-[12px] font-extrabold text-white" style={{ background: MONTH_FALLBACK }}>{c.chip}</span>}
+            {c.chip && <span className="mt-2 inline-flex w-fit rounded-full px-3 py-1 text-[12px] font-extrabold text-white" style={{ background: month?.color || MONTH_FALLBACK }}>{c.chip}</span>}
             <p className="mt-2 text-[14px] leading-relaxed" style={{ color: c.id === "premium" ? "#FFF5EC" : INK }}>{c.body}</p>
           </article>
         ))}
@@ -183,12 +194,11 @@ export function PodiumPublic1910({ className = "" }: { className?: string }) {
   );
 }
 
-/** Ma collection du mois (dès le 01/11/2026). Avant le début : bandeau « À partir du … ». */
+/** Ma collection du mois. Pas encore attrapée = silhouette à la couleur du mois (jamais grise). */
 export function MonthlyCollection1910({ monthly, className = "" }: { monthly: Monthly1910 | null; className?: string }) {
   const { t, lang } = useT();
   if (!monthly) return null;
   const color = monthly.color || MONTH_FALLBACK;
-  const notStarted = monthly.startsAt ? Date.parse(monthly.startsAt) > Date.now() : false;
   const caught = new Set(monthly.caughtTypes);
   const month = monthLabel1910(monthly.key, lang);
   return (
@@ -197,9 +207,7 @@ export function MonthlyCollection1910({ monthly, className = "" }: { monthly: Mo
         <h3 className="min-w-0 break-words font-display text-lg font-extrabold" style={{ color }}>
           {t("p1910_month_t")}{monthly.label ? ` · ${monthly.label}` : ""}
         </h3>
-        {notStarted ? (
-          <span className="rounded-full px-3 py-1 text-[12px] font-extrabold text-white" style={{ background: color }}>{t("p1910_month_soon")}</span>
-        ) : monthly.complete ? (
+        {monthly.complete ? (
           <span className="rounded-full px-3 py-1 text-[12px] font-extrabold text-white" style={{ background: color }}>🏅 {t("p1910_month_badge").replace("{month}", month)}</span>
         ) : (
           <span className="rounded-full bg-white px-3 py-1 text-[12px] font-extrabold tabular-nums" style={{ color, boxShadow: `inset 0 0 0 2px ${color}` }}>{t("p1910_month_progress").replace("{n}", String(caught.size))}</span>
@@ -207,11 +215,16 @@ export function MonthlyCollection1910({ monthly, className = "" }: { monthly: Mo
       </div>
       <ul className="mt-3 flex flex-wrap gap-2">
         {PLUSH.map((ty, i) => {
-          const ok = !notStarted && caught.has(ty);
+          const ok = caught.has(ty);
+          const src = monthPlushSrc1910(ty, monthly.theme);
           return (
-            <li key={ty} className="relative" title={t(`help607_plush_names_${i + 1}`)}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`/plush/${ty}.png`} alt={t(`help607_plush_names_${i + 1}`)} width={52} height={52} className="h-[52px] w-[52px] rounded-full bg-white object-contain p-1" style={{ border: `2.5px ${ok ? "solid" : "dashed"} ${color}` }} />
+            <li key={ty} className="relative grid h-[84px] w-[76px] place-items-center rounded-[18px]" style={{ background: `color-mix(in srgb, ${color} 13%, #FFFFFF)`, boxShadow: ok ? `inset 0 0 0 2px ${color}` : undefined }} title={t(`help607_plush_names_${i + 1}`)} data-month-type={ty} data-caught={ok ? "1" : "0"}>
+              {ok ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={src} alt={t(`help607_plush_names_${i + 1}`)} width={76} height={76} className="h-[76px] w-[76px] object-contain" />
+              ) : (
+                <span role="img" aria-label={t(`help607_plush_names_${i + 1}`)} className="block h-[76px] w-[76px]" style={{ background: color, opacity: 0.28, WebkitMaskImage: `url(${src})`, maskImage: `url(${src})`, WebkitMaskSize: "contain", maskSize: "contain", WebkitMaskRepeat: "no-repeat", maskRepeat: "no-repeat", WebkitMaskPosition: "center", maskPosition: "center" }} />
+              )}
               {ok && <span className="absolute -bottom-0.5 -right-0.5 grid h-5 w-5 place-items-center rounded-full border-2 border-white text-[11px] font-black text-white" style={{ background: "#078A3C" }} aria-hidden="true">✓</span>}
             </li>
           );

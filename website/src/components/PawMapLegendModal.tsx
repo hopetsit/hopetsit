@@ -27,6 +27,8 @@ import { EyeIcon } from "@/components/MapVisibility";
 import { RankPill611 } from "@/components/Rank611";
 import { RANK_KEYS_611, RANK_MINS_611 } from "@/lib/ranks611";
 import { pinDiscHtml } from "@/lib/pins1910";
+import { monthPlushSrc1910 } from "@/lib/month1910";
+import { useMonth1910 } from "@/components/Pins1910";
 
 type Role = "owner" | "sitter" | "walker";
 
@@ -241,6 +243,7 @@ const LEVELS: { t: HelpKey1412; bg: string; types: string[] }[] = [
 export function PawMapLegendModal({ open, onClose, role, compact = false, dark = false }: { open: boolean; onClose: () => void; role?: Role; compact?: boolean; dark?: boolean }) {
   // Tous les hooks AVANT le retour anticipé (un hook placé après « if (!open) return null » plante la page en production).
   const { t, lang } = useT();
+  const month1910 = useMonth1910(); // 15/12 — la peluche de l'aide porte la tenue du mois en cours
   const panelRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const tocRef = useRef<HTMLElement>(null);
@@ -632,7 +635,7 @@ export function PawMapLegendModal({ open, onClose, role, compact = false, dark =
                 } />
                 <Row w={50} title={t("p1910_month_t")} body={h("month")} pic={
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src="/plush/v667/fox.png" alt="" width={42} height={42} loading="lazy" data-legend-month="" className="h-[42px] w-[42px] object-contain" />
+                  <img src={monthPlushSrc1910("fox", month1910?.theme)} alt="" width={50} height={50} loading="lazy" data-legend-month="" className="h-[50px] w-[50px] object-contain" />
                 } />
               </ul>
             </Fold>
