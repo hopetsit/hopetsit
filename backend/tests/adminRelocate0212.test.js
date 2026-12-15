@@ -11,6 +11,7 @@ jest.mock('../src/middleware/auditAdmin', () => ({ auditAdmin: (req, res, next) 
 jest.mock('../src/utils/geocodePostal2310', () => ({
   cleanCode: (c) => String(c || '').replace(/\s/g, ''),
   geocodePostal: async (code, { country }) => (code === '92390' && country === 'FR' ? { city: 'Villeneuve-la-Garenne', lat: 48.927, lng: 2.3268, postalCode: '92390', country: 'FR' } : null),
+  postalPlaces: async (code) => ({ failed: false, places: code === '75016' ? [{ city: 'Paris', country: 'FR', lat: 48.8572, lng: 2.263 }] : code === '88888' ? [{ city: 'A', country: 'FR', lat: 1, lng: 1 }, { city: 'B', country: 'FR', lat: 2, lng: 2 }] : [] }),
 }));
 const express = require('express');
 const request = require('supertest');
@@ -69,4 +70,13 @@ test('ownerOnly : seul le compte change (pas de géocodage), même si le code es
   expect((await db.collection('posts').findOne({ _id: postId })).location.city).toBe('Temecula');
   const o = await db.collection('owners').findOne({ _id: ownerId });
   expect([o.country, o.currency, o.countryCode]).toEqual(['FR', 'EUR', '+33']);
+});
+
+test('15/12 — Nominatim muet : repli sur les codes postaux officiels ; plusieurs communes = refus ; owner:false = compte intact', async () => {
+  const { db, ownerId, postId } = await seed();
+  const url = `/admin/requests0410/${postId}/relocate`;
+  await request(app).post(url).set(ADMIN).send({ postalCode: '88888', country: 'FR', dryRun: false }).expect(404);
+  await request(app).post(url).set(ADMIN).send({ postalCode: '75016', country: 'FR', owner: false, dryRun: false }).expect(200);
+  expect((await db.collection('posts').findOne({ _id: postId })).location).toMatchObject({ city: 'Paris', lat: 48.8572, lng: 2.263, postalCode: '75016' });
+  expect((await db.collection('owners').findOne({ _id: ownerId })).country).toBe('US');
 });

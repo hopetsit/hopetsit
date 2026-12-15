@@ -338,7 +338,7 @@ router.post('/:postId/relocate', requireAdmin, async (req, res) => {
     const dryRun = b.dryRun !== false;
     const country = String(b.country || '').trim().toUpperCase();
     if (!/^[A-Z]{2}$/.test(country)) return res.status(400).json({ error: 'country invalide (ex. FR).' });
-    const { geocodePostal, cleanCode } = require('../utils/geocodePostal2310');
+    const { geocodePostal, postalPlaces, cleanCode } = require('../utils/geocodePostal2310');
     const code = cleanCode(b.postalCode);
     if (!code) return res.status(400).json({ error: 'postalCode manquant.' });
     const Post = require('../models/Post');
@@ -350,7 +350,13 @@ router.post('/:postId/relocate', requireAdmin, async (req, res) => {
     // ownerOnly (02/12, cas réel) : la demande est déjà au bon endroit, seul le compte est dans le mauvais pays.
     // Pas de géocodage (Nominatim peut refuser le serveur) : la demande et le contact ne sont pas touchés.
     const ownerOnly = b.ownerOnly === true;
-    const g = ownerOnly ? null : await geocodePostal(code, { country });
+    let g = ownerOnly ? null : await geocodePostal(code, { country });
+    // 15/12 (Emily, 75016) : Nominatim refuse parfois le serveur → codes postaux officiels, si UNE seule commune répond.
+    if (!ownerOnly && (!g || !Number.isFinite(g.lat) || !Number.isFinite(g.lng))) {
+      const { places } = await postalPlaces(code, country);
+      const here = (places || []).filter((x) => x.country === country && Number.isFinite(x.lat) && Number.isFinite(x.lng));
+      if (here.length === 1) g = { ...here[0], postalCode: code };
+    }
     if (!ownerOnly && (!g || !Number.isFinite(g.lat) || !Number.isFinite(g.lng))) return res.status(404).json({ error: `Code postal ${code} introuvable en ${country}.` });
     const { geocoded, ...oldLoc } = post.location || {}; // eslint-disable-line no-unused-vars
     const currency = require('../utils/countryCurrency').countryToCurrency(country);
