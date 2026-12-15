@@ -8498,7 +8498,7 @@ async function loadQueue(silent) {
   add('suspect', '🚨', 'Messages suspects', suspects, function (d) {
     const list = (d.items || []).filter(function (r) { return r.state === 'a_traiter'; });
     const strong = list.filter(function (r) { return r.level === 'fort'; }).length;
-    return { count: list.length, age: adaAgeH(list.map(function (r) { return r.lastAt; })), sub: strong ? strong + ' de niveau fort (sortie de l\'app demandée par un propriétaire, ou argent)' : 'Telegram, WhatsApp, paiement hors de l\'app' };
+    return { count: list.length, age: adaAgeH(list.map(function (r) { return r.lastAt; })), sub: strong ? strong + ' de niveau fort (sortie de l\'app, argent, ou même message envoyé en masse)' : 'Telegram, WhatsApp, paiement hors de l\'app, même message envoyé en masse' };
   }, 'chat');
   // 655 (05/12/2026) — vidéos de présentation signalées et encore visibles (page Signalements, carte en bas).
   add('videos655', '🎬', 'Vidéos de présentation signalées', videos655, function (d) {

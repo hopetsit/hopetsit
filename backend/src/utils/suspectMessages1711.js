@@ -130,4 +130,65 @@ function groupSuspects(messages) {
     .sort((a, b) => (a.level === b.level ? (a.lastAt < b.lastAt ? 1 : -1) : (a.level === 'fort' ? -1 : 1)));
 }
 
-module.exports = { detectSuspect, reasonText, groupSuspects, PREFILTER_SOURCE };
+// ── 15/12/2026 (BOB, accord de Daniel) — MÊME MESSAGE ENVOYÉ EN MASSE ─────────────────────────────
+// Cas réels « Kate » (13/12) et « gabby » (14-15/12) : un compte propriétaire SANS demande envoie la même
+// phrase à 16 gardiens, puis demande un numéro. Aucun mot interdit, donc aucune alerte jusqu'ici.
+const MASS_MIN = 5;
+const MASS_STRONG = 10;
+
+/** Texte comparable : minuscules, sans accents, ponctuation ni salutation de début. */
+function normalizeMass(text) {
+  return String(text || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+    .replace(/^(?:(?:hello|hi|hey|good (?:morning|afternoon|evening)|bonjour|bonsoir|salut|coucou|hola|buenas|buenos dias|hallo|ciao|ola)\s+)+/, '')
+    .trim();
+}
+
+/**
+ * @param {Array<{conversationId, senderRole, senderId, body, createdAt}>} messages
+ * @returns {Array} une ligne par propriétaire ayant envoyé le même texte à MASS_MIN conversations ou plus.
+ * La clé porte la PREMIÈRE conversation : stable, l'alerte classée ne revient que si un envoi suit.
+ */
+function groupMass(messages) {
+  const bySender = new Map();
+  for (const m of messages || []) {
+    if (m.senderRole !== 'owner') continue;
+    const text = normalizeMass(m.body);
+    if (text.length < 12) continue; // « bonjour », « ok merci »…
+    const id = String(m.senderId);
+    if (!bySender.has(id)) bySender.set(id, new Map());
+    const texts = bySender.get(id);
+    if (!texts.has(text)) texts.set(text, []);
+    texts.get(text).push({ conv: String(m.conversationId), at: new Date(m.createdAt).getTime(), body: m.body });
+  }
+  const out = [];
+  for (const [senderId, texts] of bySender) {
+    let best = null;
+    for (const list of texts.values()) {
+      const recipients = new Set(list.map((x) => x.conv)).size;
+      if (recipients >= MASS_MIN && (!best || recipients > best.recipients)) best = { list, recipients };
+    }
+    if (!best) continue;
+    const list = best.list.sort((a, b) => a.at - b.at);
+    const last = list[list.length - 1];
+    out.push({
+      key: `${list[0].conv}:owner:${senderId}`,
+      conversationId: last.conv,
+      senderRole: 'owner',
+      senderId,
+      mass: true,
+      recipients: best.recipients,
+      count: list.length,
+      level: best.recipients >= MASS_STRONG ? 'fort' : 'moyen',
+      apps: [],
+      payments: [],
+      reason: `même message envoyé à ${best.recipients} gardiens ou promeneurs, sans aucune demande publiée`,
+      excerpt: String(last.body).replace(/\s+/g, ' ').trim().slice(0, 220),
+      firstAt: new Date(list[0].at).toISOString(),
+      lastAt: new Date(last.at).toISOString(),
+    });
+  }
+  return out.sort((a, b) => b.recipients - a.recipients);
+}
+
+module.exports = { detectSuspect, reasonText, groupSuspects, PREFILTER_SOURCE, normalizeMass, groupMass, MASS_MIN };

@@ -19,7 +19,7 @@ const express = require('express');
 const { requireAuth, requireRole } = require('../middleware/auth');
 const { auditAdmin } = require('../middleware/auditAdmin');
 const logger = require('../utils/logger');
-const { groupSuspects, PREFILTER_SOURCE } = require('../utils/suspectMessages1711');
+const { groupSuspects, groupMass, PREFILTER_SOURCE } = require('../utils/suspectMessages1711');
 
 const router = express.Router();
 const requireAdmin = [requireAuth, requireRole('admin'), auditAdmin];
@@ -62,6 +62,22 @@ async function loadPeople(refs) {
   return out;
 }
 
+/** 15/12 — propriétaires qui écrivent la même phrase en masse ET n'ont ni demande, ni candidature, ni réservation. */
+async function massGroups(Message, since) {
+  const texts = await Message.find({ createdAt: { $gte: since }, senderRole: 'owner', deletedAt: null, type: { $in: ['text', null] }, body: { $nin: ['', null] } })
+    .select('conversationId senderRole senderId body createdAt').sort({ createdAt: -1 }).limit(20000).lean();
+  const groups = groupMass(texts);
+  if (!groups.length) return [];
+  const ids = groups.map((g) => g.senderId);
+  const [posts, apps, bookings] = await Promise.all([
+    require('../models/Post').distinct('ownerId', { ownerId: { $in: ids }, postType: { $in: ['request', null] } }),
+    require('../models/Application').distinct('ownerId', { ownerId: { $in: ids } }),
+    require('../models/Booking').distinct('ownerId', { ownerId: { $in: ids } }),
+  ]);
+  const known = new Set([...posts, ...apps, ...bookings].map(String));
+  return groups.filter((g) => !known.has(g.senderId));
+}
+
 router.get('/', requireAdmin, async (req, res) => {
   try {
     const Message = require('../models/Message');
@@ -78,6 +94,13 @@ router.get('/', requireAdmin, async (req, res) => {
     }).select('conversationId senderRole senderId body createdAt').sort({ createdAt: -1 }).limit(3000).lean();
 
     const groups = groupSuspects(messages);
+    // Jamais bloquant : si ce calcul échoue, les autres alertes sortent quand même.
+    try {
+      const seen = new Set(groups.map((g) => g.key));
+      (await massGroups(Message, since)).forEach((g) => {
+        if (seen.has(g.key)) { const x = groups.find((y) => y.key === g.key); x.reason = `${x.reason} · ${g.reason}`; } else groups.push(g);
+      });
+    } catch (e) { logger.warn(`[admin/suspect-messages-1711] envois en masse : ${e.message}`); }
     const convIds = [...new Set(groups.map((g) => g.conversationId))];
     const [convs, reviews] = await Promise.all([
       Conversation.find({ _id: { $in: convIds } }).select('ownerId sitterId walkerId').lean(),
@@ -130,7 +153,7 @@ router.get('/', requireAdmin, async (req, res) => {
         firstAt: g.firstAt,
         lastAt: g.lastAt,
         sender: { id: g.senderId, role: g.senderRole, name: shortName(sender), status, kind },
-        peer: { name: peer ? shortName(peer) : '—', role: peerRole },
+        peer: { name: g.mass ? `${g.recipients} personnes` : (peer ? shortName(peer) : '—'), role: peerRole },
         state,
       });
     }

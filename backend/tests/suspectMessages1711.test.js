@@ -70,3 +70,26 @@ describe('groupSuspects', () => {
   });
   test('liste vide', () => { expect(groupSuspects([])).toEqual([]); expect(groupSuspects(null)).toEqual([]); });
 });
+
+describe('groupMass (15/12, cas Kate et gabby)', () => {
+  const { groupMass, normalizeMass } = require('../src/utils/suspectMessages1711');
+  const O = 'c'.repeat(24);
+  const id = (n) => String(n).padStart(24, '0');
+  const send = (n, body, extra = {}) => Array.from({ length: n }, (_, i) => ({ conversationId: id(i + 1), senderRole: 'owner', senderId: O, body, createdAt: new Date(Date.UTC(2026, 11, 14, 0, i)).toISOString(), ...extra }));
+  test('salutation, accents et ponctuation ne changent pas le texte', () => {
+    expect(normalizeMass('Hello,do you have any experience about pet sitting?')).toBe(normalizeMass('Do you have any experience about pet sitting ?'));
+  });
+  test('4 personnes : rien ; 5 : moyen ; 10 : fort', () => {
+    const t = 'Do you have any experience about pet sitting?';
+    expect(groupMass(send(4, t))).toEqual([]);
+    expect(groupMass(send(5, t))[0]).toMatchObject({ level: 'moyen', recipients: 5, senderId: O, key: `${id(1)}:owner:${O}` });
+    expect(groupMass(send(10, t))[0].level).toBe('fort');
+  });
+  test('même personne relancée, message court, textes différents, gardien : jamais', () => {
+    expect(groupMass(send(8, 'Do you have any experience?', { conversationId: id(1) }))).toEqual([]);
+    expect(groupMass(send(8, 'Bonjour !'))).toEqual([]);
+    expect(groupMass(send(8, 'x').map((m, i) => ({ ...m, body: `Message vraiment différent numéro ${i}` })))).toEqual([]);
+    expect(groupMass(send(8, 'Je suis disponible pour votre garde', { senderRole: 'sitter' }))).toEqual([]);
+    expect(groupMass(null)).toEqual([]);
+  });
+});
