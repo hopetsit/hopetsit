@@ -103,6 +103,17 @@ router.get('/', requireAdmin, async (req, res) => {
       acc[role] = list.filter((r) => r.role === role && new Date(r.d.createdAt).getTime() >= sinceMs).length;
       return acc;
     }, {});
+    // 15/12 (BOB, Daniel : bandeau « Aujourd'hui ») — PERSONNES nouvelles depuis minuit (heure de Paris) : un 2e profil
+    // créé aujourd'hui par quelqu'un de déjà inscrit ne compte pas, deux profils créés aujourd'hui comptent pour 1.
+    const firstAt = new Map();
+    all.filter((r) => !r.internal && r.d.createdAt).forEach((r) => {
+      const k = String(plainEmail(r.d.email) || '').trim().toLowerCase() || `id:${r.id}`;
+      const t = new Date(r.d.createdAt).getTime();
+      if (!firstAt.has(k) || t < firstAt.get(k)) firstAt.set(k, t);
+    });
+    const parisDay = (t) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date(t));
+    const parisToday = parisDay(now);
+    signups.todayPeople = [...firstAt.values()].filter((t) => t >= now - 2 * DAY && parisDay(t) === parisToday).length;
     signups.last24h = realSignups.filter((r) => new Date(r.d.createdAt).getTime() >= now - DAY).length;
     signups.byRole24h = byRole(realSignups, now - DAY);
     signups.byRole7d = byRole(realSignups, now - 7 * DAY);

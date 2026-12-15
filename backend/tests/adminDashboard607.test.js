@@ -95,6 +95,18 @@ describe('GET /admin/dashboard607', () => {
 });
 
 describe('vérifications d\'identité : même total sur les 4 écrans', () => {
+  test('15/12 — inscrits du jour : des PERSONNES, pas des profils ; un 2e profil d\'un ancien inscrit ne compte pas', async () => {
+    const lire = async () => (await request(app).get('/admin/dashboard607').set(ADMIN).expect(200)).body.tiles.signups.todayPeople;
+    const avant = await lire();
+    await mk(Sitter, { email: 'double1512@example.org' });
+    await mk(Walker, { email: 'double1512@example.org' });
+    expect(await lire()).toBe(avant + 1);
+    const ancien = await mk(Owner, { email: 'ancien1512@example.org' });
+    await Owner.collection.updateOne({ _id: ancien._id }, { $set: { createdAt: new Date(Date.now() - 30 * 86400000) } });
+    await mk(Sitter, { email: 'ancien1512@example.org' });
+    expect(await lire()).toBe(avant + 1);
+  });
+
   test('Paiements = Mes revenus = Comptabilité = Tableau de bord / Boutique', async () => {
     await Promise.all([Sitter.deleteMany({}), Walker.deleteMany({}), Owner.deleteMany({})]);
     await mk(Sitter, { kycPaidAt: new Date('2026-09-18T10:56:50Z'), kycStatus: 'pending_verification' });
