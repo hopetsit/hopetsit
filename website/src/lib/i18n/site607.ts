@@ -149,7 +149,7 @@ export const SITE607: Record<Lang, D> = {
     ppr607_help: "Opens your PawPoints page: your balance, your plushies and the rewards. The green number = plushies caught today.",
     promo607_current: "Current code: {code} — enter it below to see what it gives you.",
     ppl607_here: "You are here",
-    help607_plush_body: "During a Walk, small plushies appear on the map, in public parks near you. Get within 30 metres: you catch it and it joins your collection, on the PawPoints page.\nThey are not worth money: only PawPoints and one more reason to go out. Watch where you walk.",
+    help607_plush_body: "During a Walk, small plushies appear on the map, in public parks near you. Get within 30 meters: you catch it and it joins your collection, on the PawPoints page.\nThey are not worth money: only PawPoints and one more reason to go out. Watch where you walk.",
     help607_plush_names_1: "Teddy bear",
     help607_plush_names_2: "Bunny",
     help607_plush_names_3: "Kitten",
@@ -184,7 +184,7 @@ export const SITE607: Record<Lang, D> = {
     faq_q17: "What are the golden plushie and the collection?",
     faq_a17: "There are 5 plushies (teddy bear, bunny, kitten, puppy, fox). The golden plushie is rare: two per city per week, it earns more PawPoints and free PawBoost. Collecting all 5 gives a bonus and the “Collector” badge. Everything is on the PawPoints page.",
     faq_q18: "“Bring your clients”: what are my personal link and poster?",
-    faq_a18: "Every sitter and walker has their own page: hopetsit.com/s/… with their rates and reviews. You can send it to your neighbours and clients (WhatsApp, text, email) or print your poster with a QR code. They book you and pay securely on HoPetSit. It does not guarantee bookings.",
+    faq_a18: "Every sitter and walker has their own page: hopetsit.com/s/… with their rates and reviews. You can send it to your neighbors and clients (WhatsApp, text, email) or print your poster with a QR code. They book you and pay securely on HoPetSit. It does not guarantee bookings.",
     faq_q19: "What is the Pioneer badge?",
     faq_a19: "A sitter or walker gets the “Pioneer” badge when nobody else offers their services within 25 km: they are the first in their area. It is a fact, not a promise of bookings.",
     pp607_help_points_title: "PawPoints 🪙",
@@ -244,7 +244,7 @@ export const SITE607: Record<Lang, D> = {
     help607_pioneer_badge: "Pioneer",
     help607_pioneer_title: "Bring your clients · Pioneer badge",
     help607_pioneer_body:
-      "Sitter or walker, you have your own page: hopetsit.com/s/your-name. Send it to your neighbours and clients (WhatsApp, text, email) or print your poster with its QR code: they see your rates and reviews and book you on HoPetSit.\nIf nobody else offers your services within 25 km, you get the “Pioneer” badge: you are the first in your area. The badge does not guarantee bookings; it shows you were there first.",
+      "Sitter or walker, you have your own page: hopetsit.com/s/your-name. Send it to your neighbors and clients (WhatsApp, text, email) or print your poster with its QR code: they see your rates and reviews and book you on HoPetSit.\nIf nobody else offers your services within 25 km, you get the “Pioneer” badge: you are the first in your area. The badge does not guarantee bookings; it shows you were there first.",
     help607_plush_title: "Walk plushies",
   },
   es: {

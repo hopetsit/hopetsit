@@ -115,18 +115,26 @@ export function PlushShowcase({ t, counts, golden, children }: { t: (k: string) 
       <ul className="grid grid-cols-3 gap-2.5 sm:grid-cols-6 sm:gap-3" data-pp-plush-grid="">
         {PLUSH.map((ty, i) => {
           const n = counts ? counts[ty] ?? 0 : null;
+          // 15/12/2026 (667, Daniel : « mettre à jour la page PawPoints ») — les nouvelles peluches entières, comme dans
+          // l'app ; une peluche pas encore trouvée = silhouette + « À trouver ».
+          const missing = n === 0;
           return (
             <li key={ty} className="flex flex-col items-center rounded-[22px] bg-white px-2 pb-3 pt-2 text-center" style={{ boxShadow: n ? "inset 0 0 0 2px #078A3C, 0 12px 24px -16px #078A3C" : "inset 0 0 0 1.5px #A9ECC6, 0 12px 24px -18px #078A3C" }} data-plush-type={ty} data-count={n ?? undefined}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`/plush/${ty}.png`} alt="" width={96} height={96} className="h-20 w-20 object-contain drop-shadow-[0_6px_10px_rgba(7,139,61,0.35)] sm:h-24 sm:w-24" />
+              {missing ? (
+                // Silhouette VERT PÂLE (la couleur de la section), jamais grise : la forme de la peluche sert de masque.
+                <span aria-hidden="true" data-plush-missing="" className="block h-20 w-20 sm:h-24 sm:w-24" style={{ background: "#BDEFD2", WebkitMaskImage: `url(/plush/v667/${ty}.png)`, maskImage: `url(/plush/v667/${ty}.png)`, WebkitMaskSize: "contain", maskSize: "contain", WebkitMaskRepeat: "no-repeat", maskRepeat: "no-repeat", WebkitMaskPosition: "center", maskPosition: "center" }} />
+              ) : (
+                <img src={`/plush/v667/${ty}.png`} alt="" width={96} height={96} className="h-20 w-20 object-contain drop-shadow-[0_6px_10px_rgba(7,139,61,0.35)] sm:h-24 sm:w-24" />
+              )}
               <span className="mt-1 break-words text-[12px] font-extrabold leading-tight" style={{ color: PP_INK }}>{t(`help607_plush_names_${i + 1}`)}</span>
-              {n != null && <span className="mt-0.5 rounded-full px-2 py-0.5 text-[12px] font-extrabold tabular-nums" style={n ? { background: "#078A3C", color: "#fff" } : { background: "#ECFCF2", color: "#054522" }}>×{n}</span>}
+              {n != null && <span className="mt-0.5 rounded-full px-2 py-0.5 text-[12px] font-extrabold tabular-nums" style={n ? { background: "#078A3C", color: "#fff" } : { background: "#ECFCF2", color: "#054522" }}>{missing ? t("plush667_to_find") : `×${n}`}</span>}
             </li>
           );
         })}
         <li className="flex flex-col items-center rounded-[22px] px-2 pb-3 pt-2 text-center" style={{ background: "linear-gradient(160deg,#FFEFD1,#FFDFA3)", boxShadow: "inset 0 0 0 2px #FFAE2D, 0 12px 24px -14px #9C5500" }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/plush/teddy_gold.png" alt="" width={96} height={96} className="h-20 w-20 object-contain drop-shadow-[0_6px_10px_rgba(156,85,0,0.45)] sm:h-24 sm:w-24" />
+          <img src="/plush/v667/teddy_gold.png" alt="" width={96} height={96} className="h-20 w-20 object-contain drop-shadow-[0_6px_10px_rgba(156,85,0,0.45)] sm:h-24 sm:w-24" />
           <span className="mt-1 break-words text-[12px] font-extrabold leading-tight text-[#793F00]">{t("help607_plush_gold")}</span>
           {golden != null && <span className="mt-0.5 rounded-full bg-white px-2 py-0.5 text-[12px] font-extrabold tabular-nums text-[#793F00]">×{golden}</span>}
         </li>

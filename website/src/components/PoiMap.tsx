@@ -724,16 +724,17 @@ type Sheet =
 
 const PLUSH_TYPES_607 = ["teddy", "bunny", "kitty", "puppy", "fox"];
 const plushIconCache = new Map<string, L.DivIcon>();
-/** Icône d'une mini-peluche (PNG 192 px de PAM affiché à 40 px, dorée à 46 px), qui flotte doucement. */
+/** Icône d'une mini-peluche, qui flotte doucement. 15/12/2026 (667) — la peluche ENTIÈRE de l'app (PNG 288 px) : 56 px,
+ *  la dorée 62 (la peluche dessinée occupe ~80 % de l'image ; à 40 px elle devenait plus petite que l'ancienne tête). */
 function plushIcon(type: string, golden: boolean): L.DivIcon {
   const t = PLUSH_TYPES_607.includes(type) ? type : "teddy";
   const key = `${t}${golden ? "_gold" : ""}`;
   const hit = plushIconCache.get(key);
   if (hit) return hit;
-  const sz = golden ? 46 : 40;
+  const sz = golden ? 62 : 56;
   const icon = L.divIcon({
     className: "hps-l-plush",
-    html: `<img src="/plush/${key}.png" alt="" width="${sz}" height="${sz}" data-plush="${key}" style="display:block;width:${sz}px;height:${sz}px;object-fit:contain;filter:drop-shadow(0 4px 6px rgba(106,29,4,.35));animation:hps-plush-float 2.6s ease-in-out infinite"/>`,
+    html: `<img src="/plush/v667/${key}.png" alt="" width="${sz}" height="${sz}" data-plush="${key}" style="display:block;width:${sz}px;height:${sz}px;object-fit:contain;filter:drop-shadow(0 4px 6px rgba(106,29,4,.35));animation:hps-plush-float 2.6s ease-in-out infinite"/>`,
     iconSize: [sz, sz],
     iconAnchor: [sz / 2, sz / 2],
     popupAnchor: [0, -sz / 2],

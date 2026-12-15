@@ -613,14 +613,14 @@ export function PawMapLegendModal({ open, onClose, role, compact = false, dark =
           <Section id="more" title={h("s_more")} tag={account}>
             <Fold id="plush" title={t("help607_plush_title")} pic={
               // eslint-disable-next-line @next/next/no-img-element
-              <img src="/plush/teddy.png" alt="" width={42} height={42} className="h-[42px] w-[42px] object-contain" />
+              <img src="/plush/v667/teddy.png" alt="" width={42} height={42} className="h-[42px] w-[42px] object-contain" />
             }>
               <P>{h("plush")}</P>
               <ul className="mt-3 grid grid-cols-5 gap-1.5" data-legend-gallery="plush">
                 {["teddy", "bunny", "kitty", "puppy", "fox"].map((ty, i) => (
                   <li key={ty} className="flex min-w-0 flex-col items-center rounded-2xl px-1 py-2 text-center" style={{ background: "var(--h-soft)" }}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={`/plush/${ty}.png`} alt="" width={44} height={44} loading="lazy" className="h-11 w-11 object-contain" />
+                    <img src={`/plush/v667/${ty}.png`} alt="" width={44} height={44} loading="lazy" className="h-11 w-11 object-contain" />
                     <span className="mt-1 w-full text-[11px] font-bold leading-tight [overflow-wrap:anywhere]" style={INK}>{t(`help607_plush_names_${i + 1}`)}</span>
                   </li>
                 ))}
@@ -628,11 +628,11 @@ export function PawMapLegendModal({ open, onClose, role, compact = false, dark =
               <ul className="mt-2">
                 <Row w={50} title={t("help607_plush_gold")} body={<span className="whitespace-pre-line">{t("help607_plush_bonus")}</span>} pic={
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src="/plush/teddy_gold.png" alt="" width={48} height={48} loading="lazy" className="h-12 w-12 object-contain" />
+                  <img src="/plush/v667/teddy_gold.png" alt="" width={48} height={48} loading="lazy" className="h-12 w-12 object-contain" />
                 } />
                 <Row w={50} title={t("p1910_month_t")} body={h("month")} pic={
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src="/plush/fox.png" alt="" width={42} height={42} loading="lazy" data-legend-month="" className="h-[42px] w-[42px] object-contain" />
+                  <img src="/plush/v667/fox.png" alt="" width={42} height={42} loading="lazy" data-legend-month="" className="h-[42px] w-[42px] object-contain" />
                 } />
               </ul>
             </Fold>
