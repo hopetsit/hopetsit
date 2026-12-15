@@ -207,6 +207,11 @@ export default function ArticleWhatIsDogSitting() {
         bargain: it often means a sitter with no reviews yet, or one who takes
         on more dogs than they can handle at the same time.
       </p>
+      {/* 15/12/2026 (GUS) : lien vers le guide Seattle (priorité USA de Daniel, 29/11). */}
+      <p className="mt-4 leading-relaxed text-ink-muted">
+        Not sure between overnight dog sitting and a few visits a day? We compare both in our guide to finding
+        a <Link href="/blog/finding-a-pet-sitter-in-seattle" className="font-semibold text-owner underline">pet sitter in Seattle</Link>, and the advice holds in any city.
+      </p>
 
       <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">How to find a dog sitter near you</h2>
       <ol className="mt-4 list-decimal space-y-3 pl-5 leading-relaxed text-ink-muted">

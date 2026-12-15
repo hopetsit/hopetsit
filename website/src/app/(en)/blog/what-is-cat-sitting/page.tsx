@@ -203,6 +203,11 @@ export default function ArticleWhatIsCatSitting() {
         </Link>{" "}
         goes through it day by day.
       </p>
+      {/* 15/12/2026 (GUS) : lien vers le guide Seattle (priorité USA de Daniel, 29/11). */}
+      <p className="mt-4 leading-relaxed text-ink-muted">
+        Want to see how it works in a real city? Our guide to <Link href="/blog/finding-a-pet-sitter-in-seattle" className="font-semibold text-owner underline">cat sitting and pet sitters in Seattle</Link> lists
+        what a visit covers and when an overnight stay makes more sense.
+      </p>
 
       <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">Cat sitter or cattery?</h2>
       <p className="mt-4 leading-relaxed text-ink-muted">

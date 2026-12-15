@@ -11,7 +11,7 @@ import Link from "@/components/SiteLink";
 const URL = "https://www.hopetsit.com/blog/finding-a-pet-sitter-in-seattle";
 const TITLE = "Pet Sitter in Seattle: Dog & Cat Sitting Guide for Owners";
 const DESCRIPTION =
-  "How to find a pet sitter in Seattle: dog sitting at home or overnight, cat sitting visits, rainy-day walks, what to ask a dog sitter, and what to leave behind.";
+  "Looking for a pet sitter in Seattle? Compare overnight dog sitting, cat sitting visits and boarding, with the questions to ask and what to leave behind.";
 const HEADLINE = "Finding a pet sitter in Seattle: a practical guide for dog and cat owners";
 const COVER = "https://www.hopetsit.com/blog/finding-a-pet-sitter-in-seattle.jpg";
 const COVER_ALT = "A happy black dog on a red leash in a Pacific Northwest forest, cover of the Seattle pet sitter guide";
@@ -35,6 +35,10 @@ const FAQ = [
   {
     q: "Is it better to hire an in-home pet sitter or use boarding in Seattle?",
     a: "It depends on your pet. Cats, older dogs and anxious dogs usually do better at home, in their own routine. Very social dogs that love company can enjoy boarding or daycare. Many Seattle owners choose an in-home sitter for trips and a walker for long workdays.",
+  },
+  {
+    q: "How many times a day should a cat sitter visit?",
+    a: "Once a day can be enough for a healthy adult cat that likes its own company. Plan two visits for a kitten, an older cat, a cat on medication or one that only eats fresh food. Ask for a first visit on the day you leave, so nothing depends on your flight being on time.",
   },
   {
     q: "Will a sitter still walk my dog when it rains?",
@@ -64,6 +68,7 @@ export default function ArticleFindingPetSitterSeattle() {
         description: DESCRIPTION,
         inLanguage: "en-US",
         datePublished: "2026-11-30",
+        dateModified: "2026-12-15",
         mainEntityOfPage: URL,
         image: { "@type": "ImageObject", url: COVER, width: 1200, height: 630 },
         author: { "@type": "Organization", name: "HoPetSit" },
@@ -147,11 +152,55 @@ export default function ArticleFindingPetSitterSeattle() {
         In an apartment building, show them the elevator, the trash room and the quickest way outside, and
         tell the front desk or a neighbor that someone will be coming in.
       </p>
+      {/* 15/12/2026 (GUS) : « cat sitting » (14e place), « overnight pet sitter seattle » (16e) et « pet
+          visits seattle » (10e) arrivent sur cet article, 0 clic : le chat n'avait qu'un paragraphe et la
+          nuit une ligne. Une partie chacun, sans chiffre d'activité, sans tarif ni avis. */}
+      <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">Cat sitting in Seattle: visits at your home</h2>
       <p className="mt-4 leading-relaxed text-ink-muted">
-        Cat owners need something different. A cat sitter usually comes once or twice a day: food, fresh
-        water, a clean litter box, a check that the cat is eating and using the box, and time to play or
-        just sit nearby. Ask the sitter to send a short message after each visit, and tell them where your
-        cat hides when strangers come in, so they do not spend the visit worrying.
+        Cat sitting usually means visits rather than a stay: the cat sitter comes to your home once or
+        twice a day, and your cat never has to leave its territory. A good visit covers more than the bowl:
+      </p>
+      <ul className="mt-4 space-y-2 text-ink-muted">
+        {[
+          "Food and fresh water, at the times your cat is used to.",
+          "The litter box, scooped at every visit. It is also the first place where a health problem shows.",
+          "A real look at your cat: is it eating, drinking, moving normally?",
+          "Company: a play session for a lively cat, or just sitting quietly in the same room for a shy one.",
+          "A short message or a photo after each visit, so you know it happened.",
+        ].map((item) => (
+          <li key={item} className="flex gap-3 leading-relaxed">
+            <span aria-hidden="true" className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-owner" />
+            <span>{item}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-4 leading-relaxed text-ink-muted">
+        Tell the cat sitter where your cat hides when strangers come in, so they do not spend the visit
+        worrying, and which windows and doors stay shut. If your cat takes medication, show how you give it
+        at the meet-and-greet instead of explaining it by message.
+      </p>
+
+      <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">Overnight pet sitter or pet visits: which one do you need?</h2>
+      <p className="mt-4 leading-relaxed text-ink-muted">
+        An overnight pet sitter sleeps at your place. Pet visits are short stops during the day. The right
+        choice depends on how your pet handles an empty home, not on how long you are away:
+      </p>
+      <ul className="mt-4 space-y-2 text-ink-muted">
+        {[
+          "Choose an overnight pet sitter if your dog barks or paces when it is alone at night, if you have a puppy or an older pet, or if medication has to be given late and early.",
+          "Choose pet visits if your cat or calm adult dog already spends the workday alone without trouble.",
+          "Mix both on a longer trip: overnight stays for the dog, with the cat fed and checked during the same visits.",
+        ].map((item) => (
+          <li key={item} className="flex gap-3 leading-relaxed">
+            <span aria-hidden="true" className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-owner" />
+            <span>{item}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-4 leading-relaxed text-ink-muted">
+        For an overnight stay, agree on the details in writing before you leave: what time the sitter
+        arrives in the evening and goes in the morning, where they sleep, whether your pet is allowed on the
+        bed, and how long your dog may be left alone during the day.
       </p>
 
       <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">Plan for the rain</h2>

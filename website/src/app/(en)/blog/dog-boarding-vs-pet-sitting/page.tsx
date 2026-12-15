@@ -101,6 +101,10 @@ export default function ArticleBoardingVsSitting() {
       <p className="mt-4 leading-relaxed text-ink-muted">
         For a cat, boarding is rarely the right call: staying home with daily visits keeps the routine intact. See <Link href="/blog/what-is-cat-sitting" className="font-semibold text-owner underline">cat sitting: what a cat sitter does</Link>.
       </p>
+      {/* 15/12/2026 (GUS) : lien vers le guide Seattle (priorité USA de Daniel, 29/11). */}
+      <p className="mt-4 leading-relaxed text-ink-muted">
+        If you choose care at home, the next question is an overnight sitter or pet visits: see <Link href="/blog/finding-a-pet-sitter-in-seattle" className="font-semibold text-owner underline">how to choose a pet sitter in Seattle</Link>.
+      </p>
 
       <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">FAQ</h2>
       <div className="mt-6 space-y-4">
