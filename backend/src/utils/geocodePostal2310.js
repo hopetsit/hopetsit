@@ -142,6 +142,24 @@ async function _fetchJson(url) {
   }
 }
 
+// 14/12/2026 (SAM) — Paris, Lyon, Marseille : geo.api.gouv.fr rend le centre de la COMMUNE entière (75016 → centre de
+// Paris, à 6 km du 16e). Centres officiels des arrondissements (même API, type=arrondissement-municipal), figés ici :
+// un arrondissement ne bouge pas et l'API répond par intermittence. [lat, lng]
+const ARRONDISSEMENTS = {
+  '13001': [43.3002, 5.3828], '13002': [43.3225, 5.3497], '13003': [43.3113, 5.3806], '13004': [43.3063, 5.4002],
+  '13005': [43.2925, 5.4006], '13006': [43.2876, 5.3814], '13007': [43.2796, 5.3274], '13008': [43.215, 5.3256],
+  '13009': [43.2366, 5.4523], '13010': [43.2743, 5.4243], '13011': [43.2877, 5.4787], '13012': [43.3071, 5.4418],
+  '13013': [43.3528, 5.4301], '13014': [43.3468, 5.3915], '13015': [43.3531, 5.3653], '13016': [43.3642, 5.3161],
+  '69001': [45.7701, 4.8264], '69002': [45.7464, 4.8265], '69003': [45.7514, 4.8685], '69004': [45.7805, 4.826],
+  '69005': [45.756, 4.8012], '69006': [45.7753, 4.8548], '69007': [45.7321, 4.8393], '69008': [45.7342, 4.8695],
+  '69009': [45.7836, 4.8128], '75001': [48.862, 2.3359], '75002': [48.8677, 2.3411], '75003': [48.8626, 2.3593],
+  '75004': [48.8541, 2.3569], '75005': [48.8454, 2.3514], '75006': [48.8495, 2.3307], '75007': [48.8548, 2.3115],
+  '75008': [48.8732, 2.3111], '75009': [48.8771, 2.3379], '75010': [48.876, 2.3624], '75011': [48.8601, 2.3816],
+  '75012': [48.8342, 2.4173], '75013': [48.8303, 2.3656], '75014': [48.8297, 2.323], '75015': [48.8417, 2.2937],
+  '75016': [48.8572, 2.263], '75017': [48.8874, 2.305], '75018': [48.8919, 2.3487], '75019': [48.8871, 2.3878],
+  '75020': [48.8625, 2.3966], '75116': [48.8572, 2.263],
+};
+
 /** France : communes officielles du code (5 chiffres). */
 async function _gouvPlaces(code) {
   if (!/^\d{5}$/.test(code)) return { failed: false, places: [] };
@@ -149,6 +167,8 @@ async function _gouvPlaces(code) {
   const { failed, data } = await _fetchJson(`${GOUV}?${q}`);
   if (failed || !Array.isArray(data)) return { failed: true, places: [] };
   const places = data.map((c) => {
+    const arr = /^(Paris|Lyon|Marseille)$/.test(String(c && c.nom)) ? ARRONDISSEMENTS[code] : null;
+    if (arr) return _place(c.nom, 'FR', arr[0], arr[1]);
     const co = c && c.centre && Array.isArray(c.centre.coordinates) ? c.centre.coordinates : [];
     return _place(c && c.nom, 'FR', co[1], co[0]);
   });
