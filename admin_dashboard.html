@@ -1836,6 +1836,8 @@ input[type="file"] { font-size: 13px; color: var(--ink-2); }
 }
 @media (max-width: 640px) { .ng-cells { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
+.arg-com { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 10px; margin: 8px 0 4px; padding: 10px 14px; border-radius: 14px; background: #FFE7AE; border: 2px solid #F0A92B; color: #6B3A00; font-weight: 800; }
+.arg-com b { font-family: var(--font-title); font-size: 24px; font-weight: 900; line-height: 1; color: #A14A00; } .arg-com small { grid-column: 1 / -1; font-size: 12.5px; font-weight: 700; color: #6B3A00; }
 /* 16/12/2026 — page « Demandes publiées » : une ligne par demande. */
 .r12-sales { background: #E9F9EF; border: 1.5px solid #9BDDB4; border-radius: 22px; padding: 14px 18px; margin: 0 0 14px; }
 .r12-sales-t { font-family: var(--font-title); font-size: 19px; font-weight: 900; color: #0B5C37; margin-bottom: 8px; }
@@ -14888,7 +14890,7 @@ function argRender(kyc, pay, shop, payDay, shopDay) {
   if (pay && pay.bookings) {
     var b = pay.bookings;
     v2 = escapeHtml(shopMoney(b.grossAllTime));
-    s2 = L(a11D(a11Num(b.count)) + ' <span>réservations payées (essais compris)</span>') + L('<span>Ta commission</span> : ' + eur(b.commissionAllTime)) + L('<span>Commission ce mois</span> : ' + eur(b.thisMonth.commission));
+    s2 = L(a11D(a11Num(b.count)) + ' <span>réservations payées (essais compris)</span>') + '<span class="arg-com"><span>Ta commission</span><b data-no-i18n>' + escapeHtml(shopMoney(b.commissionAllTime)) + '</b><small><span>Commission ce mois</span> : ' + eur(b.thisMonth.commission) + '</small></span>';   // 16/12 (Daniel) : sa commission en couleur
   }
   if (shop && shop.periods) {
     var a = argShop(shop.periods.allTime), m = argShop(shop.periods.thisMonth);
