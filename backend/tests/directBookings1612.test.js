@@ -37,5 +37,7 @@ test('directe payée comptée ; liée à une demande, annulée, ou avec un compt
   const p = r.body.direct.items.find((x) => x.paid);
   expect(p).toMatchObject({ bookingId: String(direct), owner: 'Carl', provider: 'Ann', city: 'Dallas', total: 192, commission: 32, currency: 'USD' });
   expect(JSON.stringify(r.body.direct)).not.toContain('@');
+  const bd = await request(app).get('/admin/requests613/board').set('x-test-role', 'admin').expect(200);
+  expect(bd.body.direct).toMatchObject({ total: 2, paid: 1 });
   await request(app).get('/admin/requests613/live').expect(403);
 }, 60000);

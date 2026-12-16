@@ -566,6 +566,7 @@ router.get('/board', requireAdmin, async (req, res) => {
       excludedTestOrStaff: map.size - real.length,
       total: real.length,
       items: shown,
+      direct: await safeDirect1612({ now, tz }), // 16/12 — réservations faites depuis un profil, sans demande
     });
   } catch (e) {
     logger.error('[admin/requests613/board]', e);
