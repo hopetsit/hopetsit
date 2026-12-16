@@ -84,10 +84,31 @@ function rateForApplication(provider, serviceType, opts = {}) {
 }
 
 /**
+ * 16/12/2026 (BOB, décision de Daniel « on garde le tarif annoncé ») — tarif unitaire ANNONCÉ par le prestataire dans
+ * sa candidature, ou null s'il ne vaut plus : « tarif à venir », autre unité (jour / nuit / visite / balade), autre
+ * durée de balade, prix fixé ou négocié, ou ancien prix incohérent (calcul horaire d'avant le 26/10, « heure × 8 »).
+ * @returns {{ rate:number, weeklyRate:number|null }|null}
+ */
+function announcedRate1612({ application, provider, unit, duration }) {
+  const p = (application && application.pricing) || {};
+  const rate = Number(p.appliedRate);
+  if (!(rate > 0) || p.stale === true || p.negotiated2211 === true || p.ownerPrice661 === true) return null;
+  if (p.unit !== unit) return null;
+  if (unit === 'walk' && Number(application.duration) !== Number(duration)) return null;
+  const hourly = Number(provider && provider.hourlyRate) || 0;
+  if ((unit === 'day' || unit === 'night') && hourly > 0 && Math.abs(rate - hourly * 8) < 0.011) return null;
+  if (p.indicative !== true) {
+    const coherent = p.weeklyApplied === true || Math.abs(Number(p.basePrice) - rate * Number(p.quantity)) <= 0.011;
+    if (!(Number(p.quantity) > 0) || !coherent) return null;
+  }
+  return { rate, weeklyRate: p.weeklyApplied === true && Number(p.weeklyRate) > 0 ? Number(p.weeklyRate) : null };
+}
+
+/**
  * Prix d'une candidature pour une demande DATÉE, par le moteur unique.
  * @returns {object|null} bloc `pricing` complet, ou null si le prestataire n'a pas de tarif pour ce service
  */
-function priceApplication({ application, post, provider, providerRole }) {
+function priceApplication({ application, post, provider, providerRole, useProfileRate = false }) {
   // 2610 — le service facturé est celui de la DEMANDE (le candidat répond à cette demande) ;
   // celui de la candidature ne sert qu'à défaut (index d'app ancienne parfois faux).
   const serviceType = engine.mainService(post) || engine.serviceKey(application.serviceType);
@@ -126,7 +147,13 @@ function priceApplication({ application, post, provider, providerRole }) {
   }
   const { r, pricingKey } = rateForApplication(provider, serviceType, { durationMinutes: duration });
   if (!r) return null;
-  const est = engine.estimate({ serviceType: pricingKey, rate: r.rate, post, commissionRate, currency, weeklyRate: provider.weeklyRate });
+  // 16/12/2026 (Daniel) — une offre faite reste une offre : le tarif ANNONCÉ à la candidature, pas celui que le
+  // prestataire a pu changer depuis dans son profil (dates changées, ou simple choix du candidat).
+  const kept = useProfileRate ? null : announcedRate1612({ application, provider, unit: r.unit, duration });
+  const est = engine.estimate({
+    serviceType: pricingKey, rate: kept ? kept.rate : r.rate, post, commissionRate, currency,
+    weeklyRate: kept && kept.weeklyRate ? kept.weeklyRate : provider.weeklyRate,
+  });
   if (est.indicative) return null;
   const addOns = Array.isArray(application.pricing && application.pricing.addOns) ? application.pricing.addOns : [];
   const breakdown = calculateTotalWithAddOns(est.unitTotal, addOns, currency, commissionRate);
@@ -137,7 +164,7 @@ function priceApplication({ application, post, provider, providerRole }) {
     weeklyApplied: est.weeklyApplied === true,
     weeklyRate: est.weeklyApplied ? est.weeklyRate : null,
     weeks: est.weeklyApplied ? est.weeks : null,
-    appliedRate: r.rate,
+    appliedRate: kept ? kept.rate : r.rate,
     totalHours: 0,
     totalDays: days,
     quantity: est.quantity,
@@ -571,7 +598,7 @@ async function repriceAfterRateChange({ providerId, providerRole } = {}, opts = 
       const addOns = Array.isArray(app.pricing && app.pricing.addOns) ? app.pricing.addOns : [];
       const pricing = isTbd
         ? indicativePricing({ post, provider, providerRole: role, serviceType: key, duration: post.walkDurationMinutes, addOns })
-        : priceApplication({ application: app, post, provider, providerRole: role });
+        : priceApplication({ application: app, post, provider, providerRole: role, useProfileRate: true }); // il vient de poser son tarif
       if (!pricing) { out.skipped.push(String(app._id)); continue; }
       // 2511 — candidature déjà au bon prix (tarif à la journée égal à 8 heures) : rien ne change, rien n'est envoyé.
       if (!(app.pricing && app.pricing.stale === true) && !isTbd && Number(app.pricing && app.pricing.totalPrice) === Number(pricing.totalPrice)) { out.kept.push(String(app._id)); continue; }

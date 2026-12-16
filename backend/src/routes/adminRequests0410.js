@@ -398,6 +398,7 @@ router.post('/:postId/relocate', requireAdmin, async (req, res) => {
 // 16/12/2026 (BOB, accord de Daniel « Oui, corrige » — Nina) — CORRIGER les dates et le nombre d'animaux d'une demande
 // quand la propriétaire les a écrits à ses gardiens sans pouvoir les changer.
 //   POST /admin/requests0410/:postId/set-dates { startDate, endDate, animalCount?, dryRun = true } (jours « YYYY-MM-DD »)
+//     restoreRates [{ applicationId, rate }] : remet le tarif annoncé à la candidature (jamais plus haut que l'actuel).
 //   → mêmes règles que la propriétaire (updatePost : payé = refusé, départ passé = refusé, prix recalculés).
 //     Personne n'est prévenu ici. Rien n'est écrit tant que dryRun n'est pas explicitement false. Journalisé (auditAdmin).
 router.post('/:postId/set-dates', requireAdmin, async (req, res) => {
@@ -411,6 +412,8 @@ router.post('/:postId/set-dates', requireAdmin, async (req, res) => {
     if (!isDay(b.startDate) || !isDay(b.endDate) || b.endDate < b.startDate) return res.status(400).json({ error: 'Dates invalides (AAAA-MM-JJ, fin après début).' });
     if (b.startDate < new Date().toISOString().slice(0, 10)) return res.status(400).json({ error: 'Début déjà passé.' });
     if (b.animalCount !== undefined && !(Number.isInteger(b.animalCount) && b.animalCount >= 1 && b.animalCount <= 50)) return res.status(400).json({ error: 'animalCount invalide (1 à 50).' });
+    const restore = Array.isArray(b.restoreRates) ? b.restoreRates : [];
+    if (restore.some((x) => !x || !isId(x.applicationId) || !(Number(x.rate) > 0))) return res.status(400).json({ error: 'restoreRates invalide.' });
     const Post = require('../models/Post');
     const Application = require('../models/Application');
     const read = async () => {
@@ -424,15 +427,35 @@ router.post('/:postId/set-dates', requireAdmin, async (req, res) => {
     // Une balade a une heure : hors de ce chemin (jours entiers seulement).
     if ((before.p.serviceTypes || []).includes('dog_walking')) return res.status(400).json({ error: 'Promenade : à corriger avec son heure, pas ici.' });
     const body = { dateMode: 'exact', dayOnly: true, startDate: `${b.startDate}T00:00:00.000Z`, endDate: `${b.endDate}T00:00:00.000Z`, startDay: b.startDate, endDay: b.endDate, ...(b.animalCount !== undefined ? { animalCount: b.animalCount } : {}) };
-    if (dryRun) return res.json({ postId, dryRun, before: before.view, change: body });
+    if (dryRun) return res.json({ postId, dryRun, before: before.view, change: body, restoreRates: restore });
     const asOwner = { params: { id: postId }, body, query: {}, headers: {}, get: () => undefined, user: { id: String(before.p.ownerId), role: 'owner' }, adminFix1612: true };
     let status = 200; let out = null;
     const fake = { status(c) { status = c; return this; }, json(x) { out = x; return this; } };
     await require('../controllers/postController').updatePost(asOwner, fake);
     if (status !== 200) return res.status(status).json({ error: (out && out.error) || 'Modification refusée.', code: out && out.code });
+    const restored = [];
+    if (restore.length) {
+      const post = await Post.findById(postId).lean();
+      const { priceApplication } = require('../services/applicationRepricing620');
+      for (const x of restore) {
+        const a = await Application.findOne({ _id: x.applicationId, postId, status: 'pending' }); // eslint-disable-line no-await-in-loop
+        const p = a && a.pricing;
+        const rate = Number(x.rate);
+        if (!p || p.negotiated2211 === true || p.ownerPrice661 === true || p.stale === true || !(Number(p.appliedRate) >= rate)) continue;
+        const role = a.walkerId ? 'walker' : 'sitter';
+        const provider = await require(role === 'walker' ? '../models/Walker' : '../models/Sitter').findById(a.walkerId || a.sitterId).lean(); // eslint-disable-line no-await-in-loop
+        if (!provider) continue;
+        const plain = typeof p.toObject === 'function' ? p.toObject() : { ...p };
+        const priced = priceApplication({ application: { serviceType: a.serviceType, duration: a.duration, pricing: { ...plain, appliedRate: rate, weeklyApplied: false, basePrice: rate * Number(plain.quantity) } }, post, provider, providerRole: role });
+        if (!priced || priced.appliedRate !== rate) continue;
+        a.pricing = { ...priced, stale: false };
+        await a.save(); // eslint-disable-line no-await-in-loop
+        restored.push(String(a._id));
+      }
+    }
     const after = await read();
     logger.info(`[admin/requests0410/set-dates] post=${postId} ${b.startDate} → ${b.endDate} animaux=${b.animalCount || '-'}`);
-    return res.json({ postId, dryRun, before: before.view, after: after.view });
+    return res.json({ postId, dryRun, before: before.view, after: after.view, restored });
   } catch (e) {
     logger.error('[admin/requests0410/set-dates]', e);
     return res.status(500).json({ error: e.message });

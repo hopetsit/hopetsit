@@ -166,3 +166,58 @@ test('admin set-dates : refus (non-admin, dates fausses, passées, promenade, d�
   await Post.updateOne({ _id: p._id }, { $set: { serviceTypes: ['house_sitting'], reservedBy: { bookingId: bk } } });
   await request(app).post(url).set(ADMIN).send(ok).expect(409);
 }, 60000);
+
+describe('une offre faite reste une offre (Daniel, 16/12)', () => {
+  const setRate = (o) => Sitter.updateOne({ _id: S.sitter._id }, { $set: o });
+  afterEach(() => Sitter.updateOne({ _id: S.sitter._id }, { $set: { dailyRate: 18 }, $unset: { weeklyRate: 1 } }));
+
+  test('tarif monté 18 → 50 puis dates changées : 18 × 15 + 20 % = 324', async () => {
+    const { p, app1 } = await newPost(100, 100);
+    await setRate({ dailyRate: 50 });
+    await request(app).patch(`/posts/${p._id}`).set(hdr(S.owner._id, 'owner')).send({ dateMode: 'exact', startDate: day(100), endDate: day(114) }).expect(200);
+    expect(await price(app1._id)).toMatchObject({ appliedRate: 18, quantity: 15, totalPrice: 324, commission: 54, netPayout: 270 });
+  }, 60000);
+
+  test('tarif monté puis candidat choisi, sans changer les dates : le prix vu est le prix réservé', async () => {
+    const { app1 } = await newPost(120, 120);
+    await setRate({ dailyRate: 50 });
+    const r = await request(app).post(`/applications/${app1._id}/respond`).set(hdr(S.owner._id, 'owner')).send({ action: 'accept' });
+    expect(r.status).toBe(200);
+    const b = await Booking.findById((await Application.findById(app1._id).lean()).bookingId).lean();
+    expect(b.pricing).toMatchObject({ totalPrice: 21.6, commission: 3.6, netPayout: 18 });
+  }, 60000);
+
+  test('ancien prix incohérent (2,70 € pour 18 €/jour) : toujours corrigé au choix', async () => {
+    const { app1 } = await newPost(140, 140);
+    await Application.updateOne({ _id: app1._id }, { $set: { 'pricing.appliedRate': 2.25, 'pricing.basePrice': 2.25, 'pricing.totalPrice': 2.7, 'pricing.unit': '', 'pricing.quantity': null } });
+    await request(app).post(`/applications/${app1._id}/respond`).set(hdr(S.owner._id, 'owner')).send({ action: 'accept' }).expect(200);
+    expect((await price(app1._id)).totalPrice).toBe(21.6);
+  }, 60000);
+
+  test('règle du tarif annoncé : unité, durée de balade, tarif semaine, heure × 8', () => {
+    const { priceApplication } = require('../src/services/applicationRepricing620');
+    const post = { serviceTypes: ['house_sitting'], serviceLocation: 'at_owner', dateMode: 'exact', startDate: new Date(day(10)), endDate: new Date(day(24)) };
+    const run = (pricing, provider, o = {}) => priceApplication({ application: { serviceType: 'house_sitting', pricing: { currency: 'EUR', commissionRate: 0.2, ...pricing }, duration: o.duration }, post: o.post || post, provider: { currency: 'EUR', ...provider }, providerRole: o.role || 'sitter' }).basePrice;
+    const one = (rate, unit = 'day') => ({ appliedRate: rate, unit, quantity: 1, basePrice: rate });
+    expect(run(one(35), { dailyRate: 50, weeklyRate: 400 })).toBe(525);
+    expect(run({ appliedRate: 50, unit: 'day', quantity: 7, basePrice: 300, weeklyApplied: true, weeklyRate: 300 }, { dailyRate: 60, weeklyRate: 400 })).toBe(650);
+    expect(run(one(80), { dailyRate: 50, hourlyRate: 10 })).toBe(750);
+    expect(run(one(12, 'visit'), { dailyRate: 50 })).toBe(750);
+    const walk = { ...post, serviceTypes: ['dog_walking'], walkDurationMinutes: 60, endDate: post.startDate };
+    const w = { walkRates: [{ durationMinutes: 30, basePrice: 14, currency: 'EUR', enabled: true }, { durationMinutes: 60, basePrice: 22, currency: 'EUR', enabled: true }] };
+    expect(run(one(20, 'walk'), w, { post: walk, role: 'walker', duration: 60 })).toBe(20);
+    expect(run(one(10, 'walk'), w, { post: walk, role: 'walker', duration: 30 })).toBe(22);
+  });
+
+  test('admin restoreRates : 50 → 18, jamais à la hausse', async () => {
+    const { p, app1 } = await newPost(160, 174);
+    await Application.updateOne({ _id: app1._id }, { $set: { 'pricing.appliedRate': 50, 'pricing.quantity': 15, 'pricing.basePrice': 750, 'pricing.totalPrice': 900 } });
+    const url = `/admin/requests0410/${p._id}/set-dates`;
+    const b = { startDate: day(160).slice(0, 10), endDate: day(174).slice(0, 10), dryRun: false };
+    const up = await request(app).post(url).set(ADMIN).send({ ...b, restoreRates: [{ applicationId: String(app1._id), rate: 70 }] }).expect(200);
+    expect(up.body.restored).toEqual([]);
+    const r = await request(app).post(url).set(ADMIN).send({ ...b, restoreRates: [{ applicationId: String(app1._id), rate: 18 }] }).expect(200);
+    expect(r.body.after.applications[0].total).toBe(324);
+    expect(await price(app1._id)).toMatchObject({ appliedRate: 18, commission: 54, netPayout: 270 });
+  }, 60000);
+});
