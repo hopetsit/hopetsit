@@ -968,6 +968,7 @@ async function adminList({ days, build, platform, screen, summary } = {}, deps =
   }
   // 664 — un compte SUSPENDU ou BANNI par l'admin reçoit 401 partout : c'est voulu, ce n'est pas un défaut de l'app
   // (13/12 : la ligne « accueil propriétaire, ApiException(401) » venait du compte suspendu l'après-midi même).
+  excuseKycLeft1612(rows);
   try { await excuseBlockedAccounts664(rows, since24); } catch (_) { /* lecture impossible : la ligne reste « à traiter » */ }
   // 14/12 — l'un des deux a bloqué l'autre : le refus d'écrire est voulu, pas un défaut de l'app.
   try { await excuseBlockedPeers1412(rows, since24); } catch (_) { /* lecture impossible : la ligne reste « à traiter » */ }
@@ -997,9 +998,27 @@ async function adminList({ days, build, platform, screen, summary } = {}, deps =
   return { ...out, items: rows.slice(0, 300) };
 }
 
+const LOAD_BANNER_1612 = /(?:load_error|load_failed)$/;
+/**
+ * 16/12 — la personne a quitté la page de paiement de l'identité (3 €) : étape normale, pas une erreur. Reste comptée
+ * dans le journal ; « à traiter » si 10 comptes en 24 h (là, la page de paiement elle-même est peut-être cassée).
+ * Une carte REFUSÉE a son propre texte dès le build 667 et garde la règle normale.
+ */
+const KYC_LEFT_1612 = /^kyc_payment_canceled_title(?:\W|$)/;
+function excuseKycLeft1612(rows) {
+  for (const r of rows) {
+    if (String(r.code || '') !== 'ERROR_SHOWN' || !KYC_LEFT_1612.test(String(r.message || '').trim())) continue;
+    r.kind = 'expected';
+    r.toTreat = !r.acked && r.accounts24h >= 10;
+  }
+}
+
 /** 664 — lignes 401 dont TOUS les comptes sont suspendus ou bannis : « refus voulu », plus « à traiter ». */
 async function excuseBlockedAccounts664(rows, since) {
-  const cand = rows.filter((r) => r.toTreat && (Number(r.status) === 401 || /ApiException\(401\)/.test(String(r.message || ''))));
+  // 16/12 — le BANDEAU qui suit ce refus (« chargement impossible ») est écrit sans statut : même cause, même règle
+  // (cas réel : la ligne « my_pets_load_error » d'un compte suspendu la veille).
+  const cand = rows.filter((r) => r.toTreat && (Number(r.status) === 401 || /ApiException\(401\)/.test(String(r.message || ''))
+    || (String(r.code || '') === 'ERROR_SHOWN' && LOAD_BANNER_1612.test(String(r.message || '').trim()))));
   if (!cand.length) return;
   const { AppLog655 } = require('../models/AppLog655');
   const occ = await AppLog655.find({ fp: { $in: cand.map((r) => r.fingerprint) }, createdAt: { $gte: since } })

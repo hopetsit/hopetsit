@@ -74,6 +74,32 @@ describe('664 — base en mémoire', () => {
     expect(by.melange.toTreat).toBe(true);
   });
 
+  test('16/12 — bandeau « chargement impossible » d\'un compte suspendu : plus « à traiter » ; chez un compte actif, si', async () => {
+    await Owner.collection.insertMany([
+      { _id: new mongoose.Types.ObjectId(id(51)), status: 'suspended', email: 'c@x.test' },
+      { _id: new mongoose.Types.ObjectId(id(52)), status: 'active', email: 'd@x.test' },
+    ]);
+    const o = { level: 'error', code: 'ERROR_SHOWN', screen: 'accueil_proprietaire', message: 'common_error / my_pets_load_error' };
+    await AppLog655.insertMany([
+      doc('b-suspendu', id(51), o), doc('b-suspendu', id(51), o), doc('b-suspendu', id(51), o),
+      doc('b-actif', id(52), o), doc('b-actif', id(52), o), doc('b-actif', id(52), o),
+    ]);
+    const by = Object.fromEntries((await log.adminList({ days: 7 })).items.map((r) => [r.fingerprint, r]));
+    expect(by['b-suspendu'].toTreat).toBe(false);
+    expect(by['b-actif'].toTreat).toBe(true);
+  });
+
+  test('16/12 — paiement d\'identité quitté : 9 comptes = étape normale, 10 = à traiter ; carte refusée = à traiter', async () => {
+    const o = (m) => ({ level: 'error', code: 'ERROR_SHOWN', screen: 'kyc_verification', message: m });
+    const left = o('kyc_payment_canceled_title / kyc_payment_canceled_retry');
+    const n = (fp, k, x) => Array.from({ length: k }, (_, i) => doc(fp, id(100 + i), x));
+    await AppLog655.insertMany([...n('neuf', 9, left), ...n('dix', 10, left), ...n('refus', 3, o('aff663_bk_payment_failed / kyc_payment_canceled_retry'))]);
+    const by = Object.fromEntries((await log.adminList({ days: 7 })).items.map((r) => [r.fingerprint, r]));
+    expect(by.neuf).toMatchObject({ toTreat: false, kind: 'expected' });
+    expect(by.dix.toTreat).toBe(true);
+    expect(by.refus.toTreat).toBe(true);
+  });
+
   test('taux de commission : fiche ouverte avec l\'id de l\'AUTRE profil → 200 avec le vrai taux ; inconnu → 404', async () => {
     const { getProviderCommissionRate } = require('../src/controllers/pricingController');
     await Walker.collection.insertOne({ _id: new mongoose.Types.ObjectId(id(31)), isTopWalker: true });
