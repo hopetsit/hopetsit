@@ -333,7 +333,7 @@ const createBooking = async (req, res) => {
 
     // Determine booking currency from owner's preferred currency.
     // This enforces the rule: bookingCurrency = owner.currency.
-    const bookingCurrency = assertSupportedCurrency(
+    let bookingCurrency = assertSupportedCurrency(
       owner.currency || DEFAULT_CURRENCY,
       'Owner currency must be set to create a booking.'
     );
@@ -372,6 +372,7 @@ const createBooking = async (req, res) => {
         monthlyRate: 0,
         rate: String(derivedHourly),
         currency: walker.currency || DEFAULT_CURRENCY,
+        country: walker.country, countryCode: walker.countryCode, city: walker.city, location: walker.location, walkRates: walker.walkRates, // 16/12 — devise effective
         // The rest of the file reads these fields in a few places; keeping
         // them helps the sanitize helpers treat walkers as sitter-like
         // without a special case.
@@ -437,6 +438,18 @@ const createBooking = async (req, res) => {
     const isBlocked = await isOwnerSitterInteractionBlocked(ownerId, sitterId);
     if (isBlocked) {
       return res.status(403).json({ error: 'You cannot send requests to this sitter.' });
+    }
+
+    // 16/12/2026 (BOB, 1er vrai paiement : Dallas, tarif 80 $ débité 80 €) — même contrôle que pour une candidature :
+    // un compte resté en EUR par défaut (Google / Apple) paie dans la devise de son pays ; devises différentes = refus.
+    {
+      const cur1612 = require('../utils/applicationCurrency1610');
+      const chk = await cur1612.checkCurrencies(owner, sitter);
+      if (!chk.ok) {
+        logger.info(`[createBooking] refus : prestataire ${chk.providerCurrency} ≠ propriétaire ${chk.ownerCurrency}`);
+        return res.status(409).json({ error: cur1612.mismatchMessageForOwner(cur1612.localeOf(owner), chk.ownerCurrency, chk.providerCurrency), code: 'CURRENCY_MISMATCH' });
+      }
+      bookingCurrency = assertSupportedCurrency(chk.ownerCurrency || bookingCurrency, 'Owner currency must be set to create a booking.');
     }
 
     // Get recommended price range for reference (in booking currency)
