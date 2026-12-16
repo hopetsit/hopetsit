@@ -224,7 +224,11 @@ export default function ArticleSeoulPetSitterGuide() {
       <p className="mt-4 leading-relaxed text-ink-muted">
         추석과 설날처럼 며칠씩 집을 비우는 연휴에는 펫시터를 찾는 사람이 한꺼번에 몰립니다. 날짜가
         정해지는 대로 일찍 요청을 올리고, 처음 맡기는 펫시터라면 연휴 전에 한 번 짧게 맡겨 보는 것도
-        좋은 방법입니다.
+        좋은 방법입니다. 설 연휴 준비 순서는{" "}
+        <Link href="/blog/seoul-lunar-new-year-pet-care" className="font-semibold text-owner underline">
+          설 연휴 강아지·고양이 맡기기
+        </Link>
+        에 정리했습니다.
       </p>
 
       <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">

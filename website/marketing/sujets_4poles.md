@@ -34,7 +34,7 @@ uniques et locaux, reliés à la page pilier de la ville et à « Publier ma dem
 
 ## Séoul (ko) — page pilier `/pet-sitting-korea/seoul#districts`
 - [x] 서울 반려견 산책·펫시터 가이드 (31/10/2026, GUS)
-- [ ] 명절(추석·설날)에 반려동물 맡기기: 서울에서 미리 준비할 것
+- [x] 설 연휴 강아지·고양이 맡기기 : 서울에서 미리 준비할 것 (16/12/2026, GUS — /blog/seoul-lunar-new-year-pet-care ; 추석 reste possible à l'été)
 - [x] 서울 아파트에서 고양이 돌봄: 방문 돌봄과 위탁 비교 (04/11/2026, GUS — /blog/seoul-cat-sitter-guide)
 - [x] 서울 강아지 맡기는 곳 : 애견호텔·위탁·방문 펫시터 비교 (11/11/2026, GUS — demande Search Console « 강아지 맡기는 곳 » — /blog/seoul-dog-boarding-guide)
 - [x] 강아지 맡기는 비용, 무엇으로 정해질까 : 서울에서 견적 비교하는 법 (18/11/2026, GUS — demande Search Console « 강아지 맡기는 비용 » — /blog/seoul-dog-boarding-cost)
@@ -52,6 +52,7 @@ uniques et locaux, reliés à la page pilier de la ville et à « Publier ma dem
 - [x] 海外旅行や長期出張でペットを預けるには : 東京での長期預かりの選び方 (25/11/2026, GUS — demande Search Console « 海外旅行中にペットを預けるなら », « 老猫 長期預かり » — /blog/tokyo-long-trip-pet-care)
 - [x] ペットと引越し : 東京で引越し当日の預け先と新居で落ち着かせるコツ (02/12/2026, GUS — demande Search Console « ペット 引越し 安い », « ペットホテル 当日 » — /blog/tokyo-moving-day-pet-care)
 - [x] 犬を個人に預けるには : 東京で信頼できるシッターを選ぶポイント (09/12/2026, GUS — demande Search Console « 犬預ける », « 犬 預ける », « 犬 預かり 個人 » — /blog/tokyo-dog-private-sitter)
+- [x] 年中無休・夜間の動物病院の選び方 : 東京で休日の急病に備える (16/12/2026, GUS — demande Search Console « 年中無休 動物病院 選び方 », « 動物病院 祝日 », « 動物病院 費用 » — /blog/tokyo-holiday-night-vet-guide)
 - [ ] 東京のドッグラン：利用マナーと選び方
 - [ ] 夏の東京で犬の散歩：熱中症とアスファルトの温度
 - [ ] 犬の登録と狂犬病予防注射：シッターに伝えること

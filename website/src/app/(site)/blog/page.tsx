@@ -159,6 +159,19 @@ const POSTS = [
     title: "Pet Sitting in New York over Thanksgiving & the Holidays",
     excerpt: "When to book, overnights vs drop-ins, rock salt, fireworks and what to leave your sitter in NYC.",
   },
+  // 16/12 (GUS, mercredi) — articles ko + ja de la semaine : 설 연휴, et « 年中無休 動物病院 » (Search Console).
+  {
+    slug: "seoul-lunar-new-year-pet-care",
+    lang: "🇰🇷",
+    title: "설 연휴 강아지·고양이 맡기기 : 서울에서 미리 준비할 것",
+    excerpt: "함께 가기, 방문 펫시터, 위탁, 애견호텔 비교와 연휴 전 준비 순서, 동물병원 휴진 대비, 명절 음식 주의점.",
+  },
+  {
+    slug: "tokyo-holiday-night-vet-guide",
+    lang: "🇯🇵",
+    title: "年中無休・夜間の動物病院の選び方 : 東京で休日の急病に備える",
+    excerpt: "動物病院の四つのタイプ、選ぶときの確認点、すぐ電話したい症状、シッターに渡すメモ。",
+  },
   // 09/12 (GUS, mercredi) — articles ko + ja de la semaine, sujets choisis par la Search Console.
   {
     slug: "seoul-winter-dog-walk",

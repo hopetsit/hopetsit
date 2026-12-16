@@ -195,7 +195,11 @@ export default function ArticleTokyoNewYearPetCare() {
         <Link href="/pet-sitting-japan/tokyo#districts" className="font-semibold text-owner underline">
           東京23区のエリア別情報
         </Link>
-        で確認できます。
+        で確認できます。休み中の急病に備えた病院の選び方は、
+        <Link href="/blog/tokyo-holiday-night-vet-guide" className="font-semibold text-owner underline">
+          年中無休・夜間の動物病院の選び方
+        </Link>
+        をご覧ください。
       </p>
 
       <h2 className="mt-12 font-display text-2xl font-extrabold text-ink">
