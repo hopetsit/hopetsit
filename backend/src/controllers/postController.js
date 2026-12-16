@@ -2448,6 +2448,12 @@ const updatePost = async (req, res) => {
     // 620b (ZOE, 24/10 — Svitlana : garde → visites) — empreinte « service » AVANT la
     // modification ; si elle change, les candidatures en attente sont recalculées.
     const serviceBefore620b = require('../services/applicationRepricing620').serviceFingerprint(post);
+    // 16/12/2026 (BOB, cas Nina) — dates et quantité facturée AVANT : une demande déjà datée dont les dates changent
+    // gardait les anciens prix (1 jour → 15 jours : toujours le prix d'un jour).
+    const datesKey1612 = (p) => [p.startDate, p.endDate].map((d) => (d ? new Date(d).getTime() : 0)).join('|');
+    const qty1612 = (p) => { const e = require('../utils/pricingEngine620'); return e.quantityFor(p, e.mainService(p)).quantity; };
+    const datesBefore1612 = datesKey1612(post);
+    const qtyBefore1612 = qty1612(post);
     if (startDate !== undefined || endDate !== undefined
         || req.body?.dateMode !== undefined || req.body?.visitsPerDay !== undefined) {
       const err620 = applyDates620(post, req.body, post);
@@ -2607,7 +2613,12 @@ const updatePost = async (req, res) => {
         // « tarif à venir » si le prestataire n'a pas de tarif), les deux côtés prévenus.
         serviceChanged620b = await svc.repriceAfterServiceChange(post);
       } else if (engine620.effectiveDateMode(post) !== 'tbd') {
-        repriced620 = await svc.repriceApplicationsForPost(post, { onlyIndicative: !wasTbd620 });
+        const datesChanged1612 = datesKey1612(post) !== datesBefore1612;
+        repriced620 = await svc.repriceApplicationsForPost(post, {
+          onlyIndicative: !wasTbd620 && !datesChanged1612,
+          // Le propriétaire est prévenu quand les prix changent, pas pour une heure décalée ; jamais pour une correction de l'admin.
+          notify: req.adminFix1612 !== true && (!datesChanged1612 || wasTbd620 || qty1612(post) !== qtyBefore1612),
+        });
       }
     } catch (e) {
       logger.warn(`[updatePost] recalcul 620 : ${e && e.message ? e.message : e}`);
