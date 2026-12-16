@@ -431,6 +431,40 @@ router.get('/summary', requireAdmin, async (req, res) => {
   }
 });
 
+/**
+ * 16/12/2026 (BOB, 1er vrai paiement : Craig → Alex, Dallas) — RÉSERVATIONS DIRECTES : le propriétaire réserve depuis
+ * le profil d'un gardien, sans publier de demande. Elles n'apparaissaient nulle part dans « Demandes » ni « Ont payé ».
+ * Vrais comptes des DEUX côtés, sans candidature liée à une demande, 60 derniers jours, annulées et refusées exclues.
+ */
+async function directBookings1612({ now = new Date(), tz = 'Europe/Paris' } = {}) {
+  const { Booking, Application, Owner, Sitter, Walker } = M();
+  const rows = await Booking.find({ createdAt: { $gte: new Date(now.getTime() - 60 * 86400000) }, status: { $nin: ['cancelled', 'rejected'] } })
+    .select('ownerId sitterId walkerId petIds serviceType startDate endDate status paymentStatus paidAt createdAt pricing').sort({ createdAt: -1 }).limit(300).lean();
+  const out = { total: 0, paid: 0, paidToday: 0, items: [] };
+  if (!rows.length) return out;
+  const linked = new Set((await Application.find({ bookingId: { $in: rows.map((r) => r._id) }, postId: { $ne: null } }).select('bookingId').lean()).map((a) => String(a.bookingId)));
+  const load = async (Model, ids) => new Map((await Model.find({ _id: { $in: ids.filter(Boolean) } }).select('name email isStaff city location').lean()).map((d) => [String(d._id), d]));
+  const [owners, sitters, walkers] = await Promise.all([load(Owner, rows.map((r) => r.ownerId)), load(Sitter, rows.map((r) => r.sitterId)), load(Walker, rows.map((r) => r.walkerId))]);
+  const t0 = dayStartIn(tz, now).getTime();
+  for (const r of rows) {
+    const o = owners.get(String(r.ownerId));
+    const p = r.walkerId ? walkers.get(String(r.walkerId)) : sitters.get(String(r.sitterId));
+    if (linked.has(String(r._id)) || !o || !p || kindOf(o) !== 'real' || kindOf(p) !== 'real') continue;
+    const paid = r.paymentStatus === 'paid';
+    const pr = r.pricing || {};
+    out.total += 1;
+    if (paid) { out.paid += 1; if (r.paidAt && new Date(r.paidAt).getTime() >= t0) out.paidToday += 1; }
+    out.items.push({
+      bookingId: String(r._id), owner: firstName(o.name), provider: firstName(p.name), role: r.walkerId ? 'walker' : 'sitter',
+      city: cityOf(p) || cityOf(o), animals: (r.petIds || []).length, serviceType: r.serviceType || '', startDate: r.startDate || null, endDate: r.endDate || null,
+      status: r.status, paid, paidAt: r.paidAt || null, createdAt: r.createdAt,
+      total: typeof pr.totalPrice === 'number' ? pr.totalPrice : null, commission: typeof pr.commission === 'number' ? pr.commission : null, currency: pr.currency || 'EUR',
+    });
+  }
+  return out;
+}
+const safeDirect1612 = async (o) => { try { return await directBookings1612(o); } catch (e) { logger.warn(`[admin/requests613] réservations directes : ${e && e.message}`); return null; } };
+
 router.get('/live', requireAdmin, async (req, res) => {
   try {
     // 23/10 (BOB, demande de Daniel « je veux voir toutes les annonces en ligne ») : plafond 50 → 500,
@@ -453,7 +487,8 @@ router.get('/live', requireAdmin, async (req, res) => {
       // (« Ont payé 0 »). On le compte à part pour que l'admin le montre sans fausser les vrais chiffres.
       paidTest: [...map.values()].filter((x) => x.owner.kind !== 'real' && x.stages.payment.state === 'paid').length,
     };
-    res.json({ counters, excludedTestOrStaff: excluded, items: real.slice(0, limit) });
+    const direct = await safeDirect1612({ tz: String(req.query.tz || 'Europe/Paris') }); // null = non lu, jamais un faux 0
+    res.json({ counters, excludedTestOrStaff: excluded, items: real.slice(0, limit), direct });
   } catch (e) {
     logger.error('[admin/requests613/live]', e);
     res.status(500).json({ error: e.message });
