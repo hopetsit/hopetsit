@@ -2030,6 +2030,50 @@ router.delete('/privacy-policy/:lang', requireAdmin, async (req, res) => {
 
 // ─── PAYMENT ANALYTICS ───────────────────────────────────────────────────────
 // Full payment/payout overview for admin dashboard
+// 17/12/2026 (BOB, Daniel) — GET /admin/suivi1712 : les réservations du paiement à la fin de la garde
+// (à payer, payée à venir, en cours, terminée, annulée), qu'elles viennent d'une annonce ou d'un profil.
+// Lecture seule. Calcul : services/suivi1712.js.
+router.get('/suivi1712', requireAdmin, async (req, res) => {
+  try {
+    const { buildSuivi } = require('../services/suivi1712');
+    const { isInternalDoc } = require('../utils/userCounts');
+    const Application = require('../models/Application');
+    const since = new Date(Date.now() - 120 * 86400000);
+    const raw = await Booking.find({
+      createdAt: { $gte: since },
+      $or: [
+        { paymentStatus: { $in: ['paid', 'refunded', 'refund', 'failed'] } },
+        { status: { $in: ['accepted', 'agreed', 'paid', 'completed', 'payment_failed', 'cancelled', 'refunded'] } },
+      ],
+    })
+      .select('status paymentStatus payoutStatus pricing serviceType date startDate endDate createdAt updatedAt acceptedAt agreedAt '
+        + 'paidAt serviceStartedAt serviceEndedAt ownerConfirmedAt scheduledPayoutAt autoReleaseAt payoutAt cancelledAt refundedAt '
+        + 'payLater2211 paymentReminder2910 petIds ownerId sitterId walkerId')
+      .populate('ownerId', 'name email isStaff location city')
+      .populate('sitterId', 'name email isStaff')
+      .populate('walkerId', 'name email isStaff')
+      .lean();
+    const ids = raw.map((x) => x._id);
+    const apps = await Application.find({ bookingId: { $in: ids } }).select('bookingId postId').lean().catch(() => []);
+    const postOf = new Map(apps.filter((a) => a.postId).map((a) => [String(a.bookingId), String(a.postId)]));
+    const bookings = raw.map((x) => {
+      const o = x.ownerId || {}; const p = x.sitterId || x.walkerId || {};
+      return {
+        ...x,
+        owner: o.name || '', provider: p.name || '', providerRole: x.walkerId ? 'walker' : 'sitter',
+        city: (o.location && o.location.city) || o.city || '',
+        animals: Array.isArray(x.petIds) ? x.petIds.length : null,
+        postId: postOf.get(String(x._id)) || null,
+        internal: isInternalDoc(x.ownerId) || isInternalDoc(x.sitterId) || isInternalDoc(x.walkerId),
+      };
+    });
+    res.json({ generatedAt: new Date().toISOString(), ...buildSuivi(bookings) });
+  } catch (e) {
+    logger.error('[admin/suivi1712]', e);
+    res.status(500).json({ error: e.message });
+  }
+});
+
 // 17/12/2026 (BOB, design admin V6) — GET /admin/pilotage1712?period=today|yesterday|7d|month|custom&from=&to=
 // Revenus bruts de la période (heure de Paris) en 3 catégories : boutique, commissions, vérifications.
 // Lecture seule. Calcul : services/pilotage1712.js (tests exclus, un paiement = une ligne, devises séparées,

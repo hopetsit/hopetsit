@@ -2125,6 +2125,8 @@ input[type="file"] { font-size: 13px; color: var(--ink-2); }
             <!-- 16/11/2026 (BOB, demande de Daniel) — vue « ventes » : les 5 étapes jusqu'au paiement, où ça bloque, et les demandes
                  les plus proches d'une vente. Mêmes données que la liste (GET /admin/requests613/board). Lecture seule, rendu par vtRender(). -->
             <div class="vt" id="vt-sales"></div>
+            <!-- 17/12 (BOB, Daniel) — les réservations du paiement à la fin de la garde, annonce ou profil. Rendu par suiviRender(). -->
+            <div id="v6-suivi" class="v6"></div>
             <div class="v6-split" id="v6-split">
               <div class="v6-main">
                 <div class="rq-toolbar" id="rq-toolbar"></div>
@@ -15903,6 +15905,26 @@ try { a11Hero(); } catch (_) {}
     .v6-pill { display:inline-block; border-radius:9px; padding:4px 12px; font-size:12.5px; font-weight:700; min-width:96px; text-align:center; }
     .v6-foot { margin:14px 2px 4px; color:#805E50; font-size:14px; display:flex; gap:10px; flex-wrap:wrap; }
     .v6-foot b { color:#301B16; }
+    .sv-box { background:#fff; border:1px solid #F0E4DA; border-radius:20px; padding:18px 20px; margin-bottom:16px; box-shadow:0 3px 14px #73260809; }
+    .sv-tabs { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin:12px 0 14px; }
+    @media (max-width:900px) { .sv-tabs { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    .sv-tab { border:1px solid #F0E4DA; background:var(--bg); color:var(--c); border-radius:16px; padding:12px 14px; text-align:left; font:inherit; cursor:pointer; }
+    .sv-tab b { display:block; font-size:26px; font-weight:800; line-height:1.1; }
+    .sv-tab span.l { font-weight:700; font-size:14px; }
+    .sv-tab small { display:block; color:#805E50; font-size:12px; margin-top:2px; }
+    .sv-tab.on { outline:3px solid var(--c); outline-offset:-1px; }
+    .sv-list { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr)); gap:12px; }
+    .sv-card { border:1px solid #F0E4DA; border-left:5px solid var(--c); border-radius:16px; padding:14px 16px; background:#FFFCF8; text-align:left; font:inherit; color:#301B16; cursor:pointer; display:flex; flex-direction:column; gap:6px; }
+    .sv-card:hover { background:#FFF6EF; }
+    .sv-card .w { font-weight:800; font-size:15.5px; }
+    .sv-card .w small { font-weight:500; color:#805E50; font-size:13px; }
+    .sv-card .s { font-size:13.5px; color:#301B16; }
+    .sv-card .m { display:flex; gap:12px; flex-wrap:wrap; font-size:13.5px; }
+    .sv-card .m b { font-size:16px; }
+    .sv-card .st { font-size:13px; font-weight:700; color:var(--c); background:var(--bg); border-radius:10px; padding:6px 10px; }
+    .sv-src { display:inline-block; font-size:11.5px; font-weight:700; border-radius:8px; padding:2px 8px; margin-left:6px; vertical-align:middle; }
+    .sv-src.a { background:#E7F0FF; color:#215BCE; } .sv-src.p { background:#FFF1CA; color:#8A540A; }
+    .sv-empty { color:#805E50; font-size:14px; padding:10px 2px; }
     .v6-modal { position:fixed; inset:0; background:#301B1666; z-index:1000; display:grid; place-items:center; padding:16px; }
     .v6-modal > div { background:#fff; border-radius:20px; width:min(760px,100%); max-height:86vh; overflow:auto; padding:22px; font-family:'Poppins','Nunito',Inter,system-ui,sans-serif; color:#301B16; }
     .v6-modal h3 { margin:0 0 4px; font-size:20px; }
@@ -15923,7 +15945,7 @@ try { a11Hero(); } catch (_) {}
       unseen: { l: 'Réponses non lues', ic: '✉️', c: '#8A540A', bg: '#FFF1CA', pill: 'Lecture' },
       seen: { l: 'Choix en attente', ic: '👀', c: '#B63313', bg: '#FFE8D9', pill: 'Choix' },
       chosen: { l: 'Paiement attendu', ic: '💳', c: '#B21952', bg: '#FFE4ED', pill: 'Paiement' },
-      paid: { l: 'Payée · dans la liste', ic: '✅', c: '#08764E', bg: '#E1F7EC', pill: 'Payée' },
+      paid: { l: 'Payée via annonce', ic: '✅', c: '#08764E', bg: '#E1F7EC', pill: 'Payée' },
       late: { l: 'Terminée ou retirée', ic: '⏹', c: '#805E50', bg: '#F9ECE2', pill: 'Close' }
     };
     var KEYS = ['nocand', 'unseen', 'seen', 'chosen', 'paid'];
@@ -16170,7 +16192,6 @@ try { a11Hero(); } catch (_) {}
       var dir = (RQ.direct && RQ.direct.items || []).filter(function (b) { return b.paid; });
       var rmN = RQ.items.filter(function (it) { try { return rmCanShow(it); } catch (_) { return false; } }).length;
       el.innerHTML = '<div class="v6-head"><div><h1 class="v6-h1"><span>Demandes publiées</span></h1>' + nowLine(RQ.generatedAt) + '</div><div class="v6-tools">'
-        + (dir.length ? '<button type="button" class="v6-btn" onclick="v6Direct()">🧾 <span>Ventes hors annonces</span> ' + D(dir.length) + '</button>' : '')
         + '<button type="button" class="v6-btn" onclick="rqLoad(true)">↻ <span>Actualiser</span></button>'
         + '<button type="button" class="v6-btn hot" onclick="v6Remind()"' + (rmN ? '' : ' disabled title="Aucune demande avec des gardiens en attente"') + '>✈️ <span>Préparer les relances</span></button></div></div>';
     }
@@ -16203,7 +16224,7 @@ try { a11Hero(); } catch (_) {}
     function rqFoot() {
       var el = document.getElementById('v6-rq-foot'); if (!el) return;
       var dir = (RQ.direct && RQ.direct.items || []).filter(function (b) { return b.paid; }).sort(function (a, b) { return new Date(b.paidAt) - new Date(a.paidAt); });
-      el.innerHTML = dir.slice(0, 3).map(function (b) {
+      el.innerHTML = ''; return; el.innerHTML = dir.slice(0, 3).map(function (b) {
         return '<div><b>' + D(dayLbl(b.paidAt)) + '</b> · <span>Vente hors annonces</span> · ' + D((b.owner || '?') + ' → ' + (b.provider || '?') + (b.city ? ' · ' + b.city : '')) + ' · ' + D(M(b.total, b.currency)) + ' <span>payés</span>'
           + (typeof b.commission === 'number' ? ' · ' + D(M(b.commission, b.currency)) + ' <span>de commission</span>' : '') + '</div>';
       }).join('');
@@ -16308,10 +16329,76 @@ try { a11Hero(); } catch (_) {}
         + '<button type="button" class="go" onclick="rjDetail(\'' + E(String(it.postId)) + '\')">↗ <span>Ouvrir le dossier</span></button>'
         + '<div class="acts">' + (typeof rmBtn === 'function' ? rmBtn(it) : '') + '</div>';
     }
+    // ---------------------------------------------------------------- suivi des réservations (17/12, Daniel)
+    var SV = window.SV = { d: null, err: '', tab: 'to_pay', loading: false };
+    var SVP = {
+      to_pay: { l: 'En attente de paiement', s: 'Prestataire choisi, pas encore payé', c: '#B21952', bg: '#FFE4ED' },
+      upcoming: { l: 'Payée · garde à venir', s: 'L\'argent est reçu, la garde n\'a pas commencé', c: '#08764E', bg: '#E1F7EC' },
+      in_progress: { l: 'Garde en cours', s: 'Entre le début et la fin', c: '#215BCE', bg: '#E7F0FF' },
+      done: { l: 'Terminée', s: '30 derniers jours, avec le versement', c: '#8A540A', bg: '#FFF1CA' },
+      closed: { l: 'Annulée ou remboursée', s: '30 derniers jours', c: '#805E50', bg: '#F9ECE2' }
+    };
+    var WHY = { refunded: 'Remboursée', refund_failed: 'Remboursement à vérifier', released: 'Libérée : pas payée à temps', rejected: 'Refusée', payment_failed: 'Paiement échoué', cancelled: 'Annulée' };
+    var PAYOUT = { completed: 'versé', pending: 'en attente', scheduled: 'prévu', processing: 'en cours', held: 'bloqué : IBAN manquant', failed: 'échoué', pending_manual_transfer: 'virement manuel à faire', cancelled: 'annulé' };
+    function when(x) { return x ? dayLbl(x) + ' ' + hhmm(x) : ''; }
+    function rel(x) {
+      var v = x ? new Date(x).getTime() : NaN; if (isNaN(v)) return '';
+      var m = Math.round((v - Date.now()) / 60000), a = Math.abs(m);
+      var txt = a < 60 ? a + ' min' : a < 2880 ? Math.round(a / 60) + ' h' : Math.round(a / 1440) + ' j';
+      return m >= 0 ? 'dans ' + txt : 'il y a ' + txt;
+    }
+    function svDates(x) {
+      var o = { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: TZ };
+      var f = function (d) { try { return new Date(d).toLocaleString(loc(), o); } catch (_) { return ''; } };
+      return x.start ? f(x.start) + (x.end && x.end !== x.start ? ' → ' + f(x.end) : '') : 'Dates non renseignées';
+    }
+    function svCard(x) {
+      var p = SVP[x.phase];
+      var st = '';
+      if (x.phase === 'to_pay') st = 'Choisi ' + (x.acceptedAt ? rel(x.acceptedAt) : '') + (x.payDeadline ? ' · à payer avant ' + when(x.payDeadline) : '') + (x.remindersSent ? ' · ' + x.remindersSent + ' relance(s) envoyée(s)' : '');
+      else if (x.phase === 'upcoming') st = 'Payée ' + when(x.paidAt) + ' · la garde commence ' + rel(x.start);
+      else if (x.phase === 'in_progress') st = (x.startedAt ? 'Remise confirmée ' + when(x.startedAt) : 'Commencée ' + rel(x.start)) + ' · fin prévue ' + rel(x.end || x.start);
+      else if (x.phase === 'done') st = 'Finie ' + when(x.endedAt || x.end || x.start) + ' · versement ' + (PAYOUT[x.payoutStatus] || x.payoutStatus || 'non renseigné') + (x.payoutAt ? ' le ' + when(x.payoutAt) : x.scheduledPayoutAt ? ' le ' + when(x.scheduledPayoutAt) : '');
+      else st = (WHY[x.why] || 'Close') + (x.refundedAt ? ' · ' + when(x.refundedAt) : x.cancelledAt ? ' · ' + when(x.cancelledAt) : '');
+      var src = x.source === 'annonce'
+        ? '<span class="sv-src a" ' + (x.postId ? 'onclick="event.stopPropagation();v6Sel(\'' + E(x.postId) + '\')" title="Ouvrir l\'annonce"' : '') + '><span>Via son annonce</span></span>'
+        : '<span class="sv-src p" title="Réservé directement depuis le profil du prestataire, sans annonce publiée"><span>Depuis le profil</span></span>';
+      var role = x.providerRole === 'walker' ? 'promeneur' : 'gardien';
+      return '<button type="button" class="sv-card" style="--c:' + p.c + ';--bg:' + p.bg + '" onclick="openBookingModal(\'' + E(x.id) + '\')">'
+        + '<span class="w">' + D(x.owner || '?') + ' → ' + D(x.provider || '?') + ' <small><span>' + role + '</span>' + (x.city ? ' · ' + D(x.city) : '') + '</small>' + src + '</span>'
+        + '<span class="s"><b><span>' + (SVC[x.service] || x.service || 'Réservation') + '</span></b>' + (x.animals ? ' · ' + D(x.animals) + ' <span>' + (x.animals > 1 ? 'animaux' : 'animal') + '</span>' : '') + '<br>' + D(svDates(x)) + '</span>'
+        + '<span class="m">' + (x.total != null ? '<span><span>Client</span> <b>' + D(M(x.total, x.currency)) + '</b></span>' : '') + (x.commission != null ? '<span><span>Ta commission</span> <b style="color:#08764E">' + D(M(x.commission, x.currency)) + '</b></span>' : '') + (x.net != null ? '<span><span>Prestataire</span> ' + D(M(x.net, x.currency)) + '</span>' : '') + '</span>'
+        + '<span class="st">' + D(st) + '</span></button>';
+    }
+    function suiviRender() {
+      var el = document.getElementById('v6-suivi'); if (!el) return;
+      if (RQ.focus) { el.innerHTML = ''; return; }
+      var d = SV.d;
+      var head = '<div class="v6-box-h" style="margin:0"><h3 style="margin:0;font-size:19px;font-weight:800"><span>Réservations : du paiement à la fin de la garde</span></h3><small><span>Via une annonce ou depuis un profil · comptes de test exclus</span>' + (d && d.excludedTest ? ' (' + D(d.excludedTest) + ')' : '') + '</small></div>';
+      if (!d) { el.innerHTML = '<div class="sv-box">' + head + '<div class="sv-empty"><span>' + (SV.err ? 'Suivi indisponible pour le moment.' : 'Chargement…') + '</span></div></div>'; return; }
+      var tabs = ['to_pay', 'upcoming', 'in_progress', 'done'].map(function (k) {
+        var p = SVP[k];
+        return '<button type="button" class="sv-tab' + (SV.tab === k ? ' on' : '') + '" style="--c:' + p.c + ';--bg:' + p.bg + '" aria-pressed="' + (SV.tab === k) + '" onclick="SV.tab=\'' + k + '\';suiviRender()"><b data-no-i18n>' + d.counts[k] + '</b><span class="l"><span>' + p.l + '</span></span><small><span>' + p.s + '</span></small></button>';
+      }).join('');
+      var list = d[SV.tab] || [];
+      el.innerHTML = '<div class="sv-box">' + head + '<div class="sv-tabs">' + tabs + '</div>'
+        + (list.length ? '<div class="sv-list">' + list.map(svCard).join('') + '</div>' : '<div class="sv-empty"><span>Aucune réservation à cette étape.</span></div>')
+        + (d.counts.closed ? '<div style="margin-top:12px"><button type="button" class="v6-link" onclick="SV.tab=SV.tab===\'closed\'?\'to_pay\':\'closed\';suiviRender()">' + (SV.tab === 'closed' ? '<span>Revenir aux réservations en cours</span>' : D(d.counts.closed) + ' <span>annulée(s) ou remboursée(s) sur 30 jours</span>') + '</button></div>' : '')
+        + '</div>';
+    }
+    window.suiviRender = suiviRender;
+    async function suiviLoad() {
+      if (SV.loading) return; SV.loading = true;
+      try { SV.d = await api('/admin/suivi1712'); SV.err = ''; } catch (e) { SV.err = (e && e.message) || 'erreur'; }
+      SV.loading = false; suiviRender();
+    }
+    window.suiviLoad = suiviLoad;
+    var _rl = window.rqLoad;
+    if (typeof _rl === 'function') window.rqLoad = function () { try { suiviLoad(); } catch (_) {} return _rl.apply(this, arguments); };
     var _rr = window.rqRender;
     window.rqRender = function () {
       var r = _rr.apply(this, arguments);
-      try { rqHead(); rqFoot(); panel(); } catch (_) {}
+      try { rqHead(); rqFoot(); panel(); suiviRender(); if (!SV.d && !SV.loading && !SV.err) suiviLoad(); } catch (_) {}
       return r;
     };
     // Tableau de bord : premier rendu à l'ouverture, puis avec le rafraîchissement automatique existant.
