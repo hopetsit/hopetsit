@@ -6394,7 +6394,7 @@ async function adaLedgerFetch(force) {
     const [pay, shop] = await Promise.all([api('/admin/payments?limit=5000'), api('/admin/boosts?limit=5000')]);
     const rows = [];
     (pay.payments || []).forEach(function (b) {
-      if (b.type === 'kyc') return; // compté via la boutique (même ligne)
+      if (b.type === 'kyc' || b.type === 'shop') return; // comptés via la boutique (même ligne)
       let st = b.paymentStatus;
       if (st === 'paid') st = (b.payoutStatus === 'completed') ? 'paid_payout_done' : (['pending', 'scheduled', 'processing', 'held', 'pending_manual_transfer'].includes(b.payoutStatus) ? 'paid_payout_pending' : 'paid');
       if (st === 'refund') st = 'refunded';
@@ -11422,7 +11422,7 @@ function renderPaymentsTable(payments, total) {
     const c = { completed: 'green', processing: 'blue', failed: 'red', pending: 'orange' };
     return `<span class="badge badge-${c[s] || 'blue'}">${s}</span>`;
   };
-  const provIcon = (p) => p === 'airwallex' ? '🌐' : '❓';
+  const provIcon = (p) => p === 'airwallex' ? '🌐' : p === 'apple' ? '' : p === 'google_play' ? '▶️' : p === 'wallet' ? '👛' : '❓';
 
   tbody.innerHTML = `
     <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px">${total} transaction${total !== 1 ? 's' : ''} found</div>
@@ -11454,15 +11454,15 @@ function renderPaymentsTable(payments, total) {
             <td>${fmtDate(p.paidAt || p.date)}</td>
             <td title="${escapeHtml(p.ownerEmail)}">${escapeHtml(p.ownerName)}${p.ownerInternal ? ' <span class="ada-test" title="Compte interne / de test : exclu des chiffres réels du tableau de bord">test interne</span>' : ''}</td>
             <td title="${escapeHtml(p.sitterEmail)}">${escapeHtml(p.sitterName)}${p.providerRole === 'walker' ? ' <small style="color:#15803D">· promeneur</small>' : ''}</td>
-            <td>${p.serviceType === 'kyc' ? '🪪 Vérification ID' : escapeHtml(typeof p.serviceType === 'object' ? (p.serviceType?.type || '-') : String(p.serviceType || '-'))}</td>
+            <td>${p.serviceType === 'kyc' ? '🪪 Vérification ID' : p.type === 'shop' ? '🛍️ Boutique · ' + escapeHtml((ADA_PRODUCT[p.serviceType] || p.serviceType) + (p.shopTier ? ' · ' + String(p.shopTier).replace(/_/g, ' ') : '')) : escapeHtml(typeof p.serviceType === 'object' ? (p.serviceType?.type || '-') : String(p.serviceType || '-'))}</td>
             <td style="font-weight:600">${fmt(p.currency, p.totalPrice)}</td>
-            <td style="color:#8b5cf6">${fmt(p.currency, p.commission)}</td>
-            <td style="color:#22c55e;font-weight:600">${p.type === 'kyc' ? '—' : fmt(p.currency, p.netPayout)}</td>
+            <td style="color:#8b5cf6">${fmt(p.currency, p.commission)}${p.type === 'shop' && p.storeFee ? `<br><small title="Part prise par le store">− ${fmt(p.currency, p.storeFee)} store</small>` : ''}</td>
+            <td style="color:#22c55e;font-weight:600">${(p.type === 'kyc' || p.type === 'shop') ? '—' : fmt(p.currency, p.netPayout)}</td>
             <td>${provIcon(p.paymentProvider)} ${p.paymentProvider || '-'}</td>
             <td>${payBadge(p.paymentStatus)}</td>
-            <td>${p.type === 'kyc' ? '—' : payoutBadge(p.payoutStatus)}</td>
-            <td>${p.type === 'kyc' ? '—' : fmtDate(p.payoutAt)}</td>
-            <td>${p.type === 'kyc' ? '' : `
+            <td>${(p.type === 'kyc' || p.type === 'shop') ? '—' : payoutBadge(p.payoutStatus)}</td>
+            <td>${(p.type === 'kyc' || p.type === 'shop') ? '—' : fmtDate(p.payoutAt)}</td>
+            <td>${(p.type === 'kyc' || p.type === 'shop') ? '' : `
               <button class="action-btn" onclick="openPaymentDetail('${p._id}')" title="Manage" style="font-size:11px">⚙️</button>
               ${p.payoutStatus === 'failed' || p.payoutStatus === 'pending' ? `<button class="action-btn btn-verify" onclick="retryPayout('${p._id}')" title="Retry payout" style="font-size:11px">🔄</button>` : ''}
               ${p.paymentStatus === 'paid' ? `<button class="action-btn" onclick="adminRefund('${p._id}')" title="Rembourser le client" style="font-size:11px;color:var(--red)">💸</button>` : ''}

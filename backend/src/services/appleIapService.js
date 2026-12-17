@@ -171,6 +171,34 @@ async function creditForTransaction({
     ...(sandbox ? { excludedFromRevenue: true } : {}),
   };
 
+  // 17/12/2026 (BOB) — Agnès : l'achat Apple du 26/10 (profil promeneur) a été
+  // « restauré » le 17/12 depuis son profil gardien → un 2e an crédité et un
+  // 2e 59,99 € compté, sans nouvel argent. Une transaction Apple déjà créditée
+  // sur UN AUTRE profil n'est jamais recréditée : on se contente d'aligner les
+  // profils de la même personne (même e-mail), comme après un vrai achat.
+  if (mapping.kind !== 'boost') {
+    try {
+      const UserSubscription = require('../models/UserSubscription');
+      const tx = String(transactionId);
+      const holder = await UserSubscription.findOne({
+        userId: { $ne: userId },
+        $or: [{ 'history.paymentId': tx }, { 'payments.paymentIntentId': tx }],
+      }).select('userId userModel').lean();
+      if (holder) {
+        logger.info(`[apple-iap] tx ${tx} déjà créditée sur ${holder.userModel}:${holder.userId} → pas de 2e crédit pour ${role}:${userId}`);
+        try {
+          const { syncSubscriptionAcrossRoles } = require('../models/UserSubscription');
+          if (typeof syncSubscriptionAcrossRoles === 'function') {
+            await syncSubscriptionAcrossRoles(holder.userId, holder.userModel);
+          }
+        } catch (_) { /* alignement best-effort */ }
+        return { alreadyActivated: true, creditedElsewhere: true };
+      }
+    } catch (e) {
+      logger.warn(`[apple-iap] contrôle « déjà créditée ailleurs » impossible (${e && e.message}) — on continue`);
+    }
+  }
+
   const {
     activateSubscriptionFromWebhook,
     activateBoostFromWebhook,

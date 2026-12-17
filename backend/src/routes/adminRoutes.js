@@ -2184,7 +2184,52 @@ router.get('/payments', requireAdmin, async (req, res) => {
       airwallexPaymentIntentId: b.airwallexPaymentIntentId,
       paypalOrderId: b.paypalOrderId,
     }));
-    const merged = [...bookingRows, ...kycRows].sort(
+    // 17/12/2026 (BOB, Daniel : « j'ai eu un paiement boutique mais je n'ai pas la ligne ») — les achats de la
+    // boutique (Apple, carte, portefeuille) payés pour de vrai rejoignent la liste, comme les vérifications
+    // d'identité : pas de prestataire ni de versement ; « Ma commission » = ce qui reste après la part du store.
+    // Offerts, comptes de test (exclus), remboursés et vérifications d'identité (déjà listées) : non.
+    const shopVisible = (!paymentStatus || paymentStatus === 'paid') && !payoutStatus;
+    let shopRows = [];
+    if (shopVisible) {
+      try {
+        const { shopRevenue, rates, catalog } = await loadShopRevenueContext();
+        shopRows = (await collectShopPurchases())
+          .map((p) => shopRevenue.enrichPurchase(p, { rates, catalog }))
+          .filter((p) => p.channel !== 'promo' && !p.excluded && !p.refunded && Number(p.gross) > 0
+            && String(p.shopProduct || p.product || '') !== 'kyc'
+            && (!paymentProvider || p.channel === paymentProvider || p.paymentProvider === paymentProvider)
+            && inKycRange(p.purchasedAt))
+          .map((p, i) => ({
+            _id: `shop_${p.paymentId || i}`,
+            type: 'shop',
+            ownerName: p.userName || '-',
+            ownerEmail: p.userEmail || '',
+            sitterName: '—',
+            sitterEmail: '',
+            sitterPayoutMethod: '-',
+            providerRole: p.role || '',
+            serviceType: String(p.shopProduct || p.product || 'boutique'),
+            shopTier: p.tier || null,
+            date: p.purchasedAt,
+            totalPrice: Number(p.gross) || 0,
+            commission: Number(p.net) || 0,
+            storeFee: Number(p.storeFee) || 0,
+            netPayout: 0,
+            currency: p.currency || 'EUR',
+            paymentStatus: 'paid',
+            payoutStatus: 'none',
+            paymentProvider: p.channel || p.paymentProvider || '-',
+            paidAt: p.purchasedAt,
+            payoutAt: null,
+            payoutError: null,
+            airwallexPaymentIntentId: p.paymentId || null,
+            paypalOrderId: null,
+          }));
+      } catch (e) {
+        logger.warn(`[admin/payments] achats boutique non ajoutés : ${e && e.message}`);
+      }
+    }
+    const merged = [...bookingRows, ...kycRows, ...shopRows].sort(
       (x, y) =>
         new Date(y.paidAt || y.date || 0).getTime() -
         new Date(x.paidAt || x.date || 0).getTime(),
@@ -2193,7 +2238,7 @@ router.get('/payments', requireAdmin, async (req, res) => {
 
     res.json({
       payments: merged.slice(start, start + limitN),
-      total: total + kycRows.length,
+      total: total + kycRows.length + shopRows.length,
       page: pageN,
       limit: limitN,
       summary: {
@@ -2548,7 +2593,25 @@ async function collectShopPurchases() {
       });
     }
 
-    return allPurchases;
+    // 17/12/2026 (BOB) — un même paiement (même référence Apple / carte) ne
+    // compte qu'UNE fois, même s'il apparaît sur deux profils de la personne
+    // (restauration d'achat depuis un autre rôle). On garde la ligne la plus
+    // ancienne = le vrai jour du paiement.
+    const SKIP_DEDUP = /^(-|adminpremium_|admin_gift|gift_|staff_free_|promo_)/i;
+    const firstById = new Map();
+    allPurchases
+      .slice()
+      .sort((x, y) => new Date(x.purchasedAt || 0) - new Date(y.purchasedAt || 0))
+      .forEach((p) => {
+        const id = String(p.paymentId || '');
+        if (!id || SKIP_DEDUP.test(id)) return;
+        if (!firstById.has(id)) firstById.set(id, p);
+      });
+    return allPurchases.filter((p) => {
+      const id = String(p.paymentId || '');
+      if (!id || SKIP_DEDUP.test(id)) return true;
+      return firstById.get(id) === p;
+    });
 }
 
 // v566 — taux de commission des stores (réglables dans l'admin) + catalogue de
