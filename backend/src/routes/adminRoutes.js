@@ -2030,6 +2030,51 @@ router.delete('/privacy-policy/:lang', requireAdmin, async (req, res) => {
 
 // ─── PAYMENT ANALYTICS ───────────────────────────────────────────────────────
 // Full payment/payout overview for admin dashboard
+// 17/12/2026 (BOB, design admin V6) — GET /admin/pilotage1712?period=today|yesterday|7d|month|custom&from=&to=
+// Revenus bruts de la période (heure de Paris) en 3 catégories : boutique, commissions, vérifications.
+// Lecture seule. Calcul : services/pilotage1712.js (tests exclus, un paiement = une ligne, devises séparées,
+// frais inconnus = null).
+router.get('/pilotage1712', requireAdmin, async (req, res) => {
+  try {
+    const P = require('../services/pilotage1712');
+    const { isInternalEmail, isInternalDoc } = require('../utils/userCounts');
+    const b = P.periodBounds(String(req.query.period || 'today'), new Date(), req.query.from, req.query.to);
+    const { shopRevenue, rates, catalog } = await loadShopRevenueContext();
+    const purchases = (await collectShopPurchases()).map((p) => shopRevenue.enrichPurchase(p, { rates, catalog }));
+    const raw = await Booking.find({
+      paidAt: { $gte: b.from, $lt: b.to },
+      paymentStatus: { $in: ['paid', 'refunded', 'refund'] },
+    })
+      .select('paidAt paymentStatus pricing serviceType paymentProvider ownerId sitterId walkerId')
+      .populate('ownerId', 'name email isStaff')
+      .populate('sitterId', 'name email isStaff')
+      .populate('walkerId', 'name email isStaff')
+      .lean();
+    const bookings = raw.map((x) => ({
+      _id: x._id, paidAt: x.paidAt, paymentStatus: x.paymentStatus, pricing: x.pricing,
+      serviceType: x.serviceType, paymentProvider: x.paymentProvider,
+      owner: (x.ownerId && x.ownerId.name) || '', provider: ((x.sitterId || x.walkerId) || {}).name || '',
+      // Un essai de l'équipe = compte interne d'UN des deux côtés (ex. john C → Daniel C).
+      internal: isInternalDoc(x.ownerId) || isInternalDoc(x.sitterId) || isInternalDoc(x.walkerId),
+    }));
+    const out = P.buildPilotage({
+      purchases, bookings, from: b.from, to: b.to, isInternal: (email) => isInternalEmail(email),
+    });
+    res.json({
+      generatedAt: new Date().toISOString(),
+      period: { key: b.key, fromDay: b.fromDay, toDay: b.toDay, from: b.from, to: b.to, timeZone: b.timeZone },
+      ...out,
+      notes: {
+        feesUnknown: 'Frais de carte (Airwallex) non transmis : net direct impossible sans saisie.',
+        kycAmount: 'Montant des vérifications = prix enregistré (3 EUR) tant que le montant réel n\'est pas lu.',
+      },
+    });
+  } catch (e) {
+    logger.error('[admin/pilotage1712]', e);
+    res.status(500).json({ error: e.message });
+  }
+});
+
 router.get('/payments', requireAdmin, async (req, res) => {
   try {
     const { page = 1, limit = 30, paymentStatus, payoutStatus, paymentProvider, from, to } = req.query;
