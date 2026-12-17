@@ -15922,6 +15922,9 @@ try { a11Hero(); } catch (_) {}
     .sv-card .m { display:flex; gap:12px; flex-wrap:wrap; font-size:13.5px; }
     .sv-card .m b { font-size:16px; }
     .sv-card .st { font-size:13px; font-weight:700; color:var(--c); background:var(--bg); border-radius:10px; padding:6px 10px; }
+    .sv-rem { list-style:none; margin:2px 0 0; padding:0; display:grid; gap:4px; font-size:13px; color:#301B16; }
+    .sv-rem small { color:#795549; }
+    .sv-auto { color:#795549; font-size:12px; }
     .sv-src { display:inline-block; font-size:11.5px; font-weight:700; border-radius:8px; padding:2px 8px; margin-left:6px; vertical-align:middle; }
     .sv-src.a { background:#E7F0FF; color:#215BCE; } .sv-src.p { background:#FFF1CA; color:#8A540A; }
     .sv-empty { color:#805E50; font-size:14px; padding:10px 2px; }
@@ -16340,7 +16343,12 @@ try { a11Hero(); } catch (_) {}
     };
     var WHY = { refunded: 'Remboursée', refund_failed: 'Remboursement à vérifier', released: 'Libérée : pas payée à temps', rejected: 'Refusée', payment_failed: 'Paiement échoué', cancelled: 'Annulée' };
     var PAYOUT = { completed: 'versé', pending: 'en attente', scheduled: 'prévu', processing: 'en cours', held: 'bloqué : IBAN manquant', failed: 'échoué', pending_manual_transfer: 'virement manuel à faire', cancelled: 'annulé' };
-    function when(x) { return x ? dayLbl(x) + ' ' + hhmm(x) : ''; }
+    function when(x) {
+      if (!x) return '';
+      var k = parisDay(new Date(x)), tm = parisDay(new Date(Date.now() + 86400000));
+      var d = k === tm ? 'demain' : dayLbl(x);
+      return (d === 'Aujourd\'hui' ? 'aujourd\'hui' : d === 'Hier' ? 'hier' : d) + ' ' + hhmm(x);
+    }
     function rel(x) {
       var v = x ? new Date(x).getTime() : NaN; if (isNaN(v)) return '';
       var m = Math.round((v - Date.now()) / 60000), a = Math.abs(m);
@@ -16355,7 +16363,18 @@ try { a11Hero(); } catch (_) {}
     function svCard(x) {
       var p = SVP[x.phase];
       var st = '';
-      if (x.phase === 'to_pay') st = 'Choisi ' + (x.acceptedAt ? rel(x.acceptedAt) : '') + (x.payDeadline ? ' · à payer avant ' + when(x.payDeadline) : '') + (x.remindersSent ? ' · ' + x.remindersSent + ' relance(s) envoyée(s)' : '');
+      var rem = '';
+      if (x.phase === 'to_pay') {
+        st = 'Choisi ' + (x.acceptedAt ? rel(x.acceptedAt) : '') + (x.payDeadline ? ' · à payer avant ' + when(x.payDeadline) : '');
+        // 17/12 (Daniel) — les relances automatiques, envoyées et prévues, pour savoir s'il faut agir soi-même.
+        var r = x.reminders;
+        if (r) {
+          var li = r.sent.map(function (z, i) { return '<li>✉️ <span>Relance</span> ' + D(i + 1) + ' <span>envoyée</span> ' + D(when(z.at)) + '</li>'; })
+            .concat(r.planned.map(function (z) { return '<li>⏰ <span>Relance</span> ' + D(z.slot.slice(1)) + ' <span>prévue vers</span> ' + D(when(z.at)) + (z.night ? ' <small>(<span>tombe la nuit chez le client : partira au matin ou juste avant la nuit</span>)</small>' : '') + '</li>'; }));
+          if (!r.planned.length && r.sent.length >= r.max) li.push('<li><span>Les 2 relances automatiques sont parties : un message personnel est possible si besoin.</span></li>');
+          rem = '<ul class="sv-rem">' + li.join('') + '</ul><small class="sv-auto"><span>Relances automatiques par e-mail et notification, jamais la nuit. Rien à faire de ton côté.</span></small>';
+        }
+      }
       else if (x.phase === 'upcoming') st = 'Payée ' + when(x.paidAt) + ' · la garde commence ' + rel(x.start);
       else if (x.phase === 'in_progress') st = (x.startedAt ? 'Remise confirmée ' + when(x.startedAt) : 'Commencée ' + rel(x.start)) + ' · fin prévue ' + rel(x.end || x.start);
       else if (x.phase === 'done') st = 'Finie ' + when(x.endedAt || x.end || x.start) + ' · versement ' + (PAYOUT[x.payoutStatus] || x.payoutStatus || 'non renseigné') + (x.payoutAt ? ' le ' + when(x.payoutAt) : x.scheduledPayoutAt ? ' le ' + when(x.scheduledPayoutAt) : '');
@@ -16368,7 +16387,7 @@ try { a11Hero(); } catch (_) {}
         + '<span class="w">' + D(x.owner || '?') + ' → ' + D(x.provider || '?') + ' <small><span>' + role + '</span>' + (x.city ? ' · ' + D(x.city) : '') + '</small>' + src + '</span>'
         + '<span class="s"><b><span>' + (SVC[x.service] || x.service || 'Réservation') + '</span></b>' + (x.animals ? ' · ' + D(x.animals) + ' <span>' + (x.animals > 1 ? 'animaux' : 'animal') + '</span>' : '') + '<br>' + D(svDates(x)) + '</span>'
         + '<span class="m">' + (x.total != null ? '<span><span>Client</span> <b>' + D(M(x.total, x.currency)) + '</b></span>' : '') + (x.commission != null ? '<span><span>Ta commission</span> <b style="color:#08764E">' + D(M(x.commission, x.currency)) + '</b></span>' : '') + (x.net != null ? '<span><span>Prestataire</span> ' + D(M(x.net, x.currency)) + '</span>' : '') + '</span>'
-        + '<span class="st">' + D(st) + '</span></button>';
+        + '<span class="st">' + D(st) + '</span>' + rem + '</button>';
     }
     function suiviRender() {
       var el = document.getElementById('v6-suivi'); if (!el) return;

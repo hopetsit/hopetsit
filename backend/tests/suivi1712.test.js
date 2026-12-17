@@ -36,3 +36,29 @@ describe('liste', () => {
     expect(r.counts.done).toBe(0);
   });
 });
+
+describe('relances de paiement', () => {
+  const { remindersOf, R1_DELAY, R2_DELAY, PL_R1, PL_R2 } = require('../src/services/suivi1712');
+  test('mêmes réglages que les services qui envoient', () => {
+    const src = require('fs').readFileSync(require('path').join(__dirname, '../src/services/paymentReminder2910.js'), 'utf8');
+    expect(src).toMatch(/R1_DELAY = 60 \* 60 \* 1000/);
+    expect(src).toMatch(/R2_DELAY = 24 \* 60 \* 60 \* 1000/);
+    const pl = require('fs').readFileSync(require('path').join(__dirname, '../src/services/payLater2211.js'), 'utf8');
+    expect(pl).toMatch(/R1_SHARE = 0\.5;/); expect(pl).toMatch(/R2_SHARE = 44 \/ 48;/);
+    expect([R1_DELAY, R2_DELAY, PL_R1, PL_R2]).toEqual([3600e3, 86400e3, 0.5, 44 / 48]);
+  });
+  test('cas de Céline : payer plus tard, choisi le 16/12 17:39 UTC → relances le 17 à 17:39 et le 18 à 13:39 UTC', () => {
+    const r = remindersOf({ payLater2211: { at: '2026-12-16T17:39:36Z', deadline: '2026-12-18T17:39:36Z' }, paymentReminder2910: { sent: [] }, pricing: { currency: 'EUR' } }, NOW);
+    expect(r.sent).toEqual([]);
+    expect(r.planned.map((p) => p.at.slice(0, 16))).toEqual(['2026-12-17T17:39', '2026-12-18T13:39']);
+    expect(r.planned.every((p) => p.night === false)).toBe(true);
+  });
+  test('réservation ordinaire : 1re partie → la 2e est prévue 24 h après', () => {
+    const r = remindersOf({ agreedAt: new Date(NOW - 5 * H), paymentReminder2910: { sent: [{ at: new Date(NOW - 4 * H), slot: 'r1' }] }, pricing: {} }, NOW);
+    expect(r.sent).toHaveLength(1);
+    expect(r.planned).toEqual([{ slot: 'r2', at: new Date(NOW + 20 * H).toISOString(), night: false }]);
+  });
+  test('2 relances parties → plus rien de prévu', () => {
+    expect(remindersOf({ agreedAt: new Date(NOW - 50 * H), paymentReminder2910: { sent: [{ at: new Date(NOW - 49 * H) }, { at: new Date(NOW - 25 * H) }] } }, NOW).planned).toEqual([]);
+  });
+});

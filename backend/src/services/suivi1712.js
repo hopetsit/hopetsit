@@ -13,6 +13,45 @@
 const PAID = new Set(['paid']);
 const REFUND = new Set(['refunded', 'refund']);
 
+// Calendrier des relances de paiement (copie des réglages de services/paymentReminder2910 et payLater2211,
+// vérifiée par tests/suivi1712.test.js) : réservation ordinaire = 1 h après le choix puis 24 h après la 1re ;
+// « payer plus tard » = à la moitié puis à 44/48 du délai. Pas d'envoi de 21 h à 9 h chez le propriétaire
+// (heure de New York pour un compte en dollars) : la relance part alors au matin, ou juste avant la nuit
+// si l'échéance tombe avant 9 h. Le balayage passe toutes les 30 min : l'heure affichée est approximative.
+const R1_DELAY = 60 * 60 * 1000;
+const R2_DELAY = 24 * 60 * 60 * 1000;
+const PL_R1 = 0.5;
+const PL_R2 = 44 / 48;
+function nightAt(currency, d) {
+  const tz = String(currency || 'EUR').toUpperCase() === 'USD' ? 'America/New_York' : 'Europe/Paris';
+  const h = Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hour12: false, timeZone: tz }).format(d));
+  return h >= 21 || h < 9;
+}
+/** Relances envoyées et prévues d'une réservation à payer. */
+function remindersOf(b, now = Date.now()) {
+  const sent = ((b.paymentReminder2910 && b.paymentReminder2910.sent) || [])
+    .map((x) => ({ at: x.at || x, slot: x.slot || null })).filter((x) => t(x.at) !== null)
+    .sort((x, y) => t(x.at) - t(y.at));
+  const cur = (b.pricing && b.pricing.currency) || 'EUR';
+  const pl = b.payLater2211 && b.payLater2211.at ? b.payLater2211 : null;
+  const planned = [];
+  if (sent.length < 2) {
+    let times;
+    if (pl) {
+      const at = t(pl.at); const dl = t(pl.deadline);
+      if (at !== null && dl !== null && dl > at) times = [at + (dl - at) * PL_R1, at + (dl - at) * PL_R2];
+    } else {
+      const chosen = t(b.agreedAt || b.acceptedAt || b.createdAt);
+      if (chosen !== null) times = [chosen + R1_DELAY, (sent[0] ? t(sent[0].at) : chosen + R1_DELAY) + R2_DELAY];
+    }
+    (times || []).slice(sent.length).forEach((ms, i) => {
+      const d = new Date(Math.max(ms, now));
+      planned.push({ slot: 'r' + (sent.length + i + 1), at: d.toISOString(), night: nightAt(cur, d) });
+    });
+  }
+  return { sent, planned, max: 2 };
+}
+
 function t(x) { const v = x ? new Date(x).getTime() : NaN; return Number.isFinite(v) ? v : null; }
 
 function phaseOf(b, now = Date.now()) {
@@ -69,6 +108,7 @@ function buildSuivi(bookings, { now = Date.now(), doneDays = 30, closedDays = 30
       createdAt: b.createdAt || null, acceptedAt: b.acceptedAt || b.agreedAt || null,
       payDeadline: (b.payLater2211 && b.payLater2211.deadline) || null,
       remindersSent: ((b.paymentReminder2910 && b.paymentReminder2910.sent) || []).length,
+      reminders: ph === 'to_pay' ? remindersOf(b, now) : null,
       paidAt: b.paidAt || null,
       total: typeof pr.totalPrice === 'number' ? pr.totalPrice : null,
       commission: typeof pr.commission === 'number' ? pr.commission : null,
@@ -89,4 +129,4 @@ function buildSuivi(bookings, { now = Date.now(), doneDays = 30, closedDays = 30
   return out;
 }
 
-module.exports = { phaseOf, buildSuivi };
+module.exports = { phaseOf, buildSuivi, remindersOf, R1_DELAY, R2_DELAY, PL_R1, PL_R2 };
