@@ -1174,8 +1174,9 @@ export const t: Bundle = {
     fb_too_short_idea: "Écris au moins 3 caractères.",
     fb_too_short_problem: "Décris le problème en 10 caractères au moins.",
     // 24/09/2026 — LOT B (accueil, PawMap sans compte, légende, tableau de bord, titres).
-    page_title_home: "Réserver un pet-sitter ou un promeneur en ligne",
-    page_desc_home: "HoPetSit : réservez des pet-sitters et promeneurs de confiance près de chez vous, depuis le site ou l'app. PawMap en direct, paiement sécurisé, identités vérifiées.",
+    // 17/12/2026 (GUS) — titre Google de l'accueil FR (voir app/(site)/layout.tsx).
+    page_title_home: "HoPetSit — Site pour faire garder son chien ou son chat",
+    page_desc_home: "Le site et l'app de pet sitting pour faire garder vos animaux : pet-sitters et promeneurs près de chez vous, identités vérifiées, paiement sécurisé.",
     home_hero_title_book: "Réserve un gardien ici, en 2 minutes.",
     home_hero_sub_book: "Des gardiens et promeneurs de confiance près de chez toi. Choisis une ville, vois qui est disponible sur la carte, réserve et paie depuis le site — ou depuis l'app.",
     home_search_aria: "Chercher un gardien ou un promeneur",
