@@ -126,6 +126,8 @@ import { RequestFromLine622, useFromText622, useRequestFromLabels622 } from "@/c
 import { clusterIndex2710, clusterTapTarget2710, type ClusterIndex2710 } from "@/lib/pawmapGroups2710";
 import { PAWMAP_2610_CSS, PIN_2610, SPIDER_MAX_2610, cachedIcon2610, popOnce2610, clusterHtml2610, priceBubbleHtml2610, profilePinHtml2610, role2610, splitPrice2610, visibleRoles2610, type Price2610, type Role2610 } from "@/lib/pawmap2610";
 import { units667 } from "@/lib/fmt667";
+import { ensureTileFilters667, tileClass667 } from "@/lib/mapTiles667";
+import { MapRates667 } from "@/components/MapRates667";
 
 export { clusterize } from "@/lib/mapCluster";
 
@@ -316,7 +318,7 @@ function requestIcon(r: MapRequest, mineLabel: string, fromLabel?: string | null
   // segment propriétaire (budget saisi, sinon « dès X »).
   const budget = !r.mine ? r.priceLabel || fromLabel || null : null;
   const top = selected && budget ? `<span data-selected-2610="" style="position:absolute;left:0;right:0;bottom:0;height:34px;">${priceBubbleHtml2610([{ role: "owner", ...splitPrice2610(budget) }], 39, { dark })}</span>` : "";
-  const html = `<div style="position:relative;">${requestBubbleHtml({ service: r.service, priceLabel: null, boosted: r.boosted, mine: r.mine, mineLabel })}${top}</div>`;
+  const html = `<div style="position:relative;">${requestBubbleHtml({ service: r.service, priceLabel: null, boosted: r.boosted, mine: r.mine, mineLabel, dark })}${top}</div>`;
   // 26/10 (bug « ça clignote ») — même dessin = même icône.
   return cachedIcon2610(`req|${html}`, () => L.divIcon({
     className: "hps-l-request",
@@ -1200,6 +1202,8 @@ export default function PoiMap({
   // 25/09 — « Itinéraire » ferme la fiche ouverte : le trajet et sa carte
   // de résumé restent visibles (avant, la fiche les recouvrait à 375 px).
   const [mapObj, setMapObj] = useState<L.Map | null>(null);
+  // 18/12 (667) — filtres SVG du fond de carte crème / brun (une seule fois par page).
+  useEffect(() => { ensureTileFilters667(); }, []);
   useEffect(() => { if (mapObj) onMapReady?.(mapObj); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [mapObj]);
   // 06/12 (BOB, capture 104) — une bulle ouverte finit TOUJOURS entre les deux rails, même quand l'ouverture
   // s'accompagne d'un déplacement de la carte (fiche d'un lieu, carte de focus) qui annule le recadrage de Leaflet :
@@ -1431,9 +1435,9 @@ export default function PoiMap({
           // 25/09 (585) — CARTO « dark_all » exige désormais une clé (tuile
           // « API KEY REQUIRED », vérifiée aussi avec le référent hopetsit.com) :
           // mode nuit = tuiles OpenStreetMap assombries par un filtre chaud.
-          <TileLayer key="dark" className="hps-dark-tiles" attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" maxZoom={19} />
+          <TileLayer key="dark" className={tileClass667(true)} attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" maxZoom={19} />
         ) : (
-          <TileLayer key="light" attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" maxZoom={19} />
+          <TileLayer key="light" className={tileClass667(false)} attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" maxZoom={19} />
         )}
 
         <ViewWatcher onZoom={handleZoom} onMove={onMapMove} onBounds={onBoundsChange} />
@@ -2034,7 +2038,7 @@ function PersonSheet({ sheet, setSheet, labels, roleLabels, wantedRoles, distanc
     <div
       role="dialog"
       aria-modal="false"
-      className="absolute inset-x-2 bottom-2 z-[1200] max-h-[calc(100%-16px)] overflow-y-auto overscroll-contain rounded-[22px] bg-white p-3.5 shadow-[0_18px_44px_-14px_rgba(132,36,4,0.45)] ring-1 ring-line sm:inset-x-auto sm:bottom-3 sm:right-[76px] sm:w-[348px]"
+      data-sheet-667="" className="absolute inset-x-2 bottom-2 z-[1200] max-h-[calc(100%-16px)] overflow-y-auto overscroll-contain rounded-[24px] bg-[#FFFAF1] p-4 shadow-[0_3px_12px_rgba(115,67,36,0.16),0_18px_44px_-14px_rgba(132,36,4,0.4)] sm:inset-x-auto sm:bottom-3 sm:right-[76px] sm:w-[348px]"
     >
       {body}
     </div>
@@ -2042,7 +2046,7 @@ function PersonSheet({ sheet, setSheet, labels, roleLabels, wantedRoles, distanc
 }
 
 function SecondaryBtn({ color, onClick, href, children }: { color: string; onClick?: () => void; href?: string; children: React.ReactNode }) {
-  const cls = "flex min-h-[44px] min-w-0 items-center justify-center rounded-[14px] border-[1.5px] bg-white px-2 text-center text-[13px] font-bold leading-tight transition hover:bg-[#FFF5EC]";
+  const cls = "flex min-h-[44px] min-w-0 items-center justify-center rounded-[16px] border-[1.5px] bg-white px-2 text-center text-[13px] font-bold leading-tight transition hover:bg-[#FFF5EC]";
   if (href) return <a href={href} className={cls} style={{ borderColor: color, color }}>{children}</a>;
   return <button type="button" onClick={onClick} className={cls} style={{ borderColor: color, color }}>{children}</button>;
 }
@@ -2146,6 +2150,8 @@ function RoleCard({ m, r, backBtn, closeBtn, labels, roleName, dist, friend, fri
           ))}
         </ul>
       )}
+      {/* 18/12 (667) — tarifs complets, comme la fiche courte de l'app. */}
+      {provider && <MapRates667 role={k as "sitter" | "walker"} id={String(r.id)} mine={mine} color={ROLE_DARK[k]} tint={k === "walker" ? "#E9FAF0" : "#EEF4FF"} />}
       {friend && liveLabels && (
         <div className="mt-2 text-[12px] leading-snug text-[#6A3825]">
           {age !== null && <span className="block font-semibold text-[#210702]">{age < 60_000 ? liveLabels.seenNow : liveLabels.seenAgo.replace("{ago}", liveLabels.ago(age))}</span>}

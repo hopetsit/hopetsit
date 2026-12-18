@@ -399,7 +399,7 @@ export const APP_664: Record<Lang, Record<string, string>> = {
     bh0812_p_in_progress_walk: "Spaziergang mit {pet} läuft",
     bh0812_p_in_progress_sit: "Betreuung von {pet} läuft",
     bh0812_p_return_wait: "Rückgabe gemeldet · {name} muss bestätigen",
-    bh0812_p_done: "Abgeschlossen · dein Verdienst geht an dein Wallet",
+    bh0812_p_done: "Abgeschlossen · dein Verdienst geht in deine Geldbörse",
     bh0812_p_cancelled: "Storniert",
     bh0812_p_rejected: "Anfrage abgelehnt",
     bh0812_a_pay: "{amount} bezahlen",

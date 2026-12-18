@@ -122,7 +122,7 @@ html .leaflet-tooltip-right::before { border-right-color: var(--z-line-strong); 
    Un filtre chaud les fait passer au pêche (immeubles ≈ #FFEFD0) sans toucher aux épingles ni aux
    bulles (couches à part). Seulement les tuiles OSM claires : jamais la vue satellite (photo) ni les
    tuiles sombres (.hps-dark-tiles, qui ont leur propre filtre). */
-html .leaflet-layer:not(.hps-dark-tiles) img.leaflet-tile[src*="tile.openstreetmap.org"] {
+html .leaflet-layer:not(.hps-dark-tiles):not(.hps-tiles667) img.leaflet-tile[src*="tile.openstreetmap.org"] {
   filter: sepia(0.38) saturate(1.5) hue-rotate(-20deg);
 }
 

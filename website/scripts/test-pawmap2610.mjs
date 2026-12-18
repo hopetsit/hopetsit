@@ -18,23 +18,22 @@ const edge = await import(url(load("pawmapEdge622.ts").replace(/from "\.\/pawmap
 let n = 0;
 const ok = (name, fn) => { fn(); n++; console.log("OK    " + name); };
 
-ok("couleurs v2 (CONTRATS §6, carte seulement) : #F5551A / #2B6AFD / #078A3C, halos #215DEB / #FC4076 / #FF86A9, disponible #21C162", () => {
-  assert.equal(m.ROLE_2610.owner.color, "#F5551A"); assert.equal(m.ROLE_2610.owner.light, "#FE9253");
-  assert.equal(m.ROLE_2610.sitter.color, "#2B6AFD"); assert.equal(m.ROLE_2610.sitter.light, "#77A1FF");
-  assert.equal(m.ROLE_2610.walker.color, "#078A3C"); assert.equal(m.ROLE_2610.walker.light, "#39C973");
+ok("couleurs 667 (pack « trois rôles » de l'app, carte seulement) : #E53715 / #255BE0 / #058547, halos #215DEB / #FC4076 / #FF86A9, disponible #21C162", () => {
+  assert.equal(m.ROLE_2610.owner.color, "#E53715"); assert.equal(m.ROLE_2610.owner.light, "#FD6D1C");
+  assert.equal(m.ROLE_2610.sitter.color, "#255BE0"); assert.equal(m.ROLE_2610.sitter.light, "#468CFF");
+  assert.equal(m.ROLE_2610.walker.color, "#058547"); assert.equal(m.ROLE_2610.walker.light, "#10AB63");
   assert.equal(m.BOOST_2610, "#215DEB"); assert.equal(m.FOLLOW_2610, "#FC4076"); assert.equal(m.FRIEND_2610, "#FF86A9");
   assert.equal(m.AVAILABLE_2610, "#21C162");
-  assert.equal(m.GOLD_2610, "#F09300"); assert.equal(m.GOLD_ICON_2610, "#623300"); assert.equal(m.LIVE_2610, "#F85F1B");
+  assert.equal(m.GOLD_2610, "#FFC83D"); assert.equal(m.GOLD_ICON_2610, "#703400"); assert.equal(m.LIVE_2610, "#F85F1B");
   assert.equal(m.PIN_2610, 32);
 });
 
-ok("pastille 1 rôle : 32 px pleine couleur, SANS anneau blanc, filet 0,5 + ombre, icône 17 centrée, ombre au sol", () => {
+ok("pastille 1 rôle (667) : 32 px pleine couleur, liseré blanc 2,5 + ombre brune, icône AU TRAIT 19 centrée, ombre au sol", () => {
   const h = m.profilePinHtml2610({ roles: ["sitter"] });
   assert.match(h, /^<div data-pin-2610=""  style="position:relative;width:32px;height:32px;transform-origin:50% 50%;">/);
-  assert.match(h, /data-disc-2610="" style="position:absolute;inset:0;border-radius:50%;background:#2B6AFD;box-shadow:0 0 0 \.5px rgba\(106,29,4,\.25\),0 1px 3px rgba\(106,29,4,\.35\);"/);
-  assert.match(h, /left:7\.5px;top:7\.5px;width:17px;height:17px/);
+  assert.match(h, /data-disc-2610="" style="position:absolute;inset:0;border-radius:50%;background:#255BE0;box-shadow:0 0 0 2\.5px #fff,0 2px 5px 2px rgba\(72,33,23,\.32\);"/);
+  assert.match(h, /left:6\.5px;top:6\.5px;width:19px;height:19px;"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="#fff" stroke-width="2\.2"/);
   assert.match(h, /data-ground-2610="" style="position:absolute;left:7px;top:29px;width:18px;height:6px/);
-  assert.doesNotMatch(h, /stroke=|#fff 0|0 0 0 2/); // aucun anneau, aucun contour blanc autour du disque
   assert.doesNotMatch(h, /data-(chips|price-bubble|boost|follow|friend|wave|rocket|heart|crown|available|live|online|verified|seltail)-2610/);
 });
 
@@ -43,15 +42,15 @@ ok("multi-rôle : camembert dans le disque, icône « animaux », mini-pastilles
   assert.match(h, /data-disc-2610="" style="position:absolute;inset:0;border-radius:50%;overflow:hidden;/);
   assert.equal((h.match(/<path d="M 16 16 L /g) || []).length, 2);
   assert.match(h, /data-chips-2610="" style="position:absolute;left:50%;top:27px;transform:translateX\(-50%\);display:flex;gap:3px;"/);
-  assert.equal((h.match(/width:12px;height:12px;border-radius:50%;background:#(2B6AFD|078A3C)/g) || []).length, 2);
+  assert.equal((h.match(/width:12px;height:12px;border-radius:50%;background:#(255BE0|058547)/g) || []).length, 2);
   const h3 = m.profilePinHtml2610({ roles: ["owner", "sitter", "walker"] });
   assert.equal((h3.match(/<path d="M 16 16 L /g) || []).length, 3);
-  assert.equal((h3.match(/width:12px;height:12px;border-radius:50%;background:#(F5551A|2B6AFD|078A3C)/g) || []).length, 3);
+  assert.equal((h3.match(/width:12px;height:12px;border-radius:50%;background:#(E53715|255BE0|058547)/g) || []).length, 3);
 });
 
-ok("couronne 14 px haut-droite (-5/-5), point direct 7 px bas-droite (-1/-1) pulsé 1,8 s", () => {
+ok("couronne 667 : 16 px or haut-droite (-7,5/-7,5), point direct 7 px bas-droite (-1/-1) pulsé 1,8 s", () => {
   const h = m.profilePinHtml2610({ roles: ["owner"], premium: true, live: true });
-  assert.match(h, /data-crown-2610="" style="[^"]*right:-5px;top:-5px;width:14px;height:14px;background:#F09300/);
+  assert.match(h, /data-crown-2610="" style="[^"]*right:-7\.5px;top:-7\.5px;width:16px;height:16px;background:#FFC83D/);
   assert.match(h, /data-live-2610="" style="position:absolute;right:-1px;bottom:-1px;width:7px;height:7px;border-radius:50%;background:#F85F1B;[^"]*animation:hps2610-pulse 1\.8s/);
 });
 
@@ -74,7 +73,7 @@ ok("bulle de prix : RIEN tant que la pastille n'est pas sélectionnée ; sélect
   const h = m.profilePinHtml2610({ roles: ["sitter"], prices, selected: true });
   assert.match(h, /data-selected-2610=""/);
   assert.match(h, /transform:scale\(1\.18\)/);
-  assert.match(h, /data-seltail-2610="" style="position:absolute;left:11\.5px;top:25\.5px;width:9px;height:9px;border-radius:2px;background:#2B6AFD;transform:rotate\(45deg\)/);
+  assert.match(h, /data-seltail-2610="" style="position:absolute;left:11\.5px;top:25\.5px;width:9px;height:9px;border-radius:2px;background:#255BE0;transform:rotate\(45deg\)/);
   // pointe de la bulle à 21 px au-dessus du centre : 16 + 21 + 1 (demi-diagonale rognée) = 38 depuis le bas
   assert.equal(m.BUBBLE_BOTTOM_2610, 38);
   assert.match(h, /data-price-bubble-2610="" style="position:absolute;left:50%;bottom:38px/);
@@ -85,8 +84,8 @@ ok("bulle de prix : RIEN tant que la pastille n'est pas sélectionnée ; sélect
 ok("bulle v2 : pilule CLAIRE 28 px, pastille d'icône 20 en dégradé, 13/800 + 9,5/600, séparateur 1×14, pointe 11 px, note 16 px", () => {
   const h = m.priceBubbleHtml2610([{ role: "sitter", amount: "20 €", unit: "/jour" }, { role: "walker", amount: "12 €", unit: "/balade" }], 30, { rating: "4.8" });
   assert.match(h, /data-bubble-2610="" style="position:relative;z-index:1;display:flex;align-items:center;height:28px;padding:0 4px;border-radius:999px;background:#FFFFFF;box-shadow:inset 0 0 0 1px rgba\(106,29,4,\.07\);"/);
-  assert.match(h, /width:20px;height:20px;border-radius:50%;background:linear-gradient\(135deg,#77A1FF,#2B6AFD\)/);
-  assert.match(h, /width:20px;height:20px;border-radius:50%;background:linear-gradient\(135deg,#39C973,#078A3C\)/);
+  assert.match(h, /width:20px;height:20px;border-radius:50%;background:linear-gradient\(135deg,#468CFF,#255BE0\)/);
+  assert.match(h, /width:20px;height:20px;border-radius:50%;background:linear-gradient\(135deg,#10AB63,#058547\)/);
   assert.match(h, /font-size:13px;font-weight:800;color:#210702/);
   assert.match(h, /font-size:9\.5px;font-weight:600;color:#7C4833/);
   assert.equal((h.match(/data-bubble-sep-2610/g) || []).length, 1);
@@ -124,28 +123,29 @@ ok("groupe : 32 px, fond blanc (sombre #250903), anneau 3,3 partagé par rôle, 
 
 ok("halos v2 : UN seul (PawBoost > PawFollow > ami), 43 px bord 2 px, fusée 13 / onde violette / cœur 15 ; couronne toujours en plus", () => {
   const b = m.profilePinHtml2610({ roles: ["walker"], boosted: true, pawFollow: true, friend: true, premium: true });
-  assert.match(b, /data-boost-2610="" style="position:absolute;left:-5\.5px;top:-5\.5px;width:43px;height:43px;[^"]*border:2px solid #215DEB;background:rgba\(18,216,201,\.22\);box-shadow:0 0 9px 1px rgba\(18,216,201,\.75\);/);
+  assert.match(b, /data-boost-2610="" style="position:absolute;left:-5\.5px;top:-5\.5px;width:43px;height:43px;[^"]*border:2px solid #215DEB;background:rgba\(33,93,235,\.22\);box-shadow:0 0 9px 1px rgba\(33,93,235,\.75\);/);
   assert.match(b, /data-rocket-2610="" style="[^"]*left:-5px;top:-5px;width:13px;height:13px;background:#215DEB/);
   assert.doesNotMatch(b, /data-(follow|friend|wave|heart)-2610/);
   assert.match(b, /data-crown-2610/);
   const f = m.profilePinHtml2610({ roles: ["walker"], pawFollow: true, friend: true });
-  assert.match(f, /data-follow-2610="" style="[^"]*border:2px solid #FC4076;background:rgba\(143,92,255,\.22\)/);
+  assert.match(f, /data-follow-2610="" style="[^"]*border:2px solid #FC4076;background:rgba\(252,64,118,\.22\)/);
   assert.match(f, /data-wave-2610="" style="[^"]*border:2px solid #FC4076;animation:hps2610-wave 1\.8s ease-out infinite;"/);
   assert.doesNotMatch(f, /data-(boost|friend|rocket|heart)-2610/);
   const a = m.profilePinHtml2610({ roles: ["sitter"], friend: true });
-  assert.match(a, /data-friend-2610="" style="[^"]*border:2px solid #FF86A9;background:rgba\(255,90,210,\.22\)/);
+  assert.match(a, /data-friend-2610="" style="[^"]*border:2px solid #FF86A9;background:rgba\(255,134,169,\.22\)/);
   assert.match(a, /data-heart-2610="" style="[^"]*left:-6px;top:-6px;width:15px;height:15px;background:linear-gradient\(135deg,#FC4076,#E02F68\)/);
 });
 
-ok("signes du site gardés : coche « identité vérifiée » 10 px bord droit, point en ligne 7 px bas-droite, le direct passe devant", () => {
+ok("signes du site gardés (667) : rosette « identité vérifiée » 17 px bas-droite, point en ligne au milieu du bord droit, le direct passe devant", () => {
   const h = m.profilePinHtml2610({ roles: ["sitter"], verified: true, online: true });
-  assert.match(h, /data-verified-2610="" style="[^"]*right:-5px;top:11px;width:10px;height:10px;background:#316EFD/);
-  assert.match(h, /data-online-2610="" style="position:absolute;right:-1px;bottom:-1px;width:7px;height:7px;border-radius:50%;background:#078A3C/);
+  assert.match(h, /data-verified-2610="" style="[^"]*right:-7px;bottom:-7px;width:17px;height:17px;background:#fff;[^"]*"><svg[^>]*><path d="M3\.85[^"]*" fill="#0973EB"/);
+  assert.match(h, /data-online-2610="" style="position:absolute;right:-4px;top:12\.5px;width:7px;height:7px;border-radius:50%;background:#078A3C/);
+  assert.match(m.profilePinHtml2610({ roles: ["sitter"], online: true }), /data-online-2610="" style="position:absolute;right:-1px;bottom:-1px;width:7px;height:7px;border-radius:50%;background:#078A3C/);
   assert.match(m.profilePinHtml2610({ roles: ["sitter"], online: false }), /data-online-2610="" style="[^"]*background:#C63809/);
   const d = m.profilePinHtml2610({ roles: ["sitter"], live: true, online: true });
   assert.match(d, /data-live-2610/); assert.doesNotMatch(d, /data-online-2610/);
   // multi-rôle : la coche passe en haut au centre, les points remontent au-dessus des mini-pastilles
-  assert.match(m.profilePinHtml2610({ roles: ["sitter", "walker"], verified: true }), /data-verified-2610="" style="[^"]*left:11px;top:-5px/);
+  assert.match(m.profilePinHtml2610({ roles: ["sitter", "walker"], verified: true }), /data-verified-2610="" style="[^"]*left:7\.5px;top:-9px/);
   assert.match(m.profilePinHtml2610({ roles: ["sitter", "walker"], online: true }), /data-online-2610="" style="position:absolute;right:-3px;bottom:9px/);
 });
 

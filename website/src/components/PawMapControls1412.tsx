@@ -5,6 +5,7 @@
 // (PawMapLegendModal) montre les MÊMES composants que la carte, pas des copies qui vieillissent.
 // Rien n'a changé dans leur dessin ni dans leur comportement.
 import { PawSymbol, ROLE_SOLID_UI } from "@/components/PawJewel";
+import { TONE_667, type Tone667 } from "@/components/PawLine667";
 import { type Role2610 } from "@/lib/pawmap2610";
 import { ROLE_COLOR, roleKey } from "@/lib/pawmapLegend";
 
@@ -17,7 +18,7 @@ export function TopBtn2610({ role, icon, label, onClick, children }: { role: Rol
     <button type="button" onClick={onClick} aria-label={label} title={label} className="hps2610-btn hps-top667 grid h-[44px] w-[42px] shrink-0 place-items-center" data-role667={role}>
       <span data-top-btn-2610={role} data-on667={on ? "" : undefined} className="grid h-[38px] w-[38px] place-items-center rounded-[14px] transition-transform duration-150">
         {children ?? (
-          <span aria-hidden="true" className="material-symbols-rounded select-none" style={{ fontFamily: "'Material Symbols Rounded'", fontSize: 23, width: 23, height: 23, lineHeight: 1, overflow: "hidden", display: "inline-block", color: "currentColor", fontStyle: "normal", whiteSpace: "nowrap", fontVariationSettings: "'FILL' 1, 'wght' 500", WebkitFontSmoothing: "antialiased" }}>{icon}</span>
+          <PawSymbol name={icon} size={22} />
         )}
       </span>
     </button>
@@ -131,8 +132,20 @@ export function BarTab({ side, collapsed, dark, label, onClick, menu, className 
  * teinté doux PLEIN (jamais une opacité posée sur du blanc = gris), liseré
  * intérieur, reflet ; actif = teinte plus forte + liseré de sa couleur.
  */
-export function CapsuleBtn({ dark, label, onClick, pressed, color, badge, children }: { dark: boolean; label: string; onClick: () => void; pressed?: boolean; color: string; badge?: React.ReactNode; children: React.ReactNode }) {
-  const base = dark ? "#3B1A0E" : "#FFFAF1";
+export function CapsuleBtn({ dark, label, onClick, pressed, color, badge, children, tone }: { dark: boolean; label: string; onClick: () => void; pressed?: boolean; color: string; badge?: React.ReactNode; children: React.ReactNode; tone?: Tone667 }) {
+  const base = dark ? "#38241F" : "#FFFAF1";
+  // 18/12 (667) — teinte de l'outil comme l'app : icône à sa couleur, fond teinté plein quand il est allumé, disque rond.
+  if (tone) {
+    const t = TONE_667[tone];
+    return (
+      <button type="button" onClick={onClick} aria-label={label} title={label} aria-pressed={pressed} className="hps-jewel relative grid h-11 w-11 shrink-0 place-items-center">
+        <span className="hps-jewel-disc relative grid h-[38px] w-[38px] place-items-center rounded-full" style={{ background: pressed ? (dark ? t.tintN : t.tint) : "transparent", color: dark ? t.iconN : t.icon }}>
+          {children}
+          {badge ? <span className="absolute -right-0.5 -top-0.5">{badge}</span> : null}
+        </span>
+      </button>
+    );
+  }
   return (
     <button type="button" onClick={onClick} aria-label={label} title={label} aria-pressed={pressed} className="hps-jewel relative grid h-11 w-11 shrink-0 place-items-center">
       <span

@@ -59,6 +59,7 @@ import { VerifiedPill } from "@/components/VerifiedPill";
 import { PawMapLegendLazy } from "@/components/PawMapLegendLazy";
 import { trackSiteEvent } from "@/components/SiteAnalytics";
 import { askHref, askLabel, askNote, dm } from "@/lib/i18n/demander2809";
+import { ensureTileFilters667, nightOn667, readNight667, tileClass667 } from "@/lib/mapTiles667";
 
 // 26/10 (2610) puis 10/11 (639, pastilles v2) — pastille 32 px ; prix SEULEMENT sur le rond touché.
 function memberIcon(p: PublicProvider, caption: string | null, o: { selected?: boolean; dim?: boolean; prices?: Price2610[]; off?: { x: number; y: number } | null; dark?: boolean } = {}): L.DivIcon {
@@ -211,6 +212,8 @@ export default function PublicPawMap({ center, zoom = 12, height = "60vh", compa
   const [legendOpen, setLegendOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [dark, setDark] = useState(false);
+  // 18/12 (667) — fond crème / brun de l'app ; « Automatique » (défaut) passe en nuit de 20 h à 7 h. Le bouton lune garde son rôle.
+  useEffect(() => { ensureTileFilters667(); setDark(nightOn667(readNight667())); }, []);
   // 02/10 (609) — « Vérifiés seulement » (identité vérifiée).
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   // 1617 — demandes des propriétaires autour du centre (compteur + bulles floutées).
@@ -390,9 +393,9 @@ export default function PublicPawMap({ center, zoom = 12, height = "60vh", compa
       <MapContainer center={center} zoom={zoom} minZoom={3} maxZoom={18} zoomSnap={0.5} style={{ height: "100%", width: "100%" }} scrollWheelZoom={!compact} zoomControl={false}>
         {!compact && <ZoomControl position="bottomright" />}
         {dark ? (
-          <TileLayer key="dark" className="hps-dark-tiles" attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" maxZoom={19} />
+          <TileLayer key="dark" className={tileClass667(true)} attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" maxZoom={19} />
         ) : (
-          <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" maxZoom={19} />
+          <TileLayer key="light" className={tileClass667(false)} attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" maxZoom={19} />
         )}
         <Recenter center={center} zoom={zoom} focusKey={focusKey} />
         <Watcher onChange={setView} />

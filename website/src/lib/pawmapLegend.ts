@@ -611,19 +611,21 @@ export function spotPinHtml(type: string, golden: boolean, opts: { size?: number
   const size = opts.size ?? 40;
   const k = size / 40;
   const px = (n: number) => `${Math.round(n * k * 10) / 10}px`;
-  const bg = golden ? "linear-gradient(135deg,#FFC04F,#FFA91F)" : "linear-gradient(135deg,#210702,#210702)";
-  const rim = golden ? "#FFFFFF" : "#F89E11";
-  const paw = golden ? "#210702" : "#F89E11";
-  const halo = `0 0 0 ${px(7)} rgba(248, 158, 17,${golden ? 0.28 : 0.22}),0 ${px(6)} ${px(12)} -${px(4)} rgba(106,29,4,.55)`;
+  // 18/12/2026 (667, paintPawSpotDrop de l'app) — goutte ORANGE au liseré blanc, patte AU TRAIT blanche ; doré :
+  // goutte or, patte brune pleine, halo or et éclat. Même forme, même pointe, même ancre qu'avant.
+  const bg = golden ? "linear-gradient(125deg,#FFDFA4,#FFCA53 50%,#F2A21C)" : "linear-gradient(125deg,#FD6D1C,#F05712)";
+  const rim = "#FFFFFF";
+  const paw = golden ? "#532309" : "#FFFFFF";
+  const halo = golden ? `0 0 0 ${px(6)} rgba(255,174,36,.30),0 ${px(3)} ${px(7)} rgba(72,33,23,.32)` : `0 ${px(3)} ${px(7)} rgba(72,33,23,.32)`;
   const sparkle = golden
     ? `<svg viewBox="0 0 24 24" width="${px(15)}" height="${px(15)}" style="position:absolute;top:-${px(4)};right:-${px(5)};" aria-hidden="true"><path d="M12 1.5l2.2 7.3 7.3 2.2-7.3 2.2-2.2 7.3-2.2-7.3L2.5 11l7.3-2.2z" fill="#fff" stroke="#210702" stroke-width="1.2" stroke-linejoin="round"/></svg>`
     : "";
   const label = opts.label
-    ? `<span style="position:absolute;top:${px(52)};left:50%;transform:translateX(-50%);max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#210702;border:1.5px solid #F89E11;color:#FFB031;border-radius:9px;padding:2px 7px;font:700 10px/1.25 ${POPPINS};">${escapeHtml(opts.label)}</span>`
+    ? `<span style="position:absolute;top:${px(52)};left:50%;transform:translateX(-50%);max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#FFFAF1;color:#2B1712;border-radius:9px;padding:2px 7px;box-shadow:0 2px 5px rgba(33,7,2,.22);font:700 10px/1.25 ${POPPINS};">${escapeHtml(opts.label)}</span>`
     : "";
   return `<div style="position:relative;width:${px(40)};height:${px(50)};">`
     + `<div style="position:absolute;left:0;top:0;width:${px(40)};height:${px(40)};border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:${bg};border:${px(2.5)} solid ${rim};box-shadow:${halo};box-sizing:border-box;"></div>`
-    + `<svg viewBox="0 0 24 24" width="${px(20)}" height="${px(20)}" style="position:absolute;left:${px(10)};top:${px(10)};" fill="${paw}" aria-hidden="true">${ROLE_GLYPH_PATH_PAW}</svg>`
+    + `<svg viewBox="0 0 24 24" width="${px(21)}" height="${px(21)}" style="position:absolute;left:${px(9.5)};top:${px(9.5)};" fill="${golden ? paw : "none"}" stroke="${paw}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4a2 2 0 1 0 4 0a2 2 0 1 0 -4 0ZM16 8a2 2 0 1 0 4 0a2 2 0 1 0 -4 0ZM18 16a2 2 0 1 0 4 0a2 2 0 1 0 -4 0ZM9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045Q6.52 17.48 4.46 16.84A3.5 3.5 0 0 1 5.5 10Z"/></svg>`
     + `${sparkle}${label}</div>`;
 }
 /** Point d'ancrage (pointe de la goutte) d'une épingle PawSpot de `size` px. */
@@ -636,7 +638,8 @@ const ROLE_GLYPH_PATH_PAW =
 /** Groupe de PawSpots : carré NOIR, nombre en OR (36). */
 export function spotClusterHtml(count: number): string {
   const label = count > 99 ? "99+" : String(count);
-  return `<div style="width:36px;height:36px;border-radius:10px;background:${INK};border:2px solid ${PREMIUM_GOLD};color:${PREMIUM_GOLD};display:flex;align-items:center;justify-content:center;font:800 ${label.length > 2 ? 11 : 13}px/1 Inter,system-ui,sans-serif;box-shadow:0 2px 6px rgba(106,29,4,.4);">${label}</div>`;
+  // 667 — groupe de PawSpots : carré ORANGE, chiffre blanc, liseré blanc (app : paintSquareCluster).
+  return `<div style="width:36px;height:36px;border-radius:10px;background:#D94E10;border:2px solid #FFFFFF;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font:800 ${label.length > 2 ? 11 : 13}px/1 Inter,system-ui,sans-serif;box-shadow:0 2px 6px rgba(106,29,4,.4);">${label}</div>`;
 }
 
 /** Signalement : triangle rouge (inchangé), « ! » blanc. */
@@ -650,12 +653,14 @@ export function reportPinHtml(size = 30): string {
  * marcheur (promenade) + budget. Le propriétaire ne voit que les siennes,
  * sans budget, avec « Ma demande ».
  */
-export function requestBubbleHtml(o: { priceLabel?: string | null; service: "sitting" | "walk"; boosted?: boolean; mine?: boolean; mineLabel?: string }): string {
-  const [a, b] = RING_GRAD.owner;
-  const icon = `<svg viewBox="0 0 24 24" width="14" height="14" fill="#fff" aria-hidden="true">${o.service === "walk" ? MS_WALK : MS_HOME}</svg>`;
-  const glow = o.boosted ? boostGlowStyle(true) : "box-shadow:0 0 0 2px #fff,0 6px 12px -4px rgba(106,29,4,.5);";
-  const mine = o.mine ? `<span style="position:absolute;top:-17px;left:50%;transform:translateX(-50%);background:${INK};color:#fff;border-radius:999px;padding:0 7px;font:700 10px/1.6 ${POPPINS};white-space:nowrap;">${escapeHtml(o.mineLabel || "Ma demande")}</span>` : "";
-  return `<div style="position:relative;width:100%;display:flex;flex-direction:column;align-items:center;">${mine}<div style="position:relative;height:26px;background:linear-gradient(135deg,${a},${b});color:#fff;border-radius:9px;padding:0 ${o.priceLabel ? 9 : 7}px;display:inline-flex;align-items:center;gap:4px;font:700 12px/1 ${POPPINS};white-space:nowrap;${glow}">${icon}${o.priceLabel ? `<span>${escapeHtml(o.priceLabel)}</span>` : ""}</div><svg viewBox="0 0 12 7" width="12" height="7" style="display:block;margin-top:1px;" aria-hidden="true"><path d="M0 0h12L6 7z" fill="${b}"/></svg>${o.boosted ? rocketBadge(16) : ""}</div>`;
+export function requestBubbleHtml(o: { priceLabel?: string | null; service: "sitting" | "walk"; boosted?: boolean; mine?: boolean; mineLabel?: string; dark?: boolean }): string {
+  // 18/12/2026 (667, pack « trois rôles » de l'app, paintRequestBubble) — disque orange #FD6D1C → #E53715 au liseré
+  // blanc 2,5, maison ou empreintes AU TRAIT ; avec un budget, la même forme s'allonge (rayon 13) ; pointe blanche.
+  // « Ma demande » : pastille CRÈME, encre brune (brune, encre claire la nuit).
+  const icon = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;flex:none;"><path d="${o.service === "walk" ? "M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0ZM20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0ZM16 17h4M4 13h4" : "M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"}"/></svg>`;
+  const glow = o.boosted ? boostGlowStyle(true) : "box-shadow:0 0 0 2.5px #fff,0 6px 12px -4px rgba(33,7,2,.5);";
+  const mine = o.mine ? `<span style="position:absolute;top:-19px;left:50%;transform:translateX(-50%);background:${o.dark ? "#38241F" : "#FFFAF1"};color:${o.dark ? "#FFF7F0" : "#2B1712"};border-radius:999px;padding:0 7px;font:700 10px/1.6 ${POPPINS};white-space:nowrap;box-shadow:0 2px 5px rgba(33,7,2,.22);">${escapeHtml(o.mineLabel || "Ma demande")}</span>` : "";
+  return `<div style="position:relative;width:100%;display:flex;flex-direction:column;align-items:center;">${mine}<div style="position:relative;height:26px;min-width:26px;box-sizing:border-box;background:linear-gradient(160deg,#FD6D1C,#E53715);color:#fff;border-radius:13px;padding:0 ${o.priceLabel ? 9 : 5}px;display:inline-flex;align-items:center;justify-content:center;gap:4px;font:700 12px/1 ${POPPINS};white-space:nowrap;${glow}">${icon}${o.priceLabel ? `<span>${escapeHtml(o.priceLabel)}</span>` : ""}</div><svg viewBox="0 0 13 8" width="13" height="8" style="display:block;margin-top:1px;" aria-hidden="true"><path d="M0 0h13L6.5 8z" fill="#fff"/></svg>${o.boosted ? rocketBadge(16) : ""}</div>`;
 }
 
 /** 1617 — demande d'un propriétaire sur la carte PUBLIQUE : bulle orange translucide, pastille du service et mots
@@ -705,7 +710,8 @@ export const PAWMAP_KEYFRAMES = `
 @keyframes hps-focus-in { from { opacity: 0; transform: translateY(-8px) scale(.97); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .hps-walk-trail { animation: none; } }
 .hps-dark-tiles { filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.9) sepia(0.45) saturate(1.4); }
-.leaflet-popup-content-wrapper { border-radius: 16px; box-shadow: 0 10px 30px -10px rgba(106,29,4,.35); }
+.leaflet-popup-content-wrapper { border-radius: 22px; box-shadow: 0 3px 12px rgba(115,67,36,.16), 0 10px 30px -10px rgba(106,29,4,.35); }
+.leaflet-container { background: #F5E9DA; }
 .leaflet-popup-content { margin: 12px 14px; }
 .leaflet-popup-content a[class*="text-white"] { color: #fff !important; }
 `;

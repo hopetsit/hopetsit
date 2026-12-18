@@ -127,6 +127,9 @@ import { ROLE_COLOR, blurLatLng, formatPrice, placePinHtml, spotPinHtml, roleKey
 import { expandRows, formatKm, friendIdSetFrom, isFriendMember, locateFriend, mergePersons, personIdsOf, placeFriendsFromList, rolesMatching, rolesOf } from "@/lib/memberPersons";
 import type { Map as LeafletMap } from "leaflet";
 import { units667 } from "@/lib/fmt667";
+import { PawLineIcon667, TOOL_TONE_667 } from "@/components/PawLine667";
+import { nightOn667, readNight667, saveNight667, type Night667 } from "@/lib/mapTiles667";
+import { NIGHT_LOOK_667, nightText667 } from "@/lib/i18n/pawmapSite667";
 
 const roleChipColor = (role: string) => ROLE_COLOR[roleKey(role)];
 
@@ -378,9 +381,16 @@ export default function MapPage() {
   const routeColor = ROUTE_COLORS[routeMode];
 
   // 24/09 — nouveautés d'interface.
+  // 18/12 (667) — couleurs de la carte comme l'app : Automatique (défaut, nuit de 20 h à 7 h, le site n'a pas de
+  // thème sombre à suivre) / Jour / Nuit. Qui avait allumé le mode nuit garde « Nuit ». Revu chaque minute.
+  const [night667, setNight667] = useState<Night667>("auto");
   const [dark, setDark] = useState(false);
   useEffect(() => {
-    try { setDark(localStorage.getItem("hopetsit:mapDark") === "1"); } catch { /* ignore */ }
+    const c = readNight667();
+    setNight667(c);
+    setDark(nightOn667(c));
+    const id = setInterval(() => setDark(nightOn667(readNight667())), 60_000);
+    return () => clearInterval(id);
   }, []);
   const [legendOpen, setLegendOpen] = useState(false);
   // 25/09 (587, point 3) — barres repliables : rail gauche et capsule droite
@@ -559,6 +569,8 @@ export default function MapPage() {
   // (réduite d'un bloc, jusqu'à 72 %, si la carte est très basse).
   const capsuleRef = useRef<HTMLDivElement | null>(null);
   const [capsuleScale, setCapsuleScale] = useState(1);
+  // 18/12 (667) — bandeau d'itinéraire : les deux barres se rangent DESSOUS (avant, il couvrait leurs premiers boutons à 375 px).
+  const routeBarRef = useRef<HTMLDivElement | null>(null);
   const [shareToast, setShareToast] = useState(false);
   // 590 — hauteur de la carte focus : juste sous la rangée du haut.
   const [focusTop, setFocusTop] = useState(64);
@@ -573,7 +585,10 @@ export default function MapPage() {
       if (!col) return;
       const h = col.getBoundingClientRect().height;
       const row = topRowRef.current;
-      const topReserve = row ? row.getBoundingClientRect().bottom - col.getBoundingClientRect().top + 10 : 66;
+      const colTop = col.getBoundingClientRect().top;
+      const rb = routeBarRef.current?.getBoundingClientRect() ?? null;
+      const barBottom = rb && rb.height > 0 ? rb.bottom - colTop + 10 : 0;
+      const topReserve = Math.max(row ? row.getBoundingClientRect().bottom - colTop + 10 : 66, barBottom);
       // bas du rail = 16 px ; capsule de verre = 2 × 6 px de marge intérieure.
       const fit = (room: number) => {
         let b = 44;
@@ -596,7 +611,8 @@ export default function MapPage() {
       const cap = capsuleRef.current;
       if (cap) {
         const natural = cap.offsetHeight;
-        const room = h - (12 + 44 + 10) - 16;
+        const capRect = cap.getBoundingClientRect();
+        const room = h - Math.max(12 + 44 + 10, rb && rb.height > 0 && rb.right > capRect.left ? barBottom : 0) - 16;
         const sc = natural > room ? Math.max(0.6, Math.floor((room / natural) * 100) / 100) : 1;
         setCapsuleScale((p) => (p === sc ? p : sc));
       }
@@ -1627,11 +1643,10 @@ export default function MapPage() {
     setShareToast(true);
     setTimeout(() => setShareToast(false), 2600);
   }
-  function toggleDark() {
-    setDark((d) => {
-      try { localStorage.setItem("hopetsit:mapDark", d ? "0" : "1"); } catch { /* ignore */ }
-      return !d;
-    });
+  function chooseNight667(c: Night667) {
+    saveNight667(c);
+    setNight667(c);
+    setDark(nightOn667(c));
   }
   function locateMe() {
     if (locating) return;
@@ -1773,6 +1788,13 @@ export default function MapPage() {
   const joinText = joining && route && !routeLoading && followed
     ? joinLine613(t, { name: followed.name, meters: route.distanceMeters, seconds: route.durationSeconds, walk: routeMode === "walk" })
     : "";
+  // 18/12 (667) — bandeau d'itinéraire affiché : les barres se remesurent pour passer dessous.
+  const routeBarShown667 = !!(routeLoading || route || directionsLocked || directionsError) && !joinText;
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const id = requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));
+    return () => cancelAnimationFrame(id);
+  }, [routeBarShown667]);
   const liveLabels: LiveLabels = useMemo(
     () => ({
       live: t("live_state_live"),
@@ -2034,8 +2056,8 @@ export default function MapPage() {
           {/* 25/09 — ITINÉRAIRE visible SUR la carte (téléphone compris) :
               calcul en cours, résultat (mode, distance, durée), refus
               « abonnement requis » ou erreur — jamais un clic sans effet. */}
-          {(routeLoading || route || directionsLocked || directionsError) && !joinText && (
-            <div className="absolute left-3 right-3 top-[64px] z-[1060] rounded-[18px] bg-white p-2.5 shadow-[0_10px_28px_-10px_rgba(33,7,2,0.45)] sm:right-auto sm:top-3 sm:w-[340px]" role="status">
+          {routeBarShown667 && (
+            <div ref={routeBarRef} className="absolute left-3 right-3 top-[64px] z-[1060] rounded-[18px] bg-white p-2.5 shadow-[0_10px_28px_-10px_rgba(33,7,2,0.45)] sm:right-auto sm:top-3 sm:w-[340px]" role="status">
               <div className="flex items-center gap-2">
                 <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full" style={{ background: `${routeColor}1f` }}>
                   {routeLoading ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-t-transparent" style={{ borderColor: routeColor, borderTopColor: "transparent" }} /> : <AppIcon name="route" size={17} color={directionsLocked ? "#B81F54" : directionsError ? "#A82E06" : routeColor} />}
@@ -2203,15 +2225,15 @@ export default function MapPage() {
                   { k: "tag", pal: JEWEL.tag, icon: "add_location_alt", label: t("p601_pawmap_tag_spot"), on: () => openCreate("spot") },
                   { k: "report", pal: JEWEL.report, icon: "warning", label: t("map_report_cta"), on: () => openCreate("report") },
                   // 02/10 (607, idée de Daniel) — PawPoints : rond or, badge = peluches attrapées aujourd'hui.
-                  { k: "pawpoints", pal: JEWEL_PAWPOINTS, icon: "toys", label: `${t("ppr607_btn")} — ${t("ppr607_help")}`, on: () => router.push("/pawpoints"), count: plushToday,
-                    // eslint-disable-next-line @next/next/no-img-element
-                    child: <img src="/plush/teddy.png" alt="" width={26} height={26} className="relative h-[26px] w-[26px] object-contain" /> },
+                  // 18/12 (667) — médaille dorée au trait, comme l'app (avant : l'image de l'ourson).
+                  { k: "pawpoints", pal: JEWEL_PAWPOINTS, icon: "toys", label: `${t("ppr607_btn")} — ${t("ppr607_help")}`, on: () => router.push("/pawpoints"), count: plushToday },
                   // 602 — « Voir signaux » (drapeau noir) est passé dans la barre de DROITE.
                 ] as { k: string; pal: JewelPalette; icon: string; label: string; on: () => void; active?: boolean; dot?: boolean; count?: number; child?: React.ReactNode }[]
               ).filter((b) => railOrder.includes(b.k)).sort((a, b) => railOrder.indexOf(a.k) - railOrder.indexOf(b.k)).map((b) => (
                 <PawJewel
                   key={`rail-${b.k}`}
                   palette={b.pal}
+                  tone={TOOL_TONE_667[b.k]}
                   icon={b.icon}
                   label={b.label}
                   onClick={b.on}
@@ -2236,14 +2258,14 @@ export default function MapPage() {
           <div data-map-overlay="" className="absolute bottom-4 right-3 z-[1000]" style={{ transform: capsuleCollapsed ? "translateX(calc(100% + 12px))" : "translateX(0)", transition: "transform 350ms cubic-bezier(.3,.7,.2,1)" }}>
           <div onPointerDown={revealControls} className={fadeCls} style={{ ...(capsuleScale < 1 ? { transform: `scale(${capsuleScale})`, transformOrigin: "bottom right" } : {}), ...(capsuleCollapsed ? { opacity: 0 } : {}) }} {...inertIf(capsuleCollapsed)}>
             <div ref={capsuleRef} data-nuit667={dark ? "" : undefined} className="flex w-[50px] flex-col items-center rounded-[25px] px-[3px] py-2" style={barGlass(dark)}>
-              <PawJewel palette={JEWEL_ROLE[roleKey(myRole)]} icon="my_location" label={t("map_locate_btn")} onClick={locateMe}>
+              <PawJewel palette={JEWEL_ROLE[roleKey(myRole)]} tone="orange" icon="my_location" label={t("map_locate_btn")} onClick={locateMe}>
                 {locating ? <span className="h-5 w-5 animate-spin rounded-full border-2 border-current border-t-transparent" /> : undefined}
               </PawJewel>
               <CapsuleSep dark={dark} />
-              <CapsuleBtn dark={dark} color={ROLE_SOLID_UI[roleKey(myRole)]} label={t("map_zoom_in")} onClick={() => { try { mapRef.current?.zoomIn(); } catch { /* */ } }}>
+              <CapsuleBtn dark={dark} tone="blue" color={ROLE_SOLID_UI[roleKey(myRole)]} label={t("map_zoom_in")} onClick={() => { try { mapRef.current?.zoomIn(); } catch { /* */ } }}>
                 <PawSymbol name="add" size={22} />
               </CapsuleBtn>
-              <CapsuleBtn dark={dark} color={ROLE_SOLID_UI[roleKey(myRole)]} label={t("map_zoom_out")} onClick={() => { try { mapRef.current?.zoomOut(); } catch { /* */ } }}>
+              <CapsuleBtn dark={dark} tone="blue" color={ROLE_SOLID_UI[roleKey(myRole)]} label={t("map_zoom_out")} onClick={() => { try { mapRef.current?.zoomOut(); } catch { /* */ } }}>
                 <PawSymbol name="remove" size={22} />
               </CapsuleBtn>
               {/* 29/09 (parité 601) — boutons PERSONNALISABLES, dans l'ordre
@@ -2266,12 +2288,12 @@ export default function MapPage() {
               )}
               {capsuleOrder.map((id) => {
                 if (id === "satellite") return (
-                  <CapsuleBtn key="cap-satellite" dark={dark} color={ROLE_SOLID_UI[roleKey(myRole)]} label={satellite ? t("map_layer_plan") : t("map_layer_satellite")} pressed={satellite} onClick={() => setSatellite((v) => { try { localStorage.setItem("hopetsit:mapSat", v ? "0" : "1"); } catch { /* */ } return !v; })}>
+                  <CapsuleBtn key="cap-satellite" dark={dark} tone="blue" color={ROLE_SOLID_UI[roleKey(myRole)]} label={satellite ? t("map_layer_plan") : t("map_layer_satellite")} pressed={satellite} onClick={() => setSatellite((v) => { try { localStorage.setItem("hopetsit:mapSat", v ? "0" : "1"); } catch { /* */ } return !v; })}>
                     <PawSymbol name={satellite ? "map" : "public"} size={21} />
                   </CapsuleBtn>
                 );
                 if (id === "everyone") return (
-                  <CapsuleBtn key="cap-everyone" dark={dark} color="#FC4076" label={showMembers ? t("map_members_hide") : t("map_members_show")} pressed={showMembers} onClick={() => { const v = !showMembers; setShowMembers(v); saveLayers({ everyone: v }); }}>
+                  <CapsuleBtn key="cap-everyone" dark={dark} tone="green" color="#FC4076" label={showMembers ? t("map_members_hide") : t("map_members_show")} pressed={showMembers} onClick={() => { const v = !showMembers; setShowMembers(v); saveLayers({ everyone: v }); }}>
                     {/* 01/10 (607, décision 4.4) — UN comportement : afficher / masquer
                         tous les membres. Allumé = rose appuyé ; éteint = icône barrée. Même
                         état que l'app (pawMap.layers.everyone, PAM) et mêmes textes. */}
@@ -2284,6 +2306,7 @@ export default function MapPage() {
                   <PawJewel
                     key="cap-feed"
                     palette={JEWEL.feed}
+                    tone="orange"
                     icon="tour"
                     label={`${t("p601_pawmap_view_reports_btn")} — ${t("p601_pawmap_rail_help_feed")}`}
                     onClick={() => {
@@ -2312,6 +2335,7 @@ export default function MapPage() {
                 <CapsuleBtn
                   key="cap-eye"
                   dark={dark}
+                  tone="pink"
                   color={ROLE_SOLID_UI[roleKey(myRole)]}
                   label={`${t("m586_vis_title")} : ${t(visibility === "all" ? "v587_all_t" : visibility === "friends" ? "v587_friends_t" : "v587_hidden_t")} — ${t(visibility === "all" ? "v587_all_d" : visibility === "friends" ? "v587_friends_d" : "v587_hidden_d")}`}
                   pressed={visibility !== "all"}
@@ -2577,20 +2601,39 @@ export default function MapPage() {
               )}
 
               {/* Outils : icône colorée + nom dessous. */}
-              <div className="mt-3 grid grid-cols-3 gap-1.5">
+              <div className="mt-3 grid grid-cols-2 gap-1.5">
                 {([
                   { k: "share", label: t("p589_share_map"), g1: "#749FFF", g2: "#2360EF", on: () => { void shareMap(); }, pressed: undefined as boolean | undefined,
                     icon: <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="#fff" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8" /><path d="M5 12.5v6A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5v-6" /></svg> },
                   { k: "layers", label: t("p589_layers"), g1: "#1DC05F", g2: "#077F39", pressed: satellite, on: () => setSatellite((v) => { try { localStorage.setItem("hopetsit:mapSat", v ? "0" : "1"); } catch { /* */ } return !v; }),
                     icon: <AppIcon name="layers" size={19} color="#fff" /> },
-                  { k: "night", label: t("p589_night"), g1: "#971845", g2: "#210702", pressed: dark, on: toggleDark,
-                    icon: <AppIcon name={dark ? "sun" : "moon"} size={19} color={dark ? "#FFD589" : "#fff"} /> },
                 ]).map((o) => (
                   <button key={o.k} type="button" onClick={o.on} aria-pressed={o.pressed} className="flex min-w-0 flex-col items-center gap-1 rounded-xl px-1 py-1.5 transition hover:bg-[#FFF5EC] active:scale-95">
                     <span className="grid h-11 w-11 place-items-center rounded-full" style={{ background: `linear-gradient(165deg,${o.g1},${o.g2})`, border: "1.5px solid #FFFFFF", boxShadow: o.pressed ? `0 0 0 3px #FFFFFF, 0 0 0 5px ${o.g1}` : `0 6px 14px -7px ${o.g2}` }}>{o.icon}</span>
                     <span className="w-full text-center text-[11px] font-bold leading-tight text-[#391408] [overflow-wrap:anywhere]">{o.label}</span>
                   </button>
                 ))}
+              </div>
+              {/* 18/12 (667) — COULEURS DE LA CARTE, comme l'app (« Ce que je vois ») : Automatique / Jour / Nuit.
+                  Remplace l'ancien interrupteur « Mode nuit » (même réglage, une case de plus). */}
+              <div className="mt-3" role="radiogroup" aria-label={nightText667(lang, "title")}>
+                <p className="px-1 font-display text-[13px] font-bold text-[#210702]">{nightText667(lang, "title")}</p>
+                <div className="mt-1.5 grid grid-cols-3 gap-1.5">
+                  {(["auto", "day", "night"] as Night667[]).map((c) => {
+                    const look = NIGHT_LOOK_667[c];
+                    const on = night667 === c;
+                    return (
+                      <button key={c} type="button" role="radio" aria-checked={on} data-night667={c} onClick={() => chooseNight667(c)}
+                        title={nightText667(lang, `${c}_b`)}
+                        className="flex min-h-[62px] min-w-0 flex-col items-center justify-center gap-1 rounded-[15px] px-1 py-2 transition active:scale-95"
+                        style={{ background: on ? look.bg : "#FFFFFF", boxShadow: on ? `inset 0 0 0 1.5px ${look.fg}` : "inset 0 0 0 1px #F4DFCF" }}>
+                        <PawLineIcon667 d={look.icon} size={21} color={look.fg} />
+                        <span className="w-full truncate text-center text-[12.5px] font-bold leading-tight text-[#2B1712]">{nightText667(lang, c)}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="mt-1.5 px-1 text-[11.5px] leading-snug text-[#795549]">{nightText667(lang, `${night667}_b`)}</p>
               </div>
             </section>
 
@@ -2896,8 +2939,8 @@ export default function MapPage() {
 
       {/* Modal de création Tag spot / Signaler (position = centre de la carte). */}
       {createKind && (
-        <div className="fixed inset-x-0 bottom-0 z-[2000] flex justify-center p-4">
-          <div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl">
+        <div data-create-667={createKind} className="fixed inset-x-0 bottom-0 z-[2000] flex justify-center p-4">
+          <div className="w-full max-w-sm rounded-[24px] bg-[#FFFAF1] p-5 shadow-[0_3px_12px_rgba(115,67,36,0.16),0_18px_44px_-14px_rgba(132,36,4,0.4)]">
             <h3 className="font-display text-lg font-semibold text-[#210702]">{createKind === "spot" ? t("map_tag_spot_cta") : t("map_report_cta")}</h3>
             <p className="mt-1 text-xs text-[#6A3825]">{t("map_create_center_hint")}</p>
             <label className="mt-3 block text-xs font-semibold text-[#6A3825]">{t("map_type_label")}</label>

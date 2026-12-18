@@ -17,12 +17,13 @@ export type Role2610 = "owner" | "sitter" | "walker";
  *  pastilles d'icône de la bulle, `glow` = lueur des boutons du haut. Partout ailleurs sur le site,
  *  les couleurs de marque (pawmapLegend.ROLE_COLOR) ne changent pas. */
 export const ROLE_2610: Record<Role2610, { color: string; light: string; glow: string }> = {
-  owner: { color: "#F5551A", light: "#FE9253", glow: "rgba(245,85,26,0.75)" },
-  sitter: { color: "#2B6AFD", light: "#77A1FF", glow: "rgba(48,109,253,0.8)" },
-  walker: { color: "#078A3C", light: "#39C973", glow: "rgba(7,147,64,0.75)" },
+  // 18/12/2026 (667) — couleurs du pack « trois rôles » de l'app (PawPin639.owner/sitter/walker de pawmap_pins.dart).
+  owner: { color: "#E53715", light: "#FD6D1C", glow: "rgba(229,55,21,0.75)" },
+  sitter: { color: "#255BE0", light: "#468CFF", glow: "rgba(37,91,224,0.8)" },
+  walker: { color: "#058547", light: "#10AB63", glow: "rgba(5,133,71,0.75)" },
 };
-export const GOLD_2610 = "#F09300";
-export const GOLD_ICON_2610 = "#623300";
+export const GOLD_2610 = "#FFC83D"; // 667 — couronne du pack
+export const GOLD_ICON_2610 = "#703400";
 export const LIVE_2610 = "#F85F1B";
 /** Halos de la carte (contrat 639 §6). */
 export const BOOST_2610 = "#215DEB";
@@ -30,7 +31,7 @@ export const FOLLOW_2610 = "#FC4076";
 export const FRIEND_2610 = "#FF86A9";
 /** Point « disponible aujourd'hui » (contrat 639 §5). */
 export const AVAILABLE_2610 = "#21C162";
-export const VERIFIED_2610 = "#316EFD";
+export const VERIFIED_2610 = "#0973EB"; // 667 — rosette « identité vérifiée »
 export const ONLINE_2610 = "#078A3C";
 export const OFFLINE_2610 = "#C63809";
 
@@ -63,6 +64,15 @@ const STAR = '<path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19
 
 function icon(role: Role2610, size: number, color: string): string {
   return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="${color}" aria-hidden="true" style="display:block;">${ICON[role]}</svg>`;
+}
+/** 667 — pictos AU TRAIT du pack (Lucide, comme l'app) : patte, maison, empreintes. */
+const LINE_2610: Record<Role2610, string> = {
+  owner: "M9 4a2 2 0 1 0 4 0a2 2 0 1 0 -4 0ZM16 8a2 2 0 1 0 4 0a2 2 0 1 0 -4 0ZM18 16a2 2 0 1 0 4 0a2 2 0 1 0 -4 0ZM9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045Q6.52 17.48 4.46 16.84A3.5 3.5 0 0 1 5.5 10Z",
+  sitter: "M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z",
+  walker: "M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0ZM20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0ZM16 17h4M4 13h4",
+};
+export function lineIcon2610(role: Role2610, size: number, color: string, stroke = 2.2): string {
+  return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="${color}" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;"><path d="${LINE_2610[role]}"/></svg>`;
 }
 function esc(v: string): string {
   return String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string);
@@ -129,9 +139,9 @@ export const CHIPS_BOTTOM_2610 = 39;
 export const BUBBLE_BOTTOM_2610 = 38;
 
 const HALO_2610: Record<"boost" | "follow" | "friend", { color: string; rgb: string }> = {
-  boost: { color: BOOST_2610, rgb: "18,216,201" },
-  follow: { color: FOLLOW_2610, rgb: "143,92,255" },
-  friend: { color: FRIEND_2610, rgb: "255,90,210" },
+  boost: { color: BOOST_2610, rgb: "33,93,235" },
+  follow: { color: FOLLOW_2610, rgb: "252,64,118" },
+  friend: { color: FRIEND_2610, rgb: "255,134,169" },
 };
 const WHITE_EDGE = "box-shadow:0 0 0 1.5px #fff;";
 
@@ -160,13 +170,15 @@ export function profilePinHtml2610(o: ProfilePin2610): string {
   const selTail = o.selected && n === 1
     ? `<span data-seltail-2610="" style="position:absolute;left:11.5px;top:25.5px;width:9px;height:9px;border-radius:2px;background:${main.color};transform:rotate(45deg);box-shadow:0 1px 2px rgba(106,29,4,.3);"></span>`
     : "";
-  const edge = "box-shadow:0 0 0 .5px rgba(106,29,4,.25),0 1px 3px rgba(106,29,4,.35);";
+  // 667 (pack) — liseré blanc 2,5 px, ombre douce brune ; avec une photo, l'anneau du rôle est dehors (comme l'app).
+  const hasPhoto = !!o.avatar && roles.some((r) => r !== "owner");
+  const edge = `box-shadow:0 0 0 2.5px ${hasPhoto ? main.color : "#fff"},0 2px 5px 2px rgba(72,33,23,.32);`;
   const disc = n === 1
     ? `<span data-disc-2610="" style="position:absolute;inset:0;border-radius:50%;background:${main.color};${edge}"></span>`
     : `<span data-disc-2610="" style="position:absolute;inset:0;border-radius:50%;overflow:hidden;background:${main.color};${edge}"><svg viewBox="0 0 ${S} ${S}" width="${S}" height="${S}" aria-hidden="true" style="display:block;">${roles
         .map((r, i) => `<path d="${wedge(C, C, (i / n) * 360, ((i + 1) / n) * 360 - 0.01)}" fill="${ROLE_2610[r].color}"/>`)
         .join("")}</svg></span>`;
-  const glyph = `<span style="position:absolute;left:${C - 8.5}px;top:${C - 8.5}px;width:17px;height:17px;">${icon(n > 1 ? "owner" : roles[0], 17, "#fff")}</span>`;
+  const glyph = `<span style="position:absolute;left:${C - 9.5}px;top:${C - 9.5}px;width:19px;height:19px;">${lineIcon2610(n > 1 ? "owner" : roles[0], 19, "#fff")}</span>`;
   const badge = "position:absolute;border-radius:50%;display:flex;align-items:center;justify-content:center;";
   // 01/12 (BOB, Daniel : « pourquoi il y a pas ou très peu de photos de profil sur la PawMap » → « site et app ») —
   // la photo recouvre le centre ; 3 px de la couleur du rôle (ou du camembert multi-rôle) restent visibles autour.
@@ -182,10 +194,10 @@ export function profilePinHtml2610(o: ProfilePin2610): string {
     ? photoRaw.replace(/\/image\/upload\/(?:(?:[a-z]{1,2}_[^/,]+,?)+\/)?/, `/image/upload/${THUMB}/`)
     : photoRaw;
   const photo = photoUrl
-    ? `<img data-photo-2610="" src="${photoUrl.replace(/&/g, "&amp;")}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()" style="position:absolute;left:3px;top:3px;width:${S - 6}px;height:${S - 6}px;border-radius:50%;object-fit:cover;background:#fff;box-shadow:0 0 0 1px #fff;pointer-events:none;" />`
+    ? `<img data-photo-2610="" src="${photoUrl.replace(/&/g, "&amp;")}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()" style="position:absolute;left:3px;top:3px;width:${S - 6}px;height:${S - 6}px;border-radius:50%;object-fit:cover;background:#fff;box-shadow:0 0 0 1.75px #fff;pointer-events:none;" />`
     : "";
   const crown = o.premium
-    ? `<span data-crown-2610="" style="${badge}right:-5px;top:-5px;width:14px;height:14px;background:${GOLD_2610};box-shadow:0 0 0 1.5px #fff,0 1px 3px rgba(106,29,4,.3);"><svg viewBox="0 0 576 512" width="8.4" height="7" fill="${GOLD_ICON_2610}" aria-hidden="true" style="display:block;">${CROWN}</svg></span>`
+    ? `<span data-crown-2610="" style="${badge}right:-7.5px;top:-7.5px;width:16px;height:16px;background:${GOLD_2610};box-shadow:0 0 0 1.5px #fff,0 1px 2px rgba(33,7,2,.25);"><svg viewBox="0 0 100 100" width="9.6" height="8" fill="${GOLD_ICON_2610}" aria-hidden="true" style="display:block;"><path d="M0 12 27 52 50 0 73 52 100 12 88 100 12 100Z"/></svg></span>`
     : "";
   const rocket = haloKind === "boost"
     ? `<span data-rocket-2610="" style="${badge}left:-5px;top:-5px;width:13px;height:13px;background:${BOOST_2610};box-shadow:0 0 0 1.5px #fff,0 1px 3px rgba(106,29,4,.3);"><svg viewBox="0 0 24 24" width="9" height="9" fill="#0A2567" aria-hidden="true" style="display:block;">${ROCKET}</svg></span>`
@@ -195,7 +207,8 @@ export function profilePinHtml2610(o: ProfilePin2610): string {
     : "";
   // Multi-rôle : les mini-pastilles occupent le bas → les points remontent sur les côtés (jamais sur une mini-pastille).
   const lowLeft = n > 1 ? "left:-3px;bottom:9px;" : "left:-1px;bottom:-1px;";
-  const lowRight = n > 1 ? "right:-3px;bottom:9px;" : "right:-1px;bottom:-1px;";
+  // 667 — la coche (rosette) prend le bas droit d'un profil à un rôle : le point direct / en ligne remonte au milieu du bord droit.
+  const lowRight = n > 1 ? "right:-3px;bottom:9px;" : o.verified ? "right:-4px;top:12.5px;" : "right:-1px;bottom:-1px;";
   // Contrat 639 §5 : uniquement gardiens et promeneurs, uniquement quand l'appelant a lu `availableDot === true`.
   const available = o.availableDot === true && roles.some((r) => r !== "owner")
     ? `<span data-available-2610="" style="position:absolute;${lowLeft}width:8px;height:8px;border-radius:50%;background:${AVAILABLE_2610};${WHITE_EDGE}"></span>`
@@ -209,11 +222,12 @@ export function profilePinHtml2610(o: ProfilePin2610): string {
   // Coche « identité vérifiée » 10 px : le bas gauche revient au point « disponible » → milieu du bord
   // DROIT (mono-rôle) ; multi-rôle : haut, au centre (les côtés portent les points).
   const verified = o.verified
-    ? `<span data-verified-2610="" style="${badge}${n > 1 ? "left:11px;top:-5px" : "right:-5px;top:11px"};width:10px;height:10px;background:${VERIFIED_2610};box-shadow:0 0 0 1.5px #fff,0 1px 3px rgba(106,29,4,.3);"><svg viewBox="0 0 24 24" width="7" height="7" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>`
+    // 667 — rosette bleue au trait du pack sur un rond blanc de 17 px, en bas à droite (multi-rôle : en haut au centre).
+    ? `<span data-verified-2610="" style="${badge}${n > 1 ? "left:7.5px;top:-9px" : "right:-7px;bottom:-7px"};width:17px;height:17px;background:#fff;box-shadow:0 1px 3px rgba(16,46,108,.27);"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="display:block;"><path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z" fill="${VERIFIED_2610}"/><path d="M8.6 12.2l2.3 2.3 4.6-4.8" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`
     : "";
   const chips = n > 1
     ? `<span data-chips-2610="" style="position:absolute;left:50%;top:27px;transform:translateX(-50%);display:flex;gap:3px;">${roles
-        .map((r) => `<span style="width:12px;height:12px;border-radius:50%;background:${ROLE_2610[r].color};box-shadow:0 0 0 1.5px #fff,0 1px 2px rgba(106,29,4,.3);display:flex;align-items:center;justify-content:center;flex:none;">${icon(r, 8, "#fff")}</span>`)
+        .map((r) => `<span style="width:12px;height:12px;border-radius:50%;background:${ROLE_2610[r].color};box-shadow:0 0 0 1.5px #fff,0 1px 2px rgba(106,29,4,.3);display:flex;align-items:center;justify-content:center;flex:none;">${lineIcon2610(r, 8.5, "#fff", 2.8)}</span>`)
         .join("")}</span>`
     : "";
   const sf = surface2610(o.dark);

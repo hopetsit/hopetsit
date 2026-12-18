@@ -12,6 +12,7 @@
 // Zone cliquable ≥ 44 px même quand le disque fait 38 px.
 
 import { useEffect } from "react";
+import { MATERIAL_TO_LINE_667, PAPER_667, PawLineIcon667, SHADE_667, TONE_667, type Tone667 } from "@/components/PawLine667";
 
 export type JewelPalette = readonly [string, string, string];
 
@@ -95,6 +96,9 @@ export function PawMapFonts() {
 
 /** Icône Material Symbols Rounded pleine. */
 export function PawSymbol({ name, size = 20, color, gradient = false }: { name: string; size?: number; color?: string; gradient?: boolean }) {
+  // 18/12 (667) — les icônes de la carte sont les icônes AU TRAIT de l'app (mêmes tracés), dessinées en SVG.
+  const line = MATERIAL_TO_LINE_667[name];
+  if (line) return <PawLineIcon667 d={line} size={size} color={gradient ? "#FFFFFF" : color || "currentColor"} stroke={size <= 14 ? 2.5 : 2.2} />;
   return (
     <span
       aria-hidden="true"
@@ -138,7 +142,10 @@ export function PawJewel({
   active = false,
   badge,
   children,
+  tone,
 }: {
+  /** 18/12 (667) — teinte de l'outil, comme l'app (icône, fond quand il est actif ; jour et nuit). */
+  tone?: Tone667;
   palette: JewelPalette;
   icon?: string;
   label: string;
@@ -165,9 +172,9 @@ export function PawJewel({
       title={label}
       aria-pressed={active || undefined}
       className="hps-jewel hps-flat667 group relative grid shrink-0 place-items-center"
-      style={{ width: tap, height: tap, "--j1": palette[2], "--j2": palette[0] } as React.CSSProperties}
+      style={{ width: tap, height: tap, ...(tone ? { "--j1": TONE_667[tone].icon, "--j2": TONE_667[tone].iconN, "--j3": TONE_667[tone].tint, "--j4": TONE_667[tone].tintN } : { "--j1": palette[2], "--j2": palette[0] }) } as React.CSSProperties}
     >
-      <span className="hps-jewel-disc relative grid place-items-center rounded-[14px]" style={{ width: size, height: size }}>
+      <span className="hps-jewel-disc relative grid place-items-center rounded-full" style={{ width: size, height: size }}>
         <span className="relative grid place-items-center">{children ?? (icon ? <PawSymbol name={icon} size={glyph} /> : null)}</span>
         {badge ? <span className="absolute -right-1 -top-1">{badge}</span> : null}
       </span>
@@ -183,16 +190,9 @@ export function JewelDot() {
 /** Fond des barres et des pastilles de la carte (667, pack PawMap) : crème plein de jour, brun chaud la nuit, une ombre
  *  douce, aucun filet. (Avant : verre flouté — le flou au-dessus d'une carte qui bouge coûtait cher au téléphone.) */
 export function barGlass(dark: boolean): React.CSSProperties {
-  return dark
-    ? {
-        background: "#3B1A0E",
-        boxShadow: "0 8px 22px -10px rgba(33,7,2,0.75)",
-      }
-    : {
-        background: "#FFFAF1",
-        boxShadow: "0 8px 22px -10px rgba(124,34,4,0.45)",
-      };
+  // 18/12 (667) — mêmes valeurs que l'app (PawChrome667.paper / shade) : crème #FFFAF1, brun chaud #38241F la nuit.
+  return dark ? { background: PAPER_667.night, boxShadow: SHADE_667.night } : { background: PAPER_667.day, boxShadow: SHADE_667.day };
 }
 
 /** Feuille de style des bijoux (survol / appui, 150 ms). */
-export const JEWEL_CSS = `.hps-flat667{color:var(--j1)}[data-nuit667] .hps-flat667{color:var(--j2)}.hps-flat667:hover .hps-jewel-disc,.hps-flat667[aria-pressed="true"] .hps-jewel-disc{background:#FFE9DC}[data-nuit667] .hps-flat667:hover .hps-jewel-disc,[data-nuit667] .hps-flat667[aria-pressed="true"] .hps-jewel-disc{background:#5E2C18}.hps-jewel .hps-jewel-disc{transition:transform 150ms ease}.hps-jewel:hover .hps-jewel-disc{transform:translateY(-1px) scale(1.05)}.hps-jewel:active .hps-jewel-disc{transform:scale(.94)}.hps-jewel:focus-visible{outline:none}.hps-jewel:focus-visible .hps-jewel-disc{outline:2.5px solid #C73210;outline-offset:1px}@media (prefers-reduced-motion: reduce){.hps-jewel .hps-jewel-disc{transition:none}}`;
+export const JEWEL_CSS = `.hps-flat667{color:var(--j1)}[data-nuit667] .hps-flat667{color:var(--j2)}.hps-flat667:hover .hps-jewel-disc,.hps-flat667[aria-pressed="true"] .hps-jewel-disc{background:var(--j3,#FFE9DC)}[data-nuit667] .hps-flat667:hover .hps-jewel-disc,[data-nuit667] .hps-flat667[aria-pressed="true"] .hps-jewel-disc{background:var(--j4,#5E2C18)}.hps-jewel .hps-jewel-disc{transition:transform 150ms ease}.hps-jewel:hover .hps-jewel-disc{transform:translateY(-1px) scale(1.05)}.hps-jewel:active .hps-jewel-disc{transform:scale(.94)}.hps-jewel:focus-visible{outline:none}.hps-jewel:focus-visible .hps-jewel-disc{outline:2.5px solid #C73210;outline-offset:1px}@media (prefers-reduced-motion: reduce){.hps-jewel .hps-jewel-disc{transition:none}}`;
