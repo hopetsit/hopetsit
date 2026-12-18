@@ -10,8 +10,14 @@ export const isDark1812 = () => typeof document !== "undefined" && document.docu
 
 export function setDark1812(on: boolean) {
   const html = document.documentElement;
+  // Passage net : sans ça, les éléments animés traversent un mélange sale entre les deux couleurs.
+  const still = document.createElement("style");
+  still.textContent = "*,*::before,*::after{transition:none!important}";
+  document.head.appendChild(still);
   if (on) html.dataset.theme = "dark";
   else delete html.dataset.theme;
+  void getComputedStyle(document.body).opacity; // applique les nouvelles couleurs avant de rendre les animations
+  setTimeout(() => still.remove(), 400); // le temps que darkInline1812 ait fini aussi
   try { localStorage.setItem(THEME_KEY_1812, on ? "dark" : "light"); } catch { /* navigation privée : vaut pour cette page */ }
   window.dispatchEvent(new Event(THEME_EVENT_1812));
 }
