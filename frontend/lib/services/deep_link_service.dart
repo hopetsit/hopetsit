@@ -1397,7 +1397,7 @@ class DeepLinkService {
     if (t == 'application_rejected') {
       return postId.isNotEmpty ? postPath : '/bookings';
     }
-    if (t == 'new_request_nearby' || t == 'new_request_for_you' ||
+    if (t == 'still_free_1011' || t == 'new_request_nearby' || t == 'new_request_for_you' ||
         t == 'post_new' || t == 'post_application_eligible' ||
         t == 'application_rejected_other_accepted' ||
         t.startsWith('post_')) {
@@ -1602,18 +1602,31 @@ class DeepLinkService {
     // 08/12 (ZOE, lot C) — notification d'un fil déjà affiché : on y revient
     // au lieu d'empiler une deuxième copie de la même conversation.
     if (ChatOpen0812.bringToFront(conversationId)) return;
+    // 668 — une AUTRE conversation est devant : on ouvre bien la nouvelle
+    // (GetX ignore sinon un écran du même nom), sans y emporter le brouillon
+    // destiné à la première personne.
+    FocusManager.instance.primaryFocus?.unfocus();
+    try {
+      if (isSitter) {
+        Get.find<SitterChatController>().messageController.clear();
+      } else {
+        Get.find<ChatController>().messageController.clear();
+      }
+    } catch (_) {/* contrôleur absent : rien à vider */}
     if (isSitter) {
       Get.to(() => SitterIndividualChatScreen(
             conversationId: conversationId,
             contactName: name,
             contactImage: image,
-          ));
+          ),
+          preventDuplicates: false);
     } else {
       Get.to(() => IndividualChatScreen(
             conversationId: conversationId,
             contactName: name,
             contactImage: image,
-          ));
+          ),
+          preventDuplicates: false);
     }
   }
 

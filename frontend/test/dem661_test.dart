@@ -2,6 +2,7 @@
 //
 // Captures (rendu de test, vraies polices) :
 //   DEM661_SHOT=<dossier> DEM661_SHOT_NAME=demande_publier_avant flutter test test/dem661_test.dart
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -12,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:get_storage/get_storage.dart';
+import 'package:hopetsit/controllers/home_controller.dart';
 import 'package:hopetsit/controllers/publish_reservation_request_controller.dart';
 import 'package:hopetsit/controllers/quick_request649.dart' show Published649;
 import 'package:hopetsit/localization/v565/dem661_i18n.dart';
@@ -87,6 +89,15 @@ Finder _k(String k) => find.byKey(Key(k), skipOffstage: false);
 /// Appuis comptés entre « Publier une demande » et le retour à l'accueil.
 int _taps = 0;
 Object? _result;
+
+/// Les listes « près de moi » ne répondent jamais.
+class _Stuck668 extends HomeController {
+  @override
+  // ignore: must_call_super
+  void onInit() {}
+  @override
+  Future<void> reloadNearby664() => Completer<void>().future;
+}
 
 /// Accueil factice : son bouton ouvre le formulaire (1er appui compté) et
 /// garde ce que le formulaire rend.
@@ -274,6 +285,63 @@ void main() {
       expect(_taps, 7, reason: 'AVANT (ZOE, simulateur) : 16 appuis + 4 saisies');
       // ignore: avoid_print
       print('APPUIS 661 (garde) = $_taps');
+    });
+
+    testWidgets('668 : une liste « près de moi » muette ne retient pas la publication', (t) async {
+      _serve();
+      PublishReservationRequestController.contactAfterPublish661 = () async {};
+      Get.put<HomeController>(_Stuck668(), permanent: true);
+      await _openFromHome(t);
+      await _tap(t, _k('neo600_species_dog'));
+      await _tap(t, _k('dates620_service_pet_sitting'));
+      await _tap(t, _k('dem661_day_start'));
+      await _tap(t, find.text('OK'));
+      _c.budgetController.text = '40';
+      _c.onBudgetChanged('40');
+      await lotdSettle(t, frames: 2);
+      await _tap(t, _k('dem661_publish'));
+      await lotdSettle(t, frames: 8);
+      expect(find.byType(PublishReservationRequestScreen), findsNothing);
+      expect(_result, PublishReservationRequestController.kPublishedResult600);
+    });
+
+    // 668 (accord de Daniel du 18/12) — le serveur dit OÙ est la demande : l'écran « Demande publiée » montre les
+    // gardiens les plus proches de CE lieu ; l'accueil est déjà à jour dessous ; coordonnées proposées à la fermeture.
+    testWidgets('668 : lieu connu → les plus proches de la demande, puis l\'accueil et les coordonnées', (t) async {
+      lotdResponder = (req) {
+        if (req.method == 'POST' && req.url.path.endsWith('/posts')) {
+          return <String, dynamic>{
+            'post': <String, dynamic>{'id': 'p-new', 'location': <String, dynamic>{'city': 'Paris', 'lat': 48.87, 'lng': 2.31}},
+            'notified': 7,
+          };
+        }
+        if (req.url.path.endsWith('/sitters/nearby')) {
+          return <String, dynamic>{'sitters': <dynamic>[<String, dynamic>{'id': 's1', 'name': 'Léa B.', 'dailyRate': 20, 'distance': '1.00'}]};
+        }
+        return const <String, dynamic>{};
+      };
+      final contactAsked = <String>[];
+      PublishReservationRequestController.contactAfterPublish661 = () async => contactAsked.add('after');
+      await _openFromHome(t);
+      await _tap(t, _k('neo600_species_dog'));
+      await _tap(t, _k('dates620_service_pet_sitting'));
+      await _tap(t, _k('dem661_day_start'));
+      await _tap(t, find.text('OK'));
+      _c.budgetController.text = '40';
+      _c.onBudgetChanged('40');
+      await lotdSettle(t, frames: 2);
+      await _tap(t, _k('dem661_publish'));
+      await lotdSettle(t, frames: 12);
+      expect(find.byType(Published649Screen), findsOneWidget);
+      expect(_result, PublishReservationRequestController.kPublishedResult600);
+      expect(ownerReach655['p-new']?.notified, 7);
+      expect(lotdRequests.singleWhere((r) => r.path.endsWith('/sitters/nearby')).query['lat'], '48.87');
+      expect(_k('near668_s1'), findsOneWidget);
+      expect(contactAsked, isEmpty, reason: 'rien par-dessus cet écran');
+      Get.back<void>();
+      await lotdSettle(t, frames: 4);
+      expect(find.byKey(const Key('home_publish')), findsOneWidget);
+      expect(contactAsked, <String>['after']);
     });
 
     // 663 (Daniel, 12/12) — promenade : Jour / Heure de départ / Durée ; l'heure n'est plus facultative.

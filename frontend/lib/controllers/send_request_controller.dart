@@ -1,9 +1,9 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:hopetsit/utils/extra_pets667.dart';
 import 'package:hopetsit/data/network/api_client.dart';
-import 'package:hopetsit/utils/dates620.dart' show DateMode620, PricingEstimate620, estimateBody620, fetchEstimate620;
+import 'package:hopetsit/utils/dates620.dart' show PricingEstimate620, fetchEstimate620;
+import 'package:hopetsit/utils/direct_estimate668.dart';
 import 'package:hopetsit/utils/server_error_message.dart';
 import 'package:hopetsit/utils/pay_state667.dart';
 import 'package:hopetsit/utils/service_day650.dart';
@@ -42,6 +42,10 @@ class SendRequestController extends GetxController {
   final int? initialDuration667;
   final String? initialVenue667;
 
+  /// 668 — dates, heures, durée, animaux et service de la demande qui vient
+  /// d'être publiée. Null = écran comme avant.
+  final DirectWish668? wish668;
+
   SendRequestController({
     required this.serviceProviderName,
     required this.serviceProviderId,
@@ -52,6 +56,7 @@ class SendRequestController extends GetxController {
     this.initialDescription667 = '',
     this.initialDuration667,
     this.initialVenue667,
+    this.wish668,
     OwnerRepository? ownerRepository,
     WalkerRepository? walkerRepository,
   })  : _ownerRepository = ownerRepository ?? Get.find<OwnerRepository>(),
@@ -183,12 +188,47 @@ class SendRequestController extends GetxController {
     if ((initialVenue667 ?? '').isNotEmpty && selectedServiceType.value == 'house_sitting') {
       houseSittingVenue.value = initialVenue667;
     }
+    _applyWish668();
     // Fetch sitter details to get hourly rate for basePrice
     _loadSitterDetails();
     loadCommissionRate();
     _watchStay667();
+    if (wish668 != null) unawaited(refreshStay667());
     // Load owner's pets for dropdown
     loadMyPets();
+  }
+
+  void _applyWish668() {
+    final DirectWish668? w = wish668;
+    if (w == null) return;
+    // `_clearAllFields` l'a vidé ; l'envoi « dans la journée » en a besoin.
+    selectedTimeSlot.value = 'allday';
+    if (w.notes.isNotEmpty && descriptionController.text.isEmpty) descriptionController.text = w.notes;
+    if (serviceProviderRole == 'walker' && w.walkMinutes != null) selectedDuration.value = '${w.walkMinutes}';
+    if (w.startDate == null) return;
+    startDate.value = w.startDate;
+    endDate.value = w.endDate;
+    startTime.value = w.startTime;
+    endTime.value = w.endTime;
+    setFocusedDate(w.startDate!);
+    _syncWalkerEndIfNeeded();
+  }
+
+  /// 668 — garde demandée « dans la journée » : les heures restent
+  /// facultatives tant qu'AUCUNE n'est choisie (le serveur sait compter des
+  /// jours seuls). Une seule heure choisie : il faut les deux.
+  bool get hoursOptional668 =>
+      (wish668?.dayOnlyStay ?? false) &&
+      selectedServiceType.value == 'pet_sitting' &&
+      startTime.value == null &&
+      endTime.value == null;
+
+  /// 668 — durées proposées : les quatre habituelles, plus celle de la demande.
+  List<String> get walkDurations668 {
+    const List<String> usual = <String>['30', '60', '90', '120'];
+    final int? m = wish668?.walkMinutes;
+    if (m == null || usual.contains('$m')) return usual;
+    return <String>[...usual, '$m']..sort((String a, String b) => int.parse(a).compareTo(int.parse(b)));
   }
 
   /// 667 (ARGENT) — total d'une GARDE réservée en direct : celui du moteur du
@@ -216,41 +256,27 @@ class SendRequestController extends GetxController {
   }
 
   Future<void> refreshStay667() async {
-    final String service = selectedServiceType.value ?? '';
-    final DateTime? day = startDate.value;
     final int seq = ++_staySeq667;
-    final bool oneDay = service == 'day_care' || service == 'garderie';
-    final DateTime? last = endDate.value ?? (oneDay ? day : null);
-    final bool walk = service == 'dog_walking';
-    final int minutes = int.tryParse(selectedDuration.value ?? '') ?? 0;
-    // Promenade : le prix dépend de la durée, pas du jour.
-    final bool ready = walk ? minutes > 0 : (day != null && last != null);
-    if (service.isEmpty || !ready || !Get.isRegistered<ApiClient>()) {
+    // 668 — même corps que les cartes de « Demande publiée » : même prix.
+    final Map<String, dynamic>? body = directEstimateBody668(
+      service: selectedServiceType.value ?? '',
+      providerId: serviceProviderId,
+      providerRole: serviceProviderRole,
+      startDate: startDate.value,
+      endDate: endDate.value,
+      startTime: startTime.value,
+      endTime: endTime.value,
+      walkMinutes: int.tryParse(selectedDuration.value ?? '') ?? 0,
+      petCount: selectedPetIds.length,
+      venue: houseSittingVenue.value,
+    );
+    if (body == null || !Get.isRegistered<ApiClient>()) {
       stay667.value = null;
       stayLoading667.value = false;
       return;
     }
-    final bool hours = startTime.value != null && endTime.value != null;
     stayLoading667.value = true;
-    final PricingEstimate620? r = await fetchEstimate620(
-      Get.find<ApiClient>(),
-      // 667 — réservation DIRECTE : même calcul que la réservation enregistrée
-      // (tarif au mois compris). Sans ce drapeau, 30 jours affichaient le prix
-      // au jour alors que le serveur facture le mois.
-      // `petCount` : le serveur compte le supplément « animal en plus », une
-      // fois par animal au-delà du premier pour toute la réservation.
-      <String, dynamic>{'direct': true, 'petCount': math.max(1, selectedPetIds.length), if (walk) 'durationMinutes': minutes, ...estimateBody620(
-        serviceType: service,
-        dateMode: DateMode620.exact,
-        startDate: day == null ? DateTime.now() : (hours ? _combineDateTime(day, startTime.value) : day),
-        endDate: last == null ? (day ?? DateTime.now()) : (hours ? _combineDateTime(last, endTime.value) : last),
-        walkDurationMinutes: walk ? minutes : null,
-        dayOnly: !hours,
-        houseSittingVenue: houseSittingVenue.value,
-        providerId: serviceProviderId,
-        providerRole: serviceProviderRole == 'walker' ? 'walker' : 'sitter',
-      )},
-    );
+    final PricingEstimate620? r = await fetchEstimate620(Get.find<ApiClient>(), body);
     if (isClosed || seq != _staySeq667) return; // une question plus récente est partie
     stay667.value = r;
     stayLoading667.value = false;
@@ -345,6 +371,11 @@ class SendRequestController extends GetxController {
     if (serviceType != 'house_sitting') {
       houseSittingVenue.value = null;
     }
+    // 668 — garderie = un seul jour : la fin d'une garde choisie (ou reprise)
+    // avant ne doit pas rester, invisible, dans le prix.
+    if (isDayCare668(serviceType) && startDate.value != null && endDate.value != null) {
+      endDate.value = startDate.value;
+    }
   }
 
   void selectDuration(String duration) {
@@ -369,15 +400,10 @@ class SendRequestController extends GetxController {
     final start = startTime.value;
     if (start != null) {
       final minutes = int.tryParse(selectedDuration.value ?? '') ?? 60;
-      final totalMinutes = start.hour * 60 + start.minute + minutes;
       // Cap at 23:59 to avoid spilling into the next day; the walker UI
       // doesn't support multi-day slots and the backend expects End on
       // the same day as Start for dog_walking.
-      final capped = totalMinutes.clamp(0, 23 * 60 + 59);
-      endTime.value = TimeOfDay(
-        hour: capped ~/ 60,
-        minute: capped % 60,
-      );
+      endTime.value = walkEnd668(start, minutes);
     }
   }
 
@@ -392,6 +418,9 @@ class SendRequestController extends GetxController {
   // My pets (for dropdown). API expects petIds array (at least one).
   final RxList<PetModel> myPets = <PetModel>[].obs;
   final RxBool isPetsLoading = false.obs;
+
+  /// 668 — la liste n'a pas pu être lue (réseau) : « réessayer ».
+  final RxBool petsFailed668 = false.obs;
   final RxList<String> selectedPetIds = <String>[].obs;
 
   Future<void> loadMyPets() async {
@@ -400,6 +429,7 @@ class SendRequestController extends GetxController {
       final repo = Get.find<PetRepository>();
       final response = await repo.getMyPets();
       myPets.assignAll(response);
+      petsFailed668.value = false;
       // v584 — PawMap « réserver en 2 appuis » : mon premier animal est
       // déjà coché (l'utilisateur peut en changer).
       if (preselectFirstPet && selectedPetIds.isEmpty && myPets.isNotEmpty) {
@@ -407,13 +437,14 @@ class SendRequestController extends GetxController {
       }
       // 667 — les animaux de la dernière fois (ceux qui existent encore).
       if (selectedPetIds.isEmpty) {
-        for (final id in initialPetIds667) {
+        for (final id in initialPetIds667.isEmpty ? (wish668?.petIds ?? const <String>[]) : initialPetIds667) {
           if (myPets.any((p) => p.id == id)) togglePetSelection(id);
         }
       }
     } catch (e) {
       AppLogger.logError('Failed to load owner pets', error: e);
-      myPets.clear();
+      // 668 — une panne n'est pas « aucun animal » : ceux déjà lus restent.
+      petsFailed668.value = true;
     } finally {
       isPetsLoading.value = false;
     }
@@ -710,6 +741,8 @@ class SendRequestController extends GetxController {
     bool isAllDay = true,
     DateTime? fallbackDate,
   }) async {
+    if (isLoading.value) return; // 668 — un envoi à la fois
+    bool sent668 = false;
     // 667 — ce que la personne voit à l'instant de l'appui.
     final bool extraShown667 = extraPets667 != null;
     // Prefer startDate/startTime from Dates section; fallback to selectedDate/selectedTimeSlot
@@ -871,7 +904,7 @@ class SendRequestController extends GetxController {
         'timeSlot': selectedTimeSlot.value ?? '',
         'serviceType': selectedServiceType.value ?? '',
         'basePrice': basePrice,
-        if (selectedServiceType.value == 'house_sitting')
+        if (shouldShowHouseSittingVenue)
           'houseSittingVenue': houseSittingVenue.value ?? '',
       };
       if (selectedServiceType.value == 'dog_walking' &&
@@ -897,9 +930,10 @@ class SendRequestController extends GetxController {
             : null,
         startDate: startDateIso,
         endDate: endDateIso,
-        houseSittingVenue: selectedServiceType.value == 'house_sitting'
-            ? houseSittingVenue.value
-            : null,
+        // 668 — le lieu choisi part pour les 3 gardes qui le proposent : le
+        // total affiché en tient compte, la réservation doit faire pareil.
+        houseSittingVenue:
+            shouldShowHouseSittingVenue ? houseSittingVenue.value : null,
         // 650f — jours choisis sur place (« AAAA-MM-JJ ») ; sans heure = jour
         // seul. Un serveur plus ancien les ignore.
         serviceDay: ServiceDay650.dayOfPicked(
@@ -913,17 +947,22 @@ class SendRequestController extends GetxController {
         extraPet667: extraShown667,
       );
 
-      // Clear all fields before showing success message
-      _clearAllFields();
-
-      CustomSnackbar.showSuccess(
-        title: 'common_success'.tr,
-        message: 'request_send_success'.tr,
-      );
-
+      // 668 — la réservation EXISTE (créée, ou déjà là : `duplicate: true`) :
+      // plus rien de ce qui suit ne peut dire le contraire. Le bouton reste
+      // occupé jusqu'au départ de l'écran (pas de 2e envoi).
+      sent668 = true;
+      try {
+        CustomSnackbar.showSuccess(
+          title: 'common_success'.tr,
+          message: 'request_send_success'.tr,
+        );
+      } catch (e) {
+        AppLogger.logError('success message failed', error: e);
+      }
       // Navigate to home screen after a short delay to ensure snackbar is visible
       await Future.delayed(const Duration(milliseconds: 500));
-      Get.offAll(() => const BottomNavWrapper());
+      if (isClosed) return; // écran déjà quitté : on ne déplace pas la personne
+      BottomNavWrapper.returnHome668();
     } on ApiException catch (error) {
       // 667 — double appui : on attend, jamais d'erreur rouge ; devise : la
       // phrase du serveur est déjà dans la langue du propriétaire ; un code
@@ -939,12 +978,13 @@ class SendRequestController extends GetxController {
       }
     } catch (e) {
       AppLogger.logError('Failed to send request', error: e);
+      if (sent668) return;
       CustomSnackbar.showError(
         title: 'common_error'.tr,
         message: 'request_send_failed'.tr,
       );
     } finally {
-      isLoading.value = false;
+      if (!sent668) isLoading.value = false;
     }
   }
 

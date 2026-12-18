@@ -1,5 +1,6 @@
 import 'package:get/get.dart';
 import 'package:hopetsit/utils/json_safe655.dart';
+import 'package:hopetsit/utils/place_names668.dart';
 
 /// Simple model mirroring backend MapPOI documents.
 class MapPOI {
@@ -50,7 +51,7 @@ class MapPOI {
     }
     return MapPOI(
       id: j['_id']?.toString() ?? j['id']?.toString() ?? '',
-      title: (j['title'] as String?) ?? '',
+      title: placeName668((j['title'] as String?) ?? ''),
       description: (j['description'] as String?) ?? '',
       category: (j['category'] as String?) ?? 'other',
       latitude: lat,

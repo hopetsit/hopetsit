@@ -283,7 +283,8 @@ PawDirectState667 pawDirectState667({
               title: 'pm667_bar_end'.tr,
               sub: auto ? 'pm667_bar_end_auto'.tr : pet(ended),
               action: 'live0912_close'.tr,
-              color: PawChrome667.watch),
+              color: PawChrome667.watch,
+              centered: true),
           item: ended);
     }
   }

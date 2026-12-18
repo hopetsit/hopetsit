@@ -14,6 +14,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
+import 'package:hopetsit/utils/place_names668.dart';
 import 'package:hopetsit/data/network/api_client.dart';
 import 'package:hopetsit/data/network/api_exception.dart';
 import 'package:hopetsit/services/socket_service.dart';
@@ -145,14 +146,14 @@ class PreMeet667 {
       startAt: start,
       tz: _s(raw['tz']),
       durationMin: (_n(raw['durationMin']) ?? 30).round(),
-      placeLabel: _s(raw['placeLabel']),
+      placeLabel: placeName668(_s(raw['placeLabel'])),
       lat: _n(raw['lat']),
       lng: _n(raw['lng']),
       note: _s(raw['note']),
       history: <MeetStep667>[
         for (final dynamic x in h)
           if (x is Map && _d(x['startAt']) != null)
-            MeetStep667(startAt: _d(x['startAt'])!, placeLabel: _s(x['placeLabel']), by: _s(x['by'])),
+            MeetStep667(startAt: _d(x['startAt'])!, placeLabel: placeName668(_s(x['placeLabel'])), by: _s(x['by'])),
       ],
       outcome: _s(raw['outcome']),
       after: raw['after'] == true,

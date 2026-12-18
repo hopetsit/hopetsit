@@ -20,6 +20,8 @@ import 'package:hopetsit/repositories/post_repository.dart';
 import 'package:hopetsit/services/location_service.dart';
 import 'package:hopetsit/services/meta_events_636.dart';
 import 'package:hopetsit/controllers/quick_request649.dart' show Published649;
+import 'package:hopetsit/utils/direct_estimate668.dart' show DirectWish668;
+import 'package:hopetsit/views/guest/near668_data.dart' show Near668, NearProvider668, NearRequest668, loadNear668;
 import 'package:hopetsit/services/push_notification_service.dart';
 import 'package:hopetsit/views/guest/published649_screen.dart';
 import 'package:hopetsit/views/profile/widgets/contact_info_gate.dart'
@@ -1944,7 +1946,7 @@ class PublishReservationRequestController extends GetxController {
           }
         }
 
-        await _refreshFeedsAfterPublish();
+        unawaited(_refreshFeedsAfterPublish()); // 668 — jamais attendu : une liste muette retenait l'écran ~35 s
         await acknowledgeDates667(res667); // 667 — nouveau compte, nouveau prix : lus avant de continuer
 
         CustomSnackbar.showSuccess(
@@ -2057,7 +2059,7 @@ class PublishReservationRequestController extends GetxController {
       // Session v15 — refresh the feeds BEFORE popping the screen so the user
       // lands back on "Mes publications" with the freshly-published request
       // already visible. Used to require a full logout/login to show up.
-      await _refreshFeedsAfterPublish();
+      unawaited(_refreshFeedsAfterPublish()); // 668 — jamais attendu : une liste muette retenait l'écran ~35 s
 
       // 661 (B, décision de Daniel du 10/12) — plus d'écran « Demande
       // publiée » : retour DIRECT à l'accueil, dont la carte principale
@@ -2071,6 +2073,33 @@ class PublishReservationRequestController extends GetxController {
         markPublishedForHome661(created,
             walking: selectedServiceType.value == 'dog_walking');
         NotifNudge654.forceNextOwner661 = true;
+        // 668 (accord de Daniel du 18/12) — les gardiens ou promeneurs les
+        // plus proches, réservables tout de suite. SEULEMENT s'il y a quelqu'un
+        // (4 s au plus) : sinon retour direct à l'accueil (661, Daniel 10/12).
+        // L'accueil est déjà à jour dessous ; téléphone et adresse sont
+        // proposés APRÈS cet écran.
+        final NearRequest668? near668 =
+            Near668.connected && publishedScreenEnabled649() ? _near668(created) : null;
+        final List<NearProvider668> found668 = near668 == null
+            ? const <NearProvider668>[]
+            : await loadNear668(near668)
+                .timeout(const Duration(seconds: 4), onTimeout: () => const <NearProvider668>[]);
+        if (near668 != null && found668.isNotEmpty) {
+          final Published649 done668 = Published649(
+            postId: createdPostId617(created),
+            notified: notifiedCount636(created),
+            service: selectedServiceType.value ?? '',
+            accountCreated: false,
+            priceFixed: budgetAmount != null,
+            near: near668.withFound(found668),
+          );
+          Get.back(result: kPublishedResult600);
+          unawaited(() async {
+            await Get.to<void>(() => Published649Screen(done: done668));
+            await contactAfterPublish661();
+          }());
+          return;
+        }
         CustomSnackbar.showSuccess(
           title: 'dem661_done_title'.tr,
           message: notifiedLine649(notifiedCount636(created), selectedServiceType.value ?? ''),
@@ -2102,6 +2131,7 @@ class PublishReservationRequestController extends GetxController {
                 service: selectedServiceType.value ?? '',
                 accountCreated: false,
                 priceFixed: budgetAmount != null,
+                near: _near668(created),
               ),
             )));
       }
@@ -2142,6 +2172,36 @@ class PublishReservationRequestController extends GetxController {
     } finally {
       isSubmitting.value = false;
     }
+  }
+
+  /// 668 — la demande publiée, prête pour « Réserver » : son lieu (réponse du
+  /// serveur, sinon celui du formulaire), ses dates, ses animaux. Null sans
+  /// aucun lieu : l'écran d'avant.
+  NearRequest668? _near668(Map<String, dynamic> created) {
+    final Object? post = created['post'];
+    final Object? loc = post is Map ? post['location'] : null;
+    double? n(Object? v) => v is num ? v.toDouble() : null;
+    final double? lat = loc is Map ? n(loc['lat']) : null;
+    final double? lng = loc is Map ? n(loc['lng']) : null;
+    final bool server = lat != null && lng != null;
+    final double? useLat = server ? lat : userLat.value;
+    final double? useLng = server ? lng : userLng.value;
+    if (useLat == null || useLng == null) return null;
+    return NearRequest668(
+      postId: createdPostId617(created),
+      lat: useLat,
+      lng: useLng,
+      wish: DirectWish668(
+        service: selectedServiceType.value ?? '',
+        startDate: isDatesTbd ? null : startDate.value,
+        endDate: isDatesTbd ? null : endDate.value,
+        startTime: isDatesTbd ? null : startTime.value,
+        endTime: isDatesTbd ? null : endTime.value,
+        walkMinutes: int.tryParse(selectedDuration.value ?? ''),
+        petIds: selectedPetIds.toList(),
+        notes: notesController.text,
+      ),
+    );
   }
 
   /// 652 — coupe-circuit de compilation : `--dart-define=DONE_ZERO_652=false`

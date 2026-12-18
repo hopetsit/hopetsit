@@ -198,6 +198,34 @@ void main() {
   tearDown(Get.reset);
 
   group('en-tête de discussion — pilule jamais coupée', () {
+    // 668 (essai iPhone) — « Propriétaire » minuscule : la taille AFFICHÉE.
+    for (final width in [320.0, 375.0, 430.0]) {
+      testWidgets('668 : rôle lisible à ${width.toInt()} px à côté de « Partager ma position »', (tester) async {
+        _sizeTo(tester, width);
+        await tester.pumpWidget(_app(
+          Scaffold(
+            appBar: ChatHeaderBar(
+              session: _FakeSession(),
+              theme: ChatRoleTheme.sitter,
+              contactName: 'Thomas L.',
+              contactImage: '',
+              contactRole: () => 'owner',
+              actions: [
+                Builder(builder: (_) => PawFollowPill(key: const ValueKey<String>('pill'), label: 'cs_pf_pill_share'.tr, onTap: () {})),
+              ],
+            ),
+            body: const SizedBox.shrink(),
+          ),
+          lang: 'fr',
+        ));
+        await tester.pump(const Duration(milliseconds: 50));
+        final Finder role = find.byKey(const ValueKey<String>('chat667_peer_role'));
+        final double shown = tester.getRect(role).height / tester.renderObject<RenderBox>(role).size.height * 12.5;
+        expect(shown, greaterThanOrEqualTo(width < 375 ? 8 : 10), reason: '$shown');
+        expect(tester.takeException(), isNull);
+      });
+    }
+
     for (final width in [320.0, 375.0]) {
       for (final lang in _langs) {
         testWidgets('$lang à ${width.toInt()} px : suivre + partager', (tester) async {

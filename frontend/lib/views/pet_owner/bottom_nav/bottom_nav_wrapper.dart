@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
+import 'dart:async';
+
+import 'package:hopetsit/controllers/applications_controller.dart';
+import 'package:hopetsit/utils/map_ui_state.dart' show requestedTab;
 import 'package:hopetsit/controllers/bookings_controller.dart';
 import 'package:hopetsit/controllers/chat_controller.dart';
 import 'package:hopetsit/controllers/friend_controller.dart';
@@ -17,6 +21,24 @@ import 'package:hopetsit/controllers/home_controller.dart';
 
 class BottomNavWrapper extends StatefulWidget {
   const BottomNavWrapper({super.key});
+
+  static int _mounted668 = 0;
+
+  /// 668 — retour à l'accueil depuis un écran ouvert PAR-DESSUS : on y
+  /// revient, on ne le reconstruit pas. `Get.offAll` détruisait l'ancien
+  /// accueil APRÈS avoir monté le nouveau, et avec lui les contrôleurs que le
+  /// nouveau venait de trouver (candidatures, animaux, profil, carte).
+  static void returnHome668() {
+    if (_mounted668 == 0) {
+      Get.offAll(() => const BottomNavWrapper());
+      return;
+    }
+    Get.until((Route<dynamic> r) => r.isFirst);
+    requestedTab.value = 0;
+    if (Get.isRegistered<BookingsController>()) {
+      unawaited(Get.find<BookingsController>().loadBookings(silent: true));
+    }
+  }
 
   @override
   State<BottomNavWrapper> createState() => _BottomNavWrapperState();
@@ -37,6 +59,20 @@ class _BottomNavWrapperState extends State<BottomNavWrapper> {
   @override
   void initState() {
     super.initState();
+    BottomNavWrapper._mounted668++;
+
+    // 668 — les candidatures vivent aussi longtemps que la session (vidées à
+    // la déconnexion et au changement de profil). Un exemplaire lié à un
+    // ancien écran partirait avec lui : il est remplacé ici.
+    try {
+      if (Get.isRegistered<ApplicationsController>() &&
+          GetInstance().getInstanceInfo<ApplicationsController>().isPermanent != true) {
+        Get.delete<ApplicationsController>(force: true);
+      }
+      if (!Get.isRegistered<ApplicationsController>()) {
+        Get.put(ApplicationsController(), permanent: true);
+      }
+    } catch (_) {/* sans dépôt (test) : la page vit sans candidats */}
 
     if (!Get.isRegistered<NotificationsController>()) {
       Get.put(NotificationsController(), permanent: true);
@@ -96,6 +132,12 @@ class _BottomNavWrapperState extends State<BottomNavWrapper> {
         await Get.find<HomeController>().reloadNearby664();
       }
     });
+  }
+
+  @override
+  void dispose() {
+    BottomNavWrapper._mounted668--;
+    super.dispose();
   }
 
   @override

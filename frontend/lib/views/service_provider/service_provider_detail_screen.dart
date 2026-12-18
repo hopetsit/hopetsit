@@ -281,6 +281,7 @@ class _ServiceProviderDetailContent extends StatelessWidget {
                 return ProviderActionBar(
                   role: 'sitter',
                   rates: _shownRates(sitter),
+                  noRate668: sitter.hourlyRate <= 0 && sitter.dailyRate <= 0 && sitter.weeklyRate <= 0 && sitter.monthlyRate <= 0,
                   messageName: sitter.name,
                   messageLoading: controller.isStartingChat.value,
                   onBook: () => _book(context, sitter),

@@ -1,3 +1,4 @@
+import 'package:hopetsit/controllers/my_pets_controller.dart';
 import 'package:hopetsit/services/open_on_prefs_3110.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -1875,6 +1876,9 @@ class AuthController extends GetxController with WidgetsBindingObserver {
     _forceDelete<BookingsController>();
     _forceDelete<SitterBookingsController>();
     _forceDelete<WalkerBookingsController>();
+    // 668 — gardés, ils mouraient avec l'ancien écran juste après.
+    _forceDelete<ApplicationsController>();
+    _forceDelete<MyPetsController>();
     _forceDelete<NotificationsController>();
     _forceDelete<UnifiedNotificationController>();
   }
@@ -2185,6 +2189,7 @@ class AuthController extends GetxController with WidgetsBindingObserver {
     _forceDelete<SitterBookingsController>();
     _forceDelete<WalkerBookingsController>();
     _forceDelete<ApplicationsController>();
+    _forceDelete<MyPetsController>(); // 668 — les animaux du compte précédent
     _forceDelete<NotificationsController>();
     _forceDelete<UnifiedNotificationController>();
     _forceDelete<ChatController>();

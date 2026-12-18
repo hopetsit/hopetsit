@@ -1,5 +1,6 @@
 import 'package:hopetsit/utils/extra_pets667.dart';
 import 'package:hopetsit/utils/dates620.dart' show PricingEstimate620;
+import 'package:hopetsit/utils/direct_estimate668.dart' show DirectWish668;
 import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/utils/duration_label656.dart';
 import 'package:flutter/material.dart';
@@ -54,6 +55,10 @@ class SendRequestScreen extends StatefulWidget {
   final int? initialDuration667;
   final String? initialVenue667;
 
+  /// 668 — la demande qui vient d'être publiée : dates, heures, durée et
+  /// animaux déjà remplis, modifiables. Null = écran comme avant.
+  final DirectWish668? wish668;
+
   const SendRequestScreen({
     super.key,
     required this.serviceProviderName,
@@ -71,6 +76,7 @@ class SendRequestScreen extends StatefulWidget {
     this.initialDescription667 = '',
     this.initialDuration667,
     this.initialVenue667,
+    this.wish668,
   });
 
   @override
@@ -87,15 +93,27 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
       ? AppColors.greenColor
       : const Color(0xFF2B6AFD);
 
-  @override
-  Widget build(BuildContext context) {
-    // Delete existing controller if it exists to ensure fresh state
-    final tag = 'send_request_${widget.serviceProviderId}';
-    if (Get.isRegistered<SendRequestController>(tag: tag)) {
-      Get.delete<SendRequestController>(tag: tag);
-    }
+  /// 668 — la même couleur, ÉCRITE (texte, icône) : éclaircie en sombre, où
+  /// le bleu du gardien ne se lisait pas sur le bleu nuit.
+  Color get _roleInk668 => D667.dark(context) ? D667.accent(context, _roleColor) : _roleColor;
 
-    final controller = Get.put(
+  String get _tag668 => 'send_request_${widget.serviceProviderId}';
+  late final SendRequestController _controller668;
+
+  /// Un appui en cours (coordonnées à compléter, envoi) : les suivants ne
+  /// comptent pas.
+  bool _busy668 = false;
+
+  /// 668 — créé UNE fois. Il était recréé à chaque `build` : le clavier, une
+  /// rotation ou le thème effaçaient la saisie, et l'envoi finissait sur un
+  /// contrôleur détruit (« Impossible d'envoyer » alors que c'était parti).
+  @override
+  void initState() {
+    super.initState();
+    if (Get.isRegistered<SendRequestController>(tag: _tag668)) {
+      Get.delete<SendRequestController>(tag: _tag668, force: true);
+    }
+    _controller668 = Get.put(
       SendRequestController(
         serviceProviderName: widget.serviceProviderName,
         serviceProviderId: widget.serviceProviderId,
@@ -106,9 +124,24 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
         initialDescription667: widget.initialDescription667,
         initialDuration667: widget.initialDuration667,
         initialVenue667: widget.initialVenue667,
+        wish668: widget.wish668,
       ),
-      tag: tag,
+      tag: _tag668,
     );
+  }
+
+  @override
+  void dispose() {
+    if (Get.isRegistered<SendRequestController>(tag: _tag668) &&
+        identical(Get.find<SendRequestController>(tag: _tag668), _controller668)) {
+      Get.delete<SendRequestController>(tag: _tag668, force: true);
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final SendRequestController controller = _controller668;
 
     return Scaffold(
       // v18.9.7 — léger background neutre pour contraster avec les cards.
@@ -116,7 +149,7 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
       appBar: AppBar(
         backgroundColor: AppColors.scaffold(context),
         elevation: 0,
-        iconTheme: IconThemeData(color: _roleColor),
+        iconTheme: IconThemeData(color: _roleInk668),
         leading: BackButton(),
         title: PoppinsText(
           text: 'send_request_title'.tr,
@@ -171,13 +204,15 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
                   final isWalker = widget.serviceProviderRole == 'walker';
                   final isDayCare =
                       svc == 'day_care' || svc == 'garderie';
+                  // 668 — garde « dans la journée » : heures facultatives.
+                  final noHour = controller.hoursOptional668;
                   final missingDates = controller.startDate.value == null ||
-                      controller.startTime.value == null ||
+                      (!noHour && controller.startTime.value == null) ||
                       (isDayCare && controller.endTime.value == null) ||
                       (!isWalker &&
                           !isDayCare &&
                           (controller.endDate.value == null ||
-                              controller.endTime.value == null));
+                              (!noHour && controller.endTime.value == null)));
                   return _sectionCard(
                     context: context,
                     icon: Icons.calendar_today_rounded,
@@ -250,7 +285,7 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
                         : 'send_request_button'.tr,
                     onTap: controller.isLoading.value
                         ? null
-                        : () async {
+                        : () => _once668(() async {
                             // v20.0.14 — check required sections before
                             // sending. If any missing, turn them orange via
                             // attemptedSubmit.
@@ -267,12 +302,13 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
                                 widget.serviceProviderRole == 'walker';
                             final missingStartDate =
                                 controller.startDate.value == null;
+                            final noHour = controller.hoursOptional668; // 668
                             final missingStartTime =
-                                controller.startTime.value == null;
+                                !noHour && controller.startTime.value == null;
                             final missingEnd = !isWalker &&
                                 !isDayCare &&
                                 (controller.endDate.value == null ||
-                                    controller.endTime.value == null);
+                                    (!noHour && controller.endTime.value == null));
                             final missingEndTimeDayCare = isDayCare &&
                                 controller.endTime.value == null;
                             final hasAnyMissing = missingService ||
@@ -307,11 +343,11 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
                                 role: 'owner')) {
                               return;
                             }
-                            controller.sendRequest(
+                            await controller.sendRequest(
                               isAllDay: controller.isAllDay.value,
                               fallbackDate: controller.focusedDate.value,
                             );
-                          },
+                          }),
                     bgColor: _roleColor,
                     textColor: AppColors.whiteColor,
                     height: 48.h,
@@ -350,6 +386,16 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
       ),
         ),
     );
+  }
+
+  Future<void> _once668(Future<void> Function() action) async {
+    if (_busy668) return;
+    _busy668 = true;
+    try {
+      await action();
+    } finally {
+      _busy668 = false;
+    }
   }
 
   /// v18.9.7 — wrapper card uniforme pour toutes les sections du formulaire
@@ -399,7 +445,7 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
                   borderRadius: BorderRadius.circular(10.r),
                 ),
                 alignment: Alignment.center,
-                child: Icon(icon, size: 18.sp, color: _roleColor),
+                child: Icon(icon, size: 18.sp, color: _roleInk668),
               ),
               SizedBox(width: 10.w),
               Expanded(
@@ -436,9 +482,37 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
           child: const Center(child: CircularProgressIndicator()),
         );
       }
+      if (controller.myPets.isEmpty && controller.petsFailed668.value) {
+        // 668 — réseau coupé : on ne dit pas « Aucun animal ».
+        return InkWell(
+          key: const ValueKey<String>('near668_pets_retry'),
+          borderRadius: BorderRadius.circular(16.r),
+          onTap: controller.loadMyPets,
+          child: Padding(
+            padding: EdgeInsets.symmetric(vertical: 10.h),
+            child: Row(children: [
+              Icon(Icons.refresh_rounded, size: 20.sp, color: _roleInk668),
+              SizedBox(width: 10.w),
+              Expanded(
+                child: InterText(
+                  text: 'near668_pets_error'.tr,
+                  fontSize: 14.sp,
+                  color: AppColors.textSecondary(context),
+                  maxLines: 4,
+                ),
+              ),
+            ]),
+          ),
+        );
+      }
       if (controller.myPets.isEmpty) {
         return GestureDetector(
-          onTap: () => Get.to(() => const MyPetsScreen()),
+          // 668 — un animal ajouté apparaît au retour (nouveau compte : sans
+          // cela la liste restait vide et la demande ne pouvait pas partir).
+          onTap: () async {
+            await Get.to(() => const MyPetsScreen());
+            if (!controller.isClosed) await controller.loadMyPets();
+          },
           child: Container(
             height: 50.h,
             padding: EdgeInsets.symmetric(horizontal: 16.w),
@@ -487,7 +561,7 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
               child: InterText(
                 text: countLabel,
                 fontSize: 12.sp,
-                color: count > 0 ? _roleColor : AppColors.greyColor,
+                color: count > 0 ? _roleInk668 : AppColors.textSecondary(context),
               ),
             ),
           ),
@@ -513,13 +587,16 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
                     selected: isSel,
                     onSelected: (_) => controller.togglePetSelection(p.id),
                     selectedColor: AppColors.softTint(_roleColor, 0.18),
-                    checkmarkColor: _roleColor,
+                    checkmarkColor: _roleInk668,
                   );
                 }),
                 ActionChip(
                   avatar: const Icon(Icons.add, size: 16),
                   label: Text('publish_request_add_pet'.tr),
-                  onPressed: () => Get.to(() => const MyPetsScreen()),
+                  onPressed: () async {
+                    await Get.to(() => const MyPetsScreen());
+                    if (!controller.isClosed) await controller.loadMyPets(); // 668
+                  },
                 ),
               ],
             ),
@@ -661,6 +738,16 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
                   _pickDate(context, controller, isStart: false),
               onTimeTap: () =>
                   _pickTime(context, controller, isStart: false),
+            ),
+          ],
+          if (controller.hoursOptional668) ...[
+            SizedBox(height: 8.h),
+            InterText(
+              key: const ValueKey<String>('near668_hours_optional'),
+              text: 'near668_hours_optional'.tr,
+              fontSize: 12.sp,
+              color: AppColors.textSecondary(context),
+              maxLines: 4,
             ),
           ],
           // Show validation error message if exists
@@ -956,7 +1043,7 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
                     size: 15.sp,
                     color: isSelected
                         ? AppColors.whiteColor
-                        : _roleColor,
+                        : _roleInk668,
                   ),
                   SizedBox(width: 6.w),
                   InterText(
@@ -983,7 +1070,7 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
         runSpacing: 10.h,
         // Session v15-3 — align walk duration presets with the Publish flow
         // (publish_reservation_request_controller.promenadeMinutes).
-        children: const ['30', '60', '90', '120'].map((duration) {
+        children: controller.walkDurations668.map((duration) {
           final isSelected = controller.selectedDuration.value == duration;
           return GestureDetector(
             onTap: () => controller.selectDuration(duration),
@@ -1022,7 +1109,7 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
                     size: 15.sp,
                     color: isSelected
                         ? AppColors.whiteColor
-                        : _roleColor,
+                        : _roleInk668,
                   ),
                   SizedBox(width: 6.w),
                   InterText(
@@ -1092,7 +1179,7 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
                   Icon(
                     icon,
                     size: 15.sp,
-                    color: selected ? AppColors.whiteColor : _roleColor,
+                    color: selected ? AppColors.whiteColor : _roleInk668,
                   ),
                   SizedBox(width: 6.w),
                   InterText(
@@ -1286,19 +1373,19 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
               ],
             ),
             SizedBox(height: 10.h),
-            // Grand total — tu paies
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
+            // Grand total — tu paies (668 : passe à la ligne, jamais coupé)
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.end,
+              spacing: 8.w,
               children: [
                 PoppinsText(
                   // v23.1 part 243 — i18n. Was hardcoded FR 'À confirmer'.
                   text: totalText ?? 'send_request_total_pending'.tr,
                   fontSize: 28.sp,
                   fontWeight: FontWeight.w800,
-                  color: _roleColor,
+                  color: _roleInk668,
                 ),
-                if (totalText != null) ...[
-                  SizedBox(width: 8.w),
+                if (totalText != null)
                   Padding(
                     padding: EdgeInsets.only(bottom: 6.h),
                     child: InterText(
@@ -1308,7 +1395,6 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
                       color: AppColors.textSecondary(context),
                     ),
                   ),
-                ],
               ],
             ),
             SizedBox(height: 12.h),
@@ -1329,7 +1415,7 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
                       _buildBreakdownRow(
                         context,
                         icon: Icons.event_available_rounded,
-                        iconColor: _roleColor,
+                        iconColor: _roleInk668,
                         label: 'xpet667_service'.tr,
                         amount: CurrencyHelper.format(shownCur, ((ownerTotal - commission - extra.total) * 100).round() / 100),
                       ),
@@ -1339,7 +1425,7 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
                         child: _buildBreakdownRow(
                           context,
                           icon: Icons.pets_rounded,
-                          iconColor: _roleColor,
+                          iconColor: _roleInk668,
                           label: extra.label,
                           amount: extra.value(shownCur),
                         ),
@@ -1349,7 +1435,7 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
                     _buildBreakdownRow(
                       context,
                       icon: Icons.check_circle_rounded,
-                      iconColor: const Color(0xFF078A3C),
+                      iconColor: D667.dark(context) ? D667.accent(context, const Color(0xFF078A3C)) : const Color(0xFF078A3C),
                       label: 'send_request_provider_receives'.tr,
                       amount:
                           CurrencyHelper.format(shownCur, providerGross) /* 624 */,
@@ -1374,12 +1460,12 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
                     _buildBreakdownRow(
                       context,
                       icon: Icons.payments_rounded,
-                      iconColor: _roleColor,
+                      iconColor: _roleInk668,
                       label: 'send_request_you_pay'.tr,
                       amount:
                           CurrencyHelper.format(shownCur, ownerTotal) /* 624 */,
                       boldAmount: true,
-                      emphasisColor: _roleColor,
+                      emphasisColor: _roleInk668,
                     ),
                   ],
                 ),

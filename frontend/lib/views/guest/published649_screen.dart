@@ -18,6 +18,8 @@ import 'package:hopetsit/services/firebase_analytics_service.dart';
 import 'package:hopetsit/services/location_service.dart';
 import 'package:hopetsit/services/meta_events_service.dart';
 import 'package:hopetsit/services/push_notification_service.dart';
+import 'package:hopetsit/views/guest/near668.dart' show NearProviders668;
+import 'package:hopetsit/views/guest/near668_data.dart' show Near668;
 import 'package:hopetsit/views/guest/need649_screen.dart' show countryName650;
 import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/views/auth/widgets/entry667.dart';
@@ -177,6 +179,11 @@ class _Published649ScreenState extends State<Published649Screen> {
     final Color ok = entryOk667(context);
     final bool mustAsk = _mustAsk == true;
     final String place = placeLine650(widget.done);
+    // 668 — les personnes les plus proches, réservables tout de suite. La
+    // question des notifications passe alors juste AVANT elles (son bouton
+    // reste fixe en bas) : la liste ne la repousse pas hors de l'écran.
+    final bool near = Near668.on && widget.done.near != null;
+    final List<Widget> notif = _notifState(context, mustAsk: mustAsk, ink: ink, muted: muted, ok: ok);
     // 667 — page crème, bandeau avec Rex, les trois étapes en tuiles.
     return EntryPage667(
       bottom: Column(
@@ -231,6 +238,7 @@ class _Published649ScreenState extends State<Published649Screen> {
               ),
             ]),
           ),
+        if (near) ...<Widget>[...notif, NearProviders668(request: widget.done.near!)],
         Container(
           padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
           decoration: BoxDecoration(color: D667.card(context), borderRadius: BorderRadius.circular(22)),
@@ -272,6 +280,16 @@ class _Published649ScreenState extends State<Published649Screen> {
           ),
         ),
         const SizedBox(height: 10),
+        if (!near) ...notif,
+      ],
+    );
+  }
+
+  /// La question des notifications, ou « c'est activé ».
+  List<Widget> _notifState(BuildContext context,
+      {required bool mustAsk, required Color ink, required Color muted, required Color ok}) {
+    const Color accent = AppColors.primaryColor;
+    return <Widget>[
         if (mustAsk)
           Container(
             key: const Key('need649_notif_card'),
@@ -309,7 +327,6 @@ class _Published649ScreenState extends State<Published649Screen> {
               ),
             ],
           ),
-      ],
-    );
+    ];
   }
 }

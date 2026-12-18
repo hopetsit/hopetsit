@@ -173,6 +173,9 @@ class _SitterIndividualChatScreenState
       // on ne recharge JAMAIS (le rechargement faisait sauter le focus →
       // clavier refermé « tout seul »).
       if (_inputFocusNode.hasFocus) return;
+      // 668 — cachée sous une autre conversation, celle-ci ne reprend jamais
+      // la main ; elle se recharge quand on y revient.
+      if (_route0812?.isCurrent == false) return;
       if (mounted &&
           chatController.currentChatId.value != widget.conversationId) {
         chatController.setContactInfo(widget.contactName, widget.contactImage);

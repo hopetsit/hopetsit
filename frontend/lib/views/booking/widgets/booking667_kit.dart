@@ -25,7 +25,7 @@ import 'package:hopetsit/utils/app_colors.dart';
 import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/utils/server_error_message.dart' show displayError667;
 import 'package:hopetsit/utils/status_bar667.dart';
-import 'package:hopetsit/views/chat_shared/chat667_kit.dart' show pop667, inter667;
+import 'package:hopetsit/views/chat_shared/chat667_kit.dart' show hasPageBelow668, pop667, inter667;
 import 'package:hopetsit/widgets/role_chip.dart' show roleLabelKey;
 import 'package:hopetsit/widgets/rex667.dart';
 import 'package:hopetsit/widgets/one_line657.dart';
@@ -159,6 +159,8 @@ class ResaHeader667 extends StatelessWidget {
   Widget build(BuildContext context) {
     final Role667 r = D667.role(role);
     final double top = (MediaQuery.paddingOf(context).top < 20 ? 20 : MediaQuery.paddingOf(context).top) + 6;
+    // 668 — jamais de flèche sans page à fermer (voir `hasPageBelow668`).
+    final bool canGoBack = showBack && hasPageBelow668(context);
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: StatusBar667.page(context),
       child: Container(
@@ -167,7 +169,7 @@ class ResaHeader667 extends StatelessWidget {
         padding: EdgeInsets.fromLTRB(16, top, 16, 2),
         child: LayoutBuilder(
           builder: (BuildContext context, BoxConstraints c) {
-            final double backW = showBack ? 48 : 0;
+            final double backW = canGoBack ? 48 : 0;
             final double room = c.maxWidth - backW;
             final Widget titleText = Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -189,7 +191,7 @@ class ResaHeader667 extends StatelessWidget {
                 ),
               ],
             );
-            final Widget? back = showBack
+            final Widget? back = canGoBack
                 ? Padding(
                     padding: const EdgeInsets.only(right: 8),
                     child: RoundButton667(

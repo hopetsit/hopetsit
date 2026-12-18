@@ -673,6 +673,12 @@ void main() {
       expect(b['timeTo'], '16:25');
       expect(f.done?.postId, 'p663');
       expect(QuickRequest649Controller.storedDraft650(), isNull, reason: 'brouillon oublié une fois publiée');
+      // 668 — « Réserver » repart de la même promenade.
+      final wish = f.done!.near!.wish;
+      expect(wish.providerRole, 'walker');
+      expect(wish.startDate, _today(0, 0));
+      expect(wish.startTime, const TimeOfDay(hour: 15, minute: 25));
+      expect(wish.walkMinutes, 60);
       expect(t.takeException(), isNull);
       await _finish(t, f.c);
     });

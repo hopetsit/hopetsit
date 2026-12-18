@@ -281,6 +281,10 @@ class _ContactInfoSheetState extends State<_ContactInfoSheet> {
   /// coupée : « Veuillez entrer un numéro de t… »).
   String? _phoneError;
 
+  /// 668 — après un premier essai, chaque champ se juge à la frappe :
+  /// « Entre ton adresse » ne reste plus sous une adresse déjà écrite.
+  bool _tried668 = false;
+
   String? _phoneProblem(String? v) {
     final n = PhonePrefix.nationalNumber(v ?? '', _dial);
     if (n.isEmpty) return 'error_phone_required'.tr;
@@ -357,7 +361,10 @@ class _ContactInfoSheetState extends State<_ContactInfoSheet> {
   Future<void> _save() async {
     FocusScope.of(context).unfocus();
     final phoneError = _phoneProblem(_phone.text);
-    setState(() => _phoneError = phoneError);
+    setState(() {
+      _phoneError = phoneError;
+      _tried668 = true;
+    });
     final fieldsOk = _formKey.currentState?.validate() ?? false;
     if (!fieldsOk || phoneError != null) return;
     setState(() => _saving = true);
@@ -452,6 +459,7 @@ class _ContactInfoSheetState extends State<_ContactInfoSheet> {
       minLines: 1,
       textCapitalization: textCapitalization,
       validator: validator,
+      autovalidateMode: _tried668 ? AutovalidateMode.always : AutovalidateMode.disabled,
       onChanged: onChanged,
       cursorColor: profileAccentFor(widget.role),
       style: P662.body(context),

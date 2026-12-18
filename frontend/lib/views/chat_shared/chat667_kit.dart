@@ -159,6 +159,17 @@ class HeaderFace667 extends StatelessWidget {
   }
 }
 
+/// 668 (Daniel, Android : « la flèche retour ne réagit pas ») — y a-t-il
+/// vraiment une page SOUS celle-ci ? `Navigator.canPop()` répond pour toute
+/// la pile : dès qu'une page ou une fenêtre était ouverte AU-DESSUS d'un
+/// onglet et que l'onglet se redessinait (barres système, thème), il affichait une
+/// flèche ; elle restait ensuite, et `maybePop()` n'avait rien à fermer.
+/// Seule compte la route de la page elle-même.
+bool hasPageBelow668(BuildContext context) {
+  final ModalRoute<dynamic>? route = ModalRoute.of(context);
+  return route != null && route.canPop && !route.isFirst;
+}
+
 /// En-tête des pages d'onglet (Chat, Réservations) : bloc pleine largeur en
 /// dégradé 135° du rôle, coins bas 30, heure du téléphone en blanc. Mêmes
 /// proportions que l'en-tête des accueils v2.
@@ -195,6 +206,7 @@ class TabHeader667 extends StatelessWidget {
     final Role667 r = D667.role(role);
     final double top = math.max(MediaQuery.paddingOf(context).top, 20) + 6;
     final bool person = name != null;
+    final bool back = showBack && hasPageBelow668(context); // 668
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: StatusBar667.colored(),
       child: Container(
@@ -213,7 +225,7 @@ class TabHeader667 extends StatelessWidget {
           padding: EdgeInsets.fromLTRB(16, top, 16, 18),
           child: Row(
             children: <Widget>[
-              if (showBack) ...<Widget>[
+              if (back) ...<Widget>[
                 GlassButton667(
                   key: const ValueKey<String>('tab_header667_back'),
                   icon: Icons.arrow_back_ios_new_rounded,

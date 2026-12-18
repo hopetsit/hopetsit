@@ -36,7 +36,7 @@ class NotificationPrefsController extends GetxController {
   /// Sons disponibles — valeurs FIGÉES par le contrat §2.
   static const List<String> sounds = <String>[
     'default',
-    'frog', // v565 — Daniel : grenouille (son par défaut)
+    'frog', // grenouille (son par défaut jusqu'au 18/12)
     'bark',
     'meow',
     'tweet', // = hibou depuis le 18/09 (id conservé pour les canaux/serveur)
@@ -50,7 +50,7 @@ class NotificationPrefsController extends GetxController {
   final RxBool loading = false.obs;
   final RxBool saving = false.obs;
   final RxString error = ''.obs;
-  final RxString sound = 'frog'.obs;
+  final RxString sound = 'default'.obs;
   final RxMap<String, bool> categories = <String, bool>{
     for (final k in categoryKeys) k: true,
   }.obs;

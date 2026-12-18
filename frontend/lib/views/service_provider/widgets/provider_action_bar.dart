@@ -25,6 +25,7 @@ class ProviderActionBar extends StatelessWidget {
     required this.onBook,
     required this.onMessage,
     this.canBook = true,
+    this.noRate668 = false,
     this.askFirst = false,
     this.messageLocked = false,
     this.messageLoading = false,
@@ -41,6 +42,10 @@ class ProviderActionBar extends StatelessWidget {
   /// Réserver est proposé à TOUS les spectateurs, sauf sur sa propre fiche
   /// (où la barre n'est pas affichée du tout).
   final bool canBook;
+
+  /// 668 — aucun tarif réservable : « Tarif à venir » à la place de
+  /// « Réserver » (la demande aurait été refusée à l'envoi), Message reste.
+  final bool noRate668;
 
   /// « Demander une réservation » quand il faut d'abord une demande acceptée.
   final bool askFirst;
@@ -67,7 +72,19 @@ class ProviderActionBar extends StatelessWidget {
       return PublicProfileActionBar(child: message);
     }
     final String? writeName = (messageName ?? '').trim().isEmpty ? null : messageName!.trim();
-    final Widget book = PawSignatureButton(
+    final Widget book = noRate668
+        ? Padding(
+            key: const ValueKey<String>('provider_no_rate668'),
+            padding: EdgeInsets.symmetric(vertical: 8.h),
+            child: Center(
+              child: Text(
+                ((rates.visit ?? 0) > 0 ? 'near668_sub_visit' : 'near668_no_rate').tr,
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w800, color: AppColors.textPrimary(context)),
+              ),
+            ),
+          )
+        : PawSignatureButton(
         key: const ValueKey<String>('provider_book'),
         label: askFirst
             ? 'pawmap_profile_ask_booking'.tr

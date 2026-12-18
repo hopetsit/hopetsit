@@ -661,6 +661,7 @@ class BookingHubCard0812 extends StatelessWidget {
           // Maquette : modifier les dates ou le prix (demande publiée, pas payée).
           if (ask && isOwner)
             Obx(() {
+              ownerReachLoaded655.value; // 668 — toujours un observable lu, même sans candidatures
               final app = appOfBooking667(b.id);
               if (app == null || (app.postId ?? '').isEmpty) return const SizedBox.shrink();
               return Center(

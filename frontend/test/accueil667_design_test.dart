@@ -336,7 +336,7 @@ void _noRawKey(WidgetTester tester, String where) {
     final Text t = e.widget as Text;
     final String s = (t.data ?? t.textSpan?.toPlainText() ?? '').trim();
     expect(_rawKey.hasMatch(s), isFalse, reason: '$where : clé brute « $s »');
-    expect(RegExp(r'\{[a-z]+\}|@[a-z]+\b').hasMatch(s) && !s.contains('gmail'), isFalse,
+    expect(RegExp(r'\{[a-z]+\}|@[a-z]+\b').hasMatch(s) && !s.contains('contact@hopetsit.com'), isFalse,
         reason: '$where : variable non remplie « $s »');
   }
 }

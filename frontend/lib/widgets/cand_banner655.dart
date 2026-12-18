@@ -7,6 +7,7 @@
 // « 12 gardiens prévenus » (champ `reach0512` de GET /posts/my, audit ZOE P1
 // n°5). Rien de faux quand le champ manque.
 
+import 'package:hopetsit/utils/design667.dart';
 import 'package:hopetsit/utils/units657.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -359,7 +360,7 @@ class CandFaces655 extends StatelessWidget {
           height: d,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: Color.lerp(tone, Colors.white, 0.82),
+            color: D667.tint(context, tone), // 668 — teinte franche, plus de gris chaud
             shape: BoxShape.circle,
             border: Border.all(color: ring, width: 2),
           ),
@@ -367,7 +368,7 @@ class CandFaces655 extends StatelessWidget {
             text: '+$extra',
             fontSize: 12,
             fontWeight: FontWeight.w800,
-            color: AppColors.accentOn(context, tone),
+            color: D667.onTint(context, tone),
           ),
         ),
       ));

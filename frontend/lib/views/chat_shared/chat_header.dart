@@ -115,60 +115,69 @@ class ChatHeaderBar extends StatelessWidget implements PreferredSizeWidget {
                     // 18/12 (BOB) — « Hors ligne » / « En ligne » toujours affiché à côté
                     // du rôle, comme sur les planches validées : quand la place
                     // manque, OneLine657 réduit le texte au lieu de le retirer.
-                    const bool roomy = true;
-                    return Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (known) ...<Widget>[
-                          // 667 (essai iPhone, « Propriét… ») — le rôle
-                          // rétrécit au lieu d'être coupé.
-                          Flexible(
-                            child: OneLine657(child: Text(
-                              roleLabelKey(role).tr,
-                              key: const ValueKey<String>('chat667_peer_role'),
-                              maxLines: 1,
-                              softWrap: false,
-                              semanticsLabel: '${roleLabelKey(role).tr}, $presence',
-                              style: inter667(
-                                size: 12.5,
-                                weight: FontWeight.w700,
-                                color: D667.accent(context, D667.role(role).main),
-                                height: 1.2,
-                              ),
-                            )),
-                          ),
-                          if (roomy) const SizedBox(width: 8),
-                        ],
-                        if (roomy) ...<Widget>[
-                        Container(
-                          width: 8,
-                          height: 8,
-                          decoration: BoxDecoration(
-                            color: online
-                                ? ChatRoleTheme.online
-                                : ChatRoleTheme.offline,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Flexible(
-                          child: OneLine657(child: Text(
-                            presence,
-                            maxLines: 1,
-                            softWrap: false,
-                            style: inter667(
-                              size: 12.5,
-                              weight: online ? FontWeight.w600 : FontWeight.w500,
-                              color: online
-                                  ? D667.accent(context, D667.walker.main)
-                                  : D667.soft(context),
-                              height: 1.2,
-                            ),
-                          )),
-                        ),
-                        ],
-                      ],
+                    // 668 — plus assez large pour les deux à leur vraie taille
+                    // (bouton « Partager ma position » à côté) : l'un sous
+                    // l'autre. Avant, le rôle devenait minuscule.
+                    final String roleText = known ? roleLabelKey(role).tr : '';
+                    final TextStyle roleStyle = inter667(
+                      size: 12.5,
+                      weight: FontWeight.w700,
+                      color: known ? D667.accent(context, D667.role(role).main) : D667.soft(context),
+                      height: 1.2,
                     );
+                    final TextStyle presStyle = inter667(
+                      size: 12.5,
+                      weight: online ? FontWeight.w600 : FontWeight.w500,
+                      color: online ? D667.accent(context, D667.walker.main) : D667.soft(context),
+                      height: 1.2,
+                    );
+                    double wide(String t, TextStyle st) {
+                      final TextPainter p = TextPainter(
+                        text: TextSpan(text: t, style: st),
+                        textDirection: Directionality.of(context),
+                        textScaler: MediaQuery.textScalerOf(context),
+                        maxLines: 1,
+                      )..layout();
+                      final double w = p.width;
+                      p.dispose();
+                      return w;
+                    }
+
+                    final Widget roleLine = OneLine657(
+                      child: Text(
+                        roleText,
+                        key: const ValueKey<String>('chat667_peer_role'),
+                        maxLines: 1,
+                        softWrap: false,
+                        semanticsLabel: '$roleText, $presence',
+                        style: roleStyle,
+                      ),
+                    );
+                    final List<Widget> presLine = <Widget>[
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: online ? ChatRoleTheme.online : ChatRoleTheme.offline,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: OneLine657(child: Text(presence, maxLines: 1, softWrap: false, style: presStyle)),
+                      ),
+                    ];
+                    if (known && wide(roleText, roleStyle) + wide(presence, presStyle) + 23 > box.maxWidth) {
+                      return Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[roleLine, const SizedBox(height: 1), Row(mainAxisSize: MainAxisSize.min, children: presLine)],
+                      );
+                    }
+                    return Row(mainAxisSize: MainAxisSize.min, children: <Widget>[
+                      if (known) ...<Widget>[Flexible(child: roleLine), const SizedBox(width: 8)],
+                      ...presLine,
+                    ]);
                     });
                   }),
                 ],

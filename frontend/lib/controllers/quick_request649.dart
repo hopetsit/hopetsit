@@ -19,6 +19,7 @@ import 'dart:async';
 import 'dart:ui' show Locale;
 
 import 'package:flutter/foundation.dart' show kReleaseMode;
+import 'package:flutter/material.dart' show TimeOfDay;
 import 'package:flutter/widgets.dart' show TextEditingController;
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
@@ -38,6 +39,8 @@ import 'package:hopetsit/utils/postal_code2310.dart';
 import 'package:hopetsit/utils/publish_draft600.dart';
 import 'package:hopetsit/utils/slot663.dart';
 import 'package:hopetsit/utils/walk_duration.dart';
+import 'package:hopetsit/utils/direct_estimate668.dart' show DirectWish668;
+import 'package:hopetsit/views/guest/near668_data.dart' show NearRequest668;
 import 'package:hopetsit/views/guest/password_card650.dart';
 
 /// Coupe-circuit de compilation (`--dart-define=NEED_FIRST_649=false` rend
@@ -745,7 +748,11 @@ class Published649 {
     this.country = '',
     this.phoneCountry = '',
     this.priceFixed = false,
+    this.near,
   });
+
+  /// 668 — de quoi montrer les gardiens ou promeneurs les plus proches.
+  final NearRequest668? near;
 
   /// 661 — le propriétaire a fixé le prix : les gardiens postulent à SON
   /// prix (« Chacun te propose son prix » serait faux).
@@ -1910,6 +1917,20 @@ class QuickRequest649Controller extends GetxController {
                 : ''),
         country: (map['country'] ?? sentCountry).toString().toUpperCase(),
         phoneCountry: phoneCountry,
+        // 668 — lieu de la DEMANDE (jamais celui du téléphone) ; sans position
+        // connue ici, elle est relue sur la demande publiée.
+        near: NearRequest668(
+          postId: postId,
+          lat: _confirmedCountry.isNotEmpty ? null : chosenPlace.value?.lat,
+          lng: _confirmedCountry.isNotEmpty ? null : chosenPlace.value?.lng,
+          wish: DirectWish668(
+            service: service.value,
+            startDate: walkAt ?? s,
+            endDate: walkAt ?? e,
+            startTime: walkAt == null ? null : TimeOfDay.fromDateTime(walkAt),
+            walkMinutes: walkMinutes663.value,
+          ),
+        ),
       );
       if (done.alreadyOnline) {
         // Rien de nouveau n'est publié : ni mesure « publiée », ni événement

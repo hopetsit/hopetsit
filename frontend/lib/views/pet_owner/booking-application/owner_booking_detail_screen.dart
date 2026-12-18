@@ -269,8 +269,11 @@ class _OwnerBookingDetailScreenState extends State<OwnerBookingDetailScreen> {
         ? sitter.city
         : '';
     final phone = sitter.mobile;
-    final statusLower = booking.status.toLowerCase();
-    final paymentStatusLower = booking.paymentStatus?.toLowerCase() ?? '';
+    // 668 — l'état du SERVEUR dès qu'il est lu, pas celui de l'ouverture.
+    final BookingModel live668 =
+        (_liveBooking?.status ?? '').isNotEmpty ? _liveBooking! : booking;
+    final statusLower = live668.status.toLowerCase();
+    final paymentStatusLower = live668.paymentStatus?.toLowerCase() ?? '';
     final isPaid = paymentStatusLower == 'paid';
     final isEligibleForPayment =
         (statusLower == 'agreed' ||
@@ -302,7 +305,7 @@ class _OwnerBookingDetailScreenState extends State<OwnerBookingDetailScreen> {
 
               // v22.4 — Bug B2 : 2 badges côte-à-côte (status booking +
               // status paiement) au lieu du chip unique qui mélangeait les 2.
-              _buildStatusBadgesRow(booking),
+              _buildStatusBadgesRow(live668),
               SizedBox(height: 16.h),
 
               // Service Provider section – sitter card
@@ -953,10 +956,11 @@ class _OwnerBookingDetailScreenState extends State<OwnerBookingDetailScreen> {
                             borderRadius: BorderRadius.circular(8.r),
                           ),
                         ),
-                        onPressed: () {
+                        onPressed: () async {
                           Navigator.pop(ctx);
                           final controller = Get.find<BookingsController>();
-                          controller.selfCancelBooking(bookingId: booking.id);
+                          await controller.selfCancelBooking(bookingId: booking.id);
+                          if (mounted) await _reloadDetail(); // 668 — « Annulée », plus « Payée »
                         },
                         child: InterText(
                           text: 'cancel_72h_confirm'.tr,

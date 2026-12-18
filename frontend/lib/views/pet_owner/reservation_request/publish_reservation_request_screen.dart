@@ -1686,18 +1686,19 @@ class _PublishReservationRequestScreenState
     );
   }
 
-  /// 662 — trois montants d'exemple selon la devise du compte (affichage
+  /// 662 — montants d'exemple selon la devise du compte (affichage
+  /// 668 — Daniel, 18/12 : « rajoute 100 ou 1000, 10 20 ce n'est pas suffisant » ;
   /// seulement : le prix reste celui que la personne choisit).
   List<int> _priceExamples662(String cur) {
     switch (cur.toUpperCase()) {
       case 'JPY':
-        return const <int>[1500, 2000, 3000];
+        return const <int>[1500, 2000, 3000, 15000, 150000];
       case 'KRW':
-        return const <int>[15000, 20000, 30000];
+        return const <int>[15000, 20000, 30000, 150000, 1500000];
       case 'PLN':
-        return const <int>[40, 60, 80];
+        return const <int>[40, 60, 80, 400, 4000];
       default:
-        return const <int>[10, 15, 20];
+        return const <int>[10, 15, 20, 100, 1000];
     }
   }
 

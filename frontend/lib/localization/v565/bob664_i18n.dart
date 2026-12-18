@@ -34,7 +34,7 @@ const Map<String, Map<String, String>> bob664I18n = <String, Map<String, String>
     'wallet664_amount_empty': "Écris le montant à retirer, par exemple 25.",
     'wallet664_amount_hint': "Montant",
     'blocked664_title': "Ton compte est suspendu",
-    'blocked664_body': "Tu ne peux plus utiliser HoPetSit avec ce compte. Si tu penses que c'est une erreur, écris-nous : hopetsit@gmail.com",
+    'blocked664_body': "Tu ne peux plus utiliser HoPetSit avec ce compte. Si tu penses que c'est une erreur, écris-nous : contact@hopetsit.com",
   },
   'en': <String, String>{
     'walk664_live': "Live",
@@ -69,7 +69,7 @@ const Map<String, Map<String, String>> bob664I18n = <String, Map<String, String>
     'wallet664_amount_empty': "Enter the amount to withdraw, for example 25.",
     'wallet664_amount_hint': "Amount",
     'blocked664_title': "Your account is suspended",
-    'blocked664_body': "You can no longer use HoPetSit with this account. If you think this is a mistake, write to us: hopetsit@gmail.com",
+    'blocked664_body': "You can no longer use HoPetSit with this account. If you think this is a mistake, write to us: contact@hopetsit.com",
   },
   'es': <String, String>{
     'walk664_live': "En directo",
@@ -104,7 +104,7 @@ const Map<String, Map<String, String>> bob664I18n = <String, Map<String, String>
     'wallet664_amount_empty': "Escribe el importe que quieres retirar, por ejemplo 25.",
     'wallet664_amount_hint': "Importe",
     'blocked664_title': "Tu cuenta está suspendida",
-    'blocked664_body': "Ya no puedes usar HoPetSit con esta cuenta. Si crees que es un error, escríbenos: hopetsit@gmail.com",
+    'blocked664_body': "Ya no puedes usar HoPetSit con esta cuenta. Si crees que es un error, escríbenos: contact@hopetsit.com",
   },
   'de': <String, String>{
     'walk664_live': "Live",
@@ -139,7 +139,7 @@ const Map<String, Map<String, String>> bob664I18n = <String, Map<String, String>
     'wallet664_amount_empty': "Gib den Betrag ein, den du auszahlen möchtest, zum Beispiel 25.",
     'wallet664_amount_hint': "Betrag",
     'blocked664_title': "Dein Konto ist gesperrt",
-    'blocked664_body': "Du kannst HoPetSit mit diesem Konto nicht mehr nutzen. Wenn du das für einen Fehler hältst, schreib uns: hopetsit@gmail.com",
+    'blocked664_body': "Du kannst HoPetSit mit diesem Konto nicht mehr nutzen. Wenn du das für einen Fehler hältst, schreib uns: contact@hopetsit.com",
   },
   'it': <String, String>{
     'walk664_live': "In diretta",
@@ -174,7 +174,7 @@ const Map<String, Map<String, String>> bob664I18n = <String, Map<String, String>
     'wallet664_amount_empty': "Scrivi l'importo da prelevare, per esempio 25.",
     'wallet664_amount_hint': "Importo",
     'blocked664_title': "Il tuo account è sospeso",
-    'blocked664_body': "Non puoi più usare HoPetSit con questo account. Se pensi sia un errore, scrivici: hopetsit@gmail.com",
+    'blocked664_body': "Non puoi più usare HoPetSit con questo account. Se pensi sia un errore, scrivici: contact@hopetsit.com",
   },
   'pt': <String, String>{
     'walk664_live': "Em direto",
@@ -209,7 +209,7 @@ const Map<String, Map<String, String>> bob664I18n = <String, Map<String, String>
     'wallet664_amount_empty': "Escreve o montante a levantar, por exemplo 25.",
     'wallet664_amount_hint': "Montante",
     'blocked664_title': "A tua conta está suspensa",
-    'blocked664_body': "Já não podes usar a HoPetSit com esta conta. Se achas que é um erro, escreve-nos: hopetsit@gmail.com",
+    'blocked664_body': "Já não podes usar a HoPetSit com esta conta. Se achas que é um erro, escreve-nos: contact@hopetsit.com",
   },
   'ko': <String, String>{
     'walk664_live': "실시간",
@@ -244,7 +244,7 @@ const Map<String, Map<String, String>> bob664I18n = <String, Map<String, String>
     'wallet664_amount_empty': "출금할 금액을 입력하세요. 예: 25",
     'wallet664_amount_hint': "금액",
     'blocked664_title': "계정이 정지되었어요",
-    'blocked664_body': "이 계정으로는 더 이상 HoPetSit을 이용할 수 없어요. 착오라고 생각되면 문의해 주세요: hopetsit@gmail.com",
+    'blocked664_body': "이 계정으로는 더 이상 HoPetSit을 이용할 수 없어요. 착오라고 생각되면 문의해 주세요: contact@hopetsit.com",
   },
   'ja': <String, String>{
     'walk664_live': "ライブ",
@@ -279,7 +279,7 @@ const Map<String, Map<String, String>> bob664I18n = <String, Map<String, String>
     'wallet664_amount_empty': "出金する金額を入力してください。例：25",
     'wallet664_amount_hint': "金額",
     'blocked664_title': "アカウントが停止されています",
-    'blocked664_body': "このアカウントでは HoPetSit を利用できません。誤りと思われる場合はご連絡ください：hopetsit@gmail.com",
+    'blocked664_body': "このアカウントでは HoPetSit を利用できません。誤りと思われる場合はご連絡ください：contact@hopetsit.com",
   },
   'pl': <String, String>{
     'walk664_live': "Na żywo",
@@ -314,6 +314,6 @@ const Map<String, Map<String, String>> bob664I18n = <String, Map<String, String>
     'wallet664_amount_empty': "Wpisz kwotę do wypłaty, na przykład 25.",
     'wallet664_amount_hint': "Kwota",
     'blocked664_title': "Twoje konto jest zawieszone",
-    'blocked664_body': "Nie możesz już korzystać z HoPetSit na tym koncie. Jeśli uważasz, że to pomyłka, napisz do nas: hopetsit@gmail.com",
+    'blocked664_body': "Nie możesz już korzystać z HoPetSit na tym koncie. Jeśli uważasz, że to pomyłka, napisz do nas: contact@hopetsit.com",
   },
 };

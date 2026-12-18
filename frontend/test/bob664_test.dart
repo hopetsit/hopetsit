@@ -212,7 +212,7 @@ void main() {
       NotifSound664.learnFromServer('bark');
       expect(NotifSound664.current(), 'bark');
       await GetStorage().write(StorageKeys.userProfile, <String, dynamic>{'email': 'b@x.test'});
-      expect(NotifSound664.current(), 'frog');
+      expect(NotifSound664.current(), 'default');
     });
   });
 

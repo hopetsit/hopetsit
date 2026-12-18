@@ -1,3 +1,4 @@
+import 'package:hopetsit/views/booking/widgets/booking_when655.dart' show bookingMultiDay655, bookingWhen655;
 import 'package:hopetsit/utils/slot_display663.dart';
 import 'package:hopetsit/utils/duration_label656.dart';
 import 'package:hopetsit/services/funnel654.dart';
@@ -378,6 +379,9 @@ class _AirwallexPaymentScreenState extends State<AirwallexPaymentScreen> {
     // (« Aujourd'hui · 19 h 45–20 h 45 »), plus « Horaire flexible ».
     final walk665 = walkSlotOfBooking663(widget.booking);
     if (walk665.isNotEmpty) return walk665;
+    // 668 — plusieurs jours : toute la période (« 21 – 24 déc. · 3 jours »),
+    // écrite comme dans Réservations. Avant : le premier jour seul.
+    if (bookingMultiDay655(widget.booking)) return bookingWhen655(widget.booking);
     final date = _formatDate(widget.booking.date.trim(), lang);
     final time = _formatTime(widget.booking.timeSlot.trim(), lang);
     final duration = widget.booking.duration;

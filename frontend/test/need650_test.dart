@@ -1286,6 +1286,9 @@ void main() {
       expect(_calls('/auth/email-first/send').length, 1, reason: 'pas de nouveau code');
       expect(f.done, isNotNull);
       expect(f.done!.city, 'Madrid');
+      // 668 — lieu confirmé ailleurs : relu sur la demande, jamais l'ancien point.
+      expect(f.done!.near!.lat, isNull);
+      expect(f.done!.near!.postId, f.done!.postId);
       expect(f.done!.country, 'ES');
       await _finish(tester, f.c);
     });

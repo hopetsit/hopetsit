@@ -160,6 +160,14 @@ class AppTheme662 {
     );
   }
 
+  /// Couleur d'un jour ou d'une année : choisi, indisponible, ordinaire.
+  static WidgetStateProperty<Color?> _days668(ColorScheme cs, Color off) =>
+      WidgetStateProperty.resolveWith((Set<WidgetState> s) {
+        if (s.contains(WidgetState.selected)) return cs.onPrimary;
+        if (s.contains(WidgetState.disabled)) return off;
+        return cs.onSurface;
+      });
+
   // ── Thèmes complets ────────────────────────────────────────────────────
 
   /// Thème clair. [tint] = couleur du profil actif ; [fonts] = false dans les
@@ -318,8 +326,14 @@ class AppTheme662 {
         modalBarrierColor: AppColors.modalBarrierFor(t),
         shadowColor: cs.shadow,
       ),
+      // 668 — flèche de mois éteinte : teintée, jamais l'encre délavée (grise).
+      iconButtonTheme: IconButtonThemeData(style: IconButton.styleFrom(disabledForegroundColor: wash(t, 0.50))),
       datePickerTheme: DatePickerThemeData(
         backgroundColor: D667.cardLight,
+        // 668 — mois, années et jours passés : Material les grisait.
+        subHeaderForegroundColor: cs.onSurfaceVariant,
+        dayForegroundColor: _days668(cs, wash(t, 0.50)),
+        yearForegroundColor: _days668(cs, wash(t, 0.50)),
         surfaceTintColor: Colors.transparent,
         headerForegroundColor: cs.onSurface,
         dividerColor: cs.outlineVariant,
@@ -518,8 +532,14 @@ class AppTheme662 {
         modalBarrierColor: AppColors.modalBarrierFor(t),
         shadowColor: cs.shadow,
       ),
+      // 668 — flèche de mois éteinte : teintée, jamais l'encre délavée (grise).
+      iconButtonTheme: IconButtonThemeData(style: IconButton.styleFrom(disabledForegroundColor: cs.outline)),
       datePickerTheme: DatePickerThemeData(
         backgroundColor: AppColors.cardDarkForRole(),
+        // 668 — mois, années et jours passés : Material les grisait.
+        subHeaderForegroundColor: cs.onSurfaceVariant,
+        dayForegroundColor: _days668(cs, cs.outline),
+        yearForegroundColor: _days668(cs, cs.outline),
         surfaceTintColor: Colors.transparent,
         headerForegroundColor: cs.onSurface,
         dividerColor: AppColors.dividerDarkForRole(),

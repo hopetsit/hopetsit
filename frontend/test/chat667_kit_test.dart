@@ -127,23 +127,18 @@ void main() {
       for (final bool dark in <bool>[false, true]) {
         testWidgets('$lang $role 320 px texte ×1,3 ${dark ? 'sombre' : 'clair'}', (t) async {
           _size(t, 320);
-          await t.pumpWidget(_app(
-            Scaffold(
-              body: Builder(
-                builder: (_) => TabHeader667(
+          // 668 — la flèche n'existe que sur une page EMPILÉE : on l'empile.
+          await t.pumpWidget(_app(const Scaffold(), lang: lang, dark: dark, text: 1.3));
+          Get.to<void>(() => Scaffold(
+                body: TabHeader667(
                   role: role,
                   title: 'nav_chat'.tr,
                   name: 'Camille-Marie Durand-Lefèvre',
                   showBack: true,
                   backLabel: 'Retour',
                 ),
-              ),
-            ),
-            lang: lang,
-            dark: dark,
-            text: 1.3,
-          ));
-          await t.pump(const Duration(seconds: 1));
+              ));
+          await t.pumpAndSettle();
           expect(t.takeException(), isNull, reason: 'aucun débordement');
           expect(find.byKey(const ValueKey<String>('tab_header667_back')), findsOneWidget);
           expect(aplatsTernes667(t, base: dark ? D667.pageDark : D667.cream), isEmpty);

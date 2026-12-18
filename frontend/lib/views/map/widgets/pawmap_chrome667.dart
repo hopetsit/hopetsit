@@ -942,7 +942,11 @@ class PawDirectView667 {
     this.color = PawChrome667.start,
     this.busy = false,
     this.live = false,
+    this.centered = false,
   });
+
+  /// 668 (Daniel, 18/12 : « Direct terminé, mieux le centrer ») — texte au milieu exact de la barre.
+  final bool centered;
 
   /// Nom de l'état (clé du bouton, tests).
   final String id;
@@ -1085,6 +1089,62 @@ class PawMapDirectBar667 extends StatelessWidget {
               ]),
             ),
           );
+
+    if (view.centered) {
+      final Widget rex = PawTap667(
+        label: view.title,
+        onTap: onBody,
+        child: SizedBox(
+          width: narrow ? 34 : 42,
+          height: height,
+          child: avatar ??
+              Image.asset(kRex667, fit: BoxFit.contain, excludeFromSemantics: true),
+        ),
+      );
+      final Widget trailing = button ?? const SizedBox.shrink();
+      return Container(
+        key: const ValueKey<String>('pawmap_direct_bar'),
+        height: height,
+        padding: const EdgeInsets.symmetric(horizontal: 9),
+        decoration: BoxDecoration(
+          color: PawChrome667.paper(dark),
+          borderRadius: BorderRadius.circular(22),
+          boxShadow: PawChrome667.shade(dark),
+        ),
+        // NavigationToolbar : milieu exact tant que la place le permet, sinon décalé, jamais coupé.
+        child: NavigationToolbar(
+          middleSpacing: 8,
+          leading: Center(widthFactor: 1, child: buttonLeft ? trailing : rex),
+          trailing: Center(widthFactor: 1, child: buttonLeft ? rex : trailing),
+          middle: PawTap667(
+            key: const ValueKey<String>('pawmap_direct_body'),
+            label: '${view.title}. ${view.sub}',
+            onTap: onBody,
+            onLongPress: onLongPress,
+            child: SizedBox(
+              height: height,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _fit(Text(view.title,
+                      key: const ValueKey<String>('pawmap_direct_title'),
+                      maxLines: 1,
+                      textScaler: TextScaler.noScaling,
+                      style: PawChrome667.title(dark, 14, spacing: -0.2, height: 1.25)), Alignment.center),
+                  const SizedBox(height: 2),
+                  _fit(Text(view.sub,
+                      maxLines: 1,
+                      textScaler: TextScaler.noScaling,
+                      style: PawChrome667.text(dark, 11.5,
+                          weight: FontWeight.w600, color: PawChrome667.sub(dark))), Alignment.center),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
 
     return Container(
       key: const ValueKey<String>('pawmap_direct_bar'),

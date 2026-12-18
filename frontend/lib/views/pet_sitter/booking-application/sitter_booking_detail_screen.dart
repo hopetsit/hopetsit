@@ -308,6 +308,8 @@ class _SitterBookingDetailScreenState extends State<SitterBookingDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final booking = widget.booking;
+    final BookingModel live668 =
+        (_liveBooking?.status ?? '').isNotEmpty ? _liveBooking! : booking; // 668 — l'état du serveur dès qu'il est lu
     final owner = booking.owner;
     final location = owner.address.isNotEmpty ? owner.address : owner.language;
     final phone = owner.mobile;
@@ -338,7 +340,7 @@ class _SitterBookingDetailScreenState extends State<SitterBookingDetailScreen> {
                 SizedBox(height: 16.h),
 
                 // Status chip
-                _buildStatusChip(booking),
+                _buildStatusChip(live668),
                 SizedBox(height: 16.h),
 
                 // Requests section – client card
@@ -641,19 +643,19 @@ class _SitterBookingDetailScreenState extends State<SitterBookingDetailScreen> {
                   ),
 
                 // ── 72h free cancellation for paid bookings (sitter) ──
-                if (booking.paymentStatus?.toLowerCase() == 'paid' &&
-                    booking.status.toLowerCase() != 'cancelled' &&
-                    booking.status.toLowerCase() != 'completed' &&
-                    booking.status.toLowerCase() != 'refunded')
+                if (live668.paymentStatus?.toLowerCase() == 'paid' &&
+                    live668.status.toLowerCase() != 'cancelled' &&
+                    live668.status.toLowerCase() != 'completed' &&
+                    live668.status.toLowerCase() != 'refunded')
                   Padding(
                     padding: EdgeInsets.only(top: 12.h),
                     child: _buildSelfCancelButton(context, booking),
                   ),
 
                 // v23.1.259 — Carte de confirmation de service (provider).
-                if (booking.paymentStatus?.toLowerCase() == 'paid' &&
-                    booking.status.toLowerCase() != 'cancelled' &&
-                    booking.status.toLowerCase() != 'refunded')
+                if (live668.paymentStatus?.toLowerCase() == 'paid' &&
+                    live668.status.toLowerCase() != 'cancelled' &&
+                    live668.status.toLowerCase() != 'refunded')
                   ServiceConfirmationCard(
                     // Écran provider (sitter OU walker) ; la carte ne distingue
                     // que provider vs owner → 'sitter' suffit pour _isProvider.
@@ -697,9 +699,11 @@ class _SitterBookingDetailScreenState extends State<SitterBookingDetailScreen> {
             // v569 — feuille moderne commune (widgets/cancel_72h_sheet.dart).
             showCancel72hSheet(canFree: canFreeCancel).then((ok) {
               if (ok && canFreeCancel) {
-                Get.find<SitterBookingsController>().selfCancelBooking(
-                  bookingId: booking.id,
-                );
+                unawaited(Get.find<SitterBookingsController>()
+                    .selfCancelBooking(bookingId: booking.id)
+                    .then((_) async {
+                  if (mounted) await _reloadDetail(); // 668
+                }));
               }
             });
           },

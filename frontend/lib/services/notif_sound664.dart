@@ -138,7 +138,7 @@ class NotifSound664 {
     return '';
   }
 
-  /// Son choisi (copie locale de la valeur du serveur) ; « grenouille » = défaut du serveur.
+  /// Son choisi (copie locale de la valeur du serveur) ; « default » (son HoPetSit) = défaut du serveur depuis le 18/12.
   static String current() {
     try {
       final raw = GetStorage().read(StorageKeys.notificationPrefsCache);
@@ -147,7 +147,7 @@ class NotifSound664 {
         if (s.isNotEmpty) return s;
       }
     } catch (_) {/* stockage indisponible */}
-    return 'frog';
+    return 'default';
   }
 
   /// Le push porte le son que le SERVEUR a retenu : s'il diffère de la copie locale (choix fait sur un autre

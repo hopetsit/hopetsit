@@ -16,6 +16,8 @@ import 'package:hopetsit/utils/logger.dart';
 import 'package:hopetsit/views/chat_shared/chat_api.dart';
 import 'package:hopetsit/views/chat_shared/chat_models.dart';
 import 'package:hopetsit/views/chat_shared/chat_open0812.dart';
+import 'package:hopetsit/views/chat_shared/chat_refusal668.dart';
+import 'package:hopetsit/views/chat_shared/photo_spam668.dart';
 import 'package:hopetsit/widgets/custom_snackbar_widget.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -228,6 +230,53 @@ mixin ChatSessionMixin<M extends ChatMessageBase,
     }
   }
 
+  static String _mediaType(File file) =>
+      guessResourceTypeFromUrl('https://x/${file.path}') == 'video'
+          ? 'video'
+          : 'image';
+
+  // ── 668 — rappel « les mêmes photos à tout le monde » ────────────────────
+  /// Le propriétaire de ce fil, vu d'un gardien ou promeneur (son id, sinon
+  /// celui du fil) ; null = la règle ne s'applique pas.
+  String? _spamOwner668(String chatId) {
+    if (myRole != 'sitter' && myRole != 'walker') return null;
+    for (final c in conversations) {
+      if (c.id != chatId) continue;
+      final role = c.contactRole.trim().toLowerCase();
+      if (role.isNotEmpty && role != 'owner') return null;
+      if (c.contactId.isNotEmpty) return c.contactId;
+    }
+    return chatId;
+  }
+
+  bool get _peerWrote668 => currentChatMessages
+      .any((m) => !m.isFromCurrentUser && !m.isSystem);
+
+  /// Il a répondu (dernier message de la liste), ou nous avons une
+  /// réservation payée ensemble.
+  bool _spamSettled668(String owner) =>
+      PhotoSpam668.paidWith(owner) ||
+      conversations.any((c) =>
+          (c.contactId == owner || c.id == owner) && !c.lastMessageMine);
+
+  Future<bool> _maySendPhotos668(String chatId, int photos) async {
+    final owner = _spamOwner668(chatId);
+    if (owner == null || photos == 0) return true;
+    // Fil pas encore lu : on ne sait pas s'il a répondu, donc pas de rappel.
+    if (isMessagesLoading.value) return true;
+    if (_peerWrote668) {
+      await PhotoSpam668.forget(owner);
+      return true;
+    }
+    return PhotoSpam668.maySend(
+      owner: owner,
+      photos: photos,
+      settled: (o) => o == owner
+          ? PhotoSpam668.paidWith(o)
+          : _spamSettled668(o),
+    );
+  }
+
   @override
   Future<void> sendMediaFiles(List<File> files) async {
     if (currentChatId.value.isEmpty) return;
@@ -238,6 +287,10 @@ mixin ChatSessionMixin<M extends ChatMessageBase,
       );
       return;
     }
+    final chatId = currentChatId.value;
+    final photos = files.where((f) => _mediaType(f) == 'image').length;
+    if (!await _maySendPhotos668(chatId, photos)) return;
+    if (currentChatId.value != chatId) return; // fil changé entre-temps
     final reply = snapshotReply();
     replyTarget.value = null;
     // Un message par fichier : requêtes courtes (Render + Cloudinary), bulle
@@ -254,7 +307,7 @@ mixin ChatSessionMixin<M extends ChatMessageBase,
         );
         continue;
       }
-      final type = guessResourceTypeFromUrl('https://x/${file.path}');
+      final type = _mediaType(file);
       final tempId = 'tmp_${DateTime.now().microsecondsSinceEpoch}';
       final local = buildLocalMessage(
         id: tempId,
@@ -263,7 +316,7 @@ mixin ChatSessionMixin<M extends ChatMessageBase,
         media: [
           ChatAttachment(
             url: 'https://local/${file.path.split('/').last}',
-            resourceType: type == 'video' ? 'video' : 'image',
+            resourceType: type,
             localPath: file.path,
           ),
         ],
@@ -276,10 +329,11 @@ mixin ChatSessionMixin<M extends ChatMessageBase,
         file: file,
         kind: 'media',
         replyToId: reply?.messageId,
+        listRowBefore: _openConversation(),
       );
-      updateLastMessagePreview(
-          chatPreviewForKind(type == 'video' ? 'video' : 'image', ''));
-      await _upload(tempId);
+      updateLastMessagePreview(chatPreviewForKind(type, ''));
+      // 668 — compte bloqué : la session se ferme, rien d'autre ne part.
+      if (await _upload(tempId) == ChatRefusal668.accountBlocked) return;
     }
   }
 
@@ -338,9 +392,35 @@ mixin ChatSessionMixin<M extends ChatMessageBase,
     await _upload(messageId);
   }
 
-  Future<void> _upload(String tempId) async {
+  /// 668 — une photo est partie vers quelqu'un qui n'a pas répondu. Une panne
+  /// du compteur ne fait jamais passer la photo pour « non envoyée ».
+  Future<void> _countPhoto668(String chatId) async {
+    try {
+      final owner = _spamOwner668(chatId);
+      if (owner == null) return;
+      if (currentChatId.value == chatId && _peerWrote668) return;
+      await PhotoSpam668.recordSent(owner);
+    } catch (e) {
+      AppLogger.logError('compteur photos 668 échoué', error: e);
+    }
+  }
+
+  /// 668 — photo refusée : la bulle part (ni « en cours », ni « réessayer »)
+  /// et la ligne de la liste reprend son dernier message.
+  void _dropRefused668(String tempId, _PendingUpload p) {
+    _pendingUploads.remove(tempId);
+    currentChatMessages.removeWhere((m) => m.id == tempId);
+    final before = p.listRowBefore;
+    if (before is! C) return;
+    final i = conversations.indexWhere((c) => c.id == before.id);
+    if (i >= 0 && conversations[i].lastMessageMine) conversations[i] = before;
+  }
+
+  /// Renvoie le refus du serveur (668), sinon null.
+  Future<ChatRefusal668?> _upload(String tempId) async {
     final p = _pendingUploads[tempId];
-    if (p == null) return;
+    if (p == null) return null;
+    final chatId = currentChatId.value;
     try {
       final raw = await ChatApi.sendAttachment(
         conversationId: currentChatId.value,
@@ -353,6 +433,9 @@ mixin ChatSessionMixin<M extends ChatMessageBase,
         replyToMessageId: p.replyToId,
       );
       _pendingUploads.remove(tempId);
+      if (p.kind == 'media' && _mediaType(p.file) == 'image') {
+        await _countPhoto668(chatId);
+      }
       final idx = currentChatMessages.indexWhere((m) => m.id == tempId);
       M? mapped;
       try {
@@ -360,7 +443,7 @@ mixin ChatSessionMixin<M extends ChatMessageBase,
       } catch (e) {
         AppLogger.logError('map uploaded message failed', error: e);
       }
-      if (idx < 0) return;
+      if (idx < 0) return null;
       if (mapped != null && mapped.media.isNotEmpty) {
         currentChatMessages[idx] = applyCachedReceipts(mapped);
       } else {
@@ -370,6 +453,19 @@ mixin ChatSessionMixin<M extends ChatMessageBase,
       }
     } catch (e) {
       AppLogger.logError('chat upload failed', error: e);
+      // 668 — AVANT `isBlocked` : « Account blocked » contient « blocked » et
+      // s'affichait comme « l'un de vous a bloqué l'autre ».
+      final refusal = chatRefusalOf668(e);
+      if (refusal != null) {
+        _dropRefused668(tempId, p);
+        final text = (e as ApiException).message;
+        if (refusal == ChatRefusal668.accountBlocked) {
+          await leaveBlocked668(text);
+        } else {
+          await showPhotoRefused668(text);
+        }
+        return refusal;
+      }
       final idx = currentChatMessages.indexWhere((m) => m.id == tempId);
       if (idx >= 0) {
         currentChatMessages[idx] = withStatus(
@@ -391,7 +487,7 @@ mixin ChatSessionMixin<M extends ChatMessageBase,
           title: 'common_error'.tr,
           message: 'cs_feature_disabled'.tr,
         );
-        return;
+        return null;
       }
       // 667 — l'un des deux a bloqué l'autre : message clair dans la langue de
       // la personne (avant : « [403] Messaging is disabled… » en anglais).
@@ -400,7 +496,7 @@ mixin ChatSessionMixin<M extends ChatMessageBase,
           title: 'cs_send_failed_title'.tr,
           message: 'c0812_blocked_user'.tr,
         );
-        return;
+        return null;
       }
       final msg = e is ApiException
           ? '[${e.statusCode ?? '?'}] ${e.message}'
@@ -412,6 +508,7 @@ mixin ChatSessionMixin<M extends ChatMessageBase,
         message: msg.length > 200 ? msg.substring(0, 200) : msg,
       );
     }
+    return null;
   }
 
   // ── accusés de réception / lecture (v566) ────────────────────────────────
@@ -441,6 +538,12 @@ mixin ChatSessionMixin<M extends ChatMessageBase,
         _room612(conversationId, join: true);
         if (markRead) _scheduleRead(conversationId);
       } else {
+        // 668 — en quittant le fil : s'il a répondu, il ne compte plus pour
+        // le rappel « les mêmes photos à tout le monde ».
+        if (currentChatId.value == conversationId && _peerWrote668) {
+          final owner = _spamOwner668(conversationId);
+          if (owner != null) unawaited(PhotoSpam668.forget(owner));
+        }
         if (_visibleChatId == conversationId) {
           _visibleChatId = '';
           if (SocketService.visibleConversationId == conversationId) {
@@ -728,7 +831,11 @@ class _PendingUpload {
     this.duration,
     this.waveform,
     this.replyToId,
+    this.listRowBefore,
   });
+
+  /// 668 — la ligne de la liste avant l'envoi, remise si la photo est refusée.
+  final ChatConversationBase? listRowBefore;
   final File file;
   final String kind;
   final int? duration;

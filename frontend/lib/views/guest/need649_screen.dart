@@ -456,7 +456,13 @@ class _RenderEqualRow651 extends RenderBox
     var x = 0.0;
     var child = firstChild;
     while (child != null) {
-      child.layout(BoxConstraints.tightFor(width: w, height: h));
+      // 668 (BOB, 18/12) — jamais une contrainte serrée ici : une tuile sous
+      // contrainte serrée n'avertit plus sa rangée quand son texte grandit
+      // APRÈS la première mise en page (police Inter chargée un instant plus
+      // tard, taille de texte du téléphone) → la rangée gardait l'ancienne
+      // hauteur et la 2e ligne de « Promenade » était coupée (vu sur iPhone
+      // 17 Pro Max). Hauteur minimale = la plus haute tuile, la rangée écoute.
+      child.layout(BoxConstraints(minWidth: w, maxWidth: w, minHeight: h), parentUsesSize: true);
       (child.parentData! as _EqualRowData651).offset = Offset(x, 0);
       x += w + _gap;
       child = childAfter(child);

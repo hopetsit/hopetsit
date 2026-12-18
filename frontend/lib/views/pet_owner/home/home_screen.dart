@@ -1168,6 +1168,11 @@ class _HomeScreenState extends State<HomeScreen> {
                   Get.to(() => WalkerDetailScreen(walkerId: walker.id));
                 },
                 onRequestWalk: () {
+                  // 668 — sans tarif, la demande ne pourrait pas partir : sa fiche.
+                  if (!walker.walkRates.any((r) => r.enabled && r.basePrice > 0)) {
+                    Get.to(() => WalkerDetailScreen(walkerId: walker.id));
+                    return;
+                  }
                   Navigator.push(
                     context,
                     MaterialPageRoute(
@@ -2131,6 +2136,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   );
                 },
                 onSendRequest: () {
+                  if (sitter.hourlyRate <= 0 && sitter.dailyRate <= 0 && sitter.weeklyRate <= 0 && sitter.monthlyRate <= 0) {
+                    Get.to(() => ServiceProviderDetailScreen(sitterId: sitter.id, status: 'status_available'.tr)); // 668
+                    return;
+                  }
                   Navigator.push(
                     context,
                     MaterialPageRoute(

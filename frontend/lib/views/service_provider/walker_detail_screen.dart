@@ -288,6 +288,7 @@ class _WalkerDetailScreenState extends State<WalkerDetailScreen> {
                 : ProviderActionBar(
                 role: 'walker',
                 rates: providerRates,
+                noRate668: !w.walkRates.any((r) => r.enabled && r.basePrice > 0),
                 messageLoading: _startingChat,
                 messageName: w.name, // 08/12 lot C — « Écrire à [prénom] »
                 onBook: () => _book(w),
