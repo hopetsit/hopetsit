@@ -3,10 +3,12 @@ import Link from "@/components/SiteLink";
 
 // v535 — SEO US : recrutement de l'offre (dog walkers) via requête à fort
 // volume "how to become a dog walker".
+// 18/12/2026 (GUS) : promesse de revenus (« $600-$1,000 per month ») et paiement « garanti » retirés
+// (règle de Daniel : jamais de promesse de revenus) ; relié à la page nationale /become-a-pet-sitter.
 export const metadata: Metadata = {
-  title: "How to become a dog walker in 2026 (and what you can earn)",
+  title: "How to Become a Dog Walker in the US: Beginner's Guide",
   description:
-    "No degree needed: set your rates ($15-$30/walk), choose your hours and get paid securely. How to start dog walking in the US and build a loyal client base.",
+    "How to become a dog walker in the US: no degree needed, you set your rates and your hours. The steps to start, license questions and how to find your first clients.",
   alternates: { canonical: "https://www.hopetsit.com/blog/how-to-become-a-dog-walker" },
 };
 
@@ -19,7 +21,7 @@ const STEPS = [
   {
     n: "2",
     t: "Get your verified badge",
-    p: "Identity verification takes 5 minutes in the app and adds a ✓ badge to your profile. Owners book verified walkers far more often — it's the single best investment you can make.",
+    p: "Identity verification takes 5 minutes in the app and adds a ✓ badge to your profile. Owners see it before they hand over their keys.",
   },
   {
     n: "3",
@@ -28,15 +30,15 @@ const STEPS = [
   },
   {
     n: "4",
-    t: "Get paid — guaranteed",
-    p: "Payment is secured in the app when the owner books and lands in your bank account after the service. No chasing cash, no awkward conversations, no unpaid walks.",
+    t: "Get paid through the app",
+    p: "The owner pays in the app when they book. The money is released to your wallet when they confirm the walk, or 48 hours after it ends, and you withdraw it to your bank account. No chasing cash.",
   },
 ];
 
 const FAQ = [
   {
     q: "How much do dog walkers earn in the US?",
-    a: "Typical rates are $15-$25 per 30-minute walk and $25-$40 per hour. With 2 walks a day on weekdays, that's roughly $600-$1,000 per month as a side income — more in big cities.",
+    a: "It depends on your city, your rate and how many walks you are booked for. On HoPetSit you set your own price and keep 100% of it: the service fee is paid by the owner. Look at what walkers charge around you, then adjust after your first bookings.",
   },
   {
     q: "Do I need a license or certification?",
@@ -58,8 +60,10 @@ export default function ArticleBecomeDogWalker() {
     "@graph": [
       {
         "@type": "Article",
-        headline: "How to become a dog walker in 2026 (and what you can earn)",
+        headline: "How to become a dog walker in the US",
         inLanguage: "en",
+        mainEntityOfPage: "https://www.hopetsit.com/blog/how-to-become-a-dog-walker",
+        dateModified: "2026-12-18",
         author: { "@type": "Organization", name: "HoPetSit" },
         publisher: { "@type": "Organization", name: "HoPetSit", url: "https://www.hopetsit.com" },
       },
@@ -80,7 +84,7 @@ export default function ArticleBecomeDogWalker() {
       <header className="hps-head hps-head--sitter">
         <p>Career guide · 2026</p>
         <h1>
-        How to become a dog walker (and actually get paid for it)
+        How to become a dog walker in the US
       </h1>
       </header>
       <p className="mt-4 text-lg leading-relaxed text-ink-muted">
@@ -90,7 +94,7 @@ export default function ArticleBecomeDogWalker() {
       </p>
 
       <div className="mt-8 flex flex-wrap gap-3">
-        {["💵 $15-$30 per walk", "📅 Your hours", "✓ Verified badge", "🔒 Guaranteed payment"].map((b) => (
+        {["💵 You set your rates", "📅 Your hours", "✓ Verified badge", "🔒 Paid through the app"].map((b) => (
           <span key={b} className="rounded-full border border-line bg-white px-4 py-2 text-sm font-semibold text-ink shadow-card">
             {b}
           </span>
@@ -124,11 +128,11 @@ export default function ArticleBecomeDogWalker() {
 
       <div className="mt-14 rounded-3xl bg-sitter-light p-8 text-center">
         <h2 className="font-display text-2xl font-extrabold text-ink">
-          Early walkers get the best neighborhoods
+          Walk dogs in your neighborhood
         </h2>
         <p className="mx-auto mt-2 max-w-md text-sm text-ink-muted">
-          HoPetSit is growing in the US — little competition between walkers,
-          new owners arriving every week. Create your free profile today.
+          HoPetSit is just getting started in the US. Create your free profile
+          and you will be among the first walkers owners see.
         </p>
         <Link href="/download" className="mt-5 inline-block rounded-full bg-sitter px-7 py-3 text-sm font-bold text-white">
           Download HoPetSit — it's free
@@ -136,6 +140,12 @@ export default function ArticleBecomeDogWalker() {
         <p className="mt-3 text-xs text-ink-soft">
           In New York?{" "}
           <Link href="/blog/dog-walker-jobs-nyc" className="underline">Dog walker jobs in NYC: how to start</Link>
+          {" · "}
+          <Link href="/become-a-pet-sitter" className="underline">How to become a pet sitter</Link>
+          {" · "}
+          <Link href="/become-a-pet-sitter/seattle" className="underline">Seattle</Link>
+          {" · "}
+          <Link href="/become-a-pet-sitter/dallas" className="underline">Dallas</Link>
         </p>
       </div>
     </div>

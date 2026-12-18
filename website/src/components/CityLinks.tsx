@@ -118,6 +118,15 @@ const T: Record<RecruitLang, T> = {
 const SITE = "https://www.hopetsit.com";
 const HUB = "/villes";
 
+// 18/12/2026 (GUS) — /devenir-petsitter et /become-a-pet-sitter (pages nationales, en ligne depuis
+// fin octobre) sont encore inconnues de Google : seul le pied de page y menait. Le fil d'Ariane des
+// pages « devenir pet sitter » y remonte maintenant, à la place de « Toutes les villes » (lien gardé
+// dans le bloc « Autour de… » et dans le pied de page).
+const RECRUIT_HUB: Partial<Record<RecruitLang, { name: string; href: string }>> = {
+  fr: { name: "Devenir pet sitter", href: RECRUIT_PATH_PREFIX.fr },
+  en: { name: "Become a pet sitter", href: RECRUIT_PATH_PREFIX.en },
+};
+
 function prefix(mode: Mode, lang: RecruitLang) {
   return mode === "owner" ? OWNER_PATH_PREFIX[lang] : RECRUIT_PATH_PREFIX[lang];
 }
@@ -149,7 +158,7 @@ function crumbs(city: RecruitCity, mode: Mode) {
   const p = prefix(mode, city.lang);
   const items: { name: string; href: string }[] = [
     { name: t.home, href: "/" },
-    { name: t.cities, href: HUB },
+    (mode === "recruit" && RECRUIT_HUB[city.lang]) || { name: t.cities, href: HUB },
   ];
   if (isGreaterParis(city)) items.push({ name: PARIS_CITY.name, href: `${p}/paris` });
   items.push({ name: city.name, href: `${p}/${city.slug}` });

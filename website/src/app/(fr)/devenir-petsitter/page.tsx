@@ -15,10 +15,14 @@ import { RECRUIT_CITIES, RECRUIT_PATH_PREFIX, PARIS_CITY, type RecruitCity } fro
 // indexé — qui relie vers Paris et les 17 grandes villes françaises déjà en
 // ligne, dans l'esprit du maillage (règle SEO du 20/09 : « relier l'existant
 // plutôt qu'élargir »).
+// 18/12/2026 (GUS) — page toujours inconnue de Google (inspection du 18/12), alors que « devenir pet
+// sitter » (193 affichages, 25e place), « devenir dog sitter » (142), « devenir pet sitter à domicile »
+// (92), « faire du pet sitting » (84) tombent sur la page Paris. Titre sur ces mots, ce qu'il faut pour
+// commencer, garde à domicile. Fourchettes de prix et promesses non mesurées retirées.
 export const metadata: Metadata = {
-  title: "Devenir pet sitter — gagnez de l'argent en gardant des animaux | HoPetSit",
+  title: "Devenir pet sitter ou dog sitter : comment commencer",
   description:
-    "Fixez vos tarifs, choisissez vos services (garde, visites, promenades) et soyez payé en toute sécurité. Devenez pet sitter ou dog sitter avec HoPetSit, partout en France — inscription gratuite.",
+    "Comment devenir pet sitter ou dog sitter, même sans expérience : ce qu’il faut, à domicile ou chez vous, statut, premiers clients. Vos tarifs, inscription gratuite.",
   alternates: { canonical: "https://www.hopetsit.com/devenir-petsitter" },
 };
 
@@ -31,7 +35,7 @@ const STEPS = [
   {
     n: "2",
     t: "Faites vérifier votre identité",
-    p: "5 minutes dans l'app. Le badge ✓ rassure les propriétaires : les profils vérifiés reçoivent beaucoup plus de demandes.",
+    p: "5 minutes dans l'app. Le badge ✓ montre aux propriétaires à qui ils ont affaire avant de confier leurs clés.",
   },
   {
     n: "3",
@@ -41,14 +45,22 @@ const STEPS = [
   {
     n: "4",
     t: "Soyez payé en toute sécurité",
-    p: "Le paiement est bloqué dans l'app dès la réservation et versé sur votre compte bancaire une fois le service terminé. Zéro impayé.",
+    p: "Le propriétaire paie dans l'app à la réservation. L'argent arrive dans votre portefeuille quand il confirme le service, ou 48 heures après la fin, puis vous le virez sur votre compte bancaire.",
   },
 ];
 
 const FAQ = [
   {
+    q: "Comment devenir pet sitter sans expérience ?",
+    a: "Partez de ce que vous connaissez vraiment : votre propre animal, le chien de la famille, le chat d'une amie. Dites-le honnêtement sur votre profil, commencez par des animaux adultes et calmes, et proposez une rencontre avant la première garde.",
+  },
+  {
+    q: "Quelle est la différence entre pet sitter, dog sitter et promeneur ?",
+    a: "Le pet sitter garde tous les animaux, le dog sitter s'occupe surtout des chiens, et le promeneur sort le chien pour une durée convenue. Sur HoPetSit, vous choisissez les services que vous proposez et vous pouvez en changer.",
+  },
+  {
     q: "Combien peut-on gagner comme pet sitter en France ?",
-    a: "Les tarifs varient selon la ville : en général 15 à 30 € par jour pour une garde et 9 à 20 € pour une promenade. Chaque ville a sa propre fourchette (voir plus bas) et vous fixez vos propres tarifs sur votre profil.",
+    a: "Vous fixez vous-même vos tarifs et vous gardez 100 % de votre prix : les frais de service sont payés par le propriétaire. Ce que vous gagnez dépend des gardes et des promenades que vous acceptez.",
   },
   {
     q: "Faut-il un diplôme ou un statut particulier ?",
@@ -64,7 +76,7 @@ const FAQ = [
   },
   {
     q: "HoPetSit est-il disponible dans ma ville ?",
-    a: "HoPetSit est disponible partout en France. Les villes ci-dessous ont une page dédiée avec les tarifs locaux, mais vous pouvez créer votre profil où que vous soyez.",
+    a: "HoPetSit est disponible partout en France. Les villes ci-dessous ont une page dédiée, mais vous pouvez créer votre profil où que vous soyez.",
   },
 ];
 
@@ -133,13 +145,9 @@ export default function DevenirPetsitterPage() {
       <header className="hps-head hps-head--ville hps-head--sitter">
         <p>France entière</p>
         <h1>
-        Devenez pet sitter — et soyez payé pour aimer les animaux
+        Devenir pet sitter ou dog sitter : comment commencer
       </h1>
       </header>
-      <p className="mt-4 flex items-start gap-2 text-sm font-semibold text-sitter-dark">
-        <span aria-hidden className="mt-1.5 inline-block h-2 w-2 shrink-0 rounded-full bg-[#078A3C]" />
-        Gardes 15 à 30 € par jour · promenades 9 à 20 € — vous fixez vos tarifs
-      </p>
       <p className="mt-4 text-lg leading-relaxed text-ink-muted">
         Étudiant, en télétravail, retraité ou simplement passionné ? Des millions
         de Français ont un chien ou un chat… et personne pour le garder pendant
@@ -149,15 +157,48 @@ export default function DevenirPetsitterPage() {
       </p>
 
       <div className="mt-8 flex flex-wrap gap-3">
-        {["💶 Vos tarifs, vos règles", "📅 Vous choisissez vos horaires", "✓ Badge vérifié", "🔒 Zéro impayé"].map((b) => (
+        {["💶 Vos tarifs, vos règles", "📅 Vous choisissez vos horaires", "✓ Badge vérifié", "🔒 Payé par l’app"].map((b) => (
           <span key={b} className="rounded-full border border-line bg-white px-4 py-2 text-sm font-semibold text-ink shadow-card">
             {b}
           </span>
         ))}
       </div>
 
+      <h2 className="mt-14 font-display text-2xl font-extrabold text-ink">Ce qu’il faut pour devenir pet sitter</h2>
+      <p className="mt-4 leading-relaxed text-ink-muted">Aucun diplôme n’est demandé pour s’inscrire. Les propriétaires cherchent surtout quelqu’un de fiable :</p>
+      <ul className="mt-4 space-y-3 text-ink-muted">
+        {[
+          { t: "Avoir 18 ans ou plus.", p: "C'est l'âge minimum pour proposer ses services sur HoPetSit." },
+          { t: "Être à l'aise avec les animaux.", p: "Vos propres animaux comptent. Dites quelles tailles et quels caractères vous acceptez, et lesquels vous préférez éviter." },
+          { t: "Avoir de vraies disponibilités.", p: "Quelques heures libres en semaine suffisent pour des promenades et des visites ; les soirs et les week-ends conviennent aux gardes avec nuit." },
+          { t: "Rester près de chez vous.", p: "Commencez par votre quartier : moins de trajet, et vous connaissez déjà les rues et les parcs." },
+          { t: "Donner des nouvelles.", p: "Un message ou une photo après chaque visite, et un appel tout de suite si quelque chose vous inquiète." },
+        ].map((i) => (
+          <li key={i.t} className="flex gap-3 leading-relaxed">
+            <span aria-hidden="true" className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-sitter" />
+            <span><strong className="text-ink">{i.t}</strong> {i.p}</span>
+          </li>
+        ))}
+      </ul>
+
+      <h2 className="mt-14 font-display text-2xl font-extrabold text-ink">Pet sitter à domicile ou chez vous ?</h2>
+      <p className="mt-4 leading-relaxed text-ink-muted">
+        Faire du pet sitting à domicile, c&apos;est aller chez le propriétaire : une visite pour nourrir
+        un chat, une journée avec un chien, ou une nuit sur place. L&apos;animal garde ses habitudes, et
+        vous n&apos;avez pas besoin d&apos;un grand logement. Garder l&apos;animal chez vous demande plus de
+        préparation : un espace sûr, l&apos;accord des personnes qui vivent avec vous et, si vous avez déjà
+        un animal, une rencontre entre les deux avant la garde. Beaucoup de débutants commencent par les
+        visites et les promenades, puis proposent des gardes plus longues.
+      </p>
+      <p className="mt-4 leading-relaxed text-ink-muted">
+        Vous habitez la capitale ? Voyez{" "}
+        <Link href="/devenir-petsitter/paris" className="font-semibold text-sitter-dark underline">comment devenir pet sitter à Paris</Link>.
+        {" "}Pour fixer vos prix, lisez{" "}
+        <Link href="/blog/devenir-pet-sitter-combien-ca-rapporte" className="font-semibold text-sitter-dark underline">notre guide sur ce que rapporte le pet sitting</Link>.
+      </p>
+
       <h2 className="mt-14 font-display text-2xl font-extrabold text-ink">
-        Comment ça marche
+        Comment ça marche sur HoPetSit
       </h2>
       <ol className="mt-6 space-y-4">
         {STEPS.map((s) => (
@@ -175,7 +216,7 @@ export default function DevenirPetsitterPage() {
 
       <h2 className="mt-14 font-display text-2xl font-extrabold text-ink">Choisissez votre ville</h2>
       <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-        Chaque ville a sa page : les tarifs du quartier et ce qui est demandé localement.
+        Chaque ville a sa page : ce qu’il faut savoir pour garder des animaux près de chez vous.
       </p>
       <ul className="mt-4 flex flex-wrap gap-2">
         <li>
@@ -211,12 +252,11 @@ export default function DevenirPetsitterPage() {
 
       <div className="mt-14 rounded-3xl bg-sitter-light p-8 text-center">
         <h2 className="font-display text-2xl font-extrabold text-ink">
-          Les premiers arrivés prennent les meilleurs quartiers
+          Prêt à commencer dans votre quartier ?
         </h2>
         <p className="mx-auto mt-2 max-w-md text-sm text-ink-muted">
-          HoPetSit se lance en France : peu de concurrence entre sitters, des
-          propriétaires qui arrivent chaque semaine. C&apos;est le meilleur
-          moment pour créer votre profil.
+          HoPetSit se lance en France. Créez votre profil maintenant : vous serez
+          parmi les premiers pet sitters que les propriétaires voient.
         </p>
         <Link
           href="/download"

@@ -457,7 +457,7 @@ const POSTS = [
   {
     slug: "how-to-become-a-dog-walker",
     lang: "🇺🇸",
-    title: "How to become a dog walker in 2026 (and what you can earn)",
+    title: "How to become a dog walker in the US: a beginner's guide",
     excerpt:
       "No degree, no boss: set your rates, choose your hours, get paid securely. The honest guide to starting in the US.",
   },
