@@ -19,7 +19,7 @@ const express = require('express');
 const { requireAuth, requireRole } = require('../middleware/auth');
 const { auditAdmin } = require('../middleware/auditAdmin');
 const logger = require('../utils/logger');
-const { groupSuspects, groupMass, PREFILTER_SOURCE } = require('../utils/suspectMessages1711');
+const { groupSuspects, groupMass, groupMassPhotos, PREFILTER_SOURCE } = require('../utils/suspectMessages1711');
 
 const router = express.Router();
 const requireAdmin = [requireAuth, requireRole('admin'), auditAdmin];
@@ -78,6 +78,18 @@ async function massGroups(Message, since) {
   return groups.filter((g) => !known.has(g.senderId));
 }
 
+/** 18/12 — gardiens et promeneurs qui envoient une série de photos à plusieurs propriétaires restés sans répondre. */
+async function photoGroups(Message, since) {
+  const photos = await Message.find({ createdAt: { $gte: since }, senderRole: { $in: ['sitter', 'walker'] }, deletedAt: null, 'attachments.0': { $exists: true } })
+    .select('conversationId senderRole senderId attachments.resourceType createdAt').sort({ createdAt: -1 }).limit(20000).lean();
+  if (!groupMassPhotos(photos).length) return [];
+  const replies = await Message.aggregate([
+    { $match: { conversationId: { $in: [...new Map(photos.map((m) => [String(m.conversationId), m.conversationId])).values()] }, senderRole: 'owner' } },
+    { $group: { _id: '$conversationId', at: { $min: '$createdAt' } } },
+  ]);
+  return groupMassPhotos(photos, new Map(replies.map((x) => [String(x._id), x.at])));
+}
+
 router.get('/', requireAdmin, async (req, res) => {
   try {
     const Message = require('../models/Message');
@@ -101,6 +113,28 @@ router.get('/', requireAdmin, async (req, res) => {
         if (seen.has(g.key)) { const x = groups.find((y) => y.key === g.key); x.reason = `${x.reason} · ${g.reason}`; } else groups.push(g);
       });
     } catch (e) { logger.warn(`[admin/suspect-messages-1711] envois en masse : ${e.message}`); }
+    try {
+      (await photoGroups(Message, since)).forEach((g) => {
+        const x = groups.find((y) => y.key === g.key);
+        if (x) { x.reason = `${x.reason} · ${g.reason}`; if (g.lastAt > x.lastAt) x.lastAt = g.lastAt; } else groups.push(g);
+      });
+    } catch (e) { logger.warn(`[admin/suspect-messages-1711] photos en masse : ${e.message}`); }
+    // 18/12 — photos arrêtées parce qu'elles contenaient des coordonnées.
+    try {
+      const stopped = await require('../models/ImageContactAlert1812').find({ createdAt: { $gte: since } }).sort({ createdAt: -1 }).limit(300).lean();
+      stopped.forEach((a) => {
+        const key = `${a.conversationId}:${a.senderRole}:${a.senderId}`;
+        const at = new Date(a.createdAt).toISOString();
+        const reason = a.action === 'bloquer' ? 'affiche avec coordonnées envoyée en photo, compte bloqué automatiquement' : 'photo avec coordonnées non envoyée, compte laissé actif';
+        const x = groups.find((y) => y.key === key);
+        if (x) {
+          if (!x.reason.includes(reason)) x.reason = `${x.reason} · ${reason}`;
+          if (at > x.lastAt) x.lastAt = at;
+        } else {
+          groups.push({ key, conversationId: String(a.conversationId), senderRole: a.senderRole, senderId: String(a.senderId), count: 1, level: a.action === 'bloquer' ? 'fort' : 'moyen', apps: [], payments: [], reason, excerpt: a.excerpt, firstAt: at, lastAt: at });
+        }
+      });
+    } catch (e) { logger.warn(`[admin/suspect-messages-1711] photos arrêtées : ${e.message}`); }
     const convIds = [...new Set(groups.map((g) => g.conversationId))];
     const [convs, reviews] = await Promise.all([
       Conversation.find({ _id: { $in: convIds } }).select('ownerId sitterId walkerId').lean(),
@@ -163,6 +197,7 @@ router.get('/', requireAdmin, async (req, res) => {
       pending: pendingItems.length,
       strong: pendingItems.filter((i) => i.level === 'fort').length,
       total: items.length,
+      imageReader: { ...require('../services/imageTextReader1812').stats, rssMb: require('../services/imageTextReader1812').rssMb() },
       items,
     });
   } catch (e) {

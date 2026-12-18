@@ -871,6 +871,19 @@ const createConversationAttachmentMessage = async (req, res) => {
       } catch (_) { waveform = null; }
     }
 
+    // 18/12 (BOB, ordre de Daniel) — téléphone, e-mail ou réseau social dans une photo : arrêtée avant l'envoi.
+    if (kind !== 'voice') {
+      const stop = await require('../services/imageContactGuard1812').checkImages({
+        files,
+        conversation: req.chatConversation602 || await identity599.resolveConversation(id, {
+          select: 'friendChat participants ownerId sitterId walkerId mergedInto', lean: true,
+        }),
+        senderRole,
+        senderId,
+      });
+      if (stop) return res.status(stop.status).json({ error: stop.error, code: stop.code });
+    }
+
     const uploadFolder =
       typeof folder === 'string' && folder.trim()
         ? folder.trim()

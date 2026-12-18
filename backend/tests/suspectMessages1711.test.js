@@ -93,3 +93,27 @@ describe('groupMass (15/12, cas Kate et gabby)', () => {
     expect(groupMass(null)).toEqual([]);
   });
 });
+
+describe('groupMassPhotos (18/12, affiches publicitaires)', () => {
+  const { groupMassPhotos } = require('../src/utils/suspectMessages1711');
+  const S = 'd'.repeat(24);
+  const id = (n) => String(n).padStart(24, '0');
+  const at = (i, j) => new Date(Date.UTC(2026, 11, 14, i, j)).toISOString();
+  // n conversations, p photos chacune, un message par photo (texte vide), comme dans le cas réel
+  const send = (n, p, extra = {}) => Array.from({ length: n * p }, (_, k) => ({ conversationId: id(Math.floor(k / p) + 1), senderRole: 'sitter', senderId: S, attachments: [{ resourceType: 'image' }], createdAt: at(Math.floor(k / p), k % p), ...extra }));
+  test('4 propriétaires : rien ; 5 : moyen ; 10 : fort', () => {
+    expect(groupMassPhotos(send(4, 6))).toEqual([]);
+    expect(groupMassPhotos(send(5, 3))[0]).toMatchObject({ level: 'moyen', recipients: 5, count: 15, mass: true, senderRole: 'sitter', key: `${id(1)}:sitter:${S}`, conversationId: id(5), lastAt: at(4, 2) });
+    expect(groupMassPhotos(send(10, 3, { senderRole: 'walker' }))[0]).toMatchObject({ level: 'fort', senderRole: 'walker' });
+  });
+  test('une ou deux photos, vocaux, propriétaire, réponse déjà reçue : jamais', () => {
+    expect(groupMassPhotos(send(9, 2))).toEqual([]);
+    expect(groupMassPhotos(send(9, 5, { attachments: [{ resourceType: 'audio' }] }))).toEqual([]);
+    expect(groupMassPhotos(send(9, 5, { senderRole: 'owner' }))).toEqual([]);
+    expect(groupMassPhotos(send(5, 3), new Map([[id(1), at(0, 0)]]))).toEqual([]);
+    expect(groupMassPhotos(null)).toEqual([]);
+  });
+  test('réponse arrivée APRÈS les photos : compte quand même', () => {
+    expect(groupMassPhotos(send(5, 3), new Map([[id(1), at(0, 30)]])).length).toBe(1);
+  });
+});

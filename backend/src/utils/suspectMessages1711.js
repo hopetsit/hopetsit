@@ -191,4 +191,62 @@ function groupMass(messages) {
   return out.sort((a, b) => b.recipients - a.recipients);
 }
 
-module.exports = { detectSuspect, reasonText, groupSuspects, PREFILTER_SOURCE, normalizeMass, groupMass, MASS_MIN };
+// ── 18/12/2026 (BOB, Daniel : « elle envoie des photos avec sa pub à tous les clients, elle aurait dû être
+// signalée comme spam ») — SÉRIE DE PHOTOS ENVOYÉE EN MASSE PAR UN GARDIEN OU UN PROMENEUR ────────────────
+// Cas réel : affiches avec téléphone, e-mail et QR code Instagram envoyées à 9 propriétaires. Le texte des
+// messages était vide ou banal, et une image échappe au masquage des coordonnées : aucune alerte.
+const PHOTO_MIN = 3;
+
+/**
+ * @param {Array<{conversationId, senderRole, senderId, attachments, createdAt}>} messages messages avec pièces jointes
+ * @param {Map<string, number|Date>} firstReplyAt conversation → 1re réponse du propriétaire
+ * @returns {Array} une ligne par prestataire ayant envoyé PHOTO_MIN photos ou plus, AVANT toute réponse du
+ * propriétaire, dans MASS_MIN conversations ou plus. Les photos d'une garde (échange engagé) ne comptent pas.
+ */
+function groupMassPhotos(messages, firstReplyAt = new Map()) {
+  const bySender = new Map();
+  for (const m of messages || []) {
+    if (m.senderRole !== 'sitter' && m.senderRole !== 'walker') continue;
+    const photos = (m.attachments || []).filter((a) => a && (a.resourceType || 'image') === 'image').length;
+    if (!photos) continue;
+    const conv = String(m.conversationId);
+    const at = new Date(m.createdAt).getTime();
+    const reply = firstReplyAt.get(conv);
+    if (reply && at >= new Date(reply).getTime()) continue;
+    const id = `${m.senderRole}:${String(m.senderId)}`;
+    if (!bySender.has(id)) bySender.set(id, new Map());
+    const convs = bySender.get(id);
+    const c = convs.get(conv) || { conv, photos: 0, firstAt: at, lastAt: at };
+    c.photos += photos;
+    c.firstAt = Math.min(c.firstAt, at);
+    c.lastAt = Math.max(c.lastAt, at);
+    convs.set(conv, c);
+  }
+  const out = [];
+  for (const [id, convs] of bySender) {
+    const list = [...convs.values()].filter((c) => c.photos >= PHOTO_MIN).sort((a, b) => a.firstAt - b.firstAt);
+    if (list.length < MASS_MIN) continue;
+    const [senderRole, senderId] = id.split(':');
+    const last = list.reduce((a, b) => (b.lastAt > a.lastAt ? b : a));
+    const total = list.reduce((n, c) => n + c.photos, 0);
+    out.push({
+      key: `${list[0].conv}:${senderRole}:${senderId}`,
+      conversationId: last.conv,
+      senderRole,
+      senderId,
+      mass: true,
+      recipients: list.length,
+      count: total,
+      level: list.length >= MASS_STRONG ? 'fort' : 'moyen',
+      apps: [],
+      payments: [],
+      reason: `série de photos envoyée à ${list.length} propriétaires sans réponse de leur part (publicité possible, à regarder)`,
+      excerpt: `${total} photos envoyées`,
+      firstAt: new Date(list[0].firstAt).toISOString(),
+      lastAt: new Date(last.lastAt).toISOString(),
+    });
+  }
+  return out.sort((a, b) => b.recipients - a.recipients);
+}
+
+module.exports = { detectSuspect, reasonText, groupSuspects, PREFILTER_SOURCE, normalizeMass, groupMass, groupMassPhotos, MASS_MIN };

@@ -1,0 +1,82 @@
+'use strict';
+const { decide, findContacts } = require('../src/utils/imageContact1812');
+
+const POSTER = 'Garde familiale pour votre compagnon, jardin sécurisé, soins et câlins garantis, bien à vous';
+describe('decide (18/12, affiches avec coordonnées)', () => {
+  test('affiche d\'un gardien ou promeneur avec téléphone ou e-mail : bloquer', () => {
+    expect(decide({ text: `${POSTER} 0612345678`, senderRole: 'sitter' }).action).toBe('bloquer');
+    expect(decide({ text: `${POSTER} Contact: exemple @gmail.com`, senderRole: 'walker' }).action).toBe('bloquer');
+  });
+  test('QR code Instagram, même sans texte : bloquer ; QR quelconque : ok', () => {
+    expect(decide({ qr: 'https://www.instagram.com/exemple?utm_source=qr', senderRole: 'sitter' }).action).toBe('bloquer');
+    expect(decide({ qr: 'https://wa.me/33612345678', senderRole: 'sitter' }).action).toBe('bloquer');
+    expect(decide({ qr: 'https://croquettes.example/lot/42', senderRole: 'sitter' }).action).toBe('ok');
+  });
+  test('médaille, document, propriétaire : photo retenue, compte jamais bloqué', () => {
+    expect(decide({ text: 'REX 06 12 34 56 78', senderRole: 'sitter' }).action).toBe('retenir');
+    expect(decide({ text: `Carnet de vaccination ${POSTER} 01 23 45 67 89`, senderRole: 'sitter' }).action).toBe('retenir');
+    expect(decide({ text: `${POSTER} 0612345678`, senderRole: 'owner' }).action).toBe('retenir');
+    expect(decide({ qr: 'https://instagram.com/x', senderRole: 'owner' }).action).toBe('retenir');
+  });
+  test('photo normale, affiche sans coordonnées, dates : ok', () => {
+    for (const text of ['', '| a ‘ > 2455 = 1105 fj', POSTER, `${POSTER} du 24.12.2026 au 26.12.2026`]) {
+      expect(decide({ text, senderRole: 'sitter' })).toEqual({ action: 'ok', contacts: [] });
+    }
+    expect(findContacts(null, null)).toEqual([]);
+  });
+});
+
+describe('lecture réelle (sharp + tesseract + jsqr)', () => {
+  const { readImage, closeWorker } = require('../src/services/imageTextReader1812');
+  beforeAll(() => { process.env.IMAGE_READ_MAX_RSS_MB = '8000'; });
+  afterAll(async () => { delete process.env.IMAGE_READ_MAX_RSS_MB; await closeWorker(); });
+  const image = (lines) => require('sharp')(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="900" height="600"><rect width="900" height="600" fill="#f5a9c5"/>${lines.map((l, i) => `<text x="40" y="${80 + i * 70}" font-family="Arial" font-size="38">${l}</text>`).join('')}</svg>`)).jpeg().toBuffer();
+  test('le numéro d\'une affiche est lu ; un fichier cassé rend null sans erreur', async () => {
+    const seen = await readImage(await image(['Garde familiale pour votre compagnon', 'Jardin ferme, soins et promenades', 'Contact 06 12 34 56 78']));
+    expect(decide({ ...seen, senderRole: 'sitter' }).action).toBe('bloquer');
+    expect(await readImage(Buffer.from('pas une image'))).toBeNull();
+  }, 30000);
+});
+
+describe('checkImages', () => {
+  const id = (c) => c.repeat(24);
+  const conv = { _id: id('a'), ownerId: id('b'), sitterId: id('c') };
+  const files = [{ mimetype: 'image/jpeg', buffer: Buffer.from('x') }];
+  let seen; let paid; let staff; let blocked; let alerts; let guard;
+  beforeEach(() => {
+    jest.resetModules();
+    delete process.env.IMAGE_CONTACT_1812;
+    seen = { text: `${POSTER} 0612345678`, qr: '' }; paid = null; staff = false; blocked = []; alerts = [];
+    const person = () => ({ findById: () => ({ select: () => ({ lean: async () => ({ isStaff: staff, appLocale: 'fr' }) }) }) });
+    jest.doMock('../src/models/Sitter', person); jest.doMock('../src/models/Owner', person);
+    jest.doMock('../src/models/Booking', () => ({ exists: async () => paid }));
+    jest.doMock('../src/models/ImageContactAlert1812', () => ({ create: async (d) => { alerts.push(d); } }));
+    jest.doMock('../src/utils/userBlock590', () => ({ setBlocked: async (...a) => { blocked.push(a); return { ok: true }; } }));
+    jest.doMock('../src/services/imageTextReader1812', () => ({ readImage: async () => seen }));
+    guard = require('../src/services/imageContactGuard1812');
+  });
+  const run = (senderRole = 'sitter') => guard.checkImages({ files, conversation: conv, senderRole, senderId: id('c') });
+  test('affiche d\'un gardien : compte bloqué, alerte, message clair', async () => {
+    expect(await run()).toMatchObject({ status: 403, code: 'ACCOUNT_BLOCKED_CONTACT_IMAGE' });
+    expect(blocked).toHaveLength(1); expect(alerts[0].action).toBe('bloquer');
+  });
+  test('propriétaire : photo retenue, pas de blocage', async () => {
+    expect(await run('owner')).toMatchObject({ status: 422, code: 'CONTACT_IN_IMAGE' });
+    expect(blocked).toHaveLength(0); expect(alerts[0].action).toBe('retenir');
+  });
+  test('réservation payée, équipe, coupe-circuit, photo illisible : la photo part', async () => {
+    paid = { _id: 1 }; expect(await run()).toBeNull(); paid = null;
+    staff = true; expect(await run()).toBeNull(); staff = false;
+    process.env.IMAGE_CONTACT_1812 = 'off'; expect(await run()).toBeNull(); delete process.env.IMAGE_CONTACT_1812;
+    seen = null; expect(await run()).toBeNull();
+    expect(blocked).toHaveLength(0);
+  });
+  test('mode alerte : photo retenue, compte actif', async () => {
+    process.env.IMAGE_CONTACT_1812 = 'alerte';
+    expect(await run()).toMatchObject({ status: 422 }); expect(blocked).toHaveLength(0);
+    delete process.env.IMAGE_CONTACT_1812;
+  });
+  test('les deux messages existent dans les 9 langues', () => {
+    for (const k of ['bloquer', 'retenir']) expect(Object.keys(guard.TEXTS[k]).sort()).toEqual(['de', 'en', 'es', 'fr', 'it', 'ja', 'ko', 'pl', 'pt']);
+  });
+});
