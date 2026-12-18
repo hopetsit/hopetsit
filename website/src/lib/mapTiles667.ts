@@ -82,6 +82,8 @@ export const TILE_FILTERS_667 = {
 } as const;
 
 const LUM = "0.3 0.59 0.11 0 0 0.3 0.59 0.11 0 0 0.3 0.59 0.11 0 0 0 0 0 1 0";
+/** Gris moyen (0,5) à l'opacité de la tuile : retire le « + 0,5 » de la teinte sans constante. */
+const HALF = "0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 1 0";
 
 function filterSvg(id: string, f: { r: string; g: string; b: string; hue: string; hr: string; hg: string; hb: string }): string {
   return `<filter id="${id}" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">`
@@ -89,7 +91,13 @@ function filterSvg(id: string, f: { r: string; g: string; b: string; hue: string
     + `<feComponentTransfer in="l" result="g"><feFuncR type="table" tableValues="${f.r}"/><feFuncG type="table" tableValues="${f.g}"/><feFuncB type="table" tableValues="${f.b}"/></feComponentTransfer>`
     + `<feColorMatrix in="SourceGraphic" type="matrix" values="${f.hue}" result="c0"/>`
     + `<feComponentTransfer in="c0" result="c"><feFuncR type="table" tableValues="${f.hr}"/><feFuncG type="table" tableValues="${f.hg}"/><feFuncB type="table" tableValues="${f.hb}"/></feComponentTransfer>`
-    + `<feComposite in="g" in2="c" operator="arithmetic" k1="0" k2="1" k3="1" k4="-0.5"/>`
+    // Somme finale g + c − 0,5 SANS constante (k4). Une constante n'est pas multipliée par l'opacité : le bord d'une tuile,
+    // à moitié opaque dès que l'écran n'est pas à un nombre entier de pixels (beaucoup d'Android, Windows à 125 %, zoom du
+    // navigateur), sortait presque noir → quadrillage sombre entre les tuiles, de jour comme de nuit (vu le 18/12).
+    // On passe par la moyenne (0,5 g + 0,5 c), puis 2 × moyenne − « demi » (0,5 à l'opacité de la tuile) : même couleur, bord propre.
+    + `<feColorMatrix in="SourceGraphic" type="matrix" values="${HALF}" result="h"/>`
+    + `<feComposite in="g" in2="c" operator="arithmetic" k1="0" k2="0.5" k3="0.5" k4="0" result="s"/>`
+    + `<feComposite in="s" in2="h" operator="arithmetic" k1="0" k2="2" k3="-1" k4="0"/>`
     + `</filter>`;
 }
 
@@ -99,7 +107,10 @@ function filterSvg(id: string, f: { r: string; g: string; b: string; hue: string
  * n'applique PAS un filtre `url(#…)` à un élément de taille nulle — la carte y restait grise (OpenStreetMap brut).
  * Vu le 18/12 dans Safari du simulateur iPhone : posé par tuile, le jour sort crème et la nuit brune, comme dans Chrome.
  */
-export const TILES_CSS_667 = `.hps-tiles667-day img.leaflet-tile{filter:url(#hps667-day)}.hps-tiles667-night img.leaflet-tile{filter:url(#hps667-night)}`;
+/** Fond de la carte sous les tuiles : la couleur du sol recoloré. Le moindre jour entre deux tuiles (écran à pixels non entiers) s'y fond. */
+export const TILE_GROUND_667 = { day: "#f1e3d2", night: "#33211c" } as const;
+export const TILES_CSS_667 = `.hps-tiles667-day img.leaflet-tile{filter:url(#hps667-day)}.hps-tiles667-night img.leaflet-tile{filter:url(#hps667-night)}`
+  + `html .leaflet-container:has(.hps-tiles667-day){background-color:${TILE_GROUND_667.day}}html .leaflet-container:has(.hps-tiles667-night){background-color:${TILE_GROUND_667.night}}`;
 
 /** Pose une seule fois, dans <body>, les deux filtres SVG et leur feuille. Sans effet hors navigateur. */
 export function ensureTileFilters667(): void {

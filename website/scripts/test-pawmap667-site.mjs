@@ -82,6 +82,9 @@ ok("classes : couche jour / nuit, jamais le satellite", () => {
   assert.match(m.TILES_CSS_667, /\.hps-tiles667-day img\.leaflet-tile\{filter:url\(#hps667-day\)\}/);
   assert.match(m.TILES_CSS_667, /\.hps-tiles667-night img\.leaflet-tile\{filter:url\(#hps667-night\)\}/);
   assert.doesNotMatch(m.TILES_CSS_667, /\.hps-tiles667-(day|night)\{/);
+  // Fond de la carte à la couleur du sol recoloré, pour que le bord des tuiles ne se voie pas.
+  assert.match(m.TILES_CSS_667, /\.leaflet-container:has\(\.hps-tiles667-night\)\{background-color:#33211c\}/);
+  assert.match(m.TILES_CSS_667, /\.leaflet-container:has\(\.hps-tiles667-day\)\{background-color:#f1e3d2\}/);
 });
 ok("textes nouveaux : 9 langues complètes, anglais américain (8 PM / 7 AM)", () => {
   const langs = ["fr", "en", "es", "de", "it", "pt", "pl", "ko", "ja"];
