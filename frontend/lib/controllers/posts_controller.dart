@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
+import 'package:hopetsit/data/network/secure_token_store.dart';
 import 'package:hopetsit/models/post_model.dart';
 import 'package:hopetsit/repositories/post_repository.dart';
 import 'package:hopetsit/services/socket_service.dart';
@@ -145,6 +146,9 @@ class PostsController extends GetxController {
         AppLog655.warn('LOAD_RETRY', screen: 'mes_demandes', error: e);
         return;
       }
+      // 669 — session fermée entre-temps (déconnexion, compte bloqué) : l'écran
+      // de connexion arrive, un bandeau rouge « demandes » n'a rien à dire.
+      if ((SecureTokenStore.currentToken() ?? '').isEmpty) return;
       AppLog655.error('LOAD_FAILED', screen: 'mes_demandes', error: e);
       errorMessage.value = e.toString();
       debugPrint('[FEED DEBUG] loadMediaPosts EXCEPTION: $e');

@@ -94,7 +94,7 @@ class _TopWalkerCardState extends State<TopWalkerCard>
       final walker = (r is Map && r['walker'] is Map)
           ? Map<String, dynamic>.from(r['walker'])
           : (r is Map ? Map<String, dynamic>.from(r) : null);
-      if (walker != null) {
+      if (walker != null && mounted) {
         setState(() {
           _isTop = walker['isTopWalker'] == true;
           _completed =
