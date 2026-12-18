@@ -38,6 +38,10 @@ import "@/styles/zerogris1112.css";
 import "@/styles/identite1412.css";
 // 17/12/2026 — nouveau design de l'app (cartes sans filet, boutons à plat, Rex) : importée en dernier, elle l'emporte.
 import "@/styles/design667.css";
+// 18/12/2026 — mode sombre (bouton lune / soleil de l'en-tête) : couleurs calculées à la construction + ces réglages.
+import "@/styles/dark1812.css";
+import { THEME_SCRIPT_1812 } from "@/lib/theme1812";
+import { DarkInline1812 } from "@/components/ThemeToggle1812";
 import { SITE_CHILL_1112 } from "@/lib/siteChill1112";
 
 // 17/12/2026 — texte en Nunito (pack de Daniel : « Poppins pour les titres, Nunito pour le texte »), police variable : un seul fichier.
@@ -154,8 +158,10 @@ export function RootShell({
   children: ReactNode;
 }) {
   return (
-    <html lang={lang} data-lang-lock={locked ? "1" : undefined} data-bg={SITE_BG_1711 === "old" ? undefined : SITE_BG_1711} className={`${nunito.className} ${poppins.variable}`} {...(SITE_CHILL_1112 ? { "data-chill": "1" } : {})}>
+    <html suppressHydrationWarning lang={lang} data-lang-lock={locked ? "1" : undefined} data-bg={SITE_BG_1711 === "old" ? undefined : SITE_BG_1711} className={`${nunito.className} ${poppins.variable}`} {...(SITE_CHILL_1112 ? { "data-chill": "1" } : {})}>
       <body className="min-h-screen bg-white text-ink antialiased">
+        {/* 18/12 — avant tout affichage : pas d'éclair blanc pour qui a choisi le sombre. */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT_1812 }} />
         {/* v23.1.267 — SEO/AEO : données structurées Organization + WebSite. */}
         <script
           type="application/ld+json"
@@ -241,6 +247,7 @@ export function RootShell({
           <MetaPixel />
           {/* 25/09 — LOT D : fond « à mon animal » (rôle + espèce → globals.css). */}
           <RoleWallpaper />
+          <DarkInline1812 />
           <LiveBannerGate664 />
           <main>{children}</main>
           <Footer />

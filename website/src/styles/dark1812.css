@@ -1,0 +1,33 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   18/12/2026 (BOB, Daniel) — MODE SOMBRE du site, allumé par la lune de l'en-tête (html[data-theme="dark"]).
+   La plupart des couleurs sombres sont calculées à la construction : website/dark1812/. Ici, seulement ce qu'un calcul
+   ne peut pas deviner. Repères de l'app (design667.dart) : page #210702, carte #38160C, encre #FFEDE1, jamais de gris.
+   Importée en dernier par RootShell.
+   ═══════════════════════════════════════════════════════════════════════════ */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --wp-bg: #210702 !important;
+  --chill-bg: #210702 !important;
+  --chill-head: 33, 7, 2 !important;
+  --chill-glow: 74, 32, 18 !important;
+}
+html[data-theme="dark"],
+html[data-theme="dark"] body { background-color: #210702; color: #FFEDE1; }
+
+/* Couleurs du profil employées en TEXTE (la version pleine reste pour les boutons). */
+html[data-theme="dark"] {
+  --k-main-t: #FE9D84; --k-action-t: #FE9D84; --k-deep-t: #FFB8A3; --k-ring-t: #FE9D84;
+  --z-accent-t: #FE9D84; --hps-role-ink-t: #FFB8A3; --hps-orange-3-t: #FE9D84;
+  --hps-ink-t: #FFEDE1;
+}
+html[data-theme="dark"][data-role="sitter"] {
+  --k-main-t: #98BAFD; --k-action-t: #98BAFD; --k-deep-t: #B5CCFF; --k-ring-t: #98BAFD; --z-accent-t: #98BAFD; --hps-role-ink-t: #B5CCFF;
+}
+html[data-theme="dark"][data-role="walker"] {
+  --k-main-t: #78D28E; --k-action-t: #78D28E; --k-deep-t: #9BE3AE; --k-ring-t: #78D28E; --z-accent-t: #78D28E; --hps-role-ink-t: #9BE3AE;
+}
+
+/* Or et ambre pleins : l'encre reste foncée dessus. */
+html[data-theme="dark"] [data-gold1812],
+html[data-theme="dark"] [data-gold1812] *,
+html[data-theme="dark"] :is(.bg-amber-300, .bg-amber-400, .bg-yellow-300, .bg-yellow-400) { color: #210702 !important; }

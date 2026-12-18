@@ -27,6 +27,7 @@ import { LangMenu668 } from "./Lang668";
 import { OfferMenu668 } from "./Offer668";
 import { AccountMenu668 } from "./Account668";
 import { Drawer668 } from "./Drawer668";
+import { ThemeToggle1812 } from "@/components/ThemeToggle1812";
 import { stayOnForm1011 } from "./stayOnForm668";
 import { isCurrent668, navModel668, type Item668 } from "./model668";
 
@@ -110,7 +111,9 @@ export function Header668() {
           <TopMenu id="help" label={n("nav.help")} items={m.help} pathname={pathname} />
         </nav>
 
-        <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2 xl:ml-0" data-nav668-actions="">
+        <div className="ml-auto flex shrink-0 items-center gap-1 max-[399px]:gap-0.5 sm:gap-2 xl:ml-0" data-nav668-actions="">
+          {/* 18/12 (Daniel) — lune / soleil. Visiteur sous 375 px : pas la place à côté de « Publier », il est dans le tiroir. */}
+          <ThemeToggle1812 className={ready && user ? "" : "max-[374px]:hidden"} />
           <div className="hidden md:block"><LangMenu668 /></div>
           {!ready ? (
             <span aria-hidden="true" className="block h-11 w-11 md:w-[180px]" />

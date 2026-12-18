@@ -2,6 +2,9 @@
 @tailwind components;
 @tailwind utilities;
 
+/* 18/12/2026 — mode sombre : ici sont écrites les variables des couleurs en ligne (website/dark1812/postcss.js). */
+@dark1812-inline;
+
 /* Inter from Google Fonts (loaded via next/font in layout for prod). */
 :root {
   color-scheme: light;
@@ -185,9 +188,7 @@ html[data-wp="auto"][data-pet="cat"]    body::before { --wp-mask: var(--wp-cat);
 html[data-wp="auto"][data-pet="bird"]   body::before { --wp-mask: var(--wp-bird); }
 html[data-wp="auto"][data-pet="rabbit"] body::before { --wp-mask: var(--wp-rabbit); }
 html[data-wp="auto"][data-pet="mix"]    body::before { --wp-mask: var(--wp-dog); }
-@media (prefers-color-scheme: dark) {
-  html[data-theme="dark"] { --wp-bg: #210702; --wp-alpha: 0.10; }
-}
+html[data-theme="dark"] { --wp-alpha: 0.10; }
 
 /* ── Bouton signature ────────────────────────────────────────────────────── */
 .hps-btn { -webkit-tap-highlight-color: transparent; }

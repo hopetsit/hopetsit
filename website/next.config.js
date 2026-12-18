@@ -12,6 +12,11 @@ const nextConfig = {
   // (NEXT_DIST_DIR=.next-xxx). Absent sur Vercel → « .next » comme toujours.
   distDir: process.env.NEXT_DIST_DIR || '.next',
   reactStrictMode: true,
+  // 18/12/2026 — mode sombre : les couleurs écrites dans les composants reçoivent leur version sombre (website/dark1812/).
+  webpack(config) {
+    config.module.rules.push({ test: /\.tsx?$/, include: require('path').join(__dirname, 'src'), enforce: 'pre', use: [require.resolve('./dark1812/inline.js')] });
+    return config;
+  },
   images: {
     remotePatterns: [
       { protocol: 'https', hostname: 'res.cloudinary.com' },

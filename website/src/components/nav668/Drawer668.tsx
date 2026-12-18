@@ -13,6 +13,7 @@ import { AppIcon } from "@/components/AppIcon";
 import { useDisclosure668 } from "./Disclosure668";
 import { MenuLink668 } from "./Parts668";
 import { LangGrid668 } from "./Lang668";
+import { ThemeRow1812 } from "@/components/ThemeToggle1812";
 import { OfferCards668 } from "./Offer668";
 import { Avatar668, firstName668, RoleSwitch668, useAccountActions668 } from "./Account668";
 import { isCurrent668, type Model668 } from "./model668";
@@ -86,6 +87,8 @@ export function Drawer668({ m, user, pathname, actions664 }: { m: Model668; user
               <OfferCards668 offer={m.offer} onPick={pick} />
             </Group>
           )}
+
+          {!user && <Group className="min-[375px]:hidden"><ThemeRow1812 /></Group>}
 
           <Group title={n668(lang, "nav.discover")}>
             {m.discover.filter((it) => !(m.publishBar && it.key === "publish")).map((it) => <MenuLink668 key={it.key} item={it} current={cur(it)} onPick={pick} />)}
