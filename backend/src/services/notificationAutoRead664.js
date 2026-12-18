@@ -95,8 +95,8 @@ const REVIEW = new Set(['booking_completed', 'review_request_617']);
 const OTHER = new Set(['new_message', 'application_new', 'application_pricing_updated', 'application_service_changed',
   'price_offer_2211', 'post_published_617', 'post_dates_required', 'friend_request_received', 'family_invitation_received',
   'live_tracking_request_received', 'kyc_rejected', 'kyc_payment_succeeded', 'owner_publish_nudge_2711',
-  'app_update_664', 'app_update_0912', 'service_disputed', 'payout_failed']);
-const APP_TARGET = { app_update_664: 666, app_update_0912: 660 };
+  'app_update_668', 'app_update_664', 'app_update_0912', 'service_disputed', 'payout_failed']);
+const APP_TARGET = { app_update_668: 668, app_update_664: 666, app_update_0912: 660 };
 // 667 — informations de fin de service : remplacées par la suivante du même dossier.
 const FINAL_INFO = new Set(['handover_return_confirmed', 'handover_return_auto', 'service_confirmed', 'walk_finished', 'wallet_credited', 'booking_completed']);
 // Ne fait pas avancer le dossier : ne « remplace » donc rien.
@@ -365,7 +365,7 @@ async function loadContext664(notifs, profiles, now) {
       }
     })(),
     (async () => {
-      if (!has('kyc_rejected', 'kyc_payment_succeeded', 'app_update_664', 'app_update_0912')) return;
+      if (!has('kyc_rejected', 'kyc_payment_succeeded', 'app_update_668', 'app_update_664', 'app_update_0912')) return;
       const byRole = { owner: 'Owner', sitter: 'Sitter', walker: 'Walker' };
       const docs = await Promise.all(profiles.map((p) => M(byRole[p.role]).findById(p.id).select('kycStatus identityVerification.status fcmDevices.appBuild fcmDevices.at').lean()));
       let last = -Infinity;

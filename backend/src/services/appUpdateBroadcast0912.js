@@ -25,6 +25,8 @@ const CAMPAIGNS = {
   '0912': { step: 'app_update_0912', type: 'app_update_0912', target: 660, email: true },
   // 14/12 — jamais envoyée pour la 664 ni la 665 : la 666 (nouvelle identité, nouveau menu) les remplace sur les deux stores.
   664: { step: 'app_update_664', type: 'app_update_664', target: 666, email: false },
+  // 18/12 (Daniel : « uniquement aux Android ») — la 668 est en vente sur Google Play, pas encore chez Apple.
+  '668-android': { step: 'app_update_668_android', type: 'app_update_668', target: 668, email: false, platform: 'android' },
 };
 const campaignOf = (c) => CAMPAIGNS[String(c === undefined || c === null || c === '' ? '0912' : c)] || null;
 
@@ -76,6 +78,7 @@ const select = async (camp = CAMPAIGNS['0912']) => {
     if (members.some((x) => isInternal(x.d))) { skip('test_ou_equipe'); continue; }
     if (members.some((x) => ['suspended', 'banned'].includes(String(x.d.status || '')))) { skip('bloque'); continue; }
     if (!(g.device && g.device.has)) { skip('sans_app'); continue; }
+    if (camp.platform && String(g.device.platform || '').toLowerCase() !== camp.platform) { skip('autre_plateforme'); continue; }
     if (Number(g.device.appBuild) >= camp.target) { skip('deja_a_jour'); continue; }
     // Profil d'envoi : celui sous lequel le dernier appareil s'est enregistré (l'app ouverte sur ce profil).
     let best = all[0]; let at = -1;

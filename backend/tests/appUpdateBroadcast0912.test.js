@@ -140,3 +140,20 @@ test('campagne inconnue : rien ne part', async () => {
   const r = await request(app).post('/admin/app-update-0912/send').set(ADMIN).send({ limit: 10, campaign: 'xyz' });
   expect(r.body.reason).toBe('bad_campaign');
 });
+
+// 18/12 — Daniel : « envoyer uniquement aux Android ». Les iPhone, les comptes à jour, de test et bloqués ne reçoivent rien.
+test('668-android : seulement les Android sur une ancienne version, une fois, sans e-mail', async () => {
+  const d = (n, platform, build, x = {}) => Owner.create({ password: PASS, city: 'Zone test', country: 'FR', verified: true, appLocale: 'fr', acceptedTerms: true, name: n, email: `${n}@example.test`, ...dev(`tok-${n}`, platform, build), ...x });
+  await d('a668', 'android', 667); await d('b668', 'android', 668); await d('c668', 'ios', 667); await d('d668', 'android', 660, { status: 'banned' });
+  PUSHES.length = 0; MAILS.length = 0;
+  const q = '/admin/app-update-0912/preview?campaign=668-android';
+  const avant = (await request(app).get(q).set(ADMIN)).body;
+  expect(avant).toMatchObject({ toSend: 2, withEmail: 0, byPlatform: { android: 2 } }); // a668 + Ann (655)
+  const r = (await request(app).post('/admin/app-update-0912/send').set(ADMIN).send({ limit: 50, campaign: '668-android' })).body;
+  expect(r.sent).toBe(2);
+  await wait(300);
+  expect(PUSHES.flatMap((m) => m.tokens).sort()).toEqual(['tok-a668', 'tok-ann']);
+  expect(MAILS).toHaveLength(0);
+  expect((await request(app).get(q).set(ADMIN)).body.toSend).toBe(0);
+  expect((await request(app).post('/admin/app-update-0912/send').set(ADMIN).send({ limit: 50, campaign: '668-android' })).body.sent).toBe(0);
+});

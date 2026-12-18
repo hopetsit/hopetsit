@@ -71,6 +71,7 @@ const buildAppRoute = (notifType, data = {}) => {
   if (t === 'owner_publish_nudge_2711') return '/posts';
   // 09/12 — « mets à jour l'app » : la PawMap (la fenêtre de mise à jour s'ouvre à l'ouverture de l'app).
   if (t === 'app_update_0912') return '/pawmap';
+  if (t === 'app_update_668') return '/notifications';
   if (t === 'app_update_664') return '/notifications'; // 664 — la fenêtre « Nouvelle version » s'ouvre au lancement
   // 668 — « Es-tu toujours libre ? » : la demande concernée (avant : la simple liste des notifications). Push seulement :
   // l'e-mail garde ses boutons Oui / Non.

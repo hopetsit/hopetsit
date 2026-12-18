@@ -629,6 +629,12 @@
     "emailSubject": "Il tuo rimborso è in lavorazione — HoPetSit",
     "emailBody": "<p>La tua prenotazione è annullata. Il rimborso non è potuto partire in automatico: se ne occupa il nostro team a mano. Non devi fare nulla.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Vedi la prenotazione</a></p>"
   },
+  "app_update_668": {
+    "title": "🐾 Aggiorna HoPetSit",
+    "body": "Nuova versione su Google Play: prenotare direttamente è più semplice, potete conoscervi gratis prima e le notifiche arrivano al momento giusto.",
+    "emailSubject": "Aggiorna HoPetSit",
+    "emailBody": "<p>Nuova versione su Google Play: prenotare direttamente è più semplice, potete conoscervi gratis prima e le notifiche arrivano al momento giusto.</p>"
+  },
   "app_update_664": {
     "title": "🐾 Aggiorna HoPetSit",
     "body": "HoPetSit cambia volto: il nostro cucciolo, un menu più chiaro e colori più vivaci. E ora il prezzo si negozia da entrambe le parti.",

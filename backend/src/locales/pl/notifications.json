@@ -629,6 +629,12 @@
     "emailSubject": "Twój zwrot jest w trakcie realizacji — HoPetSit",
     "emailBody": "<p>Twoja rezerwacja jest anulowana. Zwrot nie mógł zostać wysłany automatycznie: nasz zespół zajmuje się nim ręcznie. Nie musisz nic robić.</p><p><a href=\"{{emailLink}}\" style=\"display:inline-block;padding:12px 24px;background:#D83C28;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-family:sans-serif;\">Zobacz rezerwację</a></p>"
   },
+  "app_update_668": {
+    "title": "🐾 Zaktualizuj HoPetSit",
+    "body": "Nowa wersja w Google Play: rezerwacja bezpośrednia jest prostsza, możecie się wcześniej bezpłatnie poznać, a powiadomienia przychodzą we właściwym momencie.",
+    "emailSubject": "Zaktualizuj HoPetSit",
+    "emailBody": "<p>Nowa wersja w Google Play: rezerwacja bezpośrednia jest prostsza, możecie się wcześniej bezpłatnie poznać, a powiadomienia przychodzą we właściwym momencie.</p>"
+  },
   "app_update_664": {
     "title": "🐾 Zaktualizuj HoPetSit",
     "body": "HoPetSit ma nowy wygląd: nasz szczeniak, czytelniejsze menu i żywsze kolory. A cenę można teraz negocjować z obu stron.",
