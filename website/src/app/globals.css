@@ -327,3 +327,18 @@ html[data-bg="b"] .hps-hero-1711::after  { width: 150px; height: 155px; bottom: 
   html[data-bg="b"] .hps-hero-1711::before { width: 150px; height: 155px; top: 44px; right: max(24px, calc(50vw - 600px)); transform: rotate(20deg); }
   html[data-bg="b"] .hps-hero-1711::after  { width: 128px; height: 132px; bottom: 56px; left: max(20px, calc(50vw - 610px)); transform: rotate(-22deg); }
 }
+
+/* 18/12/2026 (BOB) — iPhone / Safari : un champ date ou heure garde sa largeur propre (calendrier natif) et
+   DÉBORDAIT des grilles à deux colonnes (« Du / Au » de l'accueil, de /garde-animaux/…, de /demande : le champ
+   « Au » sortait de la fiche à droite). Vide, il s'écrasait aussi (Safari n'affiche pas de « jj/mm/aaaa »).
+   Vu dans Safari du simulateur iPhone, sur le site en ligne. Chrome et Android n'étaient pas touchés. */
+input[type="date"],
+input[type="time"] { min-width: 0; max-width: 100%; }
+label:has(> input[type="date"]),
+label:has(> input[type="time"]) { min-width: 0; }
+@supports (-webkit-touch-callout: none) {
+  input[type="date"],
+  input[type="time"] { -webkit-appearance: none; appearance: none; display: block; min-height: 2.75rem; }
+  input[type="date"]::-webkit-date-and-time-value,
+  input[type="time"]::-webkit-date-and-time-value { text-align: left; color: inherit; } /* jamais le bleu d'iOS */
+}
