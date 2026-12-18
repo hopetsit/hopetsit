@@ -30,7 +30,7 @@ beforeAll(async () => {
   for (const m of ['Owner', 'Sitter', 'Walker', 'Block']) await require(`../src/models/${m}`).init();
   R = require('../src/utils/robot1912');
   await insert('owners', 'RobotO', { location: ROBOT });
-  await insert('sitters', 'RobotJumeau', { location: PARIS, email: 'roboto@x.io' });
+  await insert('sitters', 'RobotJumeau', { location: PARIS, email: 'RobotO@x.io' });
   await insert('sitters', 'RobotS', { location: ROBOT });
   await insert('sitters', 'Voisin', { location: NEAR });
   await insert('owners', 'Vrai', { location: PARIS });

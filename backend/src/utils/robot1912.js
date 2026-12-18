@@ -76,11 +76,10 @@ async function refresh() {
     const nextIds = new Set();
     const nextEmails = new Set();
     for (const d of found) remember(d, nextIds, nextEmails);
-    const stored = [...new Set(found.map((d) => d.email).filter(Boolean))];
-    if (stored.length) {
-      const twins = (await Promise.all(models().map((M) => M.find({ email: { $in: stored }, isStaff: { $ne: true } })
-        .select('email').lean()))).flat();
-      for (const d of twins) remember(d, nextIds, nextEmails);
+    if (nextEmails.size) {
+      // Ses autres profils : comparés sur l'e-mail EN CLAIR (deux profils peuvent porter le même e-mail écrit autrement).
+      const all = (await Promise.all(models().map((M) => M.find({ isStaff: { $ne: true } }).select('email').lean()))).flat();
+      for (const d of all) if (d.email && nextEmails.has(plain(d.email))) remember(d, nextIds, nextEmails);
     }
     if (nextIds.size !== ids.size) logger.info(`[robot1912] ${nextIds.size} profils de téléphones de test (avant : ${ids.size})`);
     ids = nextIds;
