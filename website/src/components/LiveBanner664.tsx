@@ -86,7 +86,7 @@ export default function LiveBanner664() {
     last.current = { ...next, at: near && prev ? prev.at : next.at };
     setLive(next);
     trackSiteEvent("cta_click", { label: "banniere_vue_664" });
-    if (!near) void playSound664((cachedPrefs664() || { sound: "frog" as const }).sound);
+    if (!near) void playSound664((cachedPrefs664() || { sound: "default" as const }).sound);
   }, []);
   useSocketEvent<unknown>("notification.new", (p) => { void onNew(p); }, authKey);
 

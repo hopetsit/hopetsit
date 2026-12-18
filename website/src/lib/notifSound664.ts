@@ -15,7 +15,7 @@ export const SOUND_FILE_664: Record<NotifSound664, string | null> = {
   vibrate: null, silent: null,
 };
 /** Défaut du serveur pour un compte qui n'a rien choisi (defaultNotificationPrefs). */
-const DEFAULTS: NotifPrefs664 = { sound: "frog", categories: {} };
+const DEFAULTS: NotifPrefs664 = { sound: "default", categories: {} };
 const KEY = "hps_notif_prefs_664";
 export const PREFS_EVENT_664 = "hopetsit:notif-prefs-664";
 
