@@ -4128,7 +4128,19 @@ function showLoginError(msg) { document.getElementById('login-error').textConten
 // on extrait `error` (et on garde `details` sur l'erreur lancée) pour que les
 // dialogs côté admin puissent afficher le vrai message Airwallex au lieu d'un
 // "500 Internal Server Error" générique.
+let _robots1912Loading = null;
+function _loadRobots1912() {
+  if (!_robots1912Loading) {
+    _robots1912Loading = fetch(`${API_URL}/admin/robots-1912`, { headers: { 'Authorization': `Bearer ${ADMIN_TOKEN}` } })
+      .then(r => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then(d => { window.__robots1912 = new Set((d.emails || []).map(e => String(e).toLowerCase())); })
+      .catch(() => { _robots1912Loading = null; });
+  }
+  return _robots1912Loading;
+}
+
 async function api(path, method = 'GET', body = null) {
+  if (ADMIN_TOKEN && path.startsWith('/admin/')) await _loadRobots1912();
   const opts = {
     method,
     headers: { 'Authorization': `Bearer ${ADMIN_TOKEN}`, 'Content-Type': 'application/json' },
@@ -10980,7 +10992,11 @@ const _ROLE_BADGE = {
 
 // v589 — MÊME motif que backend/src/utils/userCounts.js (INTERNAL_EMAIL_RE) :
 // le filtre « Vrais utilisateurs » redonne exactement les chiffres du tableau de bord.
-const _INTERNAL_EMAIL_RE = /(\+test|^hopetsit@|^dadaciao84@|@invalid\.example)/i;
+const _INTERNAL_RE_BASE = /(\+test|^hopetsit@|^dadaciao84@|@invalid\.example)/i;
+// 19/12 — les téléphones de test de Google (liste tenue par le serveur, /admin/robots-1912) comptent comme comptes de test.
+const _INTERNAL_EMAIL_RE = {
+  test: (e) => _INTERNAL_RE_BASE.test(e) || (window.__robots1912 || new Set()).has(String(e || '').trim().toLowerCase()),
+};
 
 // v589 — Daniel : « une barre de recherche pour trouver une personne par son
 // nom, prénom, e-mail ou numéro ». Sans accents, plusieurs mots (tous doivent

@@ -929,6 +929,11 @@ const sendNotification = async ({
     );
     return;
   }
+  // 19/12/2026 (BOB, Daniel) — un téléphone de test de Google ne réveille jamais une vraie personne (utils/robot1912.js).
+  if (await require('../utils/robot1912').mutedForReal({ recipientId: userId, actorId: actor?.id || null, data: rawData })) {
+    logger.info(`[notif.skip] téléphone de test → vraie personne : type=${type} role=${role} userId=${userId}`);
+    return;
+  }
   const prepared = await prepareNotification({ userId, role, type, rawData, emailExtras, templateType, actor });
   if (!prepared) return;
   const {

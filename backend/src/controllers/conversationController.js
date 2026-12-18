@@ -491,9 +491,13 @@ const getChatList = async (req, res) => {
     // v583 (lot A, validé par Daniel le 23/09) — retire aussi la conversation
     // avec MOI-MÊME (l'autre participant est un de mes profils : « Daniel C »
     // avec lui-même sur sa capture). Rien n'est supprimé en base.
-    const cleanedConversations = excludeSelfConversations(
+    const withOthers = excludeSelfConversations(
       enhancedConversations.filter(Boolean),
       selfIds,
+    );
+    // 19/12 (BOB) — un téléphone de test de Google m'a écrit et je n'ai pas répondu : le fil n'est pas montré.
+    const cleanedConversations = await require('../utils/robot1912').hideRobotThreads(
+      withOthers, selfIds, (c) => c.otherParty && c.otherParty.id, (c) => c.id || c._id,
     );
 
     res.json({

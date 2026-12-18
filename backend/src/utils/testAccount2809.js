@@ -8,7 +8,12 @@
  */
 const { decrypt } = require('./encryption');
 
-const TEST_EMAIL_RE = /\+test/i;
+const { isRobotEmail } = require('./robot1912');
+
+const PLUS_TEST_RE = /\+test/i;
+// 19/12/2026 (BOB) — les téléphones de test de Google suivent les mêmes règles (utils/robot1912.js). Tous les services
+// passent par TEST_EMAIL_RE.test(e-mail) : il répond oui pour eux aussi.
+const TEST_EMAIL_RE = { test: (email) => PLUS_TEST_RE.test(email) || isRobotEmail(email) };
 
 const isTestAccountEmail = (stored) => {
   let email = stored;
@@ -16,4 +21,11 @@ const isTestAccountEmail = (stored) => {
   return typeof email === 'string' && TEST_EMAIL_RE.test(email);
 };
 
-module.exports = { isTestAccountEmail, TEST_EMAIL_RE };
+/** Vrai compte +test seulement (opérations de l'admin réservées à nos propres comptes de test). */
+const isPlusTestEmail = (stored) => {
+  let email = stored;
+  try { email = decrypt(stored); } catch (_) { /* en clair */ }
+  return typeof email === 'string' && PLUS_TEST_RE.test(email);
+};
+
+module.exports = { isTestAccountEmail, isPlusTestEmail, TEST_EMAIL_RE };

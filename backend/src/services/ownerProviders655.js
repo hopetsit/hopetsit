@@ -93,7 +93,7 @@ async function loadCandidacies(ownerId, refs) {
     .sort({ createdAt: -1 })
     .lean();
   const { filterVisibleApplications } = require('../utils/applicationsVisible3110');
-  const visible = await filterVisibleApplications(apps);
+  const visible = require('../utils/robot1912').hidePendingApplications(await filterVisibleApplications(apps), ownerId);
   // 06/12 (Daniel, ZOE, PAM) — `distanceKm655` de chaque candidature = distance PUBLIQUE demande ↔ prestataire
   // (utils/pairDistance655), la même que sur la carte de candidat et que celle que voit le prestataire.
   // Deux lectures groupées (demandes, positions de profil), jamais une par candidature.

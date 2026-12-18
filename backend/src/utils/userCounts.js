@@ -25,7 +25,7 @@ const INTERNAL_EMAIL_RE = /(\+test|^hopetsit@|^dadaciao84@|@invalid\.example)/i;
 const normEmail = (e) => String(e || '').trim().toLowerCase();
 
 function isInternalEmail(email) {
-  return INTERNAL_EMAIL_RE.test(normEmail(email));
+  return INTERNAL_EMAIL_RE.test(normEmail(email)) || require('./robot1912').isRobotEmail(normEmail(email));
 }
 
 /**
@@ -37,6 +37,7 @@ function isInternalEmail(email) {
 function isInternalDoc(doc, email) {
   if (!doc) return false;
   if (doc.isStaff === true) return true;
+  if (require('./robot1912').isRobotDoc(doc)) return true; // 19/12 — téléphone de test de Google
   return isInternalEmail(email !== undefined ? email : doc.email);
 }
 

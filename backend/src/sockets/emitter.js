@@ -189,6 +189,7 @@ const emitChatMessage = (conversation, event, payload) => {
   // membre QUE d'une seule de ces rooms (son rôle JWT courant) → exactement
   // UNE livraison, aucune double-incrémentation du badge. On dédup les userId
   // pour ne pas re-emit plusieurs fois au même utilisateur.
+  const { isRobotId } = require('../utils/robot1912');
   const seenUserIds = new Set();
   const emitTo = (userId, pl) => {
     for (const r of ['owner', 'sitter', 'walker']) {
@@ -198,6 +199,8 @@ const emitChatMessage = (conversation, event, payload) => {
   const emitAll = (senderIds) => {
     for (const p of participants) {
       if (!p.userId || seenUserIds.has(p.userId)) continue;
+      // 19/12 — message d'un téléphone de test de Google : pas de pastille chez une vraie personne.
+      if (p.userId !== senderRoleId && isRobotId(senderRoleId) && !isRobotId(p.userId)) continue;
       seenUserIds.add(p.userId);
       // v599 — salle d'un de MES profils (≠ id d'envoi) → senderId = ce profil.
       if (senderIds && senderIds.has(p.userId) && p.userId !== senderRoleId) {

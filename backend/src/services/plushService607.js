@@ -272,7 +272,7 @@ function speedOk(a, b) {
 function isRealEmail(stored) {
   let email = stored;
   try { email = require('../utils/encryption').decrypt(stored); } catch (_) { /* en clair */ }
-  return !INTERNAL_EMAIL_RE.test(String(email || '').trim().toLowerCase());
+  return !INTERNAL_EMAIL_RE.test(String(email || '').trim().toLowerCase()) && !require('../utils/robot1912').isRobotEmail(email);
 }
 
 // ── villes actives ──────────────────────────────────────────────────────────

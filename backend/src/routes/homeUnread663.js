@@ -100,7 +100,7 @@ async function unreadWriters663(selfIds) {
   const threads = [];
   for (const c of convs) {
     const s = sideOfThread663(c, mine);
-    if (s) threads.push({ conv: c, ...s });
+    if (s && !(require('../utils/robot1912').isRobotId(s.otherId) && ![...mine].some(require('../utils/robot1912').isRobotId))) threads.push({ conv: c, ...s });
   }
   if (!threads.length) return [];
 

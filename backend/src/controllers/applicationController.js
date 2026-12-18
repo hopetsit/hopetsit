@@ -1017,7 +1017,8 @@ const listApplications = async (req, res) => {
     // ou fermée et restée `pending`) ne sort plus : l'app en faisait un bandeau « Nouvelle
     // candidature » fantôme et un compteur faux. Filtre à la lecture, rien n'est effacé
     // (utils/applicationsVisible3110.js).
-    const applications = await filterVisibleApplications(found);
+    const applications = require('../utils/robot1912').hidePendingApplications(
+      await filterVisibleApplications(found), userId);
 
     // 2910 (BOB, Daniel : « sa candidature est devant tout le monde ? ») — côté propriétaire,
     // les candidats au PawBoost actif passent en tête ; tri stable, donc du plus récent au

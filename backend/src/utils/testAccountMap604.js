@@ -23,7 +23,7 @@ const idOf = (d) => (d ? String(d._id || d.id || '') : '');
 
 /** Le document (Owner/Sitter/Walker, lean ou non) est-il un compte de test ? */
 function isTestAccountDoc(doc) {
-  return !!doc && isTestAccountEmail(doc.email);
+  return !!doc && (isTestAccountEmail(doc.email) || require('./robot1912').isRobotId(doc));
 }
 
 /**

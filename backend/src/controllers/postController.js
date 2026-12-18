@@ -17,7 +17,9 @@ const { resolveExtras, publicExtras } = require('../utils/postExtras1011');
 const { resolveTargetProvider } = require('../utils/targetProvider2809');
 
 /** v573 — retire d'une liste d'annonces celles du spectateur gardien/promeneur. */
-async function hideOwnPostsForProviders(req, posts) {
+async function hideOwnPostsForProviders(req, allPosts) {
+  // 19/12 — les demandes des téléphones de test de Google ne sortent pas chez les vraies personnes (utils/robot1912.js).
+  const posts = require('../utils/robot1912').hideFromReal(allPosts, req.user && req.user.id, (p) => p.ownerId);
   if (!req.user || (req.user.role !== 'sitter' && req.user.role !== 'walker')) {
     return posts;
   }
@@ -1557,10 +1559,11 @@ const getNearbyRequestPosts = async (req, res) => {
     // passer et on filtre/match en JS plus bas en utilisant fallback
     // city-match si pas de coordonnees valides. Le viewer reçoit ainsi
     // tous les posts pertinents (haversine OU meme ville).
-    const raw = await Post.find(filter)
+    const found1912 = await Post.find(filter)
       .sort({ createdAt: -1 })
       .populate('ownerId')
       .lean();
+    const raw = require('../utils/robot1912').hideFromReal(found1912, req.user && req.user.id, (p) => p.ownerId);
 
     // Haversine great-circle distance in kilometers.
     const haversine = searchRadius.haversineKm; // v585 — un seul haversine

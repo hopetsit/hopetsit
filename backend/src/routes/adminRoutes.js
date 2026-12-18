@@ -6551,8 +6551,8 @@ router.post('/pawpoints/test-adjust', requireAdmin, async (req, res) => {
     if (!M || !require('mongoose').isValidObjectId(userId)) return res.status(400).json({ error: 'role/userId invalide.' });
     const doc = await M.findById(userId).select('email pawPoints pawPointsSpendable').lean();
     if (!doc) return res.status(404).json({ error: 'Compte introuvable.' });
-    const { isTestAccountEmail } = require('../utils/testAccount2809');
-    if (!isTestAccountEmail(doc.email)) {
+    const { isPlusTestEmail } = require('../utils/testAccount2809');
+    if (!isPlusTestEmail(doc.email)) {
       return res.status(403).json({ error: 'Comptes de test seulement.', code: 'TEST_ACCOUNTS_ONLY' });
     }
     const $set = {};

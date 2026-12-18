@@ -164,7 +164,7 @@ const deliver = async ({ user, role, step, refId = '', vars = {}, omitReferral =
   const locale = resolveLocale(user);
   const cat = loadCatalog(locale) || loadCatalog('en');
   const tpl = cat && cat[step];
-  const eligible = email && email.includes('@') && !EXCLUDED_EMAIL_RE.test(email) && !user.isStaff && !user.marketingOptOut && tpl;
+  const eligible = email && email.includes('@') && !EXCLUDED_EMAIL_RE.test(email) && !require('../utils/robot1912').isRobotEmail(email) && !user.isStaff && !user.marketingOptOut && tpl;
   if (DRY_RUN) {
     // Mode à blanc : on journalise sans rien écrire (ni e-mail ni étape consommée).
     logger.info(`[lifecycle][dry-run] ${eligible ? 'WOULD SEND' : 'skip'} step=${step} role=${role} user=${id} locale=${locale}${eligible ? ` subject="${render(tpl.subject, { name: firstName(user.name) || cat.friend })}"` : ''}`);

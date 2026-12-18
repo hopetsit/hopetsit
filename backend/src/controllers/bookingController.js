@@ -1717,6 +1717,16 @@ const getMyBookings = async (req, res) => {
       }
     }
 
+    // 19/12 (BOB) — une demande en attente venue d'un téléphone de test de Google n'est pas montrée à une vraie personne.
+    const robot1912 = require('../utils/robot1912');
+    const robots = robot1912.isRobotId(userId) ? [] : robot1912.robotIds();
+    if (robots.length) {
+      const inRobots = { $in: robots.map((id) => new (require('mongoose').Types.ObjectId)(id)) };
+      filter.$nor = [
+        { status: 'pending', ownerId: inRobots }, { status: 'pending', sitterId: inRobots }, { status: 'pending', walkerId: inRobots },
+      ];
+    }
+
     // 657 (07/12) — PAGINATION FACULTATIVE : `?limit=20` (1 à 100) et `?before=<nextBefore de la page précédente>`.
     // Sans `limit`, la réponse est exactement celle d'avant (toute la liste, mêmes champs). Avec `limit` :
     // la page demandée + `hasMore`, `nextBefore`, `total`, et `statusCounts` compté sur TOUTE la liste filtrée.

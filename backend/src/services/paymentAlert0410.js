@@ -132,7 +132,7 @@ function cityOf(doc) {
 function accountFlag(doc) {
   if (!doc) return '';
   const email = _plainEmail(doc.email);
-  if (/\+test/i.test(email)) return 'test';
+  if (require('../utils/testAccount2809').TEST_EMAIL_RE.test(email)) return 'test';
   if (doc.isStaff === true || TEAM_EMAIL_RE.test(email)) return 'team';
   return '';
 }

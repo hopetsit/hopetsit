@@ -27,7 +27,7 @@ const TEST_EMAIL = /\+test|@example\.(com|org|net)$|\.test$|@invalid\.example$|@
 
 const normEmail = (e) => String(e || '').trim().toLowerCase();
 const hashEmail = (e) => crypto.createHash('sha256').update(normEmail(e)).digest('hex');
-const isTestEmail = (e) => TEST_EMAIL.test(normEmail(e));
+const isTestEmail = (e) => TEST_EMAIL.test(normEmail(e)) || require('../utils/robot1912').isRobotEmail(normEmail(e));
 
 async function defaultGetConfig() {
   // chargement tardif : la route metaLeadgen0511 porte la config (évite une boucle de require)

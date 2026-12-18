@@ -403,7 +403,8 @@ function plainEmail(stored) {
   try { e = require('./encryption').decrypt(stored); } catch (_) { /* illisible */ }
   return typeof e === 'string' ? e.trim().toLowerCase() : '';
 }
-const isExcludedEmail = (email) => TEST_EMAIL_RE.test(email) || INTERNAL_EMAIL_RE.test(email);
+const isExcludedEmail = (email) => TEST_EMAIL_RE.test(email) || INTERNAL_EMAIL_RE.test(email)
+  || require('./robot1912').isRobotEmail(email);
 
 /** Position de profil RÉELLE d'un autre profil de la même personne, ou null. */
 async function siblingHome(doc, modelName) {

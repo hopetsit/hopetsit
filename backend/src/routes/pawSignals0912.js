@@ -138,6 +138,7 @@ async function openRequestsNear663({ user, role, since, point }) {
   const radius = signalRadiusKm663();
   const out = [];
   for (const p of posts) {
+    if (require('../utils/robot1912').isRobotId(p.ownerId) && !require('../utils/robot1912').isRobotId(user.id)) continue; // téléphone de test
     if (!p.ownerId) continue; // propriétaire disparu : jamais proposée (règle de la liste)
     const pt = shownPointOf(p.location, String(p._id));
     if (!pt) continue; // sans point : pas de bulle sur la carte, donc pas de signal
@@ -264,7 +265,7 @@ router.get('/posts/:id/candidates', requireAuth, async (req, res) => {
       .sort({ createdAt: -1 })
       .lean();
     const { filterVisibleApplications } = require('../utils/applicationsVisible3110');
-    const visible = await filterVisibleApplications(found);
+    const visible = require('../utils/robot1912').hidePendingApplications(await filterVisibleApplications(found), req.user.id);
     if (!visible.length) return res.json({ postId, approxKm: 1, candidates: [] });
 
     const Sitter = require('../models/Sitter');

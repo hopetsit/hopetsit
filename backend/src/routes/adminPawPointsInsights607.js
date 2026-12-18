@@ -60,7 +60,7 @@ function plainEmail(stored) {
 function kindOf(doc) {
   if (!doc) return 'real';
   const email = plainEmail(doc.email);
-  if (/\+test/i.test(email)) return 'test';
+  if (require('../utils/testAccount2809').TEST_EMAIL_RE.test(email)) return 'test';
   if (doc.isStaff === true || INTERNAL_EMAIL_RE.test(email)) return 'internal';
   return 'real';
 }
