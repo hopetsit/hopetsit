@@ -20,8 +20,8 @@ import 'package:hopetsit/services/perf657.dart';
 /// l'admin) et compare au build installé :
 ///   - Android : API Google Play « In-App Updates » — sous le minimum →
 ///     mise à jour IMMÉDIATE (écran plein, l'app redémarre à jour) ; sinon
-///     si une version plus récente existe → mise à jour SOUPLE (téléchargée
-///     en arrière-plan, installée au prochain redémarrage) ;
+///     si une version plus récente existe → feuille « Nouvelle version
+///     disponible » dont le bouton ouvre Google Play (669) ;
 ///   - iOS : Apple n'autorise pas l'installation depuis l'app → sous le
 ///     minimum, écran bloquant avec bouton App Store ; sinon feuille
 ///     « Nouvelle version disponible » (une fois par version, refusable).
@@ -117,16 +117,10 @@ class AppUpdateService {
           _installWhenBackgrounded();
           return;
         case AndroidUpdateStep657.startFlexible:
-          final r = await InAppUpdate.startFlexibleUpdate();
-          if (r == AppUpdateResult.success) {
-            // 656 — avant : `completeFlexibleUpdate()` ici même, donc l'app
-            // REDÉMARRAIT dès la fin du téléchargement, au milieu de ce que
-            // faisait l'utilisateur (un message, un paiement). On attend
-            // qu'il quitte l'app : Google Play installe alors sans rien
-            // interrompre, et l'app est à jour à la prochaine ouverture.
-            _installWhenBackgrounded();
-          }
-          return;
+          // 669 (Daniel, 18/12 : « le message qui pop up et qui envoie à la
+          // boutique ») — NOTRE fenêtre, dans la langue de la personne, dont le
+          // bouton ouvre Google Play ; plus la demande anonyme de Google.
+          break;
         case AndroidUpdateStep657.storeSheet:
           break;
       }
